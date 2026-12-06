@@ -7,6 +7,7 @@ export type { SocialPlatform } from '@/constants/platforms';
 
 import type { ProfileThemeRecord } from '@/lib/profile/profile-theme';
 import { toISOStringSafe } from '@/lib/utils/date';
+import type { DrizzleArtistProfile } from './drizzle-artist-profile';
 
 // Creator type enum
 export type CreatorType = 'artist' | 'podcaster' | 'influencer' | 'creator';
@@ -145,12 +146,12 @@ export interface CreatorProfile {
 
 export interface ArtistSettings extends Record<string, unknown> {
   searchable?: boolean;
+  /** TRK-6: advertising pixels off on this public profile. */
+  youngAudience?: boolean;
   exclude_self_from_analytics?: boolean;
   hometown?: string | null;
   heroRoleLabel?: string | null;
-  notifications?: {
-    artistEmailReady?: boolean;
-  };
+  notifications?: { artistEmailReady?: boolean };
 }
 
 // Backwards compatibility - Artist interface mapped from CreatorProfile
@@ -549,9 +550,8 @@ export function convertArtistToCreatorProfile(
   };
 }
 
-// New conversion utility for Drizzle schema types (camelCase)
 export function convertDrizzleCreatorProfileToArtist(
-  profile: import('@/lib/db/schema').CreatorProfile
+  profile: DrizzleArtistProfile
 ): Artist {
   return mapCanonicalProfileToArtist({
     id: profile.id,

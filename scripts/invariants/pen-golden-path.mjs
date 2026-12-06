@@ -6,15 +6,17 @@
  *
  *   node scripts/invariants/pen-golden-path.mjs --out DIR [--base-url https://jov.ie]
  *
- * 1. Fetch the Pen workspace from PEN_GOLDEN_PATH_FILE_URL (a .pen file, or a
- *    .tar.gz of the workspace folder so fonts and images resolve).
+ * 1. Copy the committed Pen workspace (PEN_REPO_WORKSPACE; Pen is canonical,
+ *    2026-11-28). Until it holds a .pen, fetch PEN_GOLDEN_PATH_FILE_URL (a
+ *    .pen file or a .tar.gz of the workspace) and log the fallback.
  * 2. Export every designed frame in docs/pen-stills/golden-path/manifest.json
  *    with `pen interactive` (auth: PEN_CLI_KEY) into its stillPath.
  * 3. Run pen-still-diff in strict mode against production, writing
  *    DIR/receipt.json, which prod-cert reads as PROD_CERT_PEN_DIFF_RECEIPT.
  *
- * Without PEN_CLI_KEY or the file URL it exports nothing and says so, so
- * certification reports the frames as not exported rather than passing.
+ * Without PEN_CLI_KEY, or with neither a repo workspace nor the file URL, it
+ * exports nothing and says so, so certification reports the frames as not
+ * exported rather than passing.
  * It never writes a .pen file: the headless session's --out is a throwaway.
  *
  * Export cache (JOV-12639): the export is keyed by the sha256 of the bytes it
@@ -38,16 +40,120 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyAccepted, loadAccepted } from '../design/pen-accepted.mjs';
+import { validateManifest } from './pen-still-diff.mjs';
+import {
+  hasRepoPen,
+  loadPenWorkspace,
+  locatePen,
+} from './pen-workspace-source.mjs';
 
 // 0.3.10 rejects .pen format 2.21; 0.3.14 exports it (lead session, 2026-11-08).
 export const PEN_CLI_VERSION = '0.3.14';
 export const MANIFEST = 'docs/pen-stills/golden-path/manifest.json';
+export const BRIEF_DIR = 'docs/design-system/pen-briefs';
+export const GOLDEN_PATH_SURFACES = Object.freeze([
+  'landing',
+  'signup-signin',
+  'claim',
+  'onboarding',
+  'chat',
+  'public-profile',
+  'smartlink',
+  'checkout',
+]);
 // Bump when the export script or PNG naming changes, so old caches miss.
 export const EXPORT_CACHE_SCHEMA = 1;
 export const EXPORT_KEY_FILE = '.export-key';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** True when a Golden Path route redirects strangers to /signin unless authenticated. */
+export function isProtectedGoldenPathRoute(route) {
+  if (typeof route !== 'string') return false;
+  return (
+    route === '/app' ||
+    route.startsWith('/app/') ||
+    route === '/billing' ||
+    route.startsWith('/billing/') ||
+    route.startsWith('/onboarding/checkout') ||
+    route === '/admin' ||
+    route.startsWith('/admin/')
+  );
+}
+
+/**
+ * Closed-loop Golden Path manifest invariant: fails closed in preflight/CI on
+ * missing routes, unmapped Golden Path surfaces, protected routes missing
+ * `auth: "required"`, or `pending-*` frames missing an authored Pen brief.
+ * @param {any} manifest
+ * @param {{ root?: string, surfaceIds?: readonly string[] }} [options]
+ */
+export function validateGoldenPathManifest(
+  manifest,
+  { root = REPO_ROOT, surfaceIds = GOLDEN_PATH_SURFACES } = {}
+) {
+  const base = validateManifest(manifest);
+  const errors = base.ok ? [] : [...base.errors];
+  const allowedSurfaces = new Set(surfaceIds);
+  const activeBySurface = new Map(surfaceIds.map(id => [id, 0]));
+
+  for (const [index, frame] of (manifest?.frames ?? []).entries()) {
+    if (!frame || typeof frame !== 'object') continue;
+    const label = `frames[${index}] (${frame.sectionId ?? 'unknown'})`;
+    const parts = String(frame.sectionId ?? '').split('/');
+    const [surface, screen] = parts;
+    if (parts.length !== 2 || !surface || !screen) {
+      errors.push(`${label}: sectionId must be <surface>/<screen>`);
+      continue;
+    }
+    if (!allowedSurfaces.has(surface)) {
+      errors.push(`${label}: unknown Golden Path surface "${surface}"`);
+    }
+    if (frame.status !== 'active') continue;
+    if (activeBySurface.has(surface)) {
+      activeBySurface.set(surface, (activeBySurface.get(surface) ?? 0) + 1);
+    }
+    if (
+      typeof frame.route !== 'string' ||
+      !frame.route.startsWith('/') ||
+      frame.route.includes('[')
+    ) {
+      errors.push(
+        `${label}: active Golden Path frame must have a concrete route starting with "/"`
+      );
+    } else if (
+      isProtectedGoldenPathRoute(frame.route) &&
+      frame.auth !== 'required'
+    ) {
+      errors.push(
+        `${label}: protected route "${frame.route}" must set auth: "required"`
+      );
+    }
+    if (String(frame.penNodeId).startsWith('pending')) {
+      const briefPath = join(root, BRIEF_DIR, `${screen}.md`);
+      if (!existsSync(briefPath)) {
+        errors.push(
+          `${label}: pending Pen frame requires brief ${BRIEF_DIR}/${screen}.md`
+        );
+      }
+    }
+  }
+
+  for (const surface of surfaceIds) {
+    if ((activeBySurface.get(surface) ?? 0) === 0) {
+      errors.push(
+        `Golden Path surface "${surface}" has no active Pen frame in ${MANIFEST}`
+      );
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Invalid Golden Path Pen manifest:\n${errors.join('\n')}`);
+  }
+  return manifest;
+}
 
 /** Frames that have a Pen design (a real node id), in manifest order. */
 export function designedFrames(manifest) {
@@ -112,40 +218,56 @@ export function findExport(dir, nodeId) {
   return hit ? join(dir, hit) : null;
 }
 
-function locatePen(dir, wanted) {
-  const all = [];
-  const walk = d => {
-    for (const entry of readdirSync(d, { withFileTypes: true })) {
-      const path = join(d, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith('.pen')) all.push(path);
-    }
-  };
-  walk(dir);
-  return all.find(path => basename(path) === wanted) ?? all[0] ?? null;
-}
-
 const defaultRun = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { stdio: ['pipe', 'pipe', 'inherit'], ...opts });
 
 /**
  * Download the Pen source into DIR/workspace and fingerprint the bytes. Every
  * call downloads again, so the key always describes what this call exports.
- * @param {{ out: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch }} options
+ * @param {{ out: string, root: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch, accepted?: readonly any[], penName?: string, log?: (line: string) => void }} options
  */
-async function fetchPenSource({ out, env, run, fetchImpl }) {
+async function fetchPenSource({
+  out,
+  root,
+  env,
+  run,
+  fetchImpl,
+  accepted,
+  penName,
+  log,
+}) {
   const work = join(out, 'workspace');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
-  const response = await fetchImpl(env.PEN_GOLDEN_PATH_FILE_URL);
-  if (!response.ok)
-    throw new Error(`Pen file download: HTTP ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  const isArchive = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const download = join(work, isArchive ? 'workspace.tar.gz' : 'src.pen');
-  writeFileSync(download, bytes);
-  if (isArchive) run('tar', ['-xzf', download, '-C', work]);
-  return { work, download, isArchive, contentSha256: sha256(bytes) };
+  const { download, isArchive, baseSha256 } = await loadPenWorkspace({
+    root,
+    work,
+    env,
+    run,
+    fetchImpl,
+    penName,
+    log,
+  });
+  if (!accepted.length)
+    return { work, download, isArchive, contentSha256: baseSha256 };
+  // Approved drafts the canonical lacks are spliced in (pen-accepted.mjs);
+  // the key covers them, so a new or changed overlay never hits old PNGs.
+  const pen = isArchive ? locatePen(work, penName) : download;
+  if (!pen) throw new Error('the Pen download holds no .pen file');
+  const merged = applyAccepted(
+    JSON.parse(readFileSync(pen, 'utf8')),
+    accepted,
+    log
+  );
+  writeFileSync(pen, JSON.stringify(merged.doc));
+  log(`Pen accepted overlay: applied ${merged.applied.join(', ') || 'none'}`);
+  const overlay = sha256(JSON.stringify(accepted));
+  return {
+    work,
+    download,
+    isArchive,
+    contentSha256: sha256(`${baseSha256}:${overlay}`),
+  };
 }
 
 /**
@@ -179,11 +301,13 @@ export async function installPlaywrightBrowser({ root, run, log }) {
 /**
  * `report` gets each workflow output as soon as it is known, so an export
  * that finished still reports itself when the diff after it throws.
- * @param {{ out: string, baseUrl?: string, env?: NodeJS.ProcessEnv, root?: string, run?: typeof defaultRun, fetchImpl?: typeof fetch, log?: (line: string) => void, fetchOnly?: boolean, report?: (name: string, value: string) => void }} options
+ * @param {{ out: string, baseUrl?: string, storageState?: string, surfaceIds?: readonly string[], env?: NodeJS.ProcessEnv, root?: string, run?: typeof defaultRun, fetchImpl?: typeof fetch, log?: (line: string) => void, fetchOnly?: boolean, report?: (name: string, value: string) => void, accepted?: readonly any[] }} options
  */
 export async function runGoldenPathPen({
   out,
   baseUrl = 'https://jov.ie',
+  storageState,
+  surfaceIds = GOLDEN_PATH_SURFACES,
   env = process.env,
   root = REPO_ROOT,
   run = defaultRun,
@@ -191,16 +315,21 @@ export async function runGoldenPathPen({
   log = line => process.stdout.write(`${line}\n`),
   fetchOnly = false,
   report = () => {},
+  accepted = loadAccepted(join(root, 'docs/design-system/pen-accepted')),
 }) {
   mkdirSync(out, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(root, MANIFEST), 'utf8'));
+  validateGoldenPathManifest(manifest, { root, surfaceIds });
   const frames = designedFrames(manifest);
-  const undesigned = manifest.frames.filter(f => !frames.includes(f));
+  const undesigned = manifest.frames.filter(
+    f => f.status === 'active' && !frames.includes(f)
+  );
   for (const f of undesigned)
     log(`no Pen design: ${f.sectionId} ${f.route ?? ''}`);
-  const missing = ['PEN_CLI_KEY', 'PEN_GOLDEN_PATH_FILE_URL'].filter(
-    name => !env[name]
-  );
+  const needed = hasRepoPen(root)
+    ? ['PEN_CLI_KEY']
+    : ['PEN_CLI_KEY', 'PEN_GOLDEN_PATH_FILE_URL'];
+  const missing = needed.filter(name => !env[name]);
   if (missing.length) {
     log(`Pen export skipped: ${missing.join(' and ')} not set`);
     return { exported: [], skipped: missing, undesigned: undesigned.length };
@@ -208,9 +337,13 @@ export async function runGoldenPathPen({
 
   const { work, download, isArchive, contentSha256 } = await fetchPenSource({
     out,
+    root,
     env,
     run,
     fetchImpl,
+    accepted,
+    penName: manifest.penFile?.name,
+    log,
   });
   const groups = exportGroups(manifest, frames);
   const cacheKey = exportCacheKey({ contentSha256, groups });
@@ -292,6 +425,7 @@ export async function runGoldenPathPen({
         out,
         '--base-url',
         baseUrl,
+        ...(storageState ? ['--storage-state', storageState] : []),
         '--strict',
       ],
       { cwd: root, stdio: 'inherit' }
@@ -313,18 +447,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 ? argv[i + 1] : undefined;
   };
+  if (argv.includes('--validate-only')) {
+    const manifest = JSON.parse(
+      readFileSync(join(REPO_ROOT, MANIFEST), 'utf8')
+    );
+    validateGoldenPathManifest(manifest, { root: REPO_ROOT });
+    process.stdout.write(
+      `Golden Path Pen manifest valid (${manifest.frames.length} frames).\n`
+    );
+    process.exit(0);
+  }
   const out = arg('out');
   if (!out) {
     process.stderr.write(
-      'usage: pen-golden-path.mjs --out DIR [--base-url URL] [--fetch-only] [--github-output FILE]\n'
+      'usage: pen-golden-path.mjs --out DIR [--base-url URL] [--storage-state FILE] [--fetch-only] [--validate-only] [--github-output FILE]\n'
     );
     process.exit(64);
   }
   const githubOutput = arg('github-output');
+  const storageState = arg('storage-state');
   try {
     await runGoldenPathPen({
       out: resolve(out),
       baseUrl: arg('base-url'),
+      storageState: storageState ? resolve(storageState) : undefined,
       fetchOnly: argv.includes('--fetch-only'),
       report: (name, value) => {
         if (githubOutput) appendFileSync(githubOutput, `${name}=${value}\n`);

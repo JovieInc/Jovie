@@ -1,7 +1,9 @@
 import { TooltipProvider } from '@jovie/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import {
   ComposerAttachButton,
   ComposerMicButton,
@@ -54,14 +56,14 @@ describe('ComposerMicButton', () => {
     expect(onToggle2).toHaveBeenCalledTimes(1);
   });
 
-  it('when unsupported without a hint the mic is disabled and shows browser-unavailable copy', () => {
-    MicButton({ isSupported: false, unavailableHint: null });
+  it('when unsupported without a hint the mic is not rendered at all (JOV-INV-046)', () => {
+    const { container } = MicButton({
+      isSupported: false,
+      unavailableHint: null,
+    });
 
-    const mic = screen.getByTestId('dictation-toggle');
-    expect(mic).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
-    ).toBeTruthy();
+    expect(screen.queryByTestId('dictation-toggle')).toBeNull();
+    expect(container.textContent ?? '').not.toMatch(/unavailable/i);
   });
 
   it('when unsupported WITH a hint (Electron system-dictation path) the mic stays enabled and press surfaces the hint via onUnavailable', () => {
@@ -82,7 +84,7 @@ describe('ComposerMicButton', () => {
     buttonRef.current?.focus({ preventScroll: true });
     expect(mic).toHaveFocus();
     expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
+      screen.getByRole('button', { name: 'Show how to dictate' })
     ).toBeTruthy();
 
     fireEvent.click(mic);
@@ -187,5 +189,45 @@ describe('ComposerSendButton', () => {
     const focusable = container.querySelectorAll('[tabindex="0"]');
     expect(focusable).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+  });
+});
+
+describe('ComposerSendButton PlainButton', () => {
+  it('is a type=button that sends on userEvent.click when sendable', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    render(
+      <TooltipProvider>
+        <ComposerSendButton
+          canSend
+          isStreaming={false}
+          reducedMotion
+          onMouseDown={vi.fn()}
+          onSend={onSend}
+        />
+      </TooltipProvider>
+    );
+    const send = screen.getByRole('button', { name: 'Send message' });
+    expect(send).toHaveAttribute('type', 'button');
+    await user.click(send);
+    expect(onSend).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ComposerMicButton muted text token', () => {
+  // An unsupported mic with no dictation path is not rendered (JOV-INV-046),
+  // so the muted states that still render are the desktop system-dictation
+  // path and the idle mic.
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    MicButton({
+      isSupported: false,
+      unavailableHint: 'Use macOS dictation (press Fn twice).',
+    });
+    expectTertiaryNotQuaternary();
+  });
+
+  it('renders the idle mic with text-tertiary-token and no quaternary text class', () => {
+    MicButton({ isSupported: true, isListening: false });
+    expectTertiaryNotQuaternary();
   });
 });

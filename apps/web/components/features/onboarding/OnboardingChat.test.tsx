@@ -18,7 +18,7 @@ import {
 } from '@/components/homepage/intent-store';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { OnboardingChat } from './OnboardingChat';
+import { OnboardingChat } from './OnboardingChat'; // ONB-76/78/80 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -29,8 +29,7 @@ const chat = vi.hoisted(() => ({
   onError: undefined as undefined | ((error: Error) => void),
 }));
 
-// The chat transport is the only stand-in: the composer, message rows and
-// recovery rows below are the real components.
+// Transport stand-in only; ONB-74/78/80 auth+enrichment CTA: OnboardingChat.auth-cta.test.tsx.
 vi.mock('next/dynamic', async () => {
   const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
   return { default: dynamic };
@@ -61,6 +60,25 @@ vi.mock('@ai-sdk/react', () => ({
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/lib/flags/client', () => ({ useAppFlag: () => false }));
+
+// ONB-27: OnboardingChat re-pins via pinTranscriptToLatest so AuthShell h1
+// clears the chat top-fade. Spy the deep import without replacing stick-to-bottom.
+const pinTranscript = vi.hoisted(() => ({
+  pinTranscriptToLatest: vi.fn(),
+}));
+vi.mock('@/components/jovie/hooks/useStickToBottom', async importOriginal => {
+  const actual =
+    await importOriginal<
+      typeof import('@/components/jovie/hooks/useStickToBottom')
+    >();
+  pinTranscript.pinTranscriptToLatest.mockImplementation(
+    actual.pinTranscriptToLatest
+  );
+  return {
+    ...actual,
+    pinTranscriptToLatest: pinTranscript.pinTranscriptToLatest,
+  };
+});
 
 // The composer reads releases and renders tooltips, as it does inside the app.
 function render(ui: React.ReactElement) {
@@ -104,13 +122,79 @@ describe('OnboardingChat states', () => {
     chat.onError = undefined;
   });
 
-  it('opens on the blank entry with the composer ready', async () => {
-    const { container } = render(<OnboardingChat {...verified} />);
+  it('opens the scripted entry with the composer ready before any challenge', async () => {
+    const { container } = render(
+      <OnboardingChat requiresTurnstile={false} turnstileToken={null} />
+    );
 
     expect(
       await screen.findByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
     ).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it.each([
+    ['Plan A Release', 'Help me plan my next release.'],
+    [
+      'Find My Spotify Artist',
+      "I'm an artist — help me find my Spotify profile.",
+    ],
+    ['Build Artist Profile', 'Help me build my artist profile.'],
+  ])('sends the %s chip after verification', async (label, prompt) => {
+    const onTurnstileRequired = vi.fn();
+    const { rerender } = render(
+      <OnboardingChat
+        turnstileToken={null}
+        turnstileStatus='interactive'
+        onTurnstileRequired={onTurnstileRequired}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(onTurnstileRequired).toHaveBeenCalledWith(
+      'One quick check before we send'
+    );
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox')).toHaveValue(prompt);
+
+    rerender(
+      <OnboardingChat {...verified} onTurnstileRequired={onTurnstileRequired} />
+    );
+
+    expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({ text: prompt });
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
+  it('shows the mobile profile peek above the composer without replacing it', async () => {
+    // JOV-14243: 390 peek strip sits above the keyboard; inputs stay put.
+    const { container, rerender } = render(<OnboardingChat {...verified} />);
+    const composer = await screen.findByRole('textbox');
+    await userEvent.type(composer, 'My next release');
+    rerender(
+      <OnboardingChat
+        {...verified}
+        profilePeekState={{
+          artistConfirmed: true,
+          handle: 'testartist',
+          handleConfirmed: false,
+          socialLinks: [],
+          artist: {
+            id: 'a1',
+            name: 'Test Artist',
+            url: 'https://open.spotify.com/artist/a1',
+          },
+        }}
+      />
+    );
+
+    expect(
+      await screen.findByTestId('onboarding-profile-peek-strip')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBe(composer);
+    expect(composer).toHaveValue('My next release');
+    expect(composer).toHaveFocus();
     await expectNoA11yViolations(container);
   });
 
@@ -298,13 +382,27 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders a conversation that is partway through the claim', async () => {
+  it('restores the confirmed handle card in a saved claim conversation', async () => {
     const { container } = render(
       <OnboardingChat
         {...verified}
         initialMessages={[
           text('u1', 'user', 'I want to claim jov.ie/timwhite'),
-          text('a1', 'assistant', 'That name is open. What do you release?'),
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'text', text: 'That name is open. What do you release?' },
+              {
+                type: 'dynamic-tool',
+                toolName: 'checkHandle',
+                toolCallId: 'confirmed-handle',
+                state: 'output-available',
+                input: { handle: 'timwhite' },
+                output: { action: 'handle_confirmed', handle: 'timwhite' },
+              },
+            ],
+          },
         ]}
       />
     );
@@ -317,6 +415,8 @@ describe('OnboardingChat states', () => {
       )
     );
     expect(container).toHaveTextContent('I want to claim jov.ie/timwhite');
+    const confirmed = await screen.findByText('Handle confirmed');
+    expect(confirmed.closest('[role="status"]')).toHaveTextContent('@timwhite');
     await expectNoA11yViolations(container);
   });
 
@@ -356,5 +456,45 @@ describe('OnboardingChat states', () => {
       await screen.findByRole('region', { name: 'Jovie Onboarding Chat' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('auto-sends an arriving starterHandoff prompt when landing from / -> /start', async () => {
+    const { rerender } = render(<OnboardingChat {...verified} />);
+    await screen.findByRole('textbox');
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+
+    rerender(
+      <OnboardingChat
+        {...verified}
+        starterHandoff={{
+          kind: 'prompt',
+          prompt: 'I want to claim jov.ie/neonpulse.',
+        }}
+      />
+    );
+
+    await waitFor(() =>
+      expect(chat.sendMessage).toHaveBeenCalledWith({
+        text: 'I want to claim jov.ie/neonpulse.',
+      })
+    );
+  });
+
+  it('re-pins through pinTranscriptToLatest once the composer docks (ONB-27)', async () => {
+    pinTranscript.pinTranscriptToLatest.mockClear();
+    const turns = [
+      text('u0', 'user', 'First question about my release'),
+      text('a0', 'assistant', 'First answer with the next step'),
+      text('u1', 'user', 'Second question about timing'),
+      text('a1', 'assistant', 'Second answer about the schedule'),
+    ];
+    render(<OnboardingChat {...verified} initialMessages={turns} />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('onboarding-composer-dock')).toBeInTheDocument()
+    );
+    await waitFor(() =>
+      expect(pinTranscript.pinTranscriptToLatest).toHaveBeenCalled()
+    );
   });
 });

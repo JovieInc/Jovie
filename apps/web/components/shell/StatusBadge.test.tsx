@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { type ReleaseStatus, StatusBadge } from './StatusBadge';
 
 describe('shell StatusBadge', () => {
@@ -29,5 +30,12 @@ describe('shell StatusBadge dot tokens', () => {
     rerender(<StatusBadge status='announced' />);
     expect(container.querySelector('.bg-accent\\/75')).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/(amber|cyan)-\d|bg-white/);
+  });
+});
+
+describe('StatusBadge muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<StatusBadge status='hidden' />);
+    expectTertiaryNotQuaternary();
   });
 });

@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
@@ -8,10 +15,12 @@ import {
   scriptContractNodeArgs,
   selectSourceGuards,
 } from '../../ci-fast-lanes.mjs';
+import { createGitHubTransport } from '../../postdeploy-probe-admission.mjs';
 import { productReady } from '../../product-crawl/ready-gate.mjs';
+import { storedZip } from '../real-gh-harness.mjs';
 import { selectScriptContracts } from '../script-contract-affected.mjs';
 
-/** @typedef {{ name?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, with?: { path?: string, name?: string, pattern?: string } }} WorkflowStep */
+/** @typedef {{ name?: string, id?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, with?: { path?: string, name?: string, pattern?: string, [input: string]: string | undefined } }} WorkflowStep */
 /** @typedef {{ if?: string, needs?: string[], env?: Record<string, string>, strategy?: { 'fail-fast'?: boolean, matrix?: Record<string, unknown> }, steps: WorkflowStep[] }} WorkflowJob */
 /** @typedef {{ event: string, ref: string, resolveResult?: string, shouldCertify?: string }} CrawlEvent */
 
@@ -149,8 +158,18 @@ it('reuses existing source-CI fixture qualification without publishing productio
       )
     ).toBe(true);
     const selected = selectScriptContracts([changed]);
-    expect(selected.full).toBe(true);
-    expect(selected.node).toEqual(expect.arrayContaining(fixtures));
+    // Toolchain (workflow) still forces full catalogs; scripts/product-crawl
+    // sources use Aff dependency selection and must still hit crawl.test.mjs
+    // (JOV-16231). Fixture suites keep qualifying when their modules change.
+    if (changed.startsWith('.github/')) {
+      expect(selected.full).toBe(true);
+      expect(selected.node).toEqual(expect.arrayContaining(fixtures));
+    } else {
+      expect(selected.full).toBe(false);
+      expect(selected.node).toEqual(
+        expect.arrayContaining(['scripts/product-crawl/crawl.test.mjs'])
+      );
+    }
   }
   const batches = scriptContractNodeArgs(fixtures);
   expect(batches).toEqual([['--test', ...fixtures]]);
@@ -203,6 +222,39 @@ it('reports skipped automatic crawls as unmeasured without forging a receipt', (
   }
 });
 
+/** Runs the crawl step's own path selection against a landed build that has
+ * (or lacks) the screenshot module, and returns the paths it stages. */
+function stagedCrawlPaths(run, { screens }) {
+  const lines = String(run).split('\n');
+  const start = lines.findIndex(line =>
+    line.trim().startsWith("artifact_paths='")
+  );
+  const end = lines.findIndex(
+    (line, index) => index > start && /^\s*fi$/.test(line)
+  );
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  const landed = mkdtempSync(join(tmpdir(), 'crawl-landed-'));
+  try {
+    if (screens) {
+      mkdirSync(join(landed, 'scripts/product-crawl'), { recursive: true });
+      writeFileSync(join(landed, 'scripts/product-crawl/screens.mjs'), '');
+    }
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail\n${lines.slice(start, end + 1).join('\n')}\nprintf '%s' "$artifact_paths"`,
+      ],
+      { cwd: landed, encoding: 'utf8' }
+    );
+    expect(result.status).toBe(0);
+    return result.stdout.split('\n');
+  } finally {
+    rmSync(landed, { recursive: true, force: true });
+  }
+}
+
 it('writes the crawl receipt under the artifact guard it uploads from', () => {
   // This job uploads only from the guard's producer stage. Run outside the
   // guard, the receipt never reached the stage and the upload was refused as
@@ -212,14 +264,45 @@ it('writes the crawl receipt under the artifact guard it uploads from', () => {
   const crawl = job.steps.find(step =>
     step.run?.includes('scripts/product-crawl/crawl.mjs --origin')
   );
-  const guarded = crawl?.run?.match(
-    /PLAYWRIGHT_ARTIFACT_PATHS='([^']+)' \\\s+node \.github\/scripts\/guard-playwright-artifacts\.mjs --run -- \\\s+node scripts\/product-crawl\/crawl\.mjs/
+  expect(crawl?.run).toMatch(
+    /PLAYWRIGHT_ARTIFACT_PATHS="\$artifact_paths" \\\s+node \.github\/scripts\/guard-playwright-artifacts\.mjs --run -- \\\s+node scripts\/product-crawl\/crawl\.mjs/
   );
-  expect(guarded?.[1]).toBe('product-crawl-receipt/*.json');
-  const upload = job.steps.find(
+  // The receipt, and the signed-in screenshots a reviewer opens (COV-01).
+  // The paths come from the landed build, which the shard checks out.
+  const staged = stagedCrawlPaths(crawl?.run, { screens: true });
+  expect(staged).toEqual([
+    'product-crawl-receipt/*.json',
+    'product-crawl-receipt/screens',
+  ]);
+  // A landed build from before the screenshots writes no screens folder. A
+  // guard path that matched nothing failed every shard as an inspection-error
+  // (runs 46219651224 to 46236892000), so that build stages the receipt only.
+  expect(stagedCrawlPaths(crawl?.run, { screens: false })).toEqual([
+    'product-crawl-receipt/*.json',
+  ]);
+  const uploads = job.steps.filter(
     step => step.uses === './.github/actions/upload-safe-playwright-artifact'
   );
-  expect(upload?.with?.path).toBe(guarded?.[1]);
+  expect(uploads.map(u => u.with?.path)).toEqual(staged);
+  // Producer stages drop images unless the run declares its captures
+  // retainable. Only the crawl's own guarded run does; the sign-in runs in
+  // the same step never keep images, and only the screenshot upload asks.
+  expect(crawl?.run).toMatch(
+    /PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_PATHS="\$artifact_paths"/u
+  );
+  expect(crawl?.run?.match(/ALLOW_(PUBLIC_)?IMAGES/g)).toHaveLength(2);
+  expect(crawl?.env?.PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES).toBeUndefined();
+  expect(job.env?.PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES).toBeUndefined();
+  expect(uploads[0]?.with?.['allow-images']).toBeUndefined();
+  expect(uploads[1]?.with).toMatchObject({
+    name: 'product-crawl-screens-shard-${{ matrix.shard }}-${{ github.run_id }}',
+    'allow-images': 'true',
+  });
+  // Gated on the manifest the crawl always writes, so an empty shard still
+  // uploads its index instead of tolerating missing files.
+  expect(uploads[1]?.if).toContain(
+    "hashFiles('product-crawl-receipt/screens/index.json') != ''"
+  );
 });
 
 it('judges the sharded crawl once, from every shard, under the same admission', () => {
@@ -296,4 +379,78 @@ it('sets both existing crawl deadlines before setup while preserving manual-only
       rmSync(root, { recursive: true, force: true });
     }
   }
+});
+
+it('reads only hash-verified canonical crawl members through the existing bounded transport', () => {
+  const root = mkdtempSync(join(tmpdir(), 'crawl-reuse-transport-'));
+  try {
+    const archive = storedZip({
+      'receipt.json': JSON.stringify({ schema: 'fixture', value: 1 }),
+      'verdict.json': '{}',
+    });
+    const digest = `sha256:${createHash('sha256').update(archive).digest('hex')}`;
+    const execute = (command, args, options) => {
+      if (command === process.execPath) {
+        const fd = options.stdio[1];
+        if (typeof fd !== 'number')
+          throw new Error('expected private artifact descriptor');
+        writeFileSync(fd, archive);
+        return { status: 0 };
+      }
+      return spawnSync(command, args, options);
+    };
+    const transport = createGitHubTransport({ execute, temporaryRoot: root });
+    expect(transport.getCrawlReceipt('JovieInc/Jovie', 1, digest)).toEqual({
+      schema: 'fixture',
+      value: 1,
+    });
+    expect(() =>
+      transport.getCrawlReceipt('JovieInc/Jovie', 1, `sha256:${'0'.repeat(64)}`)
+    ).toThrow('digest mismatch');
+    expect(() => transport.getLedger('JovieInc/Jovie', 1)).toThrow(
+      'only ledger.json'
+    );
+    const unsafe = storedZip({
+      'receipt.json': '{}',
+      'verdict.json': '{}',
+      '../private-state.json': 'private',
+    });
+    const unsafeDigest = `sha256:${createHash('sha256').update(unsafe).digest('hex')}`;
+    const bad = createGitHubTransport({
+      temporaryRoot: root,
+      execute: (command, args, options) => {
+        if (command === process.execPath) {
+          const fd = options.stdio[1];
+          if (typeof fd !== 'number')
+            throw new Error('expected private artifact descriptor');
+          writeFileSync(fd, unsafe);
+          return { status: 0 };
+        }
+        return spawnSync(command, args, options);
+      },
+    });
+    expect(() =>
+      bad.getCrawlReceipt('JovieInc/Jovie', 1, unsafeDigest)
+    ).toThrow('canonical crawl');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('uses only existing manual-main resolve authority and bounded nonsecret outputs for public adoption', () => {
+  const lookup = workflow.jobs['resolve-target'].steps.find(
+    s => s.id === 'crawl-public-reuse'
+  );
+  expect(lookup.if).toContain("github.event_name == 'workflow_dispatch'");
+  expect(lookup.if).toContain("github.ref == 'refs/heads/main'");
+  expect(lookup.run).toContain('scripts/product-crawl/receipt-adoption.mjs');
+  const job = workflow.jobs['product-crawl'];
+  const caller = job.steps.find(
+    s => s.name === 'Crawl as a stranger and signed in'
+  );
+  expect(caller.env.CRAWL_PUBLIC_REUSE_B64).toBe(
+    '${{ needs.resolve-target.outputs.crawl_public_reuse_b64 }}'
+  );
+  expect(caller.run).toContain('guard-playwright-artifacts.mjs --run --');
+  expect(caller.run).toContain('scripts/product-crawl/crawl.mjs');
 });

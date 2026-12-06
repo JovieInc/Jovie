@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { ReleaseSidebar } from './ReleaseSidebar';
+import { track } from './releaseTrackList.test-fixtures';
 import type { Release } from './types';
 
 const mockPush = vi.fn();
@@ -80,12 +81,76 @@ describe('ReleaseSidebar', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the release overview, axe-clean', async () => {
-    const { container } = renderSidebar();
+  it('keeps Audio and Artwork visible while Lyrics and Tracks disclose content, axe-clean', async () => {
+    const user = userEvent.setup();
+    const lyrics = 'City lights are fading into morning';
+    const { container } = renderSidebar({
+      release: { ...release, lyrics, totalTracks: 1 },
+      tracksOverride: [{ ...track, releaseId: release.id }],
+    });
 
     expect(screen.getByTestId('release-sidebar')).toBeInTheDocument();
     expect(screen.getAllByText('Midnight Echo').length).toBeGreaterThan(0);
+    for (const title of ['Audio', 'Artwork']) {
+      expect(screen.getByRole('heading', { name: title })).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: title })
+      ).not.toBeInTheDocument();
+    }
+    const audioUpload = within(
+      screen.getByTestId('release-audio-card')
+    ).getByRole('button', { name: /Drop audio/ });
+    const artworkDownloads = screen.getByRole('switch', {
+      name: 'Allow artwork downloads on public pages',
+    });
+    expect(audioUpload).toBeVisible();
+    expect(artworkDownloads).toBeVisible();
+
+    const lyricsToggle = screen.getByRole('button', { name: 'Lyrics' });
+    const tracksToggle = screen.getByRole('button', { name: 'Tracks' });
+    expect(lyricsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(tracksToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByPlaceholderText('Paste your lyrics here')
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tracklist')).not.toBeInTheDocument();
+
+    await user.click(lyricsToggle);
+    const lyricsField = screen.getByPlaceholderText('Paste your lyrics here');
+    expect(lyricsToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(lyricsField).toBeVisible();
+    expect(lyricsField).toHaveValue(lyrics);
+    await user.keyboard('{Enter}');
+    expect(lyricsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(lyricsField).not.toBeVisible();
+
+    await user.click(tracksToggle);
+    const tracks = screen.getByTestId('tracklist');
+    expect(tracksToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(tracks).toBeVisible();
+    expect(within(tracks).getByText(track.title)).toBeVisible();
+    await user.keyboard('{Enter}');
+    expect(tracksToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(tracks).not.toBeVisible();
+    expect(audioUpload).toBeVisible();
+    expect(artworkDownloads).toBeVisible();
     await expectNoA11yViolations(container);
+  });
+
+  it('shows where it is live first and keeps Details closed by default', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    const live = screen.getByTestId('release-live-card');
+    const details = screen.getByTestId('release-properties-card');
+    expect(
+      live.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: 'Details' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('shows the empty prompt with no release selected, axe-clean', async () => {
@@ -97,16 +162,14 @@ describe('ReleaseSidebar', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('switches to the tasks tab and shows the loading frame', async () => {
+  it('shows the tasks loading frame in the single scroll', async () => {
     mockPlanGate.mockReturnValue({
       canAccessTasksWorkspace: false,
       isLoading: true,
     });
-    const user = userEvent.setup();
+    const _user = userEvent.setup();
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    await user.click(within(tabs).getByRole('tab', { name: /tasks/i }));
     expect(
       await screen.findByTestId('release-tasks-loading-state')
     ).toBeInTheDocument();
@@ -127,25 +190,16 @@ describe('ReleaseSidebar', () => {
     ).toBeInTheDocument();
   });
 
-  it('switches to the Links tab, axe-clean', async () => {
-    const user = userEvent.setup();
+  it('renders the links section in the single scroll, axe-clean', async () => {
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    const dspTab = within(tabs).getByRole('tab', { name: 'Links' });
-    await user.click(dspTab);
-    await waitFor(() =>
-      expect(dspTab).toHaveAttribute('aria-selected', 'true')
-    );
+    expect(screen.getByTestId('release-live-card')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
-  it('shows the plan upgrade on the tasks tab without workspace access', async () => {
-    const user = userEvent.setup();
+  it('shows the plan upgrade in the tasks section without workspace access', async () => {
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    await user.click(within(tabs).getByRole('tab', { name: /tasks/i }));
     const card = await screen.findByTestId('release-tasks-card');
     expect(
       within(card).queryByTestId('release-tasks-loading-state')

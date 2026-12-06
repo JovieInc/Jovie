@@ -1,5 +1,6 @@
 'use client';
 
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 import {
@@ -47,16 +48,16 @@ const LazyLineChart = dynamic(
             <Line
               type='monotone'
               dataKey='users'
-              stroke='hsl(var(--color-accent))'
+              stroke={METRIC_COLOR.other}
               strokeWidth={2}
               dot={{
-                fill: 'hsl(var(--color-accent))',
+                fill: METRIC_COLOR.other,
                 r: 3,
                 strokeWidth: 0,
               }}
               activeDot={{
                 r: 5,
-                fill: 'hsl(var(--color-accent))',
+                fill: METRIC_COLOR.other,
                 strokeWidth: 0,
               }}
             />
@@ -118,6 +119,7 @@ export function MetricsChart({ points }: Readonly<MetricsChartProps>) {
         {stats ? (
           <ContentMetricDelta
             direction={usageDeltaDirection(stats.deltaPct)}
+            polarity='higher-is-better'
             value={`${stats.deltaPct >= 0 ? '+' : ''}${stats.deltaPct.toFixed(1)}%`}
             aria-label={`Daily active users changed by ${stats.deltaPct.toFixed(1)}%`}
           />

@@ -1,13 +1,11 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { DrawerInlineNote } from './DrawerInlineNote';
 import { DrawerSectionHeading } from './DrawerSectionHeading';
-
-export const DRAWER_LINK_SECTION_ICON_BUTTON_CLASSNAME =
-  'h-6 w-6 flex items-center justify-center rounded-full bg-transparent text-tertiary-token transition-[color] duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:text-primary-token';
 
 export interface DrawerLinkSectionProps {
   /** Section heading text */
@@ -73,14 +71,15 @@ export function DrawerLinkSection({
           <div className='ml-auto flex shrink-0 items-center gap-0.5'>
             {headerActions}
             {onAdd && (
-              <button
+              <Button
+                variant='ghost'
+                size='icon-xs'
                 type='button'
                 onClick={onAdd}
-                className={DRAWER_LINK_SECTION_ICON_BUTTON_CLASSNAME}
                 aria-label={addLabel}
               >
-                <Plus className='h-4 w-4' />
-              </button>
+                <Plus aria-hidden='true' className='h-4 w-4' />
+              </Button>
             )}
           </div>
         </div>

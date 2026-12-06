@@ -6,8 +6,8 @@
 # Output: writes generated reports to the existing Actions artifact store and uploads
 # unit coverage to Codecov. Report data never opens a PR.
 # Includes apps/web/reports/test-coverage-snapshot.json (machine-readable
-# baseline). The audit restores the latest successful main-run artifact baseline before drift checks;
-# the committed snapshot remains the bootstrap/local baseline.
+# baseline). The audit restores the latest successful main-run artifact before
+# drift checks and uses the committed baseline if the artifact aged out.
 # Failures notify Slack. GitHub Issues are not a backlog destination.
 #
 # Strategy spec: docs/TEST_RISK_REGISTER.md
@@ -33,20 +33,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  coverage-shards:
+    name: Coverage shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-24.04
+    # The four shards run in parallel. Keep their budget plus the audit at 90m.
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Collect shard coverage
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          pnpm --filter @jovie/web test:coverage --shard="$SHARD/4" --reporter=blob \
+            --outputFile="$RUNNER_TEMP/nightly-coverage/shard-$SHARD.json"
+
+      - name: Upload coverage blob
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-audit-blob-${{ github.sha }}-a${{ github.run_attempt }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/nightly-coverage/shard-${{ matrix.shard }}.json
+          retention-days: 1
+          if-no-files-found: error
+
   audit:
     name: Regenerate coverage heatmap
+    needs: [coverage-shards]
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    # Run 36656398589 exhausted 60 minutes while the full suite was still
-    # emitting passing tests. Reserve time for its tail and publication steps.
-    timeout-minutes: 90
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
+      - name: Require successful coverage shards
+        env:
+          SHARD_RESULT: ${{ needs.coverage-shards.result }}
+        run: |
+          if [ "$SHARD_RESULT" != success ]; then
+            echo "::error::Coverage shards did not all succeed: $SHARD_RESULT"
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -57,10 +102,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node --input-type=module -e "import { restoreCoverageBaseline } from './scripts/lib/publish-coverage-report.mjs'; console.log(restoreCoverageBaseline());"
+          node --input-type=module -e "import { restoreCoverageBaseline } from './scripts/lib/publish-coverage-report.mjs'; console.log(restoreCoverageBaseline({ onMissing: 'bootstrap-expired' }));"
+
+      - name: Download exact coverage blobs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-audit-blob-${{ github.sha }}-a${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/nightly-coverage
+          merge-multiple: true
 
       - name: Run coverage
-        run: pnpm --filter @jovie/web test:coverage
+        run: |
+          blob_dir="$RUNNER_TEMP/nightly-coverage"
+          shopt -s nullglob dotglob
+          blobs=("$blob_dir"/*)
+          if (( ${#blobs[@]} != 4 )); then
+            echo "::error::Expected exactly four coverage blobs, found ${#blobs[@]}"
+            exit 1
+          fi
+          for shard in {1..4}; do
+            blob="$blob_dir/shard-$shard.json"
+            if [[ ! -f "$blob" || -L "$blob" || ! -s "$blob" ]]; then
+              echo "::error::Missing or invalid coverage blob for shard $shard"
+              exit 1
+            fi
+          done
+          pnpm --filter @jovie/web test:coverage --merge-reports="$blob_dir"
 
       - name: Check RED-surface coverage drift
         # Compare the just-collected coverage against the restored artifact snapshot
@@ -71,6 +138,13 @@ jobs:
 
       - name: Generate heatmap
         run: pnpm exec tsx scripts/audit-test-coverage.ts
+
+      - name: Verify complete audit reports
+        run: |
+          test -s apps/web/coverage/coverage-final.json
+          test -s apps/web/coverage/lcov.info
+          test -s docs/TEST_COVERAGE_HEATMAP.md
+          test -s apps/web/reports/test-coverage-snapshot.json
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
@@ -109,7 +183,6 @@ jobs:
             "$SLACK_WEBHOOK_URL"
 
       - name: Upload artifacts
-        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-audit-${{ github.run_id }}
@@ -119,4 +192,33 @@ jobs:
             docs/TEST_COVERAGE_HEATMAP.md
             apps/web/reports/test-coverage-snapshot.json
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error
+
+  report-outcome:
+    # Nothing fails without a repair or a success (Tim 2026-11-22): a red run
+    # opens or updates one remediation issue that the lanes remediation loop
+    # picks up, and the next green resolves it. Branch and manual runs report
+    # nothing.
+    name: Report outcome
+    needs: [coverage-shards, audit]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

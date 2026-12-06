@@ -8,7 +8,8 @@
 //
 //   CRON_SECRET=… DATABASE_URL=… node scripts/golden-path-walk/walk.mjs
 //     FLOW=./flow-new-user.mjs (default) | ./flow-returning.mjs
-//     OUT=<dir> MOBILE=1 HANDLE=<homepage handle> REPLY1=<typed handle>
+//       | ./flow-chat-media.mjs (with BROWSER_CHANNEL=chrome)
+//     OUT=<dir> MOBILE=1 HANDLE=<chosen handle>
 //     EMAIL=<canary> (flow-returning: browse-ready+clerk_test@jov.ie)
 //
 // Safety: only prodcert canary addresses (lib/synthetic/prodcert-identities.ts);
@@ -78,7 +79,18 @@ async function otp(startedAt) {
   throw new Error('otp timeout');
 }
 
-const browser = await chromium.launch({ headless: !process.env.HEADED });
+// Chromium's fake camera and microphone, so a flow that records (the studio
+// smoke) gets a live stream; flows that never ask for media are unaffected.
+// BROWSER_CHANNEL=chrome uses installed Google Chrome, which (unlike the
+// bundled Chromium) decodes H.264, for flows that play uploaded video.
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || undefined,
+  headless: !process.env.HEADED,
+  args: [
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+  ],
+});
 const context = await browser.newContext({
   viewport: VIEWPORT,
   deviceScaleFactor: 1,
@@ -124,10 +136,22 @@ page.on('response', async r => {
     `claim ${r.status()} ${body.slice(0, 400)}`
   );
 });
+// Uploads go straight to Vercel Blob, so its failures count as the app's.
+const watched = u =>
+  u.origin === ORIGIN ||
+  /(^|\.)(vercel\.com|vercel-storage\.com)$/u.test(u.host);
 page.on('response', r => {
-  if (r.status() >= 400 && new URL(r.url()).origin === ORIGIN)
+  const u = new URL(r.url());
+  if (r.status() >= 400 && watched(u))
     (consoleNotes[current] ??= []).push(
-      `http ${r.status()} ${new URL(r.url()).pathname}`
+      `http ${r.status()} ${u.host}${u.pathname}`
+    );
+});
+page.on('requestfailed', r => {
+  const u = new URL(r.url());
+  if (watched(u))
+    (consoleNotes[current] ??= []).push(
+      `failed ${u.host}${u.pathname} ${r.failure()?.errorText ?? ''}`
     );
 });
 
@@ -180,7 +204,13 @@ try {
 } catch (e) {
   if (String(e.message) !== 'STOP') {
     failure = String(e.stack ?? e).slice(0, 2000);
+    process.stderr.write(`walk failure: ${failure}\n`);
     await snap('failure state').catch(() => {});
+    // Agents can't always download artifacts, so the browser's errors and
+    // failed requests go to the job log too.
+    process.stderr.write(
+      `walk notes: ${JSON.stringify(consoleNotes).slice(0, 4000)}\n`
+    );
   }
 }
 await settle(1000);
@@ -192,7 +222,8 @@ if (POOL.length) {
     sql`SELECT set_config('app.clerk_user_id', 'system_golden_path_walk', true)`,
     sql`UPDATE creator_profiles SET spotify_id = NULL, spotify_url = NULL, updated_at = now()
       WHERE spotify_id = ANY(${POOL}) AND user_id IN (
-        SELECT id FROM users WHERE email LIKE 'browse-ready+synthetic-prodcert-%@jov.ie')`,
+        SELECT id FROM users WHERE email = ${email}
+          AND email LIKE 'browse-ready+synthetic-prodcert-%@jov.ie')`,
   ]);
 }
 await browser.close();
@@ -236,3 +267,4 @@ writeFileSync(
 process.stderr.write(
   `done ${OUT} failure=${failure ? failure.split('\n')[0] : 'none'}\n`
 );
+if (failure) process.exitCode = 1;

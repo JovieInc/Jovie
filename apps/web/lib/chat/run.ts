@@ -4,7 +4,6 @@ import {
   type ModelMessage,
   pruneMessages,
   type SystemModelMessage,
-  smoothStream,
   stepCountIs,
   type ToolSet,
   type UIMessage,
@@ -26,6 +25,8 @@ import { gateway, streamText } from '@/lib/ai/sdk';
 import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import type { ChatAccountContext } from '@/lib/chat/account-context';
 import {
+  chatModelsAcceptFileInput,
+  describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
   validateChatMessageParts,
 } from '@/lib/chat/attachment-policy';
@@ -73,6 +74,7 @@ import {
 } from '@/lib/chat/writing-pilot';
 import {
   CHAT_MODEL_LIGHT,
+  CHAT_REASONING_EFFORT,
   resolveRotatedChatModel,
 } from '@/lib/constants/ai-models';
 import type { getEntitlements as GetEntitlements } from '@/lib/entitlements/registry';
@@ -81,9 +83,6 @@ import type { EveIdentityId } from '@/lib/ovie/identity';
 import { OvieProgramError } from '@/lib/ovie/program';
 
 type EntitlementsForPlan = ReturnType<typeof GetEntitlements>;
-
-/** Reasoning effort for the user-facing chat stream (latency sensitive). */
-export const CHAT_REASONING_EFFORT = 'low' as const;
 
 /**
  * Regex patterns for messages that can be handled by the lightweight model.
@@ -606,7 +605,10 @@ export async function executeChatTurn(
         ) as unknown as LanguageModel)
       : (rotatingModel as unknown as LanguageModel),
     system: buildCachedSystemMessages(systemPromptParts),
-    messages: modelMessages,
+    // Text-only chat models get attachments as notes, never as file parts.
+    messages: chatModelsAcceptFileInput(gatewayRetryChain)
+      ? modelMessages
+      : describeAttachmentsForTextOnlyModel(modelMessages),
     ...(writingPilot
       ? {
           ...writingPilotBounds(writingPilot.budget),
@@ -644,15 +646,11 @@ export async function executeChatTurn(
         tags: ['feature:jovie-chat', `surface:${mode}`],
       },
     },
-    // JOV-3525: pace raw model deltas into a steady word-level reveal so the
-    // client render cadence is smooth; pairs with useChat
-    // experimental_throttle in useJovieChat.
-    // Copy floor first (canon/VOICE.md): rewrite dashes in flight so the
-    // streamed reply and the persisted reply are the same clean text.
-    experimental_transform: [
-      copyFloorRepairTransform(),
-      smoothStream({ delayInMs: 15, chunking: 'word' }),
-    ],
+    // JOV-4400 (Tim, 2026-11-24): do not artificially sleep between words.
+    // Progressive deltas come from the model stream; UI coalescing stays on
+    // useJovieChat experimental_throttle (50ms). Preserve copy-floor repair
+    // so streamed and persisted text stay clean (canon/VOICE.md).
+    experimental_transform: [copyFloorRepairTransform()],
     experimental_telemetry: buildAiTelemetry({
       functionId: 'jovie-chat',
       identity: {
@@ -666,38 +664,11 @@ export async function executeChatTurn(
       },
     }),
     onFinish: async ({ steps, text, finishReason }) => {
-      if (
-        !(typeof text === 'string' && text.trim()) &&
-        steps.every(step => step.toolCalls.length === 0)
-      ) {
-        const emptyOutputError = Object.assign(
-          new Error('Model turn produced no text or tool calls'),
-          { name: 'EmptyChatTurnError' }
-        );
-        // An empty turn is a failure the caller would otherwise persist as a
-        // placeholder reply (JOV-6533); console.error so prod logs show it.
-        console.error('[chat] model turn produced no output', {
-          requestId,
-          mode,
-          selectedModel,
-          finishReason,
-          steps: steps.length,
-          aborted: signal?.aborted ?? false,
-        });
-        langfuseTrace.endError(emptyOutputError);
-        await telemetry?.captureException?.(emptyOutputError, {
-          tags: { feature: 'ai-chat', errorType: 'empty_output' },
-          extra: {
-            userId,
-            messageCount: uiMessages.length,
-            requestId,
-            profileId: resolvedProfileId,
-            conversationId: resolvedConversationId,
-          },
-        });
-        await onStreamError?.(emptyOutputError);
-        return;
-      }
+      // ASS-95: blank artist-facing text soft-recovers at the persist gate
+      // (EMPTY_ASSISTANT_REPLY_FALLBACK). Do not abort; log after tool-step-cap
+      // tags so callers that invoke onFinish without awaiting still see
+      // chat_tool_step_cap_exhausted (run.parity exact-head).
+      const blankArtistText = !(typeof text === 'string' && text.trim());
       let promptLeakBlocked = false;
       if (!blockedForDisclosure && typeof text === 'string') {
         const sanitized = sanitizeAssistantResponse(text);
@@ -744,34 +715,62 @@ export async function executeChatTurn(
       });
 
       if (
-        blockedForDisclosure ||
-        writingPilot ||
-        !isChatToolStepCapExhausted(steps, toolStepLimit)
+        !blockedForDisclosure &&
+        !writingPilot &&
+        isChatToolStepCapExhausted(steps, toolStepLimit)
       ) {
-        return;
+        turnSignals.toolStepCapExhausted = true;
+
+        telemetry?.setTags?.({
+          chat_tool_step_cap_exhausted: 'true',
+        });
+        telemetry?.setExtra?.('chat_tool_step_count', steps.length);
+        telemetry?.setExtra?.('chat_tool_step_limit', toolStepLimit);
+        telemetry?.addBreadcrumb?.({
+          category: 'ai-chat',
+          message: 'chat_tool_step_cap_exhausted',
+          level: 'warning',
+          data: {
+            stepLimit: toolStepLimit,
+            stepCount: steps.length,
+            requestId,
+            conversationId: resolvedConversationId,
+            profileId: resolvedProfileId,
+            plan: userPlan,
+            mode,
+          },
+        });
       }
 
-      turnSignals.toolStepCapExhausted = true;
-
-      telemetry?.setTags?.({
-        chat_tool_step_cap_exhausted: 'true',
-      });
-      telemetry?.setExtra?.('chat_tool_step_count', steps.length);
-      telemetry?.setExtra?.('chat_tool_step_limit', toolStepLimit);
-      telemetry?.addBreadcrumb?.({
-        category: 'ai-chat',
-        message: 'chat_tool_step_cap_exhausted',
-        level: 'warning',
-        data: {
-          stepLimit: toolStepLimit,
-          stepCount: steps.length,
+      if (blankArtistText) {
+        const hadTools = steps.some(step => step.toolCalls.length > 0);
+        console.error('[chat] model turn produced blank artist-facing text', {
           requestId,
-          conversationId: resolvedConversationId,
-          profileId: resolvedProfileId,
-          plan: userPlan,
           mode,
-        },
-      });
+          selectedModel,
+          finishReason,
+          steps: steps.length,
+          hadTools,
+          aborted: signal?.aborted ?? false,
+        });
+        await telemetry?.captureException?.(
+          Object.assign(
+            new Error('Model turn produced blank artist-facing text'),
+            { name: 'EmptyChatTurnError' }
+          ),
+          {
+            tags: { feature: 'ai-chat', errorType: 'empty_output' },
+            extra: {
+              userId,
+              messageCount: uiMessages.length,
+              requestId,
+              profileId: resolvedProfileId,
+              conversationId: resolvedConversationId,
+              hadTools,
+            },
+          }
+        );
+      }
     },
     onAbort: ({ steps }) => {
       console.error('[chat] model stream aborted', {

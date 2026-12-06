@@ -1,28 +1,52 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { productionUpstashCredentials } from '@/lib/redis-store';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
 import {
   ensureSignedInUser,
   fillControlledInputUntilEnabled,
   getAdminCredentials,
   hasAdminCredentials,
-  prepareBetterAuthEmailOtp,
 } from '../helpers/auth';
 import {
-  releaseGoldenPathTestBindings,
   selectGoldenPathArtist,
-  unpublishGoldenPathTestProfiles,
+  teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
-import { openHomeWelcome } from './helpers/golden-path-home-welcome';
+import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
+import {
+  proveAnonymousTranscriptReadback,
+  proveClaimFreeAndOfferCone,
+  proveClaimReset,
+  visitGoldenPathDashboard,
+} from './helpers/golden-path-cone';
+import {
+  type HomeGeometryCheckpoint,
+  type HomeGeometryStage,
+  waitForStableGeometry,
+} from './helpers/golden-path-geometry';
+import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
+import {
+  measureHomeGreetingCenter,
+  openHomeWelcome,
+} from './helpers/golden-path-home-welcome';
 import {
   captureKeyframe,
   inspectEssentialViewport,
-  waitForStableGeometry,
   watchKeyframeErrors,
 } from './helpers/golden-path-keyframes';
+import { completeCertifiedPaidJourney } from './helpers/golden-path-paid-checkout';
+import {
+  assertPreviewCertificationReady,
+  cleanupPreviewGoldenPathInvitations,
+  freshGoldenPathEmail,
+  isPreviewCertification,
+  issuePreviewGoldenPathInvitation,
+  type PreviewGoldenPathInvitation,
+  prepareGoldenPathEmailOtp,
+  preparePreviewLanding,
+  preparePreviewOnboarding,
+} from './helpers/golden-path-preview';
 import { interceptGoldenPathTrackingCalls } from './helpers/golden-path-tracking';
 import { expectPreviewIsReal } from './helpers/preview-media-quality';
 import {
@@ -39,19 +63,10 @@ import {
  * - Real claim endpoint and public profile activation
  * - No pre-authenticated state
  *
- * MusicFetch integration coverage remains in musicfetch-coverage.spec.ts.
- *
- * The profile first-value proof and post-activation Stripe persistence proof
- * intentionally share one identity, claim, catalog, and production build.
- *
  * Test artist: selected at run time from SHARED_E2E_ARTIST_POOL (first one with
  * no bound creator_profiles row) and released in teardown, so a stale binding
  * from an earlier run can never turn the claim step into ownership_conflict:v1.
  */
-
-/* ------------------------------------------------------------------ */
-/*  Environment gates                                                   */
-/* ------------------------------------------------------------------ */
 
 const REQUIRED_ENV = {
   DATABASE_URL: process.env.DATABASE_URL,
@@ -62,6 +77,10 @@ let TEST_SPOTIFY_ARTIST: { id: string; name: string; url: string } = {
   name: '',
   url: '',
 };
+/** Journey identities this run created; teardown touches only these. */
+const GOLDEN_PATH_RUN_EMAILS = new Set<string>();
+const PREVIEW_INVITATIONS: PreviewGoldenPathInvitation[] = [];
+let previewFixturesReady = false;
 
 const IS_LOCAL_AUTH_BYPASS =
   process.env.E2E_USE_TEST_AUTH_BYPASS === '1' ||
@@ -117,25 +136,6 @@ async function verifyHomeWelcome(page: Page) {
     name: 'Chat message input',
     exact: false,
   });
-  const measureCenter = () =>
-    page.evaluate(() => {
-      const group = document.querySelector(
-        '[data-testid="chat-empty-state-greeting-region"]'
-      );
-      const usable = document.querySelector(
-        '[data-testid="chat-empty-state-above-scroll"]'
-      );
-      if (!group || !usable) return null;
-      const box = group.getBoundingClientRect(),
-        region = usable.getBoundingClientRect();
-      const style = getComputedStyle(usable);
-      const top = region.top + parseFloat(style.paddingTop),
-        bottom = region.bottom - parseFloat(style.paddingBottom);
-      return {
-        delta: Math.abs((box.top + box.bottom) / 2 - (top + bottom) / 2),
-        tolerance: Math.max(4, (bottom - top) * 0.02),
-      };
-    });
   const assertNoChore = async () => {
     await expect(page.getByTestId('chat-empty-state-result')).toHaveCount(0);
     await expect(page.getByText(insight.title, { exact: true })).toHaveCount(0);
@@ -148,8 +148,14 @@ async function verifyHomeWelcome(page: Page) {
       page.getByRole('link', { name: 'Review Your Profile' })
     ).toHaveCount(0);
   };
-  const assertGeometry = async () => {
-    await waitForStableGeometry(page, '[data-testid="chat-composer-surface"]');
+  let previousGeometry: HomeGeometryCheckpoint | undefined;
+  const assertGeometry = async (stage: HomeGeometryStage) => {
+    previousGeometry = await waitForStableGeometry(
+      page,
+      '[data-testid="chat-composer-surface"]',
+      { stage, previous: previousGeometry }
+    );
+    expect(previousGeometry.state.route).toBe('chat');
     const selectors: string[] = [];
     for (const button of await page
       .getByTestId('chat-composer-surface')
@@ -177,7 +183,7 @@ async function verifyHomeWelcome(page: Page) {
         '[aria-label="Chat message input" i]',
       ])
     ).toEqual({ supported: true, findings: [] });
-    const centering = await measureCenter();
+    const centering = await measureHomeGreetingCenter(page);
     expect(centering).not.toBeNull();
     if (centering)
       expect(centering.delta).toBeLessThanOrEqual(centering.tolerance);
@@ -186,6 +192,7 @@ async function verifyHomeWelcome(page: Page) {
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
     await assertNoChore();
   };
+  const navigation = observeHomeNavigation(page);
   try {
     for (const viewport of [
       { width: 1440, height: 900 },
@@ -193,30 +200,37 @@ async function verifyHomeWelcome(page: Page) {
       { width: 768, height: 1024 },
       { width: 615, height: 407 },
     ]) {
+      navigation.beginViewport();
       await page.setViewportSize(viewport);
+      previousGeometry = undefined;
       await page.emulateMedia({
         reducedMotion: viewport.width === 615 ? 'reduce' : 'no-preference',
       });
-      const { initialGreeting, before } = await openHomeWelcome(page);
+      const { initialGreeting, before } = await openHomeWelcome(
+        page,
+        TEST_SPOTIFY_ARTIST.name.split(' ')[0]
+      );
       await expect(heading).toHaveText(initialGreeting!);
       // Same chunk-swap race as the helper's `before` read: re-read the box
       // until the mounted composer yields a real one, never a single sample.
-      let after: import('@playwright/test').BoundingBox | null = null;
+      const sample: {
+        after: import('./helpers/golden-path-home-welcome').BoundingBox | null;
+      } = { after: null };
       await expect
         .poll(
           async () => {
-            after = await input.boundingBox();
-            return after;
+            sample.after = await input.boundingBox();
+            return sample.after;
           },
           { timeout: 15_000, message: 'mounted composer box' }
         )
         .not.toBeNull();
       expect(before).not.toBeNull();
-      expect(after).not.toBeNull();
-      if (before && after) {
-        expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(1);
+      expect(sample.after).not.toBeNull();
+      if (before && sample.after) {
+        expect(Math.abs(before.y - sample.after.y)).toBeLessThanOrEqual(1);
       }
-      await assertGeometry();
+      await assertGeometry('initial');
       if (viewport.width === 1440) {
         // Independent deliberate red: truthful content, wrong bottom placement.
         const group = page.locator('[data-empty-chat-suggestions]');
@@ -225,7 +239,7 @@ async function verifyHomeWelcome(page: Page) {
           (el as HTMLElement).style.marginTop = 'auto';
           (el as HTMLElement).style.marginBottom = '0';
         });
-        const misplaced = await measureCenter();
+        const misplaced = await measureHomeGreetingCenter(page);
         expect(misplaced).not.toBeNull();
         if (misplaced)
           expect(misplaced.delta).toBeGreaterThan(misplaced.tolerance);
@@ -233,17 +247,23 @@ async function verifyHomeWelcome(page: Page) {
           if (style === null) el.removeAttribute('style');
           else el.setAttribute('style', style);
         }, previousStyle);
-        await assertGeometry();
+        await assertGeometry('after-style-restore');
       }
       await page.waitForTimeout(1000); // Idle effects are part of the contract.
-      await assertGeometry();
+      await assertGeometry('after-idle');
       expect(chatPosts).toBe(0);
-      if (process.env.GOLDEN_PATH_KEYFRAME_DIR)
+      if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
         await captureKeyframe(page, `home-welcome-${viewport.width}`, {
           expectedArtistName: TEST_SPOTIFY_ARTIST.name,
         });
+        await assertGeometry('after-keyframe');
+      }
     }
+  } catch (error) {
+    await navigation.attachFailure(test.info()).catch(() => undefined);
+    throw error;
   } finally {
+    navigation.dispose();
     page.off('request', watchPosts);
     await page.unroute('**/api/insights/summary');
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -255,33 +275,6 @@ function hasRealEnv(): boolean {
   return Object.values(REQUIRED_ENV).every(
     v => v && !v.includes('mock') && !v.includes('dummy')
   );
-}
-
-/**
- * Clear onboarding rate limits from production Upstash.
- * Non-production runs use the in-memory limiter, which resets with the process.
- */
-async function clearOnboardingRateLimits() {
-  const credentials = productionUpstashCredentials();
-  if (!credentials) return;
-  const { url, token } = credentials;
-
-  try {
-    // Find all onboarding IP rate limit keys
-    const keysResp = await fetch(`${url}/keys/onboarding:ip:*`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const keysJson = (await keysResp.json()) as { result?: string[] };
-    const keys = keysJson.result ?? [];
-
-    if (keys.length > 0) {
-      await fetch(`${url}/del/${keys.join('/')}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    }
-  } catch {
-    // Non-critical — if Redis is down, in-memory limiter resets per server restart
-  }
 }
 
 /**
@@ -298,9 +291,6 @@ async function ensureDbUser(betterAuthUserId: string) {
   if (!dbUrl) throw new Error('DATABASE_URL required for DB user creation');
 
   const sql = neon(dbUrl);
-
-  // Clear onboarding rate limits from previous test runs
-  await clearOnboardingRateLimits();
 
   await expect
     .poll(
@@ -325,10 +315,6 @@ async function ensureDbUser(betterAuthUserId: string) {
   // neither the new session cookie nor a chance to cache the pending state.
   // Approving here removes the old cache-invalidation race entirely.
 }
-
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                             */
-/* ------------------------------------------------------------------ */
 
 /** Exercise the Google handoff and its denied-provider recovery UI. */
 async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
@@ -456,19 +442,89 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   });
 }
 
-/** Issued invitation, then visible email-OTP sign-in. E2E mode supplies 424242 for +e2e addresses. */
+/**
+ * Records an operator approval for a fresh golden-path user as the admin
+ * approval path does: an approved waitlist entry linked to the user plus an
+ * `admin` audit row. Without it a claim is private until proof, which is the
+ * product contract this fixture must not paper over.
+ */
+async function recordOperatorApproval(
+  sql: ReturnType<typeof neon<false, false>>,
+  betterAuthUserId: string,
+  email: string
+) {
+  const [user] = (await sql`
+    SELECT id, waitlist_entry_id AS "waitlistEntryId"
+    FROM users
+    WHERE better_auth_user_id = ${betterAuthUserId}
+  `) as unknown as { id: string; waitlistEntryId: string | null }[];
+  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
+  const normalized = email.trim().toLowerCase();
+  let entryId = user.waitlistEntryId;
+  if (!entryId) {
+    const [existing] = (await sql`
+      SELECT id FROM waitlist_entries
+      WHERE email_normalized = ${normalized} AND canonical = true
+      LIMIT 1
+    `) as unknown as { id: string }[];
+    entryId = existing?.id ?? null;
+  }
+  if (entryId) {
+    await sql`
+      UPDATE waitlist_entries
+      SET status = 'approved', approved_at = now(), updated_at = now()
+      WHERE id = ${entryId}
+    `;
+  } else {
+    const [created] = (await sql`
+      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
+      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
+      RETURNING id
+    `) as unknown as { id: string }[];
+    entryId = created.id;
+  }
+  await sql`
+    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
+    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
+  `;
+  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
+}
+
+/** Visible email-OTP sign-in; seeds invitation only when closed-signup kill switch is on. */
 async function createFreshUserOnce(page: import('@playwright/test').Page) {
-  const email = `gp-${Date.now().toString(36)}+e2e@test.jovie.com`;
+  const email = freshGoldenPathEmail();
+  GOLDEN_PATH_RUN_EMAILS.add(email);
   const sql = neon(process.env.DATABASE_URL!);
-  await issueGoldenPathInvitation(async (q, p) => sql.query(q, p), email);
-  const preparedAuth = await prepareBetterAuthEmailOtp(page, {
+  if (process.env.FEATURE_PUBLIC_SIGNUP_CLOSED === 'true') {
+    if (isPreviewCertification()) {
+      PREVIEW_INVITATIONS.push(
+        await issuePreviewGoldenPathInvitation(
+          async (query, params) => sql.query(query, params),
+          email
+        )
+      );
+    } else {
+      await issueGoldenPathInvitation(
+        async (query, params) => sql.query(query, params),
+        email
+      );
+    }
+  }
+  const preparedAuth = await prepareGoldenPathEmailOtp(page, {
     email,
     entryPath: `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`,
     recovery: {
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
-    beforeResponseFulfill: ensureDbUser,
+    // Keep → auth already wrote a terminal proposeNextStep before signup
+    // (JOV-14011). Approve the linked app row *and* record the operator
+    // audit while the sign-in response is withheld so the first /start claim
+    // can publish (private-until-proof) instead of leaving an unproven page.
+    beforeResponseFulfill: async betterAuthUserId => {
+      await ensureDbUser(betterAuthUserId);
+      await recordOperatorApproval(sql, betterAuthUserId, email);
+    },
   });
 
   // OTP verification hard-navigates to /start as soon as Better Auth returns.
@@ -496,6 +552,7 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
     const claimPayload = (await claimResponse.json()) as {
       claimed?: number;
       conversationId?: string;
+      readyForCheckout?: boolean;
       profile?: {
         profileId?: string;
         handle?: string;
@@ -513,30 +570,49 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const dbUrl = process.env.DATABASE_URL;
   if (!dbUrl) throw new Error('DATABASE_URL required for onboarding proof');
 
-  // Mark only this browser as local automation before React initializes so
-  // the anonymous turn bypasses Turnstile without enabling auth bypass.
-  await page.addInitScript(installRuntimeAutomationBypass);
-  await page.route('**/api/chat', async route => {
-    await route.continue({
-      headers: {
-        ...route.request().headers(),
-        'x-jovie-e2e-llm-failure': '1',
-      },
+  if (isPreviewCertification()) {
+    await preparePreviewOnboarding(page);
+  } else {
+    // Local deterministic control only; deployed Preview uses the existing
+    // scoped passage and real server policy, never these local flags.
+    await page.addInitScript(installRuntimeAutomationBypass);
+    await page.evaluate(installRuntimeAutomationBypass);
+    await page.route('**/api/chat', async route => {
+      await route.continue({
+        headers: {
+          ...route.request().headers(),
+          'x-jovie-e2e-llm-failure': '1',
+        },
+      });
     });
-  });
-  await page.goto('/start', { waitUntil: 'domcontentloaded' });
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => document.documentElement.dataset.e2eMode ?? null),
-      {
-        message: 'Golden path browser did not install its runtime marker',
-        timeout: 30_000,
-      }
-    )
-    .toBe('1');
+  }
+  const [openerResponse] = await Promise.all([
+    page.waitForResponse(
+      candidate =>
+        candidate.request().method() === 'POST' &&
+        new URL(candidate.url()).pathname === '/api/chat',
+      { timeout: 60_000 }
+    ),
+    page.getByTestId('homepage-primary-cta').click(),
+  ]);
+  expect(openerResponse.status()).toBe(200);
+  await expect(page).toHaveURL(/\/start\?.*starter_prompt=/);
+  if (!isPreviewCertification()) {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => document.documentElement.dataset.e2eMode ?? null),
+        {
+          message:
+            'Local golden path browser did not install its runtime marker',
+          timeout: 30_000,
+        }
+      )
+      .toBe('1');
+  }
   const input = page.locator('[aria-label="Chat message input" i]');
   await expect(input).toBeVisible({ timeout: 30_000 });
+  await expect(input).toBeEditable({ timeout: 60_000 });
   const sendButton = page.getByRole('button', { name: 'Send message' });
   const sendChatMessage = async (text: string) => {
     await fillControlledInputUntilEnabled(input, sendButton, text);
@@ -571,9 +647,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   // JOV-9758 guard: value before paywall. The preview shows a real release,
   // a painted portrait and artwork, and no forced caps, before any pricing.
   const previewRail = page
-    .locator(
-      '[data-testid="onboarding-profile-rail"], [data-testid="onboarding-profile-rail-inline"]'
-    )
+    .locator('[data-testid="onboarding-profile-rail"]')
     .filter({ visible: true })
     .first();
   await expect
@@ -612,9 +686,20 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
     confirmHandle.click(),
   ]);
   expect(confirmedHandleResponse.status()).toBe(200);
-  await expect(page.getByTestId('onboarding-social-link')).toBeVisible({
-    timeout: 60_000,
-  });
+  // Keep → auth (#26243 / JOV-14011): after accepting the match handle the
+  // scripted engine hands off to auth/waitlist/checkout — it must not open
+  // the social-link enrichment card again.
+  expect(confirmedHandleResponse.headers()['x-onboarding-fallback']).toMatch(
+    /^(instant_access|golden_path_admitted|waitlist):/
+  );
+  await expect(page.getByTestId('onboarding-social-link')).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-auth-shell-compact="true"]')
+      .or(page.getByTestId('chat-propose-checkout-card'))
+      .or(page.getByText(/You're in\.|Save your spot\./))
+      .first()
+  ).toBeVisible({ timeout: 60_000 });
 
   const confirmedRequestBody = confirmedHandleResponse
     .request()
@@ -635,29 +720,15 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const clientMessageId = requestBody.messages
     ?.toReversed()
     .find(message => message.role === 'user')?.id;
-  expect(
-    clientMessageId,
-    'Anonymous chat request did not include a user message id'
-  ).toBeTruthy();
+  if (!clientMessageId) {
+    throw new Error('Anonymous chat request did not include a user message id');
+  }
 
   const sql = neon(dbUrl);
-  const persistedMessages = await sql`
-    SELECT conversation_id
-    FROM chat_messages
-    WHERE client_message_id = ${clientMessageId}
-      AND role = 'user'
-    ORDER BY created_at DESC
-    LIMIT 2
-  `;
-  expect(
-    persistedMessages.length,
-    'Anonymous chat user message was not persisted exactly once'
-  ).toBe(1);
-  const conversationId = persistedMessages[0]?.conversation_id;
-  expect(
-    conversationId,
-    'Anonymous chat did not reserve a conversation'
-  ).toBeTruthy();
+  const conversationId = await proveAnonymousTranscriptReadback(
+    sql,
+    clientMessageId
+  );
 
   const readConfirmedTurnConversation = async () => {
     const [proof] = await sql`
@@ -743,74 +814,43 @@ async function createFreshUser(page: import('@playwright/test').Page) {
     : new Error('Failed to create Better Auth test user');
 }
 
-/* ------------------------------------------------------------------ */
-/*  Test suite                                                          */
-/* ------------------------------------------------------------------ */
-
-/**
- * Records an operator approval for a fresh golden-path user as the admin
- * approval path does: an approved waitlist entry linked to the user plus an
- * `admin` audit row. Without it a claim is private until proof, which is the
- * product contract this fixture must not paper over.
- */
-async function recordOperatorApproval(
-  sql: ReturnType<typeof neon>,
-  betterAuthUserId: string,
-  email: string
-) {
-  const [user] = (await sql`
-    SELECT id, waitlist_entry_id AS "waitlistEntryId"
-    FROM users
-    WHERE better_auth_user_id = ${betterAuthUserId}
-  `) as unknown as { id: string; waitlistEntryId: string | null }[];
-  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
-  const normalized = email.trim().toLowerCase();
-  let entryId = user.waitlistEntryId;
-  if (!entryId) {
-    const [existing] = (await sql`
-      SELECT id FROM waitlist_entries
-      WHERE email_normalized = ${normalized} AND canonical = true
-      LIMIT 1
-    `) as unknown as { id: string }[];
-    entryId = existing?.id ?? null;
-  }
-  if (entryId) {
-    await sql`
-      UPDATE waitlist_entries
-      SET status = 'approved', approved_at = now(), updated_at = now()
-      WHERE id = ${entryId}
-    `;
-  } else {
-    const [created] = (await sql`
-      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
-      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
-      RETURNING id
-    `) as unknown as { id: string }[];
-    entryId = created.id;
-  }
-  await sql`
-    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
-    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
-  `;
-  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
-}
-
 test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  // Teardown: release the fixture binding this run created so the next run
-  // (or the prod-cert pool) starts from an unclaimed artist.
+  // Teardown: release only the bindings of identities this run created. The
+  // CI Neon branch is shared with smoke lanes that skip this journey.
   test.afterAll(async () => {
-    if (!process.env.DATABASE_URL) return;
+    if (
+      !process.env.DATABASE_URL ||
+      (isPreviewCertification() && !previewFixturesReady)
+    )
+      return;
     const teardownSql = neon(process.env.DATABASE_URL);
-    await releaseGoldenPathTestBindings(teardownSql);
-    await unpublishGoldenPathTestProfiles(teardownSql);
+    const emails = [...GOLDEN_PATH_RUN_EMAILS];
+    const cleanup = async () => {
+      try {
+        await teardownGoldenPathRun(teardownSql, emails);
+      } finally {
+        if (isPreviewCertification())
+          await cleanupPreviewGoldenPathInvitations(
+            async (query, params) => teardownSql.query(query, params),
+            PREVIEW_INVITATIONS
+          );
+      }
+    };
+    if (isPreviewCertification())
+      await proveClaimReset(process.env.DATABASE_URL, emails, cleanup);
+    else await cleanup();
   });
 
   test.beforeEach(() => {
+    if (isPreviewCertification()) {
+      assertPreviewCertificationReady();
+      previewFixturesReady = true;
+    }
     if (IS_LOCAL_AUTH_BYPASS) {
       if (IS_REQUIRED_GOLDEN_PATH) {
         throw new Error(
@@ -830,7 +870,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       test.skip(true, 'Better Auth/DB env vars not configured');
     }
 
-    if (IS_REQUIRED_GOLDEN_PATH && process.env.E2E_TEST_MODE !== '1') {
+    if (
+      IS_REQUIRED_GOLDEN_PATH &&
+      !isPreviewCertification() &&
+      process.env.E2E_TEST_MODE !== '1'
+    ) {
       throw new Error('Required Golden Path is missing deterministic OTP mode');
     }
   });
@@ -839,8 +883,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     page,
     browser,
   }) => {
+    let track: 'paid' | 'controls' | null = null;
+    if (isPreviewCertification()) {
+      const selected = process.env.GOLDEN_PATH_CHECKOUT_TRACK;
+      if (selected !== 'paid' && selected !== 'controls') {
+        throw new Error(
+          'Preview Checkout certification requires a paid or controls track'
+        );
+      }
+      track = selected;
+    }
     TEST_SPOTIFY_ARTIST = await selectGoldenPathArtist(
-      neon(process.env.DATABASE_URL!)
+      neon(process.env.DATABASE_URL!),
+      track
     );
 
     test.setTimeout(900_000);
@@ -848,9 +903,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // JOV-5489: keyframes for the recorded visual review (no-op unless enabled).
     watchKeyframeErrors(page);
 
-    // ──────────────────────────────────────────────────────────────────
-    // STEP 1: Landing page loads
-    // ──────────────────────────────────────────────────────────────────
+    await preparePreviewLanding(page);
     await page.goto('/', {
       waitUntil: 'domcontentloaded',
       timeout: 30_000,
@@ -865,9 +918,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     });
     await captureKeyframe(page, 'home');
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 2: Start the canonical anonymous chat journey
-    // ──────────────────────────────────────────────────────────────────
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
     const conversationId = await driveAnonymousOnboardingJourney(
@@ -877,6 +928,10 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // The real /start rail must expose its full preview at the hosted desktop
     // viewport, regardless of the selected artist's optional enrichment copy.
     const profilePreview = page.getByTestId('onboarding-profile-rail');
+    const importedPreviewText = await profilePreview.innerText();
+    const onboardingCookies = (await page.context().cookies()).filter(
+      cookie => cookie.name === 'jovie_onboarding_session'
+    );
     await expect(profilePreview).toBeInViewport({ ratio: 1 });
     await profilePreview.focus();
     await expect(profilePreview).toBeFocused();
@@ -901,9 +956,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     });
     await captureKeyframe(page, 'anonymous-chat');
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 3: Create account
-    // ──────────────────────────────────────────────────────────────────
     const sql = neon(process.env.DATABASE_URL!);
     const databaseRole = decodeURIComponent(
       new URL(process.env.DATABASE_URL!).username
@@ -939,42 +992,15 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     const { email, betterAuthUserId, claimPayload } =
       await createFreshUser(page);
 
-    // JOV-8068: the mount claim transfers transcript ownership only. It must
-    // NOT materialize a profile or authorize a checkout handoff before the
-    // interview reaches a server-verified terminal next-step decision.
+    // Keep → auth already persisted a terminal proposeNextStep before signup.
+    // With operator approval recorded before the claim response, the mount
+    // claim may materialize the profile and authorize checkout (JOV-14011).
     expect(claimPayload).toMatchObject({
       claimed: 1,
       conversationId,
+      readyForCheckout: true,
     });
-    expect(claimPayload).not.toHaveProperty('readyForCheckout');
-
-    // Private-until-proof (#23277): only an operator approval (an admin audit
-    // row) or a verified claim record publishes a claimed page and attaches
-    // its Spotify identity. This journey certifies the operator-approved
-    // artist, so the approval is recorded the way the admin path records it.
-    await recordOperatorApproval(sql, betterAuthUserId, email);
-
-    // Finish the interview as the now-signed-in user. Meaningful free text
-    // after the social card is the access-decision turn: the scripted engine
-    // persists a terminal proposeNextStep decision, the post-turn claim
-    // resolves the handoff, and only then is the profile materialized.
-    const signedInInput = page.locator('[aria-label="Chat message input" i]');
-    await expect(signedInInput).toBeVisible({ timeout: 60_000 });
-    const signedInSend = page.getByRole('button', { name: 'Send message' });
-    await fillControlledInputUntilEnabled(
-      signedInInput,
-      signedInSend,
-      'About 500 monthly listeners right now'
-    );
-    const [decisionResponse] = await Promise.all([
-      page.waitForResponse(
-        candidate =>
-          candidate.request().method() === 'POST' &&
-          new URL(candidate.url()).pathname === '/api/chat'
-      ),
-      signedInSend.click(),
-    ]);
-    expect(decisionResponse.status()).toBe(200);
+    expect(claimPayload.profile?.profileId).toBeTruthy();
 
     const readClaimedProfileProof = async () => {
       const [proof] = await sql`
@@ -1045,43 +1071,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     expect(claimedProfile?.conversationProfileId).toBe(profileId);
     expect(claimedProfile?.conversationUserId).toBe(claimedProfile?.appUserId);
 
-    // ──────────────────────────────────────────────────────────────────
-    // STEP 7: Dashboard loaded — profile is sufficiently complete
-    // ──────────────────────────────────────────────────────────────────
-    await expect(async () => {
-      const response = await page.goto('/app/chat', {
-        waitUntil: 'commit',
+    const previewCertification = isPreviewCertification();
+    if (!previewCertification) {
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+      await page.goto(APP_ROUTES.RELEASES, {
+        waitUntil: 'domcontentloaded',
         timeout: 90_000,
       });
+    }
 
-      expect(
-        response?.status() ?? 0,
-        'Dashboard route should respond after profile completion'
-      ).toBeLessThan(400);
-    }).toPass({
-      timeout: 240_000,
-      intervals: [5_000, 10_000, 20_000],
-    });
-
-    const currentUrl = page.url();
-    expect(
-      currentUrl,
-      'Redirected to onboarding — profile not saved'
-    ).not.toContain('/onboarding');
-    expect(currentUrl, 'Redirected to signin — auth lost').not.toContain(
-      '/sign-in'
-    );
-    await captureKeyframe(page, 'dashboard');
-
-    // JOV-9758 / JOV-9771: a real user never clicks "Sync from Spotify"
-    // after signing up. Onboarding itself must import the matched artist's
-    // catalog, so the journey only opens the releases page and waits for the
-    // real import to land. The test never writes profile or catalog rows.
-    await page.goto(APP_ROUTES.RELEASES, {
-      waitUntil: 'domcontentloaded',
-      timeout: 90_000,
-    });
-
+    // JOV-9758 / JOV-9771: the real onboarding import must land without a
+    // manual Spotify sync. In Preview, leave the browser on the automatic
+    // offer so the journey can prove its first impression before navigating.
     await expect
       .poll(
         async () => {
@@ -1147,6 +1149,28 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       LIMIT 1
     `;
     expect(importedRelease, 'Imported catalog proof disappeared').toBeTruthy();
+    if (previewCertification) {
+      await proveClaimFreeAndOfferCone({
+        appUserId,
+        betterAuthUserId,
+        browser,
+        claimId,
+        conversationId: String(conversationId),
+        databaseUrl: process.env.DATABASE_URL!,
+        email,
+        handle: uniqueHandle,
+        page,
+        profileId,
+        spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+        artistName: TEST_SPOTIFY_ARTIST.name,
+        previewText: importedPreviewText,
+        importedReleaseTitle: String(importedRelease.title),
+        onboardingCookies,
+      });
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+    }
+
     if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
       await page.goto(APP_ROUTES.RELEASES, {
         waitUntil: 'domcontentloaded',
@@ -1200,9 +1224,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       );
     }
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 8: First value — the artist's public profile is LIVE
-    // ──────────────────────────────────────────────────────────────────
     // Reverse-trial pricing means there is no paywall between signup and
     // value: the artist's first "win" is a live, public, shareable profile
     // with their music imported. Render it as an anonymous fan would —
@@ -1224,6 +1246,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     await interceptGoldenPathTrackingCalls(fanPage);
 
     try {
+      await preparePreviewLanding(fanPage);
       await expect(async () => {
         const response = await fanPage.goto(`/${uniqueHandle}?mode=listen`, {
           waitUntil: 'domcontentloaded',
@@ -1299,6 +1322,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         try {
           const mobilePage = await mobileContext.newPage();
           watchKeyframeErrors(mobilePage);
+          await preparePreviewLanding(mobilePage);
           await mobilePage.goto(`/${uniqueHandle}`, {
             waitUntil: 'domcontentloaded',
             timeout: 60_000,
@@ -1314,7 +1338,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
 
     // Use this admitted identity for the actual Home shell. Controlled Insight
     // presentation does not certify Pro entitlement or a verified success claim.
-    await verifyHomeWelcome(page);
+    if (!isPreviewCertification()) await verifyHomeWelcome(page);
     await expect
       .poll(trackingFixture.getAcceptedNavigationPostCount, {
         message:
@@ -1329,9 +1353,16 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       }),
     });
 
-    // STEP 9: Reuse this exact identity and context for the post-activation
-    // checkout, webhook, fresh-browser return, refund, and revoked-cookie proof.
-    await completeGoldenPathBillingJourney({
+    // The Preview jobs claim distinct artists and accounts. Each continues
+    // Checkout with the exact identity proved in its own browser.
+    const previewJourneys = {
+      paid: completeCertifiedPaidJourney,
+      controls: completeCertifiedCheckoutControls,
+    };
+    const completeBilling = track
+      ? previewJourneys[track]
+      : completeGoldenPathBillingJourney;
+    await completeBilling({
       appUserId,
       betterAuthUserId,
       browser,

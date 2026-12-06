@@ -23,6 +23,9 @@ import { ClaimArtistSearch } from './ClaimArtistSearch';
 
 const PRO_CLAIM = getPublicPriceClaim('pro');
 const PRICE_DISPLAY = formatPublicPriceDisplay(PRO_CLAIM);
+// /claim shows the whole offer: the free profile AND the paid step (Tim,
+// 2026-11-19: never only the paid price). Free sentence comes from offer truth.
+const FREE_CLAIM = getPublicPriceClaim('free');
 
 export const metadata: Metadata = {
   // The root layout's title template appends the brand.
@@ -79,9 +82,8 @@ export default async function ClaimPage({
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).
   const showCookieBanner =
-    getRootLayoutChromeState({
-      devEnv: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development',
-    }).shouldRenderCookieBanner && (await resolveInitialCookieBannerVisible());
+    getRootLayoutChromeState().shouldRenderCookieBanner &&
+    (await resolveInitialCookieBannerVisible());
 
   return (
     // Top-aligned, not centered: centering re-centers the card each time the
@@ -117,7 +119,7 @@ export default async function ClaimPage({
             titleClassName='text-base'
             subtitleClassName='mt-1 text-sm leading-5'
             title='Claim Your Artist Profile'
-            subtitle={`${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
+            subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
           />
           <div className='px-5 py-5 sm:px-6'>
             {/* /claim has no layout of its own and the root layout provides no

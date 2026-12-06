@@ -11,7 +11,13 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Artist } from '@/types/db';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import {
+  COMPACT_PROFILE_ARTIST as artist,
+  DISCORD_PROFILE_LINK,
+  SPOTIFY_PROFILE_DSP,
+  TIKTOK_PROFILE_LINK as tiktokLink,
+} from '@/tests/fixtures/profile-destinations';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -37,8 +43,7 @@ const lazyOverlays = vi.hoisted(() => ({
   >(),
 }));
 
-// Execute the App Router's actual lazy/Suspense implementation. Only module
-// arrival is controlled; preserve each source call's loading/SSR options.
+// App Router lazy/Suspense stays real; only module arrival is controlled.
 vi.mock('next/dynamic', async () => {
   const { default: appDynamic } = await vi.importActual<
     typeof import('next/dist/shared/lib/app-dynamic')
@@ -115,6 +120,7 @@ vi.mock('@/features/profile/ProfileHomeRail', () => ({
 vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
   ProfilePrimaryTabPanel: ({
     mode,
+    dsps,
     catalogLoadFailed,
     visitorAssignmentResolved,
     creditSegments,
@@ -122,6 +128,7 @@ vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
     modeCardAccents,
   }: {
     readonly mode: string;
+    readonly dsps?: readonly { readonly key: string }[];
     readonly catalogLoadFailed?: boolean;
     readonly visitorAssignmentResolved?: boolean;
     readonly creditSegments?: readonly { readonly type: string }[];
@@ -130,6 +137,7 @@ vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
   }) => (
     <div
       data-testid={`mock-primary-tab-panel-${mode}`}
+      data-dsps={(dsps ?? []).map(dsp => dsp.key).join('|')}
       data-catalog-load-failed={catalogLoadFailed ? 'true' : 'false'}
       data-visitor-assignment-resolved={
         visitorAssignmentResolved === false ? 'false' : 'true'
@@ -166,8 +174,9 @@ vi.mock('@/lib/dsp', () => ({
   sortDSPsByGeoPopularity: (value: unknown) => value,
 }));
 
+const mockCanonicalProfileDSPs = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/profile-dsps', () => ({
-  getCanonicalProfileDSPs: () => [],
+  getCanonicalProfileDSPs: mockCanonicalProfileDSPs,
 }));
 
 const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
@@ -175,36 +184,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
-const artist = {
-  id: 'artist-1',
-  owner_user_id: 'user-1',
-  name: 'Tim White',
-  handle: 'timwhite',
-  spotify_id: '4u',
-  tagline: 'Producer, songwriter, and after-hours romantic.',
-  location: null,
-  hometown: null,
-  career_highlights: null,
-  is_verified: true,
-  active_since_year: null,
-  published: true,
-  is_featured: false,
-  marketing_opt_out: false,
-  created_at: '2026-04-24T00:00:00.000Z',
-  settings: {
-    heroRoleLabel: 'DJ / PRODUCER',
-  },
-} satisfies Artist;
-
-const tiktokLink = {
-  id: 'tt-1',
-  artist_id: artist.id,
-  platform: 'tiktok',
-  url: 'https://www.tiktok.com/@timwhite',
-  clicks: 0,
-  created_at: '2026-01-01T00:00:00.000Z',
-};
 
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
@@ -233,10 +212,9 @@ function renderSurface(
 describe('ProfileCompactSurface', () => {
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
+    mockCanonicalProfileDSPs.mockReturnValue([]);
   });
 
-  // Drawer no longer lazy-loads (JOV-7973): its same-commit render contract
-  // lives in ProfileCompactSurface.drawer-import.test.tsx.
   it.each(['notifications'])(
     'keeps the mounted profile and focused claim available while the %s module loads',
     async kind => {
@@ -322,7 +300,7 @@ describe('ProfileCompactSurface', () => {
 
       const bar = screen.getByTestId('profile-proof-claim-bar');
       const cta = screen.getByTestId('profile-proof-claim-bar-cta');
-      expect(bar).toHaveClass('md:hidden');
+      expect(bar).toHaveClass('md:hidden', 'mb-3'); // 12px gap + 44px bar = 56px
       expect(cta).toHaveAttribute('href', '/start');
       expect(cta).toHaveClass('text-on-media/88', 'hover:text-on-media');
       // WCAG 2.5.3 label-content-name-mismatch: name starts with jov.ie/you.
@@ -371,7 +349,7 @@ describe('ProfileCompactSurface', () => {
     });
     expect(link).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
   });
 
@@ -452,8 +430,19 @@ describe('ProfileCompactSurface', () => {
       screen.queryByRole('button', { name: 'Back' })
     ).not.toBeInTheDocument();
   });
-  // Regression: hero social labels must use registry brand casing
-  // (tiktok -> 'TikTok'), not naive title case ('Tiktok').
+  it('keeps social links out of the Music listening destinations', () => {
+    mockCanonicalProfileDSPs.mockReturnValue([
+      SPOTIFY_PROFILE_DSP,
+      DISCORD_PROFILE_LINK,
+    ]);
+    renderSurface({ activeMode: 'listen' });
+
+    expect(screen.getByTestId('mock-primary-tab-panel-listen')).toHaveAttribute(
+      'data-dsps',
+      'spotify'
+    );
+  });
+
   it('forwards catalog load failure into the Music panel instead of an empty catalog', () => {
     renderSurface({
       activeMode: 'listen',
@@ -467,7 +456,7 @@ describe('ProfileCompactSurface', () => {
     );
   });
 
-  // JOV-6453: the subscribe CTA must stay a skeleton until the per-user
+  // JOV-6453: subscribe CTA stays a skeleton until per-user
   // experiment assignment resolves, so the flag is forwarded verbatim.
   it('forwards an unresolved visitor assignment into the subscribe panel', () => {
     renderSurface({
@@ -598,8 +587,6 @@ describe('ProfileCompactSurface', () => {
   it('keeps the chrome, identity header, and content regions in the responsive layout contract', () => {
     renderSurface();
 
-    // Floating chrome over the identity header; the header scrolls with
-    // the content instead of occupying a fixed hero band.
     expect(screen.getByTestId('profile-cover')).toHaveClass(
       'pointer-events-none',
       'absolute',
@@ -624,8 +611,15 @@ describe('ProfileCompactSurface', () => {
     );
   });
 
+  it('falls home when Events is empty (JOV-14241)', () => {
+    const { container } = renderSurface({ activeMode: 'tour', tourDates: [] });
+    const homeMode = container.querySelector('[data-mode]');
+    expect(homeMode).toHaveAttribute('data-mode', 'profile');
+    expect(container.querySelector('[data-mode=tour]')).toBeNull();
+  });
+
   it('reserves dock clearance from the content column on every compact mode', () => {
-    const modes = ['profile', 'listen', 'tour', 'about', 'subscribe'] as const;
+    const modes = ['profile', 'listen', 'about', 'subscribe'] as const;
 
     for (const activeMode of modes) {
       const view = renderSurface({ activeMode });
@@ -640,9 +634,6 @@ describe('ProfileCompactSurface', () => {
       expect(surface).toHaveAttribute('data-presentation', 'standalone');
       expect(column.parentElement).toBe(surface);
       expect(column).toHaveClass('profile-content-column');
-      // The dock is a direct sibling, so the compact reservation selector
-      // (`:has(> .profile-floating-tab-bar) > .profile-content-column`)
-      // applies on every mode. BottomTabBar owns the floating class.
       expect(tabBar.parentElement).toBe(surface);
       expect(screen.getByTestId('profile-content-scroll')).toHaveClass(
         'profile-content-scroll-region'
@@ -689,11 +680,11 @@ describe('ProfileCompactSurface', () => {
     });
 
     const rail = screen.getByTestId('mock-profile-home-rail');
-    expect(rail).toHaveAttribute('data-featured-accent', 'ultra');
+    expect(rail).toHaveAttribute('data-featured-accent', 'pulse');
     expect(rail).toHaveAttribute('data-featured-strength', 'art');
   });
 
-  it('rotates positionally and mounts the About panel without a payments card', () => {
+  it('uses fixed brand hues and mounts the About panel without a payments card', () => {
     // JOV-7810: the pay surface lives on the pay intent URL, not the About tab.
     renderSurface({
       activeMode: 'about',
@@ -710,8 +701,8 @@ describe('ProfileCompactSurface', () => {
     });
 
     const panel = screen.getByTestId('mock-primary-tab-panel-about');
-    // No release art and no photo: no image anchor, plain visual order.
-    expect(panel).toHaveAttribute('data-accents', 'ion,ultra,pulse,orange');
+    // No release art and no photo: each card keeps its fixed brand hue.
+    expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
   });
 
@@ -721,5 +712,6 @@ describe('ProfileCompactSurface', () => {
       'utf8'
     );
     expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
+    expect(source.includes('IconButton')).toBe(true); // T2.1
   });
 });

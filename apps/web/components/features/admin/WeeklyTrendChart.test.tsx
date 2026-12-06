@@ -1,3 +1,4 @@
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -41,6 +42,11 @@ describe('WeeklyTrendChart', () => {
     for (const label of ['Scraped', 'Contacted', 'Signups', 'Paid']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+    const swatches = Array.from(
+      container.querySelectorAll<HTMLElement>('.rounded-full')
+    ).map(el => el.style.backgroundColor);
+    expect(swatches).toEqual(Array(4).fill(METRIC_COLOR.other));
+    expect(container.innerHTML).not.toContain('hsl(var(--color-');
     await expectNoA11yViolations(container);
   });
 

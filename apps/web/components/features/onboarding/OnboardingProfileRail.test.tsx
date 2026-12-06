@@ -55,6 +55,7 @@ const CONFIRMED_STATE: OnboardingProfileBuilderState = {
     ],
   },
   artistConfirmed: true,
+  handleConfirmed: false,
   handle: 'testartist',
   socialLinks: [],
 };
@@ -192,22 +193,32 @@ describe('OnboardingProfileRail', () => {
     expect(
       screen.queryByTestId('onboarding-dsp-match-strip')
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Preview · not claimed yet')).toBeInTheDocument();
+    expect(
+      screen.getByText('Draft preview. Not published.')
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Draft · /)).toBeNull();
     expect(screen.queryByText('Test Artist')).not.toBeInTheDocument();
   });
-  it('renders nothing when there is no preview artist', () => {
-    const { container } = render(
+  it('keeps the desktop preview space when there is no artist yet', () => {
+    const { rerender } = render(
       <OnboardingProfileRail
         state={{
           artist: null,
           artistConfirmed: false,
+          handleConfirmed: false,
           handle: null,
           socialLinks: [],
         }}
       />
     );
-    expect(container).toBeEmptyDOMElement();
+    const rail = screen.getByTestId('onboarding-profile-rail');
+    expect(rail).toHaveAttribute('data-preview-state', 'empty');
+    expect(screen.getByText('Your Work Goes Here')).toBeVisible();
+    expect(screen.queryByTestId('onboarding-phone-preview')).toBeNull();
+    rerender(<OnboardingProfileRail state={CONFIRMED_STATE} />);
+    expect(screen.getByTestId('onboarding-profile-rail')).toBe(rail);
+    expect(rail).toHaveAttribute('data-preview-state', 'ready');
+    expect(screen.queryByText('Your Work Goes Here')).toBeNull();
   });
 
   it('keeps the DSP match strip outside the phone preview', () => {
@@ -309,6 +320,7 @@ describe('resolvePreviewArtist', () => {
       resolvePreviewArtist({
         artist: null,
         artistConfirmed: false,
+        handleConfirmed: false,
         handle: 'timwhite',
         socialLinks: [],
       })
@@ -317,6 +329,7 @@ describe('resolvePreviewArtist', () => {
       resolvePreviewArtist({
         artist: null,
         artistConfirmed: false,
+        handleConfirmed: false,
         handle: null,
         socialLinks: [],
       })
@@ -328,6 +341,7 @@ describe('resolvePreviewArtist', () => {
       resolvePreviewArtist({
         artist: null,
         artistConfirmed: false,
+        handleConfirmed: false,
         handle: 'djnova',
         socialLinks: ['https://instagram.com/djnova'],
       })
@@ -342,6 +356,7 @@ describe('resolvePreviewArtist', () => {
         url: 'https://open.spotify.com/artist/sp-1',
       },
       artistConfirmed: true,
+      handleConfirmed: false,
       handle: null,
       socialLinks: [],
     };

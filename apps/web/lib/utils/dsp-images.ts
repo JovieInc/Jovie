@@ -30,6 +30,10 @@ const PROXIABLE_DSP_DOMAINS: readonly string[] = [
   'i.scdn.co', // Spotify (exact)
   'scdn.co', // Spotify CDN wildcard base (*.scdn.co)
   'spotifycdn.com', // Spotify CDN wildcard base (*.spotifycdn.com)
+  // Apple Music (*.mzstatic.com). Catalog imports store the 1000px original;
+  // served direct, a 44px release row pulled ~450KB and /dualipa/listen
+  // loaded ~20MB of art (JOV-8737 public-profile budgets).
+  'mzstatic.com',
 ];
 
 /**

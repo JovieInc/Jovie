@@ -14,6 +14,14 @@ inputs:
     description: "'true' restores and saves caches; 'restore' only restores them (jobs that run PR-controlled code); 'false' uses none"
     required: false
     default: 'true'
+  visual_baselines:
+    description: "'true' replaces the Git LFS pointers of the visual-test baselines with their images; 'false' leaves them as pointers"
+    required: false
+    default: 'true'
+  product_screenshots:
+    description: "'true' replaces the Git LFS pointers of the product screenshot catalog (served at /product-screenshots/*) with their images; 'false' leaves them as pointers"
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -113,8 +121,10 @@ runs:
         pw() { pnpm --filter=@jovie/web exec playwright "$@"; }
         shopt -s nullglob
         debs=("$DEB_DIR"/*.deb)
+        # Let dpkg deconfigure the old library while its matching data
+        # package is unpacked. Both upgrades are in the same cache batch.
         if (( ${#debs[@]} )) &&
-          sudo dpkg -i "${debs[@]}" &&
+          sudo dpkg --auto-deconfigure -i "${debs[@]}" &&
           pw install-deps --dry-run chromium; then
           echo "Installed ${#debs[@]} cached system packages; Ubuntu mirrors not contacted."
           exit 0
@@ -184,3 +194,23 @@ runs:
       run: |
         os_name="$(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || uname -sr)"
         echo "::error title=Playwright cannot install on this runner image::runner image ${ImageOS:-unknown} ${ImageVersion:-unknown} (${os_name}); runs-on may be a floating label. Pin it to a supported image such as ubuntu-24.04; see scripts/workflow-runner-pin-check.mjs."
+
+    # Visual-test baselines are Git LFS files (.gitattributes); checkout leaves
+    # pointers, and toHaveScreenshot cannot read one. A cache keyed by the
+    # pointers means LFS bandwidth is spent only when a baseline changes.
+    - name: Pull visual-test baselines (Git LFS)
+      if: inputs.visual_baselines == 'true'
+      uses: ./.github/actions/lfs-pull
+      with:
+        include: apps/web/tests/e2e/__snapshots__/**
+        cache: ${{ inputs.cache }}
+
+    # Product screenshots are Git LFS files too, served through the
+    # apps/web/public/product-screenshots symlinks; a page that shows one would
+    # render a broken image from a pointer.
+    - name: Pull product screenshots (Git LFS)
+      if: inputs.product_screenshots == 'true'
+      uses: ./.github/actions/lfs-pull
+      with:
+        include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+        cache: ${{ inputs.cache }}

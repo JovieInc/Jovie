@@ -1,0 +1,93 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: Scoring chat prompt changes against the base prompt and frontier reference replies needs WORKERS_AI_TOKEN (CI secret GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN) on a hosted runner; agent VMs lack that credential and must not spend Gateway.
+# removal-trigger: Remove when the chat prompt promotion gate runs inside Source Validation with the same receipt.
+# api-budget: cloudflare-api 160/hr - one A/B run is about 50 subject and 100 judge calls, paced 5s per model; runs only on pushes that change the chat prompt
+#
+# Assistant-bar A/B: does a chat prompt change make Jovie talk better?
+# Generates replies on the base and head prompts (GLM 5.3 on Workers AI),
+# grades both plus frontier reference replies with a cross-family judge
+# (DeepSeek V4 Pro) using the BASE branch's grader, and prints a promotion
+# receipt (apps/web/tests/eval/assistant-bar/gate.ts).
+#
+# Exit plan (shadow): the job reports hold/rollback as a warning, never red,
+# until 2026-12-13. Then: blocking for chat prompt PRs if five shadow verdicts
+# agreed with the merge; dropped if no prompt PR carried a receipt.
+name: Assistant-bar A/B
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'improve (must beat base) or guard (not worse)'
+        required: false
+        default: improve
+      samples:
+        description: 'samples per case (1-3)'
+        required: false
+        default: '1'
+  push:
+    # Bot-only refs (backup/archive/stash/merge queue) never run workflows.
+    branches-ignore:
+      [main, 'backup/**', 'archive/**', 'stash/**', 'gh-readonly-queue/**']
+    paths:
+      - apps/web/prompts/system/**
+      - apps/web/lib/chat/system-prompt.ts
+      - apps/web/lib/chat/prompts/**
+      - apps/web/lib/chat/skills/**
+      - apps/web/lib/chat/voice-lint.ts
+      - apps/web/tests/eval/assistant-bar/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-bar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ab:
+    name: Assistant-bar A/B
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Run A/B and gate
+        env:
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          MODE: ${{ inputs.mode || 'improve' }}
+          SAMPLES: ${{ inputs.samples || '1' }}
+          OUT_DIR: ${{ runner.temp }}/assistant-bar
+        run: |
+          set -uo pipefail
+          if [ -z "${WORKERS_AI_TOKEN:-}" ]; then
+            echo "::warning::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; assistant-bar A/B did not run."
+            exit 0
+          fi
+          status=0
+          bash apps/web/tests/eval/assistant-bar/ab.sh "$OUT_DIR" "$MODE" "$SAMPLES" || status=$?
+          case "$status" in
+            0) echo "::notice::assistant-bar: promote" ;;
+            3) echo "::warning::assistant-bar: hold (shadow until 2026-12-13)" ;;
+            4) echo "::warning::assistant-bar: rollback, head talks worse than base (shadow until 2026-12-13)" ;;
+            *) echo "::error::assistant-bar A/B failed to run (exit $status)"; exit "$status" ;;
+          esac
+
+      - name: Upload report
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assistant-bar-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/assistant-bar/*.json
+          if-no-files-found: ignore
+          retention-days: 30

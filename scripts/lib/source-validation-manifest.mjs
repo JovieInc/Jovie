@@ -197,6 +197,11 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
 export const NOT_LOCAL = Object.freeze([
   { match: 'prime-node-toolcache', reason: 'CI runner toolcache' },
   {
+    match: 'anti-slop/docs-first.mjs',
+    reason:
+      'runs the trusted base copy over the PR commit range; its tests run in the anti-slop suite',
+  },
+  {
     match: 'dependency-parity-evidence',
     reason: 'writes a CI evidence artifact',
   },
@@ -224,7 +229,17 @@ export const NOT_LOCAL = Object.freeze([
     match: 'design-frontend-skill-check',
     reason: 'needs the trusted base ref; ships with design changes in CI',
   },
+  {
+    match: 'brand-name-messages.mjs',
+    reason:
+      'requires PR title/body and a trusted base commit range; the anti-slop source guard runs repository spelling and V8 regressions locally',
+  },
   { match: 'product-lane-classifier', reason: 'classification, not a verdict' },
+  {
+    match: '$scan_dir/brand-scrub.py',
+    reason:
+      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+  },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {
     match: 'performance-factory',

@@ -12,3 +12,6 @@ export function escapeAnnotationProperty(text) {
     .replaceAll(':', '%3A')
     .replaceAll(',', '%2C');
 }
+
+export const WEB_TEST_TYPECHECK_OOM =
+  '[web-test-typecheck] Infrastructure failure: TypeScript exhausted the Node.js heap.';

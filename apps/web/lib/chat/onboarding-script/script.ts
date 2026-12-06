@@ -74,6 +74,19 @@ function line(
   };
 }
 
+// Ownership recovery is fixed server copy, never a promoted model line.
+export const OWNERSHIP_CONFLICT_LINE = line(
+  'ownership_conflict',
+  'v1',
+  'This artist already has a Jovie profile. Sign in with the original account or use the verified profile claim flow.'
+);
+
+export const ACCOUNT_ARTIST_CONFLICT_LINE = line(
+  'ownership_conflict',
+  'account_has_different_artist',
+  'This account is already linked to a different Spotify artist. Continue with that artist, or sign out to set up a separate account.'
+);
+
 export const SCRIPT_LINES: readonly ScriptLine[] = [
   line('greet', 'v3', ONBOARDING_OPENER_PRIMARY),
   line(
@@ -106,11 +119,22 @@ export const SCRIPT_LINES: readonly ScriptLine[] = [
     'v6',
     '{name} is the match, with {followers} Spotify followers. Lock in the handle below.'
   ),
+  // Handle-by-default: match fills the handle; Keep is the only required action.
+  line(
+    'confirm_artist',
+    'v7',
+    'Found {name} on Spotify: {followers} followers. Keep the handle below when it looks right.'
+  ),
 
   line(
     'confirm_artist_no_data',
     'v4',
     'Locked the match. Spotify is slow to send the counts, so we keep moving without them. Confirm the handle below.'
+  ),
+  line(
+    'confirm_artist_no_data',
+    'v5',
+    'Locked the match. Spotify is slow to send the counts, so we keep moving without them. Keep the handle below when it looks right.'
   ),
 
   line(
@@ -118,10 +142,13 @@ export const SCRIPT_LINES: readonly ScriptLine[] = [
     'v3',
     'Checking @{handle} now. This is the public link for the profile.'
   ),
+  line(
+    'handle',
+    'v4',
+    '@{handle} is ready from the match. Keep it, or Change Handle.'
+  ),
 
-  // Shown with the social-link card right after the handle is confirmed:
-  // one ask per turn, and it matches the card (2026-10-31 walk: the audience
-  // question rode on top of an "attach an account" card).
+  // Legacy mid-flight social card (deferred after Keep for new sessions).
   line(
     'attach_social',
     'v1',
@@ -154,11 +181,8 @@ export const SCRIPT_LINES: readonly ScriptLine[] = [
     'Next step is the card above. Take it when ready. Nothing else needed from this chat.'
   ),
 
-  line(
-    'ownership_conflict',
-    'v1',
-    'This artist already has a Jovie profile. Sign in with the original account or use the verified profile claim flow.'
-  ),
+  OWNERSHIP_CONFLICT_LINE,
+  ACCOUNT_ARTIST_CONFLICT_LINE,
 
   // System-1 answer sets (JOV-9627). Fixed copy for the questions visitors
   // actually ask; the classifier picks the key, no model writes a word.
@@ -270,9 +294,6 @@ export const SCRIPT_STEP_IDS: readonly ScriptStepId[] = [
 export function isScriptStepId(value: string): value is ScriptStepId {
   return (SCRIPT_STEP_IDS as readonly string[]).includes(value);
 }
-
-// Ownership recovery is fixed server copy, never a promoted model line.
-export const OWNERSHIP_CONFLICT_LINE = pickLine('ownership_conflict', '');
 
 /** Mid-stream error line (used as the `onError` text — no SSE swap possible). */
 export const STREAM_ERROR_LINE = SCRIPT_LINES.find(

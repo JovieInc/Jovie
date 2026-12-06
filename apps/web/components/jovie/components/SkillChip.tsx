@@ -1,6 +1,8 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import { X } from 'lucide-react';
+import type { MouseEvent } from 'react';
 
 /**
  * Compact input-chip for slash skill invocations. Visually mirrors
@@ -13,7 +15,8 @@ import { X } from 'lucide-react';
  */
 interface SkillChipProps {
   readonly label: string;
-  readonly onRemove?: () => void;
+  /** Receives the click so a keyboard removal (detail 0) can move focus on. */
+  readonly onRemove?: (event: MouseEvent<HTMLButtonElement>) => void;
   readonly removeLabel?: string;
 }
 
@@ -27,19 +30,19 @@ export function SkillChip({ label, onRemove, removeLabel }: SkillChipProps) {
       <span aria-hidden className='system-b-skill-chip-dot' />
       <span className='min-w-0 truncate'>{label}</span>
       {onRemove ? (
-        <button
+        <PlainButton
           type='button'
           aria-label={removeLabel ?? `Remove ${label} skill`}
           onMouseDown={event => {
             event.preventDefault();
           }}
-          onClick={() => {
-            onRemove();
+          onClick={event => {
+            onRemove(event);
           }}
           className='system-b-skill-chip-remove'
         >
           <X className='h-3 w-3' />
-        </button>
+        </PlainButton>
       ) : null}
     </span>
   );

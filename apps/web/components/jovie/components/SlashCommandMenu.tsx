@@ -17,6 +17,7 @@
  *   - `SlashMenuItem` shape (for tests + sibling consumers)
  */
 
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import {
   Calendar,
   Layers,
@@ -563,24 +564,26 @@ export function SlashCommandMenu({
         variant={variant}
         header={
           onQueryChange ? (
-            <div className='system-b-slash-header'>
-              <input
-                ref={filterInputRef}
-                role='combobox'
-                aria-expanded='true'
-                aria-controls={listId}
-                aria-activedescendant={
-                  flatItems.length
-                    ? `${listId}-row-${Math.min(state.selectedIndex, flatItems.length - 1)}`
-                    : undefined
-                }
-                aria-autocomplete='list'
-                aria-label='Filter Commands And References'
-                className='min-w-0 flex-1 bg-transparent text-primary-token outline-none'
-                placeholder='Filter files, skills and references'
-                value={query}
-                onChange={event => onQueryChange(event.target.value)}
-              />
+            <div className='system-b-slash-header text-primary-token'>
+              <CompositeField shape='md' size='sm' className='w-full'>
+                <HostDrawnInput
+                  ref={filterInputRef}
+                  role='combobox'
+                  aria-expanded='true'
+                  aria-controls={listId}
+                  aria-activedescendant={
+                    flatItems.length
+                      ? `${listId}-row-${Math.min(state.selectedIndex, flatItems.length - 1)}`
+                      : undefined
+                  }
+                  aria-autocomplete='list'
+                  aria-label='Filter Commands And References'
+                  className='min-w-0 flex-1'
+                  placeholder='Filter files, skills and references'
+                  value={query}
+                  onChange={event => onQueryChange(event.target.value)}
+                />
+              </CompositeField>
             </div>
           ) : (
             <SlashHeader state={state} />

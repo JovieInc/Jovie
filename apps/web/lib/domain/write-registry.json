@@ -10,6 +10,7 @@
   },
   "coreTables": {
     "creatorProfiles": "creator_profiles",
+    "creatorPersonFacts": "creator_person_facts",
     "discogReleases": "discog_releases",
     "discogTracks": "discog_tracks",
     "discogRecordings": "discog_recordings",
@@ -29,6 +30,7 @@
       "module": "apps/web/lib/discography/queries.ts",
       "exports": [
         "upsertRelease",
+        "fillMissingReleaseFields",
         "upsertTrack",
         "upsertRecording",
         "upsertReleaseTrack",
@@ -66,11 +68,52 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "claim.reach-recheck",
+      "entity": "profile",
+      "module": "apps/web/lib/claim/reach-recheck.server.ts",
+      "exports": ["processClaimReachRecheckJob"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.spotify-import-status",
+      "entity": "profile",
+      "module": "apps/web/lib/onboarding/spotify-import-retry.ts",
+      "exports": ["setSpotifyImportStatus"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.catalog-sync",
+      "entity": "profile",
+      "module": "apps/web/lib/discography/post-import-profile-sync.ts",
+      "exports": [
+        "syncProfileGenresFromReleases",
+        "syncProfileAfterCatalogImport"
+      ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.cover-accent",
+      "entity": "profile",
+      "module": "apps/web/lib/profile/sync-cover-accent.server.ts",
+      "exports": [
+        "syncProfileCoverAccentTheme",
+        "syncProfileCoverAccentThemeBestEffort"
+      ],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "profile.edit",
       "entity": "profile",
       "module": "apps/web/lib/domain/profile.ts",
       "exports": ["applyProfileUpdate"],
       "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.person-facts",
+      "entity": "profile",
+      "module": "apps/web/lib/profile/person-facts/person-facts.server.ts",
+      "exports": ["setPersonFact", "setProfileRoles"],
+      "tables": ["creatorProfiles", "creatorPersonFacts"]
     },
     {
       "id": "profile.test-cleanup",
@@ -131,11 +174,30 @@
       "tables": ["waitlistEntries"]
     },
     {
+      "id": "waitlist.post-keep-enrichment",
+      "entity": "waitlist/post-keep-enrichment",
+      "module": "apps/web/lib/waitlist/post-keep-enrichment.ts",
+      "exports": ["mergePostKeepEnrichmentOntoWaitlistEntry"],
+      "tables": ["waitlistEntries"]
+    },
+    {
       "id": "synthetic.admitted-canary",
       "entity": "admitted production canary fixture",
       "module": "apps/web/lib/synthetic/admitted-canary.server.ts",
       "exports": ["reconcileAdmittedCanary", "verifyAdmittedCanaryOwnership"],
       "tables": ["creatorProfiles", "userProfileClaims"]
+    },
+    {
+      "id": "synthetic.crawl-content-fixture",
+      "entity": "product crawl hidden demo artist fixture",
+      "module": "apps/web/lib/synthetic/crawl-content-fixture.server.ts",
+      "exports": ["reconcileCrawlContentFixture"],
+      "tables": [
+        "users",
+        "creatorProfiles",
+        "userProfileClaims",
+        "discogReleases"
+      ]
     },
     {
       "id": "synthetic.canary-reset",
@@ -169,6 +231,13 @@
       "tables": ["users"]
     },
     {
+      "id": "billing.subscription-conversion",
+      "entity": "subscription conversion",
+      "module": "apps/web/lib/billing/subscription-conversion.server.ts",
+      "exports": ["recordTrialConversion"],
+      "tables": ["users"]
+    },
+    {
       "id": "account.founder-welcome-marker",
       "entity": "account",
       "module": "apps/web/lib/founder-welcome/marker.server.ts",
@@ -181,6 +250,20 @@
       "module": "apps/web/lib/accounts/dogfood-tmp-cleanup.ts",
       "exports": ["runDogfoodTmpCleanup"],
       "tables": ["users", "creatorProfiles"]
+    },
+    {
+      "id": "account.test-account-grants",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grants.ts",
+      "exports": ["grantTestAccountFixture"],
+      "tables": ["users", "discogReleases"]
+    },
+    {
+      "id": "account.test-account-grant-revoke",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grant-revoke.ts",
+      "exports": ["revokeEndedTestAccountGrants"],
+      "tables": ["users", "discogReleases"]
     },
     {
       "id": "merch.cards",

@@ -12,6 +12,7 @@
  * - Daily acquisition-canary receipt freshness alarm: hourly
  * - Summer company-state reconciliation: every invocation
  * - Proof stats (public counts) refresh + freshness withdrawal: hourly
+ * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
  *
  * Each sub-job runs in an independent try-catch so one failure
  * doesn't block the others.
@@ -19,6 +20,7 @@
 
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { testAccountCleanupCronJob } from '@/lib/accounts/test-account-cleanup-run.server';
 import { describeAcquisitionBlock } from '@/lib/acquisition/eligibility';
 import { getAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
@@ -36,6 +38,7 @@ import {
 } from '@/lib/canaries/release-email.server';
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
+import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -63,6 +66,7 @@ import { cleanupExpiredSuppressions } from '@/lib/notifications/suppression';
 import { companyHistoryCronJob } from '@/lib/ovie/company-history/configured.server';
 import { refreshCompanyStateCache } from '@/lib/ovie/company-state.server';
 import { fleetRoomCronJob } from '@/lib/ovie/fleet-room.server';
+import { linearIssueSnapshotCronJob } from '@/lib/ovie/linear-issue-snapshot.server';
 import { applySummerCardDefaults } from '@/lib/ovie/summer-cards.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import {
@@ -86,17 +90,6 @@ interface SubJobResult {
   skipped?: boolean;
   error?: string;
   data?: Record<string, unknown>;
-}
-
-function getOutreachBatchSize(startTime: number): number {
-  const remainingMs = 50_000 - (Date.now() - startTime);
-  if (remainingMs <= 10_000) {
-    return 0;
-  }
-  if (remainingMs <= 20_000) {
-    return 5;
-  }
-  return 10;
 }
 
 async function runSubJob(
@@ -216,6 +209,16 @@ export async function GET(request: Request) {
   // Hourly Ovie backstops: company history and the fleet room (webhook-first).
   results.companyHistory = await companyHistoryCronJob(minute, runSubJob);
   results.fleetRoom = await fleetRoomCronJob(minute, runSubJob);
+  // Agent test accounts: removes only leased accounts whose lease expired
+  // or was released; four slots a day (Tim, 2026-11-28).
+  results.testAccountCleanup = await testAccountCleanupCronJob(
+    new Date(),
+    runSubJob
+  );
+  results.linearIssueSnapshot = await runSubJob(
+    'linearIssues',
+    linearIssueSnapshotCronJob
+  ); // webhook backstop
 
   // Default-plus-deadline contract: an overdue founder ask records its
   // declared default (approve or reject) so nothing waits on Tim forever.
@@ -261,11 +264,12 @@ export async function GET(request: Request) {
   // 6. Lead discovery + qualification + auto-approve — every invocation (15 min)
   results.leadDiscovery = await runSubJob('leadDiscovery', async () => {
     // Fetch settings (upsert default if missing).
-    // COST GATE (JOV-1901): `leadPipelineSettings.enabled` is DB-backed and
-    // defaults to false (see makeDefaultSettings() in /api/admin/leads/settings).
-    // When enabled=true, SerpAPI is called every 15 min → 96 calls/day.
-    // DO NOT flip this flag without documenting expected SerpAPI cost in the
-    // enabling PR. Keep disabled while GTM is paused.
+    // COST GATE (JOV-1901, JOV-12539): `enabled` defaults to false.
+    // Discovery spends at most `daily_query_budget` SerpAPI searches a day
+    // (10 per run). At SEARCH_QUERY_COST_USD.serpapi ($0.015), the approved
+    // sample budget of 100 is at most $1.50/day. Auto-ingest stays off.
+    // A larger budget goes back to Tim. Outreach still sends nothing:
+    // Instantly is default-off and audience delivery is hard-denied.
     let [settings] = await db
       .select()
       .from(leadPipelineSettings)

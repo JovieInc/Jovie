@@ -1,3 +1,4 @@
+// Drift T2.1: IconButton alias retirement — callsite migration coverage.
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -64,11 +65,13 @@ function renderCell(target: AudienceMember, dir?: 'rtl') {
 }
 
 describe('AudienceActionCell certificate', () => {
-  it('sends a notification to the clicked member', async () => {
+  it('copies contact details for the clicked member', async () => {
     const user = userEvent.setup();
     const { container, onSendNotification } = renderCell(member);
 
-    await user.click(screen.getByRole('button', { name: 'Message Sasha Fan' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Copy contact for Sasha Fan' })
+    );
 
     expect(onSendNotification).toHaveBeenCalledTimes(1);
     expect(onSendNotification).toHaveBeenCalledWith(member);
@@ -83,9 +86,9 @@ describe('AudienceActionCell certificate', () => {
     });
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('No message action for anonymous visitors')
-    ).toHaveClass('sr-only');
+    expect(screen.getByText('No shared contact details to copy')).toHaveClass(
+      'sr-only'
+    );
     await expectNoA11yViolations(container);
   });
 
@@ -94,14 +97,14 @@ describe('AudienceActionCell certificate', () => {
       'Alexandria Montgomery-Fitzgerald of the Extremely Long Fan Club Name';
     const long = renderCell({ ...member, displayName: longName });
     expect(
-      screen.getByRole('button', { name: `Message ${longName}` })
+      screen.getByRole('button', { name: `Copy contact for ${longName}` })
     ).toBeInTheDocument();
     await expectNoA11yViolations(long.container);
     long.unmount();
 
     const rtl = renderCell({ ...member, displayName: 'سارة المعجبة' }, 'rtl');
     expect(
-      screen.getByRole('button', { name: 'Message سارة المعجبة' })
+      screen.getByRole('button', { name: 'Copy contact for سارة المعجبة' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(rtl.container);
   });

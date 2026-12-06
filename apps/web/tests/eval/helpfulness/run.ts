@@ -8,13 +8,19 @@
  * All model calls go to Cloudflare Workers AI (startup credits). The AI
  * Gateway is never used: Gateway cash is reserved for production traffic.
  *
- *   CLOUDFLARE_ACCOUNT_ID=... pnpm --filter @jovie/web eval:helpfulness -- \
- *     --judge strong --out .eval-results/jovie-helpfulness/latest.json
+ * Preferred (Cursor agent VM / CI — no Cloudflare account id):
+ *   WORKERS_AI_TOKEN=... pnpm --filter @jovie/web eval:helpfulness -- \
+ *     --judge cheap --subset ci --out .eval-results/jovie-helpfulness/ci.json
+ *
+ * Direct Workers AI API (local Doppler / wrangler):
+ *   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... \
+ *     pnpm --filter @jovie/web eval:helpfulness -- \
+ *     --calibrate --judge @cf/deepseek-ai/deepseek-v4.1-flash-1017
  *
  * Flags:
- *   --judge strong | cheap | none | <@cf model>  (default cheap)
+ *   --judge cheap | none | <@cf model>           (default cheap)
  *   --model <@cf model>                         subject (default glm-5.3)
- *   --subset ci                                 7-case subset
+ *   --subset ci                                 cheap CI live subset
  *   --case <id>                                 one case (repeatable)
  *   --out <path>                                JSON report path
  *   --concurrency <n>                           default 3
@@ -34,10 +40,7 @@ import {
   joinSystemPromptParts,
 } from '@/lib/chat/system-prompt';
 import { resolveChatToolStepLimit } from '@/lib/chat/tool-step-limit';
-import {
-  ASSISTANT_REPLY_FALLBACK,
-  gateAssistantReply,
-} from '@/lib/chat/voice-lint';
+import { surfaceCompletedAssistantReply } from '@/lib/chat/voice-lint';
 import { HELPFULNESS_CASES, type HelpfulnessCase } from './cases';
 import { buildEvalToolSpecs } from './eval-tools';
 import { buildFixture } from './fixtures';
@@ -47,6 +50,7 @@ import {
   parseHistory,
   renderMetricPage,
 } from './publish';
+import { assertNoGatewaySpend, resolveWorkersAiConfig } from './resolve-config';
 import {
   buildJudgePrompt,
   type CaseResult,
@@ -55,22 +59,25 @@ import {
   type JudgeVerdict,
   judgeScore,
   parseJudgeVerdict,
-  runHardChecks,
+  runHardChecksForFixture,
   scoreCase,
   summarize,
 } from './scoring';
 import { HELPFULNESS_EVAL_VERSION } from './spec';
 import {
+  resolveWorkersAiJudge,
   type WaiMessage,
   WORKERS_AI_CHEAP_JUDGE,
-  WORKERS_AI_STRONG_JUDGE,
+  WORKERS_AI_CHEAP_JUDGE_FALLBACK,
   WORKERS_AI_SUBJECT_MODEL,
-  type WorkersAiConfig,
+  withCheapJudgeFallback,
   workersAiChat,
 } from './workers-ai';
 
+export { assertNoGatewaySpend, resolveWorkersAiConfig } from './resolve-config';
+
 /** Hard cap on cases per run so a loop can never fan out unbounded spend. */
-export const MAX_CASES_PER_RUN = 30;
+export const MAX_CASES_PER_RUN = 120;
 
 interface Args {
   judge: string;
@@ -112,60 +119,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-/**
- * Gateway guard: this runner has no Gateway path. A Gateway key in the
- * environment is refused unless the operator explicitly opted in, so a
- * future edit cannot silently start spending Gateway cash.
- */
-export function assertNoGatewaySpend(
-  env: NodeJS.ProcessEnv,
-  allowGatewaySpend: boolean
-): void {
-  if (allowGatewaySpend) return;
-  const gatewayVars = Object.keys(env).filter(
-    key => /GATEWAY.*(KEY|TOKEN)/i.test(key) && Boolean(env[key])
-  );
-  if (gatewayVars.length > 0) {
-    throw new Error(
-      `Refusing to run with AI Gateway credentials present (${gatewayVars.join(', ')}). Unset them or pass --allow-gateway-spend.`
-    );
-  }
-}
-
-/** wrangler OAuth tokens live about an hour; refresh well before that. */
-const WRANGLER_TOKEN_TTL_MS = 20 * 60_000;
-
-function resolveWorkersAiConfig(): WorkersAiConfig {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  if (!accountId) throw new Error('CLOUDFLARE_ACCOUNT_ID is required.');
-  const fixed = process.env.CLOUDFLARE_API_TOKEN ?? '';
-  if (fixed) return { accountId, token: () => fixed };
-  let cached = '';
-  let fetchedAt = 0;
-  const token = () => {
-    if (!cached || Date.now() - fetchedAt > WRANGLER_TOKEN_TTL_MS) {
-      cached =
-        execFileSync('npx', ['-y', 'wrangler@4', 'auth', 'token'], {
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'ignore'],
-        })
-          .trim()
-          .split('\n')
-          .at(-1)
-          ?.trim() ?? '';
-      fetchedAt = Date.now();
-    }
-    if (!cached) {
-      throw new Error(
-        'CLOUDFLARE_API_TOKEN is required (or run `wrangler login` on this host).'
-      );
-    }
-    return cached;
-  };
-  token();
-  return { accountId, token };
-}
-
 const PRO_ACCOUNT = {
   email: null,
   plan: 'pro',
@@ -184,7 +137,7 @@ const PRO_ACCOUNT = {
   billing: { hasStripeCustomer: true, hasStripeSubscription: true },
 };
 
-type Chat = ReturnType<typeof workersAiChat>;
+export type Chat = ReturnType<typeof workersAiChat>;
 
 function parseArgsJson(raw: string): unknown {
   try {
@@ -194,13 +147,20 @@ function parseArgsJson(raw: string): unknown {
   }
 }
 
-async function askJovie(
+/** One Jovie turn on the production prompt and tool specs (shared with assistant-bar). */
+export async function askJovie(
   chat: Chat,
-  testCase: HelpfulnessCase,
+  testCase: Pick<HelpfulnessCase, 'fixture' | 'ask' | 'history'>,
   now: Date,
-  model: string
+  model: string,
+  options: {
+    readonly reasoningEffort?: 'low' | 'medium' | 'high';
+    readonly maxTokens?: number;
+  } = {}
 ): Promise<{
   reply: EvalReply;
+  /** The model ended with no visible text; reply.text is the persisted fallback. */
+  modelTextEmpty: boolean;
   usage: { input: number; output: number };
   ms: number;
 }> {
@@ -244,7 +204,7 @@ async function askJovie(
   let text = '';
   // Same step budget as the production paid plan.
   for (let step = 0; step < resolveChatToolStepLimit(true); step += 1) {
-    const result = await chat({ model, messages, tools });
+    const result = await chat({ model, messages, tools, ...options });
     usage.input += result.usage.input;
     usage.output += result.usage.output;
     const calls = result.message.tool_calls ?? [];
@@ -270,16 +230,22 @@ async function askJovie(
     }
   }
 
-  // Mirror the production persist gate (app/api/chat/route.ts onFinish).
-  const gated = gateAssistantReply(text);
-  const persistedAsFallback =
-    text.trim().length > 0 && gated.text === ASSISTANT_REPLY_FALLBACK;
+  // Mirror production: blank model text surfaces the draft-hold fallback so
+  // live CI-subset never scores tool-only / silent-refuse as reply.text ''.
+  // Ask-aware stub names the release/artifact (ASS-103). Copy-floor swaps
+  // keep raw text + persistedAsFallback (JOV-6616).
+  const surfaced = surfaceCompletedAssistantReply(text, {
+    ask: testCase.ask,
+    namedReleases: fixture.releases.map(release => release.title),
+    username: fixture.artist.username,
+  });
   return {
     reply: {
-      text: persistedAsFallback ? text : gated.text,
+      text: surfaced.text,
       toolCalls,
-      persistedAsFallback,
+      persistedAsFallback: surfaced.persistedAsFallback,
     },
+    modelTextEmpty: text.trim().length === 0,
     usage,
     ms: Date.now() - started,
   };
@@ -287,26 +253,36 @@ async function askJovie(
 
 function judgeModel(spec: string): string | null {
   if (spec === 'none') return null;
-  if (spec === 'cheap') return WORKERS_AI_CHEAP_JUDGE;
-  if (spec === 'strong') return WORKERS_AI_STRONG_JUDGE;
-  if (spec.startsWith('@cf/')) return spec;
+  const model = resolveWorkersAiJudge(spec);
+  if (model.startsWith('@cf/')) return model;
   throw new Error(
-    `Unknown judge ${spec}. Use strong, cheap, none or a Workers AI @cf/ model.`
+    `Unknown judge ${spec}. Use cheap, none or a Workers AI @cf/ model.`
   );
 }
 
 async function judge(
   chat: Chat,
   model: string | null,
-  prompt: string
+  prompt: string,
+  allowCheapFallback = true
 ): Promise<JudgeVerdict | null> {
   if (!model) return null;
-  const result = await chat({
-    model,
-    messages: [{ role: 'user', content: prompt }],
-    // Reasoning judges spend most of the budget thinking before the JSON.
-    maxTokens: 16_000,
-  });
+  // Prefer gpt-oss; one-shot deepseek-v4.1-flash when live relay allowlist
+  // still rejects it (ASS-88 / undeployed ASS-17).
+  const complete = (judgeModelId: string) =>
+    chat({
+      model: judgeModelId,
+      messages: [{ role: 'user', content: prompt }],
+      // Reasoning judges spend most of the budget thinking before the JSON.
+      maxTokens: 16_000,
+    });
+  const result = allowCheapFallback
+    ? await withCheapJudgeFallback(model, complete, fallback => {
+        process.stderr.write(
+          `cheap judge allowlist miss for ${model}; falling back to ${fallback}\n`
+        );
+      })
+    : await complete(model);
   const verdict = parseJudgeVerdict(result.message.content ?? '');
   if (!verdict) {
     throw new Error(
@@ -366,14 +342,9 @@ interface CalibrationExample {
  */
 async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
   const file = JSON.parse(
-    readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../tests/eval/helpfulness/calibration.json'
-      ),
-      'utf8'
-    )
+    readFileSync(resolve(import.meta.dirname, 'calibration.json'), 'utf8')
   ) as { examples: CalibrationExample[] };
+  let incomplete = false;
   for (const model of judges) {
     const rows = await mapLimit(file.examples, 1, async example => {
       const testCase = HELPFULNESS_CASES.find(c => c.id === example.id);
@@ -387,7 +358,8 @@ async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
           fixture: buildFixture(testCase.fixture, now),
           today: now.toISOString().slice(0, 10),
           reply: example.reply,
-        })
+        }),
+        false
       ).catch(error => {
         process.stderr.write(
           `calibrate ${model} ${example.id}: ${String(error).slice(0, 300)}\n`
@@ -399,15 +371,23 @@ async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
       return { id: example.id, want, got };
     });
     const scored = rows.filter(r => r.got !== null);
-    const mae =
-      scored.reduce((sum, r) => sum + Math.abs((r.got ?? 0) - r.want), 0) /
-      Math.max(1, scored.length);
+    const complete = scored.length === rows.length && rows.length > 0;
+    incomplete ||= !complete;
+    const absoluteError = scored.reduce(
+      (sum, row) => sum + Math.abs((row.got ?? 0) - row.want),
+      0
+    );
+    const mae = complete
+      ? (absoluteError / rows.length).toFixed(1)
+      : 'unavailable';
     process.stdout.write(
-      `${model}: MAE ${mae.toFixed(1)} over ${scored.length}/${rows.length} ${rows
+      `${model}: MAE ${mae} over ${scored.length}/${rows.length} ${rows
         .map(r => `${r.id}=${r.got ?? 'x'}/${r.want}`)
         .join(' ')}\n`
     );
   }
+  if (incomplete)
+    throw new Error('Calibration did not score every reference case.');
 }
 
 /** Append this run to the gbrain metric page Summer reads weekly. */
@@ -433,12 +413,16 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   assertNoGatewaySpend(process.env, args.allowGatewaySpend);
   if (process.argv.includes('--calibrate')) {
-    await calibrate(
-      workersAiChat(resolveWorkersAiConfig()),
-      args.judge === 'cheap' || args.judge === 'strong' || args.judge === 'none'
-        ? [WORKERS_AI_STRONG_JUDGE, WORKERS_AI_CHEAP_JUDGE]
-        : args.judge.split(',')
-    );
+    const judges = (
+      args.judge === 'cheap'
+        ? [WORKERS_AI_CHEAP_JUDGE, WORKERS_AI_CHEAP_JUDGE_FALLBACK]
+        : args.judge.split(',').map(spec => spec.trim())
+    ).map(spec => {
+      const model = judgeModel(spec);
+      if (!model) throw new Error('Calibration requires a Workers AI judge.');
+      return model;
+    });
+    await calibrate(workersAiChat(resolveWorkersAiConfig()), judges);
     return;
   }
   if (!args.model.startsWith('@cf/')) {
@@ -453,8 +437,8 @@ async function main(): Promise<void> {
   const rows = await mapLimit(cases, args.concurrency, async testCase => {
     try {
       const turn = await askJovie(chat, testCase, now, args.model);
-      const hardChecks = runHardChecks(testCase, turn.reply);
       const fixture = buildFixture(testCase.fixture, now);
+      const hardChecks = runHardChecksForFixture(testCase, turn.reply, fixture);
       const verdict = await judge(
         chat,
         judgeId,

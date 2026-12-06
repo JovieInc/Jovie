@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChatError } from '@/components/jovie/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 
 const noop = () => {};
@@ -138,7 +139,7 @@ describe('OnboardingMessageRecoveryRow', () => {
       expect(screen.getByText('Try again in 2 minutes.')).toBeInTheDocument();
 
       // 30 seconds pass and the parent re-renders (e.g. a streaming tick).
-      vi.setSystemTime(new Date('2026-01-01T00:00:30Z'));
+      act(() => vi.advanceTimersByTime(30_000));
       rerender(
         <OnboardingMessageRecoveryRow
           chatError={chatError}
@@ -152,17 +153,84 @@ describe('OnboardingMessageRecoveryRow', () => {
       // NOT restart from the full duration.
       expect(screen.getByText('Try again in 1 minute.')).toBeInTheDocument();
 
-      // After the deadline passes, the label reports "now".
-      vi.setSystemTime(new Date('2026-01-01T00:01:31Z'));
-      rerender(
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(screen.queryByText(/^Try again in /)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Retry message' })
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('enables only explicit retry at expiry and resets the wait for a new request', () => {
+    vi.useFakeTimers();
+    try {
+      const handleRetry = vi.fn();
+      const chatError = makeChatError({
+        type: 'rate_limit',
+        requestId: 'first',
+        retryAfter: 5,
+        failedMessage: 'hello',
+      });
+      const { rerender, unmount } = render(
         <OnboardingMessageRecoveryRow
           chatError={chatError}
-          handleRetry={noop}
+          handleRetry={handleRetry}
           isBusy={false}
           isSubmitted={false}
         />
       );
-      expect(screen.getByText('Try again in now.')).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(4999));
+      expect(
+        screen.queryByRole('button', { name: 'Retry message' })
+      ).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
+      const retry = screen.getByRole('button', { name: 'Retry message' });
+      expect(retry).toBeEnabled();
+      expect(screen.queryByText(/^Try again in /)).not.toBeInTheDocument();
+      expect(handleRetry).not.toHaveBeenCalled();
+      fireEvent.click(retry);
+      expect(handleRetry).toHaveBeenCalledTimes(1);
+
+      rerender(
+        <OnboardingMessageRecoveryRow
+          chatError={{ ...chatError, requestId: 'second' }}
+          handleRetry={handleRetry}
+          isBusy={false}
+          isSubmitted
+        />
+      );
+      expect(screen.getByText('Try again in 5 seconds.')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Retry message' })
+      ).not.toBeInTheDocument();
+
+      rerender(
+        <OnboardingMessageRecoveryRow
+          chatError={{ ...chatError, requestId: 'third' }}
+          handleRetry={handleRetry}
+          isBusy={false}
+          isSubmitted
+        />
+      );
+      act(() => vi.advanceTimersByTime(5000));
+      expect(
+        screen.getByRole('button', { name: 'Retry message' })
+      ).toBeDisabled();
+
+      rerender(
+        <OnboardingMessageRecoveryRow
+          chatError={{ ...chatError, requestId: 'fourth' }}
+          handleRetry={handleRetry}
+          isBusy={false}
+          isSubmitted={false}
+        />
+      );
+      const timersBeforeUnmount = vi.getTimerCount();
+      unmount();
+      expect(vi.getTimerCount()).toBeLessThan(timersBeforeUnmount);
     } finally {
       vi.useRealTimers();
     }
@@ -183,5 +251,42 @@ describe('OnboardingMessageRecoveryRow', () => {
         name: 'Create a free account to keep going',
       })
     ).not.toBeInTheDocument();
+  });
+
+  it('has no accessibility violations in the retryable and rate limited states', async () => {
+    const { container, rerender } = render(
+      <OnboardingMessageRecoveryRow
+        chatError={makeChatError({ failedMessage: 'hello' })}
+        handleRetry={noop}
+        isBusy={false}
+        isSubmitted={false}
+      />
+    );
+    await expectNoA11yViolations(container);
+
+    rerender(
+      <OnboardingMessageRecoveryRow
+        chatError={makeChatError({ type: 'rate_limit', retryAfter: 45 })}
+        handleRetry={noop}
+        isBusy={false}
+        isSubmitted={false}
+      />
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('renders the retry control as the design system plain button', () => {
+    render(
+      <OnboardingMessageRecoveryRow
+        chatError={makeChatError({ failedMessage: 'hello' })}
+        handleRetry={noop}
+        isBusy={false}
+        isSubmitted={false}
+      />
+    );
+
+    const retry = screen.getByRole('button', { name: 'Retry message' });
+    expect(retry).toHaveAttribute('data-slot', 'plain-button');
+    expect(retry).toHaveAttribute('type', 'button');
   });
 });

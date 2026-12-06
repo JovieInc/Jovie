@@ -1,5 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {
+  cloneElement,
+  isValidElement,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 // ── Mock @jovie/ui Popover primitives ──
@@ -7,42 +14,58 @@ import { describe, expect, it, vi } from 'vitest';
 let popoverOpen = false;
 let popoverOnOpenChange: ((open: boolean) => void) | undefined;
 
-vi.mock('@jovie/ui', () => ({
-  Popover: ({
-    children,
-    open,
-    onOpenChange,
-  }: {
-    children: React.ReactNode;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-  }) => {
-    popoverOpen = open ?? false;
-    popoverOnOpenChange = onOpenChange;
-    return <div data-testid='popover-root'>{children}</div>;
-  },
-  PopoverTrigger: ({
-    children,
-  }: {
-    children: React.ReactNode;
-    asChild?: boolean;
-  }) => (
-    <button
-      data-testid='popover-trigger'
-      type='button'
-      onClick={() => popoverOnOpenChange?.(!popoverOpen)}
-    >
-      {children}
-    </button>
-  ),
-  PopoverContent: ({
-    children,
-  }: {
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) =>
-    popoverOpen ? <div data-testid='popover-content'>{children}</div> : null,
-}));
+vi.mock('@jovie/ui', async importOriginal => {
+  const actual = await importOriginal<typeof import('@jovie/ui')>();
+  return {
+    ...actual,
+    Popover: ({
+      children,
+      open,
+      onOpenChange,
+    }: {
+      children: ReactNode;
+      open?: boolean;
+      onOpenChange?: (open: boolean) => void;
+    }) => {
+      popoverOpen = open ?? false;
+      popoverOnOpenChange = onOpenChange;
+      return <div data-testid='popover-root'>{children}</div>;
+    },
+    PopoverTrigger: ({
+      children,
+      asChild,
+    }: {
+      children: ReactNode;
+      asChild?: boolean;
+    }) => {
+      const open = () => popoverOnOpenChange?.(!popoverOpen);
+      if (asChild && isValidElement(children)) {
+        const child = children as ReactElement<{
+          onClick?: (event: MouseEvent) => void;
+        }>;
+        return cloneElement(child, {
+          'data-testid': 'popover-trigger',
+          onClick: (event: MouseEvent) => {
+            child.props.onClick?.(event);
+            open();
+          },
+        } as never);
+      }
+      return (
+        <button data-testid='popover-trigger' type='button' onClick={open}>
+          {children}
+        </button>
+      );
+    },
+    PopoverContent: ({
+      children,
+    }: {
+      children: ReactNode;
+      [key: string]: unknown;
+    }) =>
+      popoverOpen ? <div data-testid='popover-content'>{children}</div> : null,
+  };
+});
 
 import { LocationPicker } from '@/components/molecules/LocationPicker';
 
@@ -76,12 +99,12 @@ describe('LocationPicker', () => {
     renderPicker();
 
     expect(
-      screen.queryByPlaceholderText('Search cities...')
+      screen.queryByPlaceholderText('Search cities…')
     ).not.toBeInTheDocument();
 
     await openPicker(user);
 
-    expect(screen.getByPlaceholderText('Search cities...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search cities…')).toBeInTheDocument();
     expect(screen.getByText('Popular')).toBeInTheDocument();
     expect(screen.getByText('All Cities')).toBeInTheDocument();
   });
@@ -103,10 +126,7 @@ describe('LocationPicker', () => {
     renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'nashville'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'nashville');
 
     expect(screen.getByText('Nashville, TN')).toBeInTheDocument();
     expect(screen.queryByText('Los Angeles, CA')).not.toBeInTheDocument();
@@ -118,10 +138,7 @@ describe('LocationPicker', () => {
     renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'Portland'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'Portland');
 
     expect(screen.getByText(/Use \u201cPortland\u201d/)).toBeInTheDocument();
   });
@@ -131,10 +148,7 @@ describe('LocationPicker', () => {
     const { onSelect } = renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'Reykjavik'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'Reykjavik');
 
     const freeTextOption = screen.getByText(/Use \u201cReykjavik\u201d/);
     await user.click(freeTextOption);

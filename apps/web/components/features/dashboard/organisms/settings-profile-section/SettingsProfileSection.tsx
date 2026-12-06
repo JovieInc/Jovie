@@ -1,9 +1,15 @@
 'use client';
 
-import { Input } from '@jovie/ui';
+import { Button, HostDrawnInput, Input } from '@jovie/ui';
 import { AlertCircle } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
+import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
+import {
+  DrawerEditableTextField,
+  DrawerPropertyRow,
+  DrawerSection,
+} from '@/components/molecules/drawer';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { AvatarUploadable } from '@/components/organisms/AvatarUploadable';
 import { BASE_URL } from '@/constants/app';
@@ -12,7 +18,7 @@ import {
   AVATAR_MAX_FILE_SIZE_BYTES,
   SUPPORTED_IMAGE_MIME_TYPES,
 } from '@/lib/images/config';
-import type { SettingsProfileSectionProps } from './types';
+import type { ProfileFormData, SettingsProfileSectionProps } from './types';
 import { useSettingsProfile } from './useSettingsProfile';
 
 const PROFILE_INPUT_CLASS =
@@ -25,13 +31,38 @@ const PROFILE_LAYOUT_VARS = {
   '--profile-label-column-width': PROFILE_LABEL_COLUMN_WIDTH,
 } as CSSProperties;
 
+const DRAWER_PROFILE_FIELDS: readonly {
+  readonly field: keyof Pick<
+    ProfileFormData,
+    'displayName' | 'username' | 'bio' | 'location' | 'hometown'
+  >;
+  readonly label: string;
+  readonly emptyLabel: string;
+  readonly multiline?: boolean;
+  readonly maxLength?: number;
+}[] = [
+  { field: 'displayName', label: 'Display Name', emptyLabel: 'Add name' },
+  { field: 'username', label: 'Username', emptyLabel: 'Add username' },
+  {
+    field: 'bio',
+    label: 'Bio',
+    emptyLabel: 'Add bio',
+    multiline: true,
+    maxLength: 512,
+  },
+  { field: 'location', label: 'Current Location', emptyLabel: 'Add location' },
+  { field: 'hometown', label: 'Hometown', emptyLabel: 'Add hometown' },
+];
+
 export function SettingsProfileSection({
   artist,
   avatarQuality,
+  presentation = 'page',
   onArtistUpdate,
   onRefresh,
 }: SettingsProfileSectionProps) {
   const profileDomain = BASE_URL.replace(/^https?:\/\//, '');
+  const inDrawer = presentation === 'drawer';
 
   const {
     formData,
@@ -39,7 +70,6 @@ export function SettingsProfileSection({
     profileSaveStatus,
     setProfileSaveStatus,
     handleAvatarUpload,
-    handleAvatarUpdate,
     saveProfile,
     flushSave,
   } = useSettingsProfile({
@@ -53,6 +83,7 @@ export function SettingsProfileSection({
     field:
       | 'username'
       | 'displayName'
+      | 'bio'
       | 'location'
       | 'hometown'
       | 'careerHighlights'
@@ -73,17 +104,94 @@ export function SettingsProfileSection({
     saveProfile({
       displayName: formData.displayName,
       username: formData.username,
+      ...(inDrawer ? { bio: formData.bio } : {}),
       location: formData.location,
       hometown: formData.hometown,
       careerHighlights: formData.careerHighlights,
       targetPlaylists: formData.targetPlaylists,
     });
-  }, [formData, saveProfile, setProfileSaveStatus]);
+    if (inDrawer) {
+      // Inline edits commit once; enqueue the new form before flushing it.
+      flushSave();
+    }
+  }, [formData, inDrawer, saveProfile, flushSave, setProfileSaveStatus]);
+
+  if (inDrawer) {
+    return (
+      <DrawerSection
+        title='Profile Details'
+        sectionKind='facts'
+        collapsible={false}
+      >
+        <div className='space-y-2'>
+          {DRAWER_PROFILE_FIELDS.map(field => (
+            <DrawerPropertyRow
+              key={field.field}
+              label={field.label}
+              align={field.multiline ? 'start' : 'center'}
+              value={
+                <DrawerEditableTextField
+                  label={field.label}
+                  value={formData[field.field]}
+                  editable
+                  density='inline'
+                  emptyLabel={field.emptyLabel}
+                  multiline={field.multiline}
+                  maxLength={field.maxLength}
+                  copyValue=''
+                  onSave={value => {
+                    if (
+                      (field.field === 'displayName' ||
+                        field.field === 'username') &&
+                      !value?.trim()
+                    ) {
+                      throw new Error(`${field.label} is required`);
+                    }
+                    handleFieldChange(field.field, value ?? '');
+                  }}
+                />
+              }
+            />
+          ))}
+          <DrawerPropertyRow
+            label='Photo'
+            value={<ProfilePhotoAction onUpload={handleAvatarUpload} />}
+          />
+        </div>
+        <div className='flex min-h-7 min-w-0 items-center justify-between gap-2'>
+          <SettingsStatusPill
+            status={profileSaveStatus}
+            className='min-w-0 truncate'
+          />
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            className={
+              profileSaveStatus.error && !profileSaveStatus.saving
+                ? undefined
+                : 'invisible'
+            }
+            disabled={!profileSaveStatus.error || profileSaveStatus.saving}
+            onClick={() => {
+              setProfileSaveStatus(state => ({
+                ...state,
+                success: null,
+                error: null,
+              }));
+              saveProfile(formData);
+              flushSave();
+            }}
+          >
+            Retry Save
+          </Button>
+        </div>
+      </DrawerSection>
+    );
+  }
 
   return (
     <SettingsPanel
-      // The page section is already titled Profile; this panel keeps the
-      // name its loading skeleton shows, so nothing renames on load.
       title='Identity'
       description='Display name, username, image, and place details fans see.'
       actions={<SettingsStatusPill status={profileSaveStatus} />}
@@ -95,6 +203,7 @@ export function SettingsProfileSection({
           </span>
           <div className='flex justify-start sm:pt-0.5'>
             <AvatarUploadable
+              key={artist.id}
               src={artist.image_url}
               alt={artist.name || 'Profile photo'}
               name={artist.name || artist.handle}
@@ -102,7 +211,6 @@ export function SettingsProfileSection({
               uploadable
               showHoverOverlay
               onUpload={handleAvatarUpload}
-              onSuccess={handleAvatarUpdate}
               onError={message => toast.error(message)}
               maxFileSize={AVATAR_MAX_FILE_SIZE_BYTES}
               acceptedTypes={SUPPORTED_IMAGE_MIME_TYPES}
@@ -111,9 +219,9 @@ export function SettingsProfileSection({
         </div>
         {avatarQuality?.status === 'low' ? (
           <div className='pb-2 sm:pl-[calc(var(--profile-label-column-width)+1.25rem)]'>
-            <div className='flex items-start gap-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-secondary-token'>
+            <div className='flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-secondary-token'>
               <AlertCircle
-                className='mt-0.5 h-4 w-4 shrink-0 text-amber-600'
+                className='mt-0.5 h-4 w-4 shrink-0 text-warning'
                 aria-hidden='true'
               />
               <p>
@@ -237,7 +345,7 @@ export function SettingsProfileSection({
                 handleFieldChange('careerHighlights', e.target.value)
               }
               onBlur={() => flushSave()}
-              placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play on KCRW...' // ui-casing-allow: example placeholder with E.g.
+              placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play...' // ui-casing-allow: example placeholder with E.g.
               rows={4}
               maxLength={2000}
               className={`w-full resize-y ${PROFILE_INPUT_CLASS}`}
@@ -249,5 +357,50 @@ export function SettingsProfileSection({
         </div>
       </div>
     </SettingsPanel>
+  );
+}
+
+function ProfilePhotoAction({
+  onUpload,
+}: Readonly<{
+  onUpload: (file: File) => Promise<string>;
+}>) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isUploading, handleFileUpload } = useAvatarUpload({
+    onUpload,
+    onError: message => toast.error(message),
+    maxFileSize: AVATAR_MAX_FILE_SIZE_BYTES,
+    acceptedTypes: SUPPORTED_IMAGE_MIME_TYPES,
+  });
+
+  return (
+    <>
+      <Button
+        type='button'
+        variant='link'
+        size='sm'
+        disabled={isUploading}
+        aria-busy={isUploading || undefined}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        {isUploading ? 'Updating Photo…' : 'Change Photo'}
+      </Button>
+      <HostDrawnInput
+        ref={fileInputRef}
+        type='file'
+        accept={SUPPORTED_IMAGE_MIME_TYPES.join(',')}
+        visuallyHidden
+        tabIndex={-1}
+        aria-label='Choose Profile Photo File'
+        disabled={isUploading}
+        onChange={event => {
+          const file = event.target.files?.[0];
+          if (file) {
+            void handleFileUpload(file);
+          }
+          event.target.value = '';
+        }}
+      />
+    </>
   );
 }

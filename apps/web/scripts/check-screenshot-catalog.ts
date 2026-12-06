@@ -3,7 +3,9 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CANONICAL_SURFACES } from '@/lib/canonical-surfaces';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
+import { findUnrenderedCanonicalSurfaces } from './lib/canonical-surface-routes';
 
 const MIB = 1024 * 1024;
 
@@ -166,6 +168,19 @@ function compareRegistryAndManifest(
   }
 }
 
+const LFS_POINTER =
+  /^version https:\/\/git-lfs\.github\.com\/spec\/v1\noid sha256:[0-9a-f]{64}\nsize (\d+)\n$/;
+
+/**
+ * Catalog images are Git LFS files, so a checkout that did not pull them holds
+ * pointers. Budgets count an image at its real size either way.
+ */
+export async function imageBytes(path: string, fileBytes: number) {
+  if (fileBytes > 1024) return fileBytes;
+  const match = LFS_POINTER.exec(await readFile(path, 'utf8'));
+  return match ? Number(match[1]) : fileBytes;
+}
+
 async function inspectDirectory(
   directory: string,
   expectedFiles: ReadonlySet<string>,
@@ -202,7 +217,18 @@ async function inspectDirectory(
   const imageFiles = actualFiles.filter(file => extname(file) === '.png');
   let totalBytes = 0;
   for (const file of imageFiles) {
-    const fileBytes = (await stat(join(directory, file))).size;
+    const path = join(directory, file);
+    const linkStats = await lstat(path);
+    // Catalog may store byte-identical dedupe symlinks. Do not re-count the
+    // canonical blob in the catalog directory budget (git Size Guard already
+    // skips mode 120000). Public export budgets still follow the symlink.
+    if (linkStats.isSymbolicLink() && label.startsWith('screenshot-catalog')) {
+      continue;
+    }
+    const fileBytes = await imageBytes(
+      path,
+      linkStats.isSymbolicLink() ? (await stat(path)).size : linkStats.size
+    );
     totalBytes += fileBytes;
     if (fileBytes > maxImageBytes) {
       violations.push(
@@ -251,13 +277,17 @@ export async function checkScreenshotCatalog({
       entry.publicExportPath ? [entry.publicExportPath] : []
     )
   );
+  // Catalog may hold byte-identical dedupe symlinks (mode 120000) so the
+  // combined-tree Size Guard does not count the same PNG blob twice. Public
+  // exports still resolve through realpath to the canonical regular file.
   const catalog = await inspectDirectory(
     paths.catalogDirectory,
     catalogFiles,
     budgets.catalog,
     budgets.maxImageBytes,
     'screenshot-catalog/current',
-    violations
+    violations,
+    true
   );
   const publicExports = await inspectDirectory(
     paths.publicExportDirectory,
@@ -282,7 +312,15 @@ export async function checkScreenshotCatalog({
       entry.publicExportPath
     );
     const publicStats = await lstat(publicPath).catch(() => null);
-    if (publicStats?.isSymbolicLink()) {
+    // Public exports must be tracked symlinks into screenshot-catalog/current.
+    // A regular-file copy doubles the combined-tree byte budget (merge-queue
+    // Size Guard counts every 100644/100755 blob) and was the dominant
+    // other_workflow_eject cause when main sat near the ceiling.
+    if (!publicStats?.isSymbolicLink()) {
+      violations.push(
+        `${entry.id}: public export must be a symlink to its canonical catalog image (regular-file copies double the combined-tree byte budget)`
+      );
+    } else {
       const [resolvedPublicPath, resolvedCatalogPath] = await Promise.all([
         realpath(publicPath).catch(() => null),
         realpath(join(paths.catalogDirectory, entry.imagePath)).catch(
@@ -323,6 +361,16 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(scriptDirectory, '..');
 
 async function main() {
+  // A canonical surface is only a real capture of the product when its live
+  // route renders the claimed component (signed-in audit TRU-01).
+  const unrendered = findUnrenderedCanonicalSurfaces(
+    webRoot,
+    CANONICAL_SURFACES
+  );
+  if (unrendered.length > 0) {
+    throw new ScreenshotCatalogIntegrityError(unrendered);
+  }
+
   const summary = await checkScreenshotCatalog({
     paths: {
       catalogDirectory: join(webRoot, 'screenshot-catalog/current'),

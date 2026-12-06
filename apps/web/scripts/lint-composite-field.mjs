@@ -10,6 +10,14 @@
  * square default ring inside a rounded pill (the homepage claim field bug,
  * 2026-10-28).
  *
+ * It also catches the "borrowed frame" build (Tim, 2026-12-05: the profile Get
+ * updates field): an icon or prefix next to a bare, transparent, unrounded,
+ * borderless text input, where the parent draws the visual field. Whatever
+ * focus such an input paints (the site-wide base ring, `focus-ring-themed`,
+ * its own `focus-visible:ring-*`) lands as a square ring around the text box
+ * only, never around the icon and the whole field. The fix is the same:
+ * CompositeField, or the DS `Input` inside `InputGroup` for an inset icon.
+ *
  * Ratchet: existing offenders live in composite-field.baseline.json and the
  * count can only go down. Migrate an offender to CompositeField, then run
  * `--update`. A new offender fails the gate.
@@ -33,6 +41,24 @@ const INPUT_TAG = /<(?:input|textarea|Input|Textarea)\b/g;
 export const DROPS_OWN_FOCUS =
   /(?:^|[\s'"`:])(?:focus(?:-visible)?:)?(?:outline-none|outline-0|ring-0|shadow-none)(?=[\s'"`!]|$)|\[outline:\s*none\]|focus(?:-visible)?:!?ring-0/;
 
+const NON_TEXT_TYPE =
+  /\btype=['"{]*(?:hidden|checkbox|radio|file|range|color|submit|button|image|reset)\b/;
+
+/**
+ * A native text control that borrows its parent's frame: transparent fill, no
+ * radius and no border of its own. Its focus treatment can only ever be a
+ * square box around the text, so it must live inside CompositeField.
+ */
+export function borrowsFrame(tag) {
+  if (!/^<(?:input|textarea)\b/.test(tag)) return false;
+  if (NON_TEXT_TYPE.test(tag) || /\bsr-only\b/.test(tag)) return false;
+  if (!/\bbg-transparent\b/.test(tag)) return false;
+  if (/\brounded(?:-|\b)/.test(tag)) return false;
+  const ownBorder =
+    /(?:^|[\s'"`])border(?:-(?!0\b|none\b|transparent\b)[\w[/.-]+)?(?=[\s'"`]|$)/;
+  return !ownBorder.test(tag);
+}
+
 /** @returns {{ line: number, snippet: string }[]} */
 export function findOffenders(source) {
   if (/\bCompositeField\b/.test(source)) return [];
@@ -41,6 +67,12 @@ export function findOffenders(source) {
     const rest = source.slice(match.index, match.index + 1600);
     const end = rest.search(/\/>|<\/(?:input|textarea|Input|Textarea)>/);
     const tag = end === -1 ? rest : rest.slice(0, end);
+    const line = source.slice(0, match.index).split('\n').length;
+    const snippet = tag.split('\n')[0].trim().slice(0, 80);
+    if (borrowsFrame(tag)) {
+      offenders.push({ line, snippet });
+      continue;
+    }
     if (!/focus|outline/.test(tag)) continue;
     if (!DROPS_OWN_FOCUS.test(tag.replace(/\bfocus-visible:ring-2\b/g, ''))) {
       continue;
@@ -49,8 +81,7 @@ export function findOffenders(source) {
     const paintsOwnRing =
       /focus(?:-visible)?:(?:ring-[1-9]|shadow-(?!none)|border-)/.test(tag);
     if (paintsOwnRing && !/focus(?:-visible)?:ring-0/.test(tag)) continue;
-    const line = source.slice(0, match.index).split('\n').length;
-    offenders.push({ line, snippet: tag.split('\n')[0].trim().slice(0, 80) });
+    offenders.push({ line, snippet });
   }
   return offenders;
 }
@@ -92,7 +123,7 @@ export function compareToBaseline(counts, baseline) {
   for (const [file, count] of Object.entries(counts)) {
     if (count > (baseline[file] ?? 0)) {
       problems.push(
-        `${file}: ${count} input(s) drop their own focus treatment outside CompositeField (baseline ${baseline[file] ?? 0}). Wrap the field in <CompositeField> from @jovie/ui/atoms/composite-field.`
+        `${file}: ${count} input(s) drop their own focus treatment or borrow a parent's frame outside CompositeField (baseline ${baseline[file] ?? 0}). Wrap the icon/prefix and the input in <CompositeField> from @jovie/ui/atoms/composite-field (or use the DS Input inside InputGroup for an inset icon) so the focus ring wraps the whole field.`
       );
     }
   }

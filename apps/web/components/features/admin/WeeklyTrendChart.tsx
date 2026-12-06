@@ -1,5 +1,6 @@
 'use client';
 
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import dynamic from 'next/dynamic';
 
 interface WeeklyTrendChartProps {
@@ -21,11 +22,16 @@ export function formatWeekLabel(dateStr: string): string {
   });
 }
 
+const SCRAPED = METRIC_COLOR.other;
+const CONTACTED = METRIC_COLOR.other;
+const SIGNUPS = METRIC_COLOR.other;
+const PAID = METRIC_COLOR.other;
+
 const LEGEND_ITEMS = [
-  { key: 'scraped', label: 'Scraped', color: 'var(--linear-text-tertiary)' },
-  { key: 'contacted', label: 'Contacted', color: 'hsl(var(--color-info))' },
-  { key: 'signups', label: 'Signups', color: 'hsl(var(--color-accent))' },
-  { key: 'paid', label: 'Paid', color: 'hsl(var(--color-success))' },
+  { key: 'scraped', label: 'Scraped', color: SCRAPED },
+  { key: 'contacted', label: 'Contacted', color: CONTACTED },
+  { key: 'signups', label: 'Signups', color: SIGNUPS },
+  { key: 'paid', label: 'Paid', color: PAID },
 ] as const;
 
 const LazyTrendChart = dynamic(
@@ -65,29 +71,32 @@ const LazyTrendChart = dynamic(
               <Line
                 type='monotone'
                 dataKey='scraped'
-                stroke='var(--linear-text-tertiary)'
+                stroke={SCRAPED}
+                strokeDasharray='2 3'
                 strokeWidth={1.5}
                 dot={false}
               />
               <Line
                 type='monotone'
                 dataKey='contacted'
-                stroke='hsl(var(--color-info))'
+                stroke={CONTACTED}
+                strokeDasharray='5 3'
                 strokeWidth={1.5}
                 dot={false}
               />
               <Line
                 type='monotone'
                 dataKey='signups'
-                stroke='hsl(var(--color-accent))'
+                stroke={SIGNUPS}
+                strokeDasharray='8 3'
                 strokeWidth={1.5}
                 dot={false}
               />
               <Line
                 type='monotone'
                 dataKey='paid'
-                stroke='hsl(var(--color-success))'
-                strokeWidth={1.5}
+                stroke={PAID}
+                strokeWidth={2}
                 dot={false}
               />
             </LineChart>

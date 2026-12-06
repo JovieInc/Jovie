@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import { useEffect } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
@@ -26,10 +27,12 @@ export function HeaderSearchSurfaceFromContext({
   className,
   calm = false,
   compact = false,
+  penRail = false,
 }: {
   readonly className?: string;
   readonly calm?: boolean;
   readonly compact?: boolean;
+  readonly penRail?: boolean;
 }) {
   const { closeCommandPalette, isCommandPaletteOpen, openCommandPalette } =
     useHeaderActions();
@@ -58,7 +61,7 @@ export function HeaderSearchSurfaceFromContext({
   // name carries that text; compact and default keep the branded name
   // ('Search' is contained in 'Search Jovie').
   const trigger = (
-    <button
+    <PlainButton
       type='button'
       data-app-search-trigger='true'
       onClick={isCommandPaletteOpen ? closeCommandPalette : openCommandPalette}
@@ -68,6 +71,7 @@ export function HeaderSearchSurfaceFromContext({
           : cn(
               getSidebarNavRowClassName({}),
               'text-left',
+              penRail && 'sidebar-pen-entry sidebar-pen-search',
               calm && 'h-9 min-w-0 flex-1 rounded-full text-(length:--text-app)'
             ),
         className
@@ -85,7 +89,12 @@ export function HeaderSearchSurfaceFromContext({
       />
       {compact ? null : (
         <>
-          <span className='min-w-0 flex-1 truncate'>
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate',
+              penRail && 'sidebar-pen-label'
+            )}
+          >
             {calm ? 'Search chats' : 'Search'}
           </span>
           {/* The shortcut hint glyph renders as CSS-generated content (see
@@ -101,7 +110,7 @@ export function HeaderSearchSurfaceFromContext({
           />
         </>
       )}
-    </button>
+    </PlainButton>
   );
   return compact ? (
     <Tooltip label='Search Jovie' shortcut={SHORTCUTS.search} side='bottom'>

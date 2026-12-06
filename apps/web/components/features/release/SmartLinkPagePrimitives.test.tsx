@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import {
   defaultCssFiles,
   extractRules,
@@ -47,14 +48,27 @@ describe('SmartLinkArtworkCard', () => {
 });
 
 describe('SmartLinkPoweredByFooter', () => {
-  it('tracks the Made with Jovie link with the via-jovie-footer loop id', () => {
+  it('links Made with Jovie to the claim flow with via-Jovie attribution', () => {
     render(<SmartLinkPoweredByFooter />);
-    const href = screen
-      .getByRole('link', { name: /Made with Jovie/i })
-      .getAttribute('href');
-    expect(href).toContain('utm_campaign=via-jovie-footer');
-    expect(href).toContain('utm_source=via_jovie');
-    expect(href).toContain('utm_medium=footer');
+    expect(
+      screen.getByRole('link', { name: /Made with Jovie/i })
+    ).toHaveAttribute(
+      'href',
+      `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
+    );
+  });
+
+  it('supports compact mobile spacing while keeping both utility links', () => {
+    render(<SmartLinkPoweredByFooter className='max-md:pb-3 max-md:pt-2' />);
+
+    expect(screen.getByRole('contentinfo')).toHaveClass(
+      'pt-10',
+      'pb-6',
+      'max-md:pt-2',
+      'max-md:pb-3'
+    );
+    expect(screen.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Report' })).toBeVisible();
   });
 
   it('keeps every dark footer link above AA on the real base tokens', () => {
@@ -102,12 +116,6 @@ describe('SmartLinkPoweredByFooter', () => {
     const { rerender } = render(<SmartLinkPoweredByFooter />);
     const link = screen.getByRole('link', { name: 'Report' });
     expect(link).toHaveAttribute('href', '/report?type=smart_link');
-    expect(
-      screen.getByRole('link', { name: /Made with Jovie/i })
-    ).toHaveAttribute(
-      'href',
-      '/?utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer'
-    );
 
     rerender(<SmartLinkPoweredByFooter reportTarget='/tim/never-say-a-word' />);
     expect(link).toHaveAttribute(

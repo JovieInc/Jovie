@@ -99,41 +99,35 @@ export function WrappedSocialLink({
   // Default security attributes
   const securityRel = rel || 'noreferrer noopener ugc nofollow';
 
-  // Show loading state or fallback
-  if (isLoading || !wrappedData) {
-    return (
-      <Link
-        href={href}
-        target={target}
-        rel={securityRel}
-        className={className}
-        aria-label={ariaLabel || `${crawlerSafeLabel} link`}
-      >
-        {children || (
-          <div className='flex items-center gap-2'>
-            <SocialIcon platform={platform} size={20} />
-            <span>{crawlerSafeLabel}</span>
-          </div>
-        )}
-      </Link>
-    );
-  }
+  const displayData = isLoading ? null : wrappedData;
+  const label = displayData?.alias ?? crawlerSafeLabel;
+  const fallbackName = `${label} link`;
 
   return (
     <Link
-      href={wrappedData.wrappedUrl}
+      href={displayData?.wrappedUrl ?? href}
       target={target}
       rel={securityRel}
       className={className}
-      aria-label={ariaLabel || `${wrappedData.alias} link`}
-      data-link-kind={wrappedData.kind}
+      aria-label={ariaLabel || (children ? undefined : fallbackName)}
+      data-link-kind={displayData?.kind}
     >
-      {children || (
+      {children ? (
+        <>
+          {children}
+          {!ariaLabel && (
+            <>
+              {' '}
+              <span className='sr-only'>{fallbackName}</span>
+            </>
+          )}
+        </>
+      ) : (
         <div className='flex items-center gap-2'>
           <SocialIcon platform={platform} size={20} />
-          <span>{wrappedData.alias}</span>
-          {wrappedData.kind === 'sensitive' && (
-            <span className='text-xs rounded px-1.5 py-0.5 bg-yellow-100 text-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200'>
+          <span>{label}</span>
+          {displayData?.kind === 'sensitive' && (
+            <span className='text-xs rounded px-1.5 py-0.5 bg-warning-subtle text-warning-text'>
               Verification Required
             </span>
           )}

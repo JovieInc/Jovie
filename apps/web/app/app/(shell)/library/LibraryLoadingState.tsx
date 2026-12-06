@@ -26,11 +26,10 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * List rows carry two lines (title + artist), so they use the canonical
- * two-line row mode. A bare `rowHeight` sizes virtualization only; the 40px
- * row class and 32px cell clamp still apply, which clipped the artist line.
+ * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
+ * lines in cells; do not fork row height for two-line content.
  */
-export const LIBRARY_LIST_ROW_MODE = 'two-line' satisfies TableRowMode;
+export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;
 export const LIBRARY_CATALOG_ROW_MODE = 'dense' satisfies TableRowMode;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
@@ -151,9 +150,9 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
   {
     id: 'type',
     header: 'Type',
-    size: 120,
+    size: 112,
     minSize: 96,
-    meta: { className: 'pl-2 pr-3', priority: 6, minWidth: 120 },
+    meta: { className: 'pl-2 pr-3', priority: 6, minWidth: 112 },
   },
   {
     id: 'length',
@@ -161,6 +160,13 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
     size: 80,
     minSize: 72,
     meta: { className: 'px-2', priority: 5, minWidth: 80 },
+  },
+  {
+    id: 'link',
+    header: 'Link',
+    size: 200,
+    minSize: 168,
+    meta: { className: 'px-2', priority: 4, minWidth: 200 },
   },
   LIBRARY_TABLE_SKELETON_COLUMNS[6],
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
@@ -173,6 +179,7 @@ export const LIBRARY_CATALOG_SKELETON_CONFIG: typeof LIBRARY_TABLE_SKELETON_CONF
     { variant: 'text', width: '96px' },
     { variant: 'text', width: '72px' },
     { variant: 'text', width: '48px' },
+    { variant: 'text', width: '144px' },
     { variant: 'text', width: '24px' },
   ];
 

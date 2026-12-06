@@ -4,6 +4,7 @@
  * Shared types, interfaces, and field selection constants for billing operations.
  */
 
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { users } from '@/lib/db/schema/auth';
 
 /**
@@ -201,6 +202,7 @@ interface UpdateBillingStatusBase {
   clerkUserId: string;
   stripeCustomerId?: string;
   stripeSubscriptionId?: string | null;
+  expectedSubscriptionId?: string;
   stripePriceId?: string | null;
   stripeEventId?: string;
   stripeEventTimestamp?: Date;
@@ -220,6 +222,11 @@ export type UpdateBillingStatusOptions = UpdateBillingStatusBase &
     | { isPro: false; plan?: 'free' } // defaults to 'free'
   );
 
+export type BillingSkipReason =
+  | 'duplicate_event'
+  | 'stale_event'
+  | 'subscription_mismatch';
+
 /**
  * Result of a billing status update
  */
@@ -228,7 +235,14 @@ export interface UpdateBillingStatusResult {
   /** Canonical app `users.id`, present whenever an existing user was resolved. */
   appUserId?: string;
   error?: string;
+  /**
+   * The lookup completed and no user matches the event's identity. Unlike a
+   * transient lookup failure, retrying cannot succeed, so webhook callers
+   * must flag or dispose of the event instead of leaving it pending.
+   */
+  userNotFound?: boolean;
   skipped?: boolean;
+  skipReason?: BillingSkipReason;
   reason?: string;
 }
 
@@ -249,7 +263,7 @@ export function buildSelectObject<T extends readonly UserBillingFieldKey[]>(
   const fieldMap = {
     id: users.id,
     email: users.email,
-    isAdmin: users.isAdmin,
+    isAdmin: effectiveIsAdmin,
     isPro: users.isPro,
     plan: users.plan,
     stripeCustomerId: users.stripeCustomerId,

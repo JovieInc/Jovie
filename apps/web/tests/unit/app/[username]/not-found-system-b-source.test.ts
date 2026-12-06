@@ -30,12 +30,8 @@ describe('public profile not-found System B source tokens', () => {
     expect(source).not.toMatch(rawVisualUtilityPattern);
     expect(source).not.toMatch(negativeTrackingPattern);
     expect(source).not.toContain('style={{');
-    expect(source).toContain("headerVariant='minimal'");
-    expect(source).toContain('system-b-public-profile-not-found-main');
-    expect(source).toContain('NotFoundPageContent');
+    expect(source).toContain("export { default } from '../not-found'");
     expect(source).not.toContain('next/headers');
-    expect(source).toContain("variant = 'profile-miss'");
-    expect(source).not.toContain('resolveNotFoundPathname');
   });
 
   it('backs the public profile not-found primitives with System B profile tokens', async () => {

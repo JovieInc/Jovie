@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricRow } from './LyricRow';
 
 const baseProps = {
@@ -35,6 +36,13 @@ describe('LyricRow', () => {
     render(<LyricRow {...baseProps} editing />);
     const input = screen.getByLabelText('Lyric line 3') as HTMLInputElement;
     expect(input.value).toBe('You were humming a tune I forgot');
+    // Keyboard focus rings the whole line (grip, stamp, text), not the bare
+    // text box: the input sits in the canonical CompositeField frame.
+    const frame = input.closest("[data-component='composite-field']");
+    expect(frame).not.toBeNull();
+    expect(frame).toContainElement(screen.getByTitle(/Stamp this line/));
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toContain('outline-none');
     expect(screen.getByTitle(/Stamp this line/)).toBeInTheDocument();
     expect(screen.getByText('0:30')).toBeInTheDocument();
   });
@@ -88,5 +96,12 @@ describe('LyricRow contrast (JOV-8873)', () => {
     const button = screen.getByText('You were humming a tune I forgot');
     expect(button).toHaveClass('text-secondary-token');
     expect(button).not.toHaveClass('opacity-60');
+  });
+});
+
+describe('LyricRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<LyricRow {...baseProps} editing />);
+    expectTertiaryNotQuaternary();
   });
 });

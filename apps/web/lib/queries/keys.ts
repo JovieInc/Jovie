@@ -44,7 +44,6 @@ export const queryKeys = {
         'analytics',
         ...(range === undefined ? [] : [range]),
       ] as const,
-    aiCrawlers: () => [...queryKeys.dashboard.all, 'ai-crawlers'] as const,
     monetizationSummary: () =>
       [...queryKeys.dashboard.all, 'monetization-summary'] as const,
     links: () => [...queryKeys.dashboard.all, 'links'] as const,
@@ -290,6 +289,13 @@ export const queryKeys = {
         scopeKey,
         query,
       ] as const,
+  },
+
+  // Work library queries (version stacks per release or recording)
+  library: {
+    all: ['library'] as const,
+    workVersions: (workType: string, workId: string) =>
+      [...queryKeys.library.all, 'work-versions', workType, workId] as const,
   },
 
   // Link wrapping queries

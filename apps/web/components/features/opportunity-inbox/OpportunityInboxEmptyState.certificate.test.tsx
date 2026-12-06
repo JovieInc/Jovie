@@ -78,8 +78,8 @@ describe('OpportunityInboxEmptyState certificate', () => {
       </div>
     );
 
-    // JOV-12615: finished setup folds into the quiet "Setup Complete" chip,
-    // so the checklist text is gone even in a right-to-left document.
+    // JOV-12615: finished setup is not shown at all, so the checklist text
+    // is gone even in a right-to-left document.
     expect(screen.getByTestId('opportunity-inbox-empty-state')).toHaveAttribute(
       'data-home-setup-state',
       'complete'

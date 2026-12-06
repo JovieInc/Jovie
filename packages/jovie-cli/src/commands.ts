@@ -23,6 +23,8 @@ import {
   shareProfile,
   startUpgrade,
 } from './golden-path.js';
+import { CliOutcome, createLink, formatLinkResult } from './link.js';
+import { publishView } from './views-client.js';
 
 export interface CommandInput {
   readonly arg?: string;
@@ -45,6 +47,8 @@ export interface CommandSpec {
   readonly path: readonly [string, string];
   readonly tool: string;
   readonly summary: string;
+  /** Shorter form `--help` shows in place of the path (e.g. `link`). */
+  readonly alias?: string;
   readonly arg?: { readonly name: string; readonly description: string };
   readonly acceptsFull?: boolean;
   readonly flags?: readonly FlagSpec[];
@@ -110,6 +114,40 @@ function report(kind: ReportKind) {
 }
 
 export const COMMANDS: readonly CommandSpec[] = [
+  {
+    path: ['link', 'create'],
+    alias: 'link',
+    tool: 'make_link',
+    summary:
+      'Make one public Jovie smart link from an ISRC, a UPC, or a Spotify, Apple Music, YouTube, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Returns shortUrl and a claimUrl for the artist. Several matches return candidates: ask which one, then call again with its URL. No account or API key. Alias: link create <query>.',
+    arg: {
+      name: 'query',
+      description:
+        'ISRC, UPC, or music service URL (1-300 characters), e.g. https://open.spotify.com/track/<id>',
+    },
+    flags: [
+      {
+        name: 'kind',
+        description: 'track or artist, when a name could mean either',
+      },
+    ],
+    readOnly: false,
+    run: async (input, options) => {
+      const result = await createLink(
+        required(input),
+        { kind: input.flags?.kind },
+        options
+      );
+      if (input.meta?.channel !== 'cli') return result;
+      if (input.json)
+        return new CliOutcome(
+          JSON.stringify(result),
+          formatLinkResult(result).exitCode
+        );
+      const text = formatLinkResult(result);
+      return new CliOutcome(text.stdout, text.exitCode, text.stderr);
+    },
+  },
   {
     path: ['music', 'resolve'],
     tool: 'resolve_music',
@@ -376,6 +414,31 @@ export const COMMANDS: readonly CommandSpec[] = [
     flags: DRAFT_FLAGS,
     readOnly: true,
     run: (input, options) => startUpgrade(draftRef(input.flags ?? {}), options),
+  },
+  {
+    path: ['view', 'publish'],
+    tool: 'publish_view',
+    summary:
+      'Publish a jovie.view.v1 JSON spec (stat, sparkline, table, text and sandboxed html blocks) and print the share link that opens it in the dashboard. Needs JOVIE_OVIE_TOKEN in the environment. Pass --id to publish a new version of an existing view.',
+    flags: [
+      { name: 'file', description: 'Path to a JSON spec file (CLI only)' },
+      { name: 'spec', description: 'The JSON spec inline' },
+      { name: 'id', description: 'Existing view id to publish a new version' },
+    ],
+    readOnly: false,
+    operator: true,
+    run: async (input, options) => {
+      const published = await publishView(
+        {
+          file: input.flags?.file,
+          spec: input.flags?.spec,
+          id: input.flags?.id,
+          channel: input.meta?.channel ?? 'cli',
+        },
+        options
+      );
+      return input.json ? published : published.url;
+    },
   },
   {
     path: ['report', 'feedback'],

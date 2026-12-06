@@ -10,7 +10,6 @@ import { and, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   promoDownloadEvents,
@@ -21,8 +20,11 @@ import {
   getPromoDownloadThankYouSubject,
   getPromoDownloadThankYouText,
 } from '@/lib/email/templates/promo-download-thank-you';
+import { getCreatorEntitlements } from '@/lib/entitlements/creator-plan';
+import { isProPlan } from '@/lib/entitlements/registry';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { emailOtpVerifyLimiter } from '@/lib/notifications/email-otp-limiters';
 import {
   upsertPromoAudienceMember,
@@ -93,18 +95,24 @@ export async function POST(
         isActive: promoDownloads.isActive,
         artistName: creatorProfiles.displayName,
         artistHandle: creatorProfiles.username,
-        isPro: users.isPro,
       })
       .from(promoDownloads)
       .innerJoin(
         creatorProfiles,
         eq(creatorProfiles.id, promoDownloads.creatorProfileId)
       )
-      .leftJoin(users, eq(users.id, creatorProfiles.userId))
       .where(eq(promoDownloads.id, id))
       .limit(1);
 
-    if (!download?.isActive || !download?.isPro) {
+    if (!download?.isActive) {
+      return NextResponse.json(
+        { error: 'Not found' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { plan } = await getCreatorEntitlements(download.creatorProfileId);
+    if (!isProPlan(plan)) {
       return NextResponse.json(
         { error: 'Not found' },
         { status: 404, headers: NO_STORE_HEADERS }
@@ -163,11 +171,12 @@ export async function POST(
     const city = decodeCityHeader(request.headers.get('x-vercel-ip-city'));
     const country = request.headers.get('x-vercel-ip-country') ?? null;
 
-    // Fire-and-forget: download events
-    void (async () => {
+    // After the response: download events
+    scheduleAfter(async () => {
       try {
-        for (const file of allFiles) {
-          await db.insert(promoDownloadEvents).values({
+        if (allFiles.length === 0) return;
+        await db.insert(promoDownloadEvents).values(
+          allFiles.map(file => ({
             promoDownloadId: file.id,
             creatorProfileId: download.creatorProfileId,
             email: parsed.data.email,
@@ -175,23 +184,28 @@ export async function POST(
             userAgent: ua,
             country,
             city,
-          });
-        }
+          }))
+        );
       } catch (err) {
-        captureError('Promo download event insert failed (best-effort)', err);
+        await captureError(
+          'Promo download event insert failed (best-effort)',
+          err
+        );
       }
-    })();
+    });
 
-    // Fire-and-forget: audience member upsert
-    void upsertPromoAudienceMember(
-      download.creatorProfileId,
-      parsed.data.email,
-      ip,
-      ua
+    // After the response: audience member upsert
+    scheduleAfter(() =>
+      upsertPromoAudienceMember(
+        download.creatorProfileId,
+        parsed.data.email,
+        ip,
+        ua
+      )
     );
 
-    // Fire-and-forget: thank-you email
-    void (async () => {
+    // After the response: thank-you email
+    scheduleAfter(async () => {
       try {
         const artistName = download.artistName ?? 'this artist';
         const artistHandle = download.artistHandle ?? '';
@@ -233,12 +247,12 @@ export async function POST(
           }
         );
       } catch (err) {
-        captureError(
+        await captureError(
           'Promo download thank-you email failed (best-effort)',
           err
         );
       }
-    })();
+    });
 
     return NextResponse.json(
       {

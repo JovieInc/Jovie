@@ -23,7 +23,7 @@ export const JSX_ROOTS = [
   'apps/web/components/site',
 ] as const;
 
-export const LOCKED_HOMEPAGE_H1 = 'Move your music forward.';
+export const LOCKED_HOMEPAGE_H1 = 'Make your work easy to find.';
 
 const SOURCE_EXT = /\.(?:tsx?|mdx?)$/u;
 const SKIP_FILE = /\.(?:test|spec|stories)\./u;
@@ -86,6 +86,17 @@ const PHRASE_RULES = [
     id: 'niche-music',
     pattern:
       /\b(?:niche[-\s]music|for musicians|musician-first|music creators|music-only|only for music)\b/giu,
+  },
+  // Invented traction/adoption counts (LESSONS: Marketing traction copy must be factual).
+  {
+    id: 'invented-artist-count',
+    pattern: /\b\d{2,}(?:,\d{3})*\+?\s+artists?\b/giu,
+    skipPath: NEW_RULE_SKIP_PATH,
+  },
+  {
+    id: 'artists-already-on-jovie',
+    pattern: /\bartists?\s+already\s+on\s+jovie\b/giu,
+    skipPath: NEW_RULE_SKIP_PATH,
   },
 ] as const;
 

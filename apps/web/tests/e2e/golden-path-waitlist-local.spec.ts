@@ -55,17 +55,6 @@ function textAndToolStream({
   ]);
 }
 
-async function suppressDevToolbar(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('__dev_toolbar_hidden', '1');
-    document.documentElement?.style.setProperty('--dev-toolbar-height', '0px');
-    const style = document.createElement('style');
-    style.id = 'jovie-e2e-hide-dev-toolbar';
-    style.textContent = '[data-testid="dev-toolbar"]{display:none!important}';
-    document.head.appendChild(style);
-  });
-}
-
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = testInfo.outputPath(`${name}.png`);
   await page.screenshot({ path, fullPage: true });
@@ -257,7 +246,6 @@ test.describe('local seeded waitlist golden path', () => {
     test.setTimeout(180_000);
     const seed = `wl-${Date.now().toString(36)}`;
 
-    await suppressDevToolbar(page);
     await interceptTrackingCalls(page);
     await page.setViewportSize({ width: 1440, height: 1000 });
 

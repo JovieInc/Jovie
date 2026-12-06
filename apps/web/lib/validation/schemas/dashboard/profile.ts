@@ -5,8 +5,11 @@
  */
 
 import { z } from 'zod';
+import { PERSON_FACT_UNIT_SYSTEMS } from '@/lib/profile/person-facts/registry';
 import { isContentClean } from '../../content-filter';
 import { httpUrlSchema, safeHttpUrlSchema } from '../base';
+
+export const PROFILE_BIO_MAX_LENGTH = 512;
 
 /** Shared target playlists validation, used by both profile and release actions */
 export const targetPlaylistsSchema = z
@@ -37,6 +40,9 @@ export const settingsSchema = z
   .object({
     marketing_emails: z.boolean().optional(),
     searchable: z.boolean().optional(),
+    personFactsUnit: z.enum(PERSON_FACT_UNIT_SYSTEMS).optional(),
+    /** TRK-6: suppress advertising pixels on this public profile. */
+    youngAudience: z.boolean().optional(),
     exclude_self_from_analytics: z.boolean().optional(),
     require_double_opt_in: z.boolean().optional(),
   })
@@ -162,7 +168,10 @@ export const profileUpdateSchema = z
     bio: z
       .string()
       .trim()
-      .max(512, 'Bio must be 512 characters or fewer')
+      .max(
+        PROFILE_BIO_MAX_LENGTH,
+        `Bio must be ${PROFILE_BIO_MAX_LENGTH} characters or fewer`
+      )
       .optional(),
     /** Creator category type */
     creatorType: creatorTypeSchema.optional(),

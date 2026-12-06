@@ -1,3 +1,7 @@
+import {
+  ACTION_BUTTON_FACE_CLASSNAME,
+  ACTION_BUTTON_PRESET,
+} from '@jovie/ui/atoms/button-contract';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -43,6 +47,10 @@ describe('PageToolbar control geometry', () => {
     );
     expect(tabHeights).toEqual(['h-7']);
     expect(actionHeights).toEqual(['h-7']);
+    expect(PAGE_TOOLBAR_ACTION_BUTTON_CLASS).toContain(
+      ACTION_BUTTON_FACE_CLASSNAME
+    );
+    expect(ACTION_BUTTON_PRESET.visibleHeightPx).toBe(28);
   });
 });
 
@@ -206,5 +214,24 @@ describe('PageToolbar', () => {
   ])('has no accessibility violations with %s', async (_name, ui) => {
     const { container } = render(ui);
     await expectNoA11yViolations(container);
+  });
+
+  it('joins slot groups with one divider each and puts the primary action last', () => {
+    const { container } = render(
+      <PageToolbar
+        tabs={<PageToolbarTabButton label='All' active />}
+        filters={<PageToolbarActionButton label='Filter' />}
+        meta={<span>42 Releases</span>}
+        view={<PageToolbarActionButton label='Sort' />}
+        primaryAction={<button type='button'>Add</button>}
+      />
+    );
+    // Three start groups and one end group: two dividers on the left, none
+    // before the lone view group.
+    expect(
+      container.querySelectorAll('[data-page-toolbar-divider]')
+    ).toHaveLength(2);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.at(-1)).toHaveTextContent('Add');
   });
 });

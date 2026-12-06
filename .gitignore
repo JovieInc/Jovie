@@ -183,6 +183,9 @@ output/
 # QA swarm runtime artifacts (findings, remediation manifests, Eve queue)
 /.context/qa-swarm/
 
+# Design audit swarm runtime (read-only propose receipts)
+/.context/design-audit-swarm/
+
 # Journey scout reports + evidence (Production Journey Auditor)
 .context/journey-scout/
 
@@ -215,6 +218,8 @@ apps/desktop/*
 !apps/desktop/src/
 apps/desktop/src/*
 !apps/desktop/src/preload-fullscreen.ts
+!apps/desktop/src/preload-runtime-marker.ts
+!apps/desktop/src/window-fullscreen-reveal.ts
 !apps/desktop/src/desktop-auto-update-events.ts
 !apps/desktop/src/session-work-state.ts
 !apps/desktop/src/system-b-tokens.ts
@@ -233,6 +238,7 @@ apps/desktop/src/*
 !apps/desktop/src/visual-activity.ts
 !apps/desktop/src/renderer-recovery.ts
 !apps/desktop/src/renderer-recovery-unlatch.ts
+!apps/desktop/src/renderer-wake-recovery.ts
 !apps/desktop/src/tray.ts
 !apps/desktop/src/ovie-door.ts
 !apps/desktop/src/operator-launch.ts
@@ -250,6 +256,7 @@ apps/desktop/src/*
 !apps/desktop/src/window-state-store.ts
 !apps/desktop/src/desktop-launch-readiness.ts
 !apps/desktop/src/startup-maintenance.ts
+!apps/desktop/src/hosted-launch-prime.ts
 !apps/desktop/src/main-liveness.ts
 !apps/desktop/src/voice-session.ts
 !apps/desktop/scripts/desktop-tray-contract.test.mjs
@@ -302,3 +309,19 @@ scripts/copy-inventory/inventory.gen.json
 
 # Focused native titlebar regression suite.
 !apps/desktop/scripts/desktop-titlebar-contract.cases.mjs
+
+# Private design and data never enter this public repo (Tim White, 2026-12-06).
+# Design sources live in JovieInc/Ops jovie-private/design/; the privacy lint
+# (scripts/privacy/) blocks them in CI too. CI checks Ops out into ops-private/.
+*.pen
+*.pen.bak
+.pencil/
+*.fig
+*.sketch
+*.psd
+*.xd
+*.blend
+*.blend1
+*.afdesign
+*.penpot
+/ops-private/

@@ -6,8 +6,11 @@ import {
   jsonResponse,
 } from '@/lib/cron/evidence-route';
 import {
+  goldenPathCertificate,
+  surfaceCertifications,
+} from '@/lib/ovie/certifications/prod-golden-path-carry';
+import {
   certifiedProdGoldenPathSurfaces,
-  PROD_GOLDEN_PATH_CERTIFICATION_MAX_AGE_MS,
   PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
   PROD_GOLDEN_PATH_STATUSES,
   PROD_GOLDEN_PATH_SURFACE_IDS,
@@ -17,8 +20,10 @@ import {
   recordProdGoldenPathRun,
   recordQualityContractObservations,
 } from '@/lib/ovie/certifications/prod-golden-path-ledger';
+import { recordGoldenPathQualityExposureIfCertified } from '@/lib/ovie/certifications/quality-scoreboard-producer';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { logger } from '@/lib/utils/logger';
+import { isCertEvidence } from '../../../../../../../scripts/lib/prod-cert-evidence.mjs';
 
 /**
  * Machine write-back for the production golden-path certification run
@@ -37,32 +42,57 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const text = z.string().min(1).max(2_000);
 const iso = z.string().datetime({ offset: true });
 const status = z.enum(PROD_GOLDEN_PATH_STATUSES);
+const sha = z.string().regex(/^[0-9a-f]{40}$/u);
+const evidenceSchema = z
+  .object({
+    environment: z.enum(['production', 'preview', 'local']),
+    appSha: sha,
+    harnessSha: sha,
+    deploymentId: z.string().min(1).max(200).nullable(),
+    origin: z.string().url().max(500),
+  })
+  .strict()
+  .refine(isCertEvidence, 'invalid evidence identity');
+
+const checkSchema = z
+  .object({
+    id: text,
+    status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
+    startedAt: iso,
+    endedAt: iso,
+    summary: z.string().max(2_000),
+    evidence: evidenceSchema.nullish(),
+    failureClass: z
+      .enum([
+        'product',
+        'environment',
+        'provider',
+        'harness',
+        'evidence',
+        'unknown',
+      ])
+      .optional(),
+  })
+  .strict();
 
 const receiptSchema = z
   .object({
     schema: z.literal(PROD_GOLDEN_PATH_RECEIPT_SCHEMA),
     surface: z.enum(PROD_GOLDEN_PATH_SURFACE_IDS as [string, ...string[]]),
     status,
-    sha: z.string().regex(/^[0-9a-f]{40}$/u),
+    sha,
     deploymentId: z.string().max(200).nullable(),
     startedAt: iso,
     endedAt: iso,
     runUrl: z.string().url().max(500).nullable(),
     screenIds: z.array(text).max(40),
     identity: z.enum(['anonymous', 'creator-ready', 'new-user']),
-    checks: z
-      .array(
-        z
-          .object({
-            id: text,
-            status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
-            startedAt: iso,
-            endedAt: iso,
-            summary: z.string().max(2_000),
-          })
-          .strict()
-      )
-      .max(40),
+    checks: z.array(checkSchema).max(40),
+    // The "looks good" lens (Pen checks): evidence only, never the verdict.
+    looks: z
+      .object({ status, checks: z.array(checkSchema).max(10) })
+      .strict()
+      .nullish(),
     blocker: z.string().max(2_000).nullable(),
     issueUrl: z.string().url().max(500).nullable(),
     observations: z
@@ -74,6 +104,7 @@ const receiptSchema = z
             value: z.number().finite(),
             unit: text,
             sampleSize: z.number().int().nonnegative(),
+            evidence: evidenceSchema.nullish(),
           })
           .strict()
       )
@@ -99,6 +130,16 @@ const receiptSchema = z
       })
       .strict()
       .nullish(),
+    // JOV-14402: a carried receipt names the run that exercised the step;
+    // the ledger checks it is a pass for another SHA.
+    carriedFrom: z
+      .object({
+        sha,
+        endedAt: iso,
+        runUrl: z.string().url().max(500).nullable(),
+      })
+      .strict()
+      .nullish(),
   })
   .strict();
 
@@ -114,18 +155,27 @@ export async function POST(request: Request): Promise<NextResponse> {
     invalidLabel: 'invalid_receipts',
     handle: async data => {
       try {
+        const backend = postgresRecordBackend();
+        const recordedAt = new Date().toISOString();
         const result = await recordProdGoldenPathRun({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
         // JOV-9625 outcome rework: fold the run's quality-contract
         // observations into the observations ledger so the six contracts'
         // observed values are populated from evidence.
         await recordQualityContractObservations({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
-        return jsonResponse({ ok: true, ...result }, 200);
+        const ledger = await readProdGoldenPathLedger(backend);
+        const qualityScoreboard =
+          await recordGoldenPathQualityExposureIfCertified({
+            backend,
+            ledger,
+            recordedAt,
+          });
+        return jsonResponse({ ok: true, ...result, qualityScoreboard }, 200);
       } catch (error) {
         if (error instanceof ProdGoldenPathPersistenceError) {
           return jsonResponse(
@@ -146,9 +196,12 @@ export const PROD_GOLDEN_PATH_CERTIFIED_SCHEMA =
   'jovie.prod-golden-path-certified/v1' as const;
 
 /**
- * Which golden-path surfaces hold a current production certification. Read by
- * the production alias perf gate (production-release.yml) so it blocks only
- * on certified pages. Cron-secret authenticated, like the write path.
+ * Which golden-path surfaces hold a production certification for the release
+ * the ledger speaks for (servedSha: its newest receipt's SHA). Read by the
+ * production alias perf gate (production-release.yml) so it blocks only on
+ * certified pages, and by the post-deploy carry decision
+ * (scripts/golden-path-cert-reuse.mjs) per surface. JOV-14402: no time
+ * window. Cron-secret authenticated, like the write path.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const authError = verifyCronRequest(request, { route: ROUTE });
@@ -159,8 +212,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       {
         schema: PROD_GOLDEN_PATH_CERTIFIED_SCHEMA,
         ledger: ledger ? 'present' : 'missing',
-        maxAgeMs: PROD_GOLDEN_PATH_CERTIFICATION_MAX_AGE_MS,
         certifiedSurfaces: certifiedProdGoldenPathSurfaces(ledger),
+        certificate: goldenPathCertificate(ledger),
+        ...surfaceCertifications(ledger, PROD_GOLDEN_PATH_SURFACE_IDS),
         generatedAt: new Date().toISOString(),
       },
       200

@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SHELL_RAIL_PREVIEW_GRACE_MS } from './rail-motion';
+import { isAvailable } from './useRailFocusReturn';
+
+const RIGHT_SLOT = '[data-testid="app-shell-right-rail"]';
+const RIGHT_PEEK =
+  '[data-testid="app-shell-right-rail"] [data-rail-presentation="overlay"]';
 
 // Radix places interactive overlays outside their trigger's DOM subtree. Follow
 // open ARIA controls only, including submenu controls, rather than all portals.
@@ -36,6 +41,27 @@ function ownedRailOverlays(selector: string): Element[] {
   return Array.from(owned);
 }
 
+/** True while a menu, popover or dialog (a phone drawer is a dialog) would
+ * take Escape. Read in window capture, before any layer closes itself:
+ * dismissable layers need not call preventDefault, and the rail's own
+ * Escape must never close a second surface in the same keystroke. */
+function hasOpenEscapeLayer(selector: string) {
+  if (ownedRailOverlays(selector).length > 0) return true;
+  if (
+    document.querySelector(
+      '[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded="true"]'
+    )
+  )
+    return true;
+  const layers = document.querySelectorAll(
+    '[role="menu"], [role="dialog"], [role="alertdialog"]'
+  );
+  return Array.from(layers).some(
+    layer =>
+      !layer.closest('[hidden], [aria-hidden="true"], [data-state="closed"]')
+  );
+}
+
 /** Transient access belongs to the rail owner, never its persisted pin bit.
  * Delegated events cover browser and native-titlebar affordances equally. */
 export function useRailPreview({
@@ -58,10 +84,14 @@ export function useRailPreview({
     'preview' | 'pinned'
   >('pinned');
   const blocked = useRef(false);
+  // Set when an Escape closed another layer over an open preview: the
+  // preview stays until the next deliberate input, not the next mutation.
+  const heldByEscape = useRef(false);
   const pointerInside = useRef(false);
   const pointerTarget = useRef<EventTarget | null>(null);
   const pointerPoint = useRef<{ x: number; y: number } | null>(null);
   const pressedToggle = useRef<Element | null>(null);
+  const focusedRightPeek = useRef<HTMLElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelIntent = useCallback(() => {
@@ -75,7 +105,9 @@ export function useRailPreview({
   const dismissPreview = useCallback(() => {
     cancel();
     cancelIntent();
+    heldByEscape.current = false;
     blocked.current = true;
+    focusedRightPeek.current = null;
     setIsPreview(false);
   }, [cancel, cancelIntent]);
 
@@ -84,7 +116,9 @@ export function useRailPreview({
     cancelIntent();
     setIsPreview(false);
     setPresentationMode('pinned');
+    focusedRightPeek.current = null;
     blocked.current = false;
+    heldByEscape.current = false;
   }, [cancel, cancelIntent, resetKey, enabled]);
 
   const previousPinned = useRef(pinned);
@@ -102,12 +136,29 @@ export function useRailPreview({
   useEffect(() => {
     if (!enabled) return;
     const selector = `[data-rail-toggle="${side}"]:not([data-rail-preview-trigger="false"]), [data-rail-preview-region="${side}"]`;
+    const contextOccupiesRightSlot = () =>
+      side === 'right' &&
+      Boolean(
+        document.querySelector(
+          `${RIGHT_SLOT} [data-rail-context-occupied="true"]`
+        )
+      );
+    const rightSlotOccupied = () =>
+      contextOccupiesRightSlot() ||
+      (side === 'right' &&
+        !isPreview &&
+        Boolean(
+          document.querySelector(
+            `${RIGHT_SLOT} [data-rail-phase][aria-hidden="false"]`
+          )
+        ));
     const inside = (target: EventTarget | null) =>
       target instanceof Element &&
       target.isConnected &&
       (Boolean(target.closest(selector)) ||
         ownedRailOverlays(selector).some(overlay => overlay.contains(target)));
     const retain = () =>
+      heldByEscape.current ||
       pointerInside.current ||
       inside(document.activeElement) ||
       ownedRailOverlays(selector).length > 0;
@@ -123,7 +174,23 @@ export function useRailPreview({
         if (!retain()) setIsPreview(false);
       }, SHELL_RAIL_PREVIEW_GRACE_MS);
     };
+    const releaseHeldEscape = () => {
+      if (!heldByEscape.current) return;
+      heldByEscape.current = false;
+      scheduleLeave();
+    };
     const enter = (event: Event) => {
+      const target = event.target;
+      if (side === 'right' && isPreview && event.type === 'focusin') {
+        focusedRightPeek.current =
+          target instanceof HTMLElement &&
+          (target.closest(RIGHT_PEEK) ||
+            ownedRailOverlays(RIGHT_PEEK).some(overlay =>
+              overlay.contains(target)
+            ))
+            ? target
+            : null;
+      }
       // Re-entry can arrive from move() after an explicit close. It is still
       // pointer intent: keep the dwell and touch guard instead of treating
       // movement as immediate keyboard focus and moving the toggle mid-click.
@@ -141,8 +208,10 @@ export function useRailPreview({
           event.target instanceof HTMLElement &&
           event.target !== document.body &&
           event.target !== document.documentElement
-        )
+        ) {
           blocked.current = false;
+          releaseHeldEscape();
+        }
         return;
       }
       if (pointer) {
@@ -158,19 +227,12 @@ export function useRailPreview({
         pressedToggle.current.contains(event.target)
       )
         return;
-      // An entity inspector already owns the right surface. Hover must not
-      // reinterpret it as an unsolicited artist-profile preview.
-      if (
-        side === 'right' &&
-        document.querySelector(
-          '[data-testid="app-shell-right-rail"] [data-rail-phase][aria-hidden="false"]'
-        ) &&
-        !isPreview
-      )
-        return;
+      // An inspector or in-flow context stack already owns the right slot.
+      if (rightSlotOccupied()) return;
       cancel();
       if (blocked.current) return;
       const open = () => {
+        if (!isPreview) focusedRightPeek.current = null;
         setPresentationMode('preview');
         setIsPreview(true);
       };
@@ -183,7 +245,8 @@ export function useRailPreview({
       if (intentTimer.current !== null) return;
       intentTimer.current = setTimeout(() => {
         intentTimer.current = null;
-        if (pointerInside.current && !blocked.current) open();
+        if (pointerInside.current && !blocked.current && !rightSlotOccupied())
+          open();
       }, enterIntentMs);
     };
     const leave = (event: MouseEvent | FocusEvent) => {
@@ -209,6 +272,11 @@ export function useRailPreview({
       pointerPoint.current = { x: event.clientX, y: event.clientY };
       pointerTarget.current = event.target;
       pointerInside.current = inside(event.target);
+      const travelled =
+        !previous ||
+        previous.x !== event.clientX ||
+        previous.y !== event.clientY;
+      if (travelled && !pointerInside.current) releaseHeldEscape();
       // Layout-generated pointerover after a close is not new intent. Only
       // real pointer travel out of the old region unlocks hover again.
       if (
@@ -241,30 +309,65 @@ export function useRailPreview({
     const release = () => {
       pressedToggle.current = null;
     };
+    // Window capture runs before every document listener, so this sees the
+    // layers as they were when the key went down.
+    let layerOwnsEscape = false;
+    const claimEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape')
+        layerOwnsEscape = hasOpenEscapeLayer(selector);
+    };
     const escape = (event: KeyboardEvent) => {
-      // A dialog/menu that consumed Escape in capture owns this dismissal.
-      if (event.key === 'Escape' && !event.defaultPrevented && isPreview) {
-        event.preventDefault();
-        const focused = document.activeElement;
-        dismissPreview();
-        // Collapsing can hide the focused rail item; hand focus to the toggle
-        // so keyboard users never land on <body>.
-        if (
-          inside(focused) &&
-          !focused?.matches(`[data-rail-toggle="${side}"]`)
-        )
-          document
-            .querySelector<HTMLElement>(`[data-rail-toggle="${side}"]`)
-            ?.focus();
+      if (event.key !== 'Escape' || !isPreview) return;
+      // A dialog, menu or drawer that was open owns this dismissal.
+      if (layerOwnsEscape || event.defaultPrevented) {
+        layerOwnsEscape = false;
+        if (!pinned) heldByEscape.current = true;
+        return;
       }
+      event.preventDefault();
+      const focused = document.activeElement;
+      dismissPreview();
+      // Collapsing can hide the focused rail item; hand focus to the toggle
+      // so keyboard users never land on <body>.
+      if (inside(focused) && !focused?.matches(`[data-rail-toggle="${side}"]`))
+        document
+          .querySelector<HTMLElement>(`[data-rail-toggle="${side}"]`)
+          ?.focus();
+    };
+    const yieldToContext = () => {
+      if (
+        !contextOccupiesRightSlot() ||
+        document.querySelector(
+          '[data-rail-toggle="right"][data-rail-pinned="true"]'
+        )
+      )
+        return false;
+
+      const active = document.activeElement;
+      const prior = focusedRightPeek.current;
+      const lostPreviewFocus =
+        prior &&
+        (active === prior || (active === document.body && !prior.isConnected));
+      dismissPreview();
+      // The whole shared slot must relinquish floating placement now,
+      // not after the ordinary preview exit finishes.
+      setPresentationMode('pinned');
+      if (lostPreviewFocus) {
+        Array.from(
+          document.querySelectorAll<HTMLElement>('[data-rail-toggle="right"]')
+        )
+          .find(isAvailable)
+          ?.focus({ preventScroll: true });
+      }
+      return true;
     };
     const observer = new MutationObserver(() => {
-      if (!isPreview) return;
+      if (!isPreview || yieldToContext()) return;
       // A hovered portal may detach without delivering pointerout.
       pointerInside.current = inside(pointerTarget.current);
       scheduleLeave();
     });
-    if (isPreview && !pinned)
+    if (isPreview && !pinned && !yieldToContext())
       observer.observe(document.body, {
         subtree: true,
         childList: true,
@@ -275,6 +378,7 @@ export function useRailPreview({
           'aria-hidden',
           'hidden',
           'data-state',
+          'data-rail-context-occupied',
           'id',
         ],
       });
@@ -286,6 +390,7 @@ export function useRailPreview({
     document.addEventListener('pointerdown', outside);
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
+    globalThis.addEventListener('keydown', claimEscape, { capture: true });
     document.addEventListener('keydown', escape);
     return () => {
       observer.disconnect();
@@ -299,6 +404,9 @@ export function useRailPreview({
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('pointerup', release);
       document.removeEventListener('pointercancel', release);
+      globalThis.removeEventListener('keydown', claimEscape, {
+        capture: true,
+      });
       document.removeEventListener('keydown', escape);
     };
   }, [

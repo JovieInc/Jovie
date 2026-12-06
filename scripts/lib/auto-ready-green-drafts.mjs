@@ -13,6 +13,7 @@
 
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { GITHUB_API } from '../../packages/api-client/github.ts';
 import {
   ADMISSION_BLOCKING_LABELS,
   MACHINE_BLOCK_LABELS,
@@ -22,7 +23,10 @@ import {
   hasControlledProofMarker,
   UNDRAFT_HOLD_LABELS,
 } from './auto-ready-provenance.mjs';
-import { classifyQueueCheckBlockers } from './pr-check-failures.mjs';
+import {
+  classifyQueueCheckBlockers,
+  isAgentBranch,
+} from './pr-check-failures.mjs';
 import { WRITER_PROMOTION_HOLD_LABELS } from './writer-owned-pr-promotion.mjs';
 
 export const GREEN_SOURCE_PROTECTED_PRS = Object.freeze([
@@ -54,6 +58,60 @@ function exactSha(value) {
   return typeof value === 'string' && SHA_RE.test(value.toLowerCase())
     ? value.toLowerCase()
     : '';
+}
+
+/** @param {{state?: any, suites?: any, repository?: string, prNumber?: number}} input */
+export function withVerifiedDraftPush({
+  state,
+  suites,
+  repository,
+  prNumber,
+} = {}) {
+  if (state?.parkedDraft !== true) return state;
+  const head = exactSha(state.head);
+  const parkedAt = Date.parse(state.parkedAt ?? '');
+  if (!head || !state.branch || !Number.isFinite(parkedAt)) return state;
+  // A bounded, complete page only. Later CI suites retain the original
+  // before/after pair, so only the earliest matching creation can end a park.
+  const rows = suites?.check_suites;
+  if (
+    !Array.isArray(rows) ||
+    !Number.isInteger(suites.total_count) ||
+    suites.total_count !== rows.length
+  )
+    return state;
+  const repoUrl = `${GITHUB_API}/repos/${repository}`;
+  const matching = rows.filter(
+    row =>
+      row?.head_sha === head &&
+      row.head_branch === state.branch &&
+      row.repository?.full_name === repository &&
+      Array.isArray(row.pull_requests) &&
+      row.pull_requests.some(
+        pr =>
+          pr?.number === Number(prNumber) &&
+          pr.head?.sha === head &&
+          pr.head.ref === state.branch &&
+          pr.head.repo?.url === repoUrl
+      )
+  );
+  if (
+    !matching.length ||
+    matching.some(
+      row =>
+        !exactSha(row.before) ||
+        exactSha(row.before) === head ||
+        row.after !== head ||
+        typeof row.created_at !== 'string' ||
+        !Number.isFinite(Date.parse(row.created_at))
+    )
+  )
+    return state;
+  const pushedAt = Math.min(...matching.map(row => Date.parse(row.created_at)));
+  return {
+    ...state,
+    parkedDraft: !(pushedAt > parkedAt && pushedAt <= Date.now()),
+  };
 }
 
 function labelName(label) {
@@ -208,29 +266,39 @@ function rotate(list, offset) {
 }
 
 /**
- * Missed-event recovery cohort: open main drafts that already look green in a
- * single `gh pr list` snapshot. Live state and checks are re-read per PR before
- * any mutation, so this is discovery only. The rotation offset (the workflow
- * run number) keeps a permanently ineligible draft from starving the rest.
+ * A full sweep sends each agent draft to the live classifier for a verdict.
+ * A bounded cohort rotates through plausible candidates. GitHub computes
+ * mergeability lazily, so UNKNOWN in discovery still needs a live read.
  */
 export function selectMissedCohort(prs = [], options = {}) {
+  const fullSweep = options.limit === 'all';
   const limit = Math.max(
     0,
     Number.parseInt(String(options.limit ?? 0), 10) || 0
   );
-  if (limit === 0) return [];
+  if (!fullSweep && limit === 0) return [];
   const skip = Number.parseInt(String(options.skip ?? 0), 10) || 0;
-  const candidates = (Array.isArray(prs) ? prs : [])
+  const drafts = (Array.isArray(prs) ? prs : [])
     .filter(pr => pr && (pr.isDraft === true || pr.draft === true))
     .filter(pr => String(pr.baseRefName ?? '') === 'main')
-    .filter(pr => prNumberOf(pr) > 0 && prNumberOf(pr) !== skip)
+    .filter(pr => prNumberOf(pr) > 0 && prNumberOf(pr) !== skip);
+
+  if (fullSweep) {
+    return drafts
+      .filter(pr => isAgentBranch(pr.headRefName))
+      .map(prNumberOf)
+      .sort((a, b) => a - b);
+  }
+
+  const candidates = drafts
     .filter(pr => !skippedByStaticPolicy(pr))
-    .filter(pr => String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE')
     .filter(pr =>
-      GREEN_SOURCE_MERGE_STATES.includes(
-        String(pr.mergeStateStatus ?? '').toUpperCase()
-      )
+      ['MERGEABLE', 'UNKNOWN'].includes(String(pr.mergeable).toUpperCase())
     )
+    .filter(pr => {
+      const status = String(pr.mergeStateStatus).toUpperCase();
+      return status === 'UNKNOWN' || GREEN_SOURCE_MERGE_STATES.includes(status);
+    })
     .map(prNumberOf)
     .sort((a, b) => a - b);
   return rotate(candidates, options.offset).slice(0, limit);
@@ -270,7 +338,7 @@ function main(argv) {
     if (out.length > 0) process.stdout.write(`${out.join('\n')}\n`);
     return 0;
   }
-  if (cmd === 'classify') {
+  if (cmd === 'classify' || cmd === 'push-evidence') {
     const raw = readStdin().trim();
     if (!raw) {
       process.stdout.write(
@@ -288,12 +356,12 @@ function main(argv) {
       return 0;
     }
     process.stdout.write(
-      `${JSON.stringify(classifyGreenSourceDraft(parsed))}\n`
+      `${JSON.stringify(cmd === 'push-evidence' ? withVerifiedDraftPush(parsed) : classifyGreenSourceDraft(parsed))}\n`
     );
     return 0;
   }
   console.error(
-    'Usage: auto-ready-green-drafts.mjs <classify|cohort|hold-re|protected>'
+    'Usage: auto-ready-green-drafts.mjs <classify|push-evidence|cohort|hold-re|protected>'
   );
   return 2;
 }

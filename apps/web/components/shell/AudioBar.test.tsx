@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { AudioBar } from './AudioBar';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
+import { AudioBar, AudioDockVolume } from './AudioBar';
 
 const track = {
   id: 'lost-in-the-light',
@@ -138,5 +139,56 @@ describe('AudioBar states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play (space)' }));
     expect(onPlay).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AudioBar handoff anchor', () => {
+  it('makes its play button the one landing spot of the O handoff', () => {
+    const { container } = renderBar();
+    const anchors = container.querySelectorAll('[data-o-handoff-anchor]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toHaveAccessibleName('Play (space)');
+  });
+});
+
+describe('AudioBar transport axis (JOV-12568)', () => {
+  it('puts the transport, track and mode buttons on one 44px band under the waveform', () => {
+    renderBar({ waveformOn: true, onSeek: vi.fn() });
+    const player = screen.getByRole('region', { name: 'Audio Player' });
+    const play = screen.getByRole('button', { name: 'Play (space)' });
+    const modes = screen.getByTestId('audio-bar-mode-buttons');
+    expect(player).toHaveClass('items-end');
+    expect(play.parentElement).toHaveClass('h-11', 'items-center');
+    expect(modes).toHaveClass('h-11', 'items-center');
+    expect(
+      screen.getByRole('slider', { name: 'Seek Track Waveform' })
+    ).toBeVisible();
+  });
+});
+
+it('shows silence while muted and lets the listener restore or adjust volume', () => {
+  const toggleMute = vi.fn();
+  const setVolume = vi.fn();
+  render(
+    <AudioDockVolume
+      volume={0.6}
+      muted
+      toggleMute={toggleMute}
+      setVolume={setVolume}
+    />
+  );
+
+  const slider = screen.getByRole('slider', { name: 'Volume' });
+  expect(slider).toHaveValue('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Unmute' }));
+  expect(toggleMute).toHaveBeenCalledOnce();
+  fireEvent.change(slider, { target: { value: '25' } });
+  expect(setVolume).toHaveBeenCalledWith(0.25);
+});
+
+describe('AudioBar muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    renderBar({ waveformOn: true });
+    expectTertiaryNotQuaternary();
   });
 });

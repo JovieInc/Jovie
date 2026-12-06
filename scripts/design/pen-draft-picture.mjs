@@ -35,6 +35,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { decodePng } from '../invariants/pen-still-diff-lib.mjs';
 import {
   MANIFEST,
   missingSecrets,
@@ -42,7 +43,8 @@ import {
   PEN_NODE_OPTIONS,
   writeCanonical,
 } from './pen-draft.mjs';
-import { frameFromArtifactName } from './pen-draft-frames.mjs';
+import { ARTIFACT_PREFIX, frameFromArtifactName } from './pen-draft-frames.mjs';
+import { draftLintProgram, parseDraftFindings } from './pen-draft-lint.mjs';
 
 export const PICTURE_SCHEMA = 'jovie.pen-draft-picture/v1';
 export const PICTURE_PREFIX = 'PEN_DRAFT_PICTURE ';
@@ -94,6 +96,128 @@ Export([id], 'png', dir, { scale });
 }`;
 }
 
+/**
+ * The see-through share a frame may have outside the gutters between its
+ * variants: their rounded outer corners.
+ */
+export const MAX_CLEAR_SHARE = 0.02;
+
+/** Past this share the picture is mostly empty, gutters or not. */
+const MAX_GUTTER_SHARE = 0.5;
+
+/**
+ * Why a picture must not go to review, or null. A frame or section with no
+ * background fill reaches review as a checkerboard where the surface or
+ * gradient should be (Tim, 2026-11-15: "gradient bgs dont render"; the
+ * canonical "Section / What's new" has no fill at all). Pen bakes that
+ * checkerboard into the export as opaque pixels, so the alpha channel alone
+ * misses it; the clear gutters Pen leaves between a frame's variants are
+ * fine and are not counted.
+ * @param {Buffer} png
+ */
+export function pictureProblem(png) {
+  let img;
+  try {
+    img = decodePng(png);
+  } catch (error) {
+    return `pen exported a picture that is not a readable PNG (${firstLine(error)})`;
+  }
+  const { width, height, data } = img;
+  const pixels = width * height;
+  if (!pixels) return 'pen exported an empty picture';
+  const clearAt = (x, y) => data[(y * width + x) * 4 + 3] < 250;
+  const clearRow = new Uint8Array(height);
+  const clearCol = new Uint8Array(width).fill(1);
+  for (let y = 0; y < height; y++) {
+    let all = 1;
+    for (let x = 0; x < width; x++) {
+      if (clearAt(x, y)) continue;
+      all = 0;
+      clearCol[x] = 0;
+    }
+    clearRow[y] = all;
+  }
+  let clear = 0;
+  let loose = 0;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (clearAt(x, y)) {
+        clear++;
+        if (!clearRow[y] && !clearCol[x]) loose++;
+      }
+  const share = Math.max(
+    loose / pixels,
+    clear / pixels > MAX_GUTTER_SHARE ? clear / pixels : 0
+  );
+  if (share > MAX_CLEAR_SHARE)
+    return `the frame has no background: ${Math.round(share * 100)}% of the picture is see-through`;
+  const checker = findCheckerboard(img);
+  return checker
+    ? `the frame shows a see-through checkerboard near x ${checker.x}, y ${checker.y}: a section there has no fill`
+    : null;
+}
+
+/** Tiles of a baked transparency checkerboard: a few pixels each. */
+const TILE = { min: 3, max: 16 };
+/** Alternating tiles in one row before it counts as a checkerboard. */
+const MIN_TILES = 6;
+/** Rows that must show it, so one striped line never fails a frame. */
+const MIN_CHECKER_ROWS = 3;
+
+/**
+ * Where a picture shows a transparency checkerboard, or null: a run of
+ * equal tiles alternating between two levels, with the levels swapped one
+ * tile further down.
+ * @param {{width: number, height: number, data: Uint8Array}} img
+ */
+export function findCheckerboard({ width, height, data }) {
+  const level = (x, y) => {
+    const i = (y * width + x) * 4;
+    if (data[i + 3] < 250) return -1;
+    return ((data[i] * 3 + data[i + 1] * 6 + data[i + 2]) / 10) | 0;
+  };
+  const near = (a, b) => a >= 0 && b >= 0 && Math.abs(a - b) <= 2;
+  let first = null;
+  let rows = 0;
+  for (let y = 0; y < height; y += 2) {
+    const runs = [];
+    for (let x = 0; x < width; ) {
+      const v = level(x, y);
+      let end = x + 1;
+      while (end < width && near(level(end, y), v)) end++;
+      runs.push({ x, w: end - x, v });
+      x = end;
+    }
+    let found = false;
+    for (let i = 0; i + MIN_TILES <= runs.length && !found; i++) {
+      const t = runs[i].w;
+      const a = runs[i].v;
+      const b = runs[i + 1].v;
+      if (t < TILE.min || t > TILE.max || a < 0 || b < 0) continue;
+      if (Math.abs(a - b) < 8) continue;
+      let j = i;
+      while (
+        j < runs.length &&
+        Math.abs(runs[j].w - t) <= 1 &&
+        near(runs[j].v, (j - i) % 2 ? b : a)
+      )
+        j++;
+      if (j - i < MIN_TILES || y + t >= height) continue;
+      let swapped = 0;
+      for (let k = i; k < j; k++) {
+        const mid = runs[k].x + (runs[k].w >> 1);
+        if (near(level(mid, y + t), (k - i) % 2 ? a : b)) swapped++;
+      }
+      if (swapped >= j - i - 1) {
+        found = true;
+        first ??= { x: runs[i].x, y };
+      }
+    }
+    if (found && ++rows >= MIN_CHECKER_ROWS) return first;
+  }
+  return null;
+}
+
 /** The node Pen says it drew, from the session's stdout; null when unsaid. */
 export function parsePicture(stdout) {
   for (const line of String(stdout).split('\n')) {
@@ -121,19 +245,37 @@ const firstLine = error =>
     .split('\n')[0]
     .slice(0, 200);
 
-/** The drafts under `dir` that left a .pen: `pen-draft-<frame>/<frame>.pen`. */
+/**
+ * The drafts under `dir` that left a .pen: `pen-draft-<frame>/<frame>.pen`.
+ * download-artifact unpacks a pattern that matches one artifact straight into
+ * `dir`, with no `pen-draft-<frame>` folder, so a run that drafted one frame
+ * leaves `<frame>.pen` at the top. That counts as a draft too, or a one-frame
+ * run publishes nothing and still reports success.
+ */
 function draftPens(dir) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const nested = entries
     .filter(entry => entry.isDirectory())
     .map(entry => ({
       frame: frameFromArtifactName(entry.name),
       folder: join(dir, entry.name),
-    }))
+    }));
+  const flat = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith('.pen'))
+    .map(entry => entry.name.slice(0, -'.pen'.length))
+    .filter(name => name !== 'canonical' && !name.includes('.'))
+    .map(name => ({
+      frame: frameFromArtifactName(`${ARTIFACT_PREFIX}${name}`),
+      folder: dir,
+    }));
+  const seen = new Set();
+  return [...nested, ...flat]
     .filter(
       draft =>
         draft.frame && existsSync(join(draft.folder, `${draft.frame}.pen`))
     )
+    .filter(draft => !seen.has(draft.frame) && seen.add(draft.frame))
     .sort((a, b) => a.frame.localeCompare(b.frame));
 }
 
@@ -179,7 +321,7 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
         ],
         {
           cwd: dirname(canonical),
-          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) })})\nexit()\n`,
+          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) + draftLintProgram(node.id) })})\nexit()\n`,
           env: { ...env, NODE_OPTIONS: PEN_NODE_OPTIONS },
           timeout: RENDER_TIMEOUT_MS,
         }
@@ -195,10 +337,13 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
       name => name.endsWith('.png') && name.includes(node.id)
     );
     if (!png) throw new Error(`pen exported no picture of ${frame}`);
+    const problem = pictureProblem(readFileSync(join(pngDir, png)));
+    if (problem) throw new Error(problem);
     copyFileSync(join(pngDir, png), join(folder, `${frame}.frame.png`));
     return {
       nodes: [{ id: node.id, name: frame, width: drawn.w, height: drawn.h }],
       scale: drawn.scale,
+      ...(parseDraftFindings(stdout) ?? { lintUnavailable: true }),
     };
   } finally {
     rmSync(copy, { force: true });
@@ -232,6 +377,8 @@ export async function renderDrafts({
       join(draft.folder, `${draft.frame}.frame.json`),
       `${JSON.stringify({ schema: PICTURE_SCHEMA, frame: draft.frame, ...outcome }, null, 2)}\n`
     );
+    if (outcome.lintUnavailable)
+      log(`::warning::Pen design lint did not finish for ${draft.frame}`);
     rows.push({
       frame: draft.frame,
       ok: outcome.ok,

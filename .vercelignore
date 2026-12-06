@@ -78,10 +78,12 @@ apps/docs/scripts/*.test.mjs
 # Build-critical web build and postbuild scripts
 !apps/web/scripts/
 !apps/web/scripts/sync-standalone-assets.mjs
+!apps/web/scripts/assert-public-lfs-files.mjs
 !apps/web/scripts/ensure-sharp-runtime-traces.mjs
 !apps/web/scripts/resolve-package-json.mjs
 !apps/web/scripts/stage-runtime-data.mjs
 !apps/web/scripts/write-profile-mode-prerender-set.mjs
+!apps/web/scripts/write-build-deployed-at.cjs
 !apps/web/scripts/fix-standalone-loopback-hostname.mjs
 
 # Source-deploy fallback still needs these runtime directories from apps/web.
@@ -103,6 +105,7 @@ apps/docs/scripts/*.test.mjs
 # Runtime data read from source at request time. Re-open only these exact files
 # through the documentation and tooling exclusions above.
 !CHANGELOG.md
+!/skills/jovie/SKILL.md
 !/docs/
 /docs/*
 !/docs/FEATURE_REGISTRY.md

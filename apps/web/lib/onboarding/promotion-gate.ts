@@ -39,7 +39,7 @@ export interface PromotionCohortEvidence {
   readonly metric: string;
   readonly impressions: number;
   readonly conversions: number;
-  /** True when the stable holdout arm regressed — blocks promotion. */
+  /** Observed holdout verdict; only an explicit false permits promotion. */
   readonly holdoutRegressed: boolean;
 }
 
@@ -55,6 +55,24 @@ export interface PromotionGateResult {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasValidCohortCounts(value: Record<string, unknown>): value is Record<
+  string,
+  unknown
+> & {
+  impressions: number;
+  conversions: number;
+} {
+  return (
+    typeof value.impressions === 'number' &&
+    Number.isSafeInteger(value.impressions) &&
+    value.impressions > 0 &&
+    typeof value.conversions === 'number' &&
+    Number.isSafeInteger(value.conversions) &&
+    value.conversions >= 0 &&
+    value.conversions <= value.impressions
+  );
 }
 
 export function evaluatePromotionGate(
@@ -77,15 +95,14 @@ export function evaluatePromotionGate(
   if (!cohort || cohort.metric !== NORTH_STAR_METRIC) {
     return { ok: false, reason: 'north-star cohort evidence is missing' };
   }
-  if (
-    typeof cohort.impressions !== 'number' ||
-    typeof cohort.conversions !== 'number' ||
-    cohort.impressions <= 0
-  ) {
+  if (!hasValidCohortCounts(cohort)) {
     return { ok: false, reason: 'cohort evidence lacks measured volume' };
   }
   if (cohort.holdoutRegressed === true) {
     return { ok: false, reason: 'holdout arm regressed' };
+  }
+  if (cohort.holdoutRegressed !== false) {
+    return { ok: false, reason: 'holdout evidence is missing or invalid' };
   }
   return { ok: true, reason: 'gate-open' };
 }
@@ -180,8 +197,8 @@ function toCohortEvidence(value: unknown): PromotionCohortEvidence | null {
   if (!isRecord(value)) return null;
   if (
     value.metric !== NORTH_STAR_METRIC ||
-    typeof value.impressions !== 'number' ||
-    typeof value.conversions !== 'number'
+    !hasValidCohortCounts(value) ||
+    typeof value.holdoutRegressed !== 'boolean'
   ) {
     return null;
   }
@@ -189,7 +206,7 @@ function toCohortEvidence(value: unknown): PromotionCohortEvidence | null {
     metric: NORTH_STAR_METRIC,
     impressions: value.impressions,
     conversions: value.conversions,
-    holdoutRegressed: value.holdoutRegressed === true,
+    holdoutRegressed: value.holdoutRegressed,
   };
 }
 

@@ -7,6 +7,7 @@
 
 import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import { env } from '@/lib/env-server';
+import { PUBLIC_ANONYMOUS_RATE_LIMITERS } from './public-anonymous-config';
 import { PUBLIC_SUBMISSION_RATE_LIMITERS } from './public-submission-config';
 import type { RateLimitConfig } from './types';
 
@@ -117,6 +118,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /**
@@ -150,46 +152,12 @@ export const RATE_LIMITERS = {
     requireRedis: true,
   } satisfies RateLimitConfig,
 
-  /** Handle check: 30 checks per minute per IP */
-  handleCheck: {
-    name: 'Handle Check',
-    limit: 30,
-    window: '1 m',
-    prefix: 'handle_check',
-    analytics: false,
-    algorithm: 'fixed-window',
-    trafficClass: 'anonymous',
-  } satisfies RateLimitConfig,
-
   // ---------------------------------------------------------------------------
   // Anonymous Onboarding Chat (JOV-2132)
   // Token-burn DoS defense for /api/chat in mode='onboarding'. IP+ASN+session
   // limits stack with hard turn caps and Haiku-force to bound the worst case.
   // ---------------------------------------------------------------------------
 
-  /**
-   * Anonymous onboarding chat, first touch only: 20 session starts per hour per IP.
-   *
-   * Charged exclusively on requests that arrive without a valid onboarding
-   * session cookie — i.e. the visitor's very first message. Those requests
-   * already cleared Turnstile, so they draw on a dedicated pool instead of
-   * the shared IP/ASN pools below. Those pools are sized for sustained
-   * traffic and are routinely exhausted by carrier-grade NAT and corporate
-   * egress, which dead-ended real first-time visitors on message #1
-   * (JOV-6114).
-   *
-   * The dedicated pool is capped at the SAME hourly rate as the sustained
-   * per-IP limiter (20/hour): it exists so a shared-egress IP cannot pre-burn
-   * the shared pools before message #1, NOT to grant extra hourly throughput.
-   * A larger budget (previously 120/hour) let an attacker discard the session
-   * cookie on every request and buy 6x the sustained LLM spend (cookie-reset
-   * bypass, PR #18095 review).
-   *
-   * Deliberately NOT requireRedis: this is an allowance for Turnstile-verified
-   * fresh sessions only, so it degrades to per-instance memory during a Redis
-   * outage rather than hard-failing a new visitor's first message. Subsequent
-   * turns stay fail-closed via the IP/ASN/session limiters below.
-   */
   /**
    * Canary passage tokens for the /start bot check (JOV-9625): 12 granted
    * passages per hour across all canary runs. A production certification
@@ -207,11 +175,16 @@ export const RATE_LIMITERS = {
     trafficClass: 'internal',
   } satisfies RateLimitConfig,
 
+  /**
+   * Dedicated fresh-session pool, so sustained traffic on shared egress
+   * cannot exhaust the first-turn budget. Matches the sustained per-IP cap.
+   */
   anonymousOnboardingChatFirstTouch: {
     name: 'Anonymous Onboarding Chat (First Touch)',
     limit: 20,
     window: '1 h',
     prefix: 'anon_onb_chat_first_touch',
+    requireRedis: true,
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
@@ -411,6 +384,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /** Visit tracking per creator: configurable, default 50k/hour */
@@ -422,6 +396,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /** Click tracking per IP: 60/minute to prevent single-source attacks */
@@ -433,6 +408,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /** Visit tracking per IP: 120/minute to prevent single-source attacks */
@@ -444,6 +420,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   // ---------------------------------------------------------------------------
@@ -487,6 +464,37 @@ export const RATE_LIMITERS = {
     limit: 10,
     window: '1 h',
     prefix: 'public:agent-profile-create',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Anonymous Jovie link creation (POST /api/links): 20 per hour per IP.
+   * Each create can call several catalog providers. Advisory on a Redis
+   * outage: the route falls back to a per-instance limit instead of failing.
+   */
+  smartLinkCreate: {
+    name: 'Jovie Link Create',
+    limit: 20,
+    window: '1 h',
+    prefix: 'public:smart-link-create',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Global daily ceiling for Jovie link creation, keyed by a constant. Bounds
+   * provider spend when per-IP keys are spread across many egress IPs.
+   */
+  smartLinkCreateGlobal: {
+    name: 'Jovie Link Create Global',
+    limit: 5_000,
+    window: '1 d',
+    prefix: 'public:smart-link-create-global',
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
@@ -621,37 +629,6 @@ export const RATE_LIMITERS = {
     requireRedis: true,
   } satisfies RateLimitConfig,
 
-  /**
-   * Public profile capture dismissal reads/writes: 20 requests per minute per
-   * IP. Keep this isolated from the general API bucket so unrelated same-origin
-   * traffic cannot suppress a conversion control on a healthy profile page.
-   */
-  publicProfileCaptureDismissal: {
-    name: 'Public Profile Capture Dismissal',
-    limit: 20,
-    window: '1 m',
-    prefix: 'public:profile:capture-dismissal',
-    analytics: false,
-    algorithm: 'fixed-window',
-    trafficClass: 'anonymous',
-  } satisfies RateLimitConfig,
-
-  /**
-   * Primary Action Card telemetry: 40 events per minute per IP. Together with
-   * capture dismissal this preserves the former aggregate 60/minute public
-   * profile budget while preventing unrelated general API calls from consuming
-   * either endpoint's durable Redis bucket.
-   */
-  publicProfilePacEvent: {
-    name: 'Public Profile PAC Event',
-    limit: 40,
-    window: '1 m',
-    prefix: 'public:profile:pac-event',
-    analytics: false,
-    algorithm: 'fixed-window',
-    trafficClass: 'anonymous',
-  } satisfies RateLimitConfig,
-
   // ---------------------------------------------------------------------------
   // Health & Monitoring
   // ---------------------------------------------------------------------------
@@ -679,6 +656,7 @@ export const RATE_LIMITERS = {
     requireRedis: true,
   } satisfies RateLimitConfig,
 
+  ...PUBLIC_ANONYMOUS_RATE_LIMITERS,
   ...PUBLIC_SUBMISSION_RATE_LIMITERS,
 
   // ---------------------------------------------------------------------------
@@ -705,6 +683,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /** Profile claim: 5 attempts per hour per user - CRITICAL for security */
@@ -764,6 +743,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   /** Apple Music bulk ISRC lookup: 20 batch requests per minute (each batch = up to 25 ISRCs) */
@@ -978,6 +958,7 @@ export const RATE_LIMITERS = {
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
+    requireRedis: true,
   } satisfies RateLimitConfig,
 
   // ---------------------------------------------------------------------------

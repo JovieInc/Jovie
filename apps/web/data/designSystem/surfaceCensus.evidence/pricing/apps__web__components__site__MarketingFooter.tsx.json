@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "fd33db06d8e3c3dea1b5bea5212f72752924cb5769dbedfd29c5167f6d6e3ebf",
-  "at": "2026-11-13T00:39:55.773Z",
-  "ref": "Removed constant-true SHOW_MARKETING_CENTER_NAV / SHOW_MARKETING_FULL_FOOTER style gates from MarketingHeader and MarketingFooter; rendered output is unchanged. Verified with the MarketingHeader and MarketingFooter vitest render suites (jsdom, incl. axe), not a browser capture."
+  "sha256": "9eda6e26d21aea47687507584f99503138ea6762099f78d4a79116dc589f1769",
+  "at": "2026-12-05T21:33:53.164Z",
+  "ref": "JOV-14114: moved the existing footer grid and spacing to its stylesheet. Chromium rendered /pricing at 1440px and 390px on the local Next dev server (HTTP 200, no horizontal overflow or uncaught page errors); capture.json and full-page PNGs are in the cloud worktree evidence directory."
 }

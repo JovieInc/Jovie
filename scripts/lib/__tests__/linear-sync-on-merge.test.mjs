@@ -2376,7 +2376,7 @@ it('keeps installation 403s fatal when an in-flight sparse checkout omits the qu
          if (entry.isInstallationQuota403(sentence) !== false) process.exit(3);
          const disposition = entry.failureDisposition('Linear Sync', new Error(sentence));
          if (disposition.softFailed !== false || disposition.code !== 1) process.exit(4);
-         if (typeof entry.syncLinearIssueOnMerge !== 'function') process.exit(5);`,
+         await import('node:assert/strict').then(({ rejects }) => rejects(entry.syncLinearIssueOnMerge(), /linear-conflict-holds.mjs is absent/));`,
         pathToFileURL(join(root, 'scripts/lib/linear-sync-on-merge.mjs')).href,
       ],
       { cwd: root, encoding: 'utf8', env: {}, timeout: 10_000 }

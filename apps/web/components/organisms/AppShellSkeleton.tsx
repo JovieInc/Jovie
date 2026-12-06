@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import { AppShellFrame } from './AppShellFrame';
+import { SkeletonLoaderO } from './SkeletonLoaderO';
 
 const NAV_ITEMS = [
   { key: 'nav-inbox', width: '60%' },
@@ -154,6 +155,7 @@ export function AppShellSkeleton({
             <div className='skeleton h-4 w-20 rounded' />
             <div className='skeleton h-4 w-4 rounded opacity-30' />
             <div className='skeleton h-4 w-28 rounded' />
+            <SkeletonLoaderO className='ml-auto' />
           </header>
         }
         audioPlayer={audioPlayer}
@@ -169,7 +171,7 @@ export function AppShellSkeleton({
                   <div className='skeleton h-9 w-28 rounded-md' />
                 </div>
 
-                <div className='space-y-2 rounded-xl bg-surface-0 p-2.5'>
+                <div className='space-y-2 p-2.5'>
                   <div className='grid grid-cols-[minmax(0,1.4fr)_110px_68px] gap-3 border-b border-subtle/60 pb-2'>
                     <div className='skeleton h-3 w-24 rounded' />
                     <div className='skeleton h-3 w-16 rounded' />

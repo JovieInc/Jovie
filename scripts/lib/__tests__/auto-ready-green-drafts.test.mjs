@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   classifyGreenSourceDraft,
   GREEN_SOURCE_HOLD_LABELS,
@@ -12,15 +12,18 @@ import {
   selectMissedCohort,
 } from '../auto-ready-green-drafts.mjs';
 import {
-  filterList,
-  triggerNames,
-  workflowTriggers,
-} from '../workflow-triggers.mjs';
+  createGreenSourceController,
+  greenPushReceiptCases,
+} from './fixtures/green-source-controller.mjs';
 import {
-  buildWriterProofReceipt,
-  renderWriterProofReceipt,
-} from '../writer-owned-pr-promotion.mjs';
-import { createGreenSourceController } from './fixtures/green-source-controller.mjs';
+  draft,
+  greenChecks,
+  GREEN_SOURCE_HEAD as head,
+  listed,
+  GREEN_SOURCE_OTHER as other,
+  GREEN_SOURCE_OUTSIDE as S,
+  writerBody,
+} from './fixtures/green-source-test-helpers.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const fleetScript = readFileSync(
@@ -35,59 +38,6 @@ const workflow = readFileSync(
   resolve(repoRoot, '.github/workflows/auto-ready-agent-drafts.yml'),
   'utf8'
 );
-
-const head = 'a'.repeat(40);
-const other = 'b'.repeat(40);
-const S = 'outside-contributor';
-
-function writerBody(
-  prNumber = 18001,
-  headSha = head,
-  writerLogin = 'itstimwhite'
-) {
-  return renderWriterProofReceipt(
-    buildWriterProofReceipt({
-      issueId: 'JOV-8355',
-      prNumber,
-      headSha,
-      writerLogin,
-      requiredTests: 'passed: managed regression tests',
-      reviewSweep: 'complete: review sweep',
-      ticketEvidence: 'attached: issue evidence',
-      prEvidence: 'attached: current-head evidence',
-    })
-  );
-}
-
-function greenChecks(overrides = []) {
-  return [
-    { name: 'PR Ready', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Migration Guard', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Fork PR Gate', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'PR Size Guard', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Company guards', bucket: 'pass', state: 'SUCCESS' },
-    ...overrides,
-  ];
-}
-
-function draft(overrides = {}) {
-  return {
-    prNumber: 18001,
-    state: 'OPEN',
-    draft: true,
-    baseRefName: 'main',
-    headSha: head,
-    mergeable: 'MERGEABLE',
-    mergeStateStatus: 'CLEAN',
-    labels: [],
-    title: 'fix(ci): restore green-source undraft',
-    branch: 'cursor/auto-ready-green-drafts-eaa1',
-    checks: greenChecks(),
-    authorLogin: 'itstimwhite',
-    body: writerBody(overrides.prNumber ?? 18001),
-    ...overrides,
-  };
-}
 
 describe('green-source draft classifier', () => {
   it.each([
@@ -370,62 +320,7 @@ describe('green-source controller contract', () => {
       'never enables auto-merge or enrolls the merge queue'
     );
   });
-
-  it('keeps writer-proof recovery manual-only and wakes green-source from CI events', () => {
-    const on = workflowTriggers(workflow);
-    expect(triggerNames(on)).toEqual(['workflow_dispatch', 'workflow_run']);
-    // Source Validation completed last on 84 of 85 measured PR heads, so it is
-    // the only wake (scripts/lib/__tests__/wake-fanout-contract.test.mjs).
-    expect(filterList(on.workflow_run.workflows)).toEqual([
-      'Source Validation',
-    ]);
-    expect(filterList(on.workflow_run.types)).toEqual(['completed']);
-    expect(workflow).not.toContain('github.event.check_suite');
-    expect(workflow).not.toMatch(/^concurrency:/m);
-    expect(workflow).toContain(
-      'group: auto-ready-green-source-${{ github.event.inputs.pr_number'
-    );
-    const greenSource = workflow.slice(workflow.indexOf('\n  green-source:'));
-    expect(greenSource).toContain('cancel-in-progress: true');
-    expect(
-      greenSource.indexOf('Debounce repeated source completions')
-    ).toBeLessThan(greenSource.indexOf('actions/create-github-app-token@'));
-    expect(workflow).toContain('RUN_OFFSET: ${{ github.run_number }}');
-    expect(workflow).toContain('scripts/auto-ready-green-drafts.sh');
-    expect(workflow).toContain("github.event_name == 'workflow_dispatch'");
-    expect(workflow).toContain(
-      "github.event.workflow_run.event == 'pull_request'"
-    );
-    expect(workflow).not.toContain('ready_for_review/CI cascade');
-    expect(workflow).not.toContain('secrets.GITHUB_TOKEN');
-  });
-
-  it('mints a short-lived Jovie App token for green-source mutations', () => {
-    expect(workflow).toContain(
-      'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
-    );
-    expect(workflow).toContain(
-      'GH_TOKEN: ${{ steps.app-token.outputs.token }}'
-    );
-    expect(workflow).toContain('id: green-source');
-    expect(workflow).toContain('TARGET_PR');
-    expect(workflow).toContain('TARGET_HEAD');
-  });
 });
-
-function listed(overrides = {}) {
-  return {
-    number: 20874,
-    isDraft: true,
-    baseRefName: 'main',
-    headRefName: 'codex/some-fix',
-    title: 'fix: something',
-    labels: [],
-    mergeable: 'MERGEABLE',
-    mergeStateStatus: 'CLEAN',
-    ...overrides,
-  };
-}
 
 describe('missed-event cohort selection', () => {
   it('selects green-looking main drafts and skips held, protected, proof, ready and red ones', () => {
@@ -440,9 +335,12 @@ describe('missed-event cohort selection', () => {
       listed({ number: 36, mergeable: 'CONFLICTING' }),
       listed({ number: 37, baseRefName: 'feat/parent' }),
       listed({ number: 38 }),
+      listed({ number: 39, mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' }),
     ];
-    expect(selectMissedCohort(prs, { limit: 10 })).toEqual([30, 31, 38]);
-    expect(selectMissedCohort(prs, { limit: 10, skip: 31 })).toEqual([30, 38]);
+    expect(selectMissedCohort(prs, { limit: 10 })).toEqual([30, 31, 38, 39]);
+    expect(selectMissedCohort(prs, { limit: 10, skip: 31 })).toEqual([
+      30, 38, 39,
+    ]);
     expect(selectMissedCohort(prs, { limit: 0 })).toEqual([]);
   });
 
@@ -454,13 +352,16 @@ describe('missed-event cohort selection', () => {
   });
 });
 
-describe('green-source shell controller (fake gh)', () => {
+describe.concurrent('green-source shell controller (fake gh)', () => {
   const runController = createGreenSourceController({
     repoRoot,
     head,
     writerBody,
-    checks: greenChecks(),
+    checks: greenChecks([
+      { name: 'Optional check', bucket: 'skipping', state: 'SKIPPED' },
+    ]),
   });
+  afterAll(() => runController.cleanup());
 
   const ready = {
     TARGET_PR: '20874',
@@ -468,9 +369,25 @@ describe('green-source shell controller (fake gh)', () => {
     MISSED_COHORT: '0',
     DRY_RUN: '0',
   };
-  it('a parked draft stays draft despite successful checks', () => {
+  it('waits for lazily computed mergeability before judging a green draft', async () => {
+    const unknown = { mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' };
+    const clean = { mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN' };
+    const settled = await runController([listed(unknown)], {
+      ...ready,
+      STATE_AFTER_FIRST_READ: JSON.stringify(clean),
+    });
+    expect(settled.stdout).toContain('marked #20874 ready');
+    const never = await runController([listed(unknown)], {
+      ...ready,
+      MERGEABLE_SETTLE_DELAYS: '0 0',
+    });
+    expect(never.stdout).toContain('UNKNOWN; leaving PR unchanged');
+    expect(never.calls.some(call => call.startsWith('pr ready'))).toBe(false);
+  });
+
+  it('a parked draft stays draft despite successful checks', async () => {
     const body = 'Still working.\n<!-- jovie-auto-ready: park -->';
-    const result = runController([listed({ body })], ready);
+    const result = await runController([listed({ body })], ready);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('writer-parked');
     expect(result.calls.some(call => call.startsWith('pr ready'))).toBe(false);
@@ -480,8 +397,8 @@ describe('green-source shell controller (fake gh)', () => {
     ['a newer head', { headRefOid: other, body: writerBody(20874, other) }],
     ['a new park marker', { body: '<!-- jovie-auto-ready: park -->' }],
     ['a different author', { author: { login: 'another-writer' } }],
-  ])('revalidates %s immediately before readiness', (_name, patch) => {
-    const result = runController([listed()], {
+  ])('revalidates %s immediately before readiness', async (_name, patch) => {
+    const result = await runController([listed()], {
       TARGET_PR: '20874',
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
@@ -497,8 +414,8 @@ describe('green-source shell controller (fake gh)', () => {
     ['an on-green opted-in', { body: '<!-- jovie-auto-ready: on-green -->' }],
   ])(
     '%s exact current head reaches verified ready without queue writes',
-    (_n, patch) => {
-      const result = runController([listed(patch)], ready);
+    async (_n, patch) => {
+      const result = await runController([listed(patch)], ready);
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('marked #20874 ready');
       expect(
@@ -573,8 +490,8 @@ describe('green-source shell controller (fake gh)', () => {
     ],
   ])(
     'preserves GraphQL actor identity: %s',
-    (_name, rawAuthor, ready, reason) => {
-      const result = runController(
+    async (_name, rawAuthor, ready, reason) => {
+      const result = await runController(
         [listed({ rawAuthor, body: botProof })],
         botTarget
       );
@@ -587,8 +504,8 @@ describe('green-source shell controller (fake gh)', () => {
     }
   );
 
-  it('refuses a Bot-to-User identity change before mutation', () => {
-    const result = runController(
+  it('refuses a Bot-to-User identity change before mutation', async () => {
+    const result = await runController(
       [
         listed({
           rawAuthor: { __typename: 'Bot', login: 'jovie-bot' },
@@ -609,8 +526,8 @@ describe('green-source shell controller (fake gh)', () => {
 
   it.each(['', writerBody(20874, other, 'renovate[bot]')])(
     'keeps strict proof required for an untrusted Bot',
-    body => {
-      const result = runController(
+    async body => {
+      const result = await runController(
         [
           listed({
             rawAuthor: { __typename: 'Bot', login: 'renovate' },
@@ -627,8 +544,38 @@ describe('green-source shell controller (fake gh)', () => {
     }
   );
 
-  it('evaluates the missed cohort instead of crashing in jq (regression)', () => {
-    const result = runController([
+  it('readies an untargeted Codex draft after the inventory reports UNKNOWN', async () => {
+    const result = await runController(
+      [
+        listed({ number: 27548, body: '<!-- jovie-auto-ready: park -->' }),
+        listed({
+          number: 27549,
+          headRefName: 'codex/jov-14367-patched-dependencies',
+          body: 'Ships when green.',
+          mergeable: 'UNKNOWN',
+          mergeStateStatus: 'UNKNOWN',
+        }),
+      ],
+      {
+        MISSED_COHORT: 'all',
+        DRY_RUN: '0',
+        STATE_AFTER_FIRST_READ: JSON.stringify({
+          mergeable: 'MERGEABLE',
+          mergeStateStatus: 'CLEAN',
+        }),
+      }
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('marked #27549 ready');
+    expect(result.stdout).toContain('#27548 skip: green-source writer-parked');
+    expect(result.calls.filter(call => call.startsWith('pr ready'))).toEqual([
+      'pr ready 27549',
+    ]);
+  });
+
+  it('evaluates the missed cohort instead of crashing in jq (regression)', async () => {
+    const result = await runController([
       listed({ number: 20874 }),
       listed({ number: 20834, mergeStateStatus: 'UNSTABLE' }),
       listed({ number: 20991, labels: [{ name: 'hold' }] }),
@@ -640,21 +587,21 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.stdout).not.toContain('#20991');
   });
 
-  it('recovers a missed draft on a later page without exceeding GraphQL resources', () => {
-    const result = runController(
+  it('recovers a missed draft after a non-JSON GitHub response', async () => {
+    const result = await runController(
       Array.from({ length: 25 }, (_, i) =>
         listed({ number: i + 1, isDraft: i === 24 })
       ),
-      { COHORT_RESOURCE_LIMIT: '1', MISSED_COHORT: '1' }
+      { NON_JSON_COHORT_PAGE_ONCE: '20', MISSED_COHORT: '1' }
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(result.pageStarts).toEqual(['0', '20']);
+    expect(result.pageStarts).toEqual(['0', '20', '20']);
     expect(result.stdout).toContain('would mark #25 ready');
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('caps discovery at 200 PRs while retaining cohort rotation', () => {
-    const result = runController(
+  it('caps discovery at 200 PRs while retaining cohort rotation', async () => {
+    const result = await runController(
       Array.from({ length: 205 }, (_, i) => listed({ number: i + 1 })),
       { MISSED_COHORT: '1', RUN_OFFSET: '199' }
     );
@@ -666,8 +613,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.stdout).not.toContain('would mark #201 ready');
   });
 
-  it('does not act on a partial cohort when a later discovery page fails', () => {
-    const result = runController(
+  it('does not act on a partial cohort when a later discovery page fails', async () => {
+    const result = await runController(
       Array.from({ length: 25 }, (_, i) => listed({ number: i + 1 })),
       { DRY_RUN: '0', FAIL_COHORT_PAGE: '20' }
     );
@@ -676,54 +623,38 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.some(call => call.startsWith('pr ready'))).toBe(false);
   });
 
-  it('leaves a draft parked after its last push, and undrafts it after a new push', () => {
-    const converted = {
-      __typename: 'ConvertToDraftEvent',
-      createdAt: '2026-10-13T02:00:00Z',
-    };
-    const commit = at => ({
-      __typename: 'PullRequestCommit',
-      commit: { committedDate: at },
-    });
-    const parked = runController(
-      [
-        listed({
-          number: 21429,
-          timeline: [commit('2026-10-13T01:00:00Z'), converted],
-        }),
-      ],
-      { TARGET_PR: '21429', TARGET_HEAD: head, MISSED_COHORT: '0' }
-    );
-    expect(parked.status).toBe(0);
-    expect(parked.stdout).toContain('green-source parked-draft');
-    expect(parked.stdout).not.toContain('would mark #21429 ready');
-    const pushed = runController(
-      [
-        listed({
-          number: 21429,
-          timeline: [converted, commit('2026-10-13T03:00:00Z')],
-        }),
-      ],
-      { TARGET_PR: '21429', TARGET_HEAD: head, MISSED_COHORT: '0' }
-    );
-    expect(pushed.status).toBe(0);
-    expect(pushed.stdout).toContain('would mark #21429 ready');
-  });
+  it.each(greenPushReceiptCases({ head, other, listed }))(
+    'uses native push evidence for $name',
+    async ({ pr, eligible }) => {
+      const result = await runController([pr], {
+        TARGET_PR: '21429',
+        TARGET_HEAD: head,
+        MISSED_COHORT: '0',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.includes('would mark #21429 ready')).toBe(eligible);
+      if (!eligible)
+        expect(result.stdout).toContain('green-source parked-draft');
+    }
+  );
 
-  it('an event for a ready PR costs one API read and never lists every PR', () => {
-    const result = runController([listed({ number: 21261, isDraft: false })], {
-      TARGET_PR: '21261',
-      TARGET_HEAD: head,
-      MISSED_COHORT: '0',
-    });
+  it('an event for a ready PR costs one API read and never lists every PR', async () => {
+    const result = await runController(
+      [listed({ number: 21261, isDraft: false })],
+      {
+        TARGET_PR: '21261',
+        TARGET_HEAD: head,
+        MISSED_COHORT: '0',
+      }
+    );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('green-source not-draft');
     expect(result.calls, result.calls.join('\n')).toHaveLength(1);
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('resolves a head-only event with the commit pulls API, not a PR scan', () => {
-    const result = runController([listed({ number: 20783 })], {
+  it('resolves a head-only event with the commit pulls API, not a PR scan', async () => {
+    const result = await runController([listed({ number: 20783 })], {
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
     });
@@ -733,8 +664,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('reuses a cached head association and skips the commit pulls read', () => {
-    const result = runController([listed({ number: 20783 })], {
+  it('reuses a cached head association and skips the commit pulls read', async () => {
+    const result = await runController([listed({ number: 20783 })], {
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
       HEAD_PR_CACHE_DIR: 'head-prs',
@@ -746,8 +677,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.join('\n')).not.toContain(`commits/${head}/pulls`);
   });
 
-  it('bounds a one-draft missed cohort to a single list plus one PR evaluation', () => {
-    const result = runController(
+  it('bounds a one-draft missed cohort to a single list plus one PR evaluation', async () => {
+    const result = await runController(
       [listed({ number: 1 }), listed({ number: 2 }), listed({ number: 3 })],
       { MISSED_COHORT: '1', RUN_OFFSET: '1' }
     );

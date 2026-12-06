@@ -10,6 +10,7 @@ const tableActionMenuSpy = vi.fn();
 const tableActionMenuPropsSpy = vi.fn();
 
 vi.mock('@jovie/ui', () => ({
+  ACTION_OVERFLOW_MAX_PRIMARY: 2,
   Button: ({ children, ...props }: ComponentProps<'button'>) => (
     <button type='button' {...props}>
       {children}
@@ -91,6 +92,34 @@ describe('DrawerHeaderActions', () => {
       expect.objectContaining({ id: 'copy', label: 'Copy profile link' }),
       expect.objectContaining({ id: 'separator-close' }),
       expect.objectContaining({ id: 'close-drawer', label: 'Close' }),
+    ]);
+  });
+
+  it('keeps the destructive action below its separator when adding Close', () => {
+    render(
+      <DrawerHeaderActions
+        primaryActions={[]}
+        menuItems={[
+          { type: 'action', id: 'copy', label: 'Copy', onClick: vi.fn() },
+          { type: 'separator', id: 'archive-separator' },
+          {
+            type: 'action',
+            id: 'archive',
+            label: 'Archive',
+            variant: 'destructive',
+            onClick: vi.fn(),
+          },
+        ]}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(tableActionMenuSpy).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'copy' }),
+      expect.objectContaining({ id: 'separator-close' }),
+      expect.objectContaining({ id: 'close-drawer' }),
+      expect.objectContaining({ id: expect.stringMatching(/^separator-/) }),
+      expect.objectContaining({ id: 'archive', variant: 'destructive' }),
     ]);
   });
 

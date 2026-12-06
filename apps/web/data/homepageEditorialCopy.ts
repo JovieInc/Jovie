@@ -7,14 +7,19 @@ import { HOMEPAGE_INVITE_ANCHOR } from '@/data/homepageInviteAnchor';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
 /**
- * Homepage copy for `/` (Tim, 2026-11-03: "Music line wins" for the root
- * route only; gbrain decisions/homepage-music-line-scope-2026-11-03-0420).
+ * Homepage copy for `/`. ICP agnostic like every general page (MKT-D16;
+ * Tim, 2026-11-29: "repeatedly i have insisted the homepage be icp
+ * agnoistic"). Headline picked by Tim 2026-11-29 01:16Z on the hero pick page
+ * replacing the 2026-11-03 music line. The ICP language check covers this
+ * file; there is no homepage exemption.
  *
  * Open signup (2026-11-09; Tim, 2026-11-12 23:46Z: "Switch it"): the page is
  * an editorial story whose actions all enter `/start` with the shared
  * claim-profile intent, ending in the `claim` close. While the
  * `PUBLIC_SIGNUP_CLOSED` kill switch is on, the hero action scrolls to the
- * on-page role waitlist form instead and the close is `invite`.
+ * on-page role waitlist form instead and the close is `invite`. Kill-switch
+ * copy speaks waitlist, never invitation (Tim, 2026-11-19): no "Request an
+ * invite", no invite-only language — the waitlist reserves your handle.
  *
  * These are the code defaults. The published `marketing-page/home` content
  * record fills the open slots (`lib/content-records/marketing-page.ts`); the
@@ -31,23 +36,29 @@ export { HOMEPAGE_INVITE_ANCHOR };
  * it); `HOMEPAGE_HEADLINE_BREAKS` carries where the design breaks each default
  * headline. A published headline that differs wraps naturally.
  */
+/** The release on the real release-page capture (`release-deep-end-phone`). */
+const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
+
 export const HOMEPAGE_EDITORIAL_COPY = {
   seo: {
-    title: 'Jovie | Move your music forward',
+    title: 'Jovie | Public Profiles and Release Smart Links',
+    description:
+      'Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.',
   },
   hero: {
-    headline: 'Move your music forward.',
+    headline: 'Make your work easy to find.',
     subhead:
-      'Your profile, every release, and a link to each place the music is streaming.',
-    primaryAction: 'Request an invite',
+      'Claim your name. Jovie makes you easy to reach, for people and for agents.',
+    primaryAction: 'Join the waitlist',
     primaryHref: `#${HOMEPAGE_INVITE_ANCHOR}`,
     secondaryAction: 'See a live profile',
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the ${HOMEPAGE_FEATURED_ARTIST.inspected.title} release page listeners open`,
+    // Names what the real captures show: the releases list and The Deep End.
+    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
   },
   /** Chapter index (mono, lowercase, as approved). */
-  chapters: ['profile', 'releases', 'specs', 'invitation'],
+  chapters: ['profile', 'releases', 'waitlist'],
   chaptersLabel: 'On this page',
   profile: {
     headline: 'One name. Found everywhere.',
@@ -57,30 +68,20 @@ export const HOMEPAGE_EDITORIAL_COPY = {
       { label: 'Every service', value: 'One link to wherever they listen' },
       { label: 'Stay close', value: 'Updates only for people who ask' },
     ],
-    alt: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} Jovie profile, Listen mode, with ${HOMEPAGE_FEATURED_ARTIST.releases[0].title}.`,
-    // The handle is printed on the phone beside it; the callout names the idea.
-    handleCallout: 'one handle',
-    updatesCallout: 'get updates · opt-in only',
-    phone: {
-      getUpdates: 'Get Updates',
-      listen: 'Listen',
-      listenNow: 'Listen now',
-    },
   },
   releases: {
     headline: 'Every release, ready on day one.',
     body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
     catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
-    releasePageLabel: `The ${HOMEPAGE_FEATURED_ARTIST.inspected.title} release page`,
+    releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
       page: {
         title: 'One page per release.',
-        body: 'Cover, title and artists up top, the way the release looks everywhere else.',
+        body: 'Cover, title and credits up top, the way the release looks everywhere else.',
       },
       services: {
-        title: 'Every service, one tap.',
-        body: (listen: number) =>
-          `Spotify, Apple Music and YouTube Music up top, then the rest of the ${listen} supported streaming services.`,
+        title: 'Streaming links in one place.',
+        body: 'Each release page shows the streaming links available for that release.',
       },
       catalog: {
         title: 'Made from your catalog.',
@@ -98,42 +99,45 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     chapter: 'claim',
     handleLabel: 'Your handle',
     handlePlaceholder: 'yourname',
-    headline: 'Claim your name on Jovie.',
+    headline: 'Claim your Jovie profile.',
+    // The field is a handle, so the copy asks for one first; matching the
+    // right person comes next, inside /start (audit F10, 2026-11-29).
     subhead:
-      'Find yourself on Spotify and your catalog comes in once. Your profile and a page for every release are ready when you finish.',
+      'Start with the handle people type to find you. Your profile is ready when you finish.',
     steps: [
-      {
-        title: 'Find yourself',
-        body: 'Your artist name or a Spotify link.',
-      },
       {
         title: 'Claim your name',
         body: 'The handle people type to find you.',
       },
       {
+        title: 'Find yourself',
+        body: 'Search your name so Jovie starts from your real work.',
+      },
+      {
         title: 'Go live',
-        body: 'Your profile and release pages, built from your catalog.',
+        body: 'Your profile, built from what you already have.',
       },
     ],
   },
-  /** 04 invitation: the close only while `PUBLIC_SIGNUP_CLOSED` is on. */
+  /** 04 close: the waitlist form, only while `PUBLIC_SIGNUP_CLOSED` is on.
+   * Waitlist copy, never invitation copy (Tim, 2026-11-19). */
   invite: {
-    headline: 'Jovie opens by invitation.',
+    headline: 'Your handle is reserved. You’re on the waitlist.',
     subhead:
       'Tell us your role and where to reach you. We’ll email you when your spot opens.',
     roleLabel: 'I’m a',
-    action: 'Request an invite',
+    action: 'Join the waitlist',
     steps: [
       {
         title: 'Tell us who you are',
         body: 'Under a minute.',
       },
       {
-        title: 'We review each request',
+        title: 'We admit from the waitlist',
         body: 'Jovie opens to a small group at a time.',
       },
       {
-        title: 'Your invite arrives',
+        title: 'Your spot opens',
         body: 'A link to claim your name and bring in your catalog.',
       },
     ],
@@ -143,7 +147,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
 export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
   Record<string, readonly string[]>
 > = {
-  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Move your', 'music forward.'],
+  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Make your work', 'easy to find.'],
   [HOMEPAGE_EDITORIAL_COPY.profile.headline]: [
     'One name.',
     'Found everywhere.',
@@ -152,6 +156,9 @@ export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
     'Every release,',
     'ready on day one.',
   ],
-  [HOMEPAGE_EDITORIAL_COPY.invite.headline]: ['Jovie opens', 'by invitation.'],
-  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your name', 'on Jovie.'],
+  [HOMEPAGE_EDITORIAL_COPY.invite.headline]: [
+    'Your handle is reserved.',
+    'You’re on the waitlist.',
+  ],
+  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your', 'Jovie profile.'],
 };

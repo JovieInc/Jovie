@@ -25,6 +25,7 @@ export type OnboardingIntent =
   | 'spotify_url'
   | 'social_url'
   | 'artist_name'
+  | 'role_answer'
   | 'audience'
   | 'handle_value'
   | 'greeting'
@@ -97,6 +98,19 @@ function clean(text: string): string {
   return text.replaceAll(/\s+/g, ' ').trim();
 }
 
+// The role prompt offers categories, not identities. Only complete category
+// answers match: "Music 2 Win" and "My artist name is Music" remain names.
+const ROLE_ANSWER =
+  /^(?:(?:i|we) (?:make|do|work in|am|are)|i'm|im|we're)?\s*(?:an? )?(?:music|musician|artist|singer|band|dj|producer|music producer|songwriter|company|startup|business|founder|author|writer|writing|books|creator|content|content creator|podcaster|podcast|videos|expert|consultant|consulting|coach|coaching|client services|services)$/i;
+
+export function isOnboardingRoleAnswer(text: string): boolean {
+  const answer = clean(text).replace(/[.!]+$/, '');
+  return (
+    Boolean(answer) &&
+    answer.split(/\s*(?:,|&|\band\b)\s*/i).every(part => ROLE_ANSWER.test(part))
+  );
+}
+
 function wordCount(text: string): number {
   return text.split(' ').filter(Boolean).length;
 }
@@ -120,7 +134,8 @@ function isArtistStep(step: OnboardingGuardedStep): boolean {
  */
 export function classifyOnboardingText(
   rawText: string,
-  step: OnboardingGuardedStep
+  step: OnboardingGuardedStep,
+  allowRoleAnswer = step === 'role'
 ): IntentClassification {
   const text = clean(rawText);
   if (!text) return result('unclear', 0);
@@ -146,6 +161,10 @@ export function classifyOnboardingText(
 
   if (step === 'contact' && AUDIENCE_SIGNAL.test(text)) {
     return result('audience', 0.9);
+  }
+
+  if (isArtistStep(step) && allowRoleAnswer && isOnboardingRoleAnswer(text)) {
+    return result('role_answer', 0.95);
   }
 
   if (isArtistStep(step)) {

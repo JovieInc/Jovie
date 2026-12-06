@@ -20,3 +20,31 @@ docs/product/generated/artist-launch-inventory.json linguist-generated=true
 # JOV-8754: vendored third-party GitHub Actions stay byte-identical to upstream
 # (integrity-checked by scripts/vendor-actions.mjs); skip whitespace checks.
 .github/actions/vendor/** -whitespace
+
+# Visual-test baselines live in Git LFS so they stop counting against the
+# tracked-bytes budget (docs/ci/repository-health.md). CI fetches them only in
+# browser-test jobs, through .github/actions/lfs-pull, from a cache keyed by
+# their pointers. repo-hygiene-guard rejects one committed as a plain blob.
+apps/web/tests/e2e/__snapshots__/**/*.png filter=lfs diff=lfs merge=lfs -text
+# UI judge calibration captures (JOV-7713). Read by scripts/invariants/ui-escape-holdout.test.mjs,
+# which checks them by their LFS oid when only the pointer is checked out.
+docs/screenshots/ui-escape-holdout/*.png filter=lfs diff=lfs merge=lfs -text
+# Product screenshot catalog (served at /product-screenshots/* through the
+# apps/web/public symlinks). Deploy, Playwright and Storybook jobs pull them
+# through .github/actions/lfs-pull; materialize-vercel-static refuses to deploy
+# a pointer. The two onboarding captures stay plain blobs because
+# ArtistProfileHowItWorks.tsx imports them at build time.
+apps/web/screenshot-catalog/current/*.png filter=lfs diff=lfs merge=lfs -text
+apps/web/screenshot-catalog/current/onboarding-dsp-desktop.png -filter -diff -merge binary
+apps/web/screenshot-catalog/current/onboarding-handle-desktop.png -filter -diff -merge binary
+# Public demo video fallback (/demo/jovie-demo.mp4 when DEMO_VIDEO_URL is
+# unset). Pulled with the catalog by the same lfs-pull steps.
+apps/web/public/demo/jovie-demo.mp4 filter=lfs diff=lfs merge=lfs -text
+# Full-page demo profile mock (served at /images/mock-profile/, string path in
+# DemoTimWhiteProfileSurface.tsx). Pulled with the catalog.
+apps/web/public/images/mock-profile/tim-white-mock-home-full.png filter=lfs diff=lfs merge=lfs -text
+# Served marketing art: the phone bezel, release covers and page heroes. All
+# are string paths under public/, pulled with the catalog by apps/web/public/**.
+apps/web/public/device-bezels/*.png filter=lfs diff=lfs merge=lfs -text
+apps/web/public/img/releases/*.jpg filter=lfs diff=lfs merge=lfs -text
+apps/web/public/images/hero/*.webp filter=lfs diff=lfs merge=lfs -text

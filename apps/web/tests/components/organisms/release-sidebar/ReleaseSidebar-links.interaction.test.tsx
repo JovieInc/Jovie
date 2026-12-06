@@ -167,19 +167,22 @@ vi.mock('@/components/molecules/drawer', () => ({
     testId,
     defaultOpen = true,
     collapsible,
+    actions,
   }: {
     children?: React.ReactNode;
+    actions?: React.ReactNode;
     title?: string;
     testId?: string;
     defaultOpen?: boolean;
     collapsible?: boolean;
   }) => {
-    const isCollapsible = collapsible ?? Boolean(title);
+    const isCollapsible = Boolean(title) && (collapsible ?? false);
     const isClosed = isCollapsible && !defaultOpen;
 
     return (
       <section data-testid={testId}>
         {title ? <h3>{title}</h3> : null}
+        {actions}
         {!isClosed ? children : null}
       </section>
     );
@@ -545,29 +548,27 @@ describe('ReleaseSidebar inspector cards', () => {
     );
   });
 
-  it('renders the release drawer with three primary tabs and overview content', () => {
+  it('renders one scroll with live services first and Details closed by default', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 
-    expect(screen.getByTestId('release-tabbed-card')).toBeInTheDocument();
-    expect(screen.getByTestId('drawer-tabs')).toBeInTheDocument();
-    expect(screen.getByTestId('drawer-tab-overview')).toBeInTheDocument();
-    expect(screen.getByTestId('drawer-tab-dsps')).toBeInTheDocument();
-    expect(screen.getByTestId('drawer-tab-tasks')).toBeInTheDocument();
-    expect(screen.getByTestId('release-properties-card')).toBeInTheDocument();
-    expect(screen.getByTestId('metadata')).toHaveAttribute(
-      'data-variant',
-      'flat'
-    );
-    expect(screen.getByTestId('credits')).toHaveAttribute(
-      'data-variant',
-      'flat'
-    );
-    expect(screen.queryByTestId('dsp-links')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('drawer-tabs')).not.toBeInTheDocument();
+    expect(screen.getByTestId('release-live-card')).toBeInTheDocument();
+    expect(screen.getByTestId('dsp-links')).toBeInTheDocument();
+    const live = screen.getByTestId('release-live-card');
+    const details = screen.getByTestId('release-properties-card');
+    expect(
+      live.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Details' })
+    ).toBeInTheDocument();
+    // ISRC/UPC/label/credits stay collapsed until opened.
+    expect(screen.queryByTestId('metadata')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('credits')).not.toBeInTheDocument();
     expect(screen.getByTestId('release-lyrics-card')).toBeInTheDocument();
     expect(screen.getByText('Lyrics')).toBeInTheDocument();
     expect(screen.queryByTestId('lyrics')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('async-toggle')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('task-checklist')).not.toBeInTheDocument();
+    expect(screen.getByTestId('async-toggle')).toBeVisible();
   });
 
   it('shows the compact upgrade card when task access is locked', async () => {
@@ -575,10 +576,9 @@ describe('ReleaseSidebar inspector cards', () => {
       canAccessTasksWorkspace: false,
       isLoading: false,
     });
-    const user = userEvent.setup();
+    const _user = userEvent.setup();
 
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
-    await user.click(screen.getByTestId('drawer-tab-tasks'));
 
     expect(
       screen.getByTestId('compact-release-plan-upgrade-card')
@@ -591,10 +591,9 @@ describe('ReleaseSidebar inspector cards', () => {
       canAccessTasksWorkspace: false,
       isLoading: true,
     });
-    const user = userEvent.setup();
+    const _user = userEvent.setup();
 
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
-    await user.click(screen.getByTestId('drawer-tab-tasks'));
 
     expect(
       screen.getByTestId('release-tasks-loading-state')
@@ -644,7 +643,6 @@ describe('ReleaseSidebar inspector cards', () => {
     const user = userEvent.setup();
 
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
-    await user.click(screen.getByTestId('drawer-tab-tasks'));
     await user.click(
       screen.getByRole('button', { name: 'Open full tasks page' })
     );
@@ -677,7 +675,6 @@ describe('ReleaseSidebar inspector cards', () => {
     expect(header).not.toHaveAttribute('data-surface-variant');
     expect(within(header).getByTestId('entity-header')).toBeInTheDocument();
     expect(screen.getByTestId('release-properties-card')).toBeInTheDocument();
-    expect(screen.getByTestId('release-tabbed-card')).toBeInTheDocument();
     expect(
       screen.queryByTestId('release-inspector-stack')
     ).not.toBeInTheDocument();
@@ -711,27 +708,7 @@ describe('ReleaseSidebar inspector cards', () => {
     expect(previewButton).not.toHaveClass('rounded-lg');
   });
 
-  it('resets the active tab to Details when the release changes', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(
-      <ReleaseSidebar release={mockRelease} {...defaultProps} />
-    );
-
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
-    expect(screen.getByTestId('dsp-links')).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('release-properties-card')
-    ).not.toBeInTheDocument();
-
-    const newRelease = { ...mockRelease, id: 'release_2' };
-    rerender(<ReleaseSidebar release={newRelease} {...defaultProps} />);
-
-    expect(screen.getByTestId('release-properties-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('dsp-links')).not.toBeInTheDocument();
-  });
-
-  it('shows DSP actions only on the DSPs tab', async () => {
-    const user = userEvent.setup();
+  it('shows DSP actions in the live services section', () => {
     render(
       <ReleaseSidebar
         release={mockRelease}
@@ -743,8 +720,6 @@ describe('ReleaseSidebar inspector cards', () => {
       />
     );
 
-    expect(screen.queryByTestId('drawer-split-button')).not.toBeInTheDocument();
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
     expect(screen.getByTestId('dsp-links')).toBeInTheDocument();
     expect(screen.getByTestId('drawer-split-button')).toBeInTheDocument();
     expect(
@@ -755,7 +730,7 @@ describe('ReleaseSidebar inspector cards', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the DSP tab and add-link form from the edit release links action', async () => {
+  it('opens the add-link form from the edit release links action', async () => {
     const user = userEvent.setup();
     render(
       <ReleaseSidebar
@@ -769,15 +744,10 @@ describe('ReleaseSidebar inspector cards', () => {
 
     await user.click(screen.getByTestId('context-menu-edit'));
 
-    expect(screen.getByTestId('drawer-tab-dsps')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
     expect(screen.getByTestId('dsp-links')).toHaveAttribute(
       'data-adding-link',
       'true'
     );
-    expect(screen.queryByTestId('metadata')).not.toBeInTheDocument();
   });
 
   it('enforces row/rail action parity for status, deletion and smart-link gating', () => {
@@ -852,47 +822,33 @@ describe('ReleaseSidebar inspector cards', () => {
     expect(screen.getByTestId('analytics')).toBeInTheDocument();
   });
 
-  it('renders the release drawer as header, analytics, and three primary tabs', () => {
+  it('renders the release drawer as header, analytics, and one scroll', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 
     expect(screen.getByTestId('release-header-card')).toBeInTheDocument();
     expect(screen.getByTestId('drawer-card-action-bar')).toBeInTheDocument();
     expect(screen.getByTestId('analytics')).toBeInTheDocument();
     expect(screen.getByTestId('release-properties-card')).toBeInTheDocument();
-    expect(screen.getByTestId('drawer-tabs')).toBeInTheDocument();
-    expect(screen.getByTestId('release-tabbed-card')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByTestId('release-lyrics-card')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(
       screen.queryByTestId('release-credits-card-stack')
     ).not.toBeInTheDocument();
 
     const header = screen.getByTestId('release-header-card');
     const analytics = screen.getByTestId('analytics');
-    const details = screen.getByTestId('release-tabbed-card');
+    const details = screen.getByTestId('release-live-card');
     expect(header).toContainElement(analytics);
     expect(
       header.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 
-  it('switches between Overview, Links, and Tasks tabs', async () => {
-    const user = userEvent.setup();
+  it('shows links and tasks together in one scroll', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 
-    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-    expect(screen.getByTestId('metadata')).toBeInTheDocument();
-
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
     expect(screen.getByTestId('dsp-links')).toBeInTheDocument();
-    expect(screen.queryByTestId('metadata')).not.toBeInTheDocument();
-
-    await user.click(screen.getByTestId('drawer-tab-tasks'));
     expect(screen.getByTestId('release-tasks-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('dsp-links')).not.toBeInTheDocument();
   });
 
   it('renders the Tracks collapsible only when the release has tracks', () => {
@@ -910,12 +866,10 @@ describe('ReleaseSidebar inspector cards', () => {
     expect(screen.queryByTestId('release-tracks-card')).not.toBeInTheDocument();
   });
 
-  it('renders the properties panel with flat metadata and credits content', () => {
+  it('keeps metadata and credits behind the closed Details disclosure', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 
-    expect(screen.getByTestId('credits')).toHaveAttribute(
-      'data-variant',
-      'flat'
-    );
+    expect(screen.queryByTestId('credits')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('metadata')).not.toBeInTheDocument();
   });
 });

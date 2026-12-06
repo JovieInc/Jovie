@@ -1,0 +1,33 @@
+export type DrizzleCreatorProfile = import('@/lib/db/schema').CreatorProfile;
+
+export type DrizzleArtistProfile = Pick<
+  DrizzleCreatorProfile,
+  | 'id'
+  | 'userId'
+  | 'username'
+  | 'displayName'
+  | 'avatarUrl'
+  | 'bio'
+  | 'spotifyId'
+  | 'spotifyUrl'
+  | 'appleMusicUrl'
+  | 'youtubeUrl'
+  | 'appleMusicId'
+  | 'youtubeMusicId'
+  | 'deezerId'
+  | 'tidalId'
+  | 'soundcloudId'
+  | 'venmoHandle'
+  | 'location'
+  | 'activeSinceYear'
+  | 'genres'
+  | 'careerHighlights'
+  | 'targetPlaylists'
+  | 'isPublic'
+  | 'isVerified'
+  | 'isFeatured'
+  | 'marketingOptOut'
+  | 'settings'
+  | 'theme'
+  | 'createdAt'
+>;

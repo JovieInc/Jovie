@@ -66,10 +66,9 @@ vi.mock('@/components/organisms/user-button', () => ({
   UserButton: () => <div data-testid='user-button' />,
 }));
 
+// The bridge owns only the footer (dock and O); the header is under test.
 vi.mock('@/components/organisms/SidebarDockBridge', () => ({
-  SidebarDockBridge: (props: {
-    readonly children: (status: undefined) => ReactNode;
-  }) => <>{props.children(undefined)}</>,
+  SidebarDockBridge: () => null,
 }));
 
 const dashboardData = {
@@ -158,12 +157,11 @@ function headerControls() {
     throw new Error('sidebar header actions are not mounted');
   }
   const bell = actions.querySelector('[data-inbox-attention]');
-  const search = actions.querySelector('[data-app-search-trigger]');
   const toggle = screen.getByTestId('sidebar-rail-toggle');
-  if (!(bell instanceof HTMLElement) || !(search instanceof HTMLElement)) {
-    throw new Error('bell or search trigger is missing');
+  if (!(bell instanceof HTMLElement)) {
+    throw new Error('bell trigger is missing');
   }
-  return { header, actions, controls: { bell, search, toggle } };
+  return { header, actions, controls: { bell, toggle } };
 }
 
 /** The geometry that decides box, radius, and hit area. */
@@ -185,7 +183,7 @@ describe('sidebar header actions row', () => {
     document.cookie = 'sidebar:state=; path=/; max-age=0';
   });
 
-  it('gives the bell, search and rail toggle one icon-button contract', () => {
+  it('gives the bell and rail toggle one icon-button contract', () => {
     renderHeader();
     const { controls } = headerControls();
     const shapes = Object.fromEntries(
@@ -194,7 +192,8 @@ describe('sidebar header actions row', () => {
         geometry(element),
       ])
     );
-    expect(shapes.search).toEqual(shapes.bell);
+    // The Pen rail moves search out of the header into the rail's own
+    // search row, so the header carries only the bell and the toggle.
     expect(shapes.toggle).toEqual(shapes.bell);
     expect(shapes.bell.box).toEqual(['size-7']);
     expect(shapes.bell.radius).toEqual(['rounded-md']);
@@ -228,27 +227,32 @@ describe('sidebar header actions row', () => {
     }
   });
 
-  it('spaces the three controls evenly and centers them on the logo row', () => {
+  it('pins the toggle to the rail inset and the bell to the far edge on the Pen rail', () => {
     renderHeader();
     const { actions, controls } = headerControls();
     const brandRow = actions.closest('[data-sidebar-brand-row]');
     expect(brandRow).toHaveClass('items-center');
-    expect(actions).toHaveClass('items-center');
+    expect(actions).toHaveClass('items-center', 'sidebar-pen-header-bell');
+    expect(
+      document.querySelector('[data-search-row], [data-app-search-trigger]')
+    ).toBeNull();
 
-    const gap = activeTokens(actions).find(token => /^gap-/.test(token));
-    expect(gap, 'header actions need an explicit gap').toBeDefined();
     const toggleSlot = controls.toggle.closest(
       '[data-sidebar-header-toggle-slot]'
     );
-    expect(toggleSlot).not.toBeNull();
-    const lead = activeTokens(toggleSlot as Element).find(token =>
-      /^ml-/.test(token)
-    );
-    // Search -> toggle must match bell -> search.
-    expect(lead?.replace(/^ml-/, '')).toBe(gap?.replace(/^gap-/, ''));
+    expect(toggleSlot).toHaveClass('sidebar-pen-header-toggle');
 
-    const logoRow = brandRow?.firstElementChild?.firstElementChild;
-    expect(logoRow).toHaveClass('h-7');
+    // Both controls share one Pen action box, set once in the rail CSS.
+    const css = readFileSync(
+      join(process.cwd(), 'components/organisms/UnifiedSidebar.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /\.sidebar-pen-header-toggle\s*\{[^}]*inset-inline-start: var\(--space-2-5\);[^}]*width: var\(--sidebar-action-height\);/
+    );
+    expect(css).toMatch(
+      /:is\(\.sidebar-pen-header-toggle button, \.sidebar-pen-header-bell a\)\s*\{[^}]*width: var\(--sidebar-action-height\);\s*height: var\(--sidebar-action-height\);/
+    );
   });
 
   it('sizes the sidebar header like the content header so their rows share a center line', () => {
@@ -299,125 +303,50 @@ describe('sidebar header actions row', () => {
     const { controls } = headerControls();
     expect(controls.bell).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     expect(controls.bell).toHaveAttribute('data-inbox-attention', 'available');
-    expect(controls.bell).toHaveAccessibleName(/^Inbox — /);
+    expect(controls.bell).toHaveAccessibleName(/^Home — /);
     expect(controls.bell.querySelector('span.bg-accent')).not.toBeNull();
   });
 });
 
-describe('sidebar header logo', () => {
+describe('sidebar header brand', () => {
   afterEach(() => {
     document.cookie = 'sidebar:state=; path=/; max-age=0';
   });
 
-  /**
-   * Every "Jovie" text node in the brand row must sit inside a wordmark box
-   * the reveal CSS keys on, inside its trigger. A label outside that pair is
-   * painted at rest (Tim's 2026-11-14 screenshot: admins get the workspace
-   * switcher, whose label was always visible).
-   */
-  function expectBrandWordOnlyInRevealBox(
-    triggerSelector: string,
-    wordmarkSelector: string
-  ) {
-    const row = document.querySelector('[data-sidebar-brand-row]');
-    expect(row).not.toBeNull();
-    const walker = document.createTreeWalker(
-      row as Element,
-      NodeFilter.SHOW_TEXT
-    );
-    const hosts: Element[] = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (node.textContent?.includes('Jovie') && node.parentElement) {
-        hosts.push(node.parentElement);
-      }
-    }
-    expect(hosts.length).toBeGreaterThan(0);
-    for (const host of hosts) {
-      const wordmark = host.closest(wordmarkSelector);
-      expect(
-        wordmark,
-        `"${host.textContent}" outside the reveal box`
-      ).not.toBeNull();
-      expect(wordmark?.closest(triggerSelector)).not.toBeNull();
-    }
-  }
-
-  it('keeps the customer brand word inside the Ask Jovie reveal box', () => {
+  it('keeps the customer Pen rail header free of a brand word, glyph or popover', () => {
     renderHeader();
-    const trigger = screen.getByRole('button', { name: 'Ask Jovie' });
-    expect(trigger).toHaveClass('ask-jovie-mark');
-    expect(trigger.querySelector('.ask-jovie-wordmark')).toHaveTextContent(
-      'Jovie'
-    );
-    expectBrandWordOnlyInRevealBox('.ask-jovie-mark', '.ask-jovie-wordmark');
+    const row = document.querySelector('[data-sidebar-brand-row]');
+    // The Pen rail header holds only the toggle and the bell; the brand
+    // word returns only where there is a workspace or identity to switch.
+    expect(row).not.toHaveTextContent('Jovie');
+    expect(row?.querySelector('[data-brand-variant]')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Ask Jovie' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ask-jovie-trigger')).toBeNull();
   });
 
-  it('keeps the admin workspace label inside the same reveal box', () => {
+  it('shows the admin workspace as text and a chevron with no glyph', () => {
     renderHeader({ data: { isAdmin: true } });
     const trigger = screen.getByRole('button', {
       name: 'Switch Workspace: Jovie',
     });
-    expect(trigger).toHaveClass('sidebar-wordmark-reveal');
-    expect(trigger.querySelector('.sidebar-wordmark')).toHaveTextContent(
-      'Jovie'
-    );
-    expectBrandWordOnlyInRevealBox(
-      '.sidebar-wordmark-reveal',
-      '.sidebar-wordmark'
-    );
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
-    expect(css).toMatch(
-      /\.sidebar-wordmark-reveal \.sidebar-wordmark[^{]*\{[^}]*grid-template-columns: 0fr;[^}]*opacity: 0;/
-    );
+    expect(trigger).toHaveTextContent('Jovie');
+    expect(trigger.querySelector('svg.lucide-chevron-down')).not.toBeNull();
+    expect(trigger.querySelector('[data-brand-variant]')).toBeNull();
   });
 
-  it('shows the mark at rest and reveals the clipped wordmark without moving the actions', () => {
-    renderHeader();
-    const trigger = screen.getByTestId('ask-jovie-trigger');
-    const wordmark = trigger.querySelector('.ask-jovie-wordmark');
-    expect(wordmark).not.toBeNull();
-    // The reveal animates width inside its own clip box.
-    expect(wordmark).toHaveClass('overflow-hidden');
-    // The logo slot absorbs the reveal: it is the flex-1 track, so the
-    // actions keep their x position while the wordmark grows.
-    const logoSlot = trigger.closest('[data-sidebar-brand-row] > div');
-    expect(logoSlot).toHaveClass('min-w-0', 'flex-1');
-    // Themed ring instead of a raw white/30 one.
-    expect(trigger).toHaveClass('focus-ring-themed');
-    expect(tokens(trigger).some(token => token.includes('white/'))).toBe(false);
-
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
-    // Read the rule blocks whose selector lists name the Ask Jovie wordmark.
-    const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(
-      ([, selectors]) => selectors.includes('.ask-jovie-wordmark')
-    );
-    const rest = blocks.find(
-      ([, selectors]) =>
-        /\.ask-jovie-mark \.ask-jovie-wordmark\s*,/.test(selectors) &&
-        !selectors.includes(':hover')
-    )?.[2];
-    expect(rest).toContain('opacity: 0');
-    expect(rest).toContain('grid-template-columns: 0fr');
-    expect(rest).toMatch(/transition:[^;]*opacity/);
-    const reveal = blocks.find(
-      ([, selectors]) =>
-        selectors.includes('.ask-jovie-mark:hover .ask-jovie-wordmark') &&
-        selectors.includes(
-          '.ask-jovie-mark:focus-visible .ask-jovie-wordmark'
-        ) &&
-        !selectors.includes('[data-collapsible')
-    )?.[2];
-    expect(reveal).toContain('opacity: 1');
-    expect(reveal).toContain('grid-template-columns: 1fr');
-  });
-
-  it('keeps a named logo control in the collapsed rail', () => {
+  it('leaves only the collapse control in the icon rail header', () => {
     renderHeader({ open: false });
-    const trigger = screen.getByTestId('ask-jovie-trigger');
-    // The mark is the Ask Jovie popover trigger (JOV-6569); its name keeps
-    // the visible "Jovie" wordmark (WCAG 2.5.3) and says what it does.
-    expect(trigger).toHaveAccessibleName('Ask Jovie');
-    expect(trigger).not.toHaveAttribute('aria-hidden');
-    expect(trigger.closest('[inert]')).toBeNull();
+    const slot = document.querySelector('[data-sidebar-brand-slot]');
+    expect(slot).not.toBeNull();
+    expect(slot?.querySelector('[data-brand-variant]')).toBeNull();
+    const css = readFileSync(
+      join(process.cwd(), 'components/organisms/UnifiedSidebar.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /\.group\[data-collapsible="icon"\] \[data-sidebar-brand-slot\]\s*\{\s*display: none;/
+    );
   });
 });

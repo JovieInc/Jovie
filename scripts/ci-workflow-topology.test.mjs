@@ -1,5 +1,6 @@
 // biome-ignore-all format: compact regression controls keep the guarded PR under 500 lines.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +20,67 @@ test('Pen drafts share one editor across runs and retain pending frame jobs', ()
   assert.equal(workflow.jobs.draft.strategy['max-parallel'], 1);
   assert.match(workflow.concurrency.group, /github\.event\.pull_request\.number/);
   assert.match(workflow.concurrency.group, /github\.sha/);
+  // Each PR push plans only its own changes, so it must not replace a queued push.
+  assert.match(workflow.concurrency.group, /github\.event\.pull_request\.head\.sha/);
+});
+
+test('full matrix timeouts preserve artifact scanning and fail the test step', {
+  skip: process.platform !== 'linux',
+}, () => {
+  const workflow = /** @type {{jobs: Record<string, {
+    'timeout-minutes': number,
+    steps: Array<{ id?: string, 'timeout-minutes': number, run: string }>,
+  }>}} */ (yamlLoad(fs.readFileSync('.github/workflows/e2e-full-matrix.yml', 'utf8')));
+  const job = workflow.jobs['e2e-full-matrix'];
+  const step = job.steps.find(step => step.id === 'e2e-matrix');
+  assert.ok(step);
+  const hardDeadline = step.run.match(/timeout --verbose --signal=KILL (\d+)m/);
+  const testDeadline = step.run.match(/--global-timeout=(\d+)/);
+  assert.ok(hardDeadline && testDeadline);
+  assert.ok(Number(testDeadline[1]) < Number(hardDeadline[1]) * 60_000);
+  assert.ok(Number(hardDeadline[1]) < step['timeout-minutes']);
+  assert.ok(step['timeout-minutes'] < job['timeout-minutes']);
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jovie-matrix-'));
+  const guard = path.resolve('.github/scripts/guard-playwright-artifacts.mjs');
+  try {
+    fs.mkdirSync(path.join(root, 'apps/web'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'pnpm'), '#!/bin/bash\nprintf "<%s>\\n" "$@"\nexec sleep 60\n', { mode: 0o755 });
+    const cases = [
+      { filter: '', expectedArg: '--shard=2/4', temp: 'shard' },
+      { filter: 'diagnostic spec', expectedArg: 'diagnostic spec', temp: 'filtered' },
+    ];
+    for (const { filter, expectedArg, temp } of cases) {
+      const runnerTemp = path.join(root, temp);
+      fs.mkdirSync(runnerTemp);
+      const run = step.run
+        .replaceAll(hardDeadline[0], 'timeout --verbose --signal=KILL 2s')
+        .replaceAll('$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs', guard)
+        .replaceAll('${{ github.event.inputs.test_filter }}', filter)
+        .replaceAll('${{ matrix.browser }}', 'firefox')
+        .replaceAll('${{ matrix.shard }}', '2');
+      const result = spawnSync('bash', ['-e', '-c', run], {
+        cwd: root,
+        env: {
+          PATH: [root, path.dirname(process.execPath), process.env.PATH].join(path.delimiter),
+          GITHUB_WORKSPACE: root,
+          RUNNER_TEMP: runnerTemp,
+          LC_ALL: 'C',
+        },
+        encoding: 'utf8',
+        timeout: 10_000,
+      });
+      assert.ifError(result.error);
+      const log = fs.readFileSync(path.join(runnerTemp, 'e2e-full.log'), 'utf8');
+      assert.ok([1, 124, 137].includes(result.status ?? 0), log);
+      assert.ok(log.includes(`<${expectedArg}>`), log);
+      assert.ok(log.includes(`<${testDeadline[0]}>`), log);
+      assert.match(log, /sending signal KILL/);
+      assert.match(log, /Playwright artifact secret guard passed\./);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('repository workflows satisfy the topology and fan-out contract', () => {

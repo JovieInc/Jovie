@@ -199,7 +199,7 @@ describe('POST /api/mcp/[username] — JSON-RPC id echo', () => {
     expect(res.headers.get('ratelimit-policy')).toBe(
       '"public-artist";q=100;w=60'
     );
-    expect(res.headers.get('ratelimit')).toMatch(/^"public-artist";r=0;t=\d+$/);
+    expect(res.headers.get('ratelimit')).toMatch(/^"public-artist";a=0;w=\d+$/);
     expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect((await res.json()).error.message).toBe('Too many requests');
@@ -238,7 +238,7 @@ describe('POST /api/mcp/[username] — JSON-RPC id echo', () => {
         '"public-artist";q=100;w=60'
       );
       expect(res.headers.get('ratelimit')).toMatch(
-        /^"public-artist";r=99;t=\d+$/
+        /^"public-artist";a=99;w=\d+$/
       );
       expect(res.headers.get('retry-after')).toBeNull();
     }

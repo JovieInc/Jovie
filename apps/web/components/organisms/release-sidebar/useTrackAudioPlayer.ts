@@ -1,6 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import type { PlaybackState } from './track-audio-state';
+
+export type { PlaybackState } from './track-audio-state';
 
 export interface AudioTrackSource {
   readonly id: string;
@@ -27,32 +30,6 @@ export interface AudioTrackSource {
 export interface ToggleTrackOptions {
   /** Ordered playable context for next/previous transport in the shell player. */
   readonly queue?: readonly AudioTrackSource[];
-}
-
-interface PlaybackState {
-  readonly activeTrackId: string | null;
-  readonly isPlaying: boolean;
-  readonly playbackStatus: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-  readonly lastErrorReason:
-    | 'play_rejected'
-    | 'media_error'
-    | 'missing_source'
-    | null;
-  readonly currentTime: number;
-  readonly duration: number;
-  readonly trackTitle: string | null;
-  readonly releaseTitle: string | null;
-  readonly artistName: string | null;
-  readonly artworkUrl: string | null;
-  readonly hasLyrics: boolean;
-  /** Analyzed tempo for the active track, when known. Null when absent — never fabricated. */
-  readonly bpm: number | null;
-  /** Musical/Camelot key for the active track, when known. Null when absent — never fabricated. */
-  readonly musicalKey: string | null;
-  readonly queueLength: number;
-  readonly queueIndex: number;
-  readonly hasNext: boolean;
-  readonly hasPrevious: boolean;
 }
 
 let _audio: HTMLAudioElement | null = null;
@@ -125,11 +102,11 @@ function getQueueTrackAt(index: number): AudioTrackSource | null {
   return _queue[index] ?? null;
 }
 
-let state: PlaybackState = {
+/** The fields that describe no loaded track (failure and stop share them). */
+const NO_TRACK = {
   activeTrackId: null,
-  isPlaying: false,
-  playbackStatus: 'idle',
-  lastErrorReason: null,
+  volume: 1,
+  muted: false,
   currentTime: 0,
   duration: 0,
   trackTitle: null,
@@ -139,10 +116,18 @@ let state: PlaybackState = {
   hasLyrics: false,
   bpm: null,
   musicalKey: null,
+} as const;
+
+let state: PlaybackState = {
+  ...NO_TRACK,
+  isPlaying: false,
+  playbackStatus: 'idle',
+  lastErrorReason: null,
   queueLength: 0,
   queueIndex: -1,
   hasNext: false,
   hasPrevious: false,
+  userStartSeq: 0,
 };
 
 const listeners = new Set<() => void>();
@@ -309,6 +294,26 @@ function seekToTime(time: number): void {
   audio.currentTime = Math.max(0, Math.min(time, audio.duration));
 }
 
+function setVolume(volume: number): void {
+  const audio = getAudio();
+  if (!audio || !Number.isFinite(volume)) return;
+  audio.volume = Math.max(0, Math.min(1, volume));
+  audio.muted = false;
+  setState({ volume: audio.volume, muted: audio.muted });
+}
+
+function toggleMute(): void {
+  const audio = getAudio();
+  if (!audio) return;
+  audio.muted = !audio.muted;
+  setState({ muted: audio.muted });
+}
+
+function seekBy(seconds: number): void {
+  const audio = getAudio();
+  if (audio && state.activeTrackId) seekToTime(audio.currentTime + seconds);
+}
+
 function notifyPlaybackError(reason: PlaybackState['lastErrorReason']): void {
   for (const cb of errorListeners) {
     cb(reason);
@@ -326,25 +331,19 @@ function handlePlaybackFailure(
   _activeSource = null;
   clearPlaybackQueue();
   setState({
-    activeTrackId: null,
     isPlaying: false,
     playbackStatus: 'error',
     lastErrorReason: reason,
-    currentTime: 0,
-    duration: 0,
-    trackTitle: null,
-    releaseTitle: null,
-    artistName: null,
-    artworkUrl: null,
-    hasLyrics: false,
-    bpm: null,
-    musicalKey: null,
+    ...NO_TRACK,
     ...getQueueSnapshot(),
   });
   notifyPlaybackError(reason);
 }
 
-async function loadAndPlayTrack(track: AudioTrackSource): Promise<void> {
+async function loadAndPlayTrack(
+  track: AudioTrackSource,
+  userStarted = false
+): Promise<void> {
   const audio = getAudio();
   if (!audio) return;
 
@@ -374,6 +373,7 @@ async function loadAndPlayTrack(track: AudioTrackSource): Promise<void> {
     bpm: track.bpm ?? null,
     musicalKey: track.musicalKey ?? null,
     ...getQueueSnapshot(),
+    ...(userStarted ? { userStartSeq: state.userStartSeq + 1 } : {}),
   });
 
   try {
@@ -606,17 +606,17 @@ export function syncPlayingReleaseMetadata(release: PlayingReleasePatch): void {
   });
 }
 
-export function useTrackAudioPlayer() {
-  const [playbackState, setPlaybackState] = useState<PlaybackState>(state);
-
-  useEffect(() => {
-    const listener = () => setPlaybackState(state);
-    listeners.add(listener);
-    setPlaybackState(state);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
+export const getTrackAudioState = () => state;
+export const subscribeTrackAudio = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export function useTrackAudioPlayer(watch = true) {
+  const playbackState = useSyncExternalStore(
+    watch ? subscribeTrackAudio : () => () => {},
+    getTrackAudioState,
+    getTrackAudioState
+  );
 
   const toggleTrack = useCallback(
     async (track: AudioTrackSource, options?: ToggleTrackOptions) => {
@@ -650,7 +650,7 @@ export function useTrackAudioPlayer() {
         clearPlaybackQueue();
       }
 
-      await loadAndPlayTrack(track);
+      await loadAndPlayTrack(track, true);
     },
     []
   );
@@ -682,19 +682,10 @@ export function useTrackAudioPlayer() {
     _activeSource = null;
     clearPlaybackQueue();
     setState({
-      activeTrackId: null,
       isPlaying: false,
       playbackStatus: 'idle',
       lastErrorReason: null,
-      currentTime: 0,
-      duration: 0,
-      trackTitle: null,
-      releaseTitle: null,
-      artistName: null,
-      artworkUrl: null,
-      hasLyrics: false,
-      bpm: null,
-      musicalKey: null,
+      ...NO_TRACK,
       ...getQueueSnapshot(),
     });
   }, []);
@@ -715,6 +706,9 @@ export function useTrackAudioPlayer() {
     playNext,
     playPrevious,
     seek,
+    seekBy,
+    setVolume,
+    toggleMute,
     stop,
     onError,
     pauseForInterruption: pausePlaybackForInterruption,

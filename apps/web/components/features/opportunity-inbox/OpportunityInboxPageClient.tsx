@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -70,6 +71,7 @@ export interface OpportunityInboxPageClientProps {
   readonly initialView?: 'needs' | 'done';
   readonly connectedDSPs?: readonly AvailableDSP[];
   readonly initialLinks?: readonly ProfileSocialLink[];
+  readonly notices?: ReactNode;
 }
 
 function sortByStartDate(
@@ -84,6 +86,7 @@ export function OpportunityInboxPageClient({
   initialView = 'needs',
   connectedDSPs = [],
   initialLinks = [],
+  notices,
 }: OpportunityInboxPageClientProps) {
   const [inboxView, setInboxView] = useState(initialView);
   const [notes, setNotes] = useState('');
@@ -474,7 +477,11 @@ export function OpportunityInboxPageClient({
         connectedDSPs={connectedDSPs}
         initialLinks={initialLinks}
       />
-      <div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'>
+      <div
+        className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'
+        data-testid='opportunity-inbox-scroll'
+      >
+        {notices}
         <div
           ref={inboxPageRef}
           className={
@@ -489,7 +496,7 @@ export function OpportunityInboxPageClient({
               <div
                 className='mb-4 flex min-h-7 items-center justify-center gap-1'
                 role='toolbar'
-                aria-label='Inbox View'
+                aria-label='Home View'
               >
                 <Button
                   size='sm'

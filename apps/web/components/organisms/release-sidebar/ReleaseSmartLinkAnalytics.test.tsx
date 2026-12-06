@@ -1,3 +1,4 @@
+// Drift T2.1: IconButton alias retirement — callsite migration coverage.
 import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -78,7 +79,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     expect(html).not.toMatch(RELATIVE_TEXT);
   });
 
-  it('upgrades the last-click value to relative time once hydrated', () => {
+  it('upgrades the last-click hint to relative time once hydrated', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
@@ -93,7 +94,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     expect(
-      screen.getByTestId('drawer-analytics-metric-value-last-click')
+      screen.getByTestId('release-smart-link-analytics')
     ).toHaveTextContent(RELATIVE_TEXT);
   });
 
@@ -106,9 +107,15 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     // Deliberate-red: the trigger had only a title, so it announced as "button".
-    expect(
-      screen.getByRole('button', { name: 'Share Smart Link' })
-    ).toHaveAttribute('aria-label', 'Share Smart Link');
+    const share = screen.getByRole('button', { name: 'Share Smart Link' });
+    expect(share).toHaveAttribute('aria-label', 'Share Smart Link');
+    // Drift T2.1: sm (28px) + fade=visible — tertiary lives on the glyph.
+    expect(share.className).toMatch(/\bh-7\b/);
+    expect(share.className).toMatch(/\bw-7\b/);
+    expect(share.className).toMatch(/\bopacity-60\b/);
+    expect(share.querySelector('svg')?.getAttribute('class') ?? '').toMatch(
+      /\btext-tertiary-token\b/
+    );
   });
 });
 

@@ -6,12 +6,12 @@
     "apps/web/lib/utm/presets.ts"
   ],
   "keyboardShortcuts": {
-    "publicCatalogCount": 27,
+    "publicCatalogCount": 32,
     "byCategory": {
       "general": 5,
       "navigation": 9,
       "actions": 4,
-      "player": 9
+      "player": 14
     },
     "excludedFromPublicCatalog": [
       {

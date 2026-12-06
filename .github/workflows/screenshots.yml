@@ -50,6 +50,8 @@ on:
       - 'apps/web/features/**'
       - 'apps/web/lib/agent-os/visual-qa/**'
       - 'apps/web/lib/screenshots/**'
+      - 'apps/web/lib/tim-white.ts'
+      - 'apps/web/scripts/product-shots/**'
       - 'apps/web/scripts/check-screenshot-catalog.ts'
       - 'apps/web/scripts/png-optimization.ts'
       - 'apps/web/scripts/stage-screenshot-catalog-transfer.ts'
@@ -598,6 +600,7 @@ jobs:
             tests/product-screenshots/contacts-screen-proof.spec.ts \
             --config=playwright.config.screenshots.ts \
             --project=screenshots \
+            --reporter=line,github \
             --workers=1
         env:
           BASE_URL: http://localhost:3000
@@ -1100,6 +1103,10 @@ jobs:
           fi
 
           git checkout -b "$BRANCH"
+          # Catalog images are Git LFS files (.gitattributes): the clean filter
+          # stores pointers, and the objects go up before the branch does,
+          # since GitHub refuses a pointer whose object it lacks.
+          git lfs install --local --skip-smudge --skip-repo >/dev/null
           git add apps/web/public/product-screenshots/ apps/web/screenshot-catalog/current/
           git commit -m "chore: update product screenshots [auto]
 
@@ -1109,6 +1116,8 @@ jobs:
           # screenshot runs update this branch between list + push.
           # Retry transient GitHub 500s, but gracefully skip when the branch is
           # merge-queue locked (GH006) so this workflow doesn't fail.
+          GIT_TERMINAL_PROMPT=0 git -c "http.https://github.com/.extraheader=$AUTH_HEADER" \
+            lfs push origin "$BRANCH"
           PUSHED=false
           for ATTEMPT in 1 2 3; do
             set +e
@@ -1300,3 +1309,67 @@ jobs:
           path: .artifacts/screen-certification/*.json
           if-no-files-found: error
           retention-days: 14
+
+  product-shots-freshness:
+    # A marketing product shot whose sources changed since it was rendered is
+    # a repair, never a merge gate: in the merge queue it bounced every PR
+    # queued behind the one that changed a screen. This job runs after merge,
+    # stays green, and turns stale shots into one remediation issue (fingerprint
+    # product-shots-stale) that the next fresh run resolves.
+    name: Product shot freshness
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          skip_browser_download: 'true'
+
+      - name: Find stale product shots
+        id: stale
+        working-directory: apps/web
+        run: pnpm exec tsx scripts/product-shots/report-stale.ts
+
+      - uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ steps.stale.outputs.stale_ids == '' && 'success' || 'failure' }}
+          fingerprint: product-shots-stale
+          detail: ${{ steps.stale.outputs.detail }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'
+
+  report-outcome:
+    # Nothing fails without a repair or a success (Tim 2026-11-22): a red run
+    # opens or updates one remediation issue that the lanes remediation loop
+    # picks up, and the next green resolves it. Branch and manual runs report
+    # nothing.
+    name: Report outcome
+    needs: [generate, publish, certify]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

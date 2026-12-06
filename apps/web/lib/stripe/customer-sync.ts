@@ -43,6 +43,7 @@ export {
   BILLING_FIELDS_STATUS,
   type BillingAuditEventType,
   type BillingFieldsResult,
+  type BillingSkipReason,
   // Customer operations
   ensureStripeCustomer,
   type FetchUserBillingDataOptions,
@@ -56,6 +57,7 @@ export {
   // Billing info functions
   getBillingAuditLog,
   getUserBillingInfo,
+  getUserBillingInfoByAppId,
   getUserBillingInfoByClerkId,
   LEGACY_FIELDS,
   type UpdateBillingStatusOptions,

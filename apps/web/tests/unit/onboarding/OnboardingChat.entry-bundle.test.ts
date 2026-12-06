@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * entry bundle: when they were static imports, ~70 async chunks (1.25 MB)
  * evaluated before Chrome's first frame on CI runners, and Lighthouse's
  * simulated mobile LCP charged all of them to the h1 (8.4-8.8 s against a
- * 4 s budget). Their warming lives in onboardingConversationWarm and must
+ * 4 s budget). Their warming lives in onboardingConversationChunks and must
  * ride user intent — never the idle window, whose in-window chunk eval
  * owned ~170 ms of /start TBT on the JOV-12023 merge-group gate.
  */
@@ -21,11 +21,11 @@ const chatSource = readFileSync(
   path.join(onboardingDir, 'OnboardingChat.tsx'),
   'utf8'
 );
-const warmSource = readFileSync(
-  path.join(onboardingDir, 'onboardingConversationWarm.ts'),
+const chunksSource = readFileSync(
+  path.join(onboardingDir, 'onboardingConversationChunks.ts'),
   'utf8'
 );
-const source = `${chatSource}\n${warmSource}`;
+const source = `${chatSource}\n${chunksSource}`;
 
 const staticImports = source
   .split('\n')
@@ -52,12 +52,18 @@ describe('OnboardingChat entry bundle', () => {
     expect(staticImportOf('@/components/jovie/tool-ui')).toBeUndefined();
     expect(staticImportOf('./ChatProposeCheckoutCard')).toBeUndefined();
     expect(staticImportOf('./ChatProposeNextStepCard')).toBeUndefined();
+    expect(staticImportOf('./OnboardingToolArtifacts')).toBeUndefined();
+    expect(chunksSource).toMatch(
+      /^    import\('\.\/OnboardingToolArtifacts'\),$/m
+    );
   });
 
-  it('loads the profile preview rail only when there is a preview (perf)', () => {
+  it('keeps the side profile rail out of the chat entry bundle (perf)', () => {
+    // JOV-14243: chat owns the 390 peek strip; lg+ rail stays shell-lazy.
     expect(staticImportOf('./OnboardingProfileRail')).toBeUndefined();
-    expect(staticImportOf('./OnboardingProfileRailLazy')).toMatch(
-      /\bOnboardingProfileRail\b/
+    expect(staticImportOf('./OnboardingProfileRailLazy')).toBeUndefined();
+    expect(staticImportOf('./OnboardingProfilePeekStrip')).toMatch(
+      /\bOnboardingProfilePeekStrip\b/
     );
   });
 
@@ -65,17 +71,17 @@ describe('OnboardingChat entry bundle', () => {
     // Inline import() keeps Next preload metadata. The transcript owns one
     // boundary; tool cards retain local fallbacks instead of suspending the route.
     const dynamicCalls =
-      chatSource.match(/dynamic\(\s*\(\)\s*=>\s*import\(/g) ?? [];
-    expect(dynamicCalls).toHaveLength(4);
-    expect(chatSource.match(/\{\s*loading:/g) ?? []).toHaveLength(3);
+      chunksSource.match(/dynamic\(\s*\(\)\s*=>\s*import\(/g) ?? [];
+    expect(dynamicCalls).toHaveLength(8);
+    expect(chunksSource.match(/\{\s*loading:/g) ?? []).toHaveLength(7);
     expect(chatSource).toMatch(/<Suspense fallback=\{null\}>/);
     // The loaders resolve to the same chunks from the warm module.
-    expect(warmSource).toMatch(/loadChatMessage\(\)/);
+    expect(chunksSource).toMatch(/loadChatMessage\(\)/);
     expect(chatSource).toMatch(/scheduleOnboardingConversationPreload\(/);
     // JOV-12023: an idle warm evaluates the conversation chunks inside
     // Lighthouse's measured window; the warm must ride user intent only.
     expect(source).not.toMatch(/requestIdleCallback/);
-    expect(warmSource).toMatch(
+    expect(chunksSource).toMatch(
       /addEventListener\(\s*event,\s*warm,\s*\{\s*capture: true,\s*once: true,\s*passive: true,\s*\}/
     );
     // The submit warm covers the starter auto-send, which has no user
@@ -84,7 +90,7 @@ describe('OnboardingChat entry bundle', () => {
     // The warm must never fire inside the vitest runner: its import graph
     // resolves after file teardown and fails the shard with unhandled
     // EnvironmentTeardownError rejections (run 42697661623, shard 3/14).
-    expect(warmSource).toMatch(
+    expect(chunksSource).toMatch(
       /if \(process\.env\.NODE_ENV === 'test'\) return;/
     );
   });

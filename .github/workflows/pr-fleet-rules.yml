@@ -1,4 +1,5 @@
 name: PR Fleet Rules
+# github-token-budget: 2 calls/run - one PR files read plus one free rate_limit sample
 on:
   pull_request:
     types: [opened, edited, synchronize, labeled, unlabeled, reopened]
@@ -34,6 +35,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Include the PR merge commit and its base parent for the schedule guard.
+          fetch-depth: 2
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
@@ -45,6 +48,17 @@ jobs:
       # shrink (scripts/lib/workflow-token-budget.ratchet.json).
       - name: Workflow GITHUB_TOKEN budget
         run: node scripts/workflow-token-budget-guard.mjs && node --test scripts/workflow-token-budget-guard.test.mjs
+      # controller-hop-exception: jovie-controller-hop/v1
+      # accountable-writer: Gem
+      # capability-gap: PR Fleet Rules needs the schedule detector on source PRs. This step reads the local Git diff and emits a verdict.
+      # removal-trigger: Remove this receipt and step when the required source validation lane owns the schedule guard.
+      - name: Guard new schedules and GitHub API polling
+        shell: bash
+        run: |
+          # The first parent of the pull_request merge ref is the trusted base.
+          base=$(git rev-parse --verify 'HEAD^1^{commit}')
+          TURBO_SCM_BASE="$base" node scripts/schedule-trigger-guard.mjs
+          node --test scripts/schedule-trigger-guard.test.mjs
       # The policy self-test depends only on the checked-out scripts, which a
       # label or body edit cannot change (a script change arrives as opened or
       # synchronize). Label and edit events still run the verdict step below.
@@ -64,3 +78,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/pr-fleet-rules.mjs --with-warnings --advisory
+      # Dedicated quota sample, every run: GET /rate_limit costs no quota. Emits
+      # one api-quota notice per resource (core, graphql, search) for
+      # scripts/lib/api-quota-report.mjs headroom, so the report never depends on
+      # Merge Queue Green Enroll having run in that hour.
+      - name: Sample API quota
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/api-quota-report.mjs sample

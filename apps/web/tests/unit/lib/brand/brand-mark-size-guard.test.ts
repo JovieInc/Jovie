@@ -21,14 +21,13 @@ const BRAND_LOGO_PRODUCTION_SOURCES = [
   'components/atoms/LogoLoader.tsx',
   'components/features/auth/AuthUnavailableCard.tsx',
   'components/features/onboarding/OnboardingChatEmptyIntro.tsx',
-  'components/organisms/UnifiedSidebar.tsx',
+  'components/shell/SidebarOPresence.tsx',
   'components/molecules/WorkspaceSelector.tsx',
   'components/molecules/FooterBranding.tsx',
   'components/molecules/ProfileNavButton.tsx',
   'components/shell/AssigneeChip.tsx',
   'components/site/MarketingFooter.tsx',
   'components/features/dashboard/organisms/InlineChatArea.tsx',
-  'components/features/dev/DevToolbar.tsx',
   'components/features/demo/DemoShell.tsx',
   'components/features/waitlist/WaitlistIntakeChat.tsx',
   'app/app/(shell)/profiles/ProfilesWorkspace.tsx',
@@ -116,9 +115,6 @@ describe('brand mark size ladder', () => {
     expect(readWebSource('components/features/demo/DemoShell.tsx')).toContain(
       'BrandLogo'
     );
-    expect(readWebSource('components/features/dev/DevToolbar.tsx')).toContain(
-      'BrandLogo'
-    );
     expect(
       readWebSource(
         'components/features/onboarding/OnboardingChatEmptyIntro.tsx'
@@ -133,7 +129,7 @@ describe('brand mark size ladder', () => {
     expect(
       readWebSource('components/molecules/ProfileNavButton.tsx')
     ).toContain('BrandLogo');
-    expect(readWebSource('components/organisms/UnifiedSidebar.tsx')).toContain(
+    expect(readWebSource('components/shell/SidebarOPresence.tsx')).toContain(
       'BrandLogo'
     );
   });

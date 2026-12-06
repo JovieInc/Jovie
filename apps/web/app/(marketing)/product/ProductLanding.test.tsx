@@ -112,7 +112,7 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
     expect(input.closest('[data-component="composite-field"]')).not.toBeNull();
   });
 
-  it('keeps invalid handles local instead of navigating', () => {
+  it('routes a display-name prior to Spotify search without handle=', () => {
     render(<ProductLanding />);
 
     const input = within(screen.getByTestId('product-claim-card')).getByRole(
@@ -122,9 +122,24 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
     fireEvent.change(input, { target: { value: 'bad handle' } });
     fireEvent.submit(screen.getByTestId('product-claim-form'));
 
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/start?starter_prompt=I+want+to+claim+my+profile.+Find+bad+handle+on+Spotify.'
+    );
+  });
+
+  it('keeps too-short handles local instead of navigating', () => {
+    render(<ProductLanding />);
+
+    const input = within(screen.getByTestId('product-claim-card')).getByRole(
+      'textbox',
+      { name: 'Choose Your Handle' }
+    );
+    fireEvent.change(input, { target: { value: 'ab' } });
+    fireEvent.submit(screen.getByTestId('product-claim-form'));
+
     expect(mocks.push).not.toHaveBeenCalled();
     expect(screen.getByTestId('product-handle-status')).toHaveTextContent(
-      'Handle can only contain lowercase letters, numbers, and hyphens'
+      'Handle must be at least 3 characters'
     );
   });
 
@@ -161,9 +176,9 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
   it('closes with the Pen editorial-search action, not a truncated link button', () => {
     render(<ProductLanding />);
 
-    // JOV-7230: Pen dClrT/DbI9f closes /product on the two-line "See what
-    // shows up / when people search for you." headline plus the canonical
-    // handle-search action — not a "Claim your Jovie" link button.
+    // JOV-7230: Pen dClrT/DbI9f closes /product on a two-line headline plus
+    // the canonical handle action, not a "Claim your Jovie" link button.
+    // TRU-08 (prod audit 2026-11-28): the headline names what the form does.
     const close = screen.getByTestId('marketing-section-cta');
     expect(close.tagName).toBe('SECTION');
     expect(close).toHaveAttribute('data-marketing-variant', 'editorial-search');
@@ -171,7 +186,7 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
     const scope = within(close);
     expect(
       scope.getByRole('heading', {
-        name: 'See what shows up when people search for you.',
+        name: 'Claim your name on Jovie.',
       })
     ).toBeVisible();
     expect(
@@ -204,6 +219,7 @@ describe('ProductLanding explore links', () => {
       '/product/command-palette',
       '/product/release-scheduling',
       '/solutions/artists',
+      '/instant-merch',
       '/launch',
       '/compare',
       '/alternatives',

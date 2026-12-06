@@ -412,10 +412,9 @@ describe('public-profile alias graduation policy', () => {
         stubCommand(
           fixture.bin,
           'pnpm',
-          // Record every invocation (the script runs other pnpm commands around the guard) and
-          // fail only the performance-budgets guard, so the assertions read that guard's own arguments.
+          // Capture the receipt environment and arguments, and fail only the alias guard.
           // Each call is appended with one write: the staged gate runs its budget lanes concurrently.
-          '#!/bin/sh\ncall="$(printf "%s\\n" "$@"; printf -- "--invocation-end--\\n")"\nprintf "%s\\n" "$call" >> "$ALIAS_GUARD_ARGUMENTS"\ncase "$*" in *performance-budgets-guard*) exit "$ALIAS_GUARD_EXIT" ;; *) exit 0 ;; esac\n'
+          '#!/bin/sh\ncall="$(printf "%s\\n" "${RELEASE_BROWSER_TRAFFIC_SHA:-}" "${RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH:-}"; printf "%s\\n" "$@"; printf -- "--invocation-end--\\n")"\nprintf "%s\\n" "$call" >> "$ALIAS_GUARD_ARGUMENTS"\ncase "$*" in *performance-budgets-guard*) exit "$ALIAS_GUARD_EXIT" ;; *) exit 0 ;; esac\n'
         );
         const ledgerBody =
           ledgerState === 'unreadable'
@@ -443,6 +442,8 @@ describe('public-profile alias graduation policy', () => {
           CRON_SECRET: 'fixture-cron-secret',
           ALIAS_GUARD_ARGUMENTS: join(fixture.root, 'arguments'),
           ALIAS_GUARD_EXIT: String(exit),
+          EXPECTED_COMMIT_SHA: staging ? EXPECTED_SHA : '',
+          ALIAS_TRAFFIC_SHA: staging ? '' : EXPECTED_SHA,
           DOPPLER_TOKEN: staging ? 'fixture-doppler' : '',
           // Never let a developer's real key file a ticket from this test.
           LINEAR_API_KEY: '',
@@ -485,6 +486,10 @@ describe('public-profile alias graduation policy', () => {
           ) ?? guardCalls.at(-1);
         expect(args).toContain(
           `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
+        );
+        expect(args).toContain(EXPECTED_SHA);
+        expect(args).toContain(
+          join(fixture.root, 'alias-browser-traffic.ndjson')
         );
         expect(args).toContain('--runs\n5');
         for (const route of ALIAS_ROUTES)
@@ -879,7 +884,12 @@ function runFinalize(overrides = {}, boundarySha = NEWER_SHA) {
   stubCommand(
     fixture.bin,
     'gh',
-    '#!/bin/sh\nprintf "%s\\n" "$STUB_MAIN_SHA"\n'
+    `#!/bin/sh
+case "$2" in
+  repos/JovieInc/Jovie/compare/${EXPECTED_SHA}..."$STUB_MAIN_SHA") echo '{"status":"ahead","behind_by":0}' ;;
+  *compare/*) exit 1 ;;
+  *) echo "$STUB_MAIN_SHA" ;;
+esac`
   );
   const script = materialize(
     getStepRunScript(
@@ -962,6 +972,7 @@ printf '%s\\n' "$STUB_MAIN_SHA"
     RESOLVE_MAIN_RETRY_SECONDS: '0',
     SOURCE_CI_RUN_ATTEMPT: '1',
     SOURCE_CI_RUN_ID: '9876',
+    GOLDEN_PATH_DECISION: 'pass',
     SOURCE_CI_COMPLETED_AT: new Date(Date.now() - 1_000).toISOString(),
     STAGING_REFRESH_OUTCOME:
       mainSha === EXPECTED_SHA ? 'current' : 'superseded_after_mutation',
@@ -970,20 +981,14 @@ printf '%s\\n' "$STUB_MAIN_SHA"
     STUB_MAIN_SHA: mainSha,
     ...env,
   });
+  const receiptPath = join(fixture.root, 'staging-deployment-receipt.json');
   return {
     aliasCalled: existsSync(aliasMarker),
     restCalled: existsSync(restMarker),
-    receipt: existsSync(join(fixture.root, 'staging-deployment-receipt.json'))
-      ? JSON.parse(
-          readFileSync(
-            join(fixture.root, 'staging-deployment-receipt.json'),
-            'utf8'
-          )
-        )
+    receipt: existsSync(receiptPath)
+      ? JSON.parse(readFileSync(receiptPath, 'utf8'))
       : null,
-    receiptExists: existsSync(
-      join(fixture.root, 'staging-deployment-receipt.json')
-    ),
+    receiptExists: existsSync(receiptPath),
     result,
     outputs: parseOutputs(fixture.output),
   };

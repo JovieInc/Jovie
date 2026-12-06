@@ -9,11 +9,14 @@
 //    profile and shop, a release page, a playlist page, signed-in lists).
 // Nothing is made up: a route with no sample is reported with the reason.
 import { uncoveredEntry } from './accepted-uncovered.mjs';
+import { onboardingFixtureSample } from './onboarding-fixture-sample.mjs';
+import { ADMIN_BOUNCE, isAdminRoute } from './redirect-aliases.mjs';
 
 const WEB = 'apps/web';
 
 // Every dynamic page route the crawl can sample, and what the receipt says
-// when it finds none. signedIn: the value is read from a signed-in page.
+// when it finds none. signedIn: the value is read from a signed-in page;
+// from: that page (SIGNED_IN_DISCOVERY), so a bounce off it is named.
 export const SAMPLE_SOURCES = Object.freeze({
   '/[username]/[...slug]': {
     missing:
@@ -30,6 +33,10 @@ export const SAMPLE_SOURCES = Object.freeze({
   },
   '/renders/surfaces/[surface]': {
     missing: 'MARKETING_RENDER_ROUTE_SURFACES was not found',
+  },
+  '/renders/onboarding/[surface]': {
+    missing:
+      'ONBOARDING_RENDER_STATES was not found in the guarded render page',
   },
   '/engineering/preview/[slug]': {
     missing: 'content/engineering has no story',
@@ -74,7 +81,9 @@ export const SAMPLE_SOURCES = Object.freeze({
   '/out/[id]': { missing: 'no wrapped link on the crawl handle profile' },
   '/app/chat/[id]': {
     signedIn: true,
-    missing: 'signed-in /app/chat links no conversation for the crawl account',
+    from: '/app/chats',
+    missing:
+      'signed-in /app/chats and /app/chat link no conversation for the crawl account',
   },
   '/app/releases/[releaseId]/tasks': {
     signedIn: true,
@@ -96,22 +105,27 @@ export const SAMPLE_SOURCES = Object.freeze({
   },
   '/app/admin/agent-runs/[id]': {
     signedIn: true,
+    from: '/app/admin/agent-runs',
     missing: 'signed-in /app/admin/agent-runs links no run',
   },
   '/app/admin/lists/[id]': {
     signedIn: true,
+    from: '/app/admin/lists',
     missing: 'signed-in /app/admin/lists links no list',
   },
   '/app/admin/lists/views/[viewId]': {
     signedIn: true,
+    from: '/app/admin/lists',
     missing: 'signed-in /app/admin/lists links no saved view',
   },
   '/app/admin/wiki/[...slug]': {
     signedIn: true,
+    from: '/app/admin/wiki',
     missing: 'signed-in /app/admin/wiki links no page',
   },
   '/hud/wiki/[...slug]': {
     signedIn: true,
+    from: '/app/admin/wiki',
     missing: 'signed-in /app/admin/wiki links no page',
   },
 });
@@ -121,6 +135,7 @@ export const SAMPLE_SOURCES = Object.freeze({
 export const strangerDiscovery = handle => [`/${handle}`, `/${handle}/shop`];
 export const SIGNED_IN_DISCOVERY = Object.freeze([
   '/app/releases',
+  '/app/chats',
   '/app/chat',
   '/app/admin/agent-runs',
   '/app/admin/lists',
@@ -204,8 +219,9 @@ export function sitemapPaths(xml, hosts) {
  */
 export function repoSamples({ read, list, exists, handle }) {
   const samples = new Map();
-  const put = (route, target, source) =>
-    target && samples.set(route, { target, source });
+  const fallbacks = new Map();
+  const put = (route, target, source, into = samples) =>
+    target && into.set(route, { target, source });
   const grab = (file, re) => read(file)?.match(re)?.[1] ?? null;
   const quoted = s => [...(s ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
 
@@ -232,6 +248,9 @@ export function repoSamples({ read, list, exists, handle }) {
     routeSurface && `/renders/surfaces/${routeSurface}`,
     surfaces
   );
+
+  const onboarding = onboardingFixtureSample(read);
+  if (onboarding) samples.set('/renders/onboarding/[surface]', onboarding);
 
   // engineering-publication.ts: one story per .md; preview lists them all.
   const eng = `${WEB}/content/engineering`;
@@ -270,10 +289,43 @@ export function repoSamples({ read, list, exists, handle }) {
     alias && `/${handle}/${alias}`,
     `${cfg} profileModeAliasRewrites`
   );
+  // The hidden demo artist that owns the only public promo download, merch
+  // card and asset share (lib/synthetic/crawl-content-fixture.json, seeded on
+  // production by crawl-content-fixture.yml). Same JSON the reconciler reads.
+  // Fallbacks only: a real artist's link found on a loaded page wins.
+  const fixtureFile = `${WEB}/lib/synthetic/crawl-content-fixture.json`;
+  let fixture = null;
+  try {
+    fixture = JSON.parse(read(fixtureFile) ?? 'null');
+  } catch {
+    fixture = null;
+  }
+  if (fixture?.handle && fixture.release?.slug && fixture.merchCard?.id) {
+    const { handle: h, release, merchCard } = fixture;
+    put(
+      '/[username]/[slug]/download',
+      `/${h}/${release.slug}/download`,
+      fixtureFile,
+      fallbacks
+    );
+    put(
+      '/[username]/merch/[cardId]',
+      `/${h}/merch/${merchCard.id}`,
+      fixtureFile,
+      fallbacks
+    );
+    put(
+      '/a/[handle]/[slug]',
+      `/a/${h}/${release.slug}`,
+      fixtureFile,
+      fallbacks
+    );
+  }
+
   // Second segments the rewrites send elsewhere, never to /[username]/[slug].
   const social = grab(cfg, /:platform\(([a-z|]+)\)/)?.split('|') ?? [];
   const reserved = new Set([...aliases, ...social, 's']);
-  return { samples, reserved };
+  return { samples, fallbacks, reserved };
 }
 
 // A playlist's own page; the index and the genre and mood hubs carry the
@@ -389,6 +441,9 @@ export function pickSamples({
     });
   // Repo constants win: they are the exact values the page checks.
   for (const [route, s] of repo.samples) samples.set(route, s);
+  // Fixture pages fill only what no loaded page did.
+  for (const [route, s] of repo.fallbacks ?? new Map())
+    if (!samples.has(route)) samples.set(route, s);
   return samples;
 }
 
@@ -405,12 +460,15 @@ export const followUps = samples =>
  * When /sitemap.xml could not be read, a route sampled from it is reported
  * with that problem and never as a reviewed exception, so a failed fetch
  * can't pass the gate in place of a page the sitemap would have listed.
- * @param {{ signedIn: boolean, sitemapProblem?: string | null }} opts
+ * discovery: where each signed-in discovery page landed, so an admin list
+ * that sent the test identity away reads as needing an admin identity.
+ * @param {{ signedIn: boolean, sitemapProblem?: string | null,
+ *   discovery?: Record<string, string | null> }} opts
  */
 export function coverRoute(
   route,
   samples,
-  { signedIn, sitemapProblem = null }
+  { signedIn, sitemapProblem = null, discovery = {} }
 ) {
   const s = samples.get(route);
   if (s) return { target: s.target, source: s.source };
@@ -422,10 +480,17 @@ export function coverRoute(
         reason: `/sitemap.xml could not be read (${sitemapProblem}), so this route was not sampled`,
       },
     };
-  const reason = !known
-    ? 'needs sample data for its parameters'
+  const landed = known?.from ? discovery[known.from] : null;
+  const bounced = isAdminRoute(route) && landed === ADMIN_BOUNCE;
+  const signedOut =
+    'its value is read from a signed-in page, and this crawl had no session';
+  const admin = `not covered (needs admin identity): ${known?.from} sent the crawl identity to ${landed}, so no id was read`;
+  const [reason, kind] = !known
+    ? ['needs sample data for its parameters']
     : known.signedIn && !signedIn
-      ? 'its value is read from a signed-in page, and this crawl had no session'
-      : known.missing;
-  return { uncovered: uncoveredEntry(route, reason) };
+      ? [signedOut]
+      : bounced
+        ? [admin, 'needs-admin']
+        : [`not covered: no sample (${known.missing})`, 'no-sample'];
+  return { uncovered: uncoveredEntry(route, reason, kind) };
 }

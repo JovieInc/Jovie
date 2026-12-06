@@ -1,0 +1,95 @@
+{
+  "about": "Shared cases: work_lane.py (scripts/tests/test_work_lane.py) and lane-rules.mjs (backlog-sub-lane-cap.test.mjs) must both classify each row this way.",
+  "cases": [
+    {
+      "title": "Fix checkout copy",
+      "labels": [],
+      "lane": "code",
+      "subLane": "product"
+    },
+    {
+      "title": "[ci] Unit tests failing",
+      "labels": [],
+      "lane": "code",
+      "subLane": "remediation"
+    },
+    {
+      "title": "Prod error",
+      "labels": ["Sentry:123"],
+      "lane": "code",
+      "subLane": "remediation"
+    },
+    {
+      "title": "Waitlist claim fails",
+      "labels": ["remediation:claim-checkout"],
+      "lane": "code",
+      "subLane": "activation"
+    },
+    {
+      "title": "Auth shell",
+      "labels": ["area:auth", "fleet"],
+      "lane": "code",
+      "subLane": "activation"
+    },
+    {
+      "title": "Runner disk",
+      "labels": ["fleet"],
+      "lane": "code",
+      "subLane": "infra"
+    },
+    {
+      "title": "Row padding",
+      "labels": ["polish"],
+      "lane": "code",
+      "subLane": "small"
+    },
+    {
+      "title": "  [model-budget] credits out",
+      "labels": [],
+      "lane": "code",
+      "subLane": "remediation"
+    },
+    {
+      "title": "Pinned",
+      "labels": ["lane:infra", "ci-nightly"],
+      "lane": "code",
+      "subLane": "infra"
+    },
+    {
+      "title": "Pen draft for approval: claim",
+      "labels": [],
+      "lane": "design",
+      "subLane": "product"
+    },
+    {
+      "title": "Pen draft for approval: claim",
+      "labels": ["lane:code"],
+      "lane": "code",
+      "subLane": "product"
+    },
+    {
+      "title": "Draft",
+      "labels": ["pen-draft:needs-tim"],
+      "lane": "design",
+      "subLane": "product"
+    },
+    {
+      "title": "Faster preflight",
+      "labels": ["compounding", "fleet"],
+      "lane": "speed",
+      "subLane": "infra"
+    },
+    {
+      "title": "Reason job",
+      "labels": ["reasoning-job"],
+      "lane": "reasoning",
+      "subLane": "product"
+    },
+    {
+      "title": "Interview artists",
+      "labels": ["Lane:Research"],
+      "lane": "research",
+      "subLane": "product"
+    }
+  ]
+}

@@ -18,6 +18,10 @@ const ACTIVE_AUTHORITY_FILES = [
   'docs/marketing/AGENT_GUIDE.md',
   '.agents/skills/gstack/design-canonical/SKILL.md.tmpl',
   '.agents/skills/gstack/design-consultation/SKILL.md.tmpl',
+  '.claude/skills/design-system/SKILL.md',
+  '.claude/figma-design-rules.md',
+  'docs/design/FIGMA_VARIABLES.md',
+  'docs/pen-stills/PEN_VARIABLES.md',
 ];
 
 const STALE_ACTIVE_PATTERNS = [
@@ -27,6 +31,8 @@ const STALE_ACTIVE_PATTERNS = [
   /accent (?:goes|color) on (?:the )?title text/i,
   /Instrument Serif|Source Serif|Fraunces/i,
   /Inter,.*never recommend as primary/i,
+  /Figma is the canonical design canvas/i,
+  /\|\s*\*{0,2}Figma\*{0,2}\s*\|\s*Approved composition reference/i,
 ];
 
 const SERIF_NAME_DECLARATION =

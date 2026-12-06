@@ -8,7 +8,6 @@ import { users } from '@/lib/db/schema/auth';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
-import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { captureError, captureWarning } from '@/lib/error-tracking';
 import { getAdminMercuryMetrics } from './mercury-metrics';
 import { getAdminStripeOverviewMetrics } from './stripe-metrics';
@@ -69,7 +68,7 @@ async function getClaimedCreatorCount(): Promise<number> {
 /**
  * Computes financial runway and profitability metrics
  */
-function computeFinancialMetrics(
+export function computeFinancialMetrics(
   monthlyRevenue: number,
   monthlyExpense: number,
   balance: number,
@@ -78,18 +77,29 @@ function computeFinancialMetrics(
   runwayMonths: number | null;
   netBurn: number;
   monthsToProfitability: number | null;
+  isDefaultAlive: boolean;
+  defaultStatusDetail: string;
 } {
   const netBurn = monthlyExpense - monthlyRevenue;
   const runwayMonths = netBurn > 0 ? balance / netBurn : null;
   const monthsToProfitability =
     netBurn > 0 && revenueGrowth30d > 0 ? netBurn / revenueGrowth30d : null;
 
-  return { runwayMonths, netBurn, monthsToProfitability };
+  const alive = isDefaultAlive(netBurn, monthsToProfitability, runwayMonths);
+  return {
+    runwayMonths,
+    netBurn,
+    monthsToProfitability,
+    isDefaultAlive: alive,
+    defaultStatusDetail: computeDefaultStatusDetail(
+      netBurn,
+      monthsToProfitability,
+      runwayMonths,
+      alive
+    ),
+  };
 }
 
-/**
- * Determines if company is "default alive" based on Paul Graham's definition
- */
 function isDefaultAlive(
   netBurn: number,
   monthsToProfitability: number | null,
@@ -103,9 +113,6 @@ function isDefaultAlive(
   );
 }
 
-/**
- * Generates human-readable status detail message
- */
 function computeDefaultStatusDetail(
   netBurn: number,
   monthsToProfitability: number | null,
@@ -113,7 +120,7 @@ function computeDefaultStatusDetail(
   isAlive: boolean
 ): string {
   if (netBurn <= 0) {
-    return 'Revenue already exceeds spend at the current run rate.';
+    return 'Measured revenue covers measured spend at the current run rate.';
   }
   if (monthsToProfitability == null) {
     return 'Revenue growth is not yet outpacing burn at the current trajectory.';
@@ -127,12 +134,13 @@ function computeDefaultStatusDetail(
   return 'At the current growth rate, runway ends before profitability.';
 }
 
-/**
- * Generates error message for missing financial data sources
- */
 function getMissingServicesMessage(
   stripeMetrics: { isConfigured: boolean; isAvailable: boolean },
-  mercuryMetrics: { isConfigured: boolean; isAvailable: boolean }
+  mercuryMetrics: {
+    isConfigured: boolean;
+    isAvailable: boolean;
+    burnRateAvailable?: boolean;
+  }
 ): string {
   const missingServices: string[] = [];
 
@@ -146,6 +154,8 @@ function getMissingServicesMessage(
     missingServices.push('Mercury (not configured)');
   } else if (!mercuryMetrics.isAvailable) {
     missingServices.push('Mercury (unavailable)');
+  } else if (mercuryMetrics.burnRateAvailable !== true) {
+    missingServices.push('Mercury transactions (degraded)');
   }
 
   return missingServices.length > 0
@@ -323,6 +333,9 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
   };
 
   try {
+    const { getCurrentUserEntitlements } = await import(
+      '@/lib/entitlements/server'
+    );
     const entitlements = await getCurrentUserEntitlements();
     if (!entitlements.isAuthenticated || !entitlements.isAdmin) {
       return {
@@ -351,11 +364,11 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
     };
 
     const canCalculateFinancials =
-      stripeMetrics.isAvailable && mercuryMetrics.isAvailable;
+      stripeMetrics.isAvailable &&
+      mercuryMetrics.isAvailable &&
+      mercuryMetrics.burnRateAvailable === true;
 
     let runwayMonths: number | null = null;
-    let netBurn = 0;
-    let monthsToProfitability: number | null = null;
     let isAlive = false;
     let defaultStatusDetail = '';
 
@@ -368,16 +381,8 @@ export async function getAdminOverviewMetrics(): Promise<AdminOverviewMetrics> {
       );
 
       runwayMonths = financialMetrics.runwayMonths;
-      netBurn = financialMetrics.netBurn;
-      monthsToProfitability = financialMetrics.monthsToProfitability;
-
-      isAlive = isDefaultAlive(netBurn, monthsToProfitability, runwayMonths);
-      defaultStatusDetail = computeDefaultStatusDetail(
-        netBurn,
-        monthsToProfitability,
-        runwayMonths,
-        isAlive
-      );
+      isAlive = financialMetrics.isDefaultAlive;
+      defaultStatusDetail = financialMetrics.defaultStatusDetail;
     } else {
       defaultStatusDetail = getMissingServicesMessage(
         stripeMetrics,

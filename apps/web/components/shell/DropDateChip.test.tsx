@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { DropDateChip } from './DropDateChip';
 
 describe('DropDateChip', () => {
@@ -43,5 +44,23 @@ describe('DropDateChip', () => {
     expect(
       (future.container.firstElementChild as HTMLElement).className
     ).not.toContain('bg-accent/10');
+  });
+});
+
+describe('DropDateChip accent-text token', () => {
+  it('tints the soon calendar icon with accent-text and no cyan palette class', () => {
+    const { container } = render(
+      <DropDateChip label='Drops in 4 days' tone='soon' />
+    );
+    const icon = container.querySelector('svg');
+    expect(icon).toHaveClass('text-accent-text/80');
+    expect(container.innerHTML).not.toContain('cyan-');
+  });
+});
+
+describe('DropDateChip muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<DropDateChip label='Released Mar 12' tone='past' />);
+    expectTertiaryNotQuaternary();
   });
 });

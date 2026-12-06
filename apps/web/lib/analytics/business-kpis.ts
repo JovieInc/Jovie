@@ -100,11 +100,10 @@ export const CANONICAL_BUSINESS_KPIS: Record<
 > = {
   signups: {
     label: 'Signups',
-    definition:
-      'Users row created and not deleted (deleted_at IS NULL). Signup is claimed by the durable user record, not a client event.',
+    definition: 'External user accounts created and not deleted.',
     family: 'signup',
     authority: 'database',
-    source: 'users: COUNT(*) WHERE deleted_at IS NULL',
+    source: 'lib/analytics/business-kpi-sql.ts#signupsSql',
     dedupeKey: 'users.id (primary key)',
     owner: 'growth',
     freshnessSlaHours: 24,
@@ -137,13 +136,11 @@ export const CANONICAL_BUSINESS_KPIS: Record<
   },
   activated_creators: {
     label: 'Activated Creators',
-    definition:
-      'Claimed creators with a complete public profile (display_name, avatar_url, username, spotify_url) — the conversion-funnel "profile complete" proxy for first value.',
+    definition: 'Users who own a profile that finished onboarding.',
     family: 'activation',
     authority: 'database',
-    source:
-      'creator_profiles: COUNT(*) WHERE user_id IS NOT NULL AND display_name IS NOT NULL AND avatar_url IS NOT NULL AND username IS NOT NULL AND spotify_url IS NOT NULL',
-    dedupeKey: 'creator_profiles.id (primary key)',
+    source: 'lib/activation/admitted-activation.ts#activatedUserSql',
+    dedupeKey: 'users.id (primary key)',
     owner: 'growth',
     freshnessSlaHours: 24,
     version: BUSINESS_KPI_CONTRACT_VERSION,
@@ -167,8 +164,7 @@ export const CANONICAL_BUSINESS_KPIS: Record<
       'Users holding a Stripe subscription id on their durable user row. Conversion is claimed only when the subscription is provider-correlated.',
     family: 'conversion',
     authority: 'database',
-    source:
-      'users: COUNT(*) WHERE stripe_subscription_id IS NOT NULL AND deleted_at IS NULL',
+    source: 'lib/analytics/business-kpi-sql.ts#freeToPaidConversionSql',
     dedupeKey: 'users.stripe_subscription_id (unique)',
     owner: 'growth',
     freshnessSlaHours: 24,

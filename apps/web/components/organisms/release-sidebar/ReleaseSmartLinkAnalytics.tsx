@@ -1,12 +1,11 @@
 'use client';
 
-import { CommonDropdown } from '@jovie/ui';
+import { CommonDropdown, IconButton } from '@jovie/ui';
 import { Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
 import {
   DrawerAnalyticsSummaryCard,
-  DrawerInlineIconButton,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
 import { BASE_URL } from '@/constants/domains';
@@ -191,13 +190,15 @@ function ReleaseSmartLinkControl({
           align='end'
           items={shareItems}
           trigger={
-            <DrawerInlineIconButton
+            <IconButton
+              size='sm'
+              variant='inline'
+              fade='visible'
               title='Share smart link'
               aria-label='Share Smart Link'
-              className='h-7 w-7 rounded-full text-tertiary-token'
             >
-              <Share2 className='h-3 w-3' />
-            </DrawerInlineIconButton>
+              <Share2 className='h-3 w-3 text-tertiary-token' />
+            </IconButton>
           }
         />
       </div>
@@ -282,20 +283,22 @@ export function ReleaseSmartLinkAnalytics({
   const metrics = hasClicks
     ? [
         {
-          id: 'total-clicks',
-          label: 'Total Clicks',
-          value: numberFormatter.format(totalClicks),
-          hint: topProviderLabel ? `Top: ${topProviderLabel}` : 'All time',
+          id: 'week-clicks',
+          label: 'Clicks This Week',
+          value: numberFormatter.format(last7DaysClicks),
+          hint: lastClickAt
+            ? `Last click ${
+                hasHydrated
+                  ? formatTimeAgo(lastClickAt)
+                  : formatShortDateUTC(lastClickAt)
+              }`
+            : 'Last 7 days',
         },
         {
-          id: 'last-click',
-          label: 'Last Click',
-          value: lastClickAt
-            ? hasHydrated
-              ? formatTimeAgo(lastClickAt)
-              : formatShortDateUTC(lastClickAt)
-            : '—',
-          hint: `${numberFormatter.format(last7DaysClicks)} in last 7 days`,
+          id: 'top-source',
+          label: 'Top Source',
+          value: topProviderLabel ?? '—',
+          hint: `${numberFormatter.format(totalClicks)} clicks all time`,
         },
       ]
     : [];

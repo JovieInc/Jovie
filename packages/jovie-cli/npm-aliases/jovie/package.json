@@ -1,0 +1,29 @@
+{
+  "name": "jovie",
+  "version": "26.11.6",
+  "description": "Make free smart links from an ISRC or music URL. Create artist profiles and look up public data. Alias for @jovie/cli.",
+  "license": "Apache-2.0",
+  "homepage": "https://jov.ie/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JovieInc/Jovie.git",
+    "directory": "packages/jovie-cli/npm-aliases/jovie"
+  },
+  "type": "module",
+  "bin": {
+    "jovie": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "dependencies": {
+    "@jovie/cli": ">=26.11.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

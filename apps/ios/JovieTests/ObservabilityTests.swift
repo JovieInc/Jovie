@@ -128,98 +128,113 @@ struct ObservabilityTests {
     )
   }
 
+  @Test func childTaskProviderDoesNotReplaceParentProvider() async {
+    let parentProvider = RecordingObservabilityProvider()
+    let childProvider = RecordingObservabilityProvider()
+
+    await Observability.withAsyncTestingProvider(parentProvider) {
+      Observability.addBreadcrumb(.authStart)
+      await Task { @MainActor in
+        Observability.withTestingProvider(childProvider) {
+          Observability.addBreadcrumb(.authProviderSelected)
+        }
+      }.value
+      Observability.addBreadcrumb(.authSheetOpened)
+    }
+
+    #expect(parentProvider.breadcrumbs.map(\.event) == [.authStart, .authSheetOpened])
+    #expect(childProvider.breadcrumbs.map(\.event) == [.authProviderSelected])
+  }
+
   @Test func facadeCanUseNoopProvider() {
-    Observability.useProviderForTesting(NoopObservabilityProvider())
-    defer { Observability.resetForTesting() }
+    Observability.withTestingProvider(NoopObservabilityProvider()) {
+      Observability.addBreadcrumb(.authStart)
+      Observability.captureMessage(.authProviderSelected)
+      Observability.captureError(
+        TestError.example,
+        event: .nativeAuthExchangeFailed
+      )
+      Observability.setUser(id: "user_123")
+      Observability.clearUser()
+      Observability.setTag(key: "platform", value: "ios")
 
-    Observability.addBreadcrumb(.authStart)
-    Observability.captureMessage(.authProviderSelected)
-    Observability.captureError(
-      TestError.example,
-      event: .nativeAuthExchangeFailed
-    )
-    Observability.setUser(id: "user_123")
-    Observability.clearUser()
-    Observability.setTag(key: "platform", value: "ios")
-
-    let span = Observability.startSpan(name: .authStart)
-    span.finish()
+      let span = Observability.startSpan(name: .authStart)
+      span.finish()
+    }
   }
 
   @Test func recordingProviderReceivesTypedEventsAndSanitizedContext() throws {
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
-    defer { Observability.resetForTesting() }
+    try Observability.withTestingProvider(provider) {
+      Observability.addBreadcrumb(
+        .deepLinkReceived,
+        level: .warning,
+        context: [
+          "authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456",
+          "callback_url": "ie.jov.jovie://auth/complete?code=secret_code&state=secret_state&email=tim@example.com",
+          "safe": "value",
+        ]
+      )
+      Observability.captureMessage(
+        .authCallbackURLParsed,
+        context: ["phone": "+1 415 555 1212"]
+      )
+      Observability.captureMessage(
+        .voiceTranscriptionCompleted,
+        context: [
+          "latency_ms": 240,
+          "status": "sent",
+        ]
+      )
 
-    Observability.addBreadcrumb(
-      .deepLinkReceived,
-      level: .warning,
-      context: [
-        "authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456",
-        "callback_url": "ie.jov.jovie://auth/complete?code=secret_code&state=secret_state&email=tim@example.com",
-        "safe": "value",
-      ]
-    )
-    Observability.captureMessage(
-      .authCallbackURLParsed,
-      context: ["phone": "+1 415 555 1212"]
-    )
-    Observability.captureMessage(
-      .voiceTranscriptionCompleted,
-      context: [
-        "latency_ms": 240,
-        "status": "sent",
-      ]
-    )
+      let breadcrumb = try #require(provider.breadcrumbs.first)
+      #expect(breadcrumb.event.rawValue == "deep_link_received")
+      #expect(breadcrumb.level == .warning)
+      #expect(breadcrumb.context["authorization"] as? String == ObservabilityRedactor.filteredValue)
+      #expect(breadcrumb.context["safe"] as? String == "value")
 
-    let breadcrumb = try #require(provider.breadcrumbs.first)
-    #expect(breadcrumb.event.rawValue == "deep_link_received")
-    #expect(breadcrumb.level == .warning)
-    #expect(breadcrumb.context["authorization"] as? String == ObservabilityRedactor.filteredValue)
-    #expect(breadcrumb.context["safe"] as? String == "value")
+      let sanitizedURL = try #require(
+        breadcrumb.context["callback_url"] as? ObservabilityContext
+      )
+      #expect(sanitizedURL["scheme"] as? String == "ie.jov.jovie")
+      #expect(sanitizedURL["host"] as? String == "auth")
+      #expect(sanitizedURL["path"] as? String == "/complete")
+      #expect(sanitizedURL["queryKeys"] as? [String] == ["code", "email", "state"])
 
-    let sanitizedURL = try #require(
-      breadcrumb.context["callback_url"] as? ObservabilityContext
-    )
-    #expect(sanitizedURL["scheme"] as? String == "ie.jov.jovie")
-    #expect(sanitizedURL["host"] as? String == "auth")
-    #expect(sanitizedURL["path"] as? String == "/complete")
-    #expect(sanitizedURL["queryKeys"] as? [String] == ["code", "email", "state"])
+      let payload = String(describing: breadcrumb.context)
+      #expect(!payload.contains("secret_code"))
+      #expect(!payload.contains("secret_state"))
+      #expect(!payload.contains("tim@example.com"))
 
-    let payload = String(describing: breadcrumb.context)
-    #expect(!payload.contains("secret_code"))
-    #expect(!payload.contains("secret_state"))
-    #expect(!payload.contains("tim@example.com"))
-
-    let message = try #require(provider.messages.first)
-    #expect(message.event == .authCallbackURLParsed)
-    #expect(message.context["phone"] as? String == ObservabilityRedactor.filteredValue)
-    let voiceMessage = try #require(provider.messages.last)
-    #expect(voiceMessage.event == .voiceTranscriptionCompleted)
-    #expect(voiceMessage.context["latency_ms"] as? Int == 240)
-    #expect(voiceMessage.context["status"] as? String == "sent")
+      let message = try #require(provider.messages.first)
+      #expect(message.event == .authCallbackURLParsed)
+      #expect(message.context["phone"] as? String == ObservabilityRedactor.filteredValue)
+      let voiceMessage = try #require(provider.messages.last)
+      #expect(voiceMessage.event == .voiceTranscriptionCompleted)
+      #expect(voiceMessage.context["latency_ms"] as? Int == 240)
+      #expect(voiceMessage.context["status"] as? String == "sent")
+    }
   }
 
   @Test func startSpanReturnsFinishableSpan() throws {
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
-    defer { Observability.resetForTesting() }
+    try Observability.withTestingProvider(provider) {
+      let span = Observability.startSpan(
+        name: .nativeAuthExchangeStarted,
+        context: [
+          "token": "abcdefghijklmnopqrstuvwxyz1234567890",
+          "stage": "native_auth_return",
+        ]
+      )
 
-    let span = Observability.startSpan(
-      name: .nativeAuthExchangeStarted,
-      context: [
-        "token": "abcdefghijklmnopqrstuvwxyz1234567890",
-        "stage": "native_auth_return",
-      ]
-    )
+      span.finish()
 
-    span.finish()
-
-    let recordedSpan = try #require(provider.spans.first)
-    #expect(recordedSpan.name == .nativeAuthExchangeStarted)
-    #expect(recordedSpan.context["token"] as? String == ObservabilityRedactor.filteredValue)
-    #expect(recordedSpan.context["stage"] as? String == "native_auth_return")
-    #expect(recordedSpan.span.finishCount == 1)
+      let recordedSpan = try #require(provider.spans.first)
+      #expect(recordedSpan.name == .nativeAuthExchangeStarted)
+      #expect(recordedSpan.context["token"] as? String == ObservabilityRedactor.filteredValue)
+      #expect(recordedSpan.context["stage"] as? String == "native_auth_return")
+      #expect(recordedSpan.span.finishCount == 1)
+    }
   }
 }
 
@@ -422,5 +437,30 @@ extension ObservabilityTests {
     let nonce = String(repeating: "A", count: 43)
     #expect(ObservabilityRedactor.sanitizedValue(nonce, key: key) as? String == ObservabilityRedactor.filteredValue)
     #expect(ObservabilityRedactor.sanitizedValue("callback \(key)=\(nonce)") as? String == ObservabilityRedactor.filteredValue)
+  }
+
+  @Test func authCancelFailAndRetryUseDistinctEventNames() {
+    #expect(ObservabilityEvent.authCancelled.rawValue == "auth_cancelled")
+    #expect(ObservabilityEvent.authFailed.rawValue == "auth_failed")
+    #expect(ObservabilityEvent.authPresentationRetry.rawValue == "auth_presentation_retry")
+    #expect(ObservabilityEvent.authCancelled != ObservabilityEvent.authFailed)
+    #expect(ObservabilityEvent.authFailed != ObservabilityEvent.authPresentationRetry)
+    #expect(ObservabilityEvent.profileUrlCopied.rawValue == "profile_url_copied")
+    #expect(ObservabilityEvent.profileSharePresented.rawValue == "profile_share_presented")
+    #expect(ObservabilityEvent.identityFirstValueSeen.rawValue == "identity_first_value_seen")
+    #expect(ObservabilityEvent.chatFirstSendCancelled.rawValue == "chat_first_send_cancelled")
+    #expect(ObservabilityEvent.chatFirstSendFailed.rawValue == "chat_first_send_failed")
+    #expect(ObservabilityEvent.chatFirstSendCancelled != ObservabilityEvent.chatFirstSendFailed)
+  }
+
+  @Test func mobileAuthFailureReasonIsStableMachineToken() {
+    #expect(mobileAuthFailureReason(for: MobileAuthCoordinatorError.invalidAuthURL) == "invalid_auth_url")
+    #expect(mobileAuthFailureReason(for: MobileAuthCoordinatorError.sessionStartFailed) == "session_start_failed")
+    #expect(mobileAuthFailureReason(for: MobileAuthCoordinatorError.missingCallbackURL) == "missing_callback_url")
+    #expect(
+      mobileAuthFailureReason(for: MobileAuthCoordinatorError.randomGenerationFailed(errSecNotAvailable))
+        == "random_generation_failed"
+    )
+    #expect(mobileAuthFailureReason(for: NSError(domain: "other", code: 1)) == "browser_auth_failed")
   }
 }

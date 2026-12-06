@@ -196,6 +196,19 @@ describe('ChatUploadManifest', () => {
     );
   });
 
+  it('marks the header state with a bare glyph, not a coloured plate', () => {
+    const manifestSource = readFileSync(
+      resolve(__dirname, 'ChatUploadManifest.tsx'),
+      'utf8'
+    );
+
+    expect(manifestSource).not.toContain('bg-accent-purple-subtle');
+    expect(manifestSource).not.toContain('text-accent-purple');
+    expect(manifestSource).toContain(
+      "<Check className='h-3.5 w-3.5 text-success' />"
+    );
+  });
+
   it('keeps status copy on the WCAG AA status-text tokens', () => {
     const failedFile: PendingFile = {
       ...uploadingFile,

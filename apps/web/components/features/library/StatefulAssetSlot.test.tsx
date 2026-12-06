@@ -1,6 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { LibraryMediaViewerScope } from '@/app/app/(shell)/library/LibraryMediaViewer';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import {
+  LIBRARY_WORK_FIXTURE_RELEASE_ID,
+  LIBRARY_WORK_FIXTURE_VERSIONS,
+} from '@/lib/screen-cert/library-work-versions-fixture';
 import { LibraryFilesPanel } from './LibraryFilesPanel';
 import { StatefulAssetSlot } from './StatefulAssetSlot';
 
@@ -212,6 +218,122 @@ describe('LibraryFilesPanel', () => {
 
     fireEvent.click(screen.getByTestId('library-file-back'));
     expect(screen.getByTestId('library-files-list')).toBeInTheDocument();
+  });
+
+  it('offers open actions for viewable artwork and video rows only', () => {
+    const open = vi.fn();
+    const work = asset({
+      videoUrl: 'https://blob.example.com/canvas.mp4',
+      previewUrl: 'https://cdn.example.com/master.mp3',
+    });
+    render(
+      <LibraryMediaViewerScope value={open}>
+        <LibraryFilesPanel asset={work} downloads={[]} />
+      </LibraryMediaViewerScope>
+    );
+
+    // Row clicks still focus the file; the open action sits beside the row.
+    expect(screen.getByTestId('library-file-artwork:release-1')).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open artwork' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open video' }));
+    expect(open.mock.calls).toEqual([
+      [work, 'image'],
+      [work, 'video'],
+    ]);
+    expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(2);
+  });
+
+  it('lists a release version stack under the Files list', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(LIBRARY_WORK_FIXTURE_VERSIONS), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <LibraryFilesPanel
+            asset={asset({ id: LIBRARY_WORK_FIXTURE_RELEASE_ID })}
+            downloads={[]}
+          />
+        </QueryClientProvider>
+      );
+      const section = await screen.findByTestId('library-file-versions');
+      expect(screen.getByTestId('library-files-panel')).toContainElement(
+        section
+      );
+      expect(section).toHaveTextContent('v3 · Master');
+      expect(section).toHaveTextContent('Drums');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('offers Add Version under the stack and turns it off with the panel', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(JSON.stringify(LIBRARY_WORK_FIXTURE_VERSIONS), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+    );
+    try {
+      const work = asset({ id: LIBRARY_WORK_FIXTURE_RELEASE_ID });
+      const client = new QueryClient();
+      const { rerender } = render(
+        <QueryClientProvider client={client}>
+          <LibraryFilesPanel asset={work} downloads={[]} />
+        </QueryClientProvider>
+      );
+      const row = await screen.findByTestId('library-add-version-row');
+      expect(screen.getByTestId('library-file-versions')).toContainElement(row);
+      expect(row).toBeEnabled();
+      rerender(
+        <QueryClientProvider client={client}>
+          <LibraryFilesPanel asset={work} downloads={[]} disabled />
+        </QueryClientProvider>
+      );
+      expect(screen.getByTestId('library-add-version-row')).toBeDisabled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('makes no versions request for a work without a uuid', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <LibraryFilesPanel asset={asset()} downloads={[]} />
+        </QueryClientProvider>
+      );
+      expect(screen.queryByTestId('library-file-versions')).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('shows no open action for a linked YouTube video or outside a viewer', () => {
+    const { rerender } = render(
+      <LibraryMediaViewerScope value={vi.fn()}>
+        <LibraryFilesPanel
+          asset={asset({
+            artworkUrl: null,
+            hasVideoLinks: true,
+            videoUrl: 'https://www.youtube.com/watch?v=yt1',
+          })}
+          downloads={[]}
+        />
+      </LibraryMediaViewerScope>
+    );
+    expect(screen.getByTestId('library-file-video:release-1')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Open / })).toBeNull();
+
+    rerender(<LibraryFilesPanel asset={asset()} downloads={[]} />);
+    expect(screen.queryByRole('button', { name: 'Open artwork' })).toBeNull();
   });
 
   it.each([false, true])(

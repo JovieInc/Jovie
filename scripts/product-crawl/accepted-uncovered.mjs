@@ -4,15 +4,17 @@
 // with the concrete reason; a route the crawl can fill does not belong here.
 // An entry applies only while the crawl found no sample for the route, so a
 // conditional reason ("crawled once ...") gives way on its own.
-
-const ADMIN =
-  'admin-only: the crawl signs in as the creator-ready canary, which is not an admin, so the admin layout redirects to /app/dashboard before the id is read; crawled when a signed-in admin list links one';
+// Admin pages are not here (COV-02/COV-03, prod audit 2026-11-28): the crawl
+// signs in as a non-admin, so they are reported as not covered (needs admin
+// identity) instead of passing as reviewed.
 
 export const ACCEPTED_UNCOVERED = Object.freeze({
   '/drop/[token]':
     'private share-drop link: the token is minted per drop and only its recipients hold it; no page links to one',
   '/p/[token]':
     'secret asset share link: the token is the access grant itself; no page links to one',
+  '/v/[token]':
+    'secret view share link: the token is the access grant itself; no page links to one',
   '/claim/agent/[draftId]':
     'agent draft claim link: the draft id and handoff code exist only in the link sent to that artist',
   '/content-preview/[versionId]':
@@ -21,13 +23,12 @@ export const ACCEPTED_UNCOVERED = Object.freeze({
     'memo slugs live in the private investor store, not the repo, and every slug 404s without an investor token (closed in production)',
   '/r/[slug]':
     'legacy {releaseSlug}--{profileId} link: needs a profile internal id, which no public page shows; it redirects to /[username]/[slug], which is crawled',
+  '/l/[code]':
+    'unclaimed Jovie link: codes are minted per recording by POST /api/links and are not listed on any public page',
+  '/l/[code]/claim':
+    'claim path for unclaimed Jovie links: needs a minted /l/{code} that no public page lists',
   '/out/[id]':
     'wrapped-link interstitial: ids are minted per wrapped sensitive link; crawled when the cert profile links one',
-  '/app/admin/agent-runs/[id]': ADMIN,
-  '/app/admin/lists/[id]': ADMIN,
-  '/app/admin/lists/views/[viewId]': ADMIN,
-  '/app/admin/wiki/[...slug]': `${ADMIN}; wiki pages come from the gbrain service, not the repo`,
-  '/hud/wiki/[...slug]': `rewritten to /app/ov/wiki (next.config.js beforeFiles), so it is the admin wiki; ${ADMIN}`,
   '/engineering/[slug]':
     'no engineering story is published yet (content/engineering holds drafts only) and dynamicParams is false, so the route has no page; crawled once /sitemap.xml lists one',
   '/playlists/[slug]':
@@ -63,10 +64,11 @@ export const skipSignedIn = route =>
 /**
  * The receipt entry for a route the crawl did not load: the reviewed reason
  * when one is listed, otherwise the crawl's own (which the gate won't accept).
- * @param {string} route @param {string} reason
+ * kind (needs-admin, no-sample) sorts the gap in the summary's counts.
+ * @param {string} route @param {string} reason @param {string} [kind]
  */
-export function uncoveredEntry(route, reason) {
-  return Object.hasOwn(ACCEPTED_UNCOVERED, route)
-    ? { route, reason: ACCEPTED_UNCOVERED[route], accepted: true }
-    : { route, reason };
+export function uncoveredEntry(route, reason, kind) {
+  if (Object.hasOwn(ACCEPTED_UNCOVERED, route))
+    return { route, reason: ACCEPTED_UNCOVERED[route], accepted: true };
+  return kind ? { route, reason, kind } : { route, reason };
 }

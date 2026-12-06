@@ -1,6 +1,11 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  type CompositeFieldProps,
+  HostDrawnInput,
+} from '@jovie/ui';
 
 import { Search, X } from 'lucide-react';
 import {
@@ -12,6 +17,13 @@ import {
   useState,
 } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  fieldValueOptions,
+  fuzzy,
+  newPillId,
+  parseSlash,
+  type Suggestion,
+} from './pill-search.helpers';
 import {
   FIELD_LABEL,
   type FilterField,
@@ -48,91 +60,12 @@ export interface PillSearchProps {
   readonly placeholder?: string;
   /** Restrict suggestions and slash fields to the route's supported filters. */
   readonly allowedFields?: readonly FilterField[];
+  /**
+   * Resting fill of the field frame. `shell` when the pill search is the
+   * header search field itself; `none` when a surrounding bar draws it.
+   */
+  readonly surface?: CompositeFieldProps['surface'];
 }
-
-type Suggestion =
-  | { kind: 'value'; field: FilterField; value: string; score: number }
-  | { kind: 'field'; field: FilterField; score: number };
-
-function fuzzy(needle: string, hay: string): number {
-  if (!needle) return 1;
-  const n = needle.toLowerCase();
-  const h = hay.toLowerCase();
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  if (h.includes(n)) return 60;
-  const initials = h
-    .split(/[^a-z0-9]+/)
-    .map(w => w[0])
-    .join('');
-  if (initials.startsWith(n)) return 70;
-  let i = 0;
-  for (const c of h) {
-    if (c === n[i]) i++;
-    if (i === n.length) return 30;
-  }
-  return 0;
-}
-
-type SlashParse =
-  | null
-  | { kind: 'choosing'; query: string }
-  | { kind: 'scoped'; field: FilterField; query: string };
-
-function parseSlash(text: string): SlashParse {
-  if (!text.startsWith('/')) return null;
-  const rest = text.slice(1);
-  const space = rest.indexOf(' ');
-  if (space === -1) return { kind: 'choosing', query: rest };
-  const cmd = rest.slice(0, space).toLowerCase();
-  const query = rest.slice(space + 1);
-  const aliased = SLASH_ALIAS[cmd];
-  if (aliased) return { kind: 'scoped', field: aliased, query };
-  const matched = (Object.keys(FIELD_LABEL) as FilterField[]).find(
-    f => f === cmd || FIELD_LABEL[f].toLowerCase() === cmd
-  );
-  if (matched) return { kind: 'scoped', field: matched, query };
-  return { kind: 'choosing', query: rest };
-}
-
-function fieldValueOptions(
-  field: FilterField,
-  artistOptions: readonly string[],
-  titleOptions: readonly string[],
-  albumOptions: readonly string[],
-  statusOptions: readonly string[],
-  approvalOptions: readonly string[],
-  hasOptions: readonly string[]
-): readonly string[] {
-  switch (field) {
-    case 'artist':
-      return artistOptions;
-    case 'title':
-      return titleOptions;
-    case 'album':
-      return albumOptions;
-    case 'status':
-      return statusOptions;
-    case 'approval':
-      return approvalOptions;
-    case 'has':
-      return hasOptions;
-  }
-}
-
-function newPillId(): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
-    return crypto.randomUUID();
-  }
-  // Browser without randomUUID (rare, but pre-Safari 15.4 etc.) — fall back
-  // to a counter-based id that's still unique within the same module load.
-  newPillIdFallbackCounter += 1;
-  return `pill-${Date.now()}-${newPillIdFallbackCounter}`;
-}
-let newPillIdFallbackCounter = 0;
 
 /**
  * PillSearch — Linear/Notion-style pill-based filter input.
@@ -167,6 +100,7 @@ export function PillSearch({
   ariaLabel = 'Filter tracks',
   placeholder = 'Type to filter',
   allowedFields,
+  surface = 'none',
 }: PillSearchProps) {
   const [text, setText] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -385,11 +319,22 @@ export function PillSearch({
     : undefined;
 
   return (
-    <div ref={wrapperRef} className='relative h-full w-full min-w-0'>
-      <div className='flex h-full min-h-0 items-center gap-1.5 overflow-hidden pr-0.5'>
+    <div
+      ref={wrapperRef}
+      className='relative flex h-full w-full min-w-0 items-center text-app text-primary-token'
+    >
+      {/* One field frame around the icon, the pills and the text control, so
+          keyboard focus rings the whole field and follows its pill radius. */}
+      <CompositeField
+        shape='pill'
+        size='sm'
+        surface={surface}
+        className='w-full overflow-hidden'
+      >
         <Search
-          className='h-3.5 w-3.5 text-quaternary-token shrink-0'
+          className='h-3.5 w-3.5 text-tertiary-token shrink-0'
           strokeWidth={2.25}
+          aria-hidden='true'
         />
         {pills.map(p => (
           <PillChip
@@ -400,7 +345,7 @@ export function PillSearch({
             onRemoveValue={v => removeValue(p.id, v)}
           />
         ))}
-        <input
+        <HostDrawnInput
           ref={inputRef}
           type='text'
           value={text}
@@ -419,7 +364,7 @@ export function PillSearch({
           aria-autocomplete='list'
           aria-activedescendant={activeOptionId}
           placeholder={pills.length === 0 ? placeholder : 'and…'}
-          className='system-b-pill-search-input flex-1 bg-transparent text-primary-token placeholder:text-tertiary-token'
+          className='min-w-24 flex-1'
         />
         <Button
           type='button'
@@ -431,7 +376,7 @@ export function PillSearch({
         >
           Esc
         </Button>
-      </div>
+      </CompositeField>
 
       {dropdownVisible && (
         <div

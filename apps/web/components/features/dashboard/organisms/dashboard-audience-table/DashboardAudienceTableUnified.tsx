@@ -27,8 +27,6 @@ import {
 } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { DashboardHeaderActionGroup } from '@/features/dashboard/atoms/DashboardHeaderActionGroup';
 import { useAudiencePanel } from '@/features/dashboard/organisms/AudiencePanelContext';
-import { AiCrawlerDetailPanel } from '@/features/dashboard/organisms/ai-crawler/AiCrawlerDetailPanel';
-import { AiCrawlerIntelligenceCard } from '@/features/dashboard/organisms/ai-crawler/AiCrawlerIntelligenceCard';
 import {
   AnalyticsSidebar,
   StaticAnalyticsSidebar,
@@ -354,34 +352,31 @@ export const DashboardAudienceTableUnified = memo(
       [actionAdapter, defaultViewProfile]
     );
 
-    const defaultSendNotification = React.useCallback(
-      (member: AudienceMember) => {
-        const contact = canShareContactOut(member)
-          ? (member.email ?? member.phone)
-          : null;
-        if (!contact) {
+    const defaultCopyContact = React.useCallback((member: AudienceMember) => {
+      const contact = canShareContactOut(member)
+        ? (member.email ?? member.phone)
+        : null;
+      if (!contact) {
+        return;
+      }
+
+      void copyTextToClipboard(contact).then(success => {
+        if (!success) {
+          toast.error('Unable to copy contact details');
           return;
         }
 
-        void copyTextToClipboard(contact).then(success => {
-          if (!success) {
-            toast.error('Unable to copy contact details');
-            return;
-          }
+        toast.success('Contact copied');
+      });
+    }, []);
 
-          toast.success('Contact copied and ready for notification');
-        });
-      },
-      []
-    );
-
-    const handleSendNotification = React.useCallback(
+    const handleCopyContact = React.useCallback(
       (member: AudienceMember) => {
         const callback =
-          actionAdapter?.onSendNotification ?? defaultSendNotification;
+          actionAdapter?.onSendNotification ?? defaultCopyContact;
         callback(member);
       },
-      [actionAdapter, defaultSendNotification]
+      [actionAdapter, defaultCopyContact]
     );
 
     const handleBlockMember = React.useCallback(
@@ -578,7 +573,7 @@ export const DashboardAudienceTableUnified = memo(
     const getContextMenuItems = React.useCallback(
       (member: AudienceMember): ContextMenuItemType[] => {
         return buildAudienceActions(member, {
-          onViewDetails: setSelectedMember,
+          onViewDetails: handleViewProfile,
           onCopyEmail: m => {
             if (m.email && canShareContactOut(m)) {
               void copyTextToClipboard(m.email).then(success => {
@@ -601,7 +596,6 @@ export const DashboardAudienceTableUnified = memo(
               });
             }
           },
-          onSendNotification: handleSendNotification,
           onExportVCard: handleExportMember,
           onBlock: m => {
             handleBlockMember(m);
@@ -613,9 +607,8 @@ export const DashboardAudienceTableUnified = memo(
         actionAdapter?.onBlockMember,
         handleBlockMember,
         handleExportMember,
-        handleSendNotification,
+        handleViewProfile,
         profileId,
-        setSelectedMember,
       ]
     );
 
@@ -641,8 +634,6 @@ export const DashboardAudienceTableUnified = memo(
       }),
       [columnVisibility]
     );
-    const hasMetadataSubtitle =
-      hiddenMetadataColumns.engagement || hiddenMetadataColumns.lastSeen;
     const tableMinWidth = `${audienceTableMinWidthForLayout(columnLayout)}px`;
 
     // Stable context: callbacks that rarely change — consumers won't re-render on selection/menu toggle
@@ -654,7 +645,7 @@ export const DashboardAudienceTableUnified = memo(
         onExportMember: handleExportMember,
         onBlockMember: handleBlockMember,
         onViewProfile: handleViewProfile,
-        onSendNotification: handleSendNotification,
+        onSendNotification: handleCopyContact,
         getTouringCity,
         hiddenMetadataColumns,
       }),
@@ -665,7 +656,7 @@ export const DashboardAudienceTableUnified = memo(
         handleExportMember,
         handleBlockMember,
         handleViewProfile,
-        handleSendNotification,
+        handleCopyContact,
         getTouringCity,
         hiddenMetadataColumns,
       ]
@@ -704,13 +695,12 @@ export const DashboardAudienceTableUnified = memo(
       (row: AudienceMember) => {
         const isSelected = selectedMember?.id === row.id;
         return cn(
-          hasMetadataSubtitle ? 'h-12' : 'h-10',
           isSelected
             ? 'bg-(--linear-row-selected)'
             : 'bg-transparent hover:bg-(--linear-row-hover)'
         );
       },
-      [hasMetadataSubtitle, selectedMember]
+      [selectedMember]
     );
 
     // Issue 4: Arrow keys update sidebar when panel is open
@@ -765,9 +755,6 @@ export const DashboardAudienceTableUnified = memo(
         }
 
         return <AnalyticsSidebar isOpen onClose={handleClosePanel} />;
-      }
-      if (panelMode === 'ai-crawlers') {
-        return <AiCrawlerDetailPanel isOpen onClose={handleClosePanel} />;
       }
       // Panel closed — render closed drawer to animate out
       return (
@@ -892,13 +879,6 @@ export const DashboardAudienceTableUnified = memo(
               <p className='sr-only'>{getSrDescription(rows.length === 0)}</p>
 
               <div className='flex-1 min-h-0 flex flex-col'>
-                <div className='shrink-0 border-b border-subtle px-4 py-2'>
-                  <AiCrawlerIntelligenceCard
-                    onOpenDetail={() => {
-                      openPanel('ai-crawlers');
-                    }}
-                  />
-                </div>
                 {/* Scrollable content area */}
                 <div className='flex-1 min-h-0 overflow-auto'>
                   {rows.length === 0 ? (
@@ -915,8 +895,8 @@ export const DashboardAudienceTableUnified = memo(
                       rows={rows}
                       mode={mode}
                       selectedMemberId={selectedMember?.id ?? null}
-                      onTap={setSelectedMember}
-                      onAction={handleSendNotification}
+                      onTap={handleViewProfile}
+                      onAction={handleCopyContact}
                       hasNextPage={hasNextPage}
                       isFetchingNextPage={isFetchingNextPage}
                       onLoadMore={onLoadMore}
@@ -943,7 +923,7 @@ export const DashboardAudienceTableUnified = memo(
                       getRowId={row => row.id}
                       enableVirtualization={true}
                       enableKeyboardNavigation={true}
-                      rowMode='dense'
+                      rowMode='list'
                       rowSelection={rowSelectionState}
                       onToggleRowSelection={toggleMemberSelection}
                       onSelectRowRange={selectRows}

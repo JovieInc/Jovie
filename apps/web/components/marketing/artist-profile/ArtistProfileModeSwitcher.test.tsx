@@ -34,6 +34,29 @@ describe('ArtistProfileModeSwitcher', () => {
     }
   );
 
+  it('puts the compact phone and its controls in the reserved layout on the server', () => {
+    const server = document.createElement('div');
+    server.innerHTML = renderToString(
+      <ArtistProfileModeSwitcher
+        adaptive={ARTIST_PROFILE_COPY.adaptive}
+        showIntroHeading={false}
+      />
+    );
+
+    const layout = server.querySelector('.ap-mode-switcher--compact');
+    const sizer = layout?.querySelector(
+      ':scope > .ap-mode-switcher__preview-sizer'
+    );
+    expect(sizer).toHaveClass('mobile-web-screen');
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      layout?.querySelector(':scope > .ap-mode-switcher__phone--compact')
+    ).toBeInstanceOf(HTMLElement);
+    expect(
+      layout?.querySelector(':scope > .ap-mode-switcher__copy--compact')
+    ).toBeInstanceOf(HTMLElement);
+  });
+
   it.each([true, false])(
     'preserves the requested hydrated transition (intro=%s)',
     async showIntroHeading => {
@@ -75,6 +98,8 @@ describe('ArtistProfileModeSwitcher', () => {
     expect(source).toContain("'line-clamp-2'");
     expect(source).toContain("layoutId='artist-profile-mode-active-tab'");
     expect(source).toContain('useReducedMotion');
+    expect(source).toContain('ViewTransition');
+    expect(source).toContain("name='artist-profile-mode-phone'");
   });
 
   it('reserves the panel slot at the tallest mode so tabs never reflow vertically', () => {
@@ -90,7 +115,8 @@ describe('ArtistProfileModeSwitcher', () => {
     expect(source).toContain("aria-hidden='true'");
     expect(source).toContain('col-start-1 row-start-1');
     expect(source).toContain('min-h-20');
-    expect(source).toContain('slideDirection');
+    expect(source).toContain('data-reduced-motion');
+    expect(source).toContain('transitionClass');
   });
 
   it('keeps the adjacent Storybook receipt bound to both mode-switcher layouts', () => {

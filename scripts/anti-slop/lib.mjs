@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { founderSourceErrors, tierError } from './founder-feedback.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const REGISTRY_PATH = 'docs/design-system/anti-slop-rules.json';
@@ -93,7 +94,10 @@ export function validateRegistry(reg, root = REPO_ROOT) {
     }
     if (!['block', 'warn'].includes(rule.severity))
       errors.push(`${at}: severity must be block or warn`);
+    errors.push(...founderSourceErrors(rule, at));
     const enf = rule.enforcement ?? {};
+    const tierProblem = tierError(reg, rule.tier, enf);
+    if (tierProblem) errors.push(`${at}: ${tierProblem}`);
     if (!reg.kindValues.includes(enf.kind))
       errors.push(`${at}: enforcement.kind invalid`);
     if (!reg.statusValues.includes(enf.status))
@@ -280,5 +284,128 @@ export function checkTitleCaseHeadings(root = REPO_ROOT) {
   }
   for (const hit of remaining)
     errors.push(`ASR-040: remove stale baseline: ${hit}`);
+  return errors;
+}
+
+/**
+ * ASR-041: dashboard color semantics. Accent marks actions and selection,
+ * status colors mark status, metric tokens paint data marks, and metric text
+ * stays neutral.
+ * Exact-line, shrink-only baseline in legacy-copies.json (`dashboardColor`).
+ */
+export const DASHBOARD_COLOR_SCOPE =
+  /^apps\/web\/(?:components\/(?:organisms\/home-loop|features\/(?:admin|dashboard|link-analytics|opportunity-inbox)|shell\/(?:Sparkline|PerformanceCard)|molecules\/ContentMetric)|app\/(?:hud|app\/\(shell\)\/(?:admin|dashboard|insights))\/)/u;
+export const DASHBOARD_COLOR_RULES = Object.freeze([
+  {
+    id: 'direction-colored',
+    why: 'keep delta text neutral through lib/design/metric-tone',
+    pattern:
+      /\b(?:up|down|rising|falling|increase|decrease)\s*:\s*['"`][^'"`]*\b(?:success|error|danger|destructive|green|red|emerald|rose)\b/u,
+  },
+  {
+    id: 'direction-selector',
+    why: 'keep delta text neutral for every direction',
+    pattern: /\[data-direction=["'](?:up|down)["']\]/u,
+  },
+  {
+    id: 'invalid-color-fn',
+    why: 'tokens are full colors; hsl(var(--color-*)) is invalid and paints nothing',
+    pattern: /hsla?\(var\(--color-/u,
+  },
+  {
+    id: 'accent-on-data',
+    why: 'accent is for the primary action, selection, focus and links, not data',
+    pattern: /\b(?:stroke|fill)\s*[=:]\s*['"`{][^'"`}]*--color-accent\b(?!-)/u,
+  },
+  {
+    id: 'series-paint',
+    why: 'paint the data series with its metric token',
+    pattern:
+      /\b(?:stroke|fill)\s*=\s*(?:\{\s*)?(['"])(?!none\1|transparent\1|var\(--metric-[\w-]+\)\1)(?:#[\da-f]+|[a-z]+|(?:var|rgba?|oklch|hsla?)\([^)]+\))\1/iu,
+    file: /(?:Chart|Sparkline)\.tsx$/u,
+  },
+  {
+    id: 'series-emphasis',
+    why: 'pass a metric type to the series',
+    pattern: /\bemphasis\s*:\s*true\b/u,
+    file: /(?:Chart|Sparkline)\.tsx$/u,
+  },
+  {
+    id: 'metric-text',
+    why: 'use neutral text for metric values and deltas',
+    pattern:
+      /\b(?:className|valueClassName|iconClassName)\s*=.*\btext-(?:accent|success|error|warning|info|destructive|green|emerald|red|rose|pink|purple|blue)(?:-[\w-]+)?\b/u,
+    file: /(?:ContentMetric\w*|PerformanceCard|\w*Delta)\.tsx$/u,
+  },
+  {
+    id: 'decorative-color',
+    why: 'a fixed accent or status color on a metric icon or value is decoration; keep data neutral',
+    pattern:
+      /\b(?:value|icon|metric|stat|number)ClassName=['"`][^'"`]*\btext-(?:accent|success|info|warning|error)\b(?!-)/u,
+  },
+  {
+    id: 'raw-status-palette',
+    why: 'use status tokens (text-success-text, text-warning-text, text-error-text)',
+    pattern:
+      /\b(?:text|bg|border|fill|stroke|ring)-(?:green|red|emerald|rose|amber|yellow|lime|orange)-\d{2,3}\b/u,
+  },
+  {
+    id: 'neon-status-text',
+    why: 'neon status fills fail contrast as text; use the -text tokens',
+    pattern: /\bcolor:\s*var\(--color-accent-(?:green|red|orange)\)/u,
+  },
+]);
+
+function dashboardColorFiles(root) {
+  return execFileSync(
+    'git',
+    ['ls-files', '--', 'apps/web', 'packages/ui/charts'],
+    {
+      maxBuffer: 256 * 1024 * 1024,
+      cwd: root,
+      encoding: 'utf8',
+    }
+  )
+    .trim()
+    .split('\n')
+    .filter(file => {
+      if (/\.(?:test|spec|stories)\./u.test(file)) return false;
+      if (file === 'apps/web/lib/design/metric-tone.ts') return false;
+      if (/\.(?:tsx|ts)$/u.test(file))
+        return (
+          DASHBOARD_COLOR_SCOPE.test(file) ||
+          /(?:^packages\/ui\/charts\/|(?:Chart|Sparkline|Delta)\.tsx$)/u.test(
+            file
+          )
+        );
+      return file === 'apps/web/styles/system-b-app.css';
+    });
+}
+
+export function findDashboardColorMisuse(root = REPO_ROOT) {
+  const hits = [];
+  for (const file of dashboardColorFiles(root)) {
+    for (const line of readFileSync(join(root, file), 'utf8').split('\n')) {
+      for (const rule of DASHBOARD_COLOR_RULES) {
+        if ((!rule.file || rule.file.test(file)) && rule.pattern.test(line))
+          hits.push(`${rule.id} ${file}: ${line.trim()}`);
+      }
+    }
+  }
+  return hits.sort();
+}
+
+export function checkDashboardColor(root = REPO_ROOT) {
+  const legacy = JSON.parse(readFileSync(join(root, LEGACY_PATH), 'utf8'));
+  const remaining = [...(legacy.dashboardColor ?? [])];
+  const why = Object.fromEntries(DASHBOARD_COLOR_RULES.map(r => [r.id, r.why]));
+  const errors = [];
+  for (const hit of findDashboardColorMisuse(root)) {
+    const index = remaining.indexOf(hit);
+    if (index >= 0) remaining.splice(index, 1);
+    else errors.push(`ASR-041: ${why[hit.split(' ', 1)[0]]}: ${hit}`);
+  }
+  for (const hit of remaining)
+    errors.push(`ASR-041: remove stale baseline: ${hit}`);
   return errors;
 }

@@ -1,6 +1,10 @@
 'use client';
 
-import { Spinner as LoadingSpinner } from '@jovie/ui';
+import {
+  CompositeField,
+  HostDrawnInput,
+  Spinner as LoadingSpinner,
+} from '@jovie/ui';
 import { ArrowRight, Check } from 'lucide-react';
 import React from 'react';
 import { AUTH_SURFACE } from '@/lib/auth/constants';
@@ -96,22 +100,17 @@ export function OnboardingHandleStep({
 
       <form onSubmit={onSubmit} className='space-y-4'>
         <fieldset disabled={!isHydrated} className='min-w-0 space-y-4'>
-          {/* Inline input with claim button */}
-          <div
-            className={cn(
-              'flex items-center gap-2 rounded-full border px-2 py-1.5 transition-[background-color,border-color,box-shadow] duration-subtle',
-              'border-subtle bg-[color-mix(in_oklab,var(--app-shell-content-surface)_94%,var(--linear-bg-surface-0))]',
-              'hover:border-default hover:bg-surface-0',
-              hasError && 'border-destructive/60'
-            )}
-          >
+          {/* Inline input with claim button. CompositeField owns the focus
+              ring so it wraps the prefix, the input and the button as one
+              pill, never a square ring on the bare input. */}
+          <CompositeField shape='pill' size='md' surface='field'>
             {/* Prefix and handle share one group with no gap so the URL
                 reads as one string (jov.ie/tim, not "jov.ie/ tim"). */}
-            <div className='flex min-w-0 flex-1 items-center'>
-              <span className='pl-3 text-mid font-semibold whitespace-nowrap text-secondary-token'>
+            <div className='flex min-w-0 flex-1 items-center text-mid font-semibold tracking-tighter text-primary-token'>
+              <span className='text-mid font-semibold whitespace-nowrap text-secondary-token'>
                 jov.ie/
               </span>
-              <input
+              <HostDrawnInput
                 id='handle-input'
                 ref={inputRef}
                 name='username'
@@ -132,7 +131,7 @@ export function OnboardingHandleStep({
                 autoCorrect='off'
                 spellCheck={false}
                 aria-invalid={hasError ? 'true' : undefined}
-                className='min-w-0 flex-1 bg-transparent text-mid font-semibold tracking-tighter text-primary-token placeholder:text-tertiary-token placeholder:opacity-60 focus-ring-themed'
+                className='min-w-0 flex-1'
               />
             </div>
             <button
@@ -155,7 +154,7 @@ export function OnboardingHandleStep({
                 autoSubmitClaimed={autoSubmitClaimed}
               />
             </button>
-          </div>
+          </CompositeField>
 
           {/* Validation feedback + suggestions — tight under input */}
           <output

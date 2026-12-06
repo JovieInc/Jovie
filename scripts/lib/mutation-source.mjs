@@ -23,14 +23,34 @@ export function parseModule(path, contents) {
 }
 
 /**
- * Exclude only erased declarations and static re-export wiring. Re-exports
- * still load runtime dependencies: import-graph traversal must retain them.
+ * Stryker 10 skips the subtree of a TypeScript 'as' expression. Recognize
+ * UI data tables at selection time so they do not consume a scoring slot or
+ * turn an empty report into a workflow failure.
+ * @param {ts.VariableDeclaration} declaration
+ */
+function isConstObject(declaration) {
+  const { initializer } = declaration;
+  return (
+    initializer !== undefined &&
+    ts.isIdentifier(declaration.name) &&
+    ts.isAsExpression(initializer) &&
+    ts.isObjectLiteralExpression(initializer.expression) &&
+    ts.isTypeReferenceNode(initializer.type) &&
+    ts.isIdentifier(initializer.type.typeName) &&
+    initializer.type.typeName.text === 'const'
+  );
+}
+
+/**
+ * Exclude erased declarations, static re-export wiring, and optionally UI
+ * const tables. Import-graph traversal still follows runtime re-exports.
  * Missing, malformed, or other runtime source remains selected and must pass
  * the normal execution/report checks; zero mutants alone never prove a skip.
  * @param {string} path
  * @param {string} contents
+ * @param {boolean} [skipConstObjects]
  */
-export function hasMutationSource(path, contents) {
+export function hasMutationSource(path, contents, skipConstObjects = false) {
   let tree;
   try {
     tree = parseModule(path, contents);
@@ -38,6 +58,13 @@ export function hasMutationSource(path, contents) {
     return true;
   }
   return tree.statements.some(statement => {
+    if (
+      skipConstObjects &&
+      ts.isVariableStatement(statement) &&
+      (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 &&
+      statement.declarationList.declarations.every(isConstObject)
+    )
+      return false;
     if (
       ts.isTypeAliasDeclaration(statement) ||
       ts.isInterfaceDeclaration(statement) ||
@@ -173,33 +200,4 @@ export function withMutationEvidence(selectTarget, module, resolve, tests) {
   return select;
 }
 
-/**
- * A timeout, skipped mutant or unknown disposition is incomplete evidence,
- * never a kill. Keep those mutants in the denominator and withhold the score
- * rather than reporting a stronger score from only the completed subset.
- * CompileError alone proves the generated mutant is invalid and is excluded.
- * @param {{ status: string }[]} mutants
- */
-export function scoreMutants(mutants) {
-  /** @type {Record<string, number>} */
-  const counts = Object.create(null);
-  for (const mutant of mutants) {
-    counts[mutant.status] = (counts[mutant.status] ?? 0) + 1;
-  }
-  const detected = counts.Killed ?? 0;
-  const undetected = (counts.Survived ?? 0) + (counts.NoCoverage ?? 0);
-  const invalid = counts.CompileError ?? 0;
-  const unknown = mutants.length - detected - undetected - invalid;
-  const valid = detected + undetected + unknown;
-  const complete = valid > 0 && unknown === 0;
-  return {
-    detected,
-    undetected,
-    valid,
-    invalid,
-    unknown,
-    complete,
-    counts,
-    score: complete ? Math.round((detected / valid) * 1000) / 10 : null,
-  };
-}
+export { scoreMutants } from './mutation-score-math.mjs';

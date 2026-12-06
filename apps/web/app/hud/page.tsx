@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import { forbidden, redirect, unauthorized } from 'next/navigation';
 import { HudDashboardClient } from '@/app/app/(shell)/admin/ops/HudDashboardClient';
 import { HudFullscreenControl } from '@/components/features/admin/hud/HudFullscreenControl';
-import { HudNoiseDisclosure } from '@/components/features/admin/hud/HudNoiseDisclosure';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
-import { OperationalControlPanel } from '@/components/features/admin/OperationalControlPanel';
 import { BASE_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { getFounderFunnelData } from '@/lib/admin/founder-funnel';
@@ -13,6 +11,7 @@ import { AGENT_OS_ADMIN_FIXTURE_ARTIFACTS } from '@/lib/agent-os/fixtures';
 import { authorizeHud } from '@/lib/auth/hud';
 import { env } from '@/lib/env-server';
 import { getHudMetrics } from '@/lib/hud/metrics';
+import { loadGoldenPathFunnel } from '@/lib/ovie/certifications/golden-path-funnel.server';
 import {
   OVIE_OPS_PRODUCT_NAME,
   ovieOpsKioskHref,
@@ -59,11 +58,12 @@ export default async function HudPage({
     if (requestedKiosk) redirect(APP_ROUTES.ADMIN_OPS);
   }
 
-  const [metrics, funnel] = await Promise.all([
+  const [metrics, funnel, goldenPath] = await Promise.all([
     getHudMetrics(tokenOk ? 'kiosk' : 'admin'),
     tokenOk
       ? Promise.resolve(null)
       : getFounderFunnelData('30d').catch(() => null),
+    tokenOk ? Promise.resolve(null) : loadGoldenPathFunnel(),
   ]);
   const dashboard = (
     <HudDashboardClient
@@ -84,6 +84,7 @@ export default async function HudPage({
           : undefined
       }
       initialFunnel={funnel}
+      goldenPath={goldenPath}
     />
   );
 
@@ -103,9 +104,6 @@ export default async function HudPage({
       actions={<HudFullscreenControl />}
     >
       {dashboard}
-      <HudNoiseDisclosure id='developer-controls' label='Developer Controls'>
-        <OperationalControlPanel />
-      </HudNoiseDisclosure>
     </AdminPage>
   );
 }

@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 /**
  * Script contracts (SCRIPT_CONTRACT_NODE_TESTS and SCRIPT_CONTRACT_VITEST_TESTS)
- * run only in ci-fast's structural lane, i.e. merge groups and main pushes.
- * In the 7 days to 2026-10-12 they failed about 37 merge-group runs after a
- * green PR CI: production-environment-secrets (13), the biome rule contracts
- * after a Biome bump (8), deprecation-clearance, backlog and pr-size-guard
- * contracts. This runs the affected ones at PR time.
+ * run the full catalogs in ci-fast's structural lane (merge groups + main
+ * pushes). Aff PR Source Validation runs this selector so PRs pay only for
+ * contracts whose derived reads they touch (JOV-16231).
  *
- * Selection: a diff under .github/, or of the root package.json, the lockfile,
- * biome.json, or a non-test JS/TS file under scripts/, can change any
- * contract's inputs or toolchain, so it runs both full lists. That is the
- * 2026-10-12 rule (37 merge-group failures after a green PR). Python, data,
- * and other non-JS paths under scripts/ cannot change those inputs, so they
- * use the derived selector (testsAffectedBy), same as any other diff. Package
- * changes also run sparse-checkout closure: its recursive reads cannot be
- * inferred from literal imports, including newly added declaration files.
- * A scannable route or feature tsx is not an import of the shell IA contract,
- * so that ratchet is unioned the same way as the copy inventory. The node
- * and vitest lists run concurrently.
+ * History: in the 7 days to 2026-10-12 ~37 merge-group runs failed after green
+ * PR CI (production-environment-secrets, biome rule contracts, …). PR Aff
+ * then ran both full lists whenever a non-test scripts/ file changed. That
+ * kept dynamic readers covered on the PR, but Aff script-contracts became the
+ * Ready wall (~40–72s shards on full 270+261 catalogs). Equivalent full-list
+ * validation stays on the structural / merge_group / main boundary; PR Aff
+ * uses dependency selection so hosted Ready can move under 120s without
+ * skipping required contracts at land time.
+ *
+ * Selection: toolchain diffs (.github/, root package.json, lockfile,
+ * biome.json) still force both full lists — they rewrite every contract's
+ * runner or inputs. Every other path, including non-test JS/TS under
+ * scripts/, uses testsAffectedBy (plus the copy-inventory / shell-IA /
+ * sparse-closure unions below). Package changes still pull sparse-checkout
+ * closure: its recursive reads cannot be inferred from literal imports.
+ * The node and vitest lists run concurrently.
+ *
+ * Remasure note (JOV-16231 #27400): Aff scripts-only PRs no longer set
+ * web=true, so empty web vitest prepartition and late Playwright warm are
+ * skipped. This module stays under scripts/ so a scripts-touch remasure PR
+ * exercises that path without touching .github (which would force web=true).
  *
  * Usage: node scripts/lib/script-contract-affected.mjs [--list] [changed paths...]
  * With no paths it reads the PR diff via ci-fast-lanes.mjs.
@@ -34,6 +42,11 @@ import {
   scriptContractNodeArgs,
 } from '../ci-fast-lanes.mjs';
 import {
+  parseSourceGuardBase,
+  parseSourceGuardShard,
+  partitionSourceGuardEntries,
+} from './ci-source-guard-shard.mjs';
+import {
   directDependencies,
   testsAffectedBy,
 } from './test-file-dependencies.mjs';
@@ -41,18 +54,26 @@ import {
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
 const REPO_ROOT = process.cwd();
-// JS/TS under scripts/ stays on the full list. A .py or other non-JS path
-// there does not: it cannot change a contract's toolchain or inputs, and
-// treating it as one is what made a four-file lane fix run every contract.
-const FULL_RUN_INPUT =
-  /^(?:\.github\/.+|package\.json|pnpm-lock\.yaml|biome\.json|scripts\/.+\.(?:mjs|cjs|js|ts|mts|tsx))$/u;
+// Only toolchain rewrites force the full catalogs on Aff PR. Scripts/ edits
+// (test or non-test) use derived selection; structural MQ/main still runs
+// every contract. Treating every non-test scripts/ path as full made Aff
+// shards pay ~40–72s on 270+261 catalogs (JOV-16231 #27377 remasure).
+const FULL_RUN_TOOLCHAIN =
+  /^(?:\.github\/.+|package\.json|pnpm-lock\.yaml|biome\.json)$/u;
+
+/** @param {string} file */
+export function forcesScriptContractFullRun(file) {
+  return FULL_RUN_TOOLCHAIN.test(file);
+}
 
 // extract.mjs is at the size ceiling, so this predicate lives with the
 // selector and must stay aligned with allowed() there. A public marketing
-// source, or anything under scripts/copy-inventory/ (ids.gen.json is not a
-// FULL_RUN_INPUT), selects the inventory contract without the full lists.
+// source, or anything under scripts/copy-inventory/ (ids.gen.json does not
+// force a full run), selects the inventory contract without the full lists.
 export const COPY_INVENTORY_TEST = 'scripts/copy-inventory/extract.test.mjs';
 export const SHELL_IA_TEST = 'scripts/invariants/shell-ia.test.mjs';
+export const PEN_GOLDEN_PATH_TEST =
+  'scripts/invariants/pen-golden-path.test.mjs';
 // Stay aligned with CHROME_SCAN_ROOTS and isScannable in shell-ia.mjs.
 // Importing that module here would pull the layout walker into every selection.
 export const SHELL_IA_SCAN_ROOTS = Object.freeze([
@@ -140,10 +161,11 @@ export function selectScriptContracts(changed, options = {}) {
   const node = options.node ?? SCRIPT_CONTRACT_NODE_TESTS;
   const vitest = options.vitest ?? SCRIPT_CONTRACT_VITEST_TESTS;
   // derivedOnly is the local pre-push scope: contracts whose files or
-  // importers changed. CI never passes it, so CI keeps the full-list rule.
+  // importers changed. CI never passes it; Aff CI still full-runs only on
+  // toolchain diffs (forcesScriptContractFullRun).
   if (
     !options.derivedOnly &&
-    (changed === null || changed.some(file => FULL_RUN_INPUT.test(file)))
+    (changed === null || changed.some(forcesScriptContractFullRun))
   ) {
     // Partial checkouts (fixtures, sparse archives) run what they contain.
     const present = (/** @type {string} */ test) =>
@@ -162,13 +184,23 @@ export function selectScriptContracts(changed, options = {}) {
     COPY_INVENTORY_TEST,
     changedFiles.some(copyInventoryScanPath)
   );
+  const withShellIa = unionAffectedContract(
+    node,
+    nodeSelected,
+    SHELL_IA_TEST,
+    changedFiles.some(shellIaScanPath)
+  );
   return {
     full: false,
     node: unionAffectedContract(
       node,
-      nodeSelected,
-      SHELL_IA_TEST,
-      changedFiles.some(shellIaScanPath)
+      withShellIa,
+      PEN_GOLDEN_PATH_TEST,
+      changedFiles.some(
+        file =>
+          file.startsWith('docs/pen-stills/') ||
+          file.startsWith('docs/design-system/pen-briefs/')
+      )
     ),
     vitest: unionAffectedContract(
       vitest,
@@ -188,16 +220,49 @@ function run(command, args) {
   });
 }
 
+/**
+ * Bound explicit local fan-out without changing CI, defaults or test selection.
+ * @param {'node' | 'vitest'} runner
+ * @param {string[]} args
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function localContractWorkerArgs(runner, args, env = process.env) {
+  const limit = Number(env.VITEST_LOCAL_MAX_WORKERS);
+  if (env.CI === 'true' || !Number.isInteger(limit) || limit < 1) return args;
+  const flag = runner === 'node' ? '--test-concurrency' : '--maxWorkers';
+  if (args.some(arg => arg === flag || arg.startsWith(`${flag}=`))) return args;
+  return [`${flag}=${Math.min(limit, 4)}`, ...args];
+}
+
 /** @param {string[]} args */
 async function main(args) {
   const paths = args.filter(arg => !arg.startsWith('--'));
-  const changed = paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT);
   const derivedOnly = args.includes('--derived-only');
-  const { full, node, vitest } = selectScriptContracts(changed, {
-    derivedOnly,
-  });
+  const shardArgs = args.filter(arg => arg.startsWith('--shard'));
+  if (
+    shardArgs.length > 1 ||
+    shardArgs.some(arg => !arg.startsWith('--shard='))
+  ) {
+    throw new Error('Expected at most one --shard=index/count argument');
+  }
+  const shard = parseSourceGuardShard(shardArgs[0]?.slice('--shard='.length));
+  const baseArgs = args.filter(arg => arg.startsWith('--base'));
+  if (baseArgs.length > 1 || baseArgs.some(arg => !arg.startsWith('--base='))) {
+    throw new Error('Expected at most one --base=commit argument');
+  }
+  const base = parseSourceGuardBase(baseArgs[0]?.slice('--base='.length));
+  const changed =
+    paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
+  // Selection wall (ms) + changed count are for hosted Tim-split remasure
+  // receipts on Aff disk-read (JOV-16231 fair after #27442 admission+golden split).
+  const selectStarted = performance.now();
+  const selection = selectScriptContracts(changed, { derivedOnly });
+  const selectMs = Math.round(performance.now() - selectStarted);
+  const full = selection.full;
+  const node = partitionSourceGuardEntries(selection.node, shard);
+  const vitest = partitionSourceGuardEntries(selection.vitest, shard);
   console.log(
-    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}`
+    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest select=${selectMs}ms changed=${changed.length}${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
   );
   if (args.includes('--list')) {
     for (const test of [...node, ...vitest]) console.log(test);
@@ -205,16 +270,18 @@ async function main(args) {
   }
   const runs = [];
   for (const args of scriptContractNodeArgs(node))
-    runs.push(run(process.execPath, args));
+    runs.push(run(process.execPath, localContractWorkerArgs('node', args)));
   if (vitest.length > 0)
     runs.push(
       run('pnpm', [
         'exec',
         'vitest',
+        ...localContractWorkerArgs('vitest', []),
         '--root',
         'scripts',
         '--config',
         'vitest.config.mts',
+        '--hookTimeout=120000',
         'run',
         ...vitest.flatMap(test =>
           test.split(' ').map(part => part.replace(/^scripts\//u, ''))

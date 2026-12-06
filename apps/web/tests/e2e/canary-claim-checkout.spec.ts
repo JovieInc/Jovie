@@ -1,22 +1,35 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { PRODCERT_CLAIM_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
+import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
 import {
+  assertCanaryResetSurfaceReady,
+  CanaryResetRateLimitedError,
+  ClaimCanaryNotProvisionedError,
   canaryResetConfigured,
   resetClaimCanary,
 } from './helpers/canary-reset-client';
+import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
+import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { requireCanaryCheckout } from './helpers/require-canary-checkout';
+import { restoreClaimCanary } from './helpers/restore-claim-canary';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
   detachCustomerPaymentMethods,
-  ensureUserIsFree,
   expireRunOwnedTestCheckoutSession,
   getBillingStatus,
-  getStripeContextOrSkip,
+  getRequiredStripeTestContext,
   materializeTestCheckoutCompletion,
   postStripeWebhook,
+  vercelProtectionBypassHeaders,
 } from './helpers/stripe-helpers';
-import { certStep, certStepBlocked } from './utils/prod-cert-steps';
+import {
+  certStep,
+  certStepBlocked,
+  recordCertCapabilities,
+} from './utils/prod-cert-steps';
 import {
   prepareProductionAuthEmailForm,
   waitForProductionDashboardContent,
@@ -24,29 +37,68 @@ import {
 import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 
 /**
- * Sanctioned Stripe TEST-MODE canary checkout producer (JOV-9826 / JOV-6920).
+ * Synthetic Stripe TEST-MODE webhook integration control (JOV-9826 / JOV-6920).
  *
- * The JOV-6920 full-cone scoreboard names 8 checkout/payment + 4 activation
- * cases that need a verified test-mode payment folded into the prod cert.
- * This producer is that walk, bound to the ONE fixed claim-walk canary:
+ * This test creates a separate TEST subscription and signs a fabricated
+ * completion event to exercise the webhook boundary. The original hosted
+ * Checkout Session stays open. Its synthetic-control-* steps cannot satisfy
+ * any paid-purchase, claim, or activation cone case. The real claim + hosted
+ * purchase producer is golden-path.spec / golden-path-paid-checkout.ts.
  *
- *   - reset → the canary starts in its exact pre-claim state (JOV-9826
- *     `/api/internal/canary/reset`, CRON_SECRET bearer + single-use
- *     `canary_reset` passage token);
- *   - the canary signs in through the REAL production OTP flow and creates
- *     the checkout session through the REAL `/api/stripe/checkout` route;
- *   - Stripe forbids automating its hosted Checkout UI, so payment is
- *     completed with Stripe's documented test PaymentMethod fixtures and
- *     the signed event goes through the REAL webhook route (the
- *     claim-checkout dogfood precedent, JOV-8805);
- *   - every JOV-6920 cone case is recorded as a prod-cert step (cone-*
- *     check ids) and the canary is reset again in teardown.
- *
- * Test mode only: getStripeContextOrSkip fails closed on a live key,
- * another account, or a price that is not the $12 fixture. No live charges,
- * no real artist profile is ever touched.
+ * Test mode only: getRequiredStripeTestContext fails closed on a live key,
+ * another account, or a price that is not the $12 fixture. Missing Stripe
+ * TEST custody records synthetic-control-* as blocked (never Playwright-skip soft-green).
+ * No live charges; no real artist profile is ever touched.
  */
-test.describe('Canary claim checkout producer (Stripe test mode)', () => {
+
+recordCertCapabilities({
+  checkout: [
+    'synthetic-control-checkout-success-truthful',
+    'synthetic-control-checkout-cancel-truthful',
+    'synthetic-control-checkout-failure-truthful',
+    'synthetic-control-checkout-payment-is-authority',
+    'synthetic-control-checkout-entitlement-agrees',
+    'synthetic-control-checkout-retry-idempotent',
+  ],
+  onboarding: [
+    'synthetic-control-activation-immediate-value',
+    'synthetic-control-activation-visible-path',
+    'synthetic-control-activation-no-dead-end',
+    'synthetic-control-activation-continue-without-rescue',
+  ],
+});
+
+/** Provision the missing claim canary once per environment via the real email-code flow. */
+async function provisionClaimCanary(page: Page): Promise<void> {
+  await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
+  const { submitButton } = await prepareProductionAuthEmailForm(
+    page,
+    PRODCERT_CLAIM_CANARY_EMAIL
+  );
+  const requestedAtMs = Date.now();
+  await submitButton.click();
+  const codeInput = page
+    .locator('form[data-auth-email-code-step="code"]')
+    .first()
+    .locator(
+      '[data-testid="otp-autofill-input"], input[name="code"], input[autocomplete="one-time-code"], input[inputmode="numeric"]'
+    )
+    .first();
+  await expect(codeInput).toBeVisible({ timeout: 15_000 });
+  const code = await waitForProductionAuthOtp({
+    email: PRODCERT_CLAIM_CANARY_EMAIL,
+    startedAtMs: requestedAtMs,
+  });
+  const signedIn = page.waitForURL(
+    url => !url.pathname.startsWith(APP_ROUTES.SIGNIN),
+    { timeout: 30_000 }
+  );
+  recordPlaywrightSensitiveValues([code]);
+  await codeInput.fill(code);
+  await signedIn;
+}
+
+test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.describe.configure({ mode: 'serial' });
   test.setTimeout(300_000);
@@ -62,49 +114,87 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
     return baseURL;
   }
 
-  test('reset → claim → test-mode payment → activation → reset', async ({
+  test('reset → checkout fixture → synthetic webhook → entitlement control → reset', async ({
     page,
   }, testInfo) => {
-    const { stripeClient, priceId } = await getStripeContextOrSkip();
     const origin = requireOrigin(testInfo.project.use.baseURL);
     const tag = runTag();
 
-    // The walk cannot even start without the reset secrets: record the
-    // blocked steps so the cert shows the exact unblock, then fail — the
-    // producer must never be silently absent (a skipped walk is exactly the
-    // false-green the scoreboard exists to prevent).
+    const blockConeWalk = (detail: string) => {
+      for (const id of [
+        'synthetic-control-checkout-success-truthful',
+        'synthetic-control-checkout-payment-is-authority',
+        'synthetic-control-checkout-entitlement-agrees',
+        'synthetic-control-checkout-retry-idempotent',
+      ]) {
+        certStepBlocked('checkout', id, detail);
+      }
+      for (const id of [
+        'synthetic-control-activation-immediate-value',
+        'synthetic-control-activation-visible-path',
+        'synthetic-control-activation-no-dead-end',
+        'synthetic-control-activation-continue-without-rescue',
+      ]) {
+        certStepBlocked('onboarding', id, detail);
+      }
+    };
+
+    // Missing TEST custody is a failed control, never a skipped pass.
+    let stripeClient: Awaited<
+      ReturnType<typeof getRequiredStripeTestContext>
+    >['stripeClient'];
+    let priceId: string;
+    try {
+      ({ stripeClient, priceId } = await getRequiredStripeTestContext());
+    } catch (error) {
+      blockConeWalk(
+        `Stripe TEST custody unavailable: ${String(error)} (need Preview – jovie STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET + pinned $12 fixtures)`
+      );
+      throw error;
+    }
+
+    // This control may only use the existing scoped canary reset.
     if (!canaryResetConfigured()) {
-      for (const id of [
-        'cone-checkout-success-truthful',
-        'cone-checkout-payment-is-authority',
-        'cone-checkout-entitlement-agrees',
-        'cone-checkout-retry-idempotent',
-      ]) {
-        certStepBlocked(
-          'checkout',
-          id,
-          'CRON_SECRET/SYNTHETIC_PASSAGE_KEY are not provided to this run (canary reset unconfigured)'
-        );
-      }
-      for (const id of [
-        'cone-activation-immediate-value',
-        'cone-activation-visible-path',
-        'cone-activation-no-dead-end',
-        'cone-activation-continue-without-rescue',
-      ]) {
-        certStepBlocked(
-          'onboarding',
-          id,
-          'CRON_SECRET/SYNTHETIC_PASSAGE_KEY are not provided to this run (canary reset unconfigured)'
-        );
-      }
+      blockConeWalk(
+        'CRON_SECRET/SYNTHETIC_PASSAGE_KEY are not provided to this run (canary reset unconfigured)'
+      );
       throw new Error(
         'Canary reset secrets (CRON_SECRET/SYNTHETIC_PASSAGE_KEY) are not provided to this run; the JOV-9826 checkout walk cannot run'
       );
     }
 
-    await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    // Fail fast with a named reason when the target surface cannot consume
+    // canary passage tokens (no Redis → fail-closed 401 on every reset —
+    // postdeploy run 45311864925). Still a visible red, never a skip.
+    try {
+      await assertCanaryResetSurfaceReady({ request: page.request, origin });
+    } catch (error) {
+      blockConeWalk(`Canary reset surface preflight failed: ${String(error)}`);
+      throw error;
+    }
 
+    try {
+      await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    } catch (error) {
+      if (error instanceof CanaryResetRateLimitedError) {
+        // Retrying cannot repair an exhausted hourly canary budget.
+        blockConeWalk(
+          'Canary reset budget exhausted (429): the hourly canary-walk passage-grant budget is shared across all runs and the reset budget is per run tag; retrying cannot help until the window clears'
+        );
+        throw error;
+      }
+      if (!(error instanceof ClaimCanaryNotProvisionedError)) throw error;
+      // First run in this environment: the canary has no account yet.
+      // Create it through the REAL email-code signup (the canary address is
+      // admitted and its code is read from the auth table, exactly like the
+      // per-run new user), then reset it into its pre-claim state. Durable:
+      // no person ever has to sign this account up by hand.
+      await provisionClaimCanary(page);
+      await page.context().clearCookies();
+      await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    }
+
+    let primaryError: unknown = NO_PRIMARY_ERROR;
     try {
       // Real production sign-in as the fixed claim-walk canary (fresh OTP).
       await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
@@ -130,12 +220,13 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         url => url.pathname.startsWith('/app'),
         { timeout: 30_000 }
       );
+      recordPlaywrightSensitiveValues([verificationCode]);
       await codeInput.fill(verificationCode);
       await authenticatedRedirect;
       await waitForProductionDashboardContent(page);
 
-      // Payment authority ordering: BEFORE any payment the canary is free.
-      await ensureUserIsFree(page, stripeClient);
+      // Restore the fixed TEST account before the synthetic control.
+      await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
       await detachCustomerPaymentMethods(
         stripeClient,
         PRODCERT_CLAIM_CANARY_EMAIL
@@ -144,11 +235,18 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       // Claim start captures Pro intent and the claim-flow marker.
       await certStep(
         'checkout',
-        'cone-checkout-launches-owned-context',
+        'synthetic-control-checkout-launches-owned-context',
         async () => {
-          const start = await page.request.get('/claim/start?new=1', {
-            maxRedirects: 0,
-          });
+          // Use the live page origin (often jov.ie after OTP), not Playwright
+          // baseURL pinned to the protected exact deployment URL.
+          const liveOrigin = new URL(page.url()).origin;
+          const start = await page.request.get(
+            `${liveOrigin}/claim/start?new=1`,
+            {
+              maxRedirects: 0,
+              headers: vercelProtectionBypassHeaders(),
+            }
+          );
           expect(start.status()).toBe(307);
           const cookies = await page.context().cookies();
           expect(cookies.find(c => c.name === 'jv_claim_flow')?.value).toBe(
@@ -161,10 +259,18 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
-      const { sessionId } = await createCheckoutSession(page, priceId, {
-        source: 'onboarding',
-        returnTo: '/chat?from=onboarding',
-      });
+      // Portal results are rejected; a per-walk runId avoids idempotent replay.
+      const walkNonce = `${Date.now().toString(36)}-${process.hrtime.bigint()}`;
+      const startCanaryCheckout = async (walk: 'cancel' | 'success') =>
+        requireCanaryCheckout(
+          await createCheckoutSession(page, priceId, {
+            source: 'onboarding',
+            returnTo: '/chat?from=onboarding',
+            runId: `canary-checkout-${walkNonce}-${walk}`,
+          }),
+          blockConeWalk
+        );
+      const { sessionId } = await startCanaryCheckout('cancel');
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
@@ -181,46 +287,52 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       // Cancel path FIRST (before the subscription exists): the session's
       // cancel_url is the claim cancel state, and expiring the session can
       // never grant an entitlement.
-      await certStep('checkout', 'cone-checkout-cancel-truthful', async () => {
-        expect(session.cancel_url).toMatch(/\/claim\?state=checkout_canceled$/);
-        await expireRunOwnedTestCheckoutSession(
-          stripeClient,
-          sessionId,
-          appUserId
-        );
-        const status = await getBillingStatus(page);
-        expect(status.isPro).toBe(false);
-        return 'cancel URL truthful; expired session granted no entitlement';
-      });
-      // The success walk needs a live session; create a fresh one.
-      const successSession = await createCheckoutSession(page, priceId, {
-        source: 'onboarding',
-        returnTo: '/chat?from=onboarding',
-      });
-
-      // Failure path: a documented attachable-but-declining fixture never
-      // grants an entitlement either.
-      await certStep('checkout', 'cone-checkout-failure-truthful', async () => {
-        const failing = await stripeClient.paymentMethods.attach(
-          'pm_card_chargeCustomerFail',
-          { customer: customerId }
-        );
-        let declined = false;
-        try {
-          await stripeClient.subscriptions.create({
-            customer: customerId,
-            items: [{ price: priceId }],
-            default_payment_method: failing.id,
-            payment_behavior: 'error_if_incomplete',
-          });
-        } catch {
-          declined = true;
+      await certStep(
+        'checkout',
+        'synthetic-control-checkout-cancel-truthful',
+        async () => {
+          expect(session.cancel_url).toMatch(
+            /\/claim\?state=checkout_canceled$/
+          );
+          await expireRunOwnedTestCheckoutSession(
+            stripeClient,
+            sessionId,
+            appUserId
+          );
+          const status = await getBillingStatus(page);
+          expect(status.isPro).toBe(false);
+          return 'cancel URL truthful; expired session granted no entitlement';
         }
-        expect(declined).toBe(true);
-        const status = await getBillingStatus(page);
-        expect(status.isPro).toBe(false);
-        return 'declined payment granted no entitlement';
-      });
+      );
+      const successSession = await startCanaryCheckout('success'); // live one
+      expect(successSession.sessionId).not.toBe(sessionId);
+
+      // Failure path: an attachable-but-declining fixture never grants either.
+      await certStep(
+        'checkout',
+        'synthetic-control-checkout-failure-truthful',
+        async () => {
+          const failing = await stripeClient.paymentMethods.attach(
+            'pm_card_chargeCustomerFail',
+            { customer: customerId }
+          );
+          let declined = false;
+          try {
+            await stripeClient.subscriptions.create({
+              customer: customerId,
+              items: [{ price: priceId }],
+              default_payment_method: failing.id,
+              payment_behavior: 'error_if_incomplete',
+            });
+          } catch {
+            declined = true;
+          }
+          expect(declined).toBe(true);
+          const status = await getBillingStatus(page);
+          expect(status.isPro).toBe(false);
+          return 'declined payment granted no entitlement';
+        }
+      );
 
       // Success path: materialize Stripe's documented test-mode completion
       // for the REAL app-created session and post the signed event through
@@ -240,7 +352,7 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
 
       await certStep(
         'checkout',
-        'cone-checkout-payment-is-authority',
+        'synthetic-control-checkout-payment-is-authority',
         async () => {
           const status = await getBillingStatus(page);
           expect(status.isPro).toBe(true);
@@ -249,20 +361,37 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
-      await certStep('checkout', 'cone-checkout-success-truthful', async () => {
-        await page.goto(
-          `/billing/success?session_id=${successSession.sessionId}`,
-          { waitUntil: 'domcontentloaded' }
-        );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
-        });
-        return 'success return renders the real paid state';
-      });
+      // Stripe still reports this synthetic control's original Session open,
+      // and paid success needs a Stripe-complete session
+      // (JOV-6442): the truthful return is recovery with no paid claim. The
+      // complete-session render is unit-tested (checkout-session, page).
+      await certStep(
+        'checkout',
+        'synthetic-control-checkout-success-truthful',
+        async () => {
+          await page.goto(
+            `/billing/success?session_id=${successSession.sessionId}`,
+            { waitUntil: 'domcontentloaded' }
+          );
+          await expect(
+            page.getByTestId('checkout-success-recovery')
+          ).toBeVisible({
+            timeout: 30_000,
+          });
+          await expect(
+            page.getByTestId('checkout-resume-open-session')
+          ).toHaveAttribute('href', successSession.url);
+          await expect(page.getByTestId('checkout-success-paid')).toHaveCount(
+            0
+          );
+          await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
+          return 'success return claims payment only when Stripe reports the session complete';
+        }
+      );
 
       await certStep(
         'checkout',
-        'cone-checkout-entitlement-agrees',
+        'synthetic-control-checkout-entitlement-agrees',
         async () => {
           const status = await getBillingStatus(page);
           expect(status.isPro).toBe(true);
@@ -276,20 +405,24 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
-      await certStep('checkout', 'cone-checkout-retry-idempotent', async () => {
-        // Redeliver the SAME signed event: the second delivery must be
-        // reconcilable without changing the entitlement.
-        expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
-        const status = await getBillingStatus(page);
-        expect(status.isPro).toBe(true);
-        expect(status.plan).toBe('pro');
-        return 'webhook redelivery left the entitlement unchanged';
-      });
+      await certStep(
+        'checkout',
+        'synthetic-control-checkout-retry-idempotent',
+        async () => {
+          // Redeliver the SAME signed event: the second delivery must be
+          // reconcilable without changing the entitlement.
+          expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
+          const status = await getBillingStatus(page);
+          expect(status.isPro).toBe(true);
+          expect(status.plan).toBe('pro');
+          return 'webhook redelivery left the entitlement unchanged';
+        }
+      );
 
       // Activation cases (JOV-6920 post-pay phase).
       await certStep(
         'onboarding',
-        'cone-activation-immediate-value',
+        'synthetic-control-activation-immediate-value',
         async () => {
           const status = await getBillingStatus(page);
           expect(status.isPro).toBe(true);
@@ -300,25 +433,37 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
           return 'paid canary lands on a working dashboard right after payment';
         }
       );
-      await certStep('onboarding', 'cone-activation-visible-path', async () => {
-        // The unlock surface names the paid plan and a visible next step.
-        await page.goto(
-          `/billing/success?session_id=${successSession.sessionId}`,
-          { waitUntil: 'domcontentloaded' }
-        );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
-        });
-        return 'the paid promise has a visible activation path';
-      });
-      await certStep('onboarding', 'cone-activation-no-dead-end', async () => {
-        const body = await page.textContent('body');
-        expect(body).not.toMatch(/something went wrong|application error/i);
-        return 'no dead-end/error surface after payment';
-      });
       await certStep(
         'onboarding',
-        'cone-activation-continue-without-rescue',
+        'synthetic-control-activation-visible-path',
+        async () => {
+          // Billing settings read the real entitlement and name the next step.
+          await page.goto(APP_ROUTES.SETTINGS_BILLING, {
+            waitUntil: 'domcontentloaded',
+          });
+          await expect(
+            page
+              .getByText(`${PRO_PLAN_DISPLAY_NAME} plan`, { exact: true })
+              .first()
+          ).toBeVisible({ timeout: 30_000 });
+          await expect(
+            page.getByRole('button', { name: /Manage in Stripe/ }).first()
+          ).toBeVisible();
+          return 'the paid plan shows as active with a visible next step';
+        }
+      );
+      await certStep(
+        'onboarding',
+        'synthetic-control-activation-no-dead-end',
+        async () => {
+          const body = await page.textContent('body');
+          expect(body).not.toMatch(/something went wrong|application error/i);
+          return 'no dead-end/error surface after payment';
+        }
+      );
+      await certStep(
+        'onboarding',
+        'synthetic-control-activation-continue-without-rescue',
         async () => {
           // The walk itself continues without founder intervention: the
           // dashboard renders and the session stays valid.
@@ -329,26 +474,17 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
           return 'canary continues past payment without manual rescue';
         }
       );
+    } catch (error) {
+      primaryError = error;
+      throw error;
     } finally {
-      // The canary returns to its exact pre-claim state: subscription
-      // canceled Stripe-side (with webhook), test payment methods detached,
-      // then the canary-reset endpoint unclaims the reserved handle.
-      try {
-        await ensureUserIsFree(page, stripeClient);
-      } finally {
-        try {
-          await detachCustomerPaymentMethods(
-            stripeClient,
-            PRODCERT_CLAIM_CANARY_EMAIL
-          );
-        } finally {
-          await resetClaimCanary({
-            request: page.request,
-            origin,
-            runTag: tag,
-          });
-        }
-      }
+      await restoreClaimCanary({
+        page,
+        stripeClient,
+        origin,
+        runTag: tag,
+        primaryError,
+      });
     }
   });
 });

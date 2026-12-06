@@ -47,11 +47,8 @@ const sectionComponents = [
   'ArtistProfileHeroAdaptiveIntro',
   'ArtistProfileOutcomesCarousel',
   'ArtistProfileCaptureSection',
-  'ArtistProfileOpinionatedSection',
-  'ArtistProfileAnnotatedTruth',
   'ArtistProfileHowItWorks',
-  'ArtistProfileReleaseCycleGallery',
-  'ArtistProfileFaq',
+  'MarketingShippedSitesShowcase',
   'ArtistProfileFinalCta',
 ] as const;
 
@@ -147,9 +144,8 @@ describe('artist profile landing family System B source contract', () => {
     );
     expect(hero).toContain('HomepagePosterHero');
     expect(hero).toContain('trackedLinkComponent={HomepageTrackedLink}');
-    expect(hero).toContain(
-      "getMarketingExportImage('tim-white-profile-live-mobile')"
-    );
+    expect(hero).toContain('ArtistProfileModeSwitcher');
+    expect(hero).toContain("sectionVariant='left-phone'");
     expect(hero).toContain("href: '#adaptive'");
     expect(hero).not.toContain('showSupport');
     expect(hero).not.toContain('hero.eyebrow');
@@ -171,7 +167,9 @@ describe('artist profile landing family System B source contract', () => {
       ),
       'utf8'
     );
-    expect(capture).toContain('<ArtistProfileCaptureVisual');
+    // The opt-in is the captured subscribe sheet, never a card drawn in JSX.
+    expect(capture).toContain("'profile-state-capture-mobile'");
+    expect(capture).not.toContain('<ArtistProfileCaptureVisual');
     expect(capture).toContain("className='ap-capture-loop__proof'");
     expect(capture).not.toContain('MarketingSurfaceCard');
     expect(capture).not.toContain('ArtistProfilePhoneFrame');

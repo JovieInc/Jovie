@@ -96,7 +96,7 @@ export const LongContentLabels: Story = {
     expandedItems: [
       {
         id: 'tasks',
-        label: 'Release tasks waiting for review before the next drop',
+        label: 'Release tasks waiting for review before the next launch',
         href: APP_ROUTES.TASKS,
         icon: ListTodo,
         badge: 240,

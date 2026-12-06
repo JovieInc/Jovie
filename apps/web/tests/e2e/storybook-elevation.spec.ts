@@ -591,11 +591,13 @@ test.describe('central runtime notifications', () => {
     await expect(
       page.getByRole('button', { name: 'Downloading Jovie Update…' })
     ).toBeDisabled();
-    // The update is announced by the shell pill, never on the Inbox bell.
+    // The update is announced by the shell pill, never on the Home bell.
+    // Scope to the Home nav row — the rail bell also carries
+    // data-navigation-item-id="home" with a qualified accessible name.
     await expect(
-      page
-        .getByRole('link', { name: 'Inbox', exact: true })
-        .and(page.locator('[data-navigation-item-id="inbox"]'))
+      page.locator(
+        'a[data-navigation-item-id="home"]:not([data-inbox-attention])'
+      )
     ).toHaveAttribute('href', '/app');
     await expect(
       page.getByRole('link', { name: /App Update Available/ })
@@ -611,14 +613,14 @@ test.describe('central runtime notifications', () => {
 });
 
 test.describe('sidebar attention and Settings header', () => {
-  test('legacy admin keeps its default-flags fallback Inbox link', async ({
+  test('legacy admin keeps its default-flags fallback Home bell', async ({
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'light');
+    // Search-slot bell uses a qualified Home name (never bare exact "Home").
     await expect(
       page.locator('[data-sidebar-search-slot]').getByRole('link', {
-        name: 'Inbox',
-        exact: true,
+        name: /Home —/,
       })
     ).toHaveAttribute('href', '/app');
     await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
@@ -671,9 +673,8 @@ test.describe('sidebar attention and Settings header', () => {
     expect(
       Math.abs(line.x - trigger.x - trigger.width - gap)
     ).toBeLessThanOrEqual(2);
-    await expect(
-      slot.getByRole('link', { name: 'Inbox', exact: true })
-    ).toBeVisible();
+    // Qualified Home bell shares the search slot (same contract as brand row).
+    await expect(slot.getByRole('link', { name: /Home —/ })).toBeVisible();
   });
 
   test('headerless media routes retain a window-control safe area', async ({
@@ -743,45 +744,27 @@ test.describe('sidebar attention and Settings header', () => {
     });
   }
   for (const theme of THEMES) {
-    test(`brand bell and search share one row [${theme}]`, async ({ page }) => {
+    test(`the sidebar brand row has Home and no search row [${theme}]`, async ({
+      page,
+    }) => {
       await openStory(page, 'organisms-unifiedsidebar--dashboard', theme);
       const row = page.locator('[data-sidebar-brand-row]');
-      const inbox = page.getByRole('link', { name: /Inbox —/ });
+      const inbox = row.getByRole('link', { name: /Home —/ });
       const search = page.getByRole('button', { name: /Search Jovie$/ });
       await expect(inbox).toHaveAttribute('href', '/app');
-      await expect(search).toHaveCount(1);
-      await expect(row).toContainText('Jovie');
-      const bellBox = (await inbox.boundingBox())!;
-      const searchBox = (await search.boundingBox())!;
-      expect(Math.abs(bellBox.y - searchBox.y)).toBeLessThanOrEqual(1);
-      expect(searchBox.x).toBeGreaterThan(bellBox.x);
-      // Bell, search and rail toggle: one 28px box, one rhythm (Tim
-      // 2026-11-14 alignment pass).
-      const toggleBox = (await page
-        .locator('[data-sidebar-brand-row] [data-testid="sidebar-rail-toggle"]')
-        .boundingBox())!;
-      for (const box of [bellBox, searchBox, toggleBox]) {
-        expect(box.width).toBeCloseTo(28, 0);
-        expect(box.height).toBeCloseTo(28, 0);
-        expect(
-          Math.abs(box.y + box.height / 2 - (bellBox.y + bellBox.height / 2))
-        ).toBeLessThanOrEqual(0.5);
-      }
-      const firstGap = searchBox.x - (bellBox.x + bellBox.width);
-      const secondGap = toggleBox.x - (searchBox.x + searchBox.width);
-      expect(Math.abs(firstGap - secondGap)).toBeLessThanOrEqual(0.5);
-      // The bell is the only `/app` entry: the rail's Inbox row is gone.
+      // Search moved to the top bar; the sidebar carries no Search row.
+      await expect(search).toHaveCount(0);
       await expect(
-        page.getByRole('link', { name: 'Inbox', exact: true })
-      ).toHaveCount(0);
+        page.getByRole('link', { name: 'Home', exact: true })
+      ).toHaveCount(1);
       // Current navigation groups Calendar within Work. Preserve every
       // canonical destination exposed by this default-flags story.
       for (const [name, href] of [
         ['Work', '/app/library'],
         ['Audience', '/app/contacts?tab=audience'],
-        // JOV-7733 retired the Identity rollout gate, so it is part of the
-        // default-flags navigation.
-        ['Identity', '/app/presence'],
+        // Profile (formerly Identity, 2026-12-05) is part of the default-flags
+        // navigation.
+        ['Profile', '/app/presence'],
       ]) {
         const destination = page.getByRole('link', { name, exact: true });
         await expect(destination).toBeVisible();

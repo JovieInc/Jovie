@@ -1,3 +1,4 @@
+// Drift T2.1: IconButton alias retirement — callsite migration coverage.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -6,7 +7,12 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
   HOMEPAGE_PROFILE_PREVIEW_RELEASES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import {
+  DISCORD_PROFILE_LINK,
+  SPOTIFY_PROFILE_DSP,
+} from '@/tests/fixtures/profile-destinations';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -123,16 +129,7 @@ vi.mock('@/features/profile/StaticListenInterface', () => ({
   ),
 }));
 
-const mockGetCanonicalProfileDSPs = vi.hoisted(() =>
-  vi.fn(() => [
-    {
-      key: 'spotify',
-      name: 'Spotify',
-      url: 'https://open.spotify.com/artist/4u',
-      config: {},
-    },
-  ])
-);
+const mockGetCanonicalProfileDSPs = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/profile-dsps', () => ({
   getCanonicalProfileDSPs: () => mockGetCanonicalProfileDSPs(),
@@ -179,6 +176,31 @@ const contentPrefs: Record<NotificationContentType, boolean> = {
   general: false,
 };
 
+const upcomingShowFixture = {
+  id: 'show-1',
+  profileId: artist.id,
+  externalId: null,
+  provider: 'manual',
+  eventType: 'tour',
+  confirmationStatus: 'confirmed',
+  reviewedAt: '2026-01-01T00:00:00.000Z',
+  title: null,
+  venueName: 'The Echo',
+  city: 'Los Angeles',
+  region: 'CA',
+  country: 'US',
+  startDate: '2026-10-20',
+  startTime: null,
+  timezone: null,
+  latitude: null,
+  longitude: null,
+  ticketUrl: 'https://tickets.example.com/show-1',
+  ticketStatus: 'available',
+  lastSyncedAt: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+} satisfies TourDateViewModel;
+
 function renderDesktopSurface(
   props: Partial<React.ComponentProps<typeof ProfileDesktopSurface>> = {},
   after?: React.ReactNode
@@ -207,14 +229,19 @@ function renderDesktopSurface(
 describe('ProfileDesktopSurface', () => {
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
+    mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
+  });
+
+  it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
-      {
-        key: 'spotify',
-        name: 'Spotify',
-        url: 'https://open.spotify.com/artist/4u',
-        config: {},
-      },
+      SPOTIFY_PROFILE_DSP,
+      DISCORD_PROFILE_LINK,
     ]);
+
+    renderDesktopSurface({ activeMode: 'listen' });
+
+    expect(screen.getByRole('button', { name: 'Spotify' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Discord' })).toBeNull();
   });
 
   it.each(['profile', 'listen', 'tour', 'about'] as const)(
@@ -317,7 +344,7 @@ describe('ProfileDesktopSurface', () => {
     });
     expect(navigation).toHaveAttribute(
       'data-public-profile-nav',
-      'profile,listen,tour,about'
+      'profile,listen,about'
     );
     expect(
       within(navigation).getByRole('button', { name: 'Home' })
@@ -325,9 +352,10 @@ describe('ProfileDesktopSurface', () => {
     expect(
       within(navigation).getByRole('button', { name: 'Music' })
     ).toBeInTheDocument();
+    // JOV-14241: hide Events in nav when there are no upcoming dates.
     expect(
-      within(navigation).getByRole('button', { name: 'Events' })
-    ).toBeInTheDocument();
+      within(navigation).queryByRole('button', { name: 'Events' })
+    ).not.toBeInTheDocument();
     expect(
       within(navigation).getByRole('button', { name: 'About' })
     ).toBeInTheDocument();
@@ -340,9 +368,9 @@ describe('ProfileDesktopSurface', () => {
     expect(
       within(navigation).queryByRole('button', { name: 'Get updates' })
     ).not.toBeInTheDocument();
-
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Events' }));
-    expect(onModeSelect).toHaveBeenCalledWith('tour');
+    expect(
+      screen.queryByTestId('profile-desktop-cover-accent-line')
+    ).not.toBeInTheDocument();
 
     const listenCta = screen.getByRole('button', { name: 'Listen' });
     expect(listenCta).toHaveClass('h-auto', 'min-h-7');
@@ -626,9 +654,9 @@ describe('ProfileDesktopSurface', () => {
       );
 
       expect(screen.getByTestId('profile-desktop-get-updates')).toBeVisible();
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThanOrEqual(
-        1
-      );
+      // TRU-06 (prod audit 2026-11-28): no shows, no merch, so promise music.
+      expect(screen.getByText('New music.')).toBeVisible();
+      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
       expect(
         screen.queryByRole('switch', { name: 'New Music' })
       ).not.toBeInTheDocument();
@@ -641,7 +669,11 @@ describe('ProfileDesktopSurface', () => {
       expect(
         screen.queryByRole('button', { name: 'View Events' })
       ).not.toBeInTheDocument();
-      expect(screen.getByText('No live shows listed.')).toBeVisible();
+      // JOV-14241: empty Events card is omitted, not empty-state copy.
+      expect(screen.queryByText('Events')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('No live shows listed.')
+      ).not.toBeInTheDocument();
       expect(screen.queryByText('No upcoming shows.')).not.toBeInTheDocument();
 
       screen.getByTestId('profile-desktop-get-updates').click();
@@ -733,29 +765,10 @@ describe('ProfileDesktopSurface', () => {
     'uses the venue day in the desktop %s show row',
     activeMode => {
       const upcomingShow = {
-        id: 'show-1',
-        profileId: artist.id,
-        externalId: null,
-        provider: 'manual',
-        eventType: 'tour',
-        confirmationStatus: 'confirmed',
-        reviewedAt: '2026-01-01T00:00:00.000Z',
-        title: null,
-        venueName: 'The Echo',
-        city: 'Los Angeles',
-        region: 'CA',
-        country: 'US',
+        ...upcomingShowFixture,
         startDate: '2030-09-24T03:00:00Z',
-        startTime: null,
         timezone: 'America/Chicago',
-        latitude: null,
-        longitude: null,
-        ticketUrl: 'https://tickets.example.com/show-1',
-        ticketStatus: 'available',
-        lastSyncedAt: null,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-      } satisfies TourDateViewModel;
+      };
       render(
         <ProfileDesktopSurface
           artist={artist}
@@ -847,38 +860,13 @@ describe('ProfileDesktopSurface', () => {
 
   it('offers View Events only when upcoming dates exist', () => {
     const onModeSelect = vi.fn();
-    const upcomingShow = {
-      id: 'show-1',
-      profileId: artist.id,
-      externalId: null,
-      provider: 'manual',
-      eventType: 'tour',
-      confirmationStatus: 'confirmed',
-      reviewedAt: '2026-01-01T00:00:00.000Z',
-      title: null,
-      venueName: 'The Echo',
-      city: 'Los Angeles',
-      region: 'CA',
-      country: 'US',
-      startDate: '2026-10-20',
-      startTime: null,
-      timezone: null,
-      latitude: null,
-      longitude: null,
-      ticketUrl: 'https://tickets.example.com/show-1',
-      ticketStatus: 'available',
-      lastSyncedAt: null,
-      createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    } satisfies TourDateViewModel;
-
     render(
       <ProfileDesktopSurface
         artist={artist}
         socialLinks={[]}
         contacts={contacts}
         photoDownloadSizes={[]}
-        tourDates={[upcomingShow]}
+        tourDates={[upcomingShowFixture]}
         drawerOpen={false}
         drawerView='menu'
         activeMode='profile'
@@ -891,6 +879,15 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
+    const navigation = screen.getByRole('navigation', {
+      name: 'Profile Navigation',
+    });
+    expect(navigation).toHaveAttribute(
+      'data-public-profile-nav',
+      'profile,listen,tour,about'
+    );
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Events' }));
+    expect(onModeSelect).toHaveBeenCalledWith('tour');
     screen.getByRole('button', { name: 'View Events' }).click();
     expect(onModeSelect).toHaveBeenCalledWith('tour');
   });
@@ -995,7 +992,7 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
   });
 
-  it('does not render artist-generic Listen beside an imported catalog', () => {
+  it('lists streaming services in the side rail, not as an artist-generic Listen card, beside an imported catalog', () => {
     render(
       <ProfileDesktopSurface
         artist={artist}
@@ -1029,9 +1026,10 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('profile-primary-tab-artist-streaming')
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-static-listen-interface')
-    ).not.toBeInTheDocument();
+    // Every provider stays a visible desktop action (A11y/axe DSP admission).
+    const services = screen.getByTestId('profile-listen-desktop-services');
+    const spotify = within(services).getByRole('button', { name: 'Spotify' });
+    expect(spotify).toBeVisible();
   });
 
   it('routes selected credits into the drawer About destination (JOV-6199)', () => {
@@ -1094,9 +1092,11 @@ describe('ProfileDesktopSurface', () => {
       within(branding).getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
-    expect(branding).toHaveClass('mt-auto'); // JOV-11623
+    // Follows the content instead of pinning to the fold, so short tabs
+    // like About leave no empty band above it (viewport sweep).
+    expect(branding).not.toHaveClass('mt-auto');
   });
 
   it('omits Jovie footer branding when hideJovieBranding is set (JOV-8777)', () => {
@@ -1135,6 +1135,7 @@ describe('ProfileDesktopSurface', () => {
         ]}
         contacts={contacts}
         photoDownloadSizes={[]}
+        tourDates={[upcomingShowFixture]}
         drawerOpen={false}
         drawerView='menu'
         activeMode='profile'
@@ -1159,7 +1160,7 @@ describe('ProfileDesktopSurface', () => {
       '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
     );
     expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      '[@media(min-width:1180px)]:col-start-3'
+      '[@media(min-width:1180px)]:col-start-3 content-start' // rows not stretched
     );
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
@@ -1173,10 +1174,9 @@ describe('ProfileDesktopSurface', () => {
     expect(
       within(secondary).getByRole('button', { name: 'View all' })
     ).toBeInTheDocument();
-
-    // D9kdx "Card / Payments" on the rail when a pay destination exists.
+    expect(within(secondary).getAllByRole('link')).toHaveLength(3);
     expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
-    expect(screen.getByText('Pay Tim White directly.')).toBeVisible();
+    expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
     expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });

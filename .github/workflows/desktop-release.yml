@@ -1123,16 +1123,31 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
-      - name: Checkout trusted origin policy
+      # An authorized generation may predate this workflow and its writer.
+      - name: Checkout trusted origin policy and PR writer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           path: origin-policy
           persist-credentials: false
           sparse-checkout: |
-            scripts/shipping_origin.py
-            scripts/lanes
+            /.nvmrc
+            /package.json
+            /.github/ci-harness/manifest.json
+            /scripts/
           sparse-checkout-cone-mode: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: origin-policy/package.json
+
+      - uses: ./.github/actions/prime-node-toolcache
+        with:
+          node-version-file: origin-policy/.nvmrc
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.3'
 
       - name: Create deterministic desktop release stamp PR
         env:
@@ -1150,14 +1165,18 @@ jobs:
           # Forward-only: stamp from a verified generation that main has moved
           # past, unless main already carries newer release state, in which
           # case the next verified generation publishes it.
-          stamp_lineage_is_current() {
+          resolve_stamp_base() {
             local current_main_sha mainline_compare main_version
             current_main_sha="$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")"
             [[ "$current_main_sha" =~ ^[0-9a-f]{40}$ ]] || {
               echo "::error::Could not resolve exact current main for the desktop release stamp."
               exit 1
             }
-            [ "$current_main_sha" = "$RELEASE_SHA" ] && return 0
+            # lineage-semantic: forward-only (equal generations need no ancestry lookup).
+            if [ "$current_main_sha" = "$RELEASE_SHA" ]; then
+              printf '%s\n' "$current_main_sha"
+              return 0
+            fi
             mainline_compare="$(bash .github/scripts/gh-api-hold.sh api \
               "repos/$REPOSITORY/compare/$RELEASE_SHA...$current_main_sha")"
             jq -e --arg release "$RELEASE_SHA" --arg current "$current_main_sha" '
@@ -1169,17 +1188,18 @@ jobs:
               (.commits | type == "array" and length > 0 and .[-1].sha == $current) and
               .behind_by == 0
             ' >/dev/null <<<"$mainline_compare" || {
-              echo "::notice::Desktop release stamp generation $RELEASE_SHA left main's lineage (main is $current_main_sha)."
+              echo "::notice::Desktop release stamp generation $RELEASE_SHA left main's lineage (main is $current_main_sha)." >&2
               return 1
             }
             main_version="$(bash .github/scripts/gh-api-hold.sh api -H 'Accept: application/vnd.github.raw' \
               "repos/$REPOSITORY/contents/VERSION?ref=$current_main_sha" | tr -d '[:space:]')"
             if [ "$main_version" != "$(git show "$RELEASE_SHA:VERSION" | tr -d '[:space:]')" ]; then
-              echo "::notice::Main $current_main_sha already carries desktop release state $main_version; the next verified generation publishes it."
+              echo "::notice::Main $current_main_sha already carries desktop release state $main_version; the next verified generation publishes it." >&2
               return 1
             fi
+            printf '%s\n' "$current_main_sha"
           }
-          stamp_lineage_is_current || exit 0
+          resolve_stamp_base >/dev/null || exit 0
 
           short_sha="${RELEASE_SHA:0:12}"
           branch="cursor/stable-desktop-publish-$short_sha"
@@ -1196,16 +1216,40 @@ jobs:
             echo "::error::Multiple open desktop release stamp PRs violate single-writer ownership."
             exit 1
           fi
-          if [ "$stamp_pr_count" = "1" ]; then
-            existing_pr="$(jq -r --arg repo "$REPOSITORY" '[
-              .[][]? | select(
-                .base.ref == "main" and
-                .head.repo.full_name == $repo and
-                (.head.ref | startswith("cursor/stable-desktop-publish-"))
-              )
-            ][0].html_url' <<<"$stamp_prs")"
-            echo "Existing desktop release stamp PR owns the publisher: $existing_pr"
+          # A DIRTY/behind or lane-fix-exhausted stamp must not own the publisher
+          # forever (#25802 sat open for days and starved production desktop).
+          ownership="$(node scripts/desktop-stamp-ownership.mjs decide \
+            --repository "$REPOSITORY" <<<"$stamp_prs")"
+          ownership_action="$(jq -r '.action' <<<"$ownership")"
+          ownership_reason="$(jq -r '.reason' <<<"$ownership")"
+          if [ "$ownership_action" = "error" ]; then
+            echo "::error::Desktop stamp ownership refused: $ownership_reason"
+            exit 1
+          fi
+          if [ "$ownership_action" = "keep" ]; then
+            existing_pr="$(jq -r '.url // empty' <<<"$ownership")"
+            echo "Existing desktop release stamp PR owns the publisher ($ownership_reason): $existing_pr"
             exit 0
+          fi
+          if [ "$ownership_action" = "supersede" ]; then
+            stale_number="$(jq -r '.number // empty' <<<"$ownership")"
+            stale_url="$(jq -r '.url // empty' <<<"$ownership")"
+            stale_ref="$(jq -r '.headRef // empty' <<<"$ownership")"
+            [[ "$stale_number" =~ ^[1-9][0-9]*$ ]] || {
+              echo "::error::Desktop stamp supersede is missing a PR number ($ownership_reason)."
+              exit 1
+            }
+            echo "Superseding unlandable desktop stamp #$stale_number ($ownership_reason): $stale_url"
+            bash .github/scripts/gh-api-hold.sh api -X PATCH \
+              "repos/$REPOSITORY/pulls/$stale_number" \
+              -f state=closed >/dev/null
+            bash .github/scripts/gh-api-hold.sh api -X POST \
+              "repos/$REPOSITORY/issues/$stale_number/comments" \
+              -f body="Superseded by desktop-release: stamp was unlandable ($ownership_reason). Opening a fresh stamp from the current verified generation so Mac dogfood is not starved." \
+              >/dev/null
+            if [ -n "$stale_ref" ]; then
+              git push origin --delete "$stale_ref" >/dev/null 2>&1 || true
+            fi
           fi
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
             echo "::error::Desktop release stamp branch exists without an open PR: $branch"
@@ -1219,21 +1263,26 @@ jobs:
             --base "$RELEASE_SHA" \
             --branch "$branch"
 
-          stamp_lineage_is_current || exit 0
-
           release_version="$(tr -d '[:space:]' < VERSION)"
           git config user.name "jovie-bot[bot]"
           git config user.email "jovie-bot[bot]@users.noreply.github.com"
           git add -u
           git commit -m "chore(release): stamp desktop $release_version"
-          git push origin "HEAD:$branch"
+          stamp_base="$(resolve_stamp_base)" || exit 0
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if [ "$(git rev-parse origin/main)" != "$stamp_base" ]; then
+            echo "::notice::Main advanced during stamp preparation; the next run can prepare a fresh stamp."
+            exit 0
+          fi
+          bash origin-policy/scripts/reconcile-desktop-stamp.sh "$RELEASE_SHA" "$stamp_base"
+          stamp_head="$(git rev-parse HEAD)"
+          node scripts/version-check.mjs
+          node scripts/desktop-release-guard.mjs --base "$stamp_base" --branch "$branch"
+          GITHUB_BASE_REF=main node scripts/design-system-source-ratchet.mjs
+          diff_stat="$(git diff --shortstat "$stamp_base" "$stamp_head" | xargs)"
+          proof="Version consistency, desktop release scope, and design source ratchet passed on \`$stamp_head\` against \`$stamp_base\`. Stamp diff: $diff_stat."
 
-          pr_url="$(gh pr create \
-            --repo "$REPOSITORY" \
-            --base main \
-            --head "$branch" \
-            --title "chore(release): stamp desktop $release_version" \
-            --body "$(cat <<EOF
+          summary="$(cat <<EOF
           ## Summary
 
           Deterministic post-land desktop release stamp for production-impacting changes through \`$short_sha\`.
@@ -1241,11 +1290,43 @@ jobs:
           - Source generation: \`$RELEASE_SHA\`
           - Stable version: \`$release_version\`
           - The native merge queue and normal CI remain authoritative.
-
           EOF
-          )")"
+          )"
+          open_stamp_pr() {
+            pnpm --dir origin-policy --silent pr:open open --repo "$GITHUB_WORKSPACE" --base main \
+              --title "chore(release): stamp desktop $release_version" \
+              --expected-head "$stamp_head" --summary "$summary" --blast-radius-proof "$proof" "$@"
+          }
+          if [ "$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")" != "$stamp_base" ]; then
+            echo "::notice::Main advanced after stamp validation; the next run can prepare a fresh stamp."
+            exit 0
+          fi
+          publication="$(open_stamp_pr)" || {
+            status=$?
+            printf '%s\n' "$publication"
+            if [ "$status" -ne 3 ] || ! grep -q '^FAIL  wip-cap: ' <<<"$publication"; then
+              exit "$status"
+            fi
+            # This single-owner release stamp is required to publish a verified
+            # generation. The writer still enforces quota, CI and diff gates.
+            if [ "$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")" != "$stamp_base" ]; then
+              echo "::notice::Main advanced before the publication retry."
+              exit 0
+            fi
+            publication="$(open_stamp_pr --wip-override 'Required deterministic desktop release stamp (JOV-16335)')" || {
+              status=$?
+              printf '%s\n' "$publication"
+              exit "$status"
+            }
+          }
+          printf '%s\n' "$publication"
+          pr_url="${publication##*$'\n'}"
+          if [[ ! "$pr_url" =~ ^https://github\.com/$REPOSITORY/pull/[1-9][0-9]*$ ]]; then
+            echo "::error::Canonical PR writer did not return a desktop stamp PR URL."
+            exit 1
+          fi
           python3 origin-policy/scripts/shipping_origin.py emit-automation \
-            --pr "$pr_url" --head-sha "$(git rev-parse HEAD)"
+            --pr "$pr_url" --head-sha "$stamp_head"
           echo "Opened deterministic desktop release stamp PR: $pr_url"
 
       - name: Retain immutable origin payload

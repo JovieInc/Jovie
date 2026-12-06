@@ -1,5 +1,5 @@
 'use client';
-import { Button } from '@jovie/ui';
+import { Button, IconButton } from '@jovie/ui';
 import { Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -10,6 +10,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  updateAllowProfilePhotoDownloads,
+  updateShowOldReleases,
+} from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import {
   type PreviewPanelData,
@@ -17,7 +21,6 @@ import {
   usePreviewPanelData,
   usePreviewPanelState,
 } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
-import { AppIconButton } from '@/components/atoms/AppIconButton';
 import { toast } from '@/components/feedback';
 import {
   DrawerTabbedCard,
@@ -30,7 +33,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import { ProfilePaySurface } from '@/features/dashboard/molecules/ProfilePaySurface';
 import { useEmailSignatureMenuAction } from '@/features/dashboard/molecules/useEmailSignatureMenuAction';
 import { getPlatformCategory } from '@/features/dashboard/organisms/links/utils/platform-category';
-import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
 import { buildSignatureInputFromProfile } from '@/lib/email-signature/profile-input';
 import {
   beginPreviewPanelEdit,
@@ -48,7 +50,6 @@ import {
   useProfileSaveMutation,
   useRemoveSocialLinkMutation,
 } from '@/lib/queries';
-import { cn } from '@/lib/utils';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { ProfileAboutTab } from './ProfileAboutTab';
 import {
@@ -56,6 +57,10 @@ import {
   ProfileSidebarHeaderCard,
 } from './ProfileContactSidebarSections';
 import { type CategoryOption, ProfileLinkList } from './ProfileLinkList';
+import {
+  ProfileBentoSkeleton,
+  ProfileEditorSkeleton,
+} from './ProfileRailSkeleton';
 import { SidebarLinkInput } from './SidebarLinkInput';
 import { SuggestedDspMatches } from './SuggestedDspMatches';
 
@@ -259,16 +264,18 @@ function getConflictVersion(error: unknown): number | undefined {
  * Live badge, a More dropdown (open / copy / UTM builder), live view/click stats
  * + copy URL, and an Edit profile button that flips the rail into edit mode.
  */
-export function ProfileContactSidebar() {
+export function ProfileContactSidebar({
+  contextOccupied = false,
+}: {
+  readonly contextOccupied?: boolean;
+} = {}) {
   const { isOpen, isFloating, close } = usePreviewPanelState();
-  // Props shared by every rail state. A hover/focus preview floats over the
-  // route (placement outlives visibility, so its exit stays an overlay too);
-  // an open or pinned rail pushes it, and pinning makes the route yield in step.
+  // Only an unoccupied passive preview floats; an occupied slot stays in flow.
   const railProps = {
     id: 'shell-artist-profile-rail',
     onClose: close,
     isOpen,
-    presentation: isFloating ? 'overlay' : 'push',
+    presentation: isFloating && !contextOccupied ? 'overlay' : 'push',
     workspaceSurface: 'raised',
     headerMode: 'minimal',
     hideMinimalHeaderBar: true,
@@ -1190,38 +1197,7 @@ export function ProfileContactSidebar() {
         contentBleed
       >
         {emailSignatureModal}
-        <div className='space-y-2.5 px-1.5 pb-1.5 pt-2 lg:px-0 lg:pb-0 lg:pt-0.5'>
-          <div className='space-y-2.5 p-3'>
-            <div className='grid grid-cols-2 gap-3'>
-              <div className='space-y-1'>
-                <div className='h-2 w-12 rounded skeleton' />
-                <div className='h-4 w-8 rounded skeleton' />
-              </div>
-              <div className='space-y-1'>
-                <div className='h-2 w-12 rounded skeleton' />
-                <div className='h-4 w-8 rounded skeleton' />
-              </div>
-            </div>
-            <div className='h-8 rounded-full skeleton' />
-          </div>
-          <div className='flex items-center gap-1'>
-            <div className='h-7 w-14 rounded-full skeleton' />
-            <div className='h-7 w-14 rounded-full skeleton' />
-            <div className='h-7 w-12 rounded-full skeleton' />
-            <div className='h-7 w-14 rounded-full skeleton' />
-          </div>
-          <div className={cn(LINEAR_SURFACE.drawerCardSm, 'space-y-2 p-2')}>
-            {[1, 2, 3, 4, 5].map(i => (
-              <div
-                key={i}
-                className='flex items-center gap-3 rounded-lg border border-subtle bg-surface-0 px-2.5 py-2'
-              >
-                <div className='h-8 w-8 shrink-0 rounded-lg skeleton' />
-                <div className='flex-1 h-4 rounded skeleton' />
-              </div>
-            ))}
-          </div>
-        </div>
+        {mode === 'view' ? <ProfileBentoSkeleton /> : <ProfileEditorSkeleton />}
       </EntitySidebarShell>
     );
   }
@@ -1296,14 +1272,16 @@ export function ProfileContactSidebar() {
             ariaLabel='Profile sidebar view'
             actions={
               supportsAddAction ? (
-                <AppIconButton
+                <IconButton
+                  size='sm'
+                  variant='control'
                   type='button'
                   onClick={() => handleAddLink(resolvedCategory)}
-                  className='h-7 w-7 rounded-full border-0 bg-transparent text-tertiary-token shadow-none hover:bg-surface-0 hover:text-primary-token'
+                  className='rounded-full border-0 bg-transparent text-tertiary-token shadow-none hover:bg-surface-0 hover:text-primary-token'
                   ariaLabel={`Add ${PROFILE_TAB_OPTIONS_BASE.find(t => t.value === resolvedCategory)?.label ?? ''} link`}
                 >
                   <Plus className='h-3.5 w-3.5' />
-                </AppIconButton>
+                </IconButton>
               ) : undefined
             }
             actionsClassName='h-7 w-7'
@@ -1323,6 +1301,10 @@ export function ProfileContactSidebar() {
             activeSinceYear={activeSinceYear}
             allowPhotoDownloads={allowPhotoDownloads}
             showOldReleases={showOldReleases}
+            settingsActions={{
+              onAllowPhotoDownloadsChange: updateAllowProfilePhotoDownloads,
+              onShowOldReleasesChange: updateShowOldReleases,
+            }}
             pressPhotos={pressPhotos}
             onBioChange={handleBioChange}
             onLocationChange={handleLocationChange}

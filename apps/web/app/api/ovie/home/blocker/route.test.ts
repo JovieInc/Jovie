@@ -4,6 +4,8 @@ import { GET } from './route';
 const mocks = vi.hoisted(() => ({
   principal: vi.fn(),
   read: vi.fn(),
+  live: vi.fn(),
+  goldenPath: vi.fn(),
 }));
 
 vi.mock('@/lib/ovie/mcp/principal', () => ({
@@ -11,6 +13,10 @@ vi.mock('@/lib/ovie/mcp/principal', () => ({
 }));
 vi.mock('@/lib/ovie/company-state.server', () => ({
   readCompanyStateCache: mocks.read,
+  readLiveCompanyBlocker: mocks.live,
+}));
+vi.mock('@/lib/ovie/certifications/golden-path-funnel.server', () => ({
+  loadGoldenPathFunnel: mocks.goldenPath,
 }));
 
 const request = () => new Request('https://jov.ie/api/ovie/home/blocker');
@@ -35,6 +41,11 @@ beforeEach(() => {
     snapshot: { generatedAt: '2026-11-08T23:00:00.000Z' },
     answer: { blocker },
   });
+  // No claim bottleneck → join is a no-op for the fixture blocker.
+  mocks.goldenPath.mockResolvedValue({
+    bottleneckId: null,
+    stages: [],
+  });
 });
 
 describe('GET /api/ovie/home/blocker', () => {
@@ -58,12 +69,31 @@ describe('GET /api/ovie/home/blocker', () => {
     expect(await response.json()).toEqual({
       blocker,
       generatedAt: '2026-11-08T23:00:00.000Z',
+      publicSignupClosed: false,
     });
     expect(mocks.read).toHaveBeenCalledWith({ track: false });
   });
 
-  it('is unavailable, never clear, when no snapshot is cached', async () => {
+  it('reads the blocker live when no snapshot is cached', async () => {
     mocks.read.mockResolvedValue(null);
+    mocks.live.mockResolvedValue({
+      blocker,
+      generatedAt: '2026-11-08T23:05:00.000Z',
+      source: 'live',
+    });
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      blocker,
+      generatedAt: '2026-11-08T23:05:00.000Z',
+      source: 'live',
+      publicSignupClosed: false,
+    });
+  });
+
+  it('is unavailable, never clear, when no snapshot is cached and the live read fails', async () => {
+    mocks.read.mockResolvedValue(null);
+    mocks.live.mockRejectedValue(new Error('company_state_live_timeout'));
     const response = await GET(request());
     expect(response.status).toBe(503);
   });

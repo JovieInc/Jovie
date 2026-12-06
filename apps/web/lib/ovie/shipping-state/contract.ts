@@ -18,10 +18,9 @@ export const SHIPPING_STATE_CLOCK_SKEW_MS = 60_000;
 export const MAX_ACCEPTED_SOURCE_SEQUENCE_GAP = 10_000;
 
 /**
- * Branch prefixes of agent lanes. Every prefix gets one GitHub search (cost 1
- * point each). The list was `devin|codex` only, so on 2026-10-25 ~50 of ~140
- * open PRs (glm, opus, grok, cursor) were invisible and Home read "No work in
- * flight" beside 91 red PRs. Add a prefix here when a new lane ships.
+ * Branch prefixes of agent lanes, one GitHub search each. A missing lane is
+ * invisible on Home (2026-10-25: glm, opus, grok, cursor; 2026-11-22: claude,
+ * 49 of ~126 open PRs). Add a prefix here when a new lane ships.
  */
 export const LANE_BRANCH_PREFIXES = [
   'codex',
@@ -32,6 +31,7 @@ export const LANE_BRANCH_PREFIXES = [
   'cursor',
   'sonnet',
   'fable',
+  'claude',
 ] as const;
 /** The agent lane a PR belongs to; one value per {@link LANE_BRANCH_PREFIXES}. */
 export type LaneAgent = (typeof LANE_BRANCH_PREFIXES)[number];
@@ -493,6 +493,9 @@ export type DeliveryMerges = {
   readonly byRepo: Readonly<Record<DeliveryMergeRepo, CountMeasurement>>;
   readonly last7Days: CountMeasurement;
   readonly prior7Days: CountMeasurement;
+  readonly mergesPerDay7d?: number | null;
+  /** Fractional growth versus the preceding seven days. */
+  readonly wowGrowth?: number | null;
   /** Up to 12 PRs merged since `since`, newest first, for "done today". */
   readonly recent?: readonly DeliveryMergedPullRequest[];
 };
@@ -522,11 +525,7 @@ export type DeliverySummer = {
   readonly availability: 'up' | 'down' | 'degraded' | null;
 };
 
-/**
- * Flat, per-metric delivery truth for the Ovie card and Mac door. Each block
- * is owned by exactly one source; a failed source leaves its block
- * not-measured without touching the others.
- */
+/** Each source owns one delivery block and leaves it unmeasured on failure. */
 export type DeliverySummary = {
   readonly lanes: DeliveryLanes;
   readonly merges: DeliveryMerges;

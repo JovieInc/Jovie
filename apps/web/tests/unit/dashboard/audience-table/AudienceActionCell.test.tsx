@@ -51,7 +51,7 @@ function makeStableContext(
   };
 }
 
-// The action is a canonical TableIconButton with a tooltip, as in the app shell.
+// The action is a canonical IconButton (dense xs) with a tooltip.
 const withTooltips = { wrapper: TooltipProvider };
 
 describe('AudienceActionCell', () => {
@@ -64,7 +64,7 @@ describe('AudienceActionCell', () => {
       </AudienceTableStableProvider>,
       withTooltips
     );
-    const button = screen.getByRole('button', { name: 'Message Tim' });
+    const button = screen.getByRole('button', { name: 'Copy contact for Tim' });
     // A 24px icon action that fits the 32px dense row.
     expect(button.className).toContain('h-6');
     fireEvent.click(button);
@@ -84,11 +84,11 @@ describe('AudienceActionCell', () => {
       </form>,
       withTooltips
     );
-    fireEvent.click(screen.getByRole('button', { name: /message/i }));
+    fireEvent.click(screen.getByRole('button', { name: /copy contact/i }));
     expect(rowClick).not.toHaveBeenCalled();
   });
 
-  it('hides the message button when no contact channel is available', () => {
+  it('hides the copy button when no contact channel is available', () => {
     const ctx = makeStableContext();
     render(
       <AudienceTableStableProvider value={ctx}>
@@ -98,14 +98,14 @@ describe('AudienceActionCell', () => {
       </AudienceTableStableProvider>,
       withTooltips
     );
-    expect(screen.queryByRole('button', { name: /message/i })).toBeNull();
-    expect(
-      screen.getByText('No message action for anonymous visitors')
-    ).toHaveClass('sr-only');
+    expect(screen.queryByRole('button', { name: /copy contact/i })).toBeNull();
+    expect(screen.getByText('No shared contact details to copy')).toHaveClass(
+      'sr-only'
+    );
     expect(ctx.onSendNotification).not.toHaveBeenCalled();
   });
 
-  it('describes the unavailable message action for anonymous visitors', () => {
+  it('describes the absence of shared contact details', () => {
     const ctx = makeStableContext();
     render(
       <AudienceTableStableProvider value={ctx}>
@@ -121,10 +121,10 @@ describe('AudienceActionCell', () => {
       </AudienceTableStableProvider>,
       withTooltips
     );
-    expect(screen.queryByRole('button', { name: /message/i })).toBeNull();
-    expect(
-      screen.getByText('No message action for anonymous visitors')
-    ).toHaveClass('sr-only');
+    expect(screen.queryByRole('button', { name: /copy contact/i })).toBeNull();
+    expect(screen.getByText('No shared contact details to copy')).toHaveClass(
+      'sr-only'
+    );
     expect(ctx.onSendNotification).not.toHaveBeenCalled();
   });
 });

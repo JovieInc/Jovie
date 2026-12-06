@@ -2,11 +2,11 @@
  * Ovie Home company row: "are we winning?" in four tiles. Pure presentation
  * over existing reads only: `/api/hud/metrics` (Stripe + Mercury),
  * `/api/admin/hud/founder-funnel` (accounts and first value, 7d) and
- * `/api/ovie/certifications` (the production golden path). Missing sources
+ * `/api/ovie/certifications` (qualified release proof). Missing sources
  * stay "Not measured"; a stub never reads as a real zero.
  */
 
-import { APP_ROUTES } from '@/constants/routes';
+import { APP_ROUTES, OVIE_METRIC_ANCHORS } from '@/constants/routes';
 import {
   HOME_LOOP_NOT_MEASURED,
   type HomeLoopTile,
@@ -75,10 +75,20 @@ export function buildCompanyTiles(input: {
   readonly overview: HudOverviewMetrics | null;
   readonly funnel: OvieFunnelInput | null;
   readonly goldenPath: readonly OvieGoldenPathRow[] | null;
+  /**
+   * Server-evaluated `PUBLIC_SIGNUP_CLOSED`. Keep the waitlist/code-flags
+   * modules out of the admin Home client graph (route-js budget).
+   */
+  readonly publicSignupClosed?: boolean;
 }): readonly OvieCompanyTile[] {
   const { overview, funnel, goldenPath } = input;
-  const ops = APP_ROUTES.ADMIN_OPERATIONS;
+  const publicSignupClosed = input.publicSignupClosed === true;
+  const ops = `${APP_ROUTES.ADMIN_OPS}#${OVIE_METRIC_ANCHORS.companyNow}`;
   const finance = overview?.financialDataAvailable ? overview : null;
+  const revenue =
+    overview?.financialDataAvailable || overview?.mrrAvailable
+      ? overview
+      : null;
 
   const runway: OvieCompanyTile =
     finance && finance.runwayMonths !== null
@@ -99,18 +109,24 @@ export function buildCompanyTiles(input: {
         }
       : unmeasured('runway', 'Runway', ops);
 
-  const mrr: OvieCompanyTile = finance
+  const mrrZero = revenue !== null && revenue.mrrUsd === 0;
+  const mrr: OvieCompanyTile = revenue
     ? {
         key: 'mrr',
         label: 'MRR',
-        value: usd.format(finance.mrrUsd),
+        // Stripe MRR is net after coupons/discounts (JOV-1089); a measured
+        // zero must say so or Tim reads it as "Stripe unread / acquisition dead".
+        value: mrrZero ? '$0 after exclusions' : usd.format(revenue.mrrUsd),
         was:
-          finance.weekAgo === undefined
+          revenue.weekAgo === undefined
             ? null
-            : `${usd.format(finance.weekAgo.mrrUsd)} 7d ago`,
-        tone: trendTone(finance.mrrUsd, finance.weekAgo?.mrrUsd),
+            : `${usd.format(revenue.weekAgo.mrrUsd)} 7d ago`,
+        tone: trendTone(revenue.mrrUsd, revenue.weekAgo?.mrrUsd),
         measured: true,
-        target: `${finance.activeSubscribers} paying`,
+        target: mrrZero
+          ? `${revenue.activeSubscribers} paying after exclusions`
+          : `${revenue.activeSubscribers} paying`,
+        sourceCaption: mrrZero ? 'Stripe MRR net of coupons/discounts' : null,
         href: ops,
       }
     : unmeasured('mrr', 'MRR', ops);
@@ -121,18 +137,24 @@ export function buildCompanyTiles(input: {
   const activated = funnel?.stages.find(
     stage => stage.key === 'onboarding_complete'
   );
+  const usersZeroClosed =
+    created !== undefined && created.count === 0 && publicSignupClosed;
   const users: OvieCompanyTile = created
     ? {
         key: 'users',
         label: 'New accounts (7d)',
-        value: String(created.count),
+        value: usersZeroClosed ? '0 · signup closed' : String(created.count),
         was: null,
         tone: created.count > 0 ? (activated?.count ? 'good' : 'warn') : 'bad',
         measured: true,
-        target:
-          activated === undefined
+        target: usersZeroClosed
+          ? 'Public signup closed (waitlist / invite)'
+          : activated === undefined
             ? null
             : `${activated.count} reached first value`,
+        sourceCaption: usersZeroClosed
+          ? 'Invite-only — not acquisition death'
+          : null,
         href: created.drillDownHref,
       }
     : unmeasured('users', 'New accounts (7d)', null);
@@ -158,7 +180,7 @@ export function buildCompanyTiles(input: {
     golden = {
       key: 'golden-path',
       label: 'Golden path',
-      value: `${passing} of ${flows.length} pass in prod`,
+      value: `${passing} of ${flows.length} pass checks`,
       was: null,
       tone:
         failing > 0

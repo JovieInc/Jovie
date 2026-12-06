@@ -71,7 +71,10 @@ describe('GatewayEmailProvider', () => {
           { name: 'purpose', value: 'welcome' },
         ],
       }),
-      { idempotencyKey: 'waitlist_invite:entry:token-hash' }
+      {
+        idempotencyKey: 'waitlist_invite:entry:token-hash',
+        signal: expect.any(AbortSignal),
+      }
     );
   });
 

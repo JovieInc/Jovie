@@ -1,6 +1,8 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
+import { HOME_MARKETING_HEADER_CTA } from './headerCta';
 
 /**
  * Language scope describes the page's subject, never the visitor's
@@ -40,10 +42,7 @@ const START_CTA = {
 
 // Open signup (2026-11-09): the homepage's one action is the shared
 // claim-profile intent into /start (Tim, 2026-11-12 23:46Z: "Switch it").
-const HOME_CLAIM_CTA = {
-  href: APP_ROUTES.START,
-  label: 'Claim your profile',
-} as const;
+const HOME_CLAIM_CTA = HOME_MARKETING_HEADER_CTA;
 
 const CLAIM_PROFILE_CTA = {
   href: APP_ROUTES.SIGNUP,
@@ -96,8 +95,8 @@ export const MARKETING_PAGE_CONTRACTS = {
       'interactive dial across two real release examples and a live Smart Link',
     successEvent: 'artist starts the Smart Link creation path',
     primaryCta: {
-      href: `${APP_ROUTES.SIGNUP}?source=smart-links`,
-      label: 'Create a Smart Link',
+      href: getSmartLinkCreateIntent().href,
+      label: getSmartLinkCreateIntent().label,
     },
   },
   '(marketing)/artist-profile/page.tsx': {
@@ -280,6 +279,15 @@ export const MARKETING_PAGE_CONTRACTS = {
     job: 'state what Jovie is and why it exists',
     proof: 'company story and FAQ context',
     successEvent: 'visitor continues into the product path',
+    primaryCta: START_CTA,
+  },
+  '(marketing)/values/page.tsx': {
+    routeGlob: '(marketing)/values/page.tsx',
+    copyScope: 'shared',
+    url: APP_ROUTES.VALUES,
+    job: 'state how Jovie makes product and marketing decisions',
+    proof: 'seven value principles with explanatory lines',
+    successEvent: 'visitor continues into About or product path',
     primaryCta: START_CTA,
   },
   '(marketing)/support/page.tsx': {

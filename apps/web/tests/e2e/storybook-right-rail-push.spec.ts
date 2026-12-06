@@ -34,6 +34,8 @@ async function useRealMotion(page: Page) {
 
 interface Frame {
   readonly phase: string | null;
+  readonly railTop: number;
+  readonly railHeight: number;
   readonly routeRight: number;
   readonly railLeft: number;
   readonly railWidth: number;
@@ -57,6 +59,8 @@ async function sampleUntilSettled(page: Page, settled: 'open' | 'closed') {
             routeRight: route.getBoundingClientRect().right,
             railLeft: rail.left,
             railWidth: rail.width,
+            railTop: rail.top,
+            railHeight: rail.height,
             pageOverflowX:
               document.documentElement.scrollWidth - window.innerWidth,
           });
@@ -75,6 +79,38 @@ async function sampleUntilSettled(page: Page, settled: 'open' | 'closed') {
   );
 }
 
+/** Samples the drawer every frame for a fixed window that outlasts the
+ * cinematic rail motion, so the last frame is the settled geometry even when
+ * the phase reports `open` before the allocation finishes. */
+async function sampleFor(page: Page, milliseconds: number) {
+  return page.evaluate(
+    ({ drawerSelector, milliseconds }) =>
+      new Promise<Frame[]>(resolve => {
+        const frames: Frame[] = [];
+        const started = performance.now();
+        const tick = () => {
+          const drawer = document.querySelector<HTMLElement>(drawerSelector)!;
+          const rail = drawer.getBoundingClientRect();
+          frames.push({
+            phase: drawer.getAttribute('data-rail-phase'),
+            routeRight: document.querySelector('main')!.getBoundingClientRect()
+              .right,
+            railLeft: rail.left,
+            railWidth: rail.width,
+            railTop: rail.top,
+            railHeight: rail.height,
+            pageOverflowX:
+              document.documentElement.scrollWidth - window.innerWidth,
+          });
+          if (performance.now() - started > milliseconds) resolve(frames);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { drawerSelector: DRAWER, milliseconds }
+  );
+}
+
 function expectNoOverlap(frames: readonly Frame[], step: string) {
   for (const [index, frame] of frames.entries()) {
     // A closed, zero-width drawer has nothing to overlap.
@@ -87,6 +123,27 @@ function expectNoOverlap(frames: readonly Frame[], step: string) {
       frame.pageOverflowX,
       `${step} frame ${index}: no horizontal overflow`
     ).toBeLessThanOrEqual(0);
+  }
+}
+
+/**
+ * A rail travels on its own axis only (Tim 2026-11-29: the right rail "flys
+ * in on a diagonal"). While it opens or closes, its top edge and height hold
+ * still; only its horizontal geometry moves.
+ */
+function expectOneAxis(frames: readonly Frame[], step: string) {
+  const visible = frames.filter(frame => frame.railWidth >= 1);
+  expect(visible.length, `${step}: rail drew mid-flight`).toBeGreaterThan(0);
+  const settled = visible.at(-1)!;
+  for (const [index, frame] of visible.entries()) {
+    expect(
+      Math.abs(frame.railTop - settled.railTop),
+      `${step} frame ${index} (${frame.phase}): top edge must not travel`
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(frame.railHeight - settled.railHeight),
+      `${step} frame ${index} (${frame.phase}): height must not change`
+    ).toBeLessThanOrEqual(0.5);
   }
 }
 
@@ -109,6 +166,7 @@ for (const width of [1440, 1126, 1024]) {
       const opening = await sampleUntilSettled(page, 'open');
       expect(opening.at(-1)?.phase).toBe('open');
       expectNoOverlap(opening, 'opening');
+      expectOneAxis(opening, 'opening');
 
       const drawer = page.locator(DRAWER);
       const [openRoute, openRail] = await Promise.all([
@@ -157,9 +215,14 @@ test('hover preview floats without moving the route, and pinning it pushes', asy
   const closedRoute = (await route.boundingBox())!;
   const drawer = page.locator(DRAWER);
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const previewing = sampleFor(page, 900);
   await toggle.hover();
+  const previewFrames = await previewing;
   await expect(drawer).toHaveAttribute('data-rail-presentation', 'overlay');
   await expect(drawer).toHaveAttribute('data-rail-phase', 'open');
+  // The preview slides in from the edge; it never drops into its inset.
+  expectOneAxis(previewFrames, 'preview opening');
   expect(await route.boundingBox()).toEqual(closedRoute);
 
   await toggle.click();

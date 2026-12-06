@@ -1,0 +1,457 @@
+/*
+ * The O's status slot. Keep these off Tailwind arbitrary values so the slot
+ * moves by opacity and transform only, on the motion tokens, without raising
+ * the design-system ratchet. The box never changes between hidden and shown.
+ */
+.sidebar-o-status {
+  opacity: 0;
+  transform: translateX(-0.25rem);
+  /* Out: opacity only; step-end holds the travel until the fade ends. */
+  transition:
+    opacity var(--duration-normal) var(--ease-subtle),
+    transform var(--duration-normal) step-end;
+}
+
+.sidebar-o-status[data-state="visible"] {
+  opacity: 1;
+  transform: translateX(0);
+  /* In: opacity and a 4px slide. */
+  transition:
+    opacity var(--duration-slow) var(--ease-out),
+    transform var(--duration-slow) var(--ease-out);
+}
+
+/* Duration tokens resolve to 0 here; the slot also drops its travel. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-status {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The collapsed rail has no room for a status; the O keeps its tooltip. */
+.group[data-collapsible="icon"] .sidebar-o-status {
+  display: none;
+}
+
+/* The track title cross-fades in on a new track; auto-advance is the only
+   other change. Opacity only, on the subtle token. */
+.sidebar-o-title {
+  animation: sidebar-o-title-in var(--duration-subtle) var(--ease-subtle) both;
+}
+
+@keyframes sidebar-o-title-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-title {
+    animation: none;
+  }
+}
+
+/* Attend: the O leans 6 degrees toward the composer and back. Rotate only,
+   one pointer open per play. Out runs on the slower token. */
+.sidebar-o-glyph[data-attending="true"] {
+  animation: sidebar-o-attend
+    calc(var(--duration-normal) + var(--duration-slow)) linear both;
+}
+
+@keyframes sidebar-o-attend {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: var(--ease-out);
+  }
+  40% {
+    transform: rotate(6deg);
+    animation-timing-function: var(--ease-in-out);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-glyph[data-attending="true"] {
+    animation: none;
+  }
+}
+
+.sidebar-identity-footer {
+  box-sizing: border-box;
+  height: 60px;
+  padding: var(--space-2) var(--app-shell-sidebar-inset);
+}
+
+.sidebar-footer-account,
+.sidebar-footer-player,
+.sidebar-footer-track {
+  box-sizing: border-box;
+  height: 44px;
+}
+
+.sidebar-footer-account,
+.sidebar-footer-player {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.sidebar-footer-account {
+  gap: var(--space-1-5);
+  padding-inline: var(--space-2);
+  text-align: start;
+  border-radius: var(--app-shell-radius-item);
+  color: rgb(
+    var(--sidebar-rail-secondary, var(--app-shell-sidebar-item-foreground-rgb))
+  );
+  font-size: var(--text-xs);
+}
+
+.sidebar-footer-identity {
+  position: relative;
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+}
+
+.sidebar-footer-mark,
+.sidebar-footer-initials {
+  grid-area: 1 / 1;
+}
+
+.sidebar-footer-mark {
+  opacity: 0.52;
+  transition:
+    opacity var(--duration-subtle) var(--ease-subtle),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.sidebar-footer-initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: rgb(var(--app-shell-sidebar-accent-active-rgb));
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
+  opacity: 0;
+  transition: opacity var(--duration-subtle) var(--ease-subtle);
+}
+
+[data-sidebar-footer-trigger]:is(
+    :hover,
+    :focus-visible,
+    [data-state="open"],
+    [data-communicating]
+  )
+  > .sidebar-footer-account {
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+}
+
+[data-sidebar-footer-trigger]:is(
+    :hover,
+    :focus-visible,
+    [data-state="open"],
+    [data-communicating]
+  )
+  .sidebar-footer-mark {
+  opacity: 1;
+}
+
+[data-composer-focus="true"] .sidebar-footer-account .sidebar-footer-mark {
+  opacity: 0;
+  transform: perspective(96px) rotateY(45deg) scale(0.667);
+}
+
+[data-composer-focus="true"] .sidebar-footer-initials {
+  opacity: 1;
+}
+
+[data-sidebar-footer-trigger][data-restoring] .sidebar-footer-mark {
+  animation: sidebar-mark-return var(--duration-normal) var(--ease-out)
+    backwards;
+}
+
+.sidebar-footer-name {
+  flex: 1;
+}
+
+.sidebar-footer-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: var(--space-2);
+  color: rgb(var(--sidebar-rail-glyph, var(--app-shell-sidebar-item-icon-rgb)));
+  opacity: 0;
+}
+
+[data-sidebar-footer-trigger]:is(:hover, :focus-visible, [data-state="open"])
+  .sidebar-footer-chevron {
+  opacity: 1;
+}
+
+.sidebar-footer-play-mark {
+  position: absolute;
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+  animation: sidebar-mark-to-artwork var(--duration-normal) var(--ease-out) both;
+}
+
+.sidebar-footer-artwork {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--app-shell-radius-item);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 80% 0%, #245d79, transparent 66%), #111418;
+  animation: sidebar-artwork-reveal var(--duration-normal) var(--ease-out) both;
+}
+
+.sidebar-footer-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 56%);
+  color: var(--color-on-media);
+}
+
+.sidebar-footer-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+  text-align: start;
+  border-radius: var(--app-shell-radius-item);
+}
+
+.sidebar-footer-track-title {
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.sidebar-footer-track-artist {
+  color: rgb(var(--sidebar-rail-glyph, var(--app-shell-sidebar-item-icon-rgb)));
+  font-size: var(--text-2xs);
+  line-height: 14px;
+}
+
+.group[data-collapsible="icon"] .sidebar-identity-footer {
+  padding-inline: var(--space-1);
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-account {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.group[data-collapsible="icon"]
+  :is(.sidebar-footer-name, .sidebar-footer-chevron) {
+  display: none;
+}
+
+@keyframes sidebar-mark-to-artwork {
+  from {
+    opacity: 0.52;
+    transform: rotate(0) scale(1);
+  }
+  55% {
+    opacity: 0.85;
+    transform: rotate(45deg) scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(45deg) scale(1.167);
+  }
+}
+
+@keyframes sidebar-artwork-reveal {
+  from,
+  45% {
+    opacity: 0;
+    border-radius: var(--radius-full);
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    border-radius: var(--app-shell-radius-item);
+    transform: scale(1);
+  }
+}
+
+@keyframes sidebar-mark-return {
+  from {
+    opacity: 0;
+    transform: perspective(96px) rotateY(45deg) scale(0.667);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-footer-mark,
+  .sidebar-footer-initials {
+    transition: none;
+  }
+
+  [data-sidebar-footer-trigger][data-restoring] .sidebar-footer-mark,
+  .sidebar-footer-artwork,
+  .sidebar-footer-play-mark {
+    animation: none;
+  }
+
+  .sidebar-footer-play-mark {
+    display: none;
+  }
+}
+
+/* Settle: a real update landed. A 2 degree counter-turn, a 2 degree
+   overshoot, rest. Rotate only, three chained steps on the motion tokens
+   (instant, then cinematic, then slower); fill-mode none so each step hands
+   the rest pose back with no hold. */
+.sidebar-o-glyph[data-settling="true"] {
+  animation:
+    sidebar-o-settle-back var(--duration-instant) var(--ease-out),
+    sidebar-o-settle-over var(--duration-cinematic) var(--ease-cinematic)
+    var(--duration-instant),
+    sidebar-o-settle-out var(--duration-slower) var(--ease-in-out)
+    calc(var(--duration-instant) + var(--duration-cinematic));
+}
+
+@keyframes sidebar-o-settle-back {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes sidebar-o-settle-over {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes sidebar-o-settle-out {
+  from {
+    transform: rotate(2deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-glyph[data-settling="true"] {
+    animation: none;
+  }
+}
+
+/* The ring that stays behind while the O leads the page composer. It fades in
+   with the route change: opacity only, no travel. */
+.sidebar-o-ring {
+  animation: sidebar-o-ring-in var(--duration-normal) var(--ease-subtle) both;
+}
+
+@keyframes sidebar-o-ring-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-ring {
+    animation: none;
+  }
+}
+
+/*
+ * Now-playing flip (S5). Two faces on a card: the O, and the rounded-square
+ * art frame on the back. Only `transform` and `opacity` move; the frame's
+ * corners are drawn by its stroke, never animated. Faces stack in one grid
+ * cell so the 20px box never changes size.
+ */
+.sidebar-o-flip {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  perspective: 600px;
+}
+
+.sidebar-o-flip-card {
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transition: transform var(--duration-slower) var(--ease-in-out);
+}
+
+.sidebar-o-flip-face {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+}
+
+.sidebar-o-flip-back {
+  position: relative;
+  transform: rotateY(180deg);
+}
+
+.sidebar-o-flip-art,
+.sidebar-o-flip-back > svg {
+  grid-area: 1 / 1;
+}
+
+.sidebar-o-flip-art {
+  object-fit: cover;
+  /* The frame's stroke sits on the inset edge; the art stays inside it. */
+  clip-path: inset(0 round 0.3125rem);
+}
+
+[data-sidebar-o-flip="art"] .sidebar-o-flip-card {
+  transform: rotateY(180deg);
+}
+
+/* Cross-fade instead of a turn: faces swap by opacity, nothing rotates. */
+[data-flip-mode="fade"] .sidebar-o-flip-card,
+[data-flip-mode="fade"] .sidebar-o-flip-back {
+  transform: none;
+}
+
+[data-flip-mode="fade"] .sidebar-o-flip-face {
+  transition: opacity var(--duration-slower) var(--ease-in-out);
+}
+
+[data-flip-mode="fade"] .sidebar-o-flip-back {
+  opacity: 0;
+}
+
+[data-flip-mode="fade"][data-sidebar-o-flip="art"] .sidebar-o-flip-back {
+  opacity: 1;
+}
+
+[data-flip-mode="fade"][data-sidebar-o-flip="art"]
+  .sidebar-o-flip-face:first-child {
+  opacity: 0;
+}

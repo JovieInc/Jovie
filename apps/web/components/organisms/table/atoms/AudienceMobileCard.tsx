@@ -14,7 +14,7 @@ import {
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/NowMsContext';
 import {
   AUDIENCE_STATE_LABELS,
-  AUDIENCE_STATE_STYLES,
+  AUDIENCE_STATE_TONES,
   canMessageAudienceMember,
   getAudienceDisplayName,
   getAudienceDisplayState,
@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { formatTimeAgo } from '@/lib/utils/audience';
 import type { AudienceMember } from '@/types';
+import { StatusCell } from '../cells/StatusCell';
 
 export interface AudienceMobileCardProps {
   readonly member: AudienceMember;
@@ -35,10 +36,10 @@ export interface AudienceMobileCardProps {
 /**
  * Compact mobile card matching the redesigned audience row.
  * Top row: monogram + name + state pill.
- * Bottom row: last-seen + Message action.
+ * Bottom row: last-seen + Copy Contact action.
  *
  * The card uses two sibling buttons: a "stretched" tap target absolutely
- * positioned behind the content for the row click, and the Message button
+ * positioned behind the content for the row click, and the Copy Contact button
  * in front for the primary action. This keeps both controls semantic and
  * un-nested without resorting to a `role='button'` div.
  */
@@ -67,17 +68,17 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
     nowMs,
     isSsr,
   });
-  const canMessage = canMessageAudienceMember(member);
+  const canCopyContact = Boolean(onAction) && canMessageAudienceMember(member);
 
   const handleCardClick = useCallback(() => onTap(member), [member, onTap]);
 
   const handleActionClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
-      if (!canMessage) return;
+      if (!canCopyContact) return;
       onAction?.(member);
     },
-    [member, onAction, canMessage]
+    [member, onAction, canCopyContact]
   );
 
   return (
@@ -88,7 +89,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
       )}
     >
       {/* Stretched tap target — absolutely positioned behind the content so
-          the Message button (which has z-10) intercepts clicks for itself. */}
+          the Copy Contact button (which has z-10) intercepts clicks for itself. */}
       <PlainButton
         type='button'
         onClick={handleCardClick}
@@ -114,14 +115,12 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
           >
             {displayName}
           </TruncatedText>
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-2xs font-medium tabular-nums ring-1 ring-inset',
-              AUDIENCE_STATE_STYLES[state]
-            )}
+          <StatusCell
+            tone={AUDIENCE_STATE_TONES[state]}
+            className='shrink-0 text-2xs'
           >
             {AUDIENCE_STATE_LABELS[state]}
-          </span>
+          </StatusCell>
         </div>
 
         <div className='flex items-center justify-between gap-2'>
@@ -130,16 +129,16 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
               ? formatTimeAgo(member.lastSeenAt)
               : '—'}
           </span>
-          {canMessage ? (
+          {canCopyContact ? (
             <Button
               type='button'
               variant='secondary'
               size='sm'
               onClick={handleActionClick}
-              aria-label={`Message ${displayName}`}
+              aria-label={`Copy contact for ${displayName}`}
               className='pointer-events-auto relative z-10 min-h-11 min-w-22 px-3 text-xs'
             >
-              Message
+              Copy Contact
             </Button>
           ) : null}
         </div>

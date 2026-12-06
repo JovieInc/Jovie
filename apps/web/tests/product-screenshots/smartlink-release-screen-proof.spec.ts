@@ -39,7 +39,7 @@ const smartlinkReleaseRoute = '/jovie-screen-fixture/screen-cert-release';
 
 const viewports = [
   { id: 'desktop', width: 1440, height: 900 },
-  { id: 'mobile', width: 390, height: 900 },
+  { id: 'mobile', width: 390, height: 844 },
 ] as const;
 
 const outputRoot = path.resolve(
@@ -112,6 +112,14 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
         requestAnimationFrame(() => resolve())
       );
     });
+
+    if (viewport.id === 'mobile') {
+      for (const name of ['Privacy', 'Report']) {
+        await expect(
+          page.locator('footer').getByRole('link', { name, exact: true })
+        ).toBeInViewport({ ratio: 1 });
+      }
+    }
 
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await menu.click();

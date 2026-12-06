@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-vi.mock('@/lib/discography/collaborator-profile-reconciliation', () => ({
+vi.mock('@/lib/discography/exact-artist-profile-ensure', () => ({
   ensureUnclaimedArtistProfileForEntity:
     hoisted.ensureUnclaimedArtistProfileForEntity,
 }));

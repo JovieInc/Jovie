@@ -27,6 +27,18 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
+ * A lookup that completed and found no row is terminal for this event; a
+ * lookup that failed (database unavailable) stays retryable.
+ */
+function isUserNotFound(result: {
+  readonly success: boolean;
+  readonly data?: unknown;
+  readonly error?: string;
+}): boolean {
+  return result.success ? !result.data : result.error === 'User not found';
+}
+
+/**
  * Check if event is stale compared to last processed event.
  *
  * Uses strict less-than (`<`) rather than `<=` so that events sharing
@@ -93,6 +105,7 @@ export async function updateUserBillingStatus(
     plan,
     stripeCustomerId,
     stripeSubscriptionId,
+    expectedSubscriptionId,
     stripePriceId,
     stripeEventId,
     stripeEventTimestamp,
@@ -117,11 +130,30 @@ export async function updateUserBillingStatus(
         severity: 'blocked',
         userId: clerkUserId,
       });
-      return { success: false, error: userResult.error ?? 'User not found' };
+      return {
+        success: false,
+        error: userResult.error ?? 'User not found',
+        userNotFound: isUserNotFound(userResult),
+      };
     }
 
     const currentUser = userResult.data;
     affectedUserId = currentUser.id;
+
+    if (
+      !isPro &&
+      expectedSubscriptionId &&
+      currentUser.stripeSubscriptionId &&
+      currentUser.stripeSubscriptionId !== expectedSubscriptionId
+    ) {
+      return {
+        success: true,
+        appUserId: currentUser.id,
+        skipped: true,
+        skipReason: 'subscription_mismatch',
+        reason: 'Active subscription replaced before downgrade',
+      };
+    }
 
     // Event ordering: Skip if this event is older than the last processed event
     if (isEventStale(stripeEventTimestamp, currentUser.lastBillingEventAt)) {
@@ -129,6 +161,7 @@ export async function updateUserBillingStatus(
         success: true,
         appUserId: currentUser.id,
         skipped: true,
+        skipReason: 'stale_event',
         reason: 'Event is older than last processed event',
       };
     }
@@ -182,6 +215,7 @@ export async function updateUserBillingStatus(
       success: true,
       appUserId: result.appUserId,
       skipped: result.deduplicated,
+      skipReason: result.deduplicated ? 'duplicate_event' : undefined,
       reason: result.deduplicated ? 'Stripe event already applied' : undefined,
     };
   } catch (error) {
@@ -229,6 +263,7 @@ async function retryUpdateWithFreshData(
     plan,
     stripeCustomerId,
     stripeSubscriptionId,
+    expectedSubscriptionId,
     stripePriceId,
     stripeEventId,
     stripeEventTimestamp,
@@ -266,11 +301,27 @@ async function retryUpdateWithFreshData(
       return {
         success: false,
         error: freshUserResult.error ?? 'User not found on retry',
+        userNotFound: isUserNotFound(freshUserResult),
       };
     }
 
     const freshUser = freshUserResult.data;
     affectedUserId = freshUser.id;
+
+    if (
+      !isPro &&
+      expectedSubscriptionId &&
+      freshUser.stripeSubscriptionId &&
+      freshUser.stripeSubscriptionId !== expectedSubscriptionId
+    ) {
+      return {
+        success: true,
+        appUserId: freshUser.id,
+        skipped: true,
+        skipReason: 'subscription_mismatch',
+        reason: 'Active subscription replaced before downgrade',
+      };
+    }
 
     // Re-check event ordering with fresh data
     if (isEventStale(stripeEventTimestamp, freshUser.lastBillingEventAt)) {
@@ -278,6 +329,7 @@ async function retryUpdateWithFreshData(
         success: true,
         appUserId: freshUser.id,
         skipped: true,
+        skipReason: 'stale_event',
         reason: 'Event is older than last processed event (on retry)',
       };
     }
@@ -351,6 +403,7 @@ async function retryUpdateWithFreshData(
       success: true,
       appUserId: result.appUserId,
       skipped: result.deduplicated,
+      skipReason: result.deduplicated ? 'duplicate_event' : undefined,
       reason: result.deduplicated ? 'Stripe event already applied' : undefined,
     };
   } catch (error) {

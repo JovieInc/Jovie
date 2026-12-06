@@ -3,15 +3,19 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AuthShell } from './AuthShell';
+import { useOPresence } from './o-presence/OPresenceProvider';
+import { PageComposerHost } from './o-presence/PageComposerHost';
 
 const mocks = vi.hoisted(() => ({
   headerRenders: 0,
   togglePreviewPanel: () => {},
   audioAction: vi.fn(),
+  framePlaceholder: false,
 }));
 
 vi.mock('@/hooks/useBreakpoint', () => ({
@@ -28,21 +32,26 @@ vi.mock('./AppShellFrame', () => ({
     main,
     mobileBottomNav,
     audioPlayer,
+    placeholder,
   }: {
     sidebar: ReactNode;
     header?: ReactNode;
     main: ReactNode;
     mobileBottomNav?: ReactNode;
     audioPlayer?: ReactNode;
-  }) => (
-    <div data-testid='auth-shell-frame'>
-      {sidebar}
-      {header}
-      <main>{main}</main>
-      {mobileBottomNav}
-      {audioPlayer}
-    </div>
-  ),
+    placeholder?: boolean;
+  }) => {
+    mocks.framePlaceholder = placeholder ?? false;
+    return (
+      <div data-testid='auth-shell-frame'>
+        {sidebar}
+        {header}
+        <main>{main}</main>
+        {mobileBottomNav}
+        {audioPlayer}
+      </div>
+    );
+  },
 }));
 vi.mock('@/components/organisms/UnifiedSidebar', () => ({
   UnifiedSidebar: ({ section }: { section: string }) => (
@@ -55,14 +64,17 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   DashboardHeader: ({
     breadcrumbs,
     sidebarTrigger,
+    searchSurface,
   }: {
     breadcrumbs: DashboardBreadcrumbItem[];
     sidebarTrigger?: ReactNode;
+    searchSurface?: ReactNode;
   }) => {
     mocks.headerRenders += 1;
     return (
       <header>
         {sidebarTrigger}
+        {searchSurface}
         <nav aria-label='Breadcrumb'>
           {breadcrumbs.map(crumb => (
             <span key={crumb.label}>{crumb.label}</span>
@@ -108,30 +120,54 @@ function Shell({
   breadcrumbs = [{ label: 'Releases' }],
   sidebarDefaultOpen = true,
   onSidebarOpenChange,
+  framePlaceholder,
   children = <p>Customer shell content</p>,
 }: {
   readonly section?: AppShellSection;
   readonly breadcrumbs?: DashboardBreadcrumbItem[];
   readonly sidebarDefaultOpen?: boolean;
   readonly onSidebarOpenChange?: (open: boolean) => void;
+  readonly framePlaceholder?: boolean;
   readonly children?: ReactNode;
 }) {
   return (
     <TooltipProvider>
-      <AuthShell
-        section={section}
-        breadcrumbs={breadcrumbs}
-        sidebarDefaultOpen={sidebarDefaultOpen}
-        onSidebarOpenChange={onSidebarOpenChange}
-        showMobileTabs
-      >
-        {children}
-      </AuthShell>
+      <HeaderActionsProvider>
+        <AuthShell
+          section={section}
+          breadcrumbs={breadcrumbs}
+          sidebarDefaultOpen={sidebarDefaultOpen}
+          onSidebarOpenChange={onSidebarOpenChange}
+          framePlaceholder={framePlaceholder}
+          showMobileTabs
+        >
+          {children}
+        </AuthShell>
+      </HeaderActionsProvider>
     </TooltipProvider>
   );
 }
 
 describe('AuthShell', () => {
+  it('puts the one search field in the top bar for customer sections only', async () => {
+    const { unmount } = render(<Shell />);
+    expect(
+      await screen.findByTestId('header-search-field')
+    ).toBeInTheDocument();
+    unmount();
+    render(<Shell section='ov' />);
+    expect(screen.queryByTestId('header-search-field')).toBeNull();
+  });
+
+  it('keeps the live frame landmark off the streamed fallback and on the real shell (JOV-14936)', () => {
+    const fallback = render(<Shell framePlaceholder />);
+    expect(mocks.framePlaceholder).toBe(true);
+    fallback.unmount();
+
+    render(<Shell />);
+    expect(mocks.framePlaceholder).toBe(false);
+  });
+
   it('retains the loaded audio controls and focus through route updates', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Shell />);
@@ -149,6 +185,13 @@ describe('AuthShell', () => {
     expect(transport).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(mocks.audioAction).toHaveBeenCalledTimes(actions + 1);
+  });
+
+  it('mounts exactly one audio bar through the shared lazy wrapper', async () => {
+    render(<Shell />);
+    expect(
+      await screen.findAllByRole('button', { name: 'Audio playback toggle' })
+    ).toHaveLength(1);
   });
 
   it('pins a collapsed sidebar from the header toggle and reports the change', async () => {
@@ -239,5 +282,23 @@ describe('AuthShell', () => {
     );
     expect(screen.getByText('محتوى الصفحة')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AuthShell O presence store', () => {
+  it('mounts one O store above the page, so a page composer reaches it', () => {
+    function Probe() {
+      return <output data-testid='o-state'>{useOPresence().state.id}</output>;
+    }
+    const children = (
+      <>
+        <Probe />
+        <PageComposerHost>
+          <textarea aria-label='Page composer' />
+        </PageComposerHost>
+      </>
+    );
+    render(<Shell>{children}</Shell>);
+    expect(screen.getByTestId('o-state')).toHaveTextContent('S3');
   });
 });

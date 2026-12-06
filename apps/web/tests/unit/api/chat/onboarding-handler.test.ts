@@ -52,7 +52,7 @@ vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
 vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/profile/spotify-profile-identity', () => ({
-  hasSpotifyProfileIdentityConflict: hoisted.identityConflictMock,
+  getSpotifyProfileIdentityConflict: hoisted.identityConflictMock,
 }));
 vi.mock('@/lib/spotify', () => ({
   getSpotifyArtist: hoisted.getSpotifyArtistMock,
@@ -192,6 +192,19 @@ function installDefaultDbMocks() {
   }));
 }
 
+function mockSuccessfulModelReply() {
+  hoisted.executeChatTurnMock.mockResolvedValue({
+    streamResult: {
+      toUIMessageStreamResponse: ({ headers }: { headers: HeadersInit }) =>
+        new Response('ok', { headers }),
+    },
+    selectedModel: 'anthropic/claude-haiku-4-5-20251001',
+    systemPrompt: '',
+    toolNames: [],
+    modelMessages: [],
+  });
+}
+
 function stubRuntimeEnv({
   nodeEnv = 'development',
   vercelEnv,
@@ -220,7 +233,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     vi.resetModules();
     vi.resetAllMocks();
     stubRuntimeEnv();
-    hoisted.identityConflictMock.mockResolvedValue(false);
+    hoisted.identityConflictMock.mockResolvedValue(null);
     hoisted.getSpotifyArtistMock.mockResolvedValue(null);
     hoisted.checkGateForUserMock.mockResolvedValue(true);
     hoisted.checkAnonymousChatRateLimitMock.mockResolvedValue({
@@ -958,19 +971,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   it('ignores the injection header when the env flag is not set', async () => {
     vi.resetModules();
     stubRuntimeEnv();
-    hoisted.executeChatTurnMock.mockResolvedValue({
-      streamResult: {
-        toUIMessageStreamResponse: ({
-          headers,
-        }: {
-          headers: Record<string, string>;
-        }) => new Response('ok', { status: 200, headers }),
-      },
-      selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-      systemPrompt: '',
-      toolNames: [],
-      modelMessages: [],
-    });
+    mockSuccessfulModelReply();
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
     );
@@ -1131,19 +1132,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     hoisted.checkGateForUserMock.mockResolvedValue(false);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(true);
     hoisted.verifyTurnstileTokenMock.mockResolvedValue({ success: true });
-    hoisted.executeChatTurnMock.mockResolvedValue({
-      streamResult: {
-        toUIMessageStreamResponse: ({
-          headers,
-        }: {
-          headers: Record<string, string>;
-        }) => new Response('ok', { status: 200, headers }),
-      },
-      selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-      systemPrompt: '',
-      toolNames: [],
-      modelMessages: [],
-    });
+    mockSuccessfulModelReply();
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
     );
@@ -1308,19 +1297,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_MOCK', '1');
     hoisted.checkGateForUserMock.mockResolvedValue(true);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(false);
-    hoisted.executeChatTurnMock.mockResolvedValue({
-      streamResult: {
-        toUIMessageStreamResponse: ({
-          headers,
-        }: {
-          headers: Record<string, string>;
-        }) => new Response('ok', { status: 200, headers }),
-      },
-      selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-      systemPrompt: '',
-      toolNames: [],
-      modelMessages: [],
-    });
+    mockSuccessfulModelReply();
 
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
@@ -1344,19 +1321,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     hoisted.checkGateForUserMock.mockResolvedValue(true);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(false);
-    hoisted.executeChatTurnMock.mockResolvedValue({
-      streamResult: {
-        toUIMessageStreamResponse: ({
-          headers,
-        }: {
-          headers: Record<string, string>;
-        }) => new Response('ok', { status: 200, headers }),
-      },
-      selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-      systemPrompt: '',
-      toolNames: [],
-      modelMessages: [],
-    });
+    mockSuccessfulModelReply();
 
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
@@ -1674,7 +1639,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       'blocks a pasted conflicting artist before model/fallback (kill switch=%s)',
       async killSwitch => {
         hoisted.checkGateForUserMock.mockResolvedValue(killSwitch);
-        hoisted.identityConflictMock.mockResolvedValue(true);
+        hoisted.identityConflictMock.mockResolvedValue(
+          'artist_already_has_profile'
+        );
         const { tryHandleAnonymousOnboardingChat } = await import(
           '@/app/api/chat/onboarding-handler'
         );
@@ -1724,7 +1691,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     );
 
     it('rechecks persisted identity on retries and later messages without re-enrichment or blocked actions', async () => {
-      hoisted.identityConflictMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
       const message = userMessage('Claim this handle now');
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
@@ -1754,6 +1723,46 @@ describe('tryHandleAnonymousOnboardingChat', () => {
         expect.objectContaining({
           set: expect.objectContaining({ toolCalls: undefined }),
         })
+      );
+    });
+
+    it('tells a signed-in creator how to recover when their account has a different artist', async () => {
+      hoisted.getBetterAuthSessionMock.mockResolvedValue({
+        user: { id: 'auth-owner' },
+      });
+      hoisted.appUserMock.mockResolvedValue({
+        id: 'app-owner',
+        userStatus: 'active',
+        deletedAt: null,
+      });
+      hoisted.identityConflictMock.mockResolvedValue(
+        'account_has_different_artist'
+      );
+      restoreArtist();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+
+      const response = await tryHandleAnonymousOnboardingChat(
+        makeRequest({
+          mode: 'onboarding',
+          messages: [userMessage('continue')],
+        }),
+        'different-account-artist'
+      );
+
+      expect(response?.headers.get('x-onboarding-error-code')).toBe(
+        'SPOTIFY_IDENTITY_CONFLICT'
+      );
+      const stream = await response!.text();
+      expect(stream).toContain('already linked to a different Spotify artist');
+      expect(stream).not.toMatch(
+        /verified profile claim flow|checkHandle|proposeCheckout|proposeNextStep/
+      );
+      expect(hoisted.identityConflictMock).toHaveBeenCalledWith(
+        expect.anything(),
+        artistId,
+        'app-owner'
       );
     });
 
@@ -1822,7 +1831,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
     it('does not escape conflict recovery when its persistence fails', async () => {
       restoreArtist();
-      hoisted.identityConflictMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
       hoisted.dbOnConflictDoUpdateMock.mockRejectedValueOnce(
         new Error('recovery write failed')
       );
@@ -1871,19 +1882,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   it('reuses an existing valid session cookie (no fresh cookie minted)', async () => {
     vi.resetModules();
     stubRuntimeEnv();
-    hoisted.executeChatTurnMock.mockResolvedValue({
-      streamResult: {
-        toUIMessageStreamResponse: ({
-          headers,
-        }: {
-          headers: Record<string, string>;
-        }) => new Response('ok', { status: 200, headers }),
-      },
-      selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-      systemPrompt: '',
-      toolNames: [],
-      modelMessages: [],
-    });
+    mockSuccessfulModelReply();
 
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
@@ -1913,19 +1912,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     }
 
     function mockChatTurnOk() {
-      hoisted.executeChatTurnMock.mockResolvedValue({
-        streamResult: {
-          toUIMessageStreamResponse: ({
-            headers,
-          }: {
-            headers: Record<string, string>;
-          }) => new Response('ok', { status: 200, headers }),
-        },
-        selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-        systemPrompt: '',
-        toolNames: [],
-        modelMessages: [],
-      });
+      mockSuccessfulModelReply();
     }
 
     it('still 429s when the limiter trips and the E2E guard is off', async () => {
@@ -1998,19 +1985,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
   describe('first-touch budget (JOV-6114)', () => {
     function mockChatTurnOk() {
-      hoisted.executeChatTurnMock.mockResolvedValue({
-        streamResult: {
-          toUIMessageStreamResponse: ({
-            headers,
-          }: {
-            headers: Record<string, string>;
-          }) => new Response('ok', { status: 200, headers }),
-        },
-        selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-        systemPrompt: '',
-        toolNames: [],
-        modelMessages: [],
-      });
+      mockSuccessfulModelReply();
     }
 
     it('marks a request with no session cookie as first touch', async () => {
@@ -2212,19 +2187,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
       vi.stubEnv('NEXT_PUBLIC_AUTH_MOCK', '1');
       hoisted.checkGateForUserMock.mockResolvedValue(true);
-      hoisted.executeChatTurnMock.mockResolvedValue({
-        streamResult: {
-          toUIMessageStreamResponse: ({
-            headers,
-          }: {
-            headers: Record<string, string>;
-          }) => new Response('ok', { status: 200, headers }),
-        },
-        selectedModel: 'anthropic/claude-haiku-4-5-20251001',
-        systemPrompt: '',
-        toolNames: [],
-        modelMessages: [],
-      });
+      mockSuccessfulModelReply();
 
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
@@ -2359,7 +2322,11 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   describe('system-1 reply engine (JOV-9627)', () => {
     async function send(text: string) {
       vi.resetModules();
-      stubRuntimeEnv();
+      stubRuntimeEnv({
+        nodeEnv: 'production',
+        vercelEnv: 'production',
+        gatewayKey: '',
+      });
       vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', '');
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
@@ -2370,12 +2337,37 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       );
     }
 
-    it('answers an artist name from the script without calling the model', async () => {
+    it('streams the artist picker and draft on production without a challenge or model', async () => {
       const response = await send('Tame Impala');
       expect(response?.status).toBe(200);
       expect(response?.headers.get('x-onboarding-engine')).toBe('system1');
       expect(response?.headers.get('x-fallback-reason')).toBe('system1');
       expect(response?.headers.get('server-timing')).toMatch(/^reply;dur=\d+$/);
+      const stream = await response?.text();
+      expect(stream).toContain('open_artist_picker');
+      expect(stream).toContain('"messageMetadata":{"profileDraft":');
+      expect(hoisted.verifyTurnstileTokenMock).not.toHaveBeenCalled();
+      expect(hoisted.checkGateForUserMock).not.toHaveBeenCalled();
+      expect(hoisted.checkAnonymousChatRateLimitMock).toHaveBeenCalledWith(
+        expect.objectContaining({ isFirstTouch: true })
+      );
+      expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
+    });
+
+    it('returns a retryable error before streaming when durable admission is unavailable', async () => {
+      hoisted.checkAnonymousChatRateLimitMock.mockResolvedValue({
+        success: false,
+        unavailable: true,
+        reset: new Date(Date.now() + 60_000),
+      });
+
+      const response = await send('hello');
+
+      expect(response?.status).toBe(503);
+      expect(response?.headers.has('set-cookie')).toBe(false);
+      const result = await response?.json();
+      expect(result).toMatchObject({ errorCode: 'RATE_LIMIT_UNAVAILABLE' });
+      expect(result).not.toHaveProperty('retryAfter');
       expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
     });
 

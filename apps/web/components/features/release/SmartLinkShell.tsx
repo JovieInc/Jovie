@@ -12,7 +12,7 @@ import { IconButton } from '@jovie/ui';
 import { ChevronLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, ViewTransition } from 'react';
 import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
@@ -69,6 +69,13 @@ type SmartLinkShellBaseProps = {
   readonly returnLabel?: string;
   /** Wraps the artwork image (e.g., for context menu). Must render a relative h-full w-full container. */
   readonly artworkWrapper?: (img: React.ReactNode) => React.ReactNode;
+  /** Shared-element name for cover morph across routes (JOV-14244). */
+  readonly artworkViewTransitionName?: string;
+  /**
+   * `square` for release art; `book` for a 2:3 book cover, centered at a
+   * narrower width so the hero keeps the square layout's height.
+   */
+  readonly artworkShape?: 'square' | 'book';
 };
 
 type SmartLinkShellProps =
@@ -81,11 +88,11 @@ type SmartLinkShellProps =
       readonly onMenuOpen?: () => void;
     });
 
-function ArtworkFallback() {
+function ArtworkFallback({ isBook }: { readonly isBook: boolean }) {
   return (
     <div className='flex h-full w-full items-center justify-center bg-surface-2'>
       <Icon
-        name='AudioLines'
+        name={isBook ? 'BookOpen' : 'AudioLines'}
         className='text-muted-foreground h-16 w-16'
         aria-hidden='true'
       />
@@ -141,18 +148,54 @@ export function SmartLinkShell({
   returnHref,
   returnLabel = 'Back',
   artworkWrapper,
+  artworkViewTransitionName,
+  artworkShape = 'square',
 }: SmartLinkShellProps) {
+  const isBook = artworkShape === 'book';
   const artworkImage = artworkUrl ? (
     <Image
       src={artworkUrl}
       alt={artworkAlt}
       fill
       priority
-      sizes='(max-width: 767px) 100vw, 430px'
-      className={cn(ARTWORK_FIT_CLASSNAME, 'object-center')}
+      sizes={
+        isBook
+          ? '(max-width: 767px) 60vw, 256px'
+          : '(max-width: 767px) 100vw, 430px'
+      }
+      className={cn(
+        isBook ? 'object-cover' : ARTWORK_FIT_CLASSNAME,
+        'object-center'
+      )}
     />
   ) : (
-    <ArtworkFallback />
+    <ArtworkFallback isBook={isBook} />
+  );
+
+  const artworkContent = artworkWrapper
+    ? artworkWrapper(artworkImage)
+    : artworkImage;
+  const artworkFrame = isBook ? (
+    // A cover reads as an object: lift it off the stage with a soft drop
+    // shadow. ArtworkFrame strips shadows, so the shadow sits outside it.
+    <div className='w-3/5 max-w-64 rounded-lg shadow-xl shadow-black/60'>
+      <ArtworkFrame
+        size='default'
+        className='aspect-2/3 w-full ring-1 ring-inset ring-on-media/10'
+        data-testid='smart-link-artwork'
+        data-artwork-shape='book'
+      >
+        {artworkContent}
+      </ArtworkFrame>
+    </div>
+  ) : (
+    <ArtworkFrame
+      size='hero'
+      className='aspect-square w-full'
+      data-testid='smart-link-artwork'
+    >
+      {artworkContent}
+    </ArtworkFrame>
   );
 
   return (
@@ -188,14 +231,23 @@ export function SmartLinkShell({
             })}
           />
 
-          <div className='relative px-5 pt-4'>
-            <ArtworkFrame
-              size='hero'
-              className='aspect-square w-full'
-              data-testid='smart-link-artwork'
-            >
-              {artworkWrapper ? artworkWrapper(artworkImage) : artworkImage}
-            </ArtworkFrame>
+          <div
+            className={cn(
+              'relative px-5 pt-4',
+              isBook && 'flex justify-center'
+            )}
+          >
+            {artworkViewTransitionName ? (
+              <ViewTransition
+                name={artworkViewTransitionName}
+                share='jovie-morph'
+                default='none'
+              >
+                {artworkFrame}
+              </ViewTransition>
+            ) : (
+              artworkFrame
+            )}
           </div>
 
           {heroMeta ? (

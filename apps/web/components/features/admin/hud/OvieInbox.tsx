@@ -1,29 +1,29 @@
 'use client';
 
-import { LoadingSkeleton } from '@jovie/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
+import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { APP_ROUTES } from '@/constants/routes';
 import { decisionCardView } from '@/lib/ovie/decision-card-view';
+import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import {
   redactFilesystemPaths,
   summarizeSourceIssues,
 } from '@/lib/ovie/home/operator-copy';
-import {
-  type OvieInbox as Inbox,
-  inboxDecisionRequest,
-  type OvieInboxCase,
-} from '@/lib/ovie/inbox';
-import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import type { OvieInboxCase } from '@/lib/ovie/inbox';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
 import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { useNowMinute } from './useNowMinute';
+import {
+  isSwipeDecision,
+  type OvieInboxFailure,
+  useOvieInboxDecisions,
+} from './useOvieInboxDecisions';
 
 const FOUNDER_NOTE_TARGET = {
   type: 'founder-note',
@@ -33,196 +33,129 @@ const FOUNDER_NOTE_TARGET = {
   category: 'note',
 } as const;
 
-/** Opens Ovie chat with a Summer conversation about one inbox decision. */
-export function discussDecisionHref(caseId: string): string {
-  return `${APP_ROUTES.ADMIN_CHAT}?discuss=${encodeURIComponent(caseId)}`;
-}
-
-/** Minute-resolution clock for deadline countdowns. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
-interface Receipt {
-  readonly item: OvieInboxCase;
-  readonly decision: 'approve' | 'reject';
-}
-
-interface Failure extends Receipt {
-  readonly message: string;
-}
-
-export function OvieInbox({ caseId }: { readonly caseId?: string }) {
+export function OvieInbox({
+  caseId,
+  showHeading = true,
+  showQueue = false,
+}: {
+  readonly caseId?: string;
+  readonly showHeading?: boolean;
+  readonly showQueue?: boolean;
+}) {
+  const [selection, setSelection] = useState<string | null>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const submittingRef = useRef(false);
+  const buyerNoteId = useId();
   const now = useNowMinute();
-  // Swipe-binary cards advance optimistically; the last decision stays as a
-  // receipt and a failed write comes back with Retry.
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const query = useQuery<Inbox>({
-    queryKey: ['ovie', 'inbox'],
-    queryFn: async ({ signal }) => {
-      const response = await fetch('/api/ovie/inbox', {
-        signal,
-        cache: 'no-store',
-      });
-      if (!response.ok)
-        throw new Error(
-          'Inbox could not load. Retry to check pending decisions.'
-        );
-      return response.json();
-    },
-    ...FREQUENT_CACHE,
-    refetchOnWindowFocus: true,
-    refetchInterval: submitting ? false : 30_000,
-  });
-  // A requested case stays bound to the current source response. Never
-  // substitute a different actionable card when it disappears or is stale.
+  const { query, submitting, error, receipt, failure, decide, decideNow } =
+    useOvieInboxDecisions({ includeLinear: showQueue });
+  // Only a refresh the operator asked for disables controls. Background
+  // refetches (window focus) must not toggle disabled ink: axe samples
+  // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
+  // Refresh at 2.92:1.
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = submitting || refreshing;
+  function refresh() {
+    setRefreshing(true);
+    void query.refetch().finally(() => setRefreshing(false));
+  }
+  const cases = query.data?.cases ?? [];
+  const selectedId = selection === undefined ? caseId : selection;
+  // A requested case stays bound to the current response, even if it disappears.
+  const selectedIndex = cases.findIndex(entry => entry.id === selectedId);
   const item =
-    caseId === undefined
-      ? query.data?.cases[0]
-      : query.data?.cases.find(entry => entry.id === caseId);
+    !showQueue && selectedId === undefined ? cases[0] : cases[selectedIndex];
+  function skip() {
+    const nextIndex = (selectedIndex + 1) % cases.length;
+    setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
+  }
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
   }
-
-  async function decide(decision: 'approve' | 'reject' | 'modify') {
-    if (!item?.decisionTarget || submittingRef.current) return;
-    submittingRef.current = true;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const request = inboxDecisionRequest(
-        item.decisionTarget,
-        decision,
-        notes,
-        crypto.randomUUID()
-      );
-      const response = await fetch(request.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request.body),
-      });
-      if (!response.ok) {
-        if (response.status === 409) await query.refetch();
-        throw new Error(
-          response.status === 409
-            ? 'This decision changed. Review the latest evidence and retry.'
-            : 'Decision was not recorded. Your notes are preserved; retry.'
-        );
-      }
-      setDrafts(current => ({ ...current, [item.id]: '' }));
-      queryClient.setQueryData<Inbox>(['ovie', 'inbox'], current =>
-        current
-          ? {
-              ...current,
-              cases: current.cases.filter(entry => entry.id !== item.id),
-            }
-          : current
-      );
-      await query.refetch();
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : 'Decision could not be recorded.'
-      );
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
-  }
-
-  function removeCase(id: string) {
-    queryClient.setQueryData<Inbox>(['ovie', 'inbox'], current =>
-      current
-        ? { ...current, cases: current.cases.filter(entry => entry.id !== id) }
-        : current
-    );
-  }
-
-  function restoreCase(target: OvieInboxCase) {
-    queryClient.setQueryData<Inbox>(['ovie', 'inbox'], current =>
-      current && !current.cases.some(entry => entry.id === target.id)
-        ? { ...current, cases: [target, ...current.cases] }
-        : current
-    );
-  }
-
-  /** Optimistic: the next card shows at once; a failure restores this one. */
-  async function decideNow(
-    target: OvieInboxCase,
-    decision: 'approve' | 'reject'
-  ) {
-    if (!target.decisionTarget || submittingRef.current) return;
-    submittingRef.current = true;
-    setSubmitting(true);
-    setError(null);
-    setFailure(null);
-    setReceipt({ item: target, decision });
-    removeCase(target.id);
-    try {
-      const request = inboxDecisionRequest(
-        target.decisionTarget,
-        decision,
-        '',
-        crypto.randomUUID()
-      );
-      const response = await fetch(request.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request.body),
-      });
-      if (response.status === 409) {
-        // Already decided elsewhere: the refreshed inbox is the truth.
-        setReceipt(null);
-        setError('This decision was already recorded. The inbox is current.');
-        return;
-      }
-      if (!response.ok) throw new Error('Not recorded.');
-    } catch {
-      setReceipt(null);
-      restoreCase(target);
-      setFailure({ item: target, decision, message: 'Not recorded. Retry.' });
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-      void query.refetch();
-    }
+  async function submitDecision(decision: 'approve' | 'reject' | 'modify') {
+    if (!item) return;
+    const recorded = await decide(item, decision, notes);
+    if (recorded) setDrafts(current => ({ ...current, [item.id]: '' }));
   }
 
   return (
     <ContentSurfaceCard data-testid='ovie-inbox'>
       <div
         data-testid='ovie-inbox-scrollport'
-        className='flex h-64 flex-col overflow-hidden p-4'
+        className={
+          showQueue
+            ? 'flex min-h-64 flex-col p-4'
+            : 'flex h-64 flex-col overflow-hidden p-4'
+        }
       >
         <div className='flex shrink-0 items-center justify-between gap-3'>
-          <h2 className='whitespace-nowrap text-sm font-semibold text-primary-token'>
-            Inbox
-          </h2>
+          {showHeading ? (
+            <h2 className='whitespace-nowrap text-sm font-semibold text-primary-token'>
+              Inbox
+            </h2>
+          ) : null}
+          {showQueue && query.isSuccess ? (
+            <p role='status' className='text-app text-secondary-token'>
+              {cases.length} open {cases.length === 1 ? 'case' : 'cases'}
+            </p>
+          ) : null}
           <DrawerButton
             type='button'
             tone='secondary'
-            disabled={submitting || query.isFetching}
-            onClick={() => void query.refetch()}
+            className='ml-auto'
+            disabled={busy}
+            onClick={refresh}
           >
             Refresh
           </DrawerButton>
         </div>
-        <div className='mt-3 min-h-0 flex-1 overflow-y-auto'>
-          <div className='space-y-3' aria-busy={query.isPending || submitting}>
+        <div
+          className={
+            showQueue
+              ? 'mt-3 grid gap-x-4 md:grid-cols-2'
+              : 'mt-3 min-h-0 flex-1 overflow-y-auto'
+          }
+        >
+          {showQueue && query.isSuccess && cases.length > 0 ? (
+            <ul
+              aria-label='Open Cases'
+              className='min-w-0 divide-y divide-subtle'
+            >
+              {cases.map(entry => (
+                <li key={entry.id} className='py-2'>
+                  <Button
+                    type='button'
+                    variant={entry.id === item?.id ? 'secondary' : 'ghost'}
+                    aria-current={entry.id === item?.id ? 'true' : undefined}
+                    className='w-full justify-start text-left'
+                    disabled={busy}
+                    onClick={() => setSelection(entry.id)}
+                  >
+                    <span className='min-w-0 break-words'>{entry.title}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div
+            className={
+              showQueue && (!query.isSuccess || cases.length === 0)
+                ? 'min-w-0 space-y-3 md:col-span-2'
+                : 'min-w-0 space-y-3'
+            }
+            aria-busy={query.isPending || submitting}
+          >
+            {showQueue && item && query.isSuccess ? (
+              <DrawerButton
+                type='button'
+                tone='secondary'
+                disabled={busy}
+                onClick={skip}
+              >
+                Skip
+              </DrawerButton>
+            ) : null}
             {query.isPending ? (
               <div role='status' aria-label='Loading Decisions…'>
                 <LoadingSkeleton announce={false} height='h-5' width='w-48' />
@@ -242,11 +175,7 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
             ) : query.isError ? (
               <div role='alert'>
                 <p>{query.error.message}</p>
-                <DrawerButton
-                  type='button'
-                  tone='secondary'
-                  onClick={() => void query.refetch()}
-                >
+                <DrawerButton type='button' tone='secondary' onClick={refresh}>
                   Retry
                 </DrawerButton>
               </div>
@@ -256,14 +185,33 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
-                  onApprove={() => void decideNow(item, 'approve')}
-                  onReject={() => void decideNow(item, 'reject')}
+                  approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
+                  rejectLabel={item.buyerScreenshot ? 'No' : undefined}
+                  onApprove={() => void decideNow(item, 'approve', notes)}
+                  onReject={() => void decideNow(item, 'reject', notes)}
                   onRetry={
                     failure?.item.id === item.id
-                      ? () => void decideNow(item, failure.decision)
+                      ? () => void decideNow(item, failure.decision, notes)
                       : undefined
                   }
-                />
+                >
+                  {item.buyerScreenshot ? (
+                    <label
+                      htmlFor={buyerNoteId}
+                      className='flex flex-col gap-1 text-xs text-secondary-token'
+                    >
+                      Note (optional)
+                      <Textarea
+                        id={buyerNoteId}
+                        textareaSize='sm'
+                        rows={2}
+                        maxLength={2000}
+                        value={notes}
+                        onChange={event => setNotes(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                </DecisionCard>
               </div>
             ) : item ? (
               <article data-testid='ovie-inbox-decision' key={item.id}>
@@ -307,12 +255,15 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                 {item.decisionTarget ? (
                   <div className='mt-4 space-y-3'>
                     <label
+                      htmlFor='ovie-inbox-decision-notes'
                       hidden={item.decisionTarget.kind === 'linear'}
                       className='block text-xs text-secondary-token'
                     >
                       Decision notes
-                      <textarea
-                        className='mt-1 block w-full rounded-lg border border-subtle bg-surface-0 p-2 text-app text-primary-token'
+                      <Textarea
+                        id='ovie-inbox-decision-notes'
+                        textareaSize='sm'
+                        className='mt-1'
                         value={notes}
                         onChange={event => setNotes(event.target.value)}
                         rows={3}
@@ -324,8 +275,8 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                       <DrawerButton
                         type='button'
                         tone='primary'
-                        disabled={submitting || query.isFetching}
-                        onClick={() => void decide('approve')}
+                        disabled={busy}
+                        onClick={() => void submitDecision('approve')}
                       >
                         {item.decisionTarget.kind === 'linear'
                           ? 'Mark done'
@@ -336,8 +287,8 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                       <DrawerButton
                         type='button'
                         tone='secondary'
-                        disabled={submitting || query.isFetching}
-                        onClick={() => void decide('reject')}
+                        disabled={busy}
+                        onClick={() => void submitDecision('reject')}
                         hidden={item.decisionTarget.kind === 'linear'}
                       >
                         Reject
@@ -346,8 +297,8 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                         <DrawerButton
                           type='button'
                           tone='secondary'
-                          disabled={submitting || query.isFetching}
-                          onClick={() => void decide('modify')}
+                          disabled={busy}
+                          onClick={() => void submitDecision('modify')}
                         >
                           Request changes
                         </DrawerButton>
@@ -361,25 +312,26 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                   </p>
                 )}
               </article>
-            ) : caseId !== undefined ? (
+            ) : selectedId != null &&
+              (!showQueue || selection === undefined) ? (
               <EmptyState
                 presentation='quiet'
                 heading='This decision is not in the current inbox. Refresh to check its status.'
                 action={{
                   label: 'Refresh',
-                  onClick: () => void query.refetch(),
+                  onClick: refresh,
                 }}
               />
-            ) : (
+            ) : cases.length === 0 ? (
               <EmptyState
                 presentation='quiet'
                 heading={
                   query.data?.issues.length
-                    ? 'No pending decisions in connected sources.'
-                    : 'No pending founder decisions.'
+                    ? 'No asks from Summer could be loaded.'
+                    : 'Summer has nothing for you right now.'
                 }
               />
-            )}
+            ) : null}
             {receipt ? (
               <p
                 role='status'
@@ -387,7 +339,13 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
                 data-testid='ovie-inbox-receipt'
               >
                 <span className='text-secondary-token'>
-                  {receipt.decision === 'approve' ? 'Approved' : 'Rejected'}
+                  {receipt.item.buyerScreenshot
+                    ? receipt.decision === 'approve'
+                      ? 'Yes'
+                      : 'No'
+                    : receipt.decision === 'approve'
+                      ? 'Approved'
+                      : 'Rejected'}
                 </span>{' '}
                 {receipt.item.title}
               </p>
@@ -402,7 +360,7 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
             ) : null}
           </div>
           <details
-            className='mt-4 border-t border-subtle pt-3'
+            className='mt-4 border-t border-subtle pt-3 md:col-span-2'
             onToggle={event => setCaptureOpen(event.currentTarget.open)}
           >
             <summary className='cursor-pointer text-xs text-secondary-token'>
@@ -420,22 +378,9 @@ export function OvieInbox({ caseId }: { readonly caseId?: string }) {
   );
 }
 
-/**
- * Summer cards, design proposals and visual changes are binary: Approve or
- * Reject, with Discuss for anything else. Linear asks (typed answers) and
- * certifications (evidence notes) keep their own forms.
- */
-function isSwipeDecision(item: OvieInboxCase): boolean {
-  const kind = item.decisionTarget?.kind;
-  return (
-    !item.certification &&
-    (kind === 'summer' || kind === 'design' || kind === 'visual')
-  );
-}
-
 function cardStatus(
   item: OvieInboxCase,
-  failure: Failure | null
+  failure: OvieInboxFailure | null
 ): DecisionCardStatus {
   return failure?.item.id === item.id
     ? { kind: 'error', message: failure.message }

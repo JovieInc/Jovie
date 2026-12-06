@@ -5,6 +5,9 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
+  notExists,
+  type SQL,
 } from 'drizzle-orm';
 import type { TransactionType } from '@/lib/db/client/types';
 import { agentVisibilityDrafts } from '@/lib/db/schema/agent-drafts';
@@ -15,10 +18,12 @@ import { iosPushDevices } from '@/lib/db/schema/ios-push-devices';
 import { preSaveTokens } from '@/lib/db/schema/pre-save';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { emailSuppressions } from '@/lib/db/schema/suppression';
+import { testAccountLeases } from '@/lib/db/schema/test-account-leases';
 import {
   FOUNDER_REVIEW_SOURCE,
   FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
 } from '@/lib/founder-review/contract';
+import { PRODCERT_NEW_USER_EMAIL_PATTERN } from '@/lib/synthetic/prodcert-identities';
 import {
   DOGFOOD_ACCOUNT_EMAIL_TAG,
   FOUNDER_EMAIL_DOMAIN,
@@ -44,6 +49,15 @@ import {
  * founder-review uploads (blob storage) are skipped and reported, never
  * touched. Long-lived `+dogfood` / `+dogfood-<name>` accounts never match.
  * Dry run unless `apply: true`.
+ *
+ * Family `leased` (Tim, 2026-11-28) is the one the schedule applies: agent
+ * test accounts made through the lease service (`test-account-lease.ts`).
+ * On top of the guards above, the account must have an open lease for its
+ * exact address that has expired (or that its owner released), and it must
+ * have been created after that lease, so a lease can never reach an account
+ * that existed before it. Removed accounts close their lease (`removed`);
+ * expired leases that never got an account close as `unused`. The older
+ * families only sweep accounts that no lease covers.
  */
 
 export interface DogfoodTmpCleanupDb {
@@ -62,6 +76,18 @@ export interface DogfoodTmpCleanupReport {
   readonly removed: number;
   /** Redacted: the tmp id only, never the base local part or domain. */
   readonly sample: readonly string[];
+  /** Leases closed by this run (family `leased`, apply only). */
+  readonly leasesClosed?: number;
+  /**
+   * Read-only inventory (`inventory: true`): every matched account with its
+   * redacted id, creation date and the rule that identified it. Never
+   * written anywhere but the response and the run log.
+   */
+  readonly inventory?: readonly {
+    readonly ref: string;
+    readonly createdAt: string;
+    readonly rule: string;
+  }[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -73,25 +99,124 @@ function tmpId(email: string): string {
   return email.slice(TMP_PREFIX.length, email.lastIndexOf('@'));
 }
 
+/**
+ * Per-run production certification users
+ * (`browse-ready+synthetic-prodcert-<run>@jov.ie`): every release signs one
+ * up through the real email-code flow, and nothing used to remove them.
+ * They are only needed for the run that made them, so two days is generous.
+ * The fixed canaries (returning, claim, chat-health, admin) never match the
+ * per-run pattern, so they are never touched.
+ */
+const PRODCERT_RUN_PREFIX = 'browse-ready+synthetic-prodcert-';
+const PRODCERT_RUN_LIKE = `${PRODCERT_RUN_PREFIX}%@jov.ie`;
+export const PRODCERT_RUN_MAX_AGE_DAYS = 2;
+
+export type TestAccountCleanupFamily =
+  | 'dogfood-tmp'
+  | 'prodcert-run'
+  | 'leased';
+
+export const TEST_ACCOUNT_CLEANUP_FAMILIES: readonly TestAccountCleanupFamily[] =
+  ['dogfood-tmp', 'prodcert-run', 'leased'];
+
+interface FamilyRules {
+  readonly like: string;
+  readonly maxAgeDays: number;
+  readonly isExpired: (email: string, createdAt: Date, now: Date) => boolean;
+  readonly redact: (email: string) => string;
+  /** How the family identifies a test account, in plain words, for the inventory. */
+  readonly rule: string;
+  /** Extra SQL guard on `users`, re-asserted in the fencing write. */
+  readonly extraGuard?: (now: Date) => SQL;
+}
+
+// Qualified explicitly: inside a subquery on test_account_leases an
+// unqualified `email` / `created_at` would bind to the lease row.
+const USERS_EMAIL = drizzleSql.raw('"users"."email"');
+const USERS_CREATED_AT = drizzleSql.raw('"users"."created_at"');
+// And the other way round: inside a subquery on users, an unqualified
+// `email` would bind to the user row.
+const LEASES_EMAIL = drizzleSql.raw('"test_account_leases"."email"');
+
+/** An open lease covers this exact address. */
+function openLeaseFor() {
+  return drizzleSql`select 1 from ${testAccountLeases}
+    where ${testAccountLeases.email} = lower(${USERS_EMAIL})
+      and ${testAccountLeases.closedAt} is null`;
+}
+
+/** The address has an open, expired lease that predates the account. */
+function expiredLeaseGuard(now: Date): SQL {
+  return drizzleSql`exists (${openLeaseFor()}
+      and ${testAccountLeases.expiresAt} <= ${now}
+      and ${USERS_CREATED_AT} >= ${testAccountLeases.createdAt})`;
+}
+
+/** No open lease: the legacy families never touch a leased account. */
+function unleasedGuard(): SQL {
+  return drizzleSql`not exists (${openLeaseFor()})`;
+}
+
+const prodcertRunRedact = (email: string) =>
+  `run-${email.slice(PRODCERT_RUN_PREFIX.length, email.lastIndexOf('@'))}`;
+
+const FAMILIES: Record<TestAccountCleanupFamily, FamilyRules> = {
+  'dogfood-tmp': {
+    like: TMP_EMAIL_LIKE,
+    maxAgeDays: EPHEMERAL_DOGFOOD_MAX_AGE_DAYS,
+    isExpired: (email, createdAt, now) =>
+      isExpiredEphemeralDogfoodAccount({ email, createdAt }, now),
+    redact: email => `tmp-${tmpId(email)}`,
+    rule: 'founder +dogfood-tmp-<id> address, internal-stamped, older than 7 days',
+    extraGuard: () => unleasedGuard(),
+  },
+  'prodcert-run': {
+    like: PRODCERT_RUN_LIKE,
+    maxAgeDays: PRODCERT_RUN_MAX_AGE_DAYS,
+    isExpired: (email, createdAt, now) =>
+      PRODCERT_NEW_USER_EMAIL_PATTERN.test(email) &&
+      now.getTime() - createdAt.getTime() >= PRODCERT_RUN_MAX_AGE_DAYS * DAY_MS,
+    redact: prodcertRunRedact,
+    rule: 'per-run prodcert address (browse-ready+synthetic-prodcert-RUNID at jov.ie), internal-stamped, older than 2 days, no lease',
+    extraGuard: () => unleasedGuard(),
+  },
+  leased: {
+    like: PRODCERT_RUN_LIKE,
+    // The lease decides when; no age floor of its own.
+    maxAgeDays: 0,
+    isExpired: email => PRODCERT_NEW_USER_EMAIL_PATTERN.test(email),
+    redact: prodcertRunRedact,
+    rule: 'address minted by the lease service, lease expired or released, account created after the lease',
+    extraGuard: now => expiredLeaseGuard(now),
+  },
+};
+
 export async function runDogfoodTmpCleanup(
   db: DogfoodTmpCleanupDb,
   options: {
     apply: boolean;
+    /** Which test-account family to sweep; the founder tmp family by default. */
+    family?: TestAccountCleanupFamily;
     now?: Date;
     sampleSize?: number;
+    /** Return every matched account (redacted) with its rule. Read only. */
+    inventory?: boolean;
     /** Runs after commit with the removed profiles' handles (cache busting). */
     afterRemoval?: (handles: readonly string[]) => Promise<void>;
   }
 ): Promise<DogfoodTmpCleanupReport> {
   const now = options.now ?? new Date();
-  const cutoff = new Date(
-    now.getTime() - EPHEMERAL_DOGFOOD_MAX_AGE_DAYS * DAY_MS
-  );
+  const familyName = options.family ?? 'dogfood-tmp';
+  const family = FAMILIES[familyName];
+  const cutoff = new Date(now.getTime() - family.maxAgeDays * DAY_MS);
   const guard = and(
     isNotNull(users.accountClass),
     isNull(users.deletedAt),
-    lt(users.createdAt, cutoff),
-    drizzleSql`lower(${users.email}) like ${TMP_EMAIL_LIKE}`
+    family.maxAgeDays > 0
+      ? lt(users.createdAt, cutoff)
+      : lte(users.createdAt, cutoff),
+    drizzleSql`lower(${users.email}) like ${family.like}`,
+    family.extraGuard?.(now)
   );
 
   const handles: string[] = [];
@@ -137,12 +262,7 @@ export async function runDogfoodTmpCleanup(
     const matched: (typeof rows)[number][] = [];
     for (const row of rows) {
       const email = row.email?.trim().toLowerCase() ?? '';
-      if (
-        !isExpiredEphemeralDogfoodAccount(
-          { email, createdAt: row.createdAt },
-          now
-        )
-      ) {
+      if (!family.isExpired(email, row.createdAt, now)) {
         skippedNotEphemeral++;
       } else if (row.subscriptionId) {
         skippedBilling++;
@@ -154,6 +274,7 @@ export async function runDogfoodTmpCleanup(
     }
 
     let removed = 0;
+    let leasesClosed = 0;
     if (options.apply && matched.length > 0) {
       const ids = matched.map(row => row.id);
       // Agent drafts hold no user id; read them before the profiles go.
@@ -219,7 +340,49 @@ export async function runDogfoodTmpCleanup(
         if (baIds.length > 0) {
           await tx.delete(baUsers).where(inArray(baUsers.id, baIds));
         }
+        if (familyName === 'leased') {
+          const fencedSet = new Set(fencedIds);
+          const removedEmails = matched.flatMap(row =>
+            fencedSet.has(row.id) && row.email ? [row.email] : []
+          );
+          const closed = await tx
+            .update(testAccountLeases)
+            .set({ closedAt: now, closedReason: 'removed' })
+            .where(
+              and(
+                inArray(testAccountLeases.email, removedEmails),
+                isNull(testAccountLeases.closedAt)
+              )
+            )
+            .returning({ id: testAccountLeases.id });
+          leasesClosed += closed.length;
+        }
       }
+    }
+
+    if (options.apply && familyName === 'leased') {
+      // Expired leases whose address never became an account close as
+      // unused. A lease whose account still exists (skipped for billing or
+      // uploads) stays open and is reported again on every run.
+      const unused = await tx
+        .update(testAccountLeases)
+        .set({ closedAt: now, closedReason: 'unused' })
+        .where(
+          and(
+            isNull(testAccountLeases.closedAt),
+            lte(testAccountLeases.expiresAt, now),
+            notExists(
+              tx
+                .select({ id: users.id })
+                .from(users)
+                .where(
+                  drizzleSql`lower(${USERS_EMAIL}) = ${LEASES_EMAIL} and ${users.deletedAt} is null`
+                )
+            )
+          )
+        )
+        .returning({ id: testAccountLeases.id });
+      leasesClosed += unused.length;
     }
 
     return {
@@ -233,7 +396,17 @@ export async function runDogfoodTmpCleanup(
       removed,
       sample: matched
         .slice(0, options.sampleSize ?? 10)
-        .map(row => `tmp-${tmpId(row.email ?? '')}`),
+        .map(row => family.redact(row.email ?? '')),
+      ...(familyName === 'leased' && options.apply ? { leasesClosed } : {}),
+      ...(options.inventory
+        ? {
+            inventory: matched.map(row => ({
+              ref: family.redact(row.email ?? ''),
+              createdAt: row.createdAt.toISOString(),
+              rule: family.rule,
+            })),
+          }
+        : {}),
     } satisfies DogfoodTmpCleanupReport;
   });
   if (handles.length > 0) await options.afterRemoval?.(handles);

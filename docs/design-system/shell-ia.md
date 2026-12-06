@@ -75,6 +75,53 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 - **Canvas.** `AppShellContentPanel` (or the `PageShell` adapter). The shell owns
   the canvas tone; cards sit on it as `bg-surface-1`; wells are `bg-surface-0`.
 
+## Three-screen app shell contract
+
+Every app launches into the main canvas. The sidebar holds destinations and
+the right rail holds context for the current work. On touch surfaces, swipe
+toward the sidebar or right rail to reveal it, then swipe back toward the
+center to dismiss it. The shell owns these gestures across root surfaces.
+Desktop surfaces expose pane controls and use the shell's keyboard bindings
+where available.
+
+The registry's `appShells` section declares the launch pane, source owner and
+opening model for iOS, Mac Jovie, Ovie, Electron desktop and mobile web.
+Electron and Ovie host the shared web shell. The Mac Jovie development target
+is currently under `apps/ios/JovieMac`; `apps/macos` also has standalone
+utilities such as Menu Monitor.
+
+Check 6 of JOV-INV-047 verifies the pane owners, center launch declaration,
+iOS tab-independent gesture policy and named UI test, and mobile web shell
+touch-handler wiring. A new app directory requires a registry entry. Existing
+gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
+passes, run `pnpm design:shell-ia:update` to remove its entry. The command
+rejects growth.
+
+## Media deck and playback
+
+Tim White, 2026-12-05 (voice): media is a big part of Jovie, so it looks
+gorgeous everywhere and the content is the focus. The bar is a dailies review
+room, a pro review and pick system. Frames: Pen brief
+[`media-deck`](./pen-briefs/media-deck.md).
+
+- **The deck sits under the canvas**, where a video editor puts its timeline,
+  and shows only the top controls for the work at hand: the music player for a
+  track, stem lanes for multitrack, a filmstrip with pick and reject for photo
+  culling, a shot strip with timecode for video review. It is contextual and
+  collapses away, because Jovie does most of that work; it is never a
+  permanent timeline (consistent with `docs/product/creative-workspace.md`).
+- **Collapsed, playback lives in the O.** The sidebar mini player is the
+  bottom-left Jovie O (`SidebarOPresence`, JOV-6545), faded while idle. It plays
+  and pauses, and it opens full-duplex voice. This is the same circle,
+  composer and voice grammar above, not a second presence.
+- **Playback persists.** Audio and video keep playing across navigation. A
+  playing video collapses into a rounded-corner tile in the sidebar.
+- **Lights down.** Full-screen media drops all chrome except the picture and a
+  minimal transport to near black. This is a content state, not an animated
+  background, so rule 4 above still holds.
+- **One motion each way.** Expand, collapse, lights down and the video tile use
+  the existing rail and O motion tokens; nothing shifts layout.
+
 ## Sub-navigation (one treatment)
 
 In-page views are flat text segments with no rail plate. The active segment
@@ -125,14 +172,78 @@ Motion tokens and rules live in `.claude/rules/motion.md`. Shell additions:
 ## IA across surfaces
 
 - **App and Ovie.** Home first (what matters, then what is blocked on you, in
-  flight, done today, releases). Four Jovie roots: Inbox (Home), Identity, Work,
-  Audience. Ovie: Home plus one collapsed Tools group.
+  flight, done today, releases). Four Jovie roots: **Home**, Identity, Work,
+  Audience. Ovie: Home plus Operator Inbox and one collapsed Tools group.
 - **Public profile.** One right thing per visitor. Destinations come only from
   `PUBLIC_PROFILE_NAVIGATION` (Home, Music, Events, About).
 - **Smart link.** One release, one primary action, no site nav.
 - **Marketing.** Header and footer come only from the site-chrome content
   record. Page order and sections come from page specs and the certified section
   library. Every nav label names its destination (`JOV-INV-038`).
+
+## Shared IA contracts (Drift W1)
+
+These contracts lock meaning. They do **not** authorize public tab reshuffles,
+root renames, or settings UI migrations — those land in later tracks after the
+contract is stable.
+
+### C1 — Creator root job tuple (Home)
+
+EVENT: Creator root visible label is **Home** (Drift T0.2; JOV-7159). Stable
+semantic id remains `home`. `/app` still hosts the opportunity / attention
+stack; chrome, breadcrumbs, tab titles, and the header bell all say Home —
+never Inbox, Presence, Profiles, or Library.
+
+- Visible labels: **Home · Identity · Work · Audience**
+  (`primaryNavigation` / `CREATOR_ROOT_LABELS`).
+- Stable semantic ids may lag routes only with an explicit compatibility map;
+  UI copy never uses `previousLabels`.
+- Capacity: ≤4 roots; More overflow only for `experimental` tier.
+- **Ovie Operator Inbox** is a separate operator job (`/app/ov/inbox`). Cross-
+  workspace copy and Ovie chrome use the qualified label **Operator Inbox** so
+  it never collides with creator Home.
+
+### C2 — Profile representation isomorphism
+
+The shared **Profile** object has one logical IA across visitor, editor, and
+creator app. Surfaces may use specialist nouns; they must map to the same job
+facets. Unjustified peer systems (Earn↔Events, Social↔Home) need a mapping row
+or a merge — not a second taxonomy.
+
+| Job facet | Visitor (`PUBLIC_PROFILE_NAVIGATION`) | Editor | Creator app |
+|---|---|---|---|
+| Landing / overview | Home | Summary | Identity |
+| Published work | Music (specialist) under Work umbrella | Music | Work |
+| Live appearances | Events | Touring settings / Work contextual | Work contextual |
+| Bio & story | About | About | Identity |
+| Social presence | Under Home / About | Social | Identity; Links contextual |
+| Monetization | Pay modes / actions | Earn | Earnings / Money contextual + Payments settings |
+
+Marketing “Artist profiles” / “Smart links” explain these jobs; they do not
+invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../marketing/LANGUAGE.md).
+
+### C3 — Audience absorption
+
+- **Primary door:** `/app/contacts?tab=audience` (or one future canonical path —
+  never two).
+- **Contextual views:** Insights and chat cards are views of the same Audience
+  job, not alternate roots.
+- **Settings “Audience & Tracking”:** consent / preference / verification only.
+  The row must not read as a second Audience workspace.
+- Retained `/app/audience` is redirect / compatibility only — never a second
+  mental model in chrome or copy.
+
+### C4 — Settings admission monopoly
+
+- **SoT:** `userSettingsNavigation` + `artistSettingsNavigation` (+ gated
+  `paymentsNavItem`) in `dashboard-nav/config.ts`, with admission metadata from
+  `settings-decision-admission.ts`.
+- Every settings row carries `userJob` + scope + canonical route. Groups stay
+  Account | Profile (workspace scope only when a real multi-member product job
+  ships).
+- `/exp/shell-v1` and future shells must project `SETTINGS_ADMISSION_GROUPS` /
+  the live admission lists, or stay labeled non-customer demos outside customer
+  IA claims. Parallel `SETTINGS_SECTIONS` inventories are drift.
 
 ## Guardrails
 
@@ -155,4 +266,6 @@ does not replace them.
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-11-20 | Drift T0.2: lock creator root label Home (C1); ban previousLabels in UI; qualify Ovie Operator Inbox. | Tim White taste decisions |
+| 2026-11-20 | Drift W1 contracts: Profile isomorphism (C2), Audience absorption (C3), settings admission monopoly (C4). | Drift remediation plan |
 | 2026-10-29 | Created: one shell and IA registry for app, Ovie, public and marketing; canvas north star; JOV-INV-047. | Design lead; Tim White (JOV-9748) |

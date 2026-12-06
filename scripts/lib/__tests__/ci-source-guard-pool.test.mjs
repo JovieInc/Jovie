@@ -3,7 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   expandSourcePoolEntries,
+  MERGED_WITH_BASE_POOL_CONCURRENCY,
+  MERGED_WITH_BASE_POOL_LONG_POLES,
   MERGED_WITH_BASE_POOL_SPEC,
+  mergedWithBasePoolConcurrency,
   PR_CHEAP_SCAN_COMMANDS,
   runSourceGuardPool,
   runSourceGuards,
@@ -14,6 +17,53 @@ import {
 
 describe('source guard pool', () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps every ordinary guard required exactly once across hosted shards', async () => {
+    const guards = Array.from({ length: 19 }, (_, index) => ({
+      id: `guard-${index}`,
+      command: `command-${index}`,
+    }));
+    const executions = [];
+    const codes = [];
+    for (let index = 1; index <= 8; index += 1) {
+      const result = await runSourceGuards(guards, {
+        shard: `${index}/8`,
+        execute: async command => {
+          executions.push(command);
+          return { code: command === 'command-13' ? 13 : 0, output: command };
+        },
+      });
+      codes.push(result.code);
+    }
+    expect(executions.sort()).toEqual(
+      guards.map(guard => guard.command).sort()
+    );
+    expect(codes.filter(code => code !== 0)).toEqual([13]);
+  });
+
+  it('rejects invalid shards before running any guard', async () => {
+    const execute = vi.fn();
+    await expect(
+      runSourceGuards([{ id: 'a', command: 'a' }], {
+        shard: '9/8',
+        execute,
+      })
+    ).rejects.toThrow('Invalid source guard shard');
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('does not implicitly shard nested test fixtures from the worker environment', async () => {
+    vi.stubEnv('SOURCE_GUARD_SHARD', '1/8');
+    const execute = vi.fn(async command => ({ code: 0, output: command }));
+    await runSourceGuards(
+      [
+        { id: 'a', command: 'a' },
+        { id: 'b', command: 'b' },
+      ],
+      { execute }
+    );
+    expect(execute.mock.calls.map(([command]) => command)).toEqual(['a', 'b']);
+  });
 
   it('runs every guard even after one fails (run-all)', async () => {
     const guards = [
@@ -240,6 +290,36 @@ describe('source guard pool', () => {
 });
 
 describe('merged-with-base-invariants pool', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('partitions merged command groups without splitting coverage thresholds or hiding failures', async () => {
+    const spec = {
+      commands: [
+        { id: 'scan-a', command: 'scan-a' },
+        {
+          id: 'coverage',
+          command: 'node --test --test-coverage-lines=95 a.test.mjs b.test.mjs',
+        },
+        { id: 'scan-b', command: 'scan-b' },
+      ],
+    };
+    const executions = [];
+    const codes = [];
+    for (let index = 1; index <= 8; index += 1) {
+      const result = await runSourceGuardPool(spec, {
+        shard: `${index}/8`,
+        changedFileList: null,
+        execute: async command => {
+          executions.push(command);
+          return { code: command === 'scan-b' ? 9 : 0, output: '' };
+        },
+      });
+      codes.push(result.code);
+    }
+    expect(executions).toEqual(spec.commands.map(entry => entry.command));
+    expect(codes.filter(code => code !== 0)).toEqual([9]);
+  });
+
   it('still contains every PR_CHEAP_SCAN_COMMANDS entry plus the design scans', () => {
     const commands = MERGED_WITH_BASE_POOL_SPEC.commands.map(
       entry => entry.command
@@ -282,6 +362,88 @@ describe('merged-with-base-invariants pool', () => {
     ]);
   });
 
+  it('pins measured long poles so the 70s/61s work starts first', () => {
+    const entries = expandSourcePoolEntries(MERGED_WITH_BASE_POOL_SPEC);
+    const matched = entries.filter(entry =>
+      MERGED_WITH_BASE_POOL_LONG_POLES.some(pole =>
+        entry.command.includes(pole)
+      )
+    );
+    // Every pole substring must hit a real expanded command (no stale paths).
+    for (const pole of MERGED_WITH_BASE_POOL_LONG_POLES) {
+      expect(
+        entries.some(entry => entry.command.includes(pole)),
+        pole
+      ).toBe(true);
+    }
+    expect(matched.map(entry => entry.command).join('\n')).toContain(
+      'design-ci-judge-router'
+    );
+    expect(matched.map(entry => entry.command).join('\n')).toContain(
+      'screen-certification.test.mjs'
+    );
+    expect(matched.map(entry => entry.command).join('\n')).toContain(
+      'gem-priority-gate.test.py'
+    );
+    expect(matched.map(entry => entry.command).join('\n')).toContain(
+      'lint:seo'
+    );
+  });
+
+  it('does not let SOURCE_GUARD_CONCURRENCY=3 cap the nested pool at 3', () => {
+    vi.stubEnv('SOURCE_GUARD_CONCURRENCY', '3');
+    // Unset nested override so the documented pool width applies.
+    vi.stubEnv('MERGED_WITH_BASE_POOL_CONCURRENCY', undefined);
+    const nested = mergedWithBasePoolConcurrency(
+      MERGED_WITH_BASE_POOL_CONCURRENCY
+    );
+    // Old code: Math.min(4, sourceGuardConcurrency()) → 3 under the workflow
+    // default. Nested may still be capped by availableParallelism(), but must
+    // not inherit the top-level default of 3.
+    expect(MERGED_WITH_BASE_POOL_CONCURRENCY).toBe(4);
+    expect(nested).toBeGreaterThan(3);
+  });
+
+  it('honors SOURCE_GUARD_CONCURRENCY=1 as the serial Validate debug switch', () => {
+    vi.stubEnv('SOURCE_GUARD_CONCURRENCY', '1');
+    expect(mergedWithBasePoolConcurrency(4)).toBe(1);
+  });
+
+  it('honors MERGED_WITH_BASE_POOL_CONCURRENCY over the workflow default', () => {
+    vi.stubEnv('SOURCE_GUARD_CONCURRENCY', '3');
+    vi.stubEnv('MERGED_WITH_BASE_POOL_CONCURRENCY', '5');
+    expect(mergedWithBasePoolConcurrency(4)).toBe(5);
+  });
+
+  it('starts measured long-pole subcommands before short scans', async () => {
+    const started = [];
+    const { code } = await runSourceGuardPool(
+      {
+        concurrency: 2,
+        commands: [
+          { id: 'cheap', command: 'node -e "process.exit(0)" /* cheap */' },
+          {
+            id: 'pole',
+            command:
+              'node -e "process.exit(0)" /* design-ci-judge-router pole */',
+          },
+          { id: 'also-cheap', command: 'node -e "process.exit(0)" /* also */' },
+        ],
+      },
+      {
+        // Force every entry to run (path-gate fail-closed).
+        changedFileList: null,
+        execute: async command => {
+          started.push(command);
+          await new Promise(resolveDone => setTimeout(resolveDone, 5));
+          return { code: 0, output: '' };
+        },
+      }
+    );
+    expect(code).toBe(0);
+    expect(started[0]).toContain('design-ci-judge-router');
+  });
+
   it('runs every sub-command and fails on any one failure', async () => {
     const spec = {
       concurrency: 4,
@@ -291,11 +453,37 @@ describe('merged-with-base-invariants pool', () => {
         { id: 'also-ok', command: 'node -e "process.exit(0)"' },
       ],
     };
-    const { code, output } = await runSourceGuardPool(spec);
+    const { code, output } = await runSourceGuardPool(spec, {
+      changedFileList: null,
+    });
     expect(code).toBe(4);
     // Run-all: the command after the failure still ran.
     expect(output).toContain('[merged-with-base] ok: exit 0;');
     expect(output).toContain('[merged-with-base] bad: exit 4;');
     expect(output).toContain('[merged-with-base] also-ok: exit 0;');
+  });
+});
+
+describe('Source Validation disk-read guards', () => {
+  it('call the bounded pool instead of a serial spawnSync loop', () => {
+    const workflow = readFileSync(
+      fileURLToPath(
+        new URL(
+          '../../../.github/workflows/source-validation.yml',
+          import.meta.url
+        )
+      ),
+      'utf8'
+    );
+    const step = workflow.slice(
+      workflow.indexOf('Validate disk-read source contracts from trusted base')
+    );
+    const body = step.slice(0, step.indexOf('\n      - name:', 10));
+    expect(body).toContain('runSourceGuards');
+    expect(body).toContain('ci-source-guard-pool.mjs');
+    expect(body).toContain(
+      'SOURCE_GUARD_CONCURRENCY="${SOURCE_GUARD_CONCURRENCY:-3}"'
+    );
+    expect(body).not.toContain('spawnSync(guard.command');
   });
 });

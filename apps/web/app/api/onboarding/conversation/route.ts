@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getStartRouteRedirect } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
@@ -36,22 +37,35 @@ async function resolvePrincipal() {
       CanonicalUserState.NEEDS_ONBOARDING,
     ].includes(result.state)
   )
-    return null;
+    return {
+      allowed: false as const,
+      identityId: result.clerkUserId ?? null,
+      redirectTo: getStartRouteRedirect(result.state),
+    };
   return {
-    identityId: result.clerkUserId ?? null,
-    userId: result.dbUserId,
-    sessionId: await getCurrentOnboardingSessionId(),
+    allowed: true as const,
+    principal: {
+      identityId: result.clerkUserId ?? null,
+      userId: result.dbUserId,
+      sessionId: await getCurrentOnboardingSessionId(),
+    },
   };
 }
 
 export async function GET() {
   try {
-    const principal = await resolvePrincipal();
-    if (!principal)
+    const access = await resolvePrincipal();
+    if (!access.allowed)
       return NextResponse.json(
-        { error: 'This account cannot continue onboarding.' },
+        {
+          error: 'This account cannot continue onboarding.',
+          errorCode: 'ONBOARDING_ACCESS_CHANGED',
+          identityId: access.identityId,
+          redirectTo: access.redirectTo,
+        },
         { status: 403, headers }
       );
+    const { principal } = access;
     const conversation = await findOnboardingConversation(principal);
     return NextResponse.json(
       {
@@ -121,12 +135,13 @@ export async function POST(request: Request) {
       await clearOnboardingSessionCookie();
       return NextResponse.json({ success: true }, { headers });
     }
-    const principal = await resolvePrincipal();
-    if (!principal)
+    const access = await resolvePrincipal();
+    if (!access.allowed)
       return NextResponse.json(
         { error: 'This account cannot continue onboarding.' },
         { status: 403, headers }
       );
+    const { principal } = access;
     if (
       !body ||
       typeof body !== 'object' ||

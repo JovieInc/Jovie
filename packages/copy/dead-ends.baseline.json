@@ -1,7 +1,7 @@
 {
   "schema": "jovie.dead-ends/v1",
   "invariant": "JOV-INV-046",
-  "totalFindings": 155,
+  "totalFindings": 119,
   "files": {
     "apps/desktop/src/build-identity.ts": {
       "copy:dead-end-not-available:development (build time unavailable)": 1
@@ -9,11 +9,7 @@
     "apps/desktop/src/main.ts": {
       "copy:dead-end-not-available:Development build — build time unavailable": 1
     },
-    "apps/web/app/(dynamic)/playlists/page.tsx": {
-      "copy:dead-end-coming-soon:Coming soon. First playlists dropping soon.": 1
-    },
     "apps/web/app/[username]/[slug]/page.tsx": {
-      "copy:dead-end-coming-soon:\"${content.title}\"${releaseYear} by ${artistName} is coming soon. Get notified when it dro": 1,
       "copy:dead-end-coming-soon:New music from ${artistName} - Coming Soon": 1,
       "copy:dead-end-coming-soon:${contentTitle} by ${artistName} - Coming Soon": 1,
       "copy:dead-end-coming-soon:coming soon": 1,
@@ -41,9 +37,6 @@
     "apps/web/app/app/(shell)/admin/share-studio/page.tsx": {
       "copy:dead-end-not-available:${label} preview unavailable": 1
     },
-    "apps/web/app/app/(shell)/admin/shipping/ShippingMatrix.tsx": {
-      "copy:dead-end-not-available:Work matrix unavailable. In-flight work is unknown.": 1
-    },
     "apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx": {
       "copy:dead-end-not-available:The revision changed or that source is not available.": 1,
       "copy:dead-end-not-available:Evidence unavailable": 1
@@ -51,20 +44,8 @@
     "apps/web/app/app/(shell)/library/LibrarySurface.tsx": {
       "copy:dead-end-not-available:Not supported": 1
     },
-    "apps/web/app/app/(shell)/profiles/ProfilesWorkspace.tsx": {
-      "copy:dead-end-not-available:Search Unavailable": 1,
-      "copy:dead-end-not-available:Monitoring Unknown: Search Unavailable": 1,
-      "copy:dead-end-not-available:Search rank is not available for connectors.": 1,
-      "copy:dead-end-not-available:Automatic inspection is unavailable for this source. Open the profile to compare.": 1,
-      "copy:dead-end-not-available:Source unavailable. Your profile link and identity decisions are still available.": 1,
-      "copy:dead-end-not-available:No live source claim is currently available.": 1,
-      "copy:dead-end-not-available:Rank change is not available for connectors.": 1
-    },
     "apps/web/app/claim/page.tsx": {
       "copy:dead-end-not-available:Artist Lookup Unavailable": 1
-    },
-    "apps/web/components/atoms/AmountSelector.tsx": {
-      "code:disabled-no-reason:<button disabled>": 1
     },
     "apps/web/components/atoms/DSPButton.tsx": {
       "code:disabled-no-reason:<Button disabled>": 1
@@ -146,14 +127,8 @@
     "apps/web/components/features/dashboard/organisms/SettingsBillingSection.tsx": {
       "copy:dead-end-not-available:Billing unavailable": 1
     },
-    "apps/web/components/features/dashboard/organisms/SettingsPaymentsSection.tsx": {
-      "code:disabled-no-reason:<Button disabled>": 1
-    },
     "apps/web/components/features/dashboard/organisms/SettingsUsageStatsSection.tsx": {
       "copy:dead-end-not-available:Usage stats are unavailable in the passive runtime.": 1
-    },
-    "apps/web/components/features/dashboard/organisms/ai-crawler/AiCrawlerDetailPanel.tsx": {
-      "copy:dead-end-not-available:Telemetry unavailable; crawler reads remain Unknown.": 1
     },
     "apps/web/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed.tsx": {
       "copy:dead-end-not-available:Creator outcomes are unavailable.": 1
@@ -164,21 +139,8 @@
     "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileSmartLinkAnalytics.tsx": {
       "copy:dead-end-not-available:Analytics unavailable": 1
     },
-    "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleasePlanWizard.tsx": {
-      "code:disabled-no-reason:<Button disabled>": 1
-    },
     "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseTableSubheader.tsx": {
       "code:disabled-no-reason:<Button disabled>": 2
-    },
-    "apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx": {
-      "copy:dead-end-not-available:Metadata submission storage is not available in this environment.": 2,
-      "copy:dead-end-not-available:Current Status: Unavailable": 1,
-      "copy:dead-end-not-available:Unavailable In This Environment": 1,
-      "copy:dead-end-not-available:Tracking unavailable": 1
-    },
-    "apps/web/components/features/dashboard/tasks/TasksPageClient.tsx": {
-      "copy:dead-end-not-available:Release unavailable": 1,
-      "copy:dead-end-not-available:This task still has a release link, but the release is not available in this profile.": 1
     },
     "apps/web/components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx": {
       "copy:dead-end-not-available:status unavailable": 1
@@ -197,16 +159,6 @@
       "copy:dead-end-not-available:Bottleneck evidence unavailable": 1,
       "copy:dead-end-not-available:Cost unavailable": 1,
       "copy:dead-end-not-available:Impact unavailable": 1
-    },
-    "apps/web/components/features/library/library-catalog-columns.tsx": {
-      "copy:dead-end-not-available:${label}: Not Available": 1,
-      "copy:dead-end-not-available:${label} is not available for this item yet": 1,
-      "copy:dead-end-not-available:Length: Not Available": 1,
-      "copy:dead-end-not-available:Audio preview unavailable": 2
-    },
-    "apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx": {
-      "copy:dead-end-not-available:is not available": 1,
-      "code:disabled-no-reason:<button disabled>": 1
     },
     "apps/web/components/features/onboarding/OnboardingTurnstile.tsx": {
       "copy:dead-end-use-instead:This browser cannot complete the security check. Try another browser or disable restrictiv": 1
@@ -245,14 +197,6 @@
     },
     "apps/web/components/jovie/components/AssistantMessageText.tsx": {
       "copy:dead-end-not-available:Unavailable reference": 1
-    },
-    "apps/web/components/jovie/components/ChatComposerToolbar.tsx": {
-      "copy:dead-end-not-available:Dictation unavailable · show how to dictate": 1,
-      "copy:dead-end-not-available:Dictation unavailable": 1,
-      "copy:dead-end-not-available:Dictation unavailable in this browser": 1
-    },
-    "apps/web/components/jovie/components/ChatInput.tsx": {
-      "copy:dead-end-not-available:Dictation unavailable right now. You can keep typing.": 1
     },
     "apps/web/components/jovie/components/ChatMerchCard.tsx": {
       "copy:dead-end-not-available:Preview unavailable": 1
@@ -301,9 +245,6 @@
     },
     "apps/web/components/organisms/combobox/Combobox.tsx": {
       "code:disabled-no-reason:<ComboboxButton disabled>": 1
-    },
-    "apps/web/components/organisms/entity-card/adapters.ts": {
-      "copy:dead-end-coming-soon:Coming Soon": 1
     },
     "apps/web/components/organisms/profile-shell/ProfileShell.tsx": {
       "code:noop-handler:onClick=noop": 1

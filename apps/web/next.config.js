@@ -9,6 +9,9 @@ const { version: APP_VERSION } = require('../../version.json');
 const {
   legacyProfileAliasRedirects,
 } = require('./lib/routing/legacy-profile-alias-redirects');
+const {
+  writeBuildDeployedAt,
+} = require('./scripts/write-build-deployed-at.cjs');
 const isVercelPreview = process.env.VERCEL_ENV === 'preview';
 const screenshotCatalogTraceIncludes = [
   'screenshot-catalog/current/**/*',
@@ -77,9 +80,9 @@ const nextConfig = {
   // Request-time readers build data paths dynamically, so NFT cannot infer
   // their files. List only the data they read; the broad directory entries
   // are small content, chat-topic and chat-skill catalogs.
-  // Monorepo runtime data is staged inside apps/web by
-  // scripts/stage-runtime-data.mjs; traces must stay inside the project root.
+  // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
   outputFileTracingIncludes: {
+    '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
     '/*': [
       'runtime-data/CHANGELOG.md',
       'runtime-data/docs/FEATURE_REGISTRY.md',
@@ -94,6 +97,7 @@ const nextConfig = {
       'public/fonts/Satoshi-Bold.ttf',
       'public/fonts/DMSans-Regular.ttf',
     ],
+    '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],
@@ -183,6 +187,8 @@ const nextConfig = {
       // ── Link Aggregators ──────────────────────────────────
       { protocol: 'https', hostname: 'linktr.ee' }, // Linktree
       { protocol: 'https', hostname: '*.linktr.ee' }, // Linktree
+      { protocol: 'https', hostname: 'books.google.com' }, // Google Books covers
+      { protocol: 'https', hostname: 'covers.openlibrary.org' }, // Open Library covers
 
       // ── Auth / Avatar Providers ───────────────────────────
       { protocol: 'https', hostname: 'images.clerk.dev' },
@@ -247,6 +253,10 @@ const nextConfig = {
       key: 'Permissions-Policy',
       value: 'camera=(), microphone=(), geolocation=(self)',
     });
+    const appMediaPolicy = {
+      key: 'Permissions-Policy',
+      value: 'camera=(self), microphone=(self), geolocation=(self)',
+    };
 
     // Cache control header helpers
     const cacheHeaders = {
@@ -332,10 +342,10 @@ const nextConfig = {
           },
         ],
       },
-      // App routes and dynamic pages - no cache
+      // App routes: no cache; the studio needs this origin's camera and mic.
       {
         source: '/app/:path*',
-        headers: [...securityHeaders, cacheHeaders.noStore],
+        headers: [...securityHeaders, appMediaPolicy, cacheHeaders.noStore],
       },
       // Whole path segments only: a bare `(go|r|…)(.*)` prefix would also
       // match public paths such as /robots.txt, /report and any profile
@@ -503,6 +513,8 @@ const nextConfig = {
       },
       // Keep legacy Needs You links opening the canonical Inbox.
       { source: '/app/ov/needs-you', destination: '/app/ov/inbox' },
+      // Fleet lives at Operations; /app/ov/fleet has no route of its own.
+      { source: '/app/ov/fleet', destination: '/app/ov/operations' },
       { source: '/app/admin/needs-you', destination: '/app/ov/inbox' },
       {
         source: '/app/admin/:path*',
@@ -849,15 +861,29 @@ module.exports = exposeBaseStaticConfigForTooling(
 // The Sentry runtime SDK (sentry.server.config.ts) works independently.
 const { withSentryConfig } = require('@sentry/nextjs/config');
 
-module.exports = exposeBaseStaticConfigForTooling(
-  shouldUseSentryPlugin
-    ? withSentryConfig(module.exports, {
-        org: 'jovie',
-        project: 'jovie-web',
-        silent: !process.env.CI,
-        widenClientFileUpload: true,
-        sourcemaps: { deleteSourcemapsAfterUpload: true },
-        tunnelRoute: '/monitoring',
-      })
-    : module.exports
+function withBuildDeployedAtStamp(config) {
+  const wrapped = (phase, context) => {
+    // Once, before compilation. Server startup reloads this file under
+    // phase-production-server and must not mint a new stamp (JOV-8658).
+    if (phase === 'phase-production-build') {
+      writeBuildDeployedAt();
+    }
+    return typeof config === 'function' ? config(phase, context) : config;
+  };
+  return exposeBaseStaticConfigForTooling(wrapped);
+}
+
+module.exports = withBuildDeployedAtStamp(
+  exposeBaseStaticConfigForTooling(
+    shouldUseSentryPlugin
+      ? withSentryConfig(module.exports, {
+          org: 'jovie',
+          project: 'jovie-web',
+          silent: !process.env.CI,
+          widenClientFileUpload: true,
+          sourcemaps: { deleteSourcemapsAfterUpload: true },
+          tunnelRoute: '/monitoring',
+        })
+      : module.exports
+  )
 );

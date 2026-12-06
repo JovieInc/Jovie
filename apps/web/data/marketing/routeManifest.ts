@@ -387,16 +387,11 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingPosterHero.tsx',
         'hero',
-        'centered-phone'
+        'left-phone'
       ),
       // logo-cloud renders only once a brand grants permission for this page
-      // (data/product-truth/logo-permissions.ts, JOV-7795).
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileAdaptiveSection.tsx',
-        'feature-split',
-        'phone-right',
-        'adaptive'
-      ),
+      // (data/product-truth/logo-permissions.ts, JOV-7795). Mode switcher lives
+      // inside the hero (JOV-14242); no separate adaptive feature-split.
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
@@ -409,43 +404,15 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'fan-capture'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
-        'feature-split',
-        'phone-right',
-        'opinionated'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.tsx',
-        'feature-split',
-        'phone-left',
-        'annotated-truth'
+        'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
+        'how-it-works',
+        'split-setup'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
         'profile-grid',
         'product-examples'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPlatformSpecBento.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
-        'how-it-works',
-        'split-setup'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSocialProof.tsx',
-        'product-gallery',
-        'release-rail',
-        'release-cycle'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/FaqSection.tsx',
-        'faq',
-        'objection-handler'
       ),
       approvedVariantBinding(
         'apps/web/components/site/MarketingTerminalCta.tsx',
@@ -456,12 +423,12 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source: 'JOV-6220 actual source owner and section census 2026-09-29',
+      source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Source inventory includes every page beat and the shared opt-in. Demo galleries are product examples, not customer adoption. Native design, deployed checks, and real outcomes require separate receipts.',
+        'Six sections: left-phone hero with one mode-morphing mock, outcomes, capture, how-it-works, shipped sites, final CTA. Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
-    specVersion: '1.0.0',
+    specVersion: '1.1.0',
     url: '/artist-profiles',
     productEvidence: {
       kind: 'framed-screenshot',
@@ -516,13 +483,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingPosterHero.tsx',
         'hero',
-        'centered-phone'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileAdaptiveSection.tsx',
-        'feature-split',
-        'phone-right',
-        'adaptive'
+        'left-phone'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
@@ -536,43 +497,15 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'fan-capture'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
-        'feature-split',
-        'phone-right',
-        'opinionated'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.tsx',
-        'feature-split',
-        'phone-left',
-        'annotated-truth'
+        'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
+        'how-it-works',
+        'split-setup'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
         'profile-grid',
         'product-examples'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPlatformSpecBento.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
-        'how-it-works',
-        'split-setup'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSocialProof.tsx',
-        'product-gallery',
-        'release-rail',
-        'release-cycle'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/FaqSection.tsx',
-        'faq',
-        'objection-handler'
       ),
       approvedVariantBinding(
         'apps/web/components/site/MarketingTerminalCta.tsx',
@@ -582,13 +515,12 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source:
-        'route audit 2026-09-26 (JOV-5861); page record 2026-09-30 (JOV-7275)',
+      source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Family renderer for content/pages/solutions records. The artists record composes the same artist-lp sections as /artist-profiles (zero pixel diff at 390 and 1440). /artists remains the directory. Release-cycle gallery is product evidence, not social proof.',
+        'Family renderer for content/pages/solutions records. Artists composes the same six artist-lp sections as /artist-profiles. /artists remains the directory.',
     },
     status: 'active',
-    specVersion: '1.5.0',
+    specVersion: '1.6.0',
     url: '/solutions/*',
     healthCheck: {
       path: '/solutions/artists',
@@ -767,43 +699,23 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
   },
   {
     glob: '(marketing)/voice/page.tsx',
-    recipeId: 'feature',
-    renderedSections: [
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'hero',
-        'split-screenshot-right'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'how-it-works',
-        '4-step-strip'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'content-prose',
-        'article-body'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'cta',
-        'final-single-claim'
-      ),
-    ],
+    recipeId: 'homepage',
+    renderedSections: [],
     bindingEvidence: {
-      status: 'verified',
-      source:
-        'mounted stamps 2026-10-15: demo hero, four-step strip, consent prose, single closing CTA',
+      status: 'unverified',
+      source: 'apps/web/app/(marketing)/voice/page.tsx',
+      notes:
+        'Voice cloning is not built, so /voice redirects to / until it ships (JOV-16148). VoicePageContent is kept to restore the page then. The entry stays active as a single-hop recovery so the marketing capture still proves the redirect lands on the homepage.',
     },
     status: 'active',
     specVersion: '1.0.0',
     url: '/voice',
-    productEvidence: {
-      kind: 'interactive-mockup',
-      componentPath: 'apps/web/components/features/landing/VoiceDemoVisual.tsx',
-      testId: 'voice-demo-visual',
-    },
     noindex: true,
+    healthCheck: {
+      path: '/voice',
+      expected: 'redirect',
+      allowedFinalPaths: ['/'],
+    },
   },
   {
     glob: '(marketing)/instant-merch/page.tsx',
@@ -1335,6 +1247,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/about',
+  },
+  {
+    glob: '(marketing)/values/page.tsx',
+    recipeId: 'seo',
+    renderedSections: [
+      approvedVariantBinding(
+        'apps/web/components/organisms/ValuesPageContent.tsx',
+        'hero',
+        'left-none'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/organisms/ValuesPageContent.tsx',
+        'content-prose',
+        'article-body'
+      ),
+      productUpdatesCapture,
+    ],
+    bindingEvidence: {
+      status: 'verified',
+      source:
+        'ValuesPageContent mounts left-none hero and the seven value rows from valuesCopy (2026-12-01).',
+    },
+    status: 'active',
+    specVersion: '1.0.0',
+    url: '/values',
   },
   {
     glob: '(marketing)/support/page.tsx',
@@ -1992,28 +1929,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       expected: 'page',
     },
     noindex: true,
-  },
-  {
-    glob: '(marketing)/renders/surfaces/[surface]/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason:
-        'internal render surface — MarketingRenderSurface capture targets',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/renders/surfaces/*',
-    healthCheck: {
-      path: '/renders/surfaces/profile',
-      expected: 'page',
-    },
   },
   {
     glob: '(marketing)/engineering/page.tsx',

@@ -106,6 +106,13 @@ const pacArtist = {
   image_url: '/artist.jpg',
 } as Artist;
 
+const pacRelease = {
+  title: 'Release',
+  slug: 'release',
+  artworkUrl: '/release.jpg',
+  previewUrl: '/preview.mp3',
+};
+
 describe('EntityCard', () => {
   it('links the whole card and renders title, price and CTA', () => {
     render(<EntityCard model={merchModel} treatment='detailed' />);
@@ -120,8 +127,8 @@ describe('EntityCard', () => {
     expect(screen.getByText('Shop')).toBeInTheDocument();
     expect(screen.getByText('Premium tee').tagName).toBe('SPAN');
     expect(screen.getByText('Profit $11.87').tagName).toBe('SPAN');
+    expect(screen.getByText('Shop')).not.toHaveClass('uppercase');
   });
-
   it('hides the status pill in the compact treatment (progressive disclosure)', () => {
     const view = render(
       <EntityCard model={merchModel} treatment='compact' media='none' />
@@ -448,12 +455,7 @@ describe('ProfilePacCard landscape states', () => {
     render(
       <ProfilePacCard
         artist={pacArtist}
-        release={{
-          title: 'Release',
-          slug: 'release',
-          artworkUrl: '/release.jpg',
-          previewUrl: '/preview.mp3',
-        }}
+        release={pacRelease}
         assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
         layout='profile-landscape'
         captureEnabled={false}
@@ -615,12 +617,7 @@ describe('ProfilePacCard landscape states', () => {
     render(
       <ProfilePacCard
         artist={pacArtist}
-        release={{
-          title: 'Release',
-          slug: 'release',
-          artworkUrl: '/release.jpg',
-          previewUrl: '/preview.mp3',
-        }}
+        release={pacRelease}
         assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
         layout='profile-landscape'
         artPriority
@@ -719,12 +716,7 @@ describe('ProfilePacCard landscape states', () => {
     render(
       <ProfilePacCard
         artist={pacArtist}
-        release={{
-          title: 'Release',
-          slug: 'release',
-          artworkUrl: '/release.jpg',
-          previewUrl: '/preview.mp3',
-        }}
+        release={pacRelease}
         assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
         layout='profile-landscape'
         artPriority
@@ -864,31 +856,34 @@ describe('ProfilePacCard landscape states', () => {
     expect(screen.queryByText('Tim White / Tim White')).toBeNull();
   });
 
-  it('keeps the featured capture form stacked and hides the art while prompting', async () => {
-    render(
-      <ProfilePacCard
-        artist={pacArtist}
-        release={{
-          title: 'Release',
-          slug: 'release',
-          artworkUrl: '/release.jpg',
-          previewUrl: '/preview.mp3',
-        }}
-        assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
-        layout='profile-landscape'
-        presentation='featured'
-      />
-    );
+  it.each([
+    ['default', 'Get Tim White updates', 'New music, shows, and merch.'],
+    ['alternate', 'The next launch, in your inbox', 'One email when Tim White'],
+  ] as const)(
+    'keeps the %s featured capture form stacked and hides the art while prompting',
+    async (copyArm, title, body) => {
+      render(
+        <ProfilePacCard
+          artist={pacArtist}
+          release={pacRelease}
+          assignment={{ ...DEFAULT_PROFILE_PAC_ASSIGNMENT, copyArm }}
+          layout='profile-landscape'
+          presentation='featured'
+        />
+      );
 
-    const card = screen.getByTestId('profile-pac');
-    await waitFor(() => expect(card).toHaveAttribute('data-state', 'prompt'));
-    expect(screen.queryByTestId('profile-pac-featured-art')).toBeNull();
-    expect(screen.getByText('New music, shows, and merch.')).toBeVisible();
-    const email = screen.getByRole('textbox', { name: /email address/i });
-    expect(email.closest('form')).toHaveClass('flex-col');
-    expect(screen.getByRole('button', { name: 'Get Updates' })).toHaveClass(
-      'h-11',
-      'w-full'
-    );
-  });
+      const card = screen.getByTestId('profile-pac');
+      await waitFor(() => expect(card).toHaveAttribute('data-state', 'prompt'));
+      expect(screen.queryByTestId('profile-pac-featured-art')).toBeNull();
+      expect(screen.getByText(title)).toBeVisible();
+      expect(card).toHaveTextContent(body);
+      expect(card).not.toHaveTextContent(/\bdrops?\b/i);
+      const email = screen.getByRole('textbox', { name: /email address/i });
+      expect(email.closest('form')).toHaveClass('flex-col');
+      expect(screen.getByRole('button', { name: 'Get Updates' })).toHaveClass(
+        'h-11',
+        'w-full'
+      );
+    }
+  );
 });

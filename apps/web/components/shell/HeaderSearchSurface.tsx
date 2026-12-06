@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import { useDebouncedValue } from '@tanstack/react-pacer';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -78,8 +78,10 @@ const HEADER_SEARCH_STALE_TIME_MS = 30_000;
 const HEADER_SEARCH_GC_TIME_MS = 5 * 60_000;
 const NO_RELEASES: readonly SearchableRelease[] = [];
 
+// Closed trigger chrome. It shares the open field's pill silhouette
+// (CompositeField shape='pill') so opening Search does not change shape.
 const headerSearchSurfaceChrome =
-  'rounded-xl border border-subtle bg-surface-0 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-border-subtle)_18%,transparent)]';
+  'rounded-full border border-subtle bg-surface-0 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-border-subtle)_18%,transparent)]';
 const headerSearchSurfaceWidth =
   'w-[13.5rem] max-w-[calc(100vw-2rem)] sm:w-55 lg:w-65';
 
@@ -363,14 +365,21 @@ function HeaderGlobalSearch({
   }));
 
   return (
-    <div className='relative h-full w-full min-w-0'>
-      <div className='flex h-full min-h-0 items-center gap-1.5 overflow-hidden'>
+    <div className='relative flex h-full w-full min-w-0 items-center text-app text-primary-token'>
+      {/* One field frame around the icon, the text control and the actions, so
+          keyboard focus rings the whole field and follows its pill radius. */}
+      <CompositeField
+        shape='pill'
+        size='sm'
+        surface='shell'
+        className='w-full overflow-hidden'
+      >
         <Search
           className='h-3.5 w-3.5 shrink-0 text-quaternary-token'
           strokeWidth={2.25}
           aria-hidden='true'
         />
-        <input
+        <HostDrawnInput
           ref={inputRef}
           type='search'
           role='combobox'
@@ -388,7 +397,7 @@ function HeaderGlobalSearch({
           onChange={event => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder='Search threads, entities, and library'
-          className='min-w-0 flex-1 bg-transparent text-xs text-primary-token outline-none placeholder:text-tertiary-token [&::-webkit-search-cancel-button]:hidden'
+          className='min-w-0 flex-1 [&::-webkit-search-cancel-button]:hidden'
         />
         {onOpenFilters ? (
           <Button
@@ -412,7 +421,7 @@ function HeaderGlobalSearch({
         >
           <X className='h-3.5 w-3.5' aria-hidden='true' />
         </Button>
-      </div>
+      </CompositeField>
 
       {hasQuery ? (
         <div
@@ -577,11 +586,12 @@ export function HeaderSearchSurface({
   }
 
   return (
+    // Positioning only: the field frame (fill, border, radius-following focus
+    // ring) is the one CompositeField inside the active search mode.
     <div
       className={cn(
-        headerSearchSurfaceChrome,
         headerSearchSurfaceWidth,
-        'relative flex h-7 min-h-7 min-w-0 items-center justify-start px-2 py-0 text-left shadow-popover transition-[border-color,box-shadow,background-color] duration-subtle focus-within:border-focus focus-within:bg-surface-0 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/14',
+        'relative flex h-7 min-h-7 min-w-0 items-center justify-start text-left',
         className
       )}
     >
@@ -599,6 +609,7 @@ export function HeaderSearchSurface({
           ariaLabel={adapter.ariaLabel ?? `Filter ${adapter.triggerLabel}`}
           placeholder={adapter.placeholder ?? 'Type to filter'}
           allowedFields={adapter.allowedFields}
+          surface='shell'
           onClose={onClose}
         />
       ) : (

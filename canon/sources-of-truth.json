@@ -9,6 +9,33 @@
   },
   "domains": [
     {
+      "id": "person-facts",
+      "title": "Creator roles and person fact fields",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/profile/person-facts/registry.ts",
+        "note": "Owns v1 field keys, labels, roles, schema.org mappings, validation bounds and visibility defaults."
+      },
+      "derived": [],
+      "liveAuthority": null
+    },
+    {
+      "id": "company-truth",
+      "title": "What Jovie is, will and won't do, looks like, operates by, and where it goes (7 years and now)",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/truth.jsonl",
+        "note": "One line per truth, each resting on Tim's dated words. Founder lines change only with newer founder words; signal may only add floors to never-sections (scripts/truth/check.mjs). Re-read by the dream pass on every frontier model launch. Ops 01-canon and ci canon/COMPANY.md derive from it across repos."
+      },
+      "derived": [
+        "canon/TRUTH.md",
+        "canon/POSITIONING.md",
+        "canon/DESIGN.md",
+        "canon/PRODUCT.md"
+      ],
+      "liveAuthority": "Tim's words (founder chat and calls); dream-pass findings in Linear titled [dream:...]"
+    },
+    {
       "id": "models-and-prices",
       "title": "Models and prices per access path",
       "owner": {
@@ -43,6 +70,20 @@
       ],
       "liveAuthority": "Stripe prices",
       "scan": "plan-prices"
+    },
+    {
+      "id": "api-usage-pricing-proposal",
+      "title": "API free-to-start usage pricing proposal",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/config/api-usage-pricing-proposal.ts",
+        "note": "JOV-4875 proposal only. Paid activation is disabled and exact amounts are not stored here. Subscription prices stay in plan-prices.ts. Account ledgers and live cache leases stay with JOV-4073, JOV-4075, JOV-7831, and JOV-8746."
+      },
+      "derived": [
+        "docs/company/PRICING-STRATEGY.md",
+        "docs/product/api-agentic-self-serve.md",
+        "docs/FEATURE_REGISTRY.md"
+      ]
     },
     {
       "id": "stripe-price-ids",
@@ -357,6 +398,24 @@
         "docs/proof/STATS.md"
       ],
       "liveAuthority": "production database (counts), Public Profile Benchmark receipts (speed, agent score), founder-approved Summer cards (comparative claims)"
+    },
+    {
+      "id": "company-metrics",
+      "title": "Company metrics (activation, signups, paid, MRR-derived, runway, Gateway burn, cost per merged PR, shipping lag and throughput, Golden Path, mutation score, PR age) and the percentile method",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/metrics.json",
+        "note": "One computing module per metric (owner), where its value is served (servedAt), which repos read it, and the nearest-rank percentile in scripts/lib/stats.mjs. Consumers read the served value; scripts/metric-owners-guard.mjs fails a new recomputation, copied constant or local percentile helper against the shrink-only baseline in scripts/company-guards/metric-owners-baseline.json (JOV-16610; paydown JOV-16611)."
+      },
+      "derived": [
+        "apps/web/lib/analytics/business-kpis.ts",
+        "apps/web/lib/analytics/metrics.ts",
+        "apps/web/lib/analytics/metric-definitions.ts",
+        "scripts/lib/stats.mjs",
+        "scripts/metric-owners-guard.mjs",
+        "scripts/company-guards/metric-owners-baseline.json"
+      ],
+      "liveAuthority": "per metric: database, Stripe, Mercury, Vercel AI Gateway, GitHub, certification and mutation run receipts"
     }
   ],
   "scans": [

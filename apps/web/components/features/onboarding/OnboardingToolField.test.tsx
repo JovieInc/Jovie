@@ -12,11 +12,7 @@ import {
 } from './fixtures/onboarding-tool-field-raw-focus';
 import {
   ONBOARDING_TOOL_FIELD_DENSITY,
-  ONBOARDING_TOOL_FIELD_FOCUS,
-  ONBOARDING_TOOL_FIELD_MOTION,
-  ONBOARDING_TOOL_FIELD_SURFACE,
   OnboardingToolField,
-  onboardingToolFieldClassName,
 } from './OnboardingToolField';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -63,21 +59,17 @@ function FieldExample({
 }
 
 describe('OnboardingToolField', () => {
-  it('owns one surface, focus, and motion recipe for both densities', () => {
-    expect(onboardingToolFieldClassName('picker')).toContain(
-      ONBOARDING_TOOL_FIELD_SURFACE
-    );
-    expect(onboardingToolFieldClassName('compact')).toContain(
-      ONBOARDING_TOOL_FIELD_FOCUS
-    );
-    expect(onboardingToolFieldClassName('picker')).toContain(
-      ONBOARDING_TOOL_FIELD_MOTION
-    );
-    expect(ONBOARDING_TOOL_FIELD_FOCUS).toContain('focus-within:border-focus');
-    expect(ONBOARDING_TOOL_FIELD_FOCUS).toContain('focus-within:ring-focus/16');
-    expect(ONBOARDING_TOOL_FIELD_MOTION).toContain(
+  it('uses the canonical CompositeField to own the surface and inner focus reset', () => {
+    render(<FieldExample density='picker' label='Search Spotify artists' />);
+    const input = screen.getByLabelText('Search Spotify artists');
+    const owner = input.closest('[data-slot="onboarding-tool-field"]');
+    expect(owner).toHaveAttribute('data-component', 'composite-field');
+    expect(owner).toHaveAttribute('data-surface', 'field');
+    expect(owner).toHaveClass(
+      'composite-field',
       'motion-reduce:transition-none'
     );
+    expect(input.closest('.composite-field')).toBe(owner);
   });
 
   it('preserves picker spacing versus compact height', () => {
@@ -117,11 +109,8 @@ describe('OnboardingToolField', () => {
     expect(input.matches(':focus-visible')).toBe(true);
 
     const owner = input.closest('[data-slot="onboarding-tool-field"]');
-    expect(owner).toHaveClass(
-      'focus-within:border-focus',
-      'focus-within:ring-2',
-      'focus-within:ring-focus/16'
-    );
+    expect(owner).toHaveClass('composite-field');
+    expect(owner).toHaveAttribute('data-component', 'composite-field');
     expect(owner).not.toHaveClass(
       'focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.035)]'
     );
@@ -155,7 +144,7 @@ describe('OnboardingToolField', () => {
       .closest('[data-slot="onboarding-tool-field"]');
 
     expect(screen.getByLabelText('Edit Proposed Handle')).toBeDisabled();
-    expect(owner).toHaveClass('border-subtle', 'bg-surface-0');
+    expect(owner).toHaveAttribute('data-surface', 'field');
     expect(owner?.className).not.toContain('rgba(255,255,255,0.035)');
   });
 });
@@ -192,7 +181,7 @@ describe('OnboardingToolField states', () => {
     const owner = screen
       .getByLabelText('Search Spotify artists')
       .closest('[data-slot="onboarding-tool-field"]') as HTMLElement;
-    await user.click(owner);
+    await user.click(owner.querySelector('label')!);
     expect(screen.getByLabelText('Search Spotify artists')).toHaveFocus();
   });
 
@@ -262,6 +251,8 @@ describe('OnboardingToolField production sources', () => {
   const productionFiles = [
     'OnboardingToolField.tsx',
     'OnboardingToolArtifacts.tsx',
+    'OnboardingSpotifyArtistPickerCard.tsx',
+    'OnboardingToolStatusCards.tsx',
   ] as const;
 
   it('keeps production off the retired raw focus recipe', () => {
@@ -285,8 +276,14 @@ describe('OnboardingToolField production sources', () => {
   });
 
   it('uses one field owner for the three onboarding tool inputs', () => {
-    const source = readSource('OnboardingToolArtifacts.tsx');
-    expect(source).toContain("from './OnboardingToolField'");
+    const cards = [
+      'OnboardingSpotifyArtistPickerCard.tsx',
+      'OnboardingToolStatusCards.tsx',
+    ].map(readSource);
+    const source = cards.join('\n');
+    for (const card of cards) {
+      expect(card).toContain("from './OnboardingToolField'");
+    }
     expect(source.match(/<OnboardingToolField\b/g)).toHaveLength(3);
     expect(source).toContain("density='picker'");
     expect(source.match(/density='compact'/g)).toHaveLength(2);
@@ -332,8 +329,6 @@ describe('OnboardingToolFieldRawFocusFixture', () => {
     expect(fixture.className).toContain(
       'focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.035)]'
     );
-    expect(readSource('OnboardingToolField.tsx')).toContain(
-      'focus-within:border-focus'
-    );
+    expect(readSource('OnboardingToolField.tsx')).toContain('<CompositeField');
   });
 });

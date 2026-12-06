@@ -1,6 +1,6 @@
 {
   "name": "@jovie/ui",
-  "version": "26.11.4",
+  "version": "26.12.1",
   "private": true,
   "sideEffects": [
     "*.css"
@@ -14,9 +14,11 @@
     ".": "./index.ts",
     "./atoms/*": "./atoms/*",
     "./brand": "./brand/index.ts",
+    "./brand/OStroke": "./brand/OStroke.tsx",
     "./brand/geometry.gen": "./brand/geometry.gen.ts",
     "./brand/jovie-o-geometry": "./brand/jovie-o-geometry.ts",
     "./brand/*": "./brand/*",
+    "./charts/*": "./charts/*.tsx",
     "./lib/*": "./lib/*",
     "./media/*": "./media/*",
     "./theme/*": "./theme/*"

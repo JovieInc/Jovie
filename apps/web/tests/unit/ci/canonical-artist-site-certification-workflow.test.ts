@@ -7,8 +7,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { load as parseYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,7 +19,11 @@ import {
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDir, '..', '..', '..', '..', '..');
-const ci = readFileSync(resolve(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+// JOV-16161: the Golden Path lane runs in its own workflow beside main CI.
+const ci = readFileSync(
+  resolve(repoRoot, '.github/workflows/golden-path.yml'),
+  'utf8'
+);
 const nightly = readFileSync(
   resolve(repoRoot, '.github/workflows/golden-path-nightly.yml'),
   'utf8'
@@ -38,28 +43,91 @@ const parsedCi = parseYaml(ci) as {
         name?: string;
         run?: string;
         if?: string;
+        env?: Record<string, string>;
         'continue-on-error'?: boolean;
       }[];
     }
   >;
 };
 
+// These independent steps still run after an earlier failure.
+const EVIDENCE_STEP_IDS = [
+  'canonical_revenue',
+  'canonical_claim_contract',
+  'canonical_waitlist',
+  'canonical_profile',
+  'canonical_certification',
+];
+
 describe('JOV-6572 canonical artist-site certification workflow', () => {
   it('runs the exact approved profile and outbound journey on the daily lane', () => {
     const command = packageJson.scripts['test:e2e:golden-path:ci'];
+    const surfaces = packageJson.scripts['test:e2e:golden-path:surfaces'];
+    // Auth/billing JOURNEY_OUTCOME is claim + welcome + golden-path only.
     expect(command).toContain('claim-prebuilt.smoke.spec.ts');
     expect(command).toContain('golden-path-home-welcome.spec.ts');
     expect(command).toContain('golden-path.spec.ts');
-    expect(command).toContain('start-entry-continuity.spec.ts');
-    expect(command).toContain('entry-first-html-visual.spec.ts');
+    expect(command).not.toContain('start-entry-continuity.spec.ts');
+    expect(command).not.toContain('entry-first-html-visual.spec.ts');
     expect(command).toContain('GOLDEN_PATH_REQUIRED=1');
     expect(command).not.toContain('money-path-persistence.spec.ts');
+    // Layout/visual surfaces stay in CI but never rewrite JOURNEY_OUTCOME.
+    expect(surfaces).toContain('start-entry-continuity.spec.ts');
+    expect(surfaces).toContain('entry-first-html-visual.spec.ts');
+    expect(ci).toContain('test:e2e:golden-path:surfaces');
+    expect(ci).toContain('JOURNEY_EXIT=$?');
+    expect(ci).toContain('exit "$JOURNEY_EXIT"');
     expect(ci).toContain('Seed required premade profile claim fixture');
     expect(ci).toContain('pnpm --filter=@jovie/web run seed:test-data');
     expect(cronGapMinutes(workflowTriggers(nightly)).max).toBeLessThanOrEqual(
       1440
     );
-    expect(nightly).toContain('workflow run ci.yml');
+    expect(nightly).toContain('workflow run golden-path.yml');
+  });
+
+  it('keeps journey keyframes when later Playwright runs clear their output', () => {
+    // Playwright deletes its outputDir at the start of every run. The surfaces
+    // run after the journey suite wiped test-results, including the keyframe
+    // manifest the visual review reads (runs 44988834237, 44989470204).
+    const journey = parsedCi.jobs['ci-golden-path']?.steps?.find(
+      step => step.id === 'canonical_journey'
+    );
+    const keyframes = relative(
+      '${{ github.workspace }}/apps/web',
+      journey?.env?.GOLDEN_PATH_KEYFRAME_DIR ?? ''
+    );
+    expect(keyframes).toBe('test-results/golden-path-keyframes/first');
+    const config = readFileSync(
+      resolve(repoRoot, 'apps/web/playwright.config.ts'),
+      'utf8'
+    );
+    // No config outputDir, so a run without --output clears test-results.
+    expect(config).not.toMatch(/\boutputDir\s*:/);
+    const scripts = [
+      ...(journey?.run ?? '').matchAll(
+        /pnpm --filter @jovie\/web run (test:e2e:golden-path:\S+)/g
+      ),
+    ].map(match => match[1]);
+    expect(scripts).toEqual([
+      'test:e2e:golden-path:ci',
+      'test:e2e:golden-path:surfaces',
+    ]);
+    for (const script of scripts.slice(1)) {
+      const command = packageJson.scripts[script] ?? '';
+      const outputDir =
+        command.match(/--output[= ](\S+)/)?.[1] ?? 'test-results';
+      const kept = relative(outputDir, keyframes);
+      expect(
+        kept === '' || (!kept.startsWith('..') && !isAbsolute(kept)),
+        `${script} clears ${outputDir}, which holds the journey keyframes`
+      ).toBe(false);
+      const json =
+        command.match(/PLAYWRIGHT_JSON_OUTPUT_FILE=(\S+)/)?.[1] ??
+        'test-results/results.json';
+      expect(json, `${script} overwrites the journey JSON report`).not.toBe(
+        'test-results/results.json'
+      );
+    }
   });
 
   it('provides an ephemeral signing key before starting the claim server (JOV-8550)', () => {
@@ -132,7 +200,7 @@ node -e 'process.stdout.write(process.env.URL_ENCRYPTION_KEY)'`,
     expect(navigation?.run).toContain(
       'guard-playwright-artifacts.mjs --run --'
     );
-    expect(navigation?.['continue-on-error']).toBe(true);
+    expect(navigation?.['continue-on-error']).toBeFalsy();
     expect(ci).toContain("steps.canonical_navigation.outcome || 'skipped'");
     const certify = ci.slice(
       ci.indexOf('id: canonical_certification'),
@@ -281,32 +349,146 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(reportSteps.at(-1)?.name).toBe(
       'File or resolve the Golden Path Linear issue'
     );
-    expect(step('canonical_journey')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_claim_contract')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_waitlist')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_revenue')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_profile')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_certification')?.['continue-on-error']).toBeFalsy();
-    expect(step('canonical_certification')?.if).toBe(
-      '${{ always() && !cancelled() }}'
+    // No Golden Path step swallows its own failure: each red step turns the
+    // job red where it happens, and later steps still run on always().
+    for (const [jobId, job] of Object.entries(parsedCi.jobs)) {
+      for (const candidate of job.steps ?? []) {
+        expect(
+          candidate['continue-on-error'],
+          `${jobId}/${candidate.name} must fail loudly`
+        ).toBeFalsy();
+      }
+    }
+    expect(reportSteps.find(s => s.id === 'canonical_certificate')?.if).toBe(
+      "${{ needs.ci-golden-path.outputs.certification_outcome != '' }}"
+    );
+    for (const stepId of EVIDENCE_STEP_IDS) {
+      expect(
+        step(stepId)?.if,
+        `${stepId} must run after visual_review failure`
+      ).toBe('${{ always() && !cancelled() }}');
+    }
+    expect(step('canonical_navigation')?.if).toBe(
+      "${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}"
     );
   });
 
+  it('keeps independent evidence and a red job when a probe fails', () => {
+    const steps = parsedCi.jobs['ci-golden-path']?.steps ?? [];
+    const evalStepIf = (
+      rawIf: string | undefined,
+      state: { readonly jobFailed: boolean; readonly isCancelled: boolean },
+      profileOutcome: string
+    ): boolean => {
+      if (!rawIf) return !state.jobFailed && !state.isCancelled;
+      const expr = rawIf
+        .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+        .replace(/\b(steps|needs)\.([\w-]+)/g, '$1["$2"]');
+      return Boolean(
+        runInNewContext(expr, {
+          always: () => true,
+          cancelled: () => state.isCancelled,
+          failure: () => state.jobFailed && !state.isCancelled,
+          success: () => !state.jobFailed && !state.isCancelled,
+          steps: {
+            canonical_journey: { outcome: 'success' },
+            canonical_profile: { outcome: profileOutcome },
+            'neon-branch': { outputs: { branch_id: '' } },
+            ui_diff: { outputs: { no_ui_diff: 'false' } },
+          },
+          needs: {},
+          hashFiles: () => 'hash',
+        })
+      );
+    };
+
+    const simulateJobAfterJourney = (
+      outcomesById: Record<string, 'success' | 'failure'>,
+      isCancelled = false
+    ) => {
+      const startIndex = steps.findIndex(s => s.id === 'canonical_journey');
+      expect(startIndex).toBeGreaterThan(-1);
+      let jobFailed = false;
+      let profileOutcome = 'skipped';
+      const executedIds: string[] = [];
+      for (const candidate of steps.slice(startIndex)) {
+        const state = { jobFailed, isCancelled };
+        if (!evalStepIf(candidate.if, state, profileOutcome)) continue;
+        if (candidate.id) executedIds.push(candidate.id);
+        const outcome =
+          (candidate.id && outcomesById[candidate.id]) ?? 'success';
+        if (candidate.id === 'canonical_profile') profileOutcome = outcome;
+        if (outcome === 'failure' && candidate['continue-on-error'] !== true) {
+          jobFailed = true;
+        }
+      }
+      return {
+        executedIds,
+        conclusion: isCancelled
+          ? 'cancelled'
+          : jobFailed
+            ? 'failure'
+            : 'success',
+      };
+    };
+
+    const visualFailureRun = simulateJobAfterJourney({
+      canonical_journey: 'success',
+      visual_review: 'failure',
+      canonical_certification: 'success',
+    });
+    expect(visualFailureRun.executedIds).toEqual(
+      expect.arrayContaining([
+        ...EVIDENCE_STEP_IDS,
+        'canonical_journey',
+        'visual_review',
+        'canonical_navigation',
+      ])
+    );
+    expect(visualFailureRun.conclusion).toBe('failure');
+
+    const certFailureRun = simulateJobAfterJourney({
+      canonical_journey: 'success',
+      visual_review: 'success',
+      canonical_certification: 'failure',
+    });
+    expect(certFailureRun.conclusion).toBe('failure');
+
+    const redProbes = [
+      'canonical_journey',
+      'canonical_revenue',
+      'canonical_profile',
+    ];
+    for (const failed of redProbes) {
+      const probeFailureRun = simulateJobAfterJourney({ [failed]: 'failure' });
+      expect(probeFailureRun.conclusion, failed).toBe('failure');
+      expect(probeFailureRun.executedIds).toEqual(
+        expect.arrayContaining(EVIDENCE_STEP_IDS)
+      );
+      expect(probeFailureRun.executedIds.includes('canonical_navigation')).toBe(
+        failed !== 'canonical_profile'
+      );
+    }
+
+    const cancelledRun = simulateJobAfterJourney({}, true);
+    for (const stepId of [...EVIDENCE_STEP_IDS, 'canonical_navigation']) {
+      expect(cancelledRun.executedIds).not.toContain(stepId);
+    }
+  });
+
   it('still certifies when the shared database lane fails (JOV-8614)', () => {
+    // Its own ephemeral branch and no needs: a red shared database lane, or
+    // any other CI job, cannot skip the certification (JOV-16161).
+    const job = parsedCi.jobs['ci-golden-path'] as { needs?: unknown };
+    expect(job?.needs).toBeUndefined();
     const gate = parsedCi.jobs['ci-golden-path']?.if ?? '';
-    expect(gate).toContain('always()');
-    expect(gate).toContain('!cancelled()');
     expect(gate).toContain("github.event_name == 'workflow_dispatch'");
     expect(gate).toContain(
       "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     );
-    expect(gate).toContain("needs.neon-db.result == 'success'");
-    expect(gate).toContain("needs.neon-db.result == 'failure'");
+    expect(gate).not.toContain('neon-db');
     expect(gate).not.toContain("'merge_group'");
-    const report = ci.slice(
-      ci.indexOf('  ci-golden-path-report:'),
-      ci.indexOf('  ci-admin-smoke:')
-    );
+    const report = ci.slice(ci.indexOf('  ci-golden-path-report:'));
     expect(report).toContain(
       'PRODUCER_RESULT: ${{ needs.ci-golden-path.result }}'
     );

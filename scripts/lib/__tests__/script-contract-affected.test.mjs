@@ -16,6 +16,8 @@ import { buildAffectedTestPlan } from '../../run-affected-tests.mjs';
 import {
   COPY_INVENTORY_TEST,
   copyInventoryScanPath,
+  forcesScriptContractFullRun,
+  localContractWorkerArgs,
   SHELL_IA_SCAN_ROOTS,
   SHELL_IA_TEST,
   selectScriptContracts,
@@ -24,6 +26,43 @@ import {
 import { testsAffectedBy } from '../test-file-dependencies.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
+
+test('local caps preserve contract operands and coverage while defaults and CI stay unchanged', () => {
+  const args = ['--test', '--experimental-test-coverage', 'selected.test.mjs'];
+  /** @type {Array<['node' | 'vitest', string]>} */
+  const runners = [
+    ['node', '--test-concurrency'],
+    ['vitest', '--maxWorkers'],
+  ];
+  for (const [runner, flag] of runners) {
+    const bounded = { VITEST_LOCAL_MAX_WORKERS: '1' };
+    assert.deepEqual(localContractWorkerArgs(runner, args, bounded), [
+      `${flag}=1`,
+      ...args,
+    ]);
+    assert.deepEqual(
+      localContractWorkerArgs(runner, args, {
+        VITEST_LOCAL_MAX_WORKERS: '99',
+      }),
+      [`${flag}=4`, ...args]
+    );
+    assert.equal(
+      localContractWorkerArgs(runner, args, { ...bounded, CI: 'true' }),
+      args
+    );
+    assert.equal(localContractWorkerArgs(runner, args, {}), args);
+    const explicit = [`${flag}=2`, ...args];
+    assert.equal(localContractWorkerArgs(runner, explicit, bounded), explicit);
+    for (const value of ['', '0', '-1', '1.5', '1junk', 'invalid']) {
+      assert.equal(
+        localContractWorkerArgs(runner, args, {
+          VITEST_LOCAL_MAX_WORKERS: value,
+        }),
+        args
+      );
+    }
+  }
+});
 
 test('package source changes select sparse checkout closure in CI and local scope', () => {
   const closure =
@@ -92,11 +131,10 @@ test('a non-JS scripts path does not force the full contract lists', () => {
   }
 });
 
-test('script, workflow and toolchain diffs run both full contract lists', () => {
+test('toolchain diffs run both full contract lists; scripts/ stays derived', () => {
   const node = ['scripts/lib/__tests__/script-contract-affected.test.mjs'];
   const vitest = ['scripts/lib/__tests__/ci-fast-lanes.test.mjs'];
   for (const path of [
-    'scripts/lib/pr-size-guard.mjs',
     '.github/workflows/pr-size-guard.yml',
     'package.json',
     'pnpm-lock.yaml',
@@ -107,19 +145,55 @@ test('script, workflow and toolchain diffs run both full contract lists', () => 
       { full: true, node, vitest },
       path
     );
-  // An unreadable diff fails closed onto everything present.
+  // Unreadable diff fails closed onto everything present.
   assert.deepEqual(selectScriptContracts(null, { root: ROOT, node, vitest }), {
     full: true,
     node,
     vitest,
   });
-  assert.deepEqual(
-    selectScriptContracts(['scripts/x.mjs'], {
+  // Non-test scripts/ edits stay derived (JOV-16231); absent entries stay out.
+  const scriptsSrc = selectScriptContracts(['scripts/lib/pr-size-guard.mjs'], {
+    root: ROOT,
+    node: [...node, 'scripts/absent.test.mjs'],
+    vitest,
+  });
+  assert.equal(scriptsSrc.full, false);
+  assert.ok(!scriptsSrc.node.includes('scripts/absent.test.mjs'));
+});
+
+test('script source and test files use derived selection, not the full lists', () => {
+  for (const path of [
+    'scripts/lib/__tests__/mutation-score-floor.test.mjs',
+    'scripts/lib/__tests__/script-contract-affected.test.mjs',
+    'scripts/invariants/registry.test.mjs',
+    'scripts/funnel-judge/rubric.spec.mjs',
+    'scripts/lib/pr-size-guard.mjs',
+    'scripts/lib/script-contract-affected.mjs',
+    'scripts/test-hygiene.mjs',
+  ])
+    assert.equal(forcesScriptContractFullRun(path), false, path);
+  for (const path of ['package.json', '.github/workflows/ci.yml', 'biome.json'])
+    assert.equal(forcesScriptContractFullRun(path), true, path);
+
+  const floor = 'scripts/lib/__tests__/mutation-score-floor.test.mjs';
+  const underFull = selected => {
+    assert.equal(selected.full, false);
+    assert.ok(selected.node.length + selected.vitest.length < 120);
+  };
+  const selected = selectScriptContracts([floor], { root: ROOT });
+  assert.ok(selected.vitest.includes(floor));
+  underFull(selected);
+  // #26235: test + baseline json stay derived (json is not toolchain).
+  underFull(
+    selectScriptContracts([floor, 'scripts/mutation-score-baseline.json'], {
       root: ROOT,
-      node: [...node, 'scripts/absent.test.mjs'],
-      vitest,
-    }).node,
-    node
+    })
+  );
+  underFull(
+    selectScriptContracts(
+      ['scripts/test-hygiene.mjs', 'scripts/lib/test-hygiene-scope.mjs'],
+      { root: ROOT }
+    )
   );
 });
 
@@ -283,7 +357,7 @@ test('the CLI lists the selection for explicit paths', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(
     result.stdout,
-    /^\[script-contracts\] affected: 0 node, 0 vitest$/m
+    /^\[script-contracts\] affected: 0 node, 0 vitest select=\d+ms changed=\d+$/m
   );
 });
 
@@ -305,7 +379,10 @@ test('Node contract coverage isolates the original behavior suites and preserves
     const selected = batches.flatMap(args =>
       args.filter(arg => !arg.startsWith('--'))
     );
-    assert.deepEqual([...selected].sort(), [...selection].sort());
+    const expected = selection.flatMap(test =>
+      String(test).split(/\s+/u).filter(Boolean)
+    );
+    assert.deepEqual([...selected].sort(), [...expected].sort());
     for (const args of batches) {
       const tests = args.filter(arg => !arg.startsWith('--'));
       if (args.includes('--experimental-test-coverage')) {
@@ -326,11 +403,31 @@ test('Node contract coverage isolates the original behavior suites and preserves
   }
   for (const file of [...focused, hosted]) {
     assert.ok(SCRIPT_CONTRACT_NODE_TESTS.includes(file));
-    assert.ok(
-      selectScriptContracts(['scripts/preflight.mjs']).node.includes(file)
-    );
     assert.equal(SCRIPT_CONTRACT_NODE_COMMAND.split(file).length, 2);
   }
+  // Aff PR derives scripts/ sources (JOV-16231); preflight stays << full.
+  const preflight = selectScriptContracts(['scripts/preflight.mjs']);
+  assert.equal(preflight.full, false);
+  assert.ok(preflight.node.includes('scripts/preflight.test.mjs'));
+  assert.ok(preflight.node.length + preflight.vitest.length < 120);
+});
+
+test('scriptContractNodeArgs flattens space-joined catalog entries for spawn', () => {
+  const a = 'scripts/lib/__tests__/wins-store.test.mjs';
+  const b = 'scripts/lib/__tests__/wins-summer-loop.test.mjs';
+  const batches = scriptContractNodeArgs([`${a} ${b}`]);
+  assert.deepEqual(batches, [['--test', a, b]]);
+  // Live catalog uses the same space-join for the wins pair.
+  const catalog = SCRIPT_CONTRACT_NODE_TESTS.find(
+    entry => entry.includes(a) && entry.includes(b)
+  );
+  assert.ok(catalog, 'wins-store + wins-summer-loop catalog entry');
+  const fromCatalog = scriptContractNodeArgs([catalog]);
+  assert.ok(fromCatalog.some(args => args.includes(a) && args.includes(b)));
+  assert.ok(
+    fromCatalog.every(args => args.every(arg => !arg.includes(' '))),
+    'no spawn arg may contain a space (would be a nonexistent path)'
+  );
 });
 
 /** @type {Array<[string, string[]]>} */

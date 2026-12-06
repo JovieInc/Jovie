@@ -7,11 +7,16 @@ const url = databaseUrl.replace(/^postgres(ql)?\+neon:\/\//, 'postgres$1://');
 
 export default defineConfig({
   schema: [
+    './drizzle/growth-schema.ts',
     './lib/db/schema/activation-pilot.ts',
+    './lib/db/schema/approval-queue.ts',
     './lib/db/schema/index.ts',
+    './lib/db/schema/library-photos.ts',
+    './lib/db/schema/library-version-stacks.ts',
     './lib/db/schema/pmf-survey.ts',
     './lib/db/schema/signup-replays.ts',
     './lib/db/schema/track-daily-snapshots.ts',
+    './lib/db/schema/work-access.ts',
   ],
   out: './drizzle/migrations',
   dialect: 'postgresql',

@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -49,7 +50,7 @@ const disabledOutputs = [
 ];
 
 export function assertNoopPathOutputs(repoRoot, detect, scenario, status) {
-  const root = mkdtempSync(join(tmpdir(), 'noop-path-outputs-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'noop-path-outputs-')));
   const cleanEnv = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
   );
@@ -127,4 +128,54 @@ export function assertNoopPathOutputs(repoRoot, detect, scenario, status) {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+export function assertNoopFinalReceipt(repoRoot, root, receipt, script) {
+  const { sha, runId, runAttempt } = receipt.provenance;
+  const finalDir = join(root, 'product-lane-receipt');
+  mkdirSync(finalDir);
+  writeFileSync(join(finalDir, 'receipt.json'), JSON.stringify(receipt));
+  const finalization = spawnSync('bash', ['-c', script], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      RUNNER_TEMP: root,
+      GITHUB_EVENT_NAME: 'merge_group',
+      GITHUB_WORKSPACE: repoRoot,
+      GITHUB_SHA: sha,
+      GITHUB_RUN_ID: runId,
+      GITHUB_RUN_ATTEMPT: runAttempt,
+      GITHUB_SERVER_URL: 'https://github.com',
+      GITHUB_REPOSITORY: 'JovieInc/Jovie',
+      GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
+      FAST: 'success',
+      WEB_UNIT: 'skipped',
+      WEB_BUILD: 'skipped',
+      WEB_OVIE: 'skipped',
+      WEB_OVIE_TYPECHECK: 'skipped',
+      IOS: 'skipped',
+      MAC: 'skipped',
+      CROSS: 'skipped',
+      BLOG_CONTENT_ONLY: 'false',
+      RUN_WEB: 'false',
+      RUN_IOS: 'false',
+      RUN_MAC: 'false',
+      RUN_OPERATIONS: 'false',
+      RUN_CROSS: 'false',
+      RISK_RULES: '',
+    },
+  });
+  expect(finalization.status, finalization.stderr).toBe(0);
+  const finalReceipt = JSON.parse(
+    readFileSync(join(finalDir, 'final.json'), 'utf8')
+  );
+  expect(finalReceipt).toMatchObject({
+    provenance: receipt.provenance,
+    aggregatePassed: true,
+    selectedLanes: [],
+    actualResults: {
+      receiptArtifact: `product-lane-final-${sha}-${runAttempt}`,
+    },
+  });
 }

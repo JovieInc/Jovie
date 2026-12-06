@@ -31,6 +31,7 @@ import {
 } from '@/lib/chat/onboarding-script/respond';
 import { routeOnboardingTurn } from '@/lib/chat/onboarding-script/route';
 import {
+  ACCOUNT_ARTIST_CONFLICT_LINE,
   OWNERSHIP_CONFLICT_LINE,
   STREAM_ERROR_LINE,
 } from '@/lib/chat/onboarding-script/script';
@@ -77,7 +78,10 @@ import {
   ONBOARDING_SESSION_COOKIE_NAME,
   verifySessionCookie,
 } from '@/lib/onboarding/session';
-import { hasSpotifyProfileIdentityConflict } from '@/lib/profile/spotify-profile-identity';
+import {
+  getSpotifyProfileIdentityConflict,
+  type SpotifyProfileIdentityConflict,
+} from '@/lib/profile/spotify-profile-identity';
 import {
   checkAnonymousChatRateLimit,
   checkAuthenticatedOnboardingChatRateLimit,
@@ -134,18 +138,9 @@ const MAX_ONBOARDING_MESSAGE_LENGTH = 4000;
 /**
  * Anonymous onboarding chat handler (JOV-2132).
  *
- * Gate chain (in order):
- *  1. Statsig kill-switch `ai_chat_disabled` — return 503 if disabled.
- *  2. Resolve or mint a signed onboarding session cookie.
- *  3. Resolve client IP (via trusted proxy header helper) + ASN.
- *  4. Verify Cloudflare Turnstile token on the first message of a fresh
- *     session. Fail-closed when unconfigured in non-dev envs.
- *  5. Rate limit: fresh sessions draw on the dedicated first-touch budget;
- *     established sessions hit IP + ASN + session-lifetime limits.
- *  6. Validate the UIMessage payload (length caps).
- *  7. Dispatch `executeChatTurn` with `mode='onboarding'`, the onboarding
- *     tool palette, and the Stanley-style system prompt. Stream the
- *     UIMessage response back.
+ * Resolve Better Auth and signed conversation ownership, apply server-side
+ * admission limits, then persist and stream the guided reply and its cards.
+ * Legacy rollback and the dedicated QA contract still verify Turnstile.
  *
  * Returns `null` when the request is not onboarding (explicit `mode` or a
  * locator-less /start envelope), so the main `/api/chat` handler can fall
@@ -343,7 +338,7 @@ export async function tryHandleAnonymousOnboardingChat(
 
   // Validate the onboarding-shaped envelope (other fields validated in PR 2).
   // Implicit /start turns dropped `mode`; inject it so the existing schema
-  // and abuse gates (Turnstile, rate limits) still run unchanged.
+  // and server-side admission checks apply to both envelopes.
   const parsed = onboardingPayloadSchema.safeParse(
     isExplicitOnboarding
       ? peeked.raw
@@ -363,17 +358,15 @@ export async function tryHandleAnonymousOnboardingChat(
   Sentry.setTag('chat_mode', 'onboarding');
   Sentry.setTag('chat_anonymous', signedInSession ? 'false' : 'true');
 
-  // --- Statsig kill switch (ai_chat_disabled) ---
-  // Anonymous onboarding is a live route, not a default-off rollout. Reuse the
-  // existing chat kill switch so unconfigured Statsig cannot disable /start.
-  // Anonymous → pass `null` userId; Statsig falls back to public conditions.
-  // The switch no longer 503s onboarding: it skips the LLM dispatch and the
-  // deterministic script (JOV-3806) carries the conversation instead. Abuse
-  // controls (Turnstile, rate limits) below still run in full.
-  const shouldBypassTurnstile = shouldBypassTurnstileForLocalRuntime(req);
-  const chatDisabled = shouldBypassTurnstile
-    ? false
-    : await checkGateForUser(null, CHAT_DISABLED_GATE, false);
+  // The legacy model path stays behind the server-side rollback switch.
+  const useScript = env.ONBOARDING_SYSTEM1_ENGINE !== 'off';
+  const requiresTurnstile = !useScript || shouldRequireTurnstileGate(req);
+  const shouldBypassTurnstile =
+    requiresTurnstile && shouldBypassTurnstileForLocalRuntime(req);
+  const chatDisabled =
+    !useScript &&
+    !shouldBypassTurnstile &&
+    (await checkGateForUser(null, CHAT_DISABLED_GATE, false));
 
   // --- Session cookie: read existing or mint a new one ---
   const incomingCookieHeader = req.headers.get('cookie') || '';
@@ -462,8 +455,8 @@ export async function tryHandleAnonymousOnboardingChat(
   const ip = extractClientIp(req);
   const asn = extractAsn(req);
 
-  // --- Turnstile gate: required for the first message of a fresh session ---
-  if (!existingSessionId) {
+  // Legacy rollback and QA challenge only.
+  if (requiresTurnstile && !existingSessionId) {
     if (!shouldBypassTurnstile && !isTurnstileConfigured()) {
       // Fail-closed in production/preview: if Turnstile keys aren't configured
       // we must NOT silently let bot traffic through. A missing secret is an
@@ -563,8 +556,8 @@ export async function tryHandleAnonymousOnboardingChat(
     env.E2E_TEST_MODE === '1' && env.VERCEL_ENV !== 'production';
   if (!skipAnonymousChatRateLimit) {
     // `!existingSessionId` means this request minted a fresh session: the
-    // visitor's first message. It already passed the bot check, so it draws on
-    // the dedicated first-touch budget instead of the shared IP/ASN pools
+    // visitor's first message. It draws on the durable first-touch budget
+    // instead of the sustained IP/ASN pools
     // that carrier NATs and corporate egress routinely exhaust (JOV-6114).
     const rate = signedInSession?.user.id
       ? await checkAuthenticatedOnboardingChatRateLimit(
@@ -589,7 +582,9 @@ export async function tryHandleAnonymousOnboardingChat(
       );
       return NextResponse.json(
         {
-          error: 'Rate limit exceeded',
+          error: rate.unavailable
+            ? 'Onboarding is temporarily unavailable'
+            : 'Rate limit exceeded',
           message: rate.reason,
           errorCode: rate.unavailable
             ? 'RATE_LIMIT_UNAVAILABLE'
@@ -734,12 +729,8 @@ export async function tryHandleAnonymousOnboardingChat(
     goldenPathHold: goldenPath.holdReason,
     messages: serverToolHistory,
   });
-  const tools = buildOnboardingTools(onboardingState);
 
-  // JOV-7134: the artist picker carries the real Spotify id only in message
-  // metadata, which never reaches the model. Confirm the pick here from that
-  // id, show the model the result as a completed tool call, and stream the
-  // same tool part to the client (profile rail) and persistence.
+  // JOV-7134: confirm real Spotify id from message metadata before streaming.
   const serverArtistConfirmation = await confirmSelectedArtist(
     uiMessages,
     onboardingState
@@ -763,7 +754,8 @@ export async function tryHandleAnonymousOnboardingChat(
     onboardingState.spotifyArtistId
   );
   onboardingState.profileDraft = profileDraft;
-  onboardingState.publicProfileUrl = profileDraft.selectedSource?.url ?? null;
+  onboardingState.publicProfileUrl =
+    profileDraft.selectedSource?.url ?? onboardingState.publicProfileUrl;
   const draftToolCallId = randomUUID();
   const draftOutput = {
     action: 'profile_draft_recorded',
@@ -876,7 +868,8 @@ export async function tryHandleAnonymousOnboardingChat(
       messages: serverToolHistory,
     });
     fallbackState.profileDraft = profileDraft;
-    fallbackState.publicProfileUrl = profileDraft.selectedSource?.url ?? null;
+    fallbackState.publicProfileUrl =
+      profileDraft.selectedSource?.url ?? fallbackState.publicProfileUrl;
     const turn: FallbackTurn = await decideFallbackTurn({
       uiMessages,
       state: fallbackState,
@@ -910,10 +903,7 @@ export async function tryHandleAnonymousOnboardingChat(
   };
 
   // System-1 reply engine (JOV-9627): deterministic answer sets and the rail,
-  // chosen by the intent classifier. The model is reached only when the
-  // classifier cannot read a message twice in a row (artist step) or on a
-  // later step with no confident read. `ONBOARDING_SYSTEM1_ENGINE=off` is the
-  // kill switch.
+  // chosen by the intent classifier, with guided recovery for unclear input.
   const serveSystem1Turn = async (
     routed: Extract<
       Awaited<ReturnType<typeof routeOnboardingTurn>>,
@@ -925,6 +915,7 @@ export async function tryHandleAnonymousOnboardingChat(
     const built = buildScriptedFallbackResponse({
       turn,
       reason: 'system1',
+      profileDraft,
       headers: {
         ...responseHeaders,
         'x-onboarding-engine': 'system1',
@@ -962,9 +953,9 @@ export async function tryHandleAnonymousOnboardingChat(
   // picker/URL confirmation. Neither client history nor a matching artist
   // can authorize a claim, handle change, or checkout suggestion.
   if (onboardingState.spotifyArtistId) {
-    let identityConflict: boolean;
+    let identityConflict: SpotifyProfileIdentityConflict | null;
     try {
-      identityConflict = await hasSpotifyProfileIdentityConflict(
+      identityConflict = await getSpotifyProfileIdentityConflict(
         db,
         onboardingState.spotifyArtistId,
         verifiedAppUserId
@@ -987,9 +978,13 @@ export async function tryHandleAnonymousOnboardingChat(
         .parts[0] as
         | { input: Record<string, unknown>; output: Record<string, unknown> }
         | undefined;
+      const line =
+        identityConflict === 'account_has_different_artist'
+          ? ACCOUNT_ARTIST_CONFLICT_LINE
+          : OWNERSHIP_CONFLICT_LINE;
       const recovery: FallbackTurn = {
-        line: OWNERSHIP_CONFLICT_LINE,
-        text: OWNERSHIP_CONFLICT_LINE.text,
+        line,
+        text: line.text,
         // Persist enrichment only, so a reload still knows which artist
         // is blocked. No claim, handle, or checkout tool is emitted.
         toolEvents: confirmationPart
@@ -1043,19 +1038,13 @@ export async function tryHandleAnonymousOnboardingChat(
       return await serveScriptedFallback(forcedFallbackReason);
     }
 
-    let llmClassification:
-      | Awaited<ReturnType<typeof routeOnboardingTurn>>['classification']
-      | null = null;
-    let llmGuardedStep = 'unknown';
-    if (env.ONBOARDING_SYSTEM1_ENGINE !== 'off') {
+    if (useScript) {
       const routed = await routeOnboardingTurn({
         uiMessages,
         state: onboardingState,
         artistConfirmation: serverArtistConfirmation,
       });
-      if (routed.kind === 'script') return await serveSystem1Turn(routed);
-      llmClassification = routed.classification;
-      llmGuardedStep = routed.guardedStep;
+      return await serveSystem1Turn(routed);
     }
 
     // Matrix and other keyless runtimes have no Gateway credential and no
@@ -1084,7 +1073,7 @@ export async function tryHandleAnonymousOnboardingChat(
       // Haiku-forced for anonymous traffic. PR follow-up: allow Sonnet once
       // confirmSpotifyArtist has resolved a verified or 1k+-follower artist.
       forceLightModel: true,
-      tools,
+      tools: buildOnboardingTools(onboardingState),
       signal: req.signal,
       requestId,
       telemetry,
@@ -1097,10 +1086,10 @@ export async function tryHandleAnonymousOnboardingChat(
     recordOnboardingReply({
       sessionId,
       engine: 'llm',
-      guardedStep: llmGuardedStep,
+      guardedStep: 'unknown',
       turnIndex: turnCount,
       serverMs: performance.now() - enteredAt,
-      classification: llmClassification,
+      classification: null,
     });
 
     Sentry.addBreadcrumb({

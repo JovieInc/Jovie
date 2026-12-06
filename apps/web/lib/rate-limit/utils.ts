@@ -8,7 +8,7 @@ import * as Sentry from '@sentry/nextjs';
 import type { RateLimitResult, RateLimitStatus } from './types';
 
 /**
- * Options for emitting the current IETF HTTPAPI RateLimit draft fields.
+ * Options for emitting the IETF HTTPAPI RateLimit draft-12 fields.
  *
  * The legacy X-RateLimit-* fields remain the default for existing callers.
  * Public API routes opt in to the structured fields so their contract is
@@ -25,9 +25,12 @@ export interface StandardRateLimitHeaderOptions {
  * Treat a denied rate-limit result as allowed when the durable backend was
  * degraded or unavailable (Redis down / circuit open → per-instance memory).
  *
- * User-critical paths (auth, chat) must not hard-block on an advisory
- * in-memory bucket during an Upstash outage (JOV-3929 / JOV-3956). Healthy
- * Redis denials still enforce the limit.
+ * ONLY for documented UX-critical authenticated paths (native auth exchange /
+ * handback, AI chat hourly burst). Public abuse writers (feedback, report,
+ * claim entry/start/agent claim) and other anonymous durable limiters MUST
+ * fail closed — return the denial and map via `rateLimitDenialStatus` /
+ * `rateLimitDenialMessage` (429 exhaustion, 503 unavailable). Healthy Redis
+ * denials still enforce the limit on every path.
  */
 export function allowIfRateLimitBackendDegraded(
   result: RateLimitResult,
@@ -155,7 +158,7 @@ export function createRateLimitHeaders(
     // quoting is valid Structured Field String quoting for this identifier.
     standardHeaders['RateLimit-Policy'] =
       `${JSON.stringify(options.policyName)};q=${Math.max(0, Math.floor(result.limit))};w=${Math.max(0, Math.floor(options.windowSeconds))}`;
-    standardHeaders.RateLimit = `${JSON.stringify(options.policyName)};r=${Math.max(0, Math.floor(result.remaining))};t=${retryAfter}`;
+    standardHeaders.RateLimit = `${JSON.stringify(options.policyName)};a=${Math.max(0, Math.floor(result.remaining))};w=${retryAfter}`;
   }
 
   return {

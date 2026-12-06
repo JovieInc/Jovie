@@ -31,17 +31,24 @@ describe('public smart-link missing-state source contract', () => {
   it('renders the exact shared not-found body', () => {
     render(<SmartLinkNotFound />);
 
+    // The one public 404 (app/not-found.tsx): canonical frame around the
+    // shared NotFoundPageContent body.
     expect(screen.getByTestId('not-found')).toBeVisible();
-    expect(screen.getByRole('main')).toBe(screen.getByTestId('not-found'));
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByTestId('not-found')
+    );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Content Not Found' })
+      screen.getByRole('heading', {
+        level: 1,
+        name: "We can't find that page.",
+      })
     ).toBeVisible();
     expect(
       screen.getByText(
-        'This page may have been removed or the link may be incorrect.'
+        'The link may be broken or the page may have been removed.'
       )
     ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Go Home' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute(
       'href',
       '/'
     );
@@ -69,7 +76,9 @@ describe('public smart-link missing-state source contract', () => {
       );
 
       expect(routeSource).toContain("from 'next/navigation'");
-      expect(routeSource).toContain('notFound()');
+      expect(routeSource).toMatch(
+        /\b(?:notFound|renderPublicNotFoundResponse)\(\)/
+      );
       expect(storySource).toContain(contract.registryId);
       expect(storySource).toContain(`storyExport: '${contract.storyExport}'`);
     }

@@ -20,7 +20,7 @@ if flock -w 60 9 && [ -n "$h1" ] && [ -n "$h2" ] && [ -n "$h3" ] &&
    [ "$h1$h2$h3" != "$(cat "$live/.tree" 2>/dev/null)" ]; then
   rm -rf "$base/next" && mkdir -p "$base/next"
   if git -C "$repo" archive origin/main scripts/prod-errors scripts/apiclient packages/api-client | tar -x -C "$base/next" &&
-     (cd "$base/next/scripts/prod-errors" && python3 -m unittest -q test_prod_errors >/dev/null 2>&1); then
+     (cd "$base/next/scripts/prod-errors" && python3 -m unittest -q test_prod_errors test_alert_routing >/dev/null 2>&1); then
     echo "$h1$h2$h3" >"$base/next/.tree" && rm -rf "$live.prev" && { [ ! -d "$live" ] || mv "$live" "$live.prev"; }
     mv "$base/next" "$live"
   fi

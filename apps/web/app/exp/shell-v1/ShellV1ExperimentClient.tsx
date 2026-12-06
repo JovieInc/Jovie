@@ -108,7 +108,10 @@ import {
   ViewToggle as LibraryViewToggle,
 } from '@/app/exp/library-v1/page';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
-import { DSP_LOGO_CONFIG } from '@/components/atoms/DspLogo';
+import {
+  DspStatusBadgeStack,
+  type DspStatusEntry,
+} from '@/components/atoms/DspBadge';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
 import { ChatMarkdown } from '@/components/jovie/components/ChatMarkdown';
 import { SettingsGroup } from '@/components/molecules/settings/SettingsPanel';
@@ -125,10 +128,6 @@ import { CuesPanel } from '@/components/shell/CuesPanel';
 import { DrawerHero as ProductionDrawerHero } from '@/components/shell/DrawerHero';
 import { DrawerTabStrip } from '@/components/shell/DrawerTabStrip';
 import { DropDateChip } from '@/components/shell/DropDateChip';
-import {
-  type DspAvatarItem,
-  DspAvatarStack,
-} from '@/components/shell/DspAvatarStack';
 import { DueChip } from '@/components/shell/DueChip';
 import { EntityHoverLink } from '@/components/shell/EntityPopover';
 import { EntityThreadGlyph } from '@/components/shell/EntityThreadGlyph';
@@ -180,7 +179,6 @@ import { ThreadView as ShellThreadView } from '@/components/shell/ThreadView';
 import { Tooltip } from '@/components/shell/Tooltip';
 import { TypeBadge } from '@/components/shell/TypeBadge';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
-import { DSP_CONFIGS } from '@/lib/dsp-registry';
 import { dropDateMeta } from '@/lib/format-drop-date';
 import { relativeDate as formatRelativeDate } from '@/lib/format-relative-date';
 // ---------------------------------------------------------------------------
@@ -844,18 +842,6 @@ const DSP_LABEL: Record<DspKey, string> = {
   tidal: 'TIDAL',
 };
 const DSP_ORDER: DspKey[] = ['spotify', 'apple', 'youtube', 'tidal'];
-const DSP_GLYPH: Record<DspKey, string> = {
-  spotify: 'S',
-  apple: 'A',
-  youtube: 'Y',
-  tidal: 'T',
-};
-const DSP_COLOR: Record<DspKey, string> = {
-  spotify: DSP_CONFIGS.spotify.color,
-  apple: DSP_CONFIGS.apple_music.color,
-  youtube: DSP_CONFIGS.youtube_music.color,
-  tidal: DSP_CONFIGS.tidal.color,
-};
 // Calm DSP status dots — live is the default state and stays neutral.
 // Errors retain a clear rose so they read as needing attention.
 const DSP_STATUS_DOT: Record<DspStatus, string> = {
@@ -865,20 +851,17 @@ const DSP_STATUS_DOT: Record<DspStatus, string> = {
   missing: 'bg-white/12',
 };
 
-function releaseDspItems(release: Release): DspAvatarItem[] {
-  const DSP_LOGO_KEY: Record<DspKey, string> = {
+function releaseDspItems(release: Release): DspStatusEntry[] {
+  const PROVIDER_KEY: Record<DspKey, string> = {
     spotify: 'spotify',
     apple: 'apple_music',
     youtube: 'youtube_music',
     tidal: 'tidal',
   };
   return DSP_ORDER.map(dsp => ({
-    id: dsp,
+    id: PROVIDER_KEY[dsp],
     status: release.dsps[dsp],
     label: DSP_LABEL[dsp],
-    glyph: DSP_GLYPH[dsp],
-    iconPath: DSP_LOGO_CONFIG[DSP_LOGO_KEY[dsp]]?.iconPath,
-    color: DSP_COLOR[dsp],
   }));
 }
 
@@ -4509,7 +4492,7 @@ function OnboardingCanvas({ onComplete }: { onComplete: () => void }) {
                 <button
                   type='button'
                   onClick={onComplete}
-                  className='inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 active:scale-[0.99] shadow-[0_4px_14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)] transition-colors duration-subtle ease-out'
+                  className='inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 press shadow-[0_4px_14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)]'
                 >
                   Open Jovie
                   <ArrowRight className='h-3 w-3' strokeWidth={2.5} />
@@ -4695,7 +4678,7 @@ function settingsRowsFor(id: SettingsSectionId): Array<{
           control: (
             <button
               type='button'
-              className='inline-flex items-center h-7 px-3 rounded-md text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 active:scale-[0.99] transition-colors duration-subtle ease-out'
+              className='inline-flex items-center h-7 px-3 rounded-md text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 press'
             >
               {`Upgrade to ${PRO_PLAN_DISPLAY_NAME}`}
             </button>
@@ -5086,7 +5069,7 @@ function ReleaseRow({
         >
           {formatStreams(release.weeklyStreams)}
         </span>
-        <DspAvatarStack dsps={releaseDspItems(release)} />
+        <DspStatusBadgeStack entries={releaseDspItems(release)} />
         <ReleaseRowMoreMenu release={release} />
       </div>
     </li>
@@ -5434,6 +5417,7 @@ function DrawerOverviewTab({ release }: { release: Release }) {
       <PerformanceCard
         title='Smart Link'
         metricLabel='clicks'
+        metric='clicks'
         pointsByRange={pointsByRange}
         trend={trend}
         delta={release.weeklyDelta}

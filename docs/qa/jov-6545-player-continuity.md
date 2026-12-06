@@ -16,7 +16,7 @@ and focus only.
 
 | Presentation | Current source owner | Actual states / boundary |
 | --- | --- | --- |
-| Sidebar mini | `SidebarBottomNowPlayingBridge` → `SidebarBottomNowPlaying`, mounted by `UnifiedSidebar` | Active, paused, loading; hidden and inert while the full dock owns the track. No separate full-screen player. |
+| Sidebar mini | `SidebarOPresence` (the O as play/pause), mounted by `SidebarDockBridge`; the old `SidebarBottomNowPlayingBridge` was deleted in O presence slice 10 | Active, paused, loading; hidden and inert while the full dock owns the track. No separate full-screen player. |
 | Dock / waveform expansion | `PersistentAudioBar` → `ShellAudioDock` + `AudioBar` | Active transport, waveform collapsed/expanded, loading; idle/stopped/error recovery removes active chrome. Mobile uses the existing inline bar. |
 | Release / track inspector | `release-sidebar/ReleaseSidebar.tsx`, `TrackSidebar.tsx`, `useTrackAudioPlayer.ts` | Selected-entity details and playback actions. Selection is independent of the playing track; this is not another player expansion. |
 | Lyrics route | `app/app/(shell)/lyrics/[trackId]/page.tsx`, `LyricsPageClient`, `LyricsView`, `LyricsRouteSkeleton` | Server loading, populated or empty lyrics. Live position/metadata are used only when the route track matches the active track. |

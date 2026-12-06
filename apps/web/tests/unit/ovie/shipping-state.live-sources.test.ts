@@ -498,7 +498,7 @@ describe('lane-pull-requests (open devin/ and codex/ PRs)', () => {
       )
     );
     // glm/opus/grok/cursor lanes were invisible when only devin+codex were searched.
-    for (const lane of ['glm', 'opus', 'grok', 'cursor']) {
+    for (const lane of ['glm', 'opus', 'grok', 'cursor', 'claude']) {
       expect(queries).toContain(
         `repo:JovieInc/Jovie is:pr is:open head:${lane}/`
       );
@@ -610,13 +610,11 @@ describe('github-merges (search issueCount)', () => {
   it('counts merges since Pacific midnight per repo and org, plus WoW windows', async () => {
     const live = io(async () => json({ data: counts }));
     const read = await readMerges(live);
-
     expect(live.fetch).toHaveBeenCalledTimes(1);
     const [url, init] = live.fetch.mock.calls[0] ?? [];
     expect(url).toBe('https://api.github.com/graphql');
-    expect(new Headers(init?.headers).get('authorization')).toBe(
-      'Bearer hud-token'
-    );
+    const headers = new Headers(init?.headers);
+    expect(headers.get('authorization')).toBe('Bearer hud-token');
     expect(graphqlBody(init).variables).toEqual({
       org: 'org:JovieInc is:pr is:merged merged:>=2026-09-26T07:00:00Z',
       jovie:
@@ -642,6 +640,8 @@ describe('github-merges (search issueCount)', () => {
           },
           last7Days: { state: 'measured-nonzero', value: 862 },
           prior7Days: { state: 'measured-nonzero', value: 225 },
+          mergesPerDay7d: expect.closeTo(123.142, 2),
+          wowGrowth: expect.closeTo(2.831, 2),
         },
       },
     });

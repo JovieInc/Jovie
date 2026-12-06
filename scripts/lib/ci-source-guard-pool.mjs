@@ -3,8 +3,6 @@ import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import {
   listAllChangedFiles,
-  MERGED_WITH_BASE_POOL_CONCURRENCY,
-  MERGED_WITH_BASE_POOL_LONG_POLES,
   packageScripts,
   runCommandPool,
   selectSourceGuards,
@@ -12,6 +10,20 @@ import {
   structuralLocks,
 } from '../ci-fast-lanes.mjs';
 import { commandLabel } from './ci-failure-excerpts.mjs';
+import {
+  parseSourceGuardBase,
+  parseSourceGuardShard,
+  partitionSourceGuardEntries,
+  shardSourceGuards,
+} from './ci-source-guard-shard.mjs';
+
+export { SOURCE_GUARD_SHARD_VERSION } from './ci-source-guard-shard.mjs';
+
+import {
+  filterMergedWithBasePoolEntries,
+  MERGED_WITH_BASE_POOL_CONCURRENCY,
+  MERGED_WITH_BASE_POOL_LONG_POLES,
+} from './merged-with-base-pool-config.mjs';
 
 /**
  * Expand a pool spec into runnable entries. A `splitChain` entry becomes one
@@ -126,12 +138,16 @@ function sourceGuardBlock(id, result) {
  * report every failure in one run.
  * @param {readonly {id: string, command: string}[]} [guards]
  *   defaults to the guards selected for this diff
- * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, concurrency?: number, now?: () => number}} [opts]
+ * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, concurrency?: number, now?: () => number, shard?: string, base?: string}} [opts]
  * @returns {Promise<{code: number, output: string, skipped?: boolean}>}
  */
 export async function runSourceGuards(guards, opts = {}) {
   const event = process.env.GITHUB_EVENT_NAME || '';
-  const selected = guards ?? selectSourceGuards(event, listAllChangedFiles());
+  const selected = shardSourceGuards(
+    guards ?? selectSourceGuards(event, listAllChangedFiles()),
+    parseSourceGuardShard(opts.shard),
+    parseSourceGuardBase(opts.base)
+  );
   if (selected.length === 0) {
     return {
       code: 0,
@@ -191,19 +207,68 @@ export async function runSourceGuards(guards, opts = {}) {
  * strict). Each entry's stdout+stderr prints as one buffered contiguous
  * block, in list order, followed by a measurable summary line.
  * @param {{commands: readonly {id: string, command: string, splitChain?: boolean}[], concurrency?: number}} spec
- * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, now?: () => number}} [opts]
+ * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, now?: () => number, shard?: string, base?: string}} [opts]
  * @returns {Promise<{code: number, output: string}>}
  */
-export async function runSourceGuardPool(spec, opts = {}) {
-  const entries = expandSourcePoolEntries(spec);
-  const commands = entries.map(entry => entry.command);
-  const concurrency = Math.max(
+/**
+ * Concurrency for the nested merged-with-base subpool.
+ *
+ * The top-level Validate pool defaults SOURCE_GUARD_CONCURRENCY=3 so
+ * script-contracts and merged-with-base can overlap without starving a
+ * 4-vCPU runner. That default must NOT silently cap this nested pool:
+ * MERGED_WITH_BASE_POOL_CONCURRENCY=4 is the intended width once the
+ * invariants chain is split. SOURCE_GUARD_CONCURRENCY=1 remains the
+ * documented serial debug switch for the whole Validate step.
+ * @param {number | undefined} specConcurrency
+ * @returns {number}
+ */
+export function mergedWithBasePoolConcurrency(specConcurrency) {
+  const nestedEnv = process.env.MERGED_WITH_BASE_POOL_CONCURRENCY;
+  if (nestedEnv !== undefined && String(nestedEnv).trim() !== '') {
+    const parsed = Number(String(nestedEnv).trim());
+    if (Number.isInteger(parsed) && parsed > 0) return parsed;
+  }
+  if (String(process.env.SOURCE_GUARD_CONCURRENCY ?? '').trim() === '1') {
+    return 1;
+  }
+  return Math.max(
     1,
     Math.min(
-      spec.concurrency ?? MERGED_WITH_BASE_POOL_CONCURRENCY,
-      sourceGuardConcurrency()
+      specConcurrency ?? MERGED_WITH_BASE_POOL_CONCURRENCY,
+      availableParallelism()
     )
   );
+}
+
+export async function runSourceGuardPool(spec, opts = {}) {
+  const expanded = expandSourcePoolEntries(spec);
+  // PR path-gates drop expensive invariant segments when unrelated; merge-group
+  // structural still runs the full `pnpm invariants:check` chain. Empty or
+  // unreadable diffs fail closed onto every entry.
+  const changedFiles =
+    opts.changedFileList !== undefined
+      ? opts.changedFileList
+      : listAllChangedFiles();
+  const { kept, skipped } = filterMergedWithBasePoolEntries(
+    expanded,
+    changedFiles
+  );
+  const entries = partitionSourceGuardEntries(
+    kept,
+    parseSourceGuardShard(opts.shard)
+  );
+  const skipLines = skipped.map(
+    entry =>
+      `[merged-with-base] skip: ${entry.id}; ${entry.reason}; duration_ms=0`
+  );
+  if (entries.length === 0) {
+    return {
+      code: 0,
+      output: `${skipLines.join('\n')}${skipLines.length ? '\n' : ''}[merged-with-base] no pool entries selected\n`,
+    };
+  }
+  const commands = entries.map(entry => entry.command);
+  const concurrency = mergedWithBasePoolConcurrency(spec.concurrency);
   const results = await runCommandPool(commands, {
     execute: opts.execute ?? shellAsync,
     concurrency,
@@ -222,7 +287,7 @@ export async function runSourceGuardPool(spec, opts = {}) {
     now: opts.now,
   });
   let code = 0;
-  const output = results
+  const runOutput = results
     .map((result, index) => {
       if (result?.code !== 0 && code === 0) code = result?.code ?? 1;
       const text = String(result?.output ?? '');
@@ -230,13 +295,24 @@ export async function runSourceGuardPool(spec, opts = {}) {
       return `${text}${separator}[merged-with-base] ${entries[index].id}: exit ${result?.code ?? 1}; duration_ms=${Math.round(result?.durationMs ?? 0)}`;
     })
     .join('\n');
+  const output = [...skipLines, runOutput].filter(Boolean).join('\n');
   return { code, output: `${output}\n` };
 }
 
 /** CLI entry: node <module> --run-source-guard-pool <spec.json> */
 export async function runSourceGuardPoolCli(specPath) {
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
-  const { code, output } = await runSourceGuardPool(spec);
+  // Consume this worker's routing input before starting tests: nested test
+  // fixtures must never inherit a shard intended for this outer proof.
+  const shard = process.env.JOVIE_SOURCE_POOL_SHARD;
+  const base = parseSourceGuardBase(process.env.JOVIE_SOURCE_POOL_BASE);
+  delete process.env.JOVIE_SOURCE_POOL_SHARD;
+  delete process.env.JOVIE_SOURCE_POOL_BASE;
+  const changedFileList = listAllChangedFiles(process.cwd(), base);
+  const { code, output } = await runSourceGuardPool(spec, {
+    shard,
+    changedFileList,
+  });
   process.stdout.write(output);
   return code;
 }

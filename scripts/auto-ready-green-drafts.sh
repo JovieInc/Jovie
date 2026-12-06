@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 # Auto-Ready green-source drafts
 #
-# Event-driven undraft for open main drafts whose required source checks are
-# SUCCESS and mergeability is CLEAN (or UNSTABLE with only advisory noise). This restores the July wake that died
-# when auto-ready-agent-drafts.yml became workflow_dispatch-only.
-#
-# This controller never enables native auto-merge and never enrolls the merge
-# queue. Auto-Enroll / jovie-bot own admission after ready_for_review.
+# Undraft open main drafts after source qualification. Native queue admission
+# remains with Merge Queue Green Enroll after ready_for_review.
 # All wakes require the author's ship intent: trusted writers ship on green
 # unless parked; any other author needs exact-head, author-owned proof.
 #
@@ -17,7 +13,7 @@
 #   DRY_RUN=1                 classify and print only; flip no PRs
 #   TARGET_PR                 optional exact PR number
 #   TARGET_HEAD               optional exact 40-character head SHA
-#   MISSED_COHORT             extra already-green drafts to consider (default 0)
+#   MISSED_COHORT             extra drafts to consider: count, all agents, or 0 (default)
 #   RUN_OFFSET                cohort rotation offset (workflow run number)
 set -euo pipefail
 
@@ -49,12 +45,12 @@ upsert_status_comment() {  # upsert_status_comment <num> <body>
 }
 
 read_state() {  # read_state <num>
-  local n="$1"
+  local n="$1" state_json head suites
   local owner="${REPO%%/*}"
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
-  gh_retry api graphql \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,PULL_REQUEST_COMMIT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on PullRequestCommit{commit{committedDate}} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
+  state_json="$(gh_retry api graphql \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
     -f owner="$owner" \
     -f name="$name" \
     -F number="$n" \
@@ -77,13 +73,29 @@ read_state() {  # read_state <num>
       mergeable: .mergeable,
       mergeStateStatus: .mergeStateStatus,
       reviewDecision: (.reviewDecision // ""),
-      # Converted to draft after the last push: a deliberate park.
+      parkedAt: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max),
+      # Commit dates do not describe when source reached this branch.
       parkedDraft: (
         ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max) as $parked
-        | ([.timelineItems.nodes[]? | (.commit.committedDate // (select(.__typename == "HeadRefForcePushedEvent") | .createdAt))] | max) as $pushed
+        | ([.timelineItems.nodes[]? | select(.__typename == "HeadRefForcePushedEvent") | .createdAt] | max) as $pushed
         | ($parked != null and ($pushed == null or $parked > $pushed))
       )
-    }'
+    }')" || return 1
+  if jq -e '.draft == true and .parkedDraft == true' <<<"$state_json" >/dev/null; then
+    head="$(jq -r '.head // empty' <<<"$state_json")"
+    if [[ "$head" =~ ^[0-9a-f]{40}$ ]]; then
+      # One extra read only for a converted draft. Partial/failed reads retain
+      # its park; neither an old rerun nor a future commit clock releases it.
+      suites="$(node "$SCRIPT_DIR/../packages/api-client/cli.ts" gh --priority merge -- api "repos/$REPO/commits/$head/check-suites?per_page=100" 2>/dev/null)" || suites=null
+      jq -e 'type == "object"' <<<"$suites" >/dev/null 2>&1 || suites=null
+      node "$CLASSIFY_LIB" push-evidence <<<"$(jq -nc \
+        --argjson state "$state_json" --argjson suites "$suites" \
+        --arg repository "$REPO" --argjson prNumber "$n" \
+        '{state:$state,suites:$suites,repository:$repository,prNumber:$prNumber}')"
+      return
+    fi
+  fi
+  printf '%s\n' "$state_json"
 }
 
 read_checks() {  # read_checks <num>
@@ -134,6 +146,20 @@ classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
     }' | node "$CLASSIFY_LIB" classify
 }
 
+# GitHub computes mergeability lazily: the first read after a push or base
+# merge often says UNKNOWN, and the last green wake may be the only wake a
+# head gets. Re-read until it settles (#27149 stayed draft, 2026-11-29).
+read_settled_state() {  # read_settled_state <num>
+  local n="$1" state_json delay
+  state_json="$(read_state "$n")" || return 1
+  for delay in ${MERGEABLE_SETTLE_DELAYS:-3 6 12 20}; do
+    jq -e '.mergeable != "UNKNOWN" and .mergeStateStatus != "UNKNOWN"' <<<"$state_json" >/dev/null && break
+    sleep "$delay"
+    state_json="$(read_state "$n")" || return 1
+  done
+  printf '%s\n' "$state_json"
+}
+
 undo_ready() {  # undo_ready <num> <expected-head>
   local n="$1" expected_head="$2" current
   current="$(read_state "$n" 2>/dev/null)" || return 1
@@ -160,17 +186,17 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   local n="$1"
   local expected_head="${2:-}"
   if is_protected_pr "$n"; then
-    echo "  #$n  protected special; leaving PR unchanged"
+    echo "    #$n skip: protected special; leaving PR unchanged"
     return 0
   fi
   if [[ "${READY_ATTEMPTED_FOR:-}" == "$n" ]]; then
-    echo "    ~ already considered #$n in this pass"
+    echo "    #$n skip: already considered in this pass"
     return 0
   fi
 
-  local before checks verdict
-  if ! before="$(read_state "$n" 2>/dev/null)"; then
-    echo "    ~ could not read live PR state for #$n; leaving PR unchanged"
+  local before checks verdict before_mutation
+  if ! before="$(read_settled_state "$n" 2>/dev/null)"; then
+    echo "    #$n skip: could not read live PR state; leaving PR unchanged"
     return 0
   fi
   # Pin discovery too: a missed-cohort wake cannot follow a replacement head.
@@ -179,31 +205,31 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   # wakes) is rejected without spending a second API read on its checks.
   verdict="$(classify_live "$n" "$before" '[]' "$expected_head")"
   if [[ "$(jq -r '.reason' <<<"$verdict")" != checks:* ]]; then
-    echo "    ~ green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
+    echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
   if ! checks="$(read_checks "$n")"; then
-    echo "    ~ required check status unavailable for #$n; leaving PR unchanged"
+    echo "    #$n skip: required check status unavailable; leaving PR unchanged"
     return 0
   fi
   verdict="$(classify_live "$n" "$before" "$checks" "$expected_head")"
   if [[ "$(jq -r '.eligible' <<<"$verdict")" != "true" ]]; then
-    echo "    ~ green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
+    echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
 
   if ! before_mutation="$(read_state "$n" 2>/dev/null)"; then
-    echo "    ~ could not re-read live PR state before mutation; leaving PR unchanged"
+    echo "    #$n skip: could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
   fi
   if ! checks="$(read_checks "$n")"; then
-    echo "    ~ required check status raced before mutation; leaving PR unchanged"
+    echo "    #$n skip: required check status raced before mutation; leaving PR unchanged"
     return 0
   fi
   local mutation_verdict
   mutation_verdict="$(classify_live "$n" "$before_mutation" "$checks" "$expected_head")"
   if [[ "$(jq -r '.eligible' <<<"$mutation_verdict")" != "true" ]]; then
-    echo "    ~ provenance changed before mutation ($(jq -r '.reason' <<<"$mutation_verdict")); leaving PR unchanged"
+    echo "    #$n skip: eligibility changed before mutation ($(jq -r '.reason' <<<"$mutation_verdict")); leaving PR unchanged"
     return 0
   fi
 
@@ -233,7 +259,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 1
   fi
 
-  local head_after draft_after state_after held_after merge_after proof_after
+  local head_after draft_after state_after held_after merge_after proof_after review_after
   head_after="$(jq -r '.head // ""' <<<"$after")"
   draft_after="$(jq -r '.draft' <<<"$after")"
   state_after="$(jq -r '.state // "UNKNOWN"' <<<"$after")"
@@ -271,14 +297,17 @@ read_missed_snapshot() {
   # gh pr list requests 100 mergeability records per GraphQL page. That query
   # exceeds GitHub's resource limit on busy repositories. Keep the same 200-PR
   # discovery bound, but read at most 20 records per call. No partial snapshot
-  # reaches cohort selection if any page fails.
+  # reaches cohort selection if any page fails. Inventory reads run three
+  # times an hour (at most 30 pages/hr) instead of on every CI completion.
+  # Only the agent draft subset gets live reads; a normal rejection costs
+  # one state read and at most one check-list read.
   local owner="${REPO%%/*}" name="${REPO#*/}"
   local cursor="" page snapshot='[]' batch
   for ((batch=0; batch<10; batch++)); do
     local cursor_args=()
     [[ -n "$cursor" ]] && cursor_args=(-f endCursor="$cursor")
-    page="$(gh_retry api graphql \
-      -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
+    page="$(GH_RETRY_NON_JSON_READ=1 gh_retry api graphql \
+      -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,baseRefName:"main",orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
       -f owner="$owner" -f name="$name" ${cursor_args[@]+"${cursor_args[@]}"} \
       --jq '.data.repository.pullRequests')" || return 1
     snapshot="$(jq -c --argjson page "$page" '. + [$page.nodes[] | .labels = .labels.nodes]' <<<"$snapshot")" || return 1
@@ -287,6 +316,9 @@ read_missed_snapshot() {
     fi
     cursor="$(jq -er '.pageInfo.endCursor' <<<"$page")" || return 1
   done
+  if ((batch == 10)); then
+    echo "::warning::Auto-ready discovery exceeded the 200-open-main-PR bound" >&2
+  fi
   printf '%s\n' "$snapshot"
 }
 
@@ -325,7 +357,7 @@ resolve_head_pr() {  # resolve_head_pr <sha>
   fi
 }
 
-echo "=== AUTO-READY GREEN-SOURCE: event-driven undraft (no queue enroll) ==="
+echo "=== AUTO-READY GREEN-SOURCE: undraft (no queue enroll) ==="
 echo "protected=$PROTECTED_PRS DRY_RUN=$DRY_RUN TARGET_PR=${TARGET_PR:-none} TARGET_HEAD=${TARGET_HEAD:-none} MISSED_COHORT=$MISSED_COHORT"
 
 if [[ -n "$TARGET_PR" ]]; then
@@ -364,11 +396,12 @@ elif [[ -n "$TARGET_HEAD" ]]; then
   fi
 fi
 
-if [[ "$MISSED_COHORT" =~ ^[1-9][0-9]*$ ]]; then
-  echo "=== MISSED COHORT: up to $MISSED_COHORT already-green drafts (offset $RUN_OFFSET) ==="
+if [[ "$MISSED_COHORT" == "all" || "$MISSED_COHORT" =~ ^[1-9][0-9]*$ ]]; then
+  echo "=== MISSED COHORT: $MISSED_COHORT drafts (offset $RUN_OFFSET) ==="
   SNAP="$(read_missed_snapshot)"
   cohort=()
-  while IFS= read -r _line; do cohort+=("$_line"); done < <(node "$CLASSIFY_LIB" cohort "$MISSED_COHORT" "$RUN_OFFSET" "${TARGET_PR:-0}" <<<"$SNAP")
+  selection="$(node "$CLASSIFY_LIB" cohort "$MISSED_COHORT" "$RUN_OFFSET" "${TARGET_PR:-0}" <<<"$SNAP")"
+  while IFS= read -r _line; do cohort+=("$_line"); done <<<"$selection"
   for n in ${cohort[@]+"${cohort[@]}"}; do
     [[ -z "$n" ]] && continue
     echo "  missed candidate #$n"

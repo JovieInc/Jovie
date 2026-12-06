@@ -16,8 +16,40 @@ const ROOT = join(import.meta.dirname, '../../..');
 
 test('publication source-read uses the CI test budget', () => {
   const args = sourceReadRunnerArgs(['tests/unit/ci/deploy-workflow.test.ts']);
-  assert.ok(args.includes('--testTimeout=12000'));
+  assert.ok(args.includes('--testTimeout=30000'));
   assert.equal(args.at(-1), 'tests/unit/ci/deploy-workflow.test.ts');
+});
+
+test('a local worker cap changes only concurrency, preserving every test and budget', () => {
+  const selected = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts'];
+  const normal = sourceReadRunnerArgs(selected, {});
+  const bounded = sourceReadRunnerArgs(selected, {
+    VITEST_LOCAL_MAX_WORKERS: '1',
+  });
+  assert.deepEqual(
+    bounded,
+    normal.map(arg => (arg === '--maxWorkers=4' ? '--maxWorkers=1' : arg))
+  );
+});
+
+test('CI retains four workers and invalid local limits retain the default', () => {
+  const selected = ['tests/unit/first.test.ts'];
+  const normal = sourceReadRunnerArgs(selected, {});
+  assert.ok(normal.includes('--maxWorkers=4'));
+  assert.deepEqual(
+    sourceReadRunnerArgs(selected, {
+      CI: 'true',
+      VITEST_LOCAL_MAX_WORKERS: '1',
+    }),
+    normal
+  );
+  for (const limit of ['', '0', '-1', '1.5', '1junk', 'invalid', '99']) {
+    assert.deepEqual(
+      sourceReadRunnerArgs(selected, { VITEST_LOCAL_MAX_WORKERS: limit }),
+      normal,
+      `local limit ${JSON.stringify(limit)}`
+    );
+  }
 });
 
 test('path keys keep path literals, join runs, file names and route groups', () => {
@@ -58,6 +90,25 @@ test('keys match changed paths on whole segments, web-relative or repo-relative'
   assert.ok(keyMatches('apps/web/app', page));
   assert.ok(keyMatches('(shell)', page));
   assert.ok(keyMatches('page.tsx', page));
+  assert.ok(
+    keyMatches('baseline.json', 'apps/web/scripts/fixtures/baseline.json')
+  );
+  assert.ok(
+    keyMatches('package.json', 'package.json'),
+    'bare keys still select repo-root files'
+  );
+  assert.ok(
+    keyMatches('turbo.json', 'turbo.json'),
+    'bare keys still select other repo-root files'
+  );
+  assert.ok(
+    !keyMatches('baseline.json', 'scripts/swift-arch/baseline.json'),
+    'bare filenames must not match nested paths outside apps/web'
+  );
+  assert.ok(
+    !keyMatches('package.json', 'scripts/foo/package.json'),
+    'bare package.json must not match nested non-web package.json'
+  );
   assert.ok(!keyMatches('app/app/(sh', page));
   assert.ok(!keyMatches('apps/web/application', page));
   assert.ok(

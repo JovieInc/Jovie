@@ -151,9 +151,53 @@ describe('ProfileContactSidebar scroll contract', () => {
       screen.getByTestId('profile-smart-link-control')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Manage In Identity' })
+      screen.getByRole('button', { name: 'Manage In Profile' })
     ).toBeInTheDocument();
     expect(screen.queryByText('Your Live Profile')).toBeNull();
+  });
+
+  it('fills the scrolling summary with stats and profile details, not dead space', () => {
+    render(<ProfileContactSidebar />);
+
+    const summary = screen.getByTestId('profile-preview-summary');
+    expect(summary).toContainElement(
+      screen.getByTestId('profile-rail-activity')
+    );
+    expect(screen.getByText('No visits yet.')).toBeInTheDocument();
+    const details = screen.getByTestId('profile-rail-details');
+    expect(summary).toContainElement(details);
+    expect(details).toHaveTextContent('Los Angeles, CA');
+    expect(details).toHaveTextContent('2019');
+    expect(details).toHaveTextContent('Tim White');
+  });
+
+  it('loads on the same inset and box geometry as the summary, so nothing shifts', () => {
+    mockState.previewLoading = true;
+    const { rerender } = render(<ProfileContactSidebar />);
+
+    const skeleton = screen.getByTestId('profile-preview-summary-skeleton');
+    const skeletonClassName = skeleton.className;
+    expect(screen.getByTestId('profile-preview-skeleton-avatar')).toHaveClass(
+      'size-10',
+      'rounded-full'
+    );
+    expect(
+      screen.getByTestId('profile-preview-skeleton-share-row')
+    ).toHaveClass('h-8');
+    expect(skeleton).toContainElement(
+      screen.getByTestId('profile-rail-activity')
+    );
+
+    mockState.previewLoading = false;
+    rerender(<ProfileContactSidebar />);
+
+    expect(screen.queryByTestId('profile-preview-summary-skeleton')).toBeNull();
+    expect(screen.getByTestId('profile-preview-summary').className).toBe(
+      skeletonClassName
+    );
+    expect(
+      screen.getByTestId('profile-preview-share-row').parentElement
+    ).toHaveClass('space-y-3');
   });
 
   it.each([false, true])(
@@ -166,10 +210,10 @@ describe('ProfileContactSidebar scroll contract', () => {
     }
   );
 
-  it('hands management off to Identity and closes the rail without a rollout provider', () => {
+  it('hands management off to Profile and closes the rail without a rollout provider', () => {
     render(<ProfileContactSidebar />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manage In Identity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage In Profile' }));
 
     expect(mockState.close).toHaveBeenCalledTimes(1);
     expect(mockState.push).toHaveBeenCalledTimes(1);

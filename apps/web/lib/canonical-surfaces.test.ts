@@ -15,9 +15,7 @@ describe('canonical surface registry', () => {
       'dashboard-releases',
       'dashboard-audience',
       'dashboard-insights',
-      'dashboard-earnings',
       'settings-artist-profile',
-      'settings-links',
     ]);
 
     expect(CANONICAL_SURFACES.map(surface => surface.id)).toEqual(
@@ -66,14 +64,8 @@ describe('canonical surface registry', () => {
     expect(getCanonicalSurface('dashboard-insights').reviewRoute).toBe(
       '/demo/showcase/analytics'
     );
-    expect(getCanonicalSurface('dashboard-earnings').reviewRoute).toBe(
-      '/demo/showcase/earnings'
-    );
     expect(getCanonicalSurface('settings-artist-profile').reviewRoute).toBe(
       '/demo/showcase/settings'
-    );
-    expect(getCanonicalSurface('settings-links').reviewRoute).toBe(
-      '/demo/showcase/links'
     );
   });
 

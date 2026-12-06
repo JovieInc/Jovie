@@ -43,5 +43,9 @@ describe('agent connector docs page', () => {
       'https://jov.ie/developers/agents'
     );
     expect(LISTING.docsUrl).toBe('https://jov.ie/developers/agents');
+    expect(metadata.title).toEqual({
+      absolute: 'Jovie MCP connector for agents',
+    });
+    expect(metadata.openGraph?.title).toBe('Jovie MCP connector for agents');
   });
 });

@@ -123,11 +123,14 @@ function generatedActionReferences(root, relativeWorkflow, source) {
     // generated contract deliberately has neither.
     if (document.has('defaults') || job.has('defaults')) return valid;
     const anchors = new Map();
+    // A job that calls a reusable workflow (`uses:`) has no steps of its own.
     const allSteps = new Map(
-      [...jobs].map(([id, entry]) => [
-        id,
-        contractSteps(contractChildren(entry).get('steps'), anchors),
-      ])
+      [...jobs]
+        .filter(([, entry]) => !contractChildren(entry).has('uses'))
+        .map(([id, entry]) => [
+          id,
+          contractSteps(contractChildren(entry).get('steps'), anchors),
+        ])
     );
     const steps = allSteps.get('unit');
     const field = (step, key) =>
@@ -141,8 +144,9 @@ function generatedActionReferences(root, relativeWorkflow, source) {
     const mergeIndex = steps.findIndex(
       step => field(step, 'id') === 'source_guard_merge'
     );
-    const shard = "matrix.shard == '4/4'";
-    const condition = `${shard} && (steps.source_guard_merge.outputs.dependency_changed == 'true')`;
+    const guardRole =
+      "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'";
+    const condition = `${guardRole} && (steps.source_guard_merge.outputs.dependency_changed == 'true')`;
     const helper = 'scripts/lib/source-guard-action-snapshot.mjs';
     if (
       !producer ||
@@ -150,7 +154,7 @@ function generatedActionReferences(root, relativeWorkflow, source) {
       mergeIndex < 0 ||
       mergeIndex >= producerIndex ||
       steps[mergeIndex].anchor ||
-      field(steps[mergeIndex], 'if') !== shard ||
+      field(steps[mergeIndex], 'if') !== guardRole ||
       [...producer.fields.keys()].some(
         key => !['name', 'id', 'if', 'run'].includes(key)
       ) ||

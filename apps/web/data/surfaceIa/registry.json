@@ -1,6 +1,19 @@
 {
   "$schema": "jovie.surface-ia/v1",
   "_comment": "One canonical shell and IA registry for every Jovie surface (app, Ovie, public profile, smart link, marketing). Human contract: docs/design-system/shell-ia.md. Enforced by JOV-INV-047 (scripts/invariants/shell-ia.mjs). Paths are relative to apps/web. App screen recipes stay in data/appScreens; route scaffolds stay in docs/design-system/app-shell-route-scaffold-matrix.md.",
+  "iaContracts": {
+    "_comment": "Drift documentation pointers — not executable wiring. Creator root Home (C1), Profile isomorphism (C2), Audience absorption (C3), settings admission monopoly (C4) live in docs/design-system/shell-ia.md.",
+    "creatorRootHome": "docs/design-system/shell-ia.md#c1--creator-root-job-tuple-home",
+    "profileRepresentation": "docs/design-system/shell-ia.md#c2--profile-representation-isomorphism",
+    "audienceAbsorption": "docs/design-system/shell-ia.md#c3--audience-absorption",
+    "settingsAdmission": "docs/design-system/shell-ia.md#c4--settings-admission-monopoly",
+    "settingsAdmissionSources": [
+      "components/features/dashboard/dashboard-nav/config.ts#userSettingsNavigation",
+      "components/features/dashboard/dashboard-nav/config.ts#artistSettingsNavigation",
+      "components/features/settings/settings-decision-admission.ts"
+    ],
+    "audiencePrimaryDoor": "/app/contacts?tab=audience"
+  },
   "northStar": {
     "source": "https://linear.app/jovie/issue/JOV-9748",
     "statement": "The main content area is a living canvas. Chrome recedes; one motion grammar (circle, composer, voice) carries presence.",
@@ -170,5 +183,112 @@
     "components/features/profile/",
     "components/marketing/",
     "packages/ui/"
-  ]
+  ],
+  "appShells": {
+    "ios": {
+      "app": "apps/ios",
+      "launch": "main",
+      "panes": {
+        "sidebar": {
+          "source": "apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift",
+          "export": "AppShellLeftDrawer",
+          "opens": "Swipe toward the sidebar"
+        },
+        "main": {
+          "source": "apps/ios/Jovie/Features/AppShell/AppShellView.swift",
+          "export": "AppShellView",
+          "opens": "Launch or swipe back toward the center"
+        },
+        "rail": {
+          "source": "apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift",
+          "export": "AppShellRightRail",
+          "opens": "Swipe toward the right rail"
+        }
+      }
+    },
+    "macos": {
+      "app": "apps/macos",
+      "launch": "main",
+      "panes": {
+        "sidebar": {
+          "source": "apps/ios/JovieMac/JovieMacApp.swift",
+          "export": "MacShellSidebar",
+          "opens": "Sidebar toggle or keyboard shortcut"
+        },
+        "main": {
+          "source": "apps/ios/JovieMac/JovieMacApp.swift",
+          "export": "MacDevelopmentView",
+          "opens": "Launch or dismiss the open pane"
+        },
+        "rail": {
+          "source": "apps/ios/JovieMac/JovieMacApp.swift",
+          "export": "MacShellRightRail",
+          "opens": "Rail toggle or keyboard shortcut"
+        }
+      }
+    },
+    "ovie": {
+      "app": "apps/ovie",
+      "launch": "main",
+      "panes": {
+        "sidebar": {
+          "source": "apps/web/components/organisms/sidebar/sidebar.tsx",
+          "export": "Sidebar",
+          "opens": "Sidebar toggle or keyboard shortcut"
+        },
+        "main": {
+          "source": "apps/web/components/organisms/AppShellContentPanel.tsx",
+          "export": "AppShellContentPanel",
+          "opens": "Launch or dismiss the open pane"
+        },
+        "rail": {
+          "source": "apps/web/components/shell/AppShellRightRail.tsx",
+          "export": "AppShellRightRail",
+          "opens": "Contextual rail toggle"
+        }
+      }
+    },
+    "desktop": {
+      "app": "apps/desktop",
+      "launch": "main",
+      "panes": {
+        "sidebar": {
+          "source": "apps/web/components/organisms/sidebar/sidebar.tsx",
+          "export": "Sidebar",
+          "opens": "Sidebar toggle or keyboard shortcut"
+        },
+        "main": {
+          "source": "apps/web/components/organisms/AppShellContentPanel.tsx",
+          "export": "AppShellContentPanel",
+          "opens": "Launch or dismiss the open pane"
+        },
+        "rail": {
+          "source": "apps/web/components/shell/AppShellRightRail.tsx",
+          "export": "AppShellRightRail",
+          "opens": "Contextual rail toggle"
+        }
+      }
+    },
+    "mobile-web": {
+      "app": "apps/web",
+      "launch": "main",
+      "panes": {
+        "sidebar": {
+          "source": "apps/web/components/organisms/sidebar/sidebar.tsx",
+          "export": "Sidebar",
+          "opens": "Swipe toward the sidebar or use the sidebar toggle"
+        },
+        "main": {
+          "source": "apps/web/components/organisms/AppShellContentPanel.tsx",
+          "export": "AppShellContentPanel",
+          "opens": "Launch or dismiss the open pane"
+        },
+        "rail": {
+          "source": "apps/web/components/shell/AppShellRightRail.tsx",
+          "export": "AppShellRightRail",
+          "opens": "Swipe toward the right rail or use the rail toggle"
+        }
+      }
+    }
+  }
 }

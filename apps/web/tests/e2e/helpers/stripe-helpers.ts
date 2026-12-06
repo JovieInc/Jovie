@@ -1,8 +1,5 @@
 /**
- * Shared Stripe E2E test helpers.
- *
- * Extracted from payment-complete-flow.spec.ts for reuse across billing specs.
- * All functions operate against Stripe test mode with locally-signed webhooks.
+ * Shared Stripe test-mode E2E helpers, with locally signed webhooks.
  */
 
 import type { APIResponse, Page } from '@playwright/test';
@@ -13,13 +10,18 @@ import {
   assertStripeTestAccount,
   getRequiredStripeTestConfig,
 } from '@/lib/stripe/test-price-contract';
+import {
+  isNavigatedHttpPage,
+  vercelProtectionBypassHeaders,
+} from './billing-status';
 
-export interface BillingStatus {
-  isPro: boolean;
-  plan: string;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-}
+export type { BillingStatus } from './billing-status';
+export {
+  getBillingStatus,
+  parseBillingStatusPayload,
+  vercelProtectionBypassHeaders,
+} from './billing-status';
+export { completeCardPayment, fillStripeInput } from './hosted-checkout';
 
 export interface SignedStripeWebhook {
   eventId: string;
@@ -28,6 +30,7 @@ export interface SignedStripeWebhook {
 }
 
 export interface CheckoutSessionResult {
+  alreadySubscribed?: boolean;
   sessionId: string;
   url: string;
 }
@@ -103,13 +106,6 @@ export async function getRequiredStripeTestContext(): Promise<{
   return { stripeClient, priceId };
 }
 
-/** Fetch current billing status via the app's API. */
-export async function getBillingStatus(page: Page): Promise<BillingStatus> {
-  const response = await page.request.get('/api/billing/status');
-  expect(response.ok()).toBeTruthy();
-  return (await response.json()) as BillingStatus;
-}
-
 /**
  * Manually fire a Stripe webhook to localhost.
  * Webhooks don't auto-fire to dev servers — we construct a signed payload
@@ -164,11 +160,20 @@ export async function postStripeWebhook(
   webhook: SignedStripeWebhook,
   signature = webhook.signature
 ): Promise<APIResponse> {
-  return page.request.post('/api/stripe/webhooks', {
+  // Navigated pages post to their own origin (the public alias after OTP).
+  // An un-navigated synthetic page has none (`about:blank` parses to origin
+  // "null"), so fall back to the relative path, which `page.request` resolves
+  // against the verified test baseURL (JOV-8805).
+  const pageUrl = page.url();
+  const target = isNavigatedHttpPage(pageUrl)
+    ? `${new URL(pageUrl).origin}/api/stripe/webhooks`
+    : '/api/stripe/webhooks';
+  return page.request.post(target, {
     data: webhook.payload,
     headers: {
       'stripe-signature': signature,
       'content-type': 'application/json',
+      ...vercelProtectionBypassHeaders(),
     },
   });
 }
@@ -209,28 +214,6 @@ export async function detachCustomerPaymentMethods(
   return detached;
 }
 
-/** Cancel any active subscription so the user starts on free tier. */
-export async function ensureUserIsFree(page: Page, stripeClient: Stripe) {
-  const status = await getBillingStatus(page);
-  if (!status.isPro || !status.stripeSubscriptionId) return;
-
-  const cancelled = await stripeClient.subscriptions.cancel(
-    status.stripeSubscriptionId
-  );
-  await sendSubscriptionWebhook(
-    page,
-    stripeClient,
-    'customer.subscription.deleted',
-    cancelled
-  );
-
-  await expect
-    .poll(async () => (await getBillingStatus(page)).isPro, {
-      timeout: 30_000,
-    })
-    .toBe(false);
-}
-
 /** Create a Stripe checkout session via the app's API. */
 export async function createCheckoutSession(
   page: Page,
@@ -267,57 +250,10 @@ export async function createCheckoutSession(
   expect(response.body.url).toBeTruthy();
 
   return {
+    alreadySubscribed: response.body.alreadySubscribed === true,
     sessionId: response.body.sessionId as string,
     url: response.body.url as string,
   };
-}
-
-/** Fill an input inside a Stripe iframe. */
-export async function fillStripeInput(
-  page: Page,
-  selector: string,
-  value: string
-) {
-  for (const frame of page.frames()) {
-    const input = frame.locator(selector);
-    if ((await input.count()) > 0) {
-      await input.first().fill(value);
-      return;
-    }
-  }
-
-  throw new Error(`Stripe input not found for selector: ${selector}`);
-}
-
-/** Complete card payment in the Stripe checkout page. */
-export async function completeCardPayment(page: Page, card: CardDetails) {
-  await page.waitForSelector('iframe', { timeout: 15_000 });
-
-  const phoneInput = page
-    .locator('input[name="phoneNumber"]')
-    .filter({ visible: true })
-    .first();
-  if (await phoneInput.isVisible()) {
-    await phoneInput.fill('+14155550123');
-  }
-
-  await fillStripeInput(page, 'input[name="cardnumber"]', card.number);
-  await fillStripeInput(page, 'input[name="exp-date"]', card.exp);
-  await fillStripeInput(page, 'input[name="cvc"]', card.cvc);
-  await fillStripeInput(page, 'input[name="postal"]', card.postal);
-
-  const payButton = page
-    .getByRole('button', {
-      name: /pay|subscribe|complete order|start trial|place order/i,
-    })
-    .first();
-
-  await expect(payButton).toBeEnabled({ timeout: 10_000 });
-
-  await Promise.all([
-    page.waitForURL('**/billing/*', { timeout: 60_000 }),
-    payButton.click(),
-  ]);
 }
 
 /** Retrieve the subscription created by a checkout session. */
@@ -339,13 +275,10 @@ export async function fetchSubscriptionBySession(
 }
 
 /**
- * Materialize Stripe's documented server-side test output for hosted Checkout.
- *
- * Stripe explicitly prevents automated control of Checkout's front-end. This
- * keeps the Jovie-owned boundary real: the app creates the exact test-mode
- * Checkout Session and customer, Stripe creates and pays a real test
- * subscription with its documented PaymentMethod fixture, and the returned
- * session-shaped object is signed before it enters Jovie's webhook route.
+ * Synthetic webhook integration control. Creates a separate TEST subscription
+ * and a Session-shaped copy; it DOES NOT complete the original hosted Session.
+ * Never use this output for a completed-purchase or activation certificate.
+ * Genuine original-session proof lives in original-checkout-proof.ts.
  */
 export async function materializeTestCheckoutCompletion(
   stripeClient: Stripe,

@@ -74,6 +74,8 @@ export interface BuyerPrescreenOptions {
   /** Handles never to treat as buyers (founder, staff, test pages). */
   readonly excludedHandles?: readonly string[];
   readonly passScore?: number;
+  /** The observed page URL can show tool use without proving a release. */
+  readonly sourcePageUrl?: string;
   /**
    * False when only part of the page was seen (a search snippet): a missing
    * streaming link is then unknown, not absent, so no_music_presence is off.
@@ -121,6 +123,9 @@ export function prescreenBuyer(
   const parsed = urls
     .map(hostOf)
     .filter((value): value is NonNullable<typeof value> => value !== null);
+  const sourcePage = options.sourcePageUrl
+    ? hostOf(options.sourcePageUrl)
+    : null;
   const handle = page.handle.replace(/^@+/, '').trim().toLowerCase();
 
   const stop = (
@@ -180,6 +185,10 @@ export function prescreenBuyer(
 
   const releaseLinks = new Set<string>();
   for (const { host, path } of parsed) {
+    const releasePath = path.toLowerCase();
+    const isSourcePage =
+      host === sourcePage?.host &&
+      releasePath.replace(/\/+$/, '') === sourcePage.path;
     for (const rule of HOST_RULES) {
       if (
         !matchesHost(host, rule.hosts) ||
@@ -187,8 +196,8 @@ export function prescreenBuyer(
       )
         continue;
       add(rule.id, rule.category, rule.label, host);
-      if (rule.releaseLink && path.length > 1)
-        releaseLinks.add(`${host}${path.toLowerCase()}`);
+      if (rule.releaseLink && releasePath.length > 1 && !isSourcePage)
+        releaseLinks.add(host + releasePath);
     }
   }
   const dspHosts = new Set(

@@ -6,6 +6,7 @@ export const OVIE_MCP_IDENTITY = 'summer' as const;
 
 export const OVIE_MCP_TOOLS = [
   'get_org_state',
+  'list_approved_photos',
   'get_invariant_stewardship',
   'record_decision',
   'create_initiative',
@@ -23,6 +24,7 @@ export const OVIE_MCP_TOOLS = [
   'get_proof_brief',
   'list_linear_issues',
   'create_linear_issue',
+  'publish_view',
   'list_github_pull_requests',
   'get_github_pull_request',
   'list_github_issues',
@@ -34,6 +36,7 @@ export type OvieMcpToolName = (typeof OVIE_MCP_TOOLS)[number];
 /** Every registered capability is founder-private and has an explicit scope. */
 export const OVIE_MCP_TOOL_SCOPES = {
   get_org_state: 'ovie:read',
+  list_approved_photos: 'ovie:read',
   get_invariant_stewardship: 'ovie:read',
   record_decision: 'ovie:write',
   create_initiative: 'ovie:write',
@@ -51,6 +54,7 @@ export const OVIE_MCP_TOOL_SCOPES = {
   get_proof_brief: 'ovie:read',
   list_linear_issues: 'ovie:read',
   create_linear_issue: 'ovie:write',
+  publish_view: 'ovie:write',
   list_github_pull_requests: 'ovie:read',
   get_github_pull_request: 'ovie:read',
   list_github_issues: 'ovie:read',
@@ -70,6 +74,7 @@ export class OvieMcpInputError extends Error {
   constructor(
     readonly publicMessage:
       | 'decided is required'
+      | 'invalid approved photo list request'
       | 'confidence must be high, medium, or low'
       | 'authenticated app user subject is required'
       | 'invalid workflow capture request'
@@ -81,6 +86,8 @@ export class OvieMcpInputError extends Error {
       | 'state must be open, closed, or all'
       | 'number must be a positive integer'
       | 'invalid initiative handoff'
+      | 'invalid view spec'
+      | 'view not found'
       | 'audience must be investor, customer, manager, founder, or internal'
       | 'kind must be observed, inference, proposal, or approved-decision'
       | 'verification requires action and repository together with actor'

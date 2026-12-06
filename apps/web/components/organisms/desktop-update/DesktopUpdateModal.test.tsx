@@ -43,11 +43,22 @@ describe('DesktopUpdateModalView', () => {
     const props = renderView(available, {
       notes: { summary: 'Ship it', items: ['Faster sync'] },
     });
-    expect(screen.getByText('Jovie 26.9.16 Is Available')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Update Available' })
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
     expect(screen.getByText('Faster sync')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(props.onDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the notes heading without forced capitals and focuses the primary action', () => {
+    renderView(available, {
+      notes: { summary: 'Ship it', items: ['Faster sync'] },
+    });
+    expect(screen.getByText("What's New")).not.toHaveClass('uppercase');
+    expect(screen.getByRole('button', { name: 'Download' })).toHaveFocus();
   });
 
   it('links to release notes when none were fetched and dismisses via Later', async () => {
@@ -80,15 +91,16 @@ describe('DesktopUpdateModalView', () => {
       '42'
     );
     expect(screen.getByText('42%')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Downloading Jovie 26.9.16'
-    );
-    expect(screen.getByText('Downloading Jovie 26.9.16')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Downloading Update');
+    expect(screen.getByRole('status')).not.toHaveTextContent('42%');
+    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
     expect(screen.getByText('84 MB of 200 MB')).toBeInTheDocument();
     expect(screen.getByText('12 MB/s')).toBeInTheDocument();
     expect(screen.getByText('84 MB of 200 MB')).toHaveClass('tabular-nums');
     expect(screen.getByText('12 MB/s')).toHaveClass('tabular-nums');
-    expect(screen.getByRole('button', { name: 'Hide' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Continue Working' })
+    ).toBeInTheDocument();
     expect(props.onDownload).not.toHaveBeenCalled();
   });
 
@@ -109,6 +121,10 @@ describe('DesktopUpdateModalView', () => {
 
   it('offers restart in the ready state and retry in the error state', async () => {
     const ready = renderView({ state: 'ready', version: '26.9.16' });
+    expect(
+      screen.getByRole('heading', { name: 'Update Ready' })
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole('button', { name: 'Restart To Update' })
     );

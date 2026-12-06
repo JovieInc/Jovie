@@ -24,12 +24,9 @@ import {
   checkKey,
   classifyEvidence,
   decideEject,
-  decideFailingHead,
   detectConsecutiveGroupFailure,
   detectStuckHead,
   FIX_RED_LABEL,
-  failingHeadComment,
-  failingRequiredChecks,
   failureSignature,
   HEAD_STUCK_ALERT_MIN,
   headDwell,
@@ -48,6 +45,11 @@ import {
   verifyJump,
 } from './lib/main-red-eject.mjs';
 import {
+  applyFailingHeadEpisode,
+  decideFailingHead,
+  failingRequiredChecks,
+} from './lib/main-red-eject-failing-head.mjs';
+import {
   remediateUnrevertable,
   unattributedPlan,
 } from './main-red-remediate.mjs';
@@ -59,9 +61,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /**
  * @param {string[]} args
  * @param {import('../packages/api-client/contract.ts').PriorityName} priority
+ * @param {number} [maxWaitMs]
  */
-async function gh(args, priority = 'repair') {
-  let r = await runGh(args, { priority });
+async function gh(args, priority = 'repair', maxWaitMs) {
+  let r = await runGh(args, { priority, maxWaitMs });
   // The Jovie Bot installation shares one hourly budget with every other workflow
   // (2026-10-31: exhausted for 5 h, queue head stuck). Fail over to the job's own
   // GITHUB_TOKEN bucket instead of dying; the ledger keys buckets by credential.
@@ -71,6 +74,7 @@ async function gh(args, priority = 'repair') {
     );
     r = await runGh(args, {
       priority,
+      maxWaitMs,
       env: { ...process.env, GH_TOKEN: process.env.GH_FALLBACK_TOKEN },
     });
   }
@@ -80,15 +84,23 @@ async function gh(args, priority = 'repair') {
     );
   return r.stdout;
 }
-const api = async (path, priority) =>
-  JSON.parse(await gh(['api', path], priority));
+/**
+ * @param {string} path
+ * @param {import('../packages/api-client/contract.ts').PriorityName} [priority]
+ * @param {number} [maxWaitMs]
+ */
+const api = async (path, priority, maxWaitMs) =>
+  JSON.parse(await gh(['api', path], priority, maxWaitMs));
 
 // ---- evidence --------------------------------------------------------------
 
 async function signatureOfRun(run) {
   const { jobs } = await api(
     `repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`,
-    'poll'
+    'poll',
+    // Poll calls default to zero retry wait. Allow the ledger to retry a
+    // transient stream reset on this evidence read while retaining poll priority.
+    60_000
   );
   const failed = jobs.filter(
     j => j.conclusion === 'failure' && /^ci-fast \(/.test(j.name)
@@ -293,7 +305,9 @@ function commandProbe(cmd) {
 // ---- queue -----------------------------------------------------------------
 
 async function queueEntries() {
-  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{position state enqueuedAt headCommit{oid} pullRequest{number labels(first:30){nodes{name}}}}}}}}`;
+  // headCommit = merge-group synthetic SHA (check-runs live here).
+  // pullRequest.headRefOid = PR tip — eject-hold status + reconcile use this.
+  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{position state enqueuedAt headCommit{oid} pullRequest{number headRefOid labels(first:30){nodes{name}}}}}}}}`;
   const [o, r] = REPO.split('/');
   const out = JSON.parse(
     await gh(
@@ -305,6 +319,7 @@ async function queueEntries() {
     number: n.pullRequest.number,
     position: n.position,
     sha: n.headCommit?.oid ?? null,
+    headRefOid: n.pullRequest.headRefOid ?? null,
     state: n.state,
     enqueuedAt: n.enqueuedAt,
     compounding: n.pullRequest.labels.nodes.some(
@@ -657,18 +672,15 @@ async function failingHead(head, doApply) {
   });
   if (!decision.dequeue || !doApply) return { failingHead: true, ...decision };
   await dequeue(head.number);
-  // The dequeue is the fix; a failed comment must not undo or retry it.
-  await gh([
-    'api',
-    '-X',
-    'POST',
-    `repos/${REPO}/issues/${head.number}/comments`,
-    '-f',
-    `body=${failingHeadComment(head, failing)}`,
-  ]).catch(error =>
-    console.error(`::warning::failing-head comment failed: ${error.message}`)
-  );
-  return { failingHead: true, ...decision, dequeued: true };
+  // jovie-bot lane-fix-red is a merge-group hold (label_episodes.py). Eject
+  // job mints the Jovie Bot app token, so label+status are a jovie-bot episode.
+  const { labeled } = await applyFailingHeadEpisode({
+    gh,
+    repo: REPO,
+    head,
+    failing,
+  });
+  return { failingHead: true, ...decision, dequeued: true, labeled };
 }
 
 // ---- stuck head ------------------------------------------------------------

@@ -3,11 +3,11 @@
 GitHub delivered this repository's sub-daily crons only about every 6 h
 (2026-10-10..12 median gap 311-452 min for */5, */10, */15 and hourly), so a
 workflow whose purpose depends on its cadence needs a clock that actually fires.
-The lanes tick is that clock; each workflow keeps its GitHub cron as a backstop.
+The lanes tick is that clock; older workflows can also have a GitHub cron backstop.
 
 The clock fires `repository_dispatch` (the Jovie Bot installation token has
 contents:write but not actions:write, so `workflow_dispatch` returned 403).
-Only the dispatched workflow probes or reports. This adapter records dispatch
+The dispatched workflow owns the work. This adapter records dispatch
 requests, never check-ins or successful observations.
 """
 from __future__ import annotations
@@ -52,6 +52,8 @@ class Clock:
     # Triggers whose runs neither count as a fresh invocation nor make the page
     # invalid: the workflow also runs on them, but they do not do the clocked work.
     ignored_events: frozenset = frozenset()
+    # A mixed-trigger workflow can scope both recent and active runs to its clock.
+    run_event: str = ""
 
     @property
     def endpoint(self) -> str:
@@ -108,6 +110,10 @@ CLOCKS = (
     Clock("prodGoldenPathCert", "postdeploy-probes.yml", "clock_prod_golden_path_cert", 12 * 3600,
           "prod-golden-path-cert-clock.json", github_cron=False,
           ignored_events=frozenset({"workflow_run"})),
+    # A missed Source Validation wake must recover even if no fresh PR event arrives.
+    Clock("autoReadyGreenDrafts", "auto-ready-agent-drafts.yml", "clock_auto_ready_green_drafts",
+          20 * 60, "auto-ready-green-drafts-clock.json", github_cron=False,
+          run_event="repository_dispatch"),
     # Hourly Vercel budget forecast and runtime-log signatures (2026-10-29 pause went unwarned ~1 h).
     Clock("spendGuard", "spend-guard.yml", "clock_spend_guard", 3600,
           "spend-guard-clock.json", github_cron=False),
@@ -124,8 +130,10 @@ def api(run, args):
 
 
 def observe(run, now: float, clock: Clock = CONTINUITY) -> dict:
-    endpoint = clock.endpoint
-    data = json.loads(api(run, [endpoint + "/runs?branch=main&per_page=30"]))
+    runs = clock.endpoint + "/runs?branch=main"
+    if clock.run_event:
+        runs += f"&event={clock.run_event}"
+    data = json.loads(api(run, [runs + "&per_page=30"]))
     rows = data.get("workflow_runs")
     if isinstance(rows, list) and not rows and not clock.github_cron and data.get("total_count") == 0:
         return {"status": "overdue", "runId": None, "ageSeconds": None, "neverRun": True}
@@ -158,7 +166,7 @@ def observe(run, now: float, clock: Clock = CONTINUITY) -> dict:
         # A long-running invocation can fall outside the recent window. Check it
         # separately before dispatch; the workflow concurrency group handles the
         # final race with a new native schedule invocation.
-        running = json.loads(api(run, [endpoint + "/runs?branch=main&status=in_progress&per_page=1"]))
+        running = json.loads(api(run, [runs + "&status=in_progress&per_page=1"]))
         if not isinstance(running.get("workflow_runs"), list):
             raise ValueError("active-runs-unobservable")
         if running["workflow_runs"]:

@@ -137,6 +137,12 @@ describe('CmdKMainPlaneSearchInput', () => {
     expect(input).toHaveAttribute('aria-controls', 'palette-results');
     expect(input).toHaveAttribute('aria-activedescendant', 'palette-row-1');
     expect(input).toHaveAttribute('aria-describedby', 'palette-description');
+    // The ring is drawn on the rounded frame around icon, input and Esc.
+    expect(input).toHaveAttribute('data-host-drawn', '');
+    expect(input.closest('.composite-field')).toHaveAttribute(
+      'data-surface',
+      'none'
+    );
   });
 
   it('renders the controlled value and delegates query changes', () => {

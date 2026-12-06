@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -269,4 +271,40 @@ describe('SidebarBottomNowPlaying', () => {
     expect(container.querySelector('.lucide-audio-lines')).toBeInTheDocument();
     expect(screen.queryByText('Bahamas')).not.toBeInTheDocument();
   });
+});
+
+describe('SidebarBottomNowPlaying play glyph', () => {
+  it('draws the play triangle through PlayIcon (JOV-12568)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './SidebarBottomNowPlaying.tsx'),
+      'utf8'
+    );
+
+    expect(source).toContain('<PlayIcon');
+    expect(source).toContain("from '@/components/atoms/PlayIcon'");
+    expect(source).not.toContain('translate-x-px');
+  });
+});
+
+it('routes compact artwork and dismissal through independent footer controls', async () => {
+  const user = userEvent.setup();
+  const onPlay = vi.fn();
+  const onDismiss = vi.fn();
+  render(
+    <SidebarBottomNowPlaying
+      footer
+      track={fullTrack}
+      isPlaying={false}
+      onPlay={onPlay}
+      onDismiss={onDismiss}
+    />
+  );
+  const play = screen.getByRole('button', {
+    name: `Play ${fullTrack.trackTitle}`,
+  });
+  await user.click(play);
+  expect(onPlay).toHaveBeenCalledOnce();
+  expect(onDismiss).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Dismiss Player' }));
+  expect(onDismiss).toHaveBeenCalledOnce();
 });

@@ -190,7 +190,7 @@ function StreamingFixture() {
           parts={[
             {
               type: 'text',
-              text: 'Your first-week rollout should focus on the listeners already saving',
+              text: 'Your first-week launch should focus on the listeners already saving',
             },
           ]}
           isStreaming

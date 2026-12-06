@@ -17,7 +17,6 @@ import types
 import time
 import unittest
 from pathlib import Path
-from datetime import datetime
 from types import SimpleNamespace
 from unittest import mock
 
@@ -632,6 +631,50 @@ class JudgeTest(unittest.TestCase):
         self.assertIn("8h ago", alerts["no-landing"])
         self.assertIn("Boom", alerts["tick-error"])
 
+    def test_yc_corpus_refresh_failures_open_a_repair_alert(self):
+        def judged(corpus=None, **tick):
+            return doctor.judge(obs(tick={"at": "x", "unhealthy": [], "error": None, **tick,
+                                          **({"ycCorpus": corpus} if corpus else {})}))
+        healthy = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 3600)}}
+        self.assertNotIn("yc-corpus-refresh", judged(healthy))
+        self.assertNotIn("yc-corpus-refresh", judged({"status": "not-owner", "owner": "gem"}))
+        page_miss = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 3600),
+                                                      "failures": ["https://example.test/a: URLError: timed out"]}}
+        self.assertNotIn("yc-corpus-refresh", judged(page_miss))  # one page retries next run
+        broken = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 3600),
+                                                   "failures": ["discovery: RuntimeError: YC library sitemap returned 503"]}}
+        self.assertIn("sitemap returned 503", judged(broken)["yc-corpus-refresh"])
+        stale = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 4 * 86400)}}
+        self.assertIn("last run 96h ago", judged(stale)["yc-corpus-refresh"])
+        self.assertIn("Boom", judged(ycCorpusError="RuntimeError: Boom")["yc-corpus-refresh"])
+
+    def test_a_held_tick_that_never_reaches_the_yc_refresher_still_alerts_from_its_state(self):
+        last = lambda age: {"lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - age), "failures": []}}
+        held = doctor.judge(obs(ycCorpusState=last(3 * 86400), tick={"at": "x", "error": None, "admissionDenied": "disk-critical"}))
+        self.assertIn("72h ago, skipped while the tick is held (disk-critical)", held["yc-corpus-refresh"])
+        self.assertNotIn("yc-corpus-refresh", doctor.judge(obs(ycCorpusState=last(3600))))
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "yc-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": list("abcdefg")}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp))["lastRun"]["failures"], list("abcde"))
+
+    def test_canon_corpus_refresh_failures_and_staleness_open_an_alert(self):
+        def judged(corpus=None, state=None, **tick):
+            return doctor.judge(obs(canonCorpusState=state, tick={"at": "x", "unhealthy": [], "error": None, **tick,
+                                                                  **({"canonCorpus": corpus} if corpus else {})}))
+        fresh = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 600), "failures": []}}
+        self.assertNotIn("canon-corpus-refresh", judged(fresh))
+        self.assertNotIn("canon-corpus-refresh", judged({"status": "not-owner", "owner": "gem"}))
+        missed = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 600),
+                                                   "failures": ["canon:ci: knowledge/canon/ci/automation: gbrain write failed: x"]}}
+        self.assertIn("canon/ci/automation", judged(missed)["canon-corpus-refresh"])
+        stale = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 8 * 3600)}}
+        self.assertIn("last run 8h ago", judged(stale)["canon-corpus-refresh"])
+        self.assertIn("last run 8h ago", judged(state=stale)["canon-corpus-refresh"])  # tick never reached it
+        self.assertIn("Boom", judged(canonCorpusError="RuntimeError: Boom")["canon-corpus-refresh"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "canon-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": ["a"]}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp), "canon-corpus.json")["lastRun"]["failures"], ["a"])
+
     def test_repairs_spent_without_work_name_their_infrastructure_causes(self):
         quiet = doctor.judge(obs(noWorkRepairs24h={"target-state-unavailable": doctor.NO_WORK_REPAIR_ALERT - 1}))
         self.assertNotIn("repairs-without-work", quiet)
@@ -949,29 +992,6 @@ class JudgeTest(unittest.TestCase):
         for unknown in ({"installed": False}, {"installed": None}):  # not merged yet, or unreadable
             self.assertNotIn("automation-liveness-silent", doctor.judge(obs(automationLiveness=unknown, now=now)))
 
-    def test_liveness_read_distinguishes_missing_workflow_from_unreadable(self):
-        def fake(code, stdout="", stderr=""):
-            return types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                         sh=lambda *a, **k: types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr))
-        self.assertEqual(doctor.automation_liveness(fake(0, '["2026-10-20T21:30:00Z"]'), 0),
-                         {"installed": True, "lastRunAt": "2026-10-20T21:30:00Z"})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="gh: Not Found (HTTP 404)"), 0), {"installed": False})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="timeout"), 0), {"installed": None})
-
-    def test_liveness_counts_only_successful_main_runs(self):
-        # Most runs are job-skipped (every 5th Production Continuity Guard run does work).
-        calls = []
-        lane = types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                     sh=lambda args, **k: calls.append(args) or types.SimpleNamespace(
-                                         returncode=0, stdout='[""]', stderr=""))
-        self.assertEqual(doctor.automation_liveness(lane, 0), {"installed": True, "lastRunAt": None})
-        self.assertIn("status=success", calls[0][2])
-        self.assertIn("branch=main", calls[0][2])
-        # Installed but never succeeded reads as silent, not alive.
-        now = doctor.datetime(2026, 10, 20, 22, 0, tzinfo=doctor.timezone.utc).timestamp()
-        self.assertIn("automation-liveness-silent", doctor.judge(obs(
-            automationLiveness={"installed": True, "lastRunAt": None}, now=now)))
-
     def test_a_failed_status_gist_publish_raises_status_feed_stale(self):
         failed = doctor.judge(obs(), {"statusFeedError": "RuntimeError: status-gist-publish-unconfirmed"})
         self.assertIn("status-gist-publish-unconfirmed", failed["status-feed-stale"])
@@ -1080,6 +1100,7 @@ class ConditionReceiptTest(unittest.TestCase):
         cleared_alerts = doctor.judge(observed, state)
         self.assertNotIn("provider-idle:devin", cleared_alerts)
         cleared = doctor.condition_receipts(cleared_alerts, state, observed, "gem")
+        state["filer"]["hysteresis"]["provider-idle:devin"] = {"absentTicks": 2, "lastSeenAt": observed["now"] - 1800}
         state = doctor.reconcile(cleared_alerts, state, tracker, observed["now"], cleared)
         self.assertEqual(state["conditions"]["provider-idle:devin"]["terminalOutcome"], "health-proven")
 
@@ -1215,8 +1236,9 @@ class ReconcileTest(unittest.TestCase):
                 observed = obs(designGate=None, **reason)
                 alerts = doctor.judge(observed, state)
                 self.assertNotIn("design-brief-stale", alerts)
-                state = doctor.reconcile(alerts, state, tracker, observed["now"],
-                                         doctor.condition_receipts(alerts, state, observed, "gem"))
+                for at in (0, 60, 1870):  # hysteresis (JOV-14452): 3 absent ticks spanning 30 min
+                    state = doctor.reconcile(alerts, state, tracker, observed["now"] + at,
+                                             doctor.condition_receipts(alerts, state, observed, "gem"))
                 self.assertEqual(tracker.closed.count("id-design-brief-stale"), 1)
                 self.assertEqual(state["conditions"]["design-brief-stale"]["state"], "resolved")
 
@@ -1228,15 +1250,12 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(state["issues"]["disk-low"], {"id": "id-disk-low", "closedAt": None})
         state = doctor.reconcile({"disk-low": "4% free"}, state, tracker, now + 60)
         self.assertEqual(len(tracker.opened), 1, "an open alert is not raised twice")
-        state = doctor.reconcile({}, state, tracker, now + 120)
-        self.assertEqual(tracker.closed, ["id-disk-low"])
-        self.assertEqual(state["issues"]["disk-low"]["closedAt"], now + 120)
-        state = doctor.reconcile({"disk-low": "again"}, state, tracker, now + 600)
-        self.assertEqual(tracker.reopened, [("id-disk-low", "again")])
-        self.assertEqual(len(tracker.opened), 1, "within the cool-off the same issue is reused")
-        state = doctor.reconcile({}, state, tracker, now + 700)
-        state = doctor.reconcile({"disk-low": "much later"}, state, tracker, now + 700 + doctor.COOL_OFF_S + 1)
-        self.assertEqual(len(tracker.opened), 2, "after the cool-off a fresh issue is opened")
+        for at in (now + 1700, now + 1720, now + 1870):  # 3 absent ticks spanning 30 min close it
+            state = doctor.reconcile({}, state, tracker, at)
+        self.assertEqual((tracker.closed, state["issues"]["disk-low"]["closedAt"]), (["id-disk-low"], now + 1870))
+        state = doctor.reconcile({"disk-low": "again"}, state, tracker, now + 2000)
+        self.assertEqual((tracker.reopened, len(tracker.opened)), ([("id-disk-low", "again")], 1), "a refire reuses the same issue")
+        # past-the-cool-off refire reopens the same owner instead of refiling: covered with a real Tracker in test_doctor_keys.py (JOV-14452)
 
     def test_tracker_failure_still_records_the_alert_and_retries_the_open(self):
         state = doctor.reconcile({"hud-stale": "x"}, {}, None, 5.0)
@@ -1254,7 +1273,7 @@ class ReconcileTest(unittest.TestCase):
 
             def gql(self, query, variables):
                 self.calls.append((query, variables))
-                if "title:{eq:$t}" in query:
+                if "description:{contains:$d}" in query:  # JOV-14452 marker lookup, any state
                     return {"issues": {"nodes": [{"id": "existing-1"}]}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1276,7 +1295,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1295,7 +1314,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1326,7 +1345,7 @@ class ReconcileTest(unittest.TestCase):
                                      {"disk-low": condition})
             state = doctor.reconcile({"disk-low": "4% free"}, state, tracker, 1_000_060.0,
                                      {"disk-low": condition})
-        self.assertEqual(created[0]["description"], reviewed["message"])
+        self.assertEqual(created[0]["description"], reviewed["message"] + f"\n\n{doctor.doctor_keys.marker('disk-low', 'gem')}")
         self.assertEqual(len(created), 1)
         prepare.assert_called_once()
         verify.assert_called_once_with(reviewed, "disk-low", "4% free", condition, "gem", tracker.title("disk-low"))
@@ -1338,7 +1357,7 @@ class ReconcileTest(unittest.TestCase):
 
         class ForbiddenLabels:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{"id": "triage", "name": "Triage"}]},
@@ -1361,7 +1380,7 @@ class ReconcileTest(unittest.TestCase):
         # 2026-10-25: production-deploy:lyb sat for ~50 min with no issue; Tracker.open swallowed the error.
         class Down:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "t", "states": {"nodes": [{"id": "tr", "name": "Triage"}]},
@@ -1406,7 +1425,7 @@ class ReconcileTest(unittest.TestCase):
 
         class ManyLabels:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{"id": "triage", "name": "Triage"}]},
@@ -1430,7 +1449,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1444,6 +1463,8 @@ class ReconcileTest(unittest.TestCase):
                     return {"issueAddLabel": {"success": True}}
                 if "issue(id:$id){state{type}}" in query:
                     return {"issue": {"state": {"type": "triage" if self.state_of("iss-1") == "Triage" else "completed"}}}
+                if "issue(id:$id){description}" in query:  # JOV-14764 gate reads the body
+                    return {"issue": {"description": ""}}
                 if "issueCreate" in query:
                     return {"issueCreate": {"issue": {"id": "iss-1", "identifier": "JOV-1"}}}
                 raise AssertionError(query)
@@ -1459,8 +1480,7 @@ class ReconcileTest(unittest.TestCase):
 
         tracker = doctor.Tracker(FakeLinear(), "gem")
         self.assertEqual(tracker.open("provider-down:codex", "down"), "iss-1")
-        self.assertEqual(created, [{
-            "teamId": "team", "name": "remediation:provider-down-codex", "color": "#E5484D"}])
+        self.assertEqual(created, [{"teamId": "team", "name": "remediation:provider-down-codex", "color": "#E5484D"}])
         tracker.reopen("iss-1", "again", "provider-down:codex")
         tracker.close("iss-1", "provider-down:codex")
         self.assertEqual([row["l"] for row in added], ["new-label", "new-label"])
@@ -1630,7 +1650,7 @@ class OpsReportDeliveryTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "description:{contains:$d}" in query:  # JOV-14452 marker lookup, any state
                     return {"issues": {"nodes": [{"id": "iss-1"}] if created else []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [
@@ -1662,7 +1682,7 @@ class TransitionAcknowledgmentTest(unittest.TestCase):
     def test_failed_close_remains_pending_and_retries_the_same_issue(self):
         for acknowledged in [False, None]:
             with self.subTest(acknowledged=acknowledged):
-                previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}}
+                previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}, "filer": {"hysteresis": {"disk-low": {"absentTicks": 2, "lastSeenAt": 10 - 1800}}}}
                 tracker = FakeTracker()
                 tracker.close = mock.Mock(side_effect=[acknowledged, True])
                 conditions = {"disk-low": {"state": "resolved"}}
@@ -1703,7 +1723,7 @@ class TransitionAcknowledgmentTest(unittest.TestCase):
     def test_refire_after_uncertain_close_reopens_the_same_issue(self):
         tracker = FakeTracker()
         tracker.close = mock.Mock(return_value=False)
-        previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}}
+        previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}, "filer": {"hysteresis": {"disk-low": {"absentTicks": 2, "lastSeenAt": 10 - 1800}}}}
         failed = doctor.reconcile({}, previous, tracker, 10)
         state = doctor.reconcile({"disk-low": "again"}, failed, tracker, 20)
         self.assertEqual(tracker.reopened, [("same", "again")])
@@ -2699,11 +2719,21 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(events({**row, "gateWaitS": 99999}), [events({**row, "gateWaitS": None})[0]])
         self.assertEqual(events({**row, "pr": None}), [])
 
-    def test_a_held_sweep_snapshot_raises_an_alert_per_checkout(self):
-        alerts = doctor.judge(obs(sweepSecretHeld=[{"name": "94af-Jovie", "path": "/w/Jovie",
-                                                     "reason": "secret-finding:trufflehog"}]))
-        self.assertIn("secret-finding:trufflehog", alerts["sweep-snapshot-secret:94af-Jovie"])
-        self.assertFalse([key for key in doctor.judge(obs()) if key.startswith("sweep-snapshot-secret:")])
+    def test_sweep_holds_coalesce_and_leave_non_sweep_linear_lifecycle_unchanged(self):
+        key, old_key = "sweep-snapshot-secret", "sweep-snapshot-secret:old"
+        rows = [{"name": f"checkout-{i}", "path": "/private/root", "reason": "private-detail"} for i in range(150)]
+        alerts = doctor.judge(obs(sweepSecretHeld=rows))
+        self.assertEqual([k for k in alerts if k.startswith(key)], [key])
+        self.assertNotIn("private", alerts[key])
+        baseline, tracker = FakeTracker(), FakeTracker()
+        clean, mixed = {}, {"issues": {old_key: {"id": "legacy", "closedAt": None}}}
+        for i, ordinary in enumerate(({"z": "first", "a": "second"}, {}, {"z": "again"}), 1):
+            events = {k: {"state": "active", "idempotencyKey": k} for k in ordinary}
+            clean = doctor.reconcile(ordinary, clean, baseline, 1000 + i, events)
+            mixed = doctor.reconcile({**ordinary, key: alerts[key], old_key: "legacy"}, mixed, tracker, 1000 + i, events)
+            self.assertNotIn(old_key, mixed["issues"])
+            self.assertEqual(clean["conditions"], mixed["conditions"])
+        self.assertEqual(vars(baseline), vars(tracker))
 
     def test_outcome_verification_is_the_outcome_receipt_stage(self):
         events = doctor.stage_events.events
@@ -3937,38 +3967,4 @@ class QuotaDeferredHeadsTests(unittest.TestCase):
             broken = lambda *a, **k: SimpleNamespace(returncode=2, stdout="", stderr="boom")
             stale, error = doctor.sample_quota_deferred_heads(Path(tmp), 5000.0, broken)
             self.assertEqual(stale["value"], 1)
-            self.assertIn("boom", error)
-
-
-class QuotaDrainTests(unittest.TestCase):
-    ALERT = {"bucket": "github-token", "remaining": 3000, "ratePerMinute": 200,
-             "emptyAt": "2026-10-26T01:00:00.000Z", "resetAt": "2026-10-26T01:35:00.000Z", "minutesEarly": 35}
-
-    def test_alert_names_the_bucket_and_is_silent_without_a_projection(self):
-        alert = doctor.judge(obs(quotaDrain={"alerts": [self.ALERT]}))["quota-drain"]
-        self.assertIn("github-token has 3000 left at ~200/min", alert)
-        self.assertIn("35 min before its reset", alert)
-        self.assertNotIn("quota-drain", doctor.judge(obs(quotaDrain={"alerts": []})))
-        self.assertNotIn("quota-drain", doctor.judge(obs()))
-
-    def test_sampler_parses_exit_three_caches_and_keeps_a_stale_read_on_failure(self):
-        import tempfile
-        from types import SimpleNamespace
-        report = {"schema": "jovie-actions-quota-drain/v1", "generatedAt": "x", "alerts": [self.ALERT]}
-        out = "::notice::ignored\n".replace("::notice::ignored\n", "") + json.dumps(report) + "\n::warning title=x::y\n"
-        calls = []
-
-        def run(args, **kwargs):
-            calls.append(args)
-            return SimpleNamespace(returncode=3, stdout=out, stderr="")
-        with tempfile.TemporaryDirectory() as tmp:
-            signal, error = doctor.sample_quota_drain(Path(tmp), 1000.0, run)
-            self.assertEqual((len(signal["alerts"]), error), (1, None))
-            self.assertEqual(calls[0][2:], ["drain", "--json", "--hours", "1"])
-            again, _ = doctor.sample_quota_drain(Path(tmp), 1100.0, run)
-            self.assertEqual(len(calls), 1, "a fresh cache is not re-read")
-            self.assertEqual(again["alerts"][0]["bucket"], "github-token")
-            broken = lambda *a, **k: SimpleNamespace(returncode=2, stdout="", stderr="boom")
-            stale, error = doctor.sample_quota_drain(Path(tmp), 5000.0, broken)
-            self.assertEqual(len(stale["alerts"]), 1)
             self.assertIn("boom", error)

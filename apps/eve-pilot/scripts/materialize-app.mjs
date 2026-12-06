@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 const pilot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const common = [
   'scripts/check-built-app.mjs',
-  'patches/eve@0.72.1.patch',
   'tests/prompt-prefix-stability.test.ts',
   'package.json',
   'pnpm-lock.yaml',
+  'patches/@mapbox+node-pre-gyp@2.0.3.patch',
+  'patches/@vercel+container@8.2.2.patch',
   'tsconfig.json',
   '.gitignore',
   'agent/channels/photon.ts',
@@ -84,6 +85,9 @@ const jovie = [
 // Eve 0.70 reserves `task_cancel` and `task_wait` for built-in task tools;
 // the compiler rejects an authored file at either path, even a disableTool
 // stub, so neither is listed here.
+// Eve 1.x replaced `load_skill` with the catalog tool `eve__skill`, which
+// comes only with skills, and added the default `edit_file`, so the stub
+// list disables `edit_file` instead.
 export const disabledTools = [
   'agent',
   'bash',
@@ -91,7 +95,7 @@ export const disabledTools = [
   'write_file',
   'web_fetch',
   'web_search',
-  'load_skill',
+  'edit_file',
 ];
 
 /** A one-time, explicit source export. Never reads runtime state or overwrites a destination. */
@@ -129,11 +133,11 @@ export function materializeApp(identity, destination, source = pilot) {
     'agent/agent.ts',
     `import { defineAgent } from 'eve';
 import { assertRuntimeEnvironment } from './lib/application-boundary';
-import { EVE_PILOT_COMPACTION_THRESHOLD_PERCENT } from './lib/context-budget';
+import { EVE_PILOT_COMPACTION_THRESHOLD } from './lib/context-budget';
 assertRuntimeEnvironment();
 export default defineAgent({
   model: 'zai/glm-5.3-flash',
-  compaction: { thresholdPercent: EVE_PILOT_COMPACTION_THRESHOLD_PERCENT },
+  compaction: { threshold: EVE_PILOT_COMPACTION_THRESHOLD },
 });\n`
   );
   // Health status comes from a verified signed receipt, never a hardcoded

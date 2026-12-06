@@ -38,8 +38,8 @@ Dirty/unsaved is not a bail. Keep one writer and the canonical path lock.
 ```bash
 node scripts/agent/pen-live-canvas-persist.mjs \
   --phase attach \
-  --profile jovie-founder-design-studio \
-  --active-path "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen" \
+  --profile jovie-canonical \
+  --active-path "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen" \
   --attach-mode desktop \
   --writer agent-veronica \
   --batch-id jov-5069-live-canvas \
@@ -59,8 +59,8 @@ the locked file moved:
 # capture mtime/size before save(), call save(), capture mtime/size after
 node scripts/agent/pen-live-canvas-persist.mjs \
   --phase persist \
-  --profile jovie-founder-design-studio \
-  --active-path "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen" \
+  --profile jovie-canonical \
+  --active-path "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen" \
   --attach-mode desktop \
   --writer agent-veronica \
   --batch-id jov-5069-live-canvas \
@@ -98,3 +98,8 @@ attached canvas moves mtime.
 
 `pen-save-receipt/v1` remains editor-state evidence at handback. It does
 not replace this mtime gate. See [`PEN_SAVE_RECEIPT.md`](PEN_SAVE_RECEIPT.md).
+
+Handback for product sync uses the data-backed ship path (JOV-13853): this
+mtime persist receipt + lease save + registry map + code PR — never a `.pen`
+blob through CI. See
+[`docs/design-system/DATA_BACKED_SHIP_PATH.md`](../../docs/design-system/DATA_BACKED_SHIP_PATH.md).

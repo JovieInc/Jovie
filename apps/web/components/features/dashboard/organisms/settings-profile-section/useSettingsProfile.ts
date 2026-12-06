@@ -36,8 +36,8 @@ interface UseSettingsProfileReturn {
   setFormData: React.Dispatch<React.SetStateAction<ProfileFormData>>;
   profileSaveStatus: ProfileSaveStatus;
   setProfileSaveStatus: React.Dispatch<React.SetStateAction<ProfileSaveStatus>>;
+  /** Upload and persist the photo before reporting completion to the uploader. */
   handleAvatarUpload: (file: File) => Promise<string>;
-  handleAvatarUpdate: (imageUrl: string) => Promise<void>;
   /** Trigger debounced profile save */
   saveProfile: (data: ProfileUpdateData) => void;
   /** Flush pending save immediately */
@@ -55,6 +55,7 @@ const SAVE_DEBOUNCE_MS = 900;
 interface ProfileUpdateData {
   displayName: string;
   username: string;
+  bio?: string;
   location: string;
   hometown: string;
   careerHighlights: string;
@@ -91,6 +92,7 @@ export function useSettingsProfile({
   const [formData, setFormData] = useState<ProfileFormData>({
     username: identityFields.username,
     displayName: identityFields.displayName,
+    bio: artist.tagline ?? '',
     location: identityFields.location,
     hometown: identityFields.hometown,
     careerHighlights: identityFields.careerHighlights,
@@ -105,6 +107,7 @@ export function useSettingsProfile({
   const lastProfileSavedRef = useRef<ProfileUpdateData | null>({
     displayName: identityFields.displayName,
     username: identityFields.username,
+    bio: artist.tagline?.trim() ?? '',
     location: identityFields.location,
     hometown: identityFields.hometown,
     careerHighlights: identityFields.careerHighlights,
@@ -150,6 +153,7 @@ export function useSettingsProfile({
     saveFn: async (data, meta: AutoSaveAttemptMeta) => {
       const displayName = data.displayName?.trim() ?? '';
       const username = data.username?.trim() ?? '';
+      const bio = data.bio?.trim();
       const location = normalizePlace(data.location);
       const hometown = normalizePlace(data.hometown);
       const careerHighlights = data.careerHighlights?.trim() ?? '';
@@ -176,6 +180,7 @@ export function useSettingsProfile({
       if (
         lastSaved?.displayName === displayName &&
         lastSaved?.username === username &&
+        (bio === undefined || lastSaved?.bio === bio) &&
         lastSaved?.location === (location ?? '') &&
         lastSaved?.hometown === (hometown ?? '') &&
         lastSaved?.careerHighlights === careerHighlights &&
@@ -194,6 +199,7 @@ export function useSettingsProfile({
           updates: {
             username,
             displayName,
+            ...(bio !== undefined && bio !== lastSaved?.bio ? { bio } : {}),
             location,
             hometown,
             careerHighlights,
@@ -221,6 +227,7 @@ export function useSettingsProfile({
       lastProfileSavedRef.current = {
         displayName,
         username,
+        bio: bio ?? lastSaved?.bio,
         location: location ?? '',
         hometown: hometown ?? '',
         careerHighlights,
@@ -241,6 +248,7 @@ export function useSettingsProfile({
           ...artistRef.current,
           handle: response.profile.username ?? artistRef.current.handle,
           name: response.profile.displayName ?? artistRef.current.name,
+          tagline: bio ?? artistRef.current.tagline,
           location: response.profile.location ?? location,
           hometown: nextHometown,
           settings: nextSettings,
@@ -269,14 +277,6 @@ export function useSettingsProfile({
     },
   });
 
-  // Derive the visible saving bit from the hook. A stale ack skips the
-  // success path and must not leave the indicator stuck on.
-  useEffect(() => {
-    setProfileSaveStatus(prev =>
-      prev.saving === isSaving ? prev : { ...prev, saving: isSaving }
-    );
-  }, [isSaving]);
-
   // Handle save errors from hook
   useEffect(() => {
     if (saveError) {
@@ -287,29 +287,19 @@ export function useSettingsProfile({
 
   const handleAvatarUpload = useCallback(
     async (file: File) => {
-      // Use TanStack Query mutation for upload
-      return uploadAvatarMutation(file);
-    },
-    [uploadAvatarMutation]
-  );
+      const imageUrl = await uploadAvatarMutation(file);
+      const response = await updateProfileMutation({
+        profileId: artist.id,
+        updates: { avatarUrl: imageUrl },
+      });
+      const savedImageUrl = response.profile?.avatarUrl ?? imageUrl;
 
-  const handleAvatarUpdate = useCallback(
-    async (imageUrl: string) => {
-      const previousImage = artist.image_url;
-
-      try {
-        // Use TanStack Query mutation for profile update
-        const response = await updateProfileMutation({
-          profileId: artist.id,
-          updates: {
-            avatarUrl: imageUrl,
-          },
-        });
-
+      // An upload started for another profile must not replace the active one.
+      if (artistRef.current.id === artist.id) {
         if (onArtistUpdate) {
           onArtistUpdate({
-            ...artist,
-            image_url: response.profile?.avatarUrl ?? imageUrl,
+            ...artistRef.current,
+            image_url: savedImageUrl,
           });
         }
 
@@ -319,22 +309,20 @@ export function useSettingsProfile({
 
         // Refresh server-side data so the avatar persists across navigations
         onRefresh();
-      } catch (error) {
-        if (onArtistUpdate) {
-          onArtistUpdate({
-            ...artist,
-            image_url: previousImage,
-          });
-        }
-
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Failed to update profile photo';
-        notifications.error(message);
       }
+
+      // Rejections propagate to the uploader, which restores the old preview
+      // and reports the error once instead of showing a false success state.
+      return savedImageUrl;
     },
-    [artist, notifications, onArtistUpdate, onRefresh, updateProfileMutation]
+    [
+      artist.id,
+      notifications,
+      onArtistUpdate,
+      onRefresh,
+      updateProfileMutation,
+      uploadAvatarMutation,
+    ]
   );
 
   const saveProfile = useCallback(
@@ -359,6 +347,7 @@ export function useSettingsProfile({
     lastProfileSavedRef.current = {
       displayName: identityFields.displayName,
       username: identityFields.username,
+      bio: artist.tagline?.trim() ?? '',
       location: identityFields.location,
       hometown: identityFields.hometown,
       careerHighlights: identityFields.careerHighlights,
@@ -367,6 +356,7 @@ export function useSettingsProfile({
     setFormData({
       displayName: identityFields.displayName,
       username: identityFields.username,
+      bio: artist.tagline ?? '',
       location: identityFields.location,
       hometown: identityFields.hometown,
       careerHighlights: identityFields.careerHighlights,
@@ -374,6 +364,7 @@ export function useSettingsProfile({
     });
     setProfileSaveStatus(buildProfileSaveState());
   }, [
+    artist.tagline,
     identityFields.displayName,
     identityFields.hometown,
     identityFields.location,
@@ -396,10 +387,11 @@ export function useSettingsProfile({
   return {
     formData,
     setFormData,
-    profileSaveStatus,
+    // A failed attempt can still be retrying. The save lane owns whether a
+    // write is active, so status and retry controls must follow that lane.
+    profileSaveStatus: { ...profileSaveStatus, saving: isSaving },
     setProfileSaveStatus,
     handleAvatarUpload,
-    handleAvatarUpdate,
     saveProfile,
     flushSave,
     cancelSave,

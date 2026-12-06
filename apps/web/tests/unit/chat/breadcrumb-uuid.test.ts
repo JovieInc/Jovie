@@ -11,14 +11,14 @@ describe('getBreadcrumbLabel', () => {
     expect(getBreadcrumbLabel('dashboard')).toBe('Dashboard');
   });
 
-  it('returns "Presence" for the internal profiles route', () => {
-    expect(getBreadcrumbLabel('profiles')).toBe('Profiles');
-    expect(getBreadcrumbLabel('presence')).toBe('Profiles');
+  it('returns Profile for presence/profiles compatibility segments', () => {
+    expect(getBreadcrumbLabel('profiles')).toBe('Profile');
+    expect(getBreadcrumbLabel('presence')).toBe('Profile');
     expect(getBreadcrumbLabel('library')).toBe('Work');
   });
 
-  it('returns "Inbox" for the app root segment', () => {
-    expect(getBreadcrumbLabel('app')).toBe('Inbox');
+  it('returns "Home" for the app root segment', () => {
+    expect(getBreadcrumbLabel('app')).toBe('Home');
   });
 
   it('returns the explicit title for the visibility audit', () => {

@@ -61,7 +61,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-sol',
+      id: 'openai/gpt-6.1-sol',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -87,7 +87,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-sol',
+      id: 'openai/gpt-6.1-sol',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -105,7 +105,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
   ],
   'layout-chooser': [
     {
-      id: 'anthropic/claude-sonnet-5',
+      id: 'anthropic/claude-sonnet-5.5',
       family: 'anthropic',
       channel: 'subscription',
       pool: 'claude-code',
@@ -113,7 +113,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-terra',
+      id: 'openai/gpt-6.1-terra',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -139,7 +139,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-sol',
+      id: 'openai/gpt-6.1-sol',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -185,7 +185,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-sol',
+      id: 'openai/gpt-6.1-sol',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -203,7 +203,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
   ],
   'judge-bulk': [
     {
-      id: 'openai/gpt-5.6-luna',
+      id: 'openai/gpt-6-luna',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',
@@ -229,7 +229,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
   ],
   'vision-judge': [
     {
-      id: 'anthropic/claude-sonnet-5',
+      id: 'anthropic/claude-sonnet-5.5',
       family: 'anthropic',
       channel: 'subscription',
       pool: 'claude-code',
@@ -237,7 +237,7 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       modalities: ['text', 'vision'],
     },
     {
-      id: 'openai/gpt-5.6-luna',
+      id: 'openai/gpt-6-luna',
       family: 'openai',
       channel: 'subscription',
       pool: 'codex',

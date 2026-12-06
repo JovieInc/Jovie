@@ -53,7 +53,7 @@ import autoscale  # noqa: E402
 import capacity_limit  # noqa: E402
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
-from atomic_state import append_json_object, atomic_write_text  # noqa: E402
+from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status  # noqa: E402
 import disk_guard  # noqa: E402  (sibling module of the release)
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import fleet_gate_emitter  # noqa: E402
@@ -80,6 +80,7 @@ import linear_sync, urgent_sla  # noqa: E402  (local issue mirror, claim ledger,
 import escalation_reconcile  # noqa: E402  (lane-fix-escalating is consumed, never parked)
 import board_intake  # noqa: E402  (mesh board work for codex, closed on verified outcomes)
 import ownership  # noqa: E402  (started-state live-owner invariant)
+from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
 import empty_review, pr_events  # noqa: E402
@@ -95,6 +96,7 @@ import outcome_lane  # noqa: E402
 import throughput_sentinel  # noqa: E402
 import taste_default  # noqa: E402
 import yc_corpus  # noqa: E402
+import canon_corpus  # noqa: E402  (company canon -> GBrain, 10-minute refresh)
 import credentials_spend  # noqa: E402
 import model_family_sync  # noqa: E402
 import capacity_live  # noqa: E402  (live quota reads for the capacity registry)
@@ -154,10 +156,10 @@ MAX_GATE_TIMEOUTS = 3
 CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
-LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
-              "scripts/tests/test_doctor.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py",
-              "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py",
+              "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
+              "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
               "scripts/tests/test_reason_events.py",
               "scripts/tests/test_gh_app_token.py", "scripts/tests/test_linear_app_token.py",
               "scripts/tests/test_disk_guard.py", "scripts/tests/test_qualification_guard.py",
@@ -166,7 +168,7 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_fix_red_size_split.py",
               "scripts/tests/test_continuity_clock.py",
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
-              "scripts/tests/test_worktree_pool.py",
+              "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
@@ -175,9 +177,10 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_epics.py",
               "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
-              "scripts/tests/test_pytest_hook_names.py"]
+              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py"]
 # Dependencies outside scripts/lanes for source admission and HUD PROMOTION (JOV-6836).
-RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh",
+RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh", "scripts/hooks/configure-git-hooks.sh", "scripts/hooks/verify-git-hooks.sh",
+                  "scripts/lib/api-quota-report.mjs", "scripts/lib/api-quota-tally.mjs",
                   # Installed self-tests retain immutable Design evidence and stale-size routing fixtures.
                   "scripts/tests/design_gate_git_evidence.py", "scripts/tests/test_size_500_stale.py",
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_fixtures.py", "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_runner_cases.py",
@@ -206,11 +209,14 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/merge-group-ahead-attribution.mjs",
                   "scripts/lib/merge-group-admission.mjs",
                   "scripts/lib/source-admission-policy.mjs", "scripts/pr-fleet-rules.mjs", "scripts/lib/wins-ledger.mjs",
-                  "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
+                  "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
+                  "scripts/lib/usage-ledger-store.mjs", "scripts/lib/usage-ledger-admission.mjs",
+                  "scripts/lib/wins-measure/classify.mjs",
+                  "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
                   "scripts/lib/pr-size-exclusions.mjs",
                   "scripts/lib/product-lane-classifier.mjs",
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
-                  "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs",
+                  "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
                   "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs",
                   ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",
@@ -220,7 +226,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/backlog-orchestrator/ownership-inventory.json",
                   # The doctor CLI must prepare/recheck deterministic receipts in an
                   # immutable release without checkout files or installed SDKs.
-                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/writing-quality.ts",
+                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/vocabulary.ts",
+                  "packages/copy/writing-quality.ts",
                   "scripts/invariants/jev-gateway.mjs", "scripts/invariants/jev-shadow.mjs",
                   "scripts/invariants/jev-writing-quality.mjs", "scripts/invariants/run-outcome.mjs",
                   "scripts/invariants/writing-surfaces.mjs", "scripts/invariants/writing-surfaces-registry.json",
@@ -230,7 +237,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/playwright-png.mjs", "scripts/invariants/screen-proof-final-paths.mjs", "scripts/invariants/screen-proof-attempt-checks.mjs", "scripts/invariants/screen-proof-transport.mjs",
                   # Six-hourly credentials/spend check (credentials_spend.py) reads the reviewed registry.
                   "scripts/credentials-spend-check.mjs", "scripts/lib/credentials-live-reads.mjs",
-                  "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs",
+                  "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
                   "scripts/lib/linear-cooldown.mjs", "ops/registry/credentials.json",
                   "ops/registry/spend.json", "ops/registry/capacity.json",
                   "scripts/backlog-orchestrator/config/model-registry.json",
@@ -1144,11 +1151,19 @@ def context_manifest_matches(path: Path) -> bool:
         return False
 
 
+class ContextPreflightError(ValueError):
+    """H-02: a drifted assembly contract or unbound inputs stop the spawn, fail closed."""
+
+
 def write_agent_prompt(path: Path, prompt: str, kind: str, provider: str,
                        inputs: dict[str, str]) -> dict:
-    """Write the required prompt; qualify new context diagnostics without stopping delivery."""
+    """Write the prompt; contract drift blocks the spawn, receipt-write trouble does not (H-02)."""
     content = prompt.encode("utf-8")
     path.write_bytes(content)  # Original prompt persistence remains required before spawn.
+    if not context_manifest_matches(HERE / "context-manifest.json"):
+        raise ContextPreflightError("context-manifest-drift: regenerate the checked-in preflight contract")
+    if kind not in CONTEXT_INPUTS or set(inputs) != set(CONTEXT_INPUTS[kind]):
+        raise ContextPreflightError(f"context-inputs:{kind}")
     started = time.perf_counter()
     qualification = {"schema": "jovie-lane-context-qualification/v1",
                      "mode": "qualification-only", "ok": False, "findings": []}
@@ -1156,10 +1171,6 @@ def write_agent_prompt(path: Path, prompt: str, kind: str, provider: str,
               "promptSha256": hashlib.sha256(content).hexdigest(), "kind": kind}
     try:
         contract = context_manifest_json().encode("utf-8")
-        if not context_manifest_matches(HERE / "context-manifest.json"):
-            raise ValueError("context-manifest-drift: regenerate the checked-in preflight contract")
-        if kind not in CONTEXT_INPUTS or set(inputs) != set(CONTEXT_INPUTS[kind]):
-            raise ValueError(f"context-inputs:{kind}")
 
         def fingerprint(text: str) -> dict:
             value = text.encode("utf-8")
@@ -1555,8 +1566,11 @@ def sensitive_review(host: Host, pr: dict, worktree: Path, log, pass_fds=()) -> 
         "gates run separately. End with exactly `LLM-REVIEW: PASS` only if no blocking finding exists;",
         "otherwise end with `LLM-REVIEW: FAIL — <concise blocking findings>`.",
     ])
-    write_agent_prompt(review_prompt, review_text, "sensitive-review", "codex",
-                       {"pr": json.dumps(pr, sort_keys=True), "review_contract": review_text})
+    try:
+        write_agent_prompt(review_prompt, review_text, "sensitive-review", "codex",
+                           {"pr": json.dumps(pr, sort_keys=True), "review_contract": review_text})
+    except ContextPreflightError as error:  # H-02: never spawn a reviewer on a drifted contract
+        return False, [f"context-preflight:{error}"]
     last = worktree / ".codex-last-message.txt"
     last.unlink(missing_ok=True)
     command = [sys.executable, str(HERE / "codex_lane.py"), "run", "--prompt-file", str(review_prompt),
@@ -1574,13 +1588,16 @@ def sensitive_review(host: Host, pr: dict, worktree: Path, log, pass_fds=()) -> 
 
 # ---------------------------------------------------------------- plumbing
 
-def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=()):
+def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
     """Run and record. `stream=True` writes output to the log as it happens, so a timeout
     shows where the command was, instead of losing everything it printed."""
     # Git 2.55 detaches `maintenance run --auto` after ordinary commands. Lane git
     # must not leave that writer holding `.git/objects` for the next status or delete.
     if args and Path(args[0]).name == "git":
         env = git_housekeeping.apply_housekeeping_env(os.environ if env is None else env)
+        if verify_push_hooks and args[:2] == ["git", "push"]:
+            verifier = Path(__file__).resolve().parents[1] / "hooks" / "verify-git-hooks.sh"
+            args = ["bash", str(verifier), "--push", *args[2:]]
     if pass_fds:
         # The helper owns the locks across worker death and reuses run_agent's tracked
         # descendant cleanup. Command wrappers may close inherited file descriptors.
@@ -2051,7 +2068,8 @@ def _tmp_fallback_publish(scope_id: str, reset_s: float) -> None:
 
 
 def _emit_cooldown_unwritable_event(root: Path, error: Exception) -> None:
-    """One remediation intake per process; Linear is cooled down, so file via gh."""
+    """One remediation intake per process; a cooled-down or unreachable Linear defers visibly
+    (JOV-13077: intake never falls back to a GitHub issue)."""
     global _COOLDOWN_UNWRITABLE_EVENT_FIRED
     if _COOLDOWN_UNWRITABLE_EVENT_FIRED:
         return
@@ -2598,45 +2616,6 @@ def template(args: list[str], values: dict) -> list[str]:
     return [arg.format(**{"here": str(HERE), **values}) for arg in args]
 
 
-def process_group_alive(group: int) -> bool:
-    permission_error = None
-    try:
-        os.killpg(group, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError as error:
-        permission_error = error
-    # A successful signal probe also sees zombie-only groups on Linux; Darwin
-    # can report EPERM for an empty group. Neither proves a live member remains.
-    try:
-        members = subprocess.run(["ps", "-axo", "pgid=,stat="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        if permission_error is not None:
-            raise permission_error
-        return True  # unreadable membership cannot prove drainage
-    rows = [line.split() for line in (members.stdout or "").splitlines() if line.strip()] if members.returncode == 0 else []
-    # ps includes itself, so an empty or partially parsed table is unknown.
-    # Preserve Linux/BSD state modifiers instead of mistaking them for rows to drop.
-    valid = rows and all(len(fields) == 2 and re.fullmatch(r"[0-9]+", fields[0])
-                         and re.fullmatch(r"[DIRSTUWZXIt][<NLsl+>AEVWXJKCP]*", fields[1]) for fields in rows)
-    if not valid:
-        if permission_error is not None:
-            raise permission_error
-        return True
-    return any(fields[0] == str(group) and not fields[1].startswith("Z")
-               for fields in rows)
-
-
-def process_snapshot() -> dict:
-    """Only process identity/parent/group metadata; never commands or environments."""
-    result = subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="],
-                            capture_output=True, text=True, timeout=5)
-    if result.returncode:
-        raise RuntimeError("process-ownership-unavailable")
-    return {int(parts[0]): (int(parts[1]), int(parts[2]), parts[3], parts[4])
-            for line in result.stdout.splitlines() if len(parts := line.split(None, 4)) == 5}
-
-
 class AgentProcesses:
     """Remember observed descendants across setsid/reparenting; reject reused PIDs."""
     def __init__(self, pid):
@@ -2658,7 +2637,8 @@ class AgentProcesses:
 
     def stop(self, proc):
         import signal
-        for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+        term_grace, kill_grace = process_stop_signal_grace()
+        for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
             rows = self.observe()
             # Signal individual proven identities: a detached child's group may also
             # contain unrelated processes. Refresh identity immediately before each kill.
@@ -3191,7 +3171,8 @@ def run_agent(cmd: list[str], cwd: Path, log, timeout: int, *, guard=None,
             # `--timeout 600` trufflehog gate lived 2d17h). Re-verify drainage afterwards.
             stop_failure = failure
         finally:
-            for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+            term_grace, kill_grace = process_stop_signal_grace()
+            for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
                 # A reaped leader's PID/PGID may now belong to an unrelated job.
                 # Observed descendants are handled by their start identities above.
                 if proc.poll() is not None:
@@ -3765,7 +3746,8 @@ def verify_and_land(host: Host, issue: Issue, branch: str, worktree: Path, log, 
             return {"verdict": "no-change", "reasons": ["no-pr-and-no-commits"]}
         require_publishable(host, branch, "before-push")
         try:
-            pushed = sh(["git", "push", "-q", "-u", "origin", branch], cwd=worktree, log=log)
+            pushed = sh(["git", "push", "-q", "-u", "origin", branch],
+                        cwd=worktree, log=log, verify_push_hooks=True)
         except (subprocess.TimeoutExpired, OSError):
             return pending("pr-publication-unconfirmed")
         if pushed.returncode:
@@ -7175,6 +7157,9 @@ def stamp_fleet_body(host: Host, pr: dict) -> str | None:
 
 def deterministic_route_taken(host: Host, pr: dict, route: dict | None) -> str | None:
     """Run the no-model action for a routed class once per head; the reason on success (None: use the model)."""
+    if route and route.get("designRatchet"):
+        # The ordinary early update-branch route cannot prove color identities or run preflight.
+        return None
     if reason := fix_red_classes.first_route_reason(host, pr, route, claim_route):
         return reason
     if not route or route["action"] not in {
@@ -8138,9 +8123,18 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
 
             def boundary(stage="repair-command", allow_local_push=False):
                 require_disk(host, stage)
-                verify_target(pr, stage, worktree=worktree if allow_local_push else None)
+                return verify_target(pr, stage, worktree=worktree if allow_local_push else None)
             resolved_name = None
-            if pr.get("mergeStateStatus") == "DIRTY":
+            if route and route.get("designRatchet"):
+                import fix_red_design_ratchet
+
+                def charge_design_merge():
+                    execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
+                                               {"spend": 0, "mutations": 1}, coordination=coordination,
+                                               boundary_id="repair-design-ratchet")
+                if fix_red_design_ratchet.repair(THIS, host, pr, worktree, log, receipt, boundary, charge_design_merge):
+                    resolved_name = "stale-target-design-ratchet"
+            elif pr.get("mergeStateStatus") == "DIRTY":
                 for boundary_id, resolver, resolution in conflict_resolvers():
                     execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
                                                {"spend": 0, "mutations": 1}, coordination=coordination, boundary_id=boundary_id)
@@ -8154,6 +8148,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                 boundary("before-install")
                 install_dependencies(host, worktree, log)
                 excerpt = failure_excerpt(pr)
+                if proof := receipt.get("designRatchet"):
+                    excerpt += f"\n\nLive design ratchet diagnosis: {proof['status']}\n{proof.get('beforeStderr', '')}"
                 try:
                     pr_events.ensure_red_before_green(pr, excerpt)
                 except (OSError, subprocess.SubprocessError, ValueError):
@@ -10082,7 +10078,7 @@ def record_tick_duration(host: Host, seconds: float) -> None:
 
 
 def _dispatch(host: Host, unclean_previous: dict | None) -> int:
-    tick = {"at": now_iso(), "release": read_marker(host), "unhealthy": [], "quotaBlocked": {},
+    tick = {"at": now_iso(), "release": release_status(host.state, read_marker(host)), "unhealthy": [], "quotaBlocked": {},
             "spawned": [], "error": None, "admissionDenied": None,
             "uncleanPreviousRun": unclean_previous}
     if unclean_previous:
@@ -10114,6 +10110,8 @@ def _dispatch(host: Host, unclean_previous: dict | None) -> int:
             tick["worktreeSweep"] = worktree_sweep.maybe_spawn(host.state, host.repo, tick["disk"].get("freePct"))
         except Exception as error:  # the sweep never takes dispatch down
             tick["worktreeSweep"] = f"{type(error).__name__}: {error}"[:200]
+        # YC corpus + company canon refreshers, before admission: they write no worktree (JOV-14457, held 8 days).
+        tick.update(canon_corpus.knowledge_ticks(host.state, HOST))
         if not tick["disk"].get("admitted"):
             if not os.environ.get("LANES_SELFTEST"):
                 try:
@@ -10269,12 +10267,6 @@ def _dispatch(host: Host, unclean_previous: dict | None) -> int:
                                                     search=org_merged_prs)
     except Exception as error:  # ownership repair never takes dispatch down
         tick["ownershipError"] = f"{type(error).__name__}: {error}"[:200]
-    try:
-        corpus_owner = os.environ.get("YC_CORPUS_OWNER", "gem").split(".")[0]
-        tick["ycCorpus"] = (yc_corpus.tick(host.state) if HOST == corpus_owner else
-                            {"status": "not-owner", "owner": corpus_owner})
-    except Exception as error:  # external knowledge freshness never takes dispatch down
-        tick["ycCorpusError"] = f"{type(error).__name__}: {error}"[:200]
     return finish_dispatch(host, tick)
 
 
@@ -10636,12 +10628,14 @@ def _update_locked(host: Host) -> int:
         code = install_release(host)
         error = None if code == 0 else "release tests failed"
     except Exception as failure:
-        code, error = 1, f"{type(failure).__name__}: {failure}"[:300]
+        code, error = 1, note_update_exception(host.state, failure, f"{type(failure).__name__}: {failure}"[:300])
     skills = host_maintenance(host, refresh_codex_skills)
+    # Keep capacity SHARE waste modules aligned with origin/main (gem:waste-loop receipt).
+    waste = host_maintenance(host, lambda h: __import__("waste_loop_heal").heal(h, force_run=False))
     lag = host_maintenance(host, lambda h: install_lag(h, before, error))
     update_json(host.state / "update.json", lambda data: (data.clear(), data.update(
         at=now_iso(), ok=code == 0, error=error, current=read_marker(host), mirror=mirror, skills=skills,
-        behindS=lag.get("behindS"), behindCommit=lag.get("behindCommit"))))
+        wasteLoop=waste, behindS=lag.get("behindS"), behindCommit=lag.get("behindCommit"))))
     host_maintenance(host, lambda h: update_drain.finish(h.state, lag.get("behindS")) or {"status": "no-drain"})
     return code
 
@@ -10690,15 +10684,15 @@ def release_paths(repo: Path, revision: str) -> list[str]:
 
 
 def ensure_dependency_pool(host: Host) -> bool:
-    """The mesh runtime compiles against a pool slot restored from a recent lock; slots age out after
-    three days and an aged pool made every release refuse 'mesh runtime dependency closure failed'
-    (Gem, 2026-10-26 to 10-29). Refill before building when no ready slot remains. True when a fill ran."""
+    """Return true only when a refill leaves a ready slot for the release proof."""
     try:
-        if not worktree_pool.enabled() or worktree_pool.ready_slots(worktree_pool.pool_dir(host.repo)):
+        if not worktree_pool.enabled() or worktree_pool.ready_slots(pool := worktree_pool.pool_dir(host.repo)):
             return False
         print("lane update: dependency pool has no ready slot; refilling before the release build", file=sys.stderr)
-        worktree_pool.fill(host.repo, warm=False, log=sys.stderr)
-        return True
+        actions = worktree_pool.fill(host.repo, warm=False, log=sys.stderr)
+        if not (ready := bool(worktree_pool.ready_slots(pool))):
+            print(f"lane update: dependency pool refill left no ready slot; actions={', '.join(actions[-3:])[:450]}", file=sys.stderr)
+        return ready
     except (OSError, subprocess.SubprocessError) as error:
         print(f"lane update: dependency pool refill failed: {error}", file=sys.stderr)
         return False
@@ -11447,7 +11441,7 @@ def install_release(host: Host, *, operator=None) -> int:
                                      cwd=host.repo, capture_output=True, check=True)
             lifecycle.run(["tar", "-x", "-C", str(staging)], input=archive.stdout, check=True)
             def refuse(why: str) -> int:
-                atomic_write_text(refused_path, json.dumps({"tree": tree, "at": time.time(), "why": why}))
+                record_release_refusal(host.state, staging, tree, why)
                 return 1
             # The staged tree proves itself with its own installer code. On 2026-10-10 the Mac
             # refused every release for a day because the *installed* installer chose a bare
@@ -11502,7 +11496,7 @@ def install_release(host: Host, *, operator=None) -> int:
         link.unlink()
     link.symlink_to(release / "scripts/lanes")
     os.replace(link, current)
-    refused_path.unlink(missing_ok=True)  # the refusal that marker recorded is resolved by this activation
+    release_activated(host.state, bundle, refused_path)  # resolves the refusal this activation answers
     return 0
 
 

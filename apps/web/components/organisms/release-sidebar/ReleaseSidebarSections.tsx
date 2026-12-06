@@ -1,6 +1,10 @@
 'use client';
 
-import { getAvatarShapeClassName, getAvatarSizePx } from '@jovie/ui';
+import {
+  getAvatarShapeClassName,
+  getAvatarSizePx,
+  PlainButton,
+} from '@jovie/ui';
 import {
   Activity,
   Clock,
@@ -8,12 +12,16 @@ import {
   Megaphone,
   Pause,
   PencilLine,
-  Play,
   Radio,
 } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
-import { DSP_LOGO_CONFIG } from '@/components/atoms/DspLogo';
+import {
+  type DspStatus,
+  DspStatusBadgeStack,
+  type DspStatusEntry,
+} from '@/components/atoms/DspBadge';
 import { Icon } from '@/components/atoms/Icon';
+import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { CreditList } from '@/components/molecules/CreditList';
 import {
   DrawerAsyncToggle,
@@ -26,11 +34,6 @@ import {
 } from '@/components/molecules/drawer';
 import { AvatarUploadable } from '@/components/organisms/AvatarUploadable';
 import { DropDateChip } from '@/components/shell/DropDateChip';
-import {
-  type DspAvatarItem,
-  DspAvatarStack,
-  type DspStatus,
-} from '@/components/shell/DspAvatarStack';
 import { MetaPill } from '@/components/shell/MetaPill';
 import {
   type ReleaseStatus,
@@ -58,7 +61,6 @@ const RELEASE_TYPE_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
-const DEFAULT_DSP_COLOR = 'var(--color-text-quaternary-token)';
 const RELEASE_HEADER_ARTWORK_SIZE = 'xl';
 const RELEASE_HEADER_ARTWORK_SIZE_PX = getAvatarSizePx(
   RELEASE_HEADER_ARTWORK_SIZE
@@ -105,13 +107,12 @@ function renderArtistLine(
       renderName={
         onArtistClick
           ? name => (
-              <button
-                type='button'
+              <PlainButton
                 onClick={() => onArtistClick(name)}
                 className='rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)'
               >
                 {name}
-              </button>
+              </PlainButton>
             )
           : undefined
       }
@@ -172,42 +173,26 @@ function getDspStatus({
   return 'live';
 }
 
-function getProviderGlyph(label: string, fallback: string): string {
-  return (/[a-z0-9]/iu.exec(label)?.[0] ?? fallback[0] ?? '?').toUpperCase();
-}
-
-function getDspAvatarItems(
+function getDspStatusEntries(
   release: Release,
   providerConfig: Record<ProviderKey, { label: string; accent: string }>
-): DspAvatarItem[] {
-  const linkedItems = release.providers.map(provider => {
-    const label = providerConfig[provider.key]?.label || provider.label;
-    return {
-      id: provider.key,
-      status: getDspStatus({
-        url: provider.url,
-        confidence: provider.confidence,
-      }),
-      label,
-      glyph: getProviderGlyph(label, provider.key),
-      iconPath: DSP_LOGO_CONFIG[provider.key]?.iconPath,
-      color: providerConfig[provider.key]?.accent ?? DEFAULT_DSP_COLOR,
-    };
-  });
+): DspStatusEntry[] {
+  const linkedItems = release.providers.map(provider => ({
+    id: provider.key,
+    status: getDspStatus({
+      url: provider.url,
+      confidence: provider.confidence,
+    }),
+    label: providerConfig[provider.key]?.label || provider.label,
+  }));
 
   const missingItems = (release.providerCounts?.unresolvedProviders ?? [])
     .filter(key => !release.providers.some(provider => provider.key === key))
-    .map(key => {
-      const label = providerConfig[key]?.label || key;
-      return {
-        id: key,
-        status: 'missing' as const,
-        label,
-        glyph: getProviderGlyph(label, key),
-        iconPath: DSP_LOGO_CONFIG[key]?.iconPath,
-        color: providerConfig[key]?.accent ?? DEFAULT_DSP_COLOR,
-      };
-    });
+    .map(key => ({
+      id: key,
+      status: 'missing' as const,
+      label: providerConfig[key]?.label || key,
+    }));
 
   return [...linkedItems, ...missingItems];
 }
@@ -245,7 +230,7 @@ export function ReleaseEntityHeader({
   const releaseDate = release.releaseDate
     ? dropDateMeta(release.releaseDate)
     : null;
-  const dspItems = getDspAvatarItems(release, providerConfig);
+  const dspItems = getDspStatusEntries(release, providerConfig);
   const trackLabel = formatTrackCount(release.totalTracks);
   const releaseStatus = getShellReleaseStatus(release);
   const detailsLine =
@@ -320,27 +305,29 @@ export function ReleaseEntityHeader({
                 )}
               </AlbumArtworkContextMenu>
 
-              <button
-                type='button'
+              <PlainButton
                 onClick={onTogglePreview}
                 disabled={!previewUrl}
                 aria-pressed={isPlaying}
                 className={cn(
                   'absolute inset-0 flex items-center justify-center transition-[background-color,opacity] duration-subtle',
                   RELEASE_HEADER_ARTWORK_RADIUS_CLASSNAME,
-                  'bg-black/0 opacity-0',
-                  'group-hover/artwork:bg-black/40 group-hover/artwork:opacity-100',
-                  'aria-[pressed=true]:bg-black/40 aria-[pressed=true]:opacity-100',
+                  'bg-ink-on-media/0 opacity-0',
+                  'group-hover/artwork:bg-ink-on-media/40 group-hover/artwork:opacity-100',
+                  'aria-[pressed=true]:bg-ink-on-media/40 aria-[pressed=true]:opacity-100',
                   'disabled:pointer-events-none disabled:hidden'
                 )}
                 aria-label={getPreviewAriaLabel(Boolean(previewUrl), isPlaying)}
               >
                 {isPlaying ? (
-                  <Pause className='h-4 w-4 text-white dark:text-white drop-shadow-sm' />
+                  <Pause className='h-4 w-4 text-on-media drop-shadow-sm' />
                 ) : (
-                  <Play className='h-4 w-4 translate-x-px text-white dark:text-white drop-shadow-sm' />
+                  <PlayIcon
+                    size={16}
+                    className='text-on-media drop-shadow-sm'
+                  />
                 )}
-              </button>
+              </PlainButton>
             </div>
           }
         />
@@ -353,7 +340,7 @@ export function ReleaseEntityHeader({
               <DropDateChip tone={releaseDate.tone} label={releaseDate.label} />
             ) : null}
             {trackLabel ? <MetaPill>{trackLabel}</MetaPill> : null}
-            <DspAvatarStack dsps={dspItems} />
+            <DspStatusBadgeStack entries={dspItems} />
           </div>
         ) : null}
       </div>

@@ -14,6 +14,15 @@
 @import "./linear-tokens.css";
 /* Generated from design/tokens.json (JOV #12009) — pnpm tokens:build */
 @import "./generated/design-tokens.css";
+
+/* ASR-041: apply metric colour to data marks only. */
+:root {
+  --metric-followers: var(--color-accent-blue-text);
+  --metric-streams: var(--color-success-text);
+  --metric-revenue: var(--color-accent-purple-text);
+  --metric-clicks: var(--color-accent-pink-text);
+  --metric-other: var(--color-accent-purple-text);
+}
 /* DESIGN AGENT: Carbon palette synced to shell-v1 */
 /* Tokens updated: bg-page #06070a, surface0 #0a0b0e, surface1 #101216, 
    surface2 #161a20, contentSurface #0a0c0f, border #171a20 */
@@ -22,6 +31,22 @@
    THEME INPUTS - The only 3 variables needed
    ============================================ */
 :root {
+  --gradient-accent-blue: radial-gradient(
+    circle,
+    var(--color-accent-blue),
+    transparent
+  );
+  --gradient-accent-purple: radial-gradient(
+    circle,
+    var(--color-accent-purple),
+    transparent
+  );
+  --gradient-accent-pink: radial-gradient(
+    circle,
+    var(--color-accent-pink),
+    transparent
+  );
+
   /* Public shell semantic aliases — preserve current public surface values while
      centralizing the contract used by marketing and legal layouts. */
   --public-shell-header-offset: var(--linear-header-height);
@@ -105,12 +130,17 @@
   /* Shell V1 canonical app-shell tokens — app chrome should prefer these
      names when touching shared shell geometry. Values are centralized here
      (migrated from linear-tokens.css, JOV-5466). Dark-mode overrides below.
-     Founder lock 2026-09-25 (Linear-scale density): sidebar 224px
+     Founder lock 2026-11-27 (Pen Sidebar): sidebar 244px
      (left-sidebar-width-invariant-v1, JOV-8108 — hard ceiling 260px), header
      44px everywhere (single token — the former 36px "compact" variant is
      retired), 28px nav/history rows, 16px sidebar icons. */
-  --app-shell-sidebar-width: 224px;
+  --app-shell-sidebar-width: 244px;
   --app-shell-sidebar-icon-size: 1rem;
+  /* JOV-14004 optical stroke ladder (Lucide viewBox units). JS SoT:
+     apps/web/lib/design/icon-stroke.ts — keep values in sync. */
+  --icon-stroke-chrome: 1.5;
+  --icon-stroke-mid: 1.65;
+  --icon-stroke-feature: 1.75;
   --app-shell-sidebar-badge-font-size: 0.5rem;
   --app-shell-sidebar-history-font-size: 0.78125rem;
   /* One optical column from the rail. 12px inset, 8px icon gap, 28px rows.
@@ -145,6 +175,8 @@
   /* Founder lock 2026-09-25: main content panel is a flat, borderless
      inset — no hairline ring, soft elevation only (see AppShellFrame). */
   --app-shell-shadow: 0 14px 30px rgba(0, 0, 0, 0.045);
+  --sidebar-active-glow: 0 0 20px
+    color-mix(in oklab, var(--color-accent-blue) 14%, transparent);
   --app-shell-sidebar-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.022), 0 14px 28px rgba(0, 0, 0, 0.035);
   --app-shell-card-shadow: none;
@@ -184,11 +216,15 @@
   --system-b-app-frame-seam: var(--app-shell-frame-seam);
   --system-b-app-content-surface: var(--app-shell-content-surface);
   --system-b-accent-cyan: var(--geist-cyan-solid);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   --system-b-entity-chip-on-light-text: var(--system-b-chat-user-bubble-text);
   --system-b-chat-message-max-width: 78%;
   --system-b-chat-user-bubble-bg: var(--color-text-primary-token);
@@ -300,7 +336,14 @@
   --color-text-secondary-token: #d0d6e0;
   --color-text-tertiary-token: #8a8f98;
   --color-text-quaternary-token: #62666d;
-  --profile-stage-bg: #050608;
+  /* Public profiles are a fixed-dark scenic surface — pin ZiaWI dark ladder. */
+  --noir-ion-canvas: #030406;
+  --noir-ion-shell: #07080a;
+  --noir-ion-card: #131417;
+  --noir-ion-elevated: #1a1b1e;
+  --noir-ion-floating: #232427;
+  /* Stage floor = ZiaWI canvas. Overlay/scrim/glow remain scenic paint. */
+  --profile-stage-bg: var(--noir-ion-canvas);
   --profile-stage-overlay:
     radial-gradient(
       circle at 50% 12%,
@@ -315,6 +358,8 @@
     );
   --profile-stage-glow-a: rgba(255, 255, 255, 0.1);
   --profile-stage-glow-b: rgba(38, 42, 54, 0.42);
+  /* Cover-lit accent hairline (JOV-14241); overridden by profileAccent CSS vars. */
+  --profile-cover-accent-line: rgba(17, 175, 255, 0.55);
   /* Layout shell stage layers (PublicProfileLayoutShell). Declared here, on
      the shell's own element, so --profile-stage-glow-a resolves against the
      artist accent the shell sets inline. */
@@ -333,8 +378,8 @@
     );
   --profile-content-bg: linear-gradient(
     180deg,
-    rgba(14, 16, 20, 0.96),
-    rgba(10, 12, 16, 0.94)
+    color-mix(in srgb, var(--noir-ion-card) 96%, transparent),
+    color-mix(in srgb, var(--noir-ion-shell) 94%, transparent)
   );
   --profile-panel-border: rgba(255, 255, 255, 0.09);
   --profile-panel-shadow:
@@ -345,7 +390,7 @@
     rgba(255, 255, 255, 0.02) 20%,
     transparent 100%
   );
-  --profile-drawer-bg: rgb(14, 16, 20);
+  --profile-drawer-bg: var(--noir-ion-card);
   --profile-drawer-highlight: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.08),
@@ -418,6 +463,12 @@
   padding-block: clamp(16px, 2vw, 24px);
 }
 
+/* Smart link footer: clears the iOS home indicator, with a --space-2 floor
+   where there is no safe area. */
+.smart-link-footer-inset {
+  padding-bottom: max(env(safe-area-inset-bottom), var(--space-2));
+}
+
 .public-profile-layout-frame--compact {
   max-width: min(100%, calc(var(--content-max) + (var(--page-pad) * 2)));
   /* Keep the stage geometry independent from lazy floating overlays. Cookie
@@ -455,7 +506,7 @@
 
 .public-profile-layout-desktop-shell {
   display: none;
-  height: min(940px, calc(100dvh - 48px));
+  height: min(780px, calc(100dvh - 48px));
   max-height: calc(100dvh - 48px);
   min-width: 0;
   width: 100%;
@@ -463,7 +514,7 @@
 }
 
 .profile-desktop-surface {
-  height: min(940px, calc(100dvh - 48px));
+  height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
 }
@@ -487,7 +538,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: min(940px, calc(100dvh - 48px));
+  height: min(780px, calc(100dvh - 48px));
   width: 100%;
   overflow: hidden;
   border-radius: 28px;
@@ -781,55 +832,10 @@
   --color-text-tertiary-token: var(--color-text-tertiary-on-light);
 }
 
-:where(.profile-aeo-claim-card) {
-  --profile-aeo-claim-ink: var(--system-b-cinematic-black);
-  --color-text-tertiary-token: var(--color-text-tertiary-on-light);
-  background: var(--color-bg-paper);
-  border-color: color-mix(
-    in oklab,
-    var(--profile-aeo-claim-ink) 14%,
-    transparent
-  );
-  box-shadow:
-    0 22px 64px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
-  color: var(--profile-aeo-claim-ink);
-}
-
-:where(.profile-aeo-claim-card__heading) {
-  font-size: clamp(3.75rem, 10vw, 7.5rem);
-  letter-spacing: -0.07em;
-  line-height: 0.8;
-  white-space: nowrap;
-}
-
-:where(.profile-aeo-claim-card__domain) {
-  color: color-mix(in oklab, var(--profile-aeo-claim-ink) 48%, transparent);
-}
-
-:where(.profile-aeo-claim-card__note) {
-  color: color-mix(in oklab, var(--profile-aeo-claim-ink) 66%, transparent);
-}
-
-:where(.profile-aeo-claim-card__cta) {
-  background: var(--profile-aeo-claim-ink);
-  color: var(--color-bg-paper);
-}
-
 /* JOV-3209: hide the consent card while a profile mobile flow is open. */
 html[data-profile-flow-open="true"] .cookie-banner-card {
   visibility: hidden;
   pointer-events: none;
-}
-
-@media (hover: hover) {
-  :where(.profile-aeo-claim-card__cta:hover) {
-    background: color-mix(
-      in oklab,
-      var(--profile-aeo-claim-ink) 86%,
-      transparent
-    );
-  }
 }
 
 /* Mobile public profiles are a fixed one-screen shell. Keep the AEO copy in the
@@ -866,7 +872,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
       max(10px, env(safe-area-inset-bottom)) +
       var(--space-2) +
       var(--space-6) +
-      52px
+      56px
     );
   }
 
@@ -1017,7 +1023,9 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     [data-testid="profile-compact-surface"][data-mode="profile"]
       [data-testid="profile-home-rail"]
   ) {
-    flex: 1 1 0%;
+    /* Content-sized: a growing rail pushed "Made with Jovie" to the bottom
+       and left a dead gap above it. */
+    flex: 0 1 auto;
     justify-content: flex-start;
     min-height: 0;
   }
@@ -1190,12 +1198,18 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      Without the flag (the default, Tim 2026-09-26) none of this applies and
      the compact shell keeps its base 430px phone-column width, centered on
      the profile stage like the md card. */
+  /* JOV-11623 + Smooth CLS: top-align here for every frame modifier
+     (--compact on SSR, --desktop after hydration). SSR keeps
+     data-layout=compact until JS marks desktop; waiting for that flip
+     jumped MAIN ~58px (y 82→24, CLS ~0.028). Mode switches stay
+     height-stable because both states share this alignment. */
   .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
     .public-profile-layout-frame {
     max-width: min(100%, var(--ds-public-content-max));
     padding-left: max(var(--page-pad), env(safe-area-inset-left));
     padding-right: max(var(--page-pad), env(safe-area-inset-right));
     padding-block: clamp(16px, 2vw, 24px);
+    align-items: flex-start;
   }
 
   .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
@@ -1209,6 +1223,10 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border-width: 0;
+    /* The desktop shell is the visible surface here. Hide the clipped compact
+       copy from tab order and assistive tech so keyboard and screen-reader
+       users never land on invisible duplicate controls before hand-off. */
+    visibility: hidden;
   }
 
   .profile-viewport--desktop-surface:not(
@@ -1221,12 +1239,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
     .public-profile-layout-desktop-shell {
     display: flex;
-  }
-
-  /* JOV-11623: top-align the desktop stage across mode switches. */
-  .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
-    .public-profile-layout-frame--desktop {
-    align-items: flex-start;
   }
 }
 
@@ -1997,8 +2009,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --shadow-button-inset:
     0px 4px 4px -1px oklch(0% 0 0 / 6%), 0px 1px 1px 0px oklch(0% 0 0 / 12%);
 
-  /* Public profile premium surfaces */
-  --profile-stage-bg: #efeff3;
+  /* Public profile premium surfaces — solids on ZiaWI; overlays stay scenic */
+  --profile-stage-bg: var(--noir-ion-canvas);
   --profile-stage-overlay:
     radial-gradient(
       circle at 18% 14%,
@@ -2020,8 +2032,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-stage-glow-b: rgba(226, 228, 235, 0.72);
   --profile-content-bg: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.95),
-    rgba(247, 247, 249, 0.92)
+    color-mix(in srgb, var(--noir-ion-card) 95%, transparent),
+    color-mix(in srgb, var(--noir-ion-shell) 92%, transparent)
   );
   --profile-panel-border: rgba(255, 255, 255, 0.78);
   --profile-panel-shadow:
@@ -2032,7 +2044,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     rgba(255, 255, 255, 0.08) 24%,
     transparent 100%
   );
-  --profile-drawer-bg: rgb(248, 248, 250);
+  --profile-drawer-bg: var(--noir-ion-card);
   --profile-drawer-highlight: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.48),
@@ -2146,7 +2158,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      compressed ordered tail. */
   --noir-ion-text-secondary: #a0a5af;
   /* Stays below secondary, and still clears 4.5:1 when a done task row
-     composites this color at opacity 0.75 over the shell canvas #101114. */
+     composites this color at opacity 0.75 over the shell card (#131417). */
   --noir-ion-text-muted: #9da2ac;
   /* Clears 4.5:1 on the selected row tint over surface-1 (JOV-7861). */
   --noir-ion-text-tertiary: #8c939e;
@@ -2186,7 +2198,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --noir-ion-border-interactive: rgba(17, 175, 255, 0.48);
   --noir-ion-focus-ring: rgba(17, 175, 255, 0.72);
 
-  --app-shell-content-surface: #131417;
+  --app-shell-content-surface: var(--noir-ion-card);
   --app-shell-card-shadow: none;
   --app-shell-border: rgba(168, 176, 195, 0.12);
   --app-shell-sidebar-seam: rgba(168, 176, 195, 0.1);
@@ -2194,6 +2206,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Founder lock 2026-09-25: main content panel is a flat, borderless
      inset — no hairline ring, soft elevation only (see AppShellFrame). */
   --app-shell-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  --sidebar-active-glow: 0 0 20px
+    color-mix(in oklab, var(--color-accent-blue) 14%, transparent);
   --app-shell-sidebar-shadow:
     0 0 0 1px rgba(168, 176, 195, 0.05), 0 12px 28px rgba(0, 0, 0, 0.18);
   --app-shell-drawer-shadow:
@@ -2338,8 +2352,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     rgba(0, 0, 0, 0.08) 0px 0px 1px 0px;
   --shadow-button: var(--shadow-button-inset);
 
-  /* Public profile premium surfaces */
-  --profile-stage-bg: #050608;
+  /* Public profile premium surfaces — solids on ZiaWI; overlays stay scenic */
+  --profile-stage-bg: var(--noir-ion-canvas);
   --profile-stage-overlay:
     radial-gradient(
       circle at 50% 12%,
@@ -2356,8 +2370,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-stage-glow-b: rgba(38, 42, 54, 0.42);
   --profile-content-bg: linear-gradient(
     180deg,
-    rgba(14, 16, 20, 0.96),
-    rgba(10, 12, 16, 0.94)
+    color-mix(in srgb, var(--noir-ion-card) 96%, transparent),
+    color-mix(in srgb, var(--noir-ion-shell) 94%, transparent)
   );
   --profile-panel-border: rgba(255, 255, 255, 0.09);
   --profile-panel-shadow:
@@ -2368,7 +2382,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     rgba(255, 255, 255, 0.02) 20%,
     transparent 100%
   );
-  --profile-drawer-bg: rgb(14, 16, 20);
+  --profile-drawer-bg: var(--noir-ion-card);
   --profile-drawer-highlight: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.08),
@@ -2428,7 +2442,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --color-row-selected: rgba(255, 255, 255, 0.048);
 
   /* Cross-cutting interaction state tokens (state-matrix.md)
-     Links/focus use Ion blue — not marketing linear-accent-blue. */
+     Links/focus use Ion blue (Drift T1.2: marketing linear accent retired). */
   --color-link-default: var(--noir-ion-ion);
   --color-link-hover: color-mix(
     in oklab,
@@ -2707,8 +2721,25 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (max-width: 767px) {
+  /* The mobile rail is content-sized (no dead gap under it), so a bare 100%
+     never resolved: the card fell to its 13rem floor and the art to 48px on
+     every phone, with free space below. Give the rail the reserved card
+     height as its flex basis; it shrinks only when the home region is
+     shorter, which is the one case canon compacts the art. Embedded
+     previews (onboarding, bento) keep their host's scroll contract and the
+     compact card, so they are left out. */
   [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"]
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
+    )
+    [data-testid="profile-home-rail"]:has(> [data-presentation="featured"]) {
+    flex: 0 1 calc(var(--spacing) * 80);
+    min-height: calc(var(--spacing) * 52);
+  }
+
+  [data-testid="profile-compact-surface"]:not(
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
     )
     [data-testid="profile-home-rail"]
     > [data-presentation="featured"] {
@@ -2751,15 +2782,17 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* One accent hue, light only: a 1px top-edge line plus a small corner glow.
+     No second (bottom-left) hue and no card-sized wash (Tim 2026-11-22). */
   background:
+    linear-gradient(
+      90deg,
+      transparent 30%,
+      var(--profile-mode-card-accent-center) 100%
+    )
+    top / 100% var(--space-px) no-repeat,
     radial-gradient(
-      80% 42% at 100% 0%,
-      var(--profile-mode-card-accent-center) 0%,
-      var(--profile-mode-card-accent-shade) 42%,
-      transparent 100%
-    ),
-    radial-gradient(
-      42% 16% at 0% 100%,
+      55% 14% at 100% 0%,
       var(--profile-mode-card-accent-shade) 0%,
       transparent 100%
     );
@@ -2789,10 +2822,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 
 .profile-mode-card[data-accent="pulse"] {
   --profile-mode-card-accent: var(--noir-ion-pulse);
-}
-
-.profile-mode-card[data-accent="orange"] {
-  --profile-mode-card-accent: var(--noir-ion-orange);
 }
 
 .profile-mode-card[data-accent-strength="art"] {
@@ -3463,6 +3492,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* 40px (was 36px) */
   --text-5xl: 3rem;
   /* 48px */
+  --text-display: 5rem;
+  /* 80px marketing H1 (hero 80/600/-0.045em) */
 
   /* Line heights — must match globals.css @theme values (Tailwind v4 source of truth) */
   --leading-none: 1;
@@ -3528,6 +3559,83 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* 128px */
   --space-40: 10rem;
   /* 160px */
+}
+
+/* ============================================
+   MARKETING TOKENS (--mk-*, --marketing-accent-*, --glow-*)
+   Marketing-only layout, header, card and aspect metrics plus the cinematic
+   accent family and its glow parts. Values come from the 2026-12-04 brand
+   system convergence; colors mirror apps/web/design/ziawi-color-sot.json
+   (marketingAccents, glow) and a test pins the two together. App surfaces
+   keep --ds-public-* and never read --mk-*. Exported to Figma by
+   scripts/design/design-token-export.mjs.
+   ============================================ */
+:root {
+  /* Layout: 1440 desktop, 1248 content, 96 gutter. --ds-public-content-max
+     (1298) stays the outer public max. */
+  --mk-content-max: 1248px;
+  --mk-gutter-desktop: 96px;
+  --mk-gutter-tablet: 40px;
+  --mk-gutter-mobile: 20px;
+  --mk-gutter-small: 16px;
+  --mk-gutter: var(--mk-gutter-mobile);
+  --mk-prose-max: 680px;
+
+  /* Section rhythm */
+  --mk-section-gap: var(--space-32);
+  --mk-closing-gap: var(--space-40);
+  --mk-section-gap-mobile: var(--space-24);
+  --mk-bento-gap: var(--space-4);
+
+  /* Header: 64px bar, 24px wordmark (Tim, 2026-12-04), 44px hit target.
+     --linear-header-height (72px) stays for the app/public shell offset. */
+  --mk-header-height: 64px;
+  --mk-wordmark-height: 24px;
+  --mk-hit-target: 44px;
+  --mk-header-rest-opacity-nav: 0.45;
+  --mk-header-rest-opacity-mark: 0.6;
+  --mk-header-rest-opacity-cta: 0.88;
+
+  /* Cinematic aspect ratios (album art is never cropped to these) */
+  --mk-aspect-cinema-2-1: 2 / 1;
+  --mk-aspect-cinema-2-40: 2.4 / 1;
+  --mk-aspect-fallback-16-9: 16 / 9;
+
+  /* Bento card: neutral two-shade fill (allowed), radius-2xl, inner hairline */
+  --mk-card-fill: linear-gradient(#1a1a1c, #111112);
+  --mk-card-hairline: rgba(255, 255, 255, 0.05);
+  --mk-card-radius: var(--radius-2xl, 20px);
+
+  /* Glow caps: one focal glow per section; bloom core never above 0.25 */
+  --glow-bloom-alpha-max: 0.25;
+  --glow-bloom-alpha-default: 0.18;
+  --glow-halo-alpha: 0.12;
+  --glow-edge-alpha: 0.6;
+  --glow-edge-width: 1px;
+  --glow-dot-size: 6px;
+
+  /* Per accent: edge (1px light), bloom (core), halo (soft) */
+  --glow-ion-edge: rgba(63, 175, 243, 0.6);
+  --glow-ion-bloom: rgba(63, 175, 243, 0.18);
+  --glow-ion-halo: rgba(63, 175, 243, 0.12);
+  --glow-ultra-edge: rgba(167, 137, 240, 0.6);
+  --glow-ultra-bloom: rgba(167, 137, 240, 0.18);
+  --glow-ultra-halo: rgba(167, 137, 240, 0.12);
+  --glow-pulse-edge: rgba(235, 106, 198, 0.6);
+  --glow-pulse-bloom: rgba(235, 106, 198, 0.18);
+  --glow-pulse-halo: rgba(235, 106, 198, 0.12);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --mk-gutter: var(--mk-gutter-tablet);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --mk-gutter: var(--mk-gutter-desktop);
+  }
 }
 
 /* ============================================
@@ -3803,7 +3911,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --color-text-secondary-token: #d0d6e0;
   --color-text-tertiary-token: #8a8f98;
   --color-text-quaternary-token: #62666d;
-  --profile-drawer-bg: rgb(14, 16, 20);
+  --noir-ion-canvas: #030406;
+  --noir-ion-shell: #07080a;
+  --noir-ion-card: #131417;
+  --noir-ion-elevated: #1a1b1e;
+  --noir-ion-floating: #232427;
+  --profile-drawer-bg: var(--noir-ion-card);
   --profile-panel-border: rgba(255, 255, 255, 0.09);
   --profile-drawer-highlight: linear-gradient(
     180deg,
@@ -3886,11 +3999,15 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   background-color: var(--color-bg-base);
   color: var(--color-text-primary-token);
   color-scheme: dark;
@@ -4056,11 +4173,15 @@ html:not(.dark) .teleprompter-studio {
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   --ds-marketing-eyebrow-color: #9da2ac;
   --public-shell-text: #f5f7fb;
 }
@@ -4153,8 +4274,8 @@ html:not(.dark) .smart-link-powered-by {
       0 0 0 2px var(--linear-bg-page),
       0 0 0 4px var(--color-border-focus);
     transition:
-      box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1),
-      border-color 150ms cubic-bezier(0.32, 0.72, 0, 1);
+      box-shadow var(--duration-subtle) var(--ease-drawer),
+      border-color var(--duration-subtle) var(--ease-drawer);
   }
 }
 
@@ -4612,4 +4733,12 @@ html:not(.dark) .smart-link-powered-by {
   .profile-drawer-floating {
     border-radius: var(--profile-drawer-radius-desktop);
   }
+}
+
+/* JOV-14241 cover-lit accent line placement (tokenized; no arbitrary top-[] in TSX).
+   Anchored to the stage's top edge, not a percentage of the stage height: at
+   md+ the stage height follows its content, so 22% slid across the identity
+   and Get Updates row whenever the window was resized (Tim 2026-11-22). */
+.profile-cover-accent-line {
+  top: 0;
 }

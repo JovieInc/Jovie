@@ -77,7 +77,8 @@
         "apps/web/app/app/(shell)/admin/visibility-audit/page.tsx",
         "apps/web/app/app/(shell)/admin/waitlist/page.tsx",
         "apps/web/app/app/(shell)/admin/wiki/[...slug]/page.tsx",
-        "apps/web/app/app/(shell)/admin/wiki/page.tsx"
+        "apps/web/app/app/(shell)/admin/wiki/page.tsx",
+        "apps/web/app/app/book-preview/page.tsx"
       ]
     },
     {
@@ -312,6 +313,7 @@
         "apps/web/app/(marketing)/smart-links/page.tsx",
         "apps/web/app/(marketing)/solutions/[audience]/page.tsx",
         "apps/web/app/(marketing)/support/page.tsx",
+        "apps/web/app/(marketing)/values/page.tsx",
         "apps/web/app/(marketing)/voice/page.tsx",
         "apps/web/app/(marketing)/youtube-thumbnails/page.tsx",
         "apps/web/app/brand/page.tsx"
@@ -555,6 +557,7 @@
         "apps/web/app/app/(shell)/dashboard/tasks/page.tsx",
         "apps/web/app/app/(shell)/dashboard/tipping/page.tsx",
         "apps/web/app/app/(shell)/dashboard/tour-dates/page.tsx",
+        "apps/web/app/app/(shell)/dashboards/page.tsx",
         "apps/web/app/app/(shell)/earnings/page.tsx",
         "apps/web/app/app/(shell)/feature-flags/page.tsx",
         "apps/web/app/app/(shell)/insights/page.tsx",
@@ -698,23 +701,29 @@
       "remainingScope": "Redirect, report and shared-link entrypoints require explicit destination/state audit.",
       "evidence": {
         "kind": "source-audit",
-        "at": "2026-10-15T04:36:00Z",
-        "ref": "48075f7f958"
+        "at": "2026-12-01T06:00:00Z",
+        "ref": "JOV-7663: registered gated unclaimed Jovie link pages under the l code route alongside release and shared-link utility holdouts; SMART_LINK_MVP stays default off."
       },
       "sources": [
         "apps/web/app/account/page.tsx",
         "apps/web/app/app/money/page.tsx",
         "apps/web/app/drop/[token]/page.tsx",
+        "apps/web/app/l/[code]/claim/page.tsx",
+        "apps/web/app/l/[code]/page.tsx",
         "apps/web/app/out/[id]/page.tsx",
         "apps/web/app/p/[token]/page.tsx",
         "apps/web/app/r/[slug]/page.tsx",
-        "apps/web/app/report/page.tsx"
+        "apps/web/app/report/page.tsx",
+        "apps/web/app/v/[token]/page.tsx"
       ]
     }
   ],
   "excluded": {
     "reason": "Internal test/demo/render fixtures outside customer/admin production surfaces; source paths remain explicit and checked.",
     "sources": [
+      "apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx",
+      "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx",
       "apps/web/app/(marketing)/demo/video/page.tsx",
       "apps/web/app/(marketing)/demovideo/page.tsx",
       "apps/web/app/(marketing)/engineering/preview/[slug]/page.tsx",
@@ -722,15 +731,16 @@
       "apps/web/app/(marketing)/new/page.tsx",
       "apps/web/app/(marketing)/renders/[state]/page.tsx",
       "apps/web/app/(marketing)/renders/page.tsx",
-      "apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx",
       "apps/web/app/(profile-admission)/renders/profile-admission/page.tsx",
       "apps/web/app/[username]/profile-mode-render/[profileMode]/[marker]/page.tsx",
       "apps/web/app/demo/audience/page.tsx",
+      "apps/web/app/demo/book-landing/page.tsx",
       "apps/web/app/demo/dropdowns/page.tsx",
       "apps/web/app/demo/founder-video/page.tsx",
       "apps/web/app/demo/onboarding/page.tsx",
       "apps/web/app/demo/page.tsx",
       "apps/web/app/demo/showcase/[surface]/page.tsx",
+      "apps/web/app/dev/hero-shell/page.tsx",
       "apps/web/app/dev/root-not-found-probe/page.tsx",
       "apps/web/app/dev/smart-links/page.tsx",
       "apps/web/app/exp/component-checker/page.tsx",
@@ -875,6 +885,48 @@
       "to": "holdout",
       "at": "2026-11-16T01:21:17Z",
       "evidence": "Reconciled after main during PR #25263 conflict repair; originally registered 2026-11-13T00:00:00Z. JOV-12407 adds the missing tip checkout return page. Local missing/invalid session route checks and mocked payment-state tests passed; no production or real-payment certification."
+    },
+    {
+      "source": "apps/web/app/v/[token]/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-11-22T06:50:00Z",
+      "evidence": "Shared agent-published view page (shared views v1, ad-hoc, no Linear issue) joins the shared-link entrypoints; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboards/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-11-22T08:30:00Z",
+      "evidence": "Saved shared views list (shared views save slice, ad-hoc, no Linear issue); source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/book-preview/page.tsx",
+      "from": null,
+      "to": "migrating",
+      "at": "2026-11-28T21:00:00Z",
+      "evidence": "Founder-only book smart link preview (book smart link slice, ad-hoc, no Linear issue) joins the admin surfaces; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/(marketing)/values/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-01T06:00:00Z",
+      "evidence": "Company /values page (seven operating principles); marketing holdout, source registration only."
+    },
+    {
+      "source": "apps/web/app/l/[code]/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-01T06:00:00Z",
+      "evidence": "JOV-7663 privately gated unclaimed Jovie link page (/l/{code}); SMART_LINK_MVP default off; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/l/[code]/claim/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-01T06:00:00Z",
+      "evidence": "JOV-7663 claim path for unclaimed /l/{code} links; SMART_LINK_MVP default off; source registration only, not rendered certification."
     }
   ]
 }

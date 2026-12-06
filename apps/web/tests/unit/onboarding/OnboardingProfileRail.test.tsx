@@ -26,6 +26,7 @@ describe('OnboardingProfileRail', () => {
             ],
           },
           artistConfirmed: true,
+          handleConfirmed: false,
           handle: 'testartist',
           socialLinks: ['https://instagram.com/testartist'],
         }}
@@ -59,7 +60,7 @@ describe('OnboardingProfileRail', () => {
     expect(
       screen.getByTestId('onboarding-profile-preview-badge')
     ).toHaveTextContent('Preview');
-    expect(screen.getByText('Preview · not claimed yet')).toBeDefined();
+    expect(screen.getByText('Draft preview. Not published.')).toBeDefined();
     expect(screen.queryByText('Manage')).toBeNull();
     expect(screen.queryByText('Live')).toBeNull();
     expect(screen.queryByTestId('onboarding-rail-progress')).toBeNull();
@@ -83,6 +84,7 @@ describe('OnboardingProfileRail', () => {
             genres: ['progressive house'],
           },
           artistConfirmed: true,
+          handleConfirmed: false,
           handle: null,
           socialLinks: [],
         }}
@@ -118,6 +120,7 @@ describe('OnboardingProfileRail', () => {
             ],
           },
           artistConfirmed: true,
+          handleConfirmed: false,
           handle: 'testartist',
           socialLinks: ['https://evil.test/instagram.com/testartist'],
         }}
@@ -139,6 +142,7 @@ describe('OnboardingProfileRail', () => {
         state={{
           artist: null,
           artistConfirmed: false,
+          handleConfirmed: false,
           handle: 'avery',
           socialLinks: ['https://instagram.com/avery'],
         }}
@@ -158,6 +162,7 @@ describe('OnboardingProfileRail', () => {
         state={{
           artist: null,
           artistConfirmed: false,
+          handleConfirmed: false,
           handle: 'avery',
           socialLinks: [],
         }}
@@ -166,7 +171,7 @@ describe('OnboardingProfileRail', () => {
 
     const rail = screen.getByTestId('onboarding-profile-rail');
     expect(
-      within(rail).getByRole('heading', { name: 'Your Draft Profile' })
+      within(rail).getByRole('heading', { name: 'Your Profile' })
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('onboarding-phone-preview')).getByTestId(
@@ -208,6 +213,7 @@ describe('OnboardingProfileRail', () => {
             },
           },
           artistConfirmed: true,
+          handleConfirmed: false,
           handle: 'unmarked',
           socialLinks: [],
         }}
@@ -241,18 +247,23 @@ describe('OnboardingProfileRail', () => {
     ).toHaveLength(0);
   });
 
-  it('renders nothing before a handle or profile is known', () => {
+  it('keeps a quiet desktop preview placeholder before a handle or profile is known', () => {
     fastRender(
       <OnboardingProfileRail
         state={{
           artist: null,
           artistConfirmed: false,
+          handleConfirmed: false,
           handle: null,
           socialLinks: [],
         }}
       />
     );
 
-    expect(screen.queryByTestId('onboarding-profile-rail')).toBeNull();
+    expect(screen.getByTestId('onboarding-profile-rail')).toHaveAttribute(
+      'data-preview-state',
+      'empty'
+    );
+    expect(screen.queryByTestId('onboarding-phone-preview')).toBeNull();
   });
 });

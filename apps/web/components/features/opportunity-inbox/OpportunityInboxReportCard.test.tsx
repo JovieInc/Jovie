@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
 import { OpportunityInboxReportCard } from './OpportunityInboxReportCard';
@@ -18,6 +19,8 @@ const REPORT_CARD: OpportunityInboxCardViewModel = {
     deltaPercent: 5.4,
     deltaDisplay: '+5.4%',
     direction: 'up',
+    polarity: 'higher-is-better',
+    sentiment: 'positive',
     series: [120, 132, 128, 150, 171],
     items: [
       { label: 'Challenger A', deltaPercent: 5.4, detail: 'promoted' },
@@ -44,9 +47,10 @@ describe('OpportunityInboxReportCard', () => {
     expect(
       screen.getByText('Thumbnail experiment finished')
     ).toBeInTheDocument();
-    expect(
-      screen.getByTestId('opportunity-inbox-report-delta')
-    ).toHaveTextContent('+5.4%');
+    const delta = screen.getByTestId('opportunity-inbox-report-delta');
+    expect(delta).toHaveTextContent('+5.4%');
+    expect(delta).toHaveAttribute('data-direction', 'up');
+    expect(delta).not.toHaveAttribute('data-sentiment');
     expect(screen.getByText('views')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'Metric trend' })
@@ -107,5 +111,34 @@ describe('OpportunityInboxReportCard', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders the PlainButton actions as type=button that fire on a real click', async () => {
+    const user = userEvent.setup();
+    const onNextStep = vi.fn();
+    const onDismiss = vi.fn();
+
+    render(
+      <OpportunityInboxReportCard
+        card={REPORT_CARD}
+        onNextStep={onNextStep}
+        onDismiss={onDismiss}
+      />
+    );
+
+    const nextStep = screen.getByTestId('opportunity-inbox-report-next-step');
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    const expand = screen.getByRole('button', { name: /Show Breakdown/ });
+    for (const button of [nextStep, dismiss, expand]) {
+      expect(button).toHaveAttribute('type', 'button');
+    }
+
+    await user.click(nextStep);
+    await user.click(dismiss);
+    await user.click(expand);
+
+    expect(onNextStep).toHaveBeenCalledWith('report-1');
+    expect(onDismiss).toHaveBeenCalledWith('report-1');
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
   });
 });

@@ -11,7 +11,6 @@ import {
   IconButton,
   Link as JovieLink,
 } from '@jovie/ui';
-import type { UIMessage } from 'ai';
 import { Ellipsis } from 'lucide-react';
 import NextLink from 'next/link';
 import {
@@ -25,11 +24,10 @@ import {
 import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
+import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
 import { track } from '@/lib/analytics';
 import { publicEnv } from '@/lib/env-public';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
-import type { StartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
-import type { StartEntryProfile } from '@/lib/onboarding/start-entry-profile';
 import {
   getBrowserTurnstileHostname,
   resolveOnboardingTurnstileSiteKey,
@@ -37,11 +35,14 @@ import {
 import { cn } from '@/lib/utils';
 import { OnboardingChat } from './OnboardingChat';
 import { OnboardingProfileRail } from './OnboardingProfileRailLazy';
+import { OnboardingStartStepRail } from './OnboardingStartStepRail';
 import {
   isOnboardingTurnstilePanelVisible,
   OnboardingTurnstile,
   type OnboardingTurnstileState,
 } from './OnboardingTurnstile';
+import { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
+import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
 import { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
 import {
@@ -49,53 +50,23 @@ import {
   type OnboardingProfileBuilderState,
   resolvePreviewArtist,
 } from './onboardingProfileRailState';
+import { resolveOnboardingJourneyState } from './onboardingStartSteps';
 import { useOnboardingClaim } from './useOnboardingClaim';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
 
+export { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
+export type { OnboardingShellProps } from './onboarding-shell-types';
 export { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
 
 const SIGN_IN_LABEL = 'Sign in';
 
-/**
- * App-shell frame for the anonymous onboarding chat.
- *
- * Holds the Turnstile token until the chat client wires its first request.
- */
-export interface OnboardingShellProps {
-  readonly initialMessages?: UIMessage[];
-  readonly conversationId?: string | null;
-  readonly resumeOwnedConversation?: boolean;
-  readonly onRestart?: () => void;
-  readonly onLogout?: () => void;
-  readonly actionPending?: boolean;
-  readonly controlsDisabled?: boolean;
-  readonly actionError?: string | null;
-  readonly onBusyChange?: (busy: boolean) => void;
-  /** Whether the server resolved a verified account for this request. */
-  readonly isSignedIn?: boolean;
-  /** First 8 chars of the session id. Debug breadcrumb only — not sensitive. */
-  readonly sessionLabel: string;
-  /** ID for a homepage-captured starter prompt stored in localStorage. */
-  readonly intentId?: string;
-  /** Validated URL-provided context for an automatic first message. */
-  readonly starterHandoff?: StartEntryHandoff | null;
-  /**
-   * Server-resolved synthetic principal passage (JOV-7697): mount the
-   * Cloudflare test sitekey. Never derived from client input.
-   */
-  readonly turnstileTestMode?: boolean;
-  /** The real page behind `?handle=`, shown before the visitor types. */
-  readonly entryProfile?: StartEntryProfile | null;
-}
-
-/** The /start frame runs dark; the restore state reuses it so nothing repaints. */
-export const ONBOARDING_FRAME_CLASS = '[color-scheme:dark]';
-
 export function OnboardingShell({
   isSignedIn = false,
+  hasSavedWaitlistRequest = false,
   intentId,
   sessionLabel,
   starterHandoff,
+  requiresTurnstile = true,
   turnstileTestMode = false,
   entryProfile,
   initialMessages = [],
@@ -179,7 +150,7 @@ export function OnboardingShell({
     []
   );
 
-  const turnstilePanel = (
+  const turnstilePanel = requiresTurnstile ? (
     <OnboardingTurnstile
       onToken={handleTurnstileToken}
       onStateChange={handleTurnstileStateChange}
@@ -188,7 +159,7 @@ export function OnboardingShell({
       resetSignal={turnstileResetSignal}
       testMode={turnstileTestMode}
     />
-  );
+  ) : null;
   const turnstileSiteKey = resolveOnboardingTurnstileSiteKey(
     getBrowserTurnstileHostname(),
     publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
@@ -231,13 +202,18 @@ export function OnboardingShell({
   // to /start while the pre-navigation claim is in flight), and only this
   // claim's idempotent alreadyClaimed recovery can deliver the receipt
   // (golden-path cert 2026-10-31 pm, mobile walks m1-m3).
+  // An existing saved request is already durable: opening it for review must
+  // not replay that handoff. A new completed turn may still claim its changes.
+  // The session boundary binds this server hint to the restored account.
   const awaitingClaimHandoff = useMemo(
     () => resumeOwnedConversation && endsInTerminalNextStep(initialMessages),
     [resumeOwnedConversation, initialMessages]
   );
   const claimStatus = useOnboardingClaim(
     claimTrigger,
-    !resumeOwnedConversation || awaitingClaimHandoff || claimTrigger > 0
+    isSignedIn &&
+      (!hasSavedWaitlistRequest || claimTrigger > 0) &&
+      (!resumeOwnedConversation || awaitingClaimHandoff || claimTrigger > 0)
   );
   const isLinking =
     claimStatus === 'pending' || claimStatus === 'retry-after-webhook';
@@ -250,81 +226,95 @@ export function OnboardingShell({
   const railState = resolvePreviewArtist(profileBuilderState)
     ? profileBuilderState
     : entryBuilderState;
-  const sideProfileRail = resolvePreviewArtist(railState) ? (
-    <OnboardingProfileRail state={railState} />
-  ) : null;
+  const journeyState = resolveOnboardingJourneyState(
+    profileBuilderState,
+    entryBuilderState
+  );
+  // Reserve the preview's column before enrichment arrives. Updating its
+  // contents must not move the conversation or the focused search field.
+  const sideProfileRail = <OnboardingProfileRail state={railState} />;
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <AppShellFrame
-        sidebar={null}
-        flushContent
-        containerClassName={ONBOARDING_FRAME_CLASS}
-        contentClassName='overflow-clip!'
-        main={
-          <div className='flex min-h-0 min-w-0 flex-1'>
-            <div
-              className='relative flex min-h-0 min-w-0 flex-1 flex-col'
-              data-onboarding-session={sessionLabel}
-            >
-              {(onRestart && hasConversation) || onLogout || !isSignedIn ? (
+      <OnboardingClaimHandoffProvider
+        status={
+          hasSavedWaitlistRequest && claimTrigger === 0
+            ? 'waitlist-saved'
+            : claimStatus
+        }
+      >
+        <AppShellFrame
+          sidebar={null}
+          flushContent
+          containerClassName={ONBOARDING_FRAME_CLASS}
+          contentClassName='overflow-clip!'
+          main={
+            <div className='system-b-onboarding-frame flex min-h-0 min-w-0 flex-1'>
+              <div
+                className='system-b-onboarding-session relative flex min-h-0 min-w-0 flex-1 flex-col'
+                data-onboarding-session={sessionLabel}
+              >
                 <OnboardingIdentityConflict
                   visible={claimStatus === 'identity-conflict'}
                   isSignedIn={isSignedIn}
                   onLogout={onLogout}
                   disabled={actionPending || controlsDisabled}
+                  leading={<OnboardingStartStepRail state={journeyState} />}
                 >
-                  <OnboardingOverflowMenu
-                    isSignedIn={isSignedIn}
-                    onRestart={hasConversation ? onRestart : undefined}
-                    onLogout={onLogout}
-                    disabled={actionPending || controlsDisabled}
-                  />
+                  {(onRestart && hasConversation) || onLogout || !isSignedIn ? (
+                    <OnboardingOverflowMenu
+                      isSignedIn={isSignedIn}
+                      onRestart={hasConversation ? onRestart : undefined}
+                      onLogout={onLogout}
+                      disabled={actionPending || controlsDisabled}
+                    />
+                  ) : null}
                 </OnboardingIdentityConflict>
-              ) : null}
-              <OnboardingChat
-                initialMessages={initialMessages}
-                conversationId={conversationId}
-                interactionDisabled={actionPending}
-                onBusyChange={onBusyChange}
-                headerOverlay={!isSignedIn}
-                intentId={intentId}
-                onConversationActivity={handleConversationActivity}
-                onProfileBuilderChange={setProfileBuilderState}
-                starterHandoff={starterHandoff}
-                entryProfile={entryProfile}
-                turnstileToken={failOpen.token}
-                turnstileStatus={failOpen.status}
-                turnstilePanel={turnstilePanel}
-                turnstilePanelVisible={turnstilePanelVisible}
-                turnstileHasSiteKey={Boolean(turnstileSiteKey)}
-                onTurnstileRequired={handleTurnstileRequired}
-                onTurnstileRejected={handleTurnstileRejected}
-              />
+                <OnboardingChat
+                  initialMessages={initialMessages}
+                  conversationId={conversationId}
+                  interactionDisabled={actionPending}
+                  onBusyChange={onBusyChange}
+                  intentId={intentId}
+                  onConversationActivity={handleConversationActivity}
+                  onProfileBuilderChange={setProfileBuilderState}
+                  profilePeekState={railState}
+                  starterHandoff={starterHandoff}
+                  entryProfile={entryProfile}
+                  requiresTurnstile={requiresTurnstile}
+                  turnstileToken={requiresTurnstile ? failOpen.token : null}
+                  turnstileStatus={failOpen.status}
+                  turnstilePanel={turnstilePanel}
+                  turnstilePanelVisible={turnstilePanelVisible}
+                  turnstileHasSiteKey={Boolean(turnstileSiteKey)}
+                  onTurnstileRequired={handleTurnstileRequired}
+                  onTurnstileRejected={handleTurnstileRejected}
+                />
 
-              <OnboardingShellStatus
-                kind='error'
-                message={actionError}
-                visible={Boolean(actionError)}
-              />
+                <OnboardingShellStatus
+                  kind='error'
+                  message={actionError}
+                  visible={Boolean(actionError)}
+                />
 
-              <OnboardingShellStatus
-                kind='status'
-                message='Saving this conversation to your account…'
-                visible={isLinking}
-              />
-              <OnboardingShellStatus
-                kind='error'
-                message="We couldn't save your request. Refresh this page to try again."
-                visible={claimStatus === 'error'}
-              />
+                <OnboardingShellStatus
+                  kind='status'
+                  message='Saving this conversation to your account…'
+                  visible={isLinking}
+                />
+                <OnboardingShellStatus
+                  kind='error'
+                  message="We couldn't save your request. Refresh this page to try again."
+                  visible={claimStatus === 'error'}
+                />
+              </div>
+              <div className='system-b-onboarding-preview-column shrink-0'>
+                {sideProfileRail}
+              </div>
             </div>
-            {sideProfileRail ? (
-              <div className='hidden shrink-0 lg:flex'>{sideProfileRail}</div>
-            ) : null}
-          </div>
-        }
-      />
+          }
+        />
+      </OnboardingClaimHandoffProvider>
     </SidebarProvider>
   );
 }
@@ -375,12 +365,14 @@ export function OnboardingIdentityConflict({
   isSignedIn,
   onLogout,
   disabled = false,
+  leading,
   children,
 }: Readonly<{
   visible: boolean;
   isSignedIn: boolean;
   onLogout?: () => void;
   disabled?: boolean;
+  leading?: ReactNode;
   children?: ReactNode;
 }>) {
   const [expanded, setExpanded] = useState(false);
@@ -389,11 +381,18 @@ export function OnboardingIdentityConflict({
     if (!visible) setExpanded(false);
   }, [visible]);
   return (
-    <div className='shrink-0' data-testid='onboarding-identity-recovery-slot'>
+    <div
+      className='shrink-0 border-b border-subtle px-4 sm:px-6 lg:px-8'
+      data-testid='onboarding-identity-recovery-slot'
+    >
       <div
-        className='flex h-11 shrink-0 items-center justify-end gap-2 overflow-x-auto px-3 sm:px-4'
+        className={cn(
+          'mx-auto flex w-full max-w-(--system-b-chat-composer-max-width) shrink-0 items-center justify-end gap-3',
+          leading ? 'system-b-onboarding-session-toolbar' : 'h-11'
+        )}
         data-testid='onboarding-sign-in-header'
       >
+        {leading ? <div className='min-w-0 flex-1'>{leading}</div> : null}
         {visible ? (
           <>
             <span role='alert' aria-live='assertive' className='sr-only'>
@@ -416,7 +415,7 @@ export function OnboardingIdentityConflict({
       </div>
       {visible && expanded ? (
         <div
-          className='flex flex-col items-start gap-2 px-3 py-2 sm:px-4'
+          className='mx-auto flex w-full max-w-(--system-b-chat-composer-max-width) flex-col items-start gap-2 py-3'
           id={detailsId}
           data-testid='onboarding-identity-conflict'
         >

@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
+
 import {
   addedLines,
   BASELINE_KEYS,
@@ -470,4 +471,25 @@ describe('ui-feel local preflight worktree mode', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+it('collects stylesheet gradients through the ratchet with source locations', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'ui-feel-gradient-'));
+  try {
+    mkdirSync(join(cwd, 'styles'));
+    writeFileSync(
+      join(cwd, 'styles', 'theme.css'),
+      ':root { --gradient-accent-blue: radial-gradient(circle, var(--color-accent-blue), transparent); }\n' +
+        '.card { background: linear-gradient(red, blue); }\n'
+    );
+    const violations = await collectViolations({
+      patterns: ['styles/**/*.css'],
+      cwd,
+    });
+    expect(violations).toEqual([
+      { file: 'styles/theme.css', line: 2, messageId: 'nonAccentGradient' },
+    ]);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

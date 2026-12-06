@@ -17,13 +17,14 @@ import {
   routeDogfoodArtistSearch,
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
+import { ensureUserIsFree } from './helpers/ensure-user-is-free';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
   detachCustomerPaymentMethods,
-  ensureUserIsFree,
   expireRunOwnedTestCheckoutSession,
   getBillingStatus,
+  getRequiredStripeTestContext,
   getStripeContextOrSkip,
   interceptTrackingRoutes,
   materializeTestCheckoutCompletion,
@@ -31,13 +32,18 @@ import {
   sendSubscriptionWebhook,
 } from './helpers/stripe-helpers';
 
+function getClaimCheckoutStripeContext() {
+  return process.env.CLAIM_CHECKOUT_REQUIRE_STRIPE === '1'
+    ? getRequiredStripeTestContext()
+    : getStripeContextOrSkip();
+}
+
 /**
  * $12/month self-serve artist profile (EVENT: Tim, 2026-10-20):
  * /pricing → /claim → claim start → sign-in → Stripe test checkout →
  * signed webhook → Pro entitlement → claim success state.
  *
- * Runs only against Stripe test mode (getStripeContextOrSkip fails closed on
- * a live key, another account, or a price that is not the $12 fixture).
+ * Runs only against Stripe test mode and requires valid fixtures in the PR workflow.
  * Stripe forbids automating its hosted Checkout UI, so payment is completed
  * with Stripe's documented test PaymentMethod and the signed event goes
  * through the real webhook route.
@@ -72,10 +78,14 @@ test.describe('Self-serve artist profile checkout', () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    const { stripeClient, priceId } = await getStripeContextOrSkip();
+    const { stripeClient, priceId } = await getClaimCheckoutStripeContext();
     await interceptTrackingRoutes(page);
     await setTestAuthBypassSession(page, 'creator');
-    await ensureUserIsFree(page, stripeClient);
+    await ensureUserIsFree(
+      page,
+      stripeClient,
+      DEFAULT_DEV_TEST_AUTH_EMAILS.creator
+    );
     // JOV-8805: the persona's Stripe customer persists across runs; clear
     // attached test PaymentMethods so checkout.sessions.create stays under
     // Stripe's per-customer cap.
@@ -138,29 +148,24 @@ test.describe('Self-serve artist profile checkout', () => {
         .toBe(true);
       expect((await getBillingStatus(page)).plan).toBe('pro');
 
-      // Paid value (golden-path step): the buyer lands on the unlock screen,
-      // not a bare receipt. This is the only run that can pay, so it asserts it.
-      // ponytail: Stripe forbids automating hosted Checkout, so this session
-      // never reaches status 'complete' and /api/billing/checkout-session
-      // answers { plan: null }. The paid entitlement is already proven by the
-      // signed webhook above; stub only that read to render the paid screen.
-      await page.route('**/api/billing/checkout-session**', route =>
-        route.fulfill({
-          json: {
-            plan: 'pro',
-            priceId,
-            needsProfile: false,
-            proofPending: false,
-            profileShareUrl: null,
-          },
-        })
-      );
+      // An open Stripe session and a direct visit without that session both
+      // stay on recovery. Paid success requires the session receipt and the
+      // current entitlement together.
       await page.goto(`/billing/success?session_id=${sessionId}`, {
         waitUntil: 'domcontentloaded',
       });
-      await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
+      await expect(page.getByTestId('checkout-success-recovery')).toBeVisible({
         timeout: 30_000,
       });
+
+      await page.goto('/billing/success', {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByTestId('checkout-success-recovery')).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+      await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
 
       // An existing subscriber is never charged twice.
       const again = await page.request.get('/claim/start?new=1', {
@@ -172,7 +177,11 @@ test.describe('Self-serve artist profile checkout', () => {
     } finally {
       // The persona keeps its Stripe customer; only the test subscription
       // is canceled so the next run starts free.
-      await ensureUserIsFree(page, stripeClient);
+      await ensureUserIsFree(
+        page,
+        stripeClient,
+        DEFAULT_DEV_TEST_AUTH_EMAILS.creator
+      );
       await detachCustomerPaymentMethods(
         stripeClient,
         DEFAULT_DEV_TEST_AUTH_EMAILS.creator
@@ -183,7 +192,7 @@ test.describe('Self-serve artist profile checkout', () => {
 
 /**
  * Dogfood of the live claim offer (Tim, 2026-10-21): the same journey a buyer
- * takes, run by a browser on a schedule and after every staging deploy
+ * takes, run on golden-path PRs, on a schedule and after every staging deploy
  * (.github/workflows/claim-checkout-dogfood.yml). Fixture artists only; the
  * artist search is served by the test, Stripe is test mode, and the synthetic
  * acquisition journey is revoked afterwards so it never counts as a visitor.
@@ -294,7 +303,7 @@ test.describe('Claim checkout dogfood', () => {
     baseURL,
   }) => {
     test.setTimeout(300_000);
-    const { stripeClient, priceId } = await getStripeContextOrSkip();
+    const { stripeClient, priceId } = await getClaimCheckoutStripeContext();
     await seedDogfoodArtists();
     const artist = DOGFOOD_HIGH_REACH_ARTIST;
     const buyerEmail = DEFAULT_DEV_TEST_AUTH_EMAILS['creator-ready'];
@@ -308,7 +317,7 @@ test.describe('Claim checkout dogfood', () => {
     // (JOV-8805, red 2026-11-17..19). This normalizes pre-existing persona
     // state only; the checkout under test is still exercised end to end.
     await resetDogfoodBilling(buyerEmail);
-    await ensureUserIsFree(page, stripeClient);
+    await ensureUserIsFree(page, stripeClient, buyerEmail);
     await detachCustomerPaymentMethods(stripeClient, buyerEmail);
     const { profileId } = await readActiveClaimVerification(buyerEmail);
     await clearDogfoodClaim(profileId, artist);
@@ -378,6 +387,21 @@ test.describe('Claim checkout dogfood', () => {
       expect(pending.record?.paidAt).toBeTruthy();
       expect((await getBillingStatus(page)).isPro).toBe(true);
 
+      // Direct return without a checkout session must not celebrate, and must
+      // not claim the unproven profile is live.
+      await page.goto('/billing/success?source=onboarding', {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByTestId('checkout-success-recovery')).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+      await expect(
+        page.getByRole('heading', { name: 'Your plan is active' })
+      ).toHaveCount(0);
+      await expect(page.getByTestId('paid-share-prompt')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: /live/i })).toHaveCount(0);
+
       // Ovie inbox card for Tim's queue.
       await expect
         .poll(async () => (await readClaimCard(profileId))?.status, {
@@ -387,9 +411,7 @@ test.describe('Claim checkout dogfood', () => {
 
       // Operator: listed, then approved.
       await setTestAuthBypassSession(adminPage, 'admin');
-      revokeStepUp = await grantDogfoodAdminStepUp(
-        DEFAULT_DEV_TEST_AUTH_EMAILS.admin
-      );
+      revokeStepUp = await grantDogfoodAdminStepUp();
       const list = await adminPage.request.get(
         '/api/admin/claim-verifications?status=pending_verification'
       );
@@ -455,7 +477,7 @@ test.describe('Claim checkout dogfood', () => {
       );
     } finally {
       await clearDogfoodClaim(profileId, artist);
-      await ensureUserIsFree(page, stripeClient).catch(async () => {
+      await ensureUserIsFree(page, stripeClient, buyerEmail).catch(async () => {
         await resetDogfoodBilling(buyerEmail);
       });
       await detachCustomerPaymentMethods(stripeClient, buyerEmail).catch(

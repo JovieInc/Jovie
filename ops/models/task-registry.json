@@ -1,7 +1,7 @@
 {
   "schema": "jovie-model-task-registry/v1",
   "_comment": "Every AI loop/task: type, current model, where it is configured (sourcePath must contain sourceMatch; the radar test fails CI on drift), buying channel, cost per run, quality metric and eval set. Screened by scripts/lanes/model_radar.py. automation = canon/automation-registry.jsonl id. status inactive = still drift-checked, never screened for successors.",
-  "updatedAt": "2026-11-14",
+  "updatedAt": "2026-11-19",
   "channels": {
     "subscription-claude": "Claude Code subscription (claude CLI). Marginal $0 inside the pool.",
     "subscription-codex": "ChatGPT/Codex subscription (codex CLI). Marginal $0 inside the pool.",
@@ -33,7 +33,6 @@
       "candidates": [
         "deepseek/deepseek-v4.1-flash",
         "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
-        "@cf/zai-org/glm-5.3-flash",
         "claude-haiku-5-5",
         "claude-sonnet-5-5",
         "claude-opus-5-5",
@@ -155,10 +154,10 @@
       "id": "remediation-route-chain",
       "taskType": "agentic-coding",
       "automation": "github:jovie:remediation-sweep",
-      "currentModel": "grok-4.6",
+      "currentModel": "grok-4.7",
       "channel": "subscription-grok",
       "sourcePath": "scripts/backlog-orchestrator/config/model-registry.json",
-      "sourceMatch": "\"model\": \"grok-4.6\"",
+      "sourceMatch": "\"model\": \"grok-4.7\"",
       "costUsd": 0,
       "costBasis": "subscription head of route_chains.remediation; list $2/$6 per M if metered",
       "qualityMetric": "remediation PR merged; failure fingerprint does not recur",
@@ -166,7 +165,7 @@
       "evalRef": "scripts/backlog-orchestrator/config/model-registry.json#min_samples",
       "evalSize": 5,
       "screens": ["same-family-successor"],
-      "notes": "lanes providers.json already runs grok-4.7; this chain still names grok-4.6."
+      "notes": "Row grok-4.6 tracks spacexai:grok in ops/registry/capacity.json (registryIds), so its model follows the family latest."
     },
     {
       "id": "reason-lane-proposer",
@@ -324,7 +323,7 @@
       "sourcePath": "packages/copy/judge.ts",
       "sourceMatch": "flagship: ['anthropic/claude-opus-5.5'",
       "alsoRoutes": [
-        "anthropic/claude-sonnet-5",
+        "anthropic/claude-sonnet-5.5",
         "openai/gpt-5.5",
         "zai/glm-5.3",
         "zai/glm-5.3-flash"
@@ -340,10 +339,10 @@
       "id": "marketing-layout-chooser",
       "taskType": "structured-decision",
       "automation": null,
-      "currentModel": "anthropic/claude-sonnet-5",
+      "currentModel": "anthropic/claude-sonnet-5.5",
       "channel": "subscription-claude",
       "sourcePath": "apps/web/data/marketing/modelRoles.ts",
-      "sourceMatch": "id: 'anthropic/claude-sonnet-5'",
+      "sourceMatch": "id: 'anthropic/claude-sonnet-5.5'",
       "costUsd": 0,
       "costBasis": "subscription",
       "qualityMetric": "chosen registered variant passes marketing certification first try",
@@ -452,13 +451,13 @@
       "id": "screenshot-bug-loop",
       "taskType": "visual-judgment",
       "automation": null,
-      "currentModel": "claude-haiku-4-5",
+      "currentModel": "claude-haiku-5-5",
       "channel": "vendor-api",
       "sourcePath": "scripts/screenshot-loop/screenshot-bug-loop.mjs",
-      "sourceMatch": "claude-haiku-4-5",
+      "sourceMatch": "claude-haiku-5-5",
       "alsoRoutes": ["openai/gpt-5-mini"],
-      "costUsd": 0.0045,
-      "costBasis": "estimate: 2k input + 0.5k output at Haiku 4.5 $1/$5 per M",
+      "costUsd": 0.00045,
+      "costBasis": "estimate: 2k input + 0.5k output at Haiku 5.5 $0.10/$0.50 per M",
       "qualityMetric": "filed screenshot bugs that are real (not closed as noise)",
       "evalStatus": "missing",
       "evalRef": null,
@@ -483,6 +482,23 @@
       "evalSize": 0,
       "evalGap": "measure with a mutation run on the campaign's target suites before and after",
       "screens": ["same-family-successor"]
+    },
+    {
+      "id": "privacy-audit",
+      "taskType": "classification",
+      "automation": "workflow:privacy-audit",
+      "currentModel": "zai/glm-5.3",
+      "channel": "gateway-allowlist",
+      "sourcePath": "scripts/backlog-orchestrator/config/model-registry.json",
+      "sourceMatch": "\"model\": \"zai/glm-5.3\"",
+      "costUsd": 1.5,
+      "costBasis": "cap: maxUsdPerRun in scripts/privacy/config.json (up to 160 files x 6 KB at Gateway $0.5625/$1.83 per M)",
+      "qualityMetric": "recall and precision on the privacy eval cases (public synthetic + JovieInc/Ops jovie-private/privacy/evals); floor in config.json evalFloor",
+      "evalStatus": "ready",
+      "evalRef": "scripts/privacy/evals/cases.jsonl",
+      "evalSize": 21,
+      "evalRunner": "scripts/privacy/privacy-audit.mjs --eval --model",
+      "screens": ["same-family-successor", "gateway-allowlisted"]
     }
   ]
 }

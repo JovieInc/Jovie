@@ -1,5 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import type { Page } from '@playwright/test';
+import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity';
+import { testAuthBypassSessionId } from '@/lib/auth/test-mode-constants';
 import {
   SHARED_E2E_ARTIST_POOL,
   selectUnclaimedCertArtist,
@@ -232,30 +234,56 @@ export async function revokeDogfoodJourney(
 }
 
 /**
- * Admin decisions need a passkey step-up on the exact session
- * (lib/admin/mfa.ts). The test-auth bypass admin cannot run a WebAuthn
- * ceremony, so the test grants a 10-minute step-up to the bypass session id
- * (`sess_test_bypass_<users.id>`, lib/auth/cached.ts) in the test database
- * only, and removes it afterwards. The bypass never runs on preview or
- * production deployments (lib/auth/test-mode.ts).
+ * The isolated dogfood database can inherit an expiring grant for the admin
+ * readback fixture. Give its existing role and bypass session the same
+ * review window, then restore the inherited expiry when the test finishes.
  */
-export async function grantDogfoodAdminStepUp(
-  adminEmail: string
-): Promise<() => Promise<void>> {
+export async function grantDogfoodAdminStepUp(): Promise<() => Promise<void>> {
   const sql = dogfoodSql();
-  const [user] =
-    await sql`SELECT id FROM users WHERE email = ${adminEmail} LIMIT 1`;
-  if (!user) throw new Error('No admin test user for step-up');
-  const sessionId = `sess_test_bypass_${user.id as string}`;
-  const id = `dogfood-step-up-${user.id as string}`;
-  await sql`
-    INSERT INTO ba_verifications (id, identifier, value, expires_at)
-    VALUES (${id}, ${`admin-step-up:${sessionId}`}, 'dogfood',
-            now() + interval '10 minutes')
-    ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+  const [user] = await sql`
+    SELECT id FROM users
+    WHERE email = ${DEFAULT_DEV_TEST_AUTH_EMAILS.admin} AND is_admin
+    LIMIT 1
   `;
+  if (!user) throw new Error('No admin test user for step-up');
+  const userId = user.id as string;
+  const sessionId = testAuthBypassSessionId(userId);
+  const id = `dogfood-step-up-${userId}`;
+  const [grant] = await sql`
+    WITH fixture AS (
+      SELECT id, admin_expires_at,
+             (now() AT TIME ZONE 'UTC') + interval '10 minutes' AS deadline
+      FROM users
+      WHERE id = ${userId} AND is_admin
+      FOR UPDATE
+    ), renewal AS (
+      UPDATE users AS target
+      SET admin_expires_at = fixture.deadline
+      FROM fixture
+      WHERE target.id = fixture.id
+        AND fixture.admin_expires_at < fixture.deadline
+      RETURNING fixture.admin_expires_at::text AS previous_expiry,
+                target.admin_expires_at::text AS renewed_expiry
+    ), step_up AS (
+      INSERT INTO ba_verifications (id, identifier, value, expires_at)
+      SELECT ${id}, ${`admin-step-up:${sessionId}`}, 'dogfood', deadline
+      FROM fixture
+      ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+      RETURNING id
+    )
+    SELECT renewal.previous_expiry, renewal.renewed_expiry
+    FROM step_up LEFT JOIN renewal ON true
+  `;
+  if (!grant) throw new Error('Admin fixture lost its role before step-up');
   return async () => {
-    await sql`DELETE FROM ba_verifications WHERE id = ${id}`;
+    await sql`
+      WITH revoked AS (
+        DELETE FROM ba_verifications WHERE id = ${id}
+      )
+      UPDATE users
+      SET admin_expires_at = ${grant.previous_expiry}::timestamp
+      WHERE id = ${userId} AND admin_expires_at = ${grant.renewed_expiry}::timestamp
+    `;
   };
 }
 
@@ -292,20 +320,19 @@ export async function resetDogfoodBilling(email: string): Promise<void> {
 
 /**
  * Email pattern for golden-path test accounts; only their bindings are
- * ever released by the self-cleaning teardown.
+ * ever released as stale before a real run selects its artist.
  */
 export const GOLDEN_PATH_TEST_EMAIL_LIKE = 'gp-%+e2e@test.jovie.com';
 
-/** Broader golden-path account pattern (Clerk may rewrite +e2e to +clerk_test). */
-export const GOLDEN_PATH_TEST_PROFILE_EMAIL_LIKE = 'gp-%@test.jovie.com';
-
 /**
  * Release all creator_profiles spotify bindings owned by golden-path test
- * accounts. Called in beforeAll (to clear stale runs) and afterAll (teardown).
- * Keeps the fixture pool clean so subsequent runs never hit ownership_conflict:v1.
+ * accounts. Database-wide, so only a run that executes the journey calls it
+ * (via selectGoldenPathArtist) to clear stale runs before it claims; teardown
+ * is teardownGoldenPathRun. Keeps the fixture pool clean so subsequent runs
+ * never hit ownership_conflict:v1.
  */
 export async function releaseGoldenPathTestBindings(
-  sql: ReturnType<typeof neon>
+  sql: ReturnType<typeof dogfoodSql>
 ): Promise<void> {
   await sql`
     UPDATE creator_profiles
@@ -318,21 +345,23 @@ export async function releaseGoldenPathTestBindings(
 }
 
 /**
- * Unpublish profiles owned by golden-path test accounts so finished runs never
- * leave public test profiles behind. Idempotent, never deletes, never touches
- * non-golden-path rows. The broader sweep (all test-account classes) is
+ * Teardown for one Golden Path run: release the Spotify binding of, and
+ * unpublish, only the profiles of identities this run created. The per-run
+ * Neon branch is shared by every CI lane that lists golden-path.spec.ts;
+ * lanes that skip the journey must never release another lane's live claim.
+ * Idempotent, never deletes. The broader sweep is
  * `scripts/cleanup-test-profiles.ts`.
  */
-export async function unpublishGoldenPathTestProfiles(
-  sql: ReturnType<typeof neon>
+export async function teardownGoldenPathRun(
+  sql: ReturnType<typeof dogfoodSql>,
+  emails: readonly string[]
 ): Promise<void> {
+  if (emails.length === 0) return;
   await sql`
     UPDATE creator_profiles
-    SET is_public = false, updated_at = NOW()
-    WHERE is_public = true
-      AND user_id IN (
-        SELECT id FROM users WHERE email LIKE ${GOLDEN_PATH_TEST_PROFILE_EMAIL_LIKE}
-      )
+    SET spotify_id = NULL, spotify_url = NULL, is_public = false,
+        updated_at = NOW()
+    WHERE user_id IN (SELECT id FROM users WHERE email = ANY(${emails}))
   `;
 }
 
@@ -341,10 +370,18 @@ export async function unpublishGoldenPathTestProfiles(
  * SHARED_E2E_ARTIST_POOL whose Spotify id has no bound creator_profiles row.
  */
 export async function selectGoldenPathArtist(
-  sql: ReturnType<typeof neon>
+  sql: ReturnType<typeof dogfoodSql>,
+  track: 'paid' | 'controls' | null = null
 ): Promise<{ id: string; name: string; url: string }> {
-  await releaseGoldenPathTestBindings(sql);
-  return selectUnclaimedCertArtist(SHARED_E2E_ARTIST_POOL, async spotifyId => {
+  if (!track) await releaseGoldenPathTestBindings(sql);
+  // Preview jobs share the database. Disjoint candidates and per-actor
+  // teardown keep one track from releasing or racing the other's claim.
+  const pool = track
+    ? SHARED_E2E_ARTIST_POOL.filter(
+        (_, index) => index % 2 === (track === 'paid' ? 0 : 1)
+      )
+    : SHARED_E2E_ARTIST_POOL;
+  return selectUnclaimedCertArtist(pool, async spotifyId => {
     const rows =
       await sql`SELECT 1 FROM creator_profiles WHERE spotify_id = ${spotifyId} LIMIT 1`;
     return rows.length > 0;

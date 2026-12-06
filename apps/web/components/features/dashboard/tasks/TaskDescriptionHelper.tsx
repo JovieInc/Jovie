@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import type { TaskDescriptionHelperPayload } from '@/lib/tasks/task-description-helper';
 
 interface TaskDescriptionHelperProps {
@@ -17,7 +18,7 @@ export function TaskDescriptionHelper({
 
   return (
     <div className='absolute inset-0 min-h-130'>
-      <button
+      <PlainButton
         type='button'
         aria-label={`Open ${helper.title} description helper`}
         data-testid='task-description-helper'
@@ -68,7 +69,7 @@ export function TaskDescriptionHelper({
                     href={link.href}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='pointer-events-auto text-accent hover:underline focus-visible:outline-none focus-visible:underline'
+                    className='pointer-events-auto inline-flex min-h-6 items-center text-accent hover:underline focus-visible:outline-none focus-visible:underline'
                   >
                     {link.label}
                   </a>

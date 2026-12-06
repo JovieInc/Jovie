@@ -32,6 +32,7 @@ import { createLinearClient } from '../packages/api-client/linear.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
 import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
 import {
+  evaluateEntry,
   evaluateLiveness,
   isQuotaDeferredRow,
   livenessDecisions,
@@ -41,10 +42,13 @@ import {
   validateRegistry,
 } from './lib/automation-registry.mjs';
 import {
+  observeGithubWorkflowJob,
+  observeWorkflowFailureStreak as readWorkflowFailureStreak,
+} from './lib/automation-workflow-observation.mjs';
+import {
   githubHeaders,
   githubReadFailure,
   landedOnMainAt,
-  readGithubGraphqlResponse,
   readGithubJson,
   readJson,
 } from './lib/github-json-read.mjs';
@@ -55,6 +59,7 @@ import {
 import {
   DEFECT_HOLD_CLASSES,
   queueRemovalHold,
+  readGreenEnqueueCandidates,
   requiredGreenAt,
 } from './lib/green-enqueue-admission.mjs';
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
@@ -67,58 +72,18 @@ const SHA_RE = /^[0-9a-f]{40}$/;
 // Overridable per observer for tests; one literal for the external-api guard.
 const GITHUB_API = 'https://api.github.com';
 
-/**
- * Controller failure streak: healthy unless the newest `receipt.streak` (default 3) conclusive runs (success or
- * failure; skipped and cancelled runs carry no verdict) all failed. A streak reports the newest success time (or
- * epoch when none), which is always older than the entry's silence budget, so it goes silent with the run ids named.
- * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, startedAt?: string, endedAt?: string, ref?: string, outcome?: string, url?: string, streak?: ReturnType<typeof redGate.summarizeRunStreak>, detailOnStale?: boolean, quotaEvidence?: object, recoveryEvidence?: object}>}
- */
-export async function observeWorkflowFailureStreak(
-  receipt,
-  { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
-) {
-  const streak = receipt.streak ?? 3;
-  const branch = receipt.branch
-    ? `&branch=${encodeURIComponent(receipt.branch)}`
-    : '';
-  const url = `${apiUrl}/repos/${receipt.repo}/actions/workflows/${encodeURIComponent(receipt.workflow)}/runs?status=completed&per_page=50${branch}`;
-  const read = await readGithubJson(url, { fetchImpl, token, apiUrl, nowMs });
-  if (!read.ok) return githubReadFailure(read);
-  if (!Array.isArray(read.body?.workflow_runs))
-    return { ok: false, reason: 'github-runs-unreadable' };
-  const conclusive = read.body.workflow_runs
-    .filter(
-      row => row?.conclusion === 'success' || row?.conclusion === 'failure'
-    )
-    .sort((a, b) =>
-      String(b?.created_at ?? '').localeCompare(String(a?.created_at ?? ''))
-    );
-  const newest = conclusive.slice(0, streak);
-  if (
-    newest.length === streak &&
-    newest.every(row => row.conclusion === 'failure')
-  ) {
-    const lastSuccess = conclusive.find(row => row.conclusion === 'success');
-    return {
-      ok: true,
-      lastProofAt: lastSuccess?.updated_at ?? new Date(0).toISOString(),
-      detailOnStale: true,
-      reason: `${streak}-consecutive-failures[${newest.map(row => row.id).join(',')}]`,
-    };
-  }
-  return {
-    ok: true,
-    lastProofAt: new Date(nowMs).toISOString(),
-    reason: 'no-failure-streak',
-  };
+export function observeWorkflowFailureStreak(receipt, context) {
+  return readWorkflowFailureStreak(receipt, { apiUrl: GITHUB_API, ...context });
 }
 
 /** Last run of a workflow whose conclusion is one of `receipt.conclusions`.
+ * @param {Parameters<typeof evaluateEntry>[0]} [continuityEntry]
  * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, startedAt?: string, endedAt?: string, ref?: string, outcome?: string, url?: string, streak?: ReturnType<typeof redGate.summarizeRunStreak>, quotaEvidence?: object, recoveryEvidence?: object}>}
  */
 export async function observeGithubWorkflow(
   receipt,
-  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API }
+  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API },
+  continuityEntry
 ) {
   const conclusions = receipt.conclusions ?? ['success'];
   const branch = receipt.branch
@@ -126,6 +91,15 @@ export async function observeGithubWorkflow(
     : '';
   const base = `${apiUrl}/repos/${receipt.repo}/actions/workflows/${encodeURIComponent(receipt.workflow)}/runs`;
   const events = receipt.events ?? null;
+  if (receipt.job)
+    return observeGithubWorkflowJob(receipt, {
+      fetchImpl,
+      token,
+      nowMs,
+      apiUrl,
+      base,
+      branch,
+    });
   const acceptsRun = row =>
     conclusions.includes(row?.conclusion) &&
     (!events || events.includes(row?.event));
@@ -154,6 +128,41 @@ export async function observeGithubWorkflow(
       runs.push(...read.body.workflow_runs);
     }
     if (runs.some(acceptsRun)) break;
+  }
+
+  // JOV-8831: GitHub's status-filtered history can omit recent continuity
+  // runs. Before reporting silence, check one unfiltered page and enforce
+  // the receipt's branch and completion requirements locally.
+  if (
+    continuityEntry &&
+    !runs.some(
+      row =>
+        acceptsRun(row) &&
+        evaluateEntry(
+          continuityEntry,
+          { ok: true, lastProofAt: row.updated_at },
+          nowMs
+        ).status === 'fresh'
+    )
+  ) {
+    const read = await readGithubJson(`${base}?per_page=30`, {
+      fetchImpl,
+      token,
+      apiUrl,
+      nowMs,
+    });
+    if (read.ok && Array.isArray(read.body?.workflow_runs)) {
+      for (const row of read.body.workflow_runs) {
+        if (
+          row?.status === 'completed' &&
+          row.head_branch === receipt.branch &&
+          acceptsRun(row) &&
+          Number.isFinite(Date.parse(row.updated_at))
+        ) {
+          runs.push(row);
+        }
+      }
+    }
   }
   runs.sort((a, b) =>
     String(b?.updated_at ?? '').localeCompare(String(a?.updated_at ?? ''))
@@ -631,7 +640,6 @@ export async function observeLinearTriageDwell(receipt, { linear, nowMs }) {
   };
 }
 
-const MERGEABLE_GREEN = new Set(['CLEAN', 'UNSTABLE', 'HAS_HOOKS']);
 const ADMISSION_BLOCKING = new Set(ADMISSION_BLOCKING_LABELS);
 const GREEN_TIMING_MAX_PRS = 10;
 
@@ -656,52 +664,17 @@ export async function observeGreenToEnqueue(
   { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
 ) {
   if (!token) return { ok: false, reason: 'green-enqueue-token-missing' };
-  const [owner, name] = String(receipt.repo).split('/');
   const checks = receipt.requiredChecks ?? [];
   if (!checks.length) return { ok: false, reason: 'required-checks-missing' };
-  const query = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:40,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number isDraft isInMergeQueue mergeStateStatus baseRefName headRefOid labels(first:100){nodes{name} pageInfo{hasNextPage}} commits(last:1){nodes{commit{committedDate}}} timelineItems(last:100,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{... on RemovedFromMergeQueueEvent{createdAt actor{__typename login}}}}}}}}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let body;
-  try {
-    const response = await fetchImpl(`${apiUrl}/graphql`, {
-      method: 'POST',
-      headers: {
-        ...githubHeaders(token),
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ query, variables: { owner, name } }),
-      signal: controller.signal,
-    });
-    const read = await readGithubGraphqlResponse(response, nowMs);
-    if (!read.ok)
-      return read.reason === 'quota-deferred'
-        ? githubReadFailure(read)
-        : { ok: false, reason: `green-enqueue-${read.reason}` };
-    body = read.body;
-  } catch (error) {
-    return {
-      ok: false,
-      reason:
-        error?.name === 'AbortError'
-          ? 'green-enqueue-timeout'
-          : 'green-enqueue-transport',
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-  const prs = body?.data?.repository?.pullRequests?.nodes;
-  if (body?.errors?.length || !Array.isArray(prs))
-    return { ok: false, reason: 'green-enqueue-unreadable' };
-  const base = receipt.branch ?? 'main';
-  const green = prs.filter(
-    pr =>
-      pr &&
-      !pr.isInMergeQueue &&
-      pr.baseRefName === base &&
-      MERGEABLE_GREEN.has(pr.mergeStateStatus)
-  );
+  const scan = await readGreenEnqueueCandidates(receipt, {
+    fetchImpl,
+    token,
+    nowMs,
+    apiUrl,
+    timeoutMs: TIMEOUT_MS,
+  });
+  if (!scan.ok) return scan;
+  const green = scan.prs;
   const drafts = green.filter(pr => pr.isDraft).map(pr => pr.number);
   const waiting = [];
   const held = [];
@@ -709,12 +682,6 @@ export async function observeGreenToEnqueue(
   const removalHeld = [];
   const ready = [];
   for (const pr of green.filter(row => !row.isDraft)) {
-    if (
-      !Array.isArray(pr.labels?.nodes) ||
-      pr.labels?.pageInfo?.hasNextPage !== false ||
-      pr.labels.nodes.some(label => typeof label?.name !== 'string')
-    )
-      return { ok: false, reason: 'green-enqueue-labels-unreadable' };
     if (
       pr.labels.nodes.some(label =>
         ADMISSION_BLOCKING.has(label.name.toLowerCase())
@@ -766,7 +733,11 @@ export async function observeGreenToEnqueue(
 export async function observeEntry(entry, context) {
   const receipt = entry.receipt ?? {};
   if (receipt.kind === 'github-workflow')
-    return observeGithubWorkflow(receipt, context);
+    return observeGithubWorkflow(
+      receipt,
+      context,
+      entry.id === 'github:jovie:production-continuity' ? entry : undefined
+    );
   if (receipt.kind === 'workflow-failure-streak')
     return observeWorkflowFailureStreak(receipt, context);
   if (receipt.kind === 'json-timestamp')
@@ -869,6 +840,7 @@ function readPrevious(path) {
 }
 
 function summary(report) {
+  const unknown = report.unmeasured.filter(row => row.status === 'unknown');
   const rows = report.results
     .map(
       row =>
@@ -882,7 +854,11 @@ function summary(report) {
     '|---|---|---|---|---|---|',
     rows,
     '',
-    `${report.unmeasured.length} live entries have no hosted-readable receipt (see registry \`gap\`).`,
+    `**Evidence gaps:** ${unknown.length} live entries are unknown (no receipt). ${report.unmeasured.length - unknown.length} entries have host-local receipts outside this hosted check.`,
+    ...unknown.map(
+      row =>
+        `- \`${row.id}\` (${row.owner}) · ${row.gap ?? 'no measurement gap recorded'}${row.purpose ? ` · ${row.purpose}` : ''}`
+    ),
     '',
   ].join('\n');
 }
@@ -954,6 +930,9 @@ export async function main({
   const quotaDeferred = report.results
     .filter(isQuotaDeferredRow)
     .map(row => row.id);
+  const unknownReceipts = report.unmeasured.filter(
+    row => row.status === 'unknown'
+  ).length;
   const full = {
     ...report,
     startedAt,
@@ -976,6 +955,11 @@ export async function main({
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
       summary(report) + redGate.redMonitorSummary(report.redMonitors)
+    );
+  if (env.GITHUB_OUTPUT)
+    appendFileSync(
+      env.GITHUB_OUTPUT,
+      `receipt_coverage_complete=${unknownReceipts === 0}\n`
     );
   process.stdout.write(redGate.redMonitorAnnotations(report.redMonitors));
 
@@ -1014,6 +998,17 @@ export async function main({
         state[decision.fingerprint] =
           decisionPrevious[decision.fingerprint] ?? 'unknown';
     }
+    // Busy unattended workflows report through one sweep (JOV-14467).
+    const { SWEEP_STATE_KEY, sweepOutcomes } = await import(
+      './lib/outcome-sweep.mjs'
+    );
+    state[SWEEP_STATE_KEY] = await sweepOutcomes({
+      root: REPO_ROOT,
+      previous: decisionPrevious[SWEEP_STATE_KEY] ?? null,
+      env,
+      fetchImpl,
+      log: line => process.stdout.write(`${line}\n`),
+    });
     if (args.previous)
       writeFileSync(args.previous, `${JSON.stringify(state, null, 2)}\n`);
   }
@@ -1024,7 +1019,7 @@ export async function main({
         'not a silence verdict. The next 20-minute bucket re-reads them.\n'
     );
   process.stdout.write(
-    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row)).map(row => row.id), quotaDeferred })}\n`
+    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row)).map(row => row.id), quotaDeferred, unknownReceipts })}\n`
   );
   return full;
 }

@@ -2,12 +2,12 @@
 
 // @coverage-via apps/web/tests/unit/components/organisms/AuthShell.flag.test.tsx
 
-import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { useComposerFocus } from '@/components/features/chat/Composer';
 import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-button/SidebarCollapseButton';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
@@ -15,19 +15,14 @@ import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
 import { DashboardMobileTabs } from '@/features/dashboard/organisms/DashboardMobileTabs';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
+import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
+import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AppShellFrame } from './AppShellFrame';
 import { OperatorMobileNavigation } from './OperatorMobileNavigation';
 
-// The idle dock has no server markup. Keep its client-only transport UI out
-// of every route's initial shell bundle, while mounting it once for the shell.
-const PersistentAudioBar = dynamic(
-  () =>
-    import('./PersistentAudioBar').then(module => module.PersistentAudioBar),
-  { ssr: false }
-);
 export interface AuthShellProps {
   readonly section: AppShellSection;
   readonly breadcrumbs: DashboardBreadcrumbItem[];
@@ -46,6 +41,12 @@ export interface AuthShellProps {
   readonly isChatRoute?: boolean;
   readonly onSidebarOpenChange?: (open: boolean) => void;
   readonly sidebarDefaultOpen?: boolean;
+  /**
+   * Streamed fallback render: AppShellFrame drops the live frame landmark
+   * (`data-app-shell-frame`, `#main-content`) so a still-mounted fallback
+   * cannot collide with the resolved shell (JOV-14936).
+   */
+  readonly framePlaceholder?: boolean;
   readonly children: ReactNode;
 }
 
@@ -65,6 +66,7 @@ function AuthShellInner({
   isTableRoute = false,
   isLyricsRoute = false,
   isChatRoute = false,
+  framePlaceholder = false,
   children,
 }: Readonly<Omit<AuthShellProps, 'children'> & { children: ReactNode }>) {
   const { isMobile, open: sidebarPinned } = useSidebar();
@@ -111,7 +113,7 @@ function AuthShellInner({
       ) : null,
     [section, showCustomerMobileTabs]
   );
-  const audioPlayer = useMemo(() => <PersistentAudioBar />, []);
+  const audioPlayer = useMemo(() => <PersistentAudioBarLazy />, []);
 
   // Memoize the header element. AuthShellInner re-renders on every sidebar
   // context change (hover peek included); a rebuilt element would defeat the
@@ -131,6 +133,11 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
+          searchSurface={
+            section === 'ov' || section === 'admin' ? null : (
+              <HeaderSearchFieldLazy />
+            )
+          }
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.
@@ -159,19 +166,25 @@ function AuthShellInner({
 
   return (
     <RuntimeUpdateProvider>
-      <AppShellFrame
-        brandVariant={section === 'ov' ? 'ov' : 'jovie'}
-        sidebar={sidebar}
-        header={header}
-        // Ovie Home and dashboards share one flat shell canvas.
-        chatAmbientGradient={isChatRoute && section !== 'ov'}
-        main={children}
-        rightPanel={rightPanel}
-        audioPlayer={audioPlayer}
-        mobileBottomNav={mobileBottomNav}
-        contentClassName={getContentClassName(hasMobileBottomNav, isTableRoute)}
-        composerFocusActive={isComposerFocused && !isMobile}
-      />
+      <OPresenceProvider>
+        <AppShellFrame
+          brandVariant={section === 'ov' ? 'ov' : 'jovie'}
+          placeholder={framePlaceholder}
+          sidebar={sidebar}
+          header={header}
+          // Ovie Home and dashboards share one flat shell canvas.
+          chatAmbientGradient={isChatRoute && section !== 'ov'}
+          main={children}
+          rightPanel={rightPanel}
+          audioPlayer={audioPlayer}
+          mobileBottomNav={mobileBottomNav}
+          contentClassName={getContentClassName(
+            hasMobileBottomNav,
+            isTableRoute
+          )}
+          composerFocusActive={isComposerFocused && !isMobile}
+        />
+      </OPresenceProvider>
     </RuntimeUpdateProvider>
   );
 }

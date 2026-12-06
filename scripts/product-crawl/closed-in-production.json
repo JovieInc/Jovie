@@ -11,6 +11,10 @@
       "reason": "internal demo page, noindex"
     },
     {
+      "prefix": "/demo/book-landing",
+      "reason": "internal demo page for the book smart link visual capture, noindex"
+    },
+    {
       "prefix": "/demo/dropdowns",
       "reason": "internal demo page, noindex"
     },
@@ -57,6 +61,11 @@
     {
       "prefix": "/sentry-example-page",
       "reason": "Sentry setup sample, reserved system route"
+    },
+    {
+      "prefix": "/[username]/profile-miss",
+      "exact": true,
+      "reason": "branded profile 404 the publication gate rewrites unknown or withdrawn handles to; it always renders the public 404 response (app/[username]/profile-miss/page.tsx)"
     },
     {
       "prefix": "/spinner-test",

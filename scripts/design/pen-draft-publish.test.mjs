@@ -11,6 +11,7 @@ import {
   fakePng,
   publish,
   RUN_URL,
+  sidecar,
   UPLOAD_URL,
 } from './pen-draft-publish.fixtures.mjs';
 import {
@@ -294,7 +295,6 @@ test('the workflow publishes the run that drafted, with read-only tokens', () =>
   assert.deepEqual(workflow.on.workflow_run, {
     workflows: [draft.name],
     types: ['completed'],
-    branches: ['main'],
   });
   assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
   assert.deepEqual(workflow.permissions, {});
@@ -363,4 +363,48 @@ test('the workflow publishes the run that drafted, with read-only tokens', () =>
   // No job outlasts the 10 minutes the publish job always had.
   for (const each of [plan, render, job])
     assert.ok(each['timeout-minutes'] <= 10);
+});
+
+test('one findings comment reaches the frame approval issue, including after a retry', async () => {
+  const findings = [
+    'Remove the grid line: Left edge',
+    'Remove the light streak: Hero glow',
+  ];
+  const dir = artifacts({
+    'pen-draft-homepage': [
+      'homepage.frame.png',
+      [
+        'homepage.frame.json',
+        sidecar({
+          ok: true,
+          nodes: [{ name: 'homepage' }],
+          findings,
+        }),
+      ],
+    ],
+    'pen-draft-workspace-table': ['workspace-table.png'],
+  });
+  const network = fakeNetwork();
+  const ledgerFile = join(dir, 'design-learning-ledger.jsonl');
+  assert.equal((await publish(dir, network, { ledgerFile })).ok, true);
+  assert.equal((await publish(dir, network, { ledgerFile })).ok, true);
+  const comments = network.calls.filter(
+    call => call.op === 'PenDraftLintComment'
+  );
+  assert.equal(comments.length, 1);
+  assert.equal(comments[0].variables.id, 'new-0');
+  assert.deepEqual(
+    comments[0].variables.body.split('\n').slice(2),
+    findings.map(finding => '- ' + finding)
+  );
+  const cases = readFileSync(ledgerFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map(line => JSON.parse(line));
+  assert.equal(cases.length, 2);
+  assert.ok(
+    cases.every(
+      row => row.stage === 'captured' && row.componentIdentity === 'homepage'
+    )
+  );
 });

@@ -6,6 +6,21 @@ delegates to `scripts/setup.sh`. The wrapper selects the source-pinned Node
 runtime from nvm when already installed, including in non-interactive desktop
 hook shells. Current pins are Node 24.22.3 and pnpm 9.15.9.
 
+## Initial clone
+
+The Codex Symphony `after_create` hook in `WORKFLOW.md` uses
+`git clone --filter=blob:none git@github.com:JovieInc/Jovie.git .`.
+It retains complete commit/tree ancestry, checks out the current tree, and
+fetches older blobs on demand. It does not use shallow history or sparse
+checkout, so the existing setup and offline-first frozen pnpm install still
+see the full working tree. Existing desktop worktrees share their source
+clone's objects; the setup hooks do not clone again.
+
+This coding checkout is not a substitute for a full-blob security scan store.
+Security Evidence retains its unfiltered head/base ancestry fetch and rejects
+promisor stores: TruffleHog's internal local clone needs readable ancestry
+beyond the diff's blobs. Its missing-object proof must pass before scanning.
+
 ## Desktop worktrees and hooks
 
 `.codex/config.toml` enables `features.hooks`. `.codex/hooks.json` runs setup
@@ -23,6 +38,13 @@ Codex requires review and trust of each new or changed hook definition through
 Do not fabricate trust hashes or bypass hook review. Manual setup remains
 available before trust.
 
+`scripts/setup.sh` and `scripts/agent/worktree-new` (the worktree pool) both
+run `pnpm install` (husky / `prepare`) and `scripts/hooks/configure-git-hooks.sh`,
+which then runs `scripts/hooks/verify-git-hooks.sh`. The verifier fails if
+`core.hooksPath` is not `.husky` or if `.husky/pre-commit` or `.husky/pre-push`
+is missing or not executable, so a fresh agent worktree cannot silently
+commit or push around the hooks.
+
 The normal setup path also attempts bounded GBrain health/index maintenance.
 That is best effort and does not retrieve prior decisions or prove durable
 writeback. Query GBrain explicitly before exploration; write durable findings
@@ -36,17 +58,30 @@ database access, service provisioning, or placeholder secrets. Set
 runs `scripts/codex-cloud-setup.mjs`, including in SessionStart, and does not
 enter the authenticated local setup or GBrain maintenance path.
 
-Install and activate the Node and pnpm versions from `.nvmrc` and
-`package.json.packageManager` before invoking the bootstrap. pnpm must be
-available. The bootstrap verifies both exact pins and runs frozen dependency
-installation with optional browser/ONNX downloads disabled. An install or
-version failure propagates; setup never labels it as success.
+Use this setup script for a published per-agent Codex Cloud environment that
+checks out Jovie. Run it from the checkout with Bash, Node, and npm available.
+If your environment is named Default, verify it is on the
+[current Cloud platform](canon/FLEET.md) before editing it.
 
-Setup shell exports do not persist into later cloud command shells. Retain
-the toolchain on disk and activate its PATH in the cloud Start skill. Refresh
-frozen dependencies after a checkout or lockfile change. Use only the
-per-agent Codex cloud environments, never a legacy one; see the guardrail in
-[canon/FLEET.md](canon/FLEET.md).
+```bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+node_version="$(tr -d '[:space:]' < .nvmrc)"
+pnpm_package="$(node -p 'require("./package.json").packageManager')"
+toolchain_dir=/workspace/jovie-toolchain
+
+npm install --prefix "$toolchain_dir" --no-audit --no-fund \
+  "node@$node_version" "$pnpm_package"
+export PATH="$toolchain_dir/node_modules/.bin:$PATH"
+JOVIE_CODEX_SECRET_FREE=1 bash scripts/codex-setup.sh
+```
+
+The bootstrap checks both pins, installs frozen dependencies with optional
+browser/ONNX downloads disabled, and propagates setup failures. Setup shell
+exports expire when the script exits. In later command shells, prepend
+`/workspace/jovie-toolchain/node_modules/.bin` to `PATH` through the cloud
+Start skill. Rerun setup after a checkout changes the toolchain pins or lockfile.
 
 Authenticated web tests/builds, browser E2E, database/migration checks, native
 builds, and release acceptance require their own environments and receipts.

@@ -1,53 +1,92 @@
 import 'server-only';
 
-import { listPendingDesignProposals } from '@/lib/agent-os/design-lab/proposals';
-import { listVisualQaReviewRuns } from '@/lib/agent-os/visual-qa/review';
-import { fetchTimActionIssues } from '@/lib/hud/linear-actions';
-import { readOvieCertificationInventory } from './certifications/inventory.server';
-import { projectOvieInbox } from './inbox';
+import type { ApprovalDecidedVia } from '@/lib/approvals/contract';
+import { OVIE_FOUNDER_QUEUE, type QueuedApproval } from '@/lib/approvals/queue';
+import { approvalQueue } from '@/lib/approvals/queue.server';
+import { captureError } from '@/lib/error-tracking';
+import { type OvieInbox, projectSummerInbox } from './inbox';
+import {
+  SUMMER_UNAVAILABLE_ISSUE,
+  summerCardsFromQueue,
+} from './summer-approval-producer';
 import { listSummerCards } from './summer-cards.server';
 
-export async function readOvieInbox() {
-  const [proposals, cards, inventory, visualRuns, linear] =
-    await Promise.allSettled([
-      listPendingDesignProposals(),
-      listSummerCards({ status: 'pending', limit: 100 }),
-      readOvieCertificationInventory(),
-      listVisualQaReviewRuns(Number.POSITIVE_INFINITY),
-      fetchTimActionIssues(),
-    ]);
-  const result = projectOvieInbox(
-    proposals.status === 'fulfilled' ? proposals.value : [],
-    cards.status === 'fulfilled' ? cards.value : [],
-    inventory.status === 'fulfilled' ? inventory.value : null,
-    visualRuns.status === 'fulfilled' ? visualRuns.value : [],
-    linear.status === 'fulfilled' ? linear.value : undefined
+const ROUTE = '/api/ovie/inbox';
+
+/** Queue items to the Inbox cards, rendered exactly as Summer sends them. */
+function projectQueue(
+  items: readonly QueuedApproval[],
+  issues: readonly string[]
+): OvieInbox {
+  const result = projectSummerInbox(summerCardsFromQueue(items));
+  return { ...result, issues: [...result.issues, ...issues] };
+}
+
+/** Without the queue: Summer's pending cards read directly. */
+async function readSummerDirect(): Promise<OvieInbox> {
+  const [cards] = await Promise.allSettled([
+    listSummerCards({ status: 'pending' }),
+  ]);
+  const result = projectSummerInbox(
+    cards.status === 'fulfilled' ? cards.value : []
   );
-  const sources = [proposals, cards, inventory, visualRuns, linear];
-  const labels = [
-    'Design decisions',
-    'Company decisions',
-    'Certification evidence',
-    'Screenshot reviews',
-    'Requested work',
-  ];
   return {
     ...result,
     issues: [
       ...result.issues,
-      ...(cards.status === 'fulfilled' && cards.value.length === 100
-        ? ['Company decisions are limited to the newest 100 pending items.']
-        : []),
-      ...(linear.status === 'fulfilled' && linear.value.issues.length === 50
-        ? ['Requested work is limited to the newest 50 pending items.']
-        : []),
-      ...sources.flatMap((source, index) =>
-        source.status === 'rejected'
-          ? [
-              `${labels[index]} could not be loaded. Retry to check this source.`,
-            ]
-          : []
-      ),
+      ...(cards.status === 'rejected' ? [SUMMER_UNAVAILABLE_ISSUE] : []),
     ],
   };
+}
+
+/**
+ * The Inbox is Summer's asks of the founder only, served from the durable
+ * approval queue (JOV-16598). A read (focus, Refresh) refills the queue from
+ * its producers first, so it never shows empty while Summer has a pending
+ * card. If the queue itself can't be reached the Inbox degrades to reading
+ * Summer directly instead of failing.
+ */
+export async function readOvieInbox(): Promise<OvieInbox> {
+  try {
+    const refill = await approvalQueue.refill(OVIE_FOUNDER_QUEUE, {
+      force: true,
+    });
+    const open = await approvalQueue.listOpen(OVIE_FOUNDER_QUEUE);
+    return projectQueue(open, refill.issues);
+  } catch (error) {
+    await captureError('Ovie approval queue read failed', error, {
+      route: ROUTE,
+    });
+    return readSummerDirect();
+  }
+}
+
+/**
+ * A Summer card was decided through its own route: record the action on the
+ * queue (closing the item and refilling once) and return the new Inbox, so
+ * the client updates without another read. Null when the queue can't be
+ * reached; the decision itself is already recorded and the client refetches.
+ */
+export async function recordOvieInboxDecision(input: {
+  readonly cardId: string;
+  readonly decision: 'approve' | 'reject';
+  readonly via: ApprovalDecidedVia;
+}): Promise<OvieInbox | null> {
+  try {
+    const outcome = await approvalQueue.recordSourceAction({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: input.cardId,
+      decision: input.decision,
+      via: input.via,
+    });
+    return outcome.outcome === 'not_found'
+      ? null
+      : projectQueue(outcome.open, []);
+  } catch (error) {
+    await captureError('Ovie approval queue action failed', error, {
+      route: '/api/ovie/summer-cards/[id]/decision',
+    });
+    return null;
+  }
 }

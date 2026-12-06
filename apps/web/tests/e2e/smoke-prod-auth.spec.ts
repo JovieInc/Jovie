@@ -11,7 +11,7 @@ import {
   test,
 } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { getPlanDisplayName } from '@/lib/entitlements/registry';
+import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import {
   mintPassageToken,
   PASSAGE_TOKEN_HEADER,
@@ -22,6 +22,12 @@ import {
 } from '@/lib/synthetic/prodcert-identities';
 import { fillControlledInputUntilEnabled } from '../helpers/auth';
 import {
+  type FirstDashboardReceiptSample,
+  WARM_FIRST_DASHBOARD_BUDGET_MS,
+  WARM_FIRST_DASHBOARD_SAMPLES,
+  warmFirstDashboardOverBudget,
+} from '../helpers/first-dashboard-ratchet';
+import {
   assertExactNavigationUrl,
   isExactNavigationUrl,
   recordPlaywrightSensitiveValues,
@@ -31,6 +37,11 @@ import { deleteSyntheticChats } from './helpers/synthetic-chat-cleanup';
 import { assertSidebarClickNavigation } from './utils/dashboard-click-navigation';
 import { primeOriginBoundVercelBypass } from './utils/prime-vercel-bypass';
 import { assertChatResponseOk } from './utils/prod-cert-chat-response';
+import { assertProdCertCheckoutEntry } from './utils/prod-cert-checkout-entry';
+import {
+  saveBioAndReadBack,
+  saveLinkAndReadBack,
+} from './utils/prod-cert-outcomes';
 import {
   certStep,
   certStepBlocked,
@@ -46,10 +57,19 @@ import {
   waitForProductionOnboardingLanding,
 } from './utils/production-auth-interaction';
 import {
+  PRODUCTION_AUTH_DASHBOARD_TABS,
+  productionNavigationLocation,
+  waitForProductionNavigation,
+} from './utils/production-auth-navigation';
+import {
   newProdcertUserEmail,
   waitForProductionAuthOtp,
 } from './utils/production-auth-otp';
-import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
+import {
+  chatComposerInputLocator,
+  SMOKE_TIMEOUTS,
+  waitForHydration,
+} from './utils/smoke-test-utils';
 
 /**
  * Production Auth Smoke Tests
@@ -82,9 +102,10 @@ recordCertCapabilities({
   'public-profile': [
     'owned-profile-renders-publicly',
     'profile-edit-save-readback',
+    'profile-links-save-readback',
   ],
   chat: ['composer-ready', 'first-reply'],
-  checkout: ['checkout-entry-renders'],
+  checkout: ['checkout-entry-renders', 'fresh-user-checkout-entry'],
 });
 /** Saved signed-in session for the chat cert test (serial same-worker). */
 let signedInStatePath: string | null = null;
@@ -543,6 +564,69 @@ async function signInViaRenderedFlow(
   return 'unknown';
 }
 
+/**
+ * Time to fully loaded first dashboard on the production test account, read
+ * from the probe the shell already runs (first-dashboard-ready/v1). The
+ * sign-in redirect is the hard load being timed. It costs no extra request,
+ * and on its own it never fails the smoke.
+ */
+async function logFirstDashboardReady(
+  page: Page,
+  source: string
+): Promise<FirstDashboardReceiptSample | null> {
+  const sample = await page
+    .waitForFunction(
+      () => globalThis.__jovieFirstDashboardReady ?? null,
+      undefined,
+      {
+        timeout: 10_000,
+        polling: 250,
+      }
+    )
+    .then(handle => handle.jsonValue())
+    .catch(() => null);
+  console.log(
+    `FIRST_DASHBOARD_READY_RECEIPT ${JSON.stringify({
+      source,
+      commit: process.env.EXPECTED_COMMIT_SHA ?? null,
+      sample,
+    })}`
+  );
+  return (sample as FirstDashboardReceiptSample | null) ?? null;
+}
+
+/**
+ * The sign-in redirect is usually the first request a new deploy serves, so
+ * its sample mostly times a cold instance. Two more hard loads of Home, on the
+ * same session, time the warm path most visits get, so one deploy's receipts
+ * show both and a cut can be told apart from cold-start noise (JOV-14411).
+ * Two plain GET /app requests per run.
+ * The faster of the two is held to a budget (helpers/first-dashboard-ratchet).
+ */
+async function logWarmFirstDashboardReady(page: Page, expectedOrigin: string) {
+  const samples: Array<FirstDashboardReceiptSample | null> = [];
+  for (let index = 0; index < WARM_FIRST_DASHBOARD_SAMPLES; index += 1) {
+    const loaded = await page
+      .goto(`${expectedOrigin}${APP_ROUTES.DASHBOARD}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: SMOKE_TIMEOUTS.NAVIGATION,
+      })
+      .then(() => true)
+      .catch(() => false);
+    if (!loaded) return;
+    samples.push(await logFirstDashboardReady(page, 'prod-auth-smoke-warm'));
+  }
+  const overBudgetMs = warmFirstDashboardOverBudget(samples);
+  expect
+    .soft(
+      overBudgetMs,
+      `Home got slower: the faster of ${WARM_FIRST_DASHBOARD_SAMPLES} warm loads took ` +
+        `${overBudgetMs} ms to fully load, over the ${WARM_FIRST_DASHBOARD_BUDGET_MS} ms ` +
+        'budget (first-dashboard-ready/v1, JOV-14411)'
+    )
+    .toBeNull();
+}
+
 test.describe('Production Auth Smoke @production-smoke', () => {
   // Keep sign-in and authenticated navigation in one browser session. Requesting
   // another Better Auth OTP can invalidate the prior code, so future checks must
@@ -663,6 +747,9 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     telemetry.record('onboarding');
     await telemetry.capture(page, 'onboarding');
 
+    await logFirstDashboardReady(page, 'prod-auth-smoke');
+    await logWarmFirstDashboardReady(page, expectedOrigin);
+
     // Click the sidebar, not page.goto: only a click proves the shell's
     // client-side navigation still moves between dashboard pages.
     await assertSidebarClickNavigation(page, expectedOrigin);
@@ -713,86 +800,31 @@ test.describe('Production Auth Smoke @production-smoke', () => {
       () => `/${claimedUsername} renders publicly`
     );
 
-    // JOV-9625 outcome cert: the artist edit loop — edit the profile, save,
-    // read the change back on the public profile, restore. Exercises the real
-    // PUT /api/dashboard/profile save path and the public readback with the
-    // signed-in canary identity; the bio is restored so the run is idempotent.
+    // JOV-9625 / JOV-14474 outcome certs: perform the artist's edits as the
+    // canary, read the real result back, restore (utils/prod-cert-outcomes.ts).
     await certStep(
       'public-profile',
       'profile-edit-save-readback',
-      async () => {
-        const profileResponse = await page
-          .context()
-          .request.get(`${expectedOrigin}/api/dashboard/profile`);
-        expect(profileResponse.status()).toBe(200);
-        const { profile } = (await profileResponse.json()) as {
-          profile?: { id?: unknown; bio?: string | null; username?: unknown };
-        };
-        // The save route requires the claimed profile's canonical UUID plus
-        // an updates envelope (apps/web/app/api/dashboard/profile/route.ts);
-        // a bare field payload is rejected with 400 before any write.
-        const profileId = typeof profile?.id === 'string' ? profile.id : '';
-        expect(
-          profileId,
-          'Profile edit save requires the claimed profile id'
-        ).toMatch(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-        );
-        const originalBio = typeof profile?.bio === 'string' ? profile.bio : '';
-        const marker = `prodcert edit-save-readback ${runTag()}`;
-        const save = await page
-          .context()
-          .request.put(`${expectedOrigin}/api/dashboard/profile`, {
-            data: { profileId, updates: { bio: marker } },
-          });
-        expect(save.status(), 'Profile edit save failed').toBe(200);
-        try {
-          // The save path invalidates the public profile's ISR + edge caches
-          // (lib/cache/profile.ts invalidateProfileCache fires revalidatePath,
-          // revalidateTag and the Redis edge purge), but that invalidation is
-          // eventually consistent across the CDN. A single immediate sample
-          // races the propagation window — the readback failed one attempt and
-          // passed the next in run 41155363486 ("Saved bio must read back",
-          // spec :692) and again in 41157880251. Poll the public render with a
-          // bounded window instead of sampling once — the same move
-          // waitForCheckoutEntryContent made for billing text after the
-          // 2026-10-29 05:06Z promotion failed on a single empty sample.
-          const readbackDeadlineMs = Date.now() + 30_000;
-          let publicText = '';
-          for (;;) {
-            const publicPage = await page
-              .context()
-              .request.get(`${expectedOrigin}/${claimedUsername}`);
-            expect(
-              publicPage.status(),
-              `Public profile /${claimedUsername} must render after the save`
-            ).toBe(200);
-            publicText = await publicPage.text();
-            if (
-              publicText.includes(marker) ||
-              Date.now() >= readbackDeadlineMs
-            ) {
-              break;
-            }
-            await page.waitForTimeout(1_000);
-          }
-          expect(
-            publicText,
-            'Saved bio must read back on the public profile'
-          ).toContain(marker);
-          return marker;
-        } finally {
-          // Restore even on a failed readback so the canary profile is not
-          // left carrying the marker between runs.
-          const restore = await page
-            .context()
-            .request.put(`${expectedOrigin}/api/dashboard/profile`, {
-              data: { profileId, updates: { bio: originalBio } },
-            });
-          expect(restore.status(), 'Profile edit restore failed').toBe(200);
-        }
-      },
+      () =>
+        saveBioAndReadBack({
+          request: page.context().request,
+          origin: expectedOrigin,
+          username: claimedUsername,
+          marker: `prodcert edit-save-readback ${runTag()}`,
+          wait: ms => page.waitForTimeout(ms),
+        }),
       () => 'profile edit saved, read back on the public profile, restored'
+    );
+    await certStep(
+      'public-profile',
+      'profile-links-save-readback',
+      () =>
+        saveLinkAndReadBack({
+          request: page.context().request,
+          origin: expectedOrigin,
+          tag: runTag(),
+        }),
+      () => 'link added, read back as stored, removed, own links restored'
     );
     await page.goto(`${expectedOrigin}/${claimedUsername}`, {
       waitUntil: 'domcontentloaded',
@@ -802,22 +834,9 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     telemetry.record('public-profile');
     await telemetry.capture(page, 'public-profile');
 
-    const tabs = [
-      {
-        navigationPath: APP_ROUTES.AUDIENCE,
-        readyPath: APP_ROUTES.AUDIENCE,
-      },
-      {
-        navigationPath: APP_ROUTES.RELEASES,
-        readyPath: APP_ROUTES.LIBRARY,
-        // /app/releases aliases to the releases matrix. The asset catalog's
-        // library-surface is not mounted for ?view=releases.
-        readyTestId: 'shell-releases-view',
-        readyView: 'releases',
-      },
-    ];
-
-    for (const { navigationPath, readyPath, readyTestId, readyView } of tabs) {
+    const tabs = PRODUCTION_AUTH_DASHBOARD_TABS;
+    for (const destination of tabs) {
+      const { navigationPath, readyTestId } = destination;
       await page.goto(navigationPath, {
         waitUntil: 'domcontentloaded',
         timeout: SMOKE_TIMEOUTS.NAVIGATION,
@@ -828,12 +847,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         `Dashboard tab navigation for ${navigationPath}`
       );
 
-      await page.waitForURL(
-        url =>
-          url.origin === expectedOrigin &&
-          url.pathname === readyPath &&
-          (!readyView || url.searchParams.get('view') === readyView),
-        { timeout: SMOKE_TIMEOUTS.VISIBILITY }
+      await waitForProductionNavigation(
+        page,
+        expectedOrigin,
+        destination,
+        SMOKE_TIMEOUTS.VISIBILITY
       );
       if (readyTestId) {
         await expect(page.getByTestId(readyTestId)).toBeVisible({
@@ -882,16 +900,20 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     // no attach handlers. This returning-creator session is the prod surface
     // where the toolbar contracts are measurable, so they run here (the
     // 2026-10-31T18:01Z controller wave ran this same block green here).
-    const returningChatComposer = page.getByRole('textbox', {
-      name: /chat message input/i,
-    });
+    const returningChatComposer = chatComposerInputLocator(page);
     await certStep(
       'chat',
       'chat-toolbar-ready',
       async () => {
-        await expect(returningChatComposer).toBeVisible({
-          timeout: SMOKE_TIMEOUTS.VISIBILITY,
-        });
+        await expect(returningChatComposer)
+          .toBeVisible({
+            timeout: SMOKE_TIMEOUTS.VISIBILITY,
+          })
+          .catch(() => {
+            throw new Error(
+              `Chat composer should be visible; observed ${productionNavigationLocation(page.url())}.`
+            );
+          });
         await expect(returningChatComposer).toBeEditable();
 
         // JOV-9625 outcome cert: the two local toolbar contracts, measured on
@@ -938,56 +960,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     await certStep(
       'checkout',
       'checkout-entry-renders',
-      async () => {
-        // JOV-10066: the checkout entry is the real /onboarding/checkout
-        // surface (explicit paid intent, so the organic-offer gates cannot
-        // redirect), not the billing settings page. The step stops before
-        // the Stripe handoff — it asserts the upgrade entry rendered.
-        await page.goto(
-          `${expectedOrigin}/onboarding/checkout?source=intent&plan=pro&interval=month`,
-          {
-            waitUntil: 'domcontentloaded',
-            timeout: SMOKE_TIMEOUTS.NAVIGATION,
-          }
-        );
-        assertExactNavigationUrl(
-          page.url(),
-          expectedOrigin,
-          'Onboarding checkout navigation'
-        );
-        // The receipt labels this surface web.onboarding-checkout, so the cert
-        // must actually LAND on the registered screen: the origin check above
-        // alone would pass a soft redirect to pricing or billing (JOV-9625).
-        expect(
-          new URL(page.url()).pathname,
-          'the checkout cert must land on the registered /onboarding/checkout screen'
-        ).toBe(APP_ROUTES.ONBOARDING_CHECKOUT);
-        await waitForHydration(page);
-        await expect(
-          page.getByRole('heading', { name: /upgrade to/i }).first()
-        ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
-        // The CTA is `Upgrade to ${planMarketing.displayName}`
-        // (OnboardingCheckoutClient); derive the plan name from the registry
-        // instead of pinning old copy ("Pro" became "Artist Presence" and
-        // blocked every production promotion on 2026-10-31, #24015).
-        const upgradeButton = page.getByRole('button', {
-          name: `Upgrade to ${getPlanDisplayName('pro')}`,
-        });
-        await expect(upgradeButton).toBeVisible({
-          timeout: SMOKE_TIMEOUTS.VISIBILITY,
-        });
-        await expect(upgradeButton).toBeEnabled();
-        const checkoutText = (
-          await page.locator('main').first().innerText()
-        ).toLowerCase();
-        expect(checkoutText).not.toMatch(
-          /application error|something went wrong/
-        );
-        expect(checkoutText).toMatch(/pro/);
-        // The paid plan is presented with its per-interval price; the cert
-        // navigates with interval=month, so the monthly price must render.
-        expect(checkoutText).toMatch(/\/mo/);
-      },
+      () => assertProdCertCheckoutEntry(page, expectedOrigin),
       () =>
         'onboarding/checkout entry rendered the upgrade CTA; stopped before payment'
     );
@@ -1076,17 +1049,14 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     if (performanceAuthStatePath) {
       await page.context().storageState({ path: performanceAuthStatePath });
     }
-    // The chat cert test reuses this session (serial same-worker); it never
-    // re-signs-in — a second OTP would invalidate the first.
+    // The returning-creator checks reuse this session without another OTP.
     signedInStatePath = join(tmpdir(), `prodcert-signed-in-${runTag()}.json`);
     await page.context().storageState({ path: signedInStatePath });
   });
 
   // JOV-9625 outcome rework: the chat certification is its own serial test
-  // that reuses the signed-in session saved by the sign-in test above — a
-  // chat turn must never be a dependency of establishing the authenticated
-  // exact-build state (the exact-build perf lane greps only the sign-in
-  // test). The cert stays truthful: it still fails on terminal/quota states.
+  // so the exact-build perf lane can run the returning-creator sign-in
+  // without waiting for a chat turn from the separate chat-health identity.
   test('chat cert: first reply is a real assistant reply', async ({
     browser,
   }, testInfo) => {
@@ -1102,10 +1072,15 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     });
     const page = await context.newPage();
     await primeOriginBoundVercelBypass(context, expectedOrigin);
-    await page.goto(APP_ROUTES.SIGNIN, {
-      waitUntil: 'domcontentloaded',
-      timeout: SMOKE_TIMEOUTS.NAVIGATION,
-    });
+    // Let the OTP form navigate directly to Chat. A separate goto after
+    // seeing Home's URL can race a still-pending post-auth navigation.
+    await page.goto(
+      buildProtectedAuthRedirectUrl(APP_ROUTES.SIGNIN, APP_ROUTES.CHAT),
+      {
+        waitUntil: 'domcontentloaded',
+        timeout: SMOKE_TIMEOUTS.NAVIGATION,
+      }
+    );
     const { submitButton } = await prepareProductionAuthEmailForm(
       page,
       PRODCERT_CHAT_HEALTH_CANARY_EMAIL
@@ -1123,71 +1098,51 @@ test.describe('Production Auth Smoke @production-smoke', () => {
       startedAtMs: otpRequestedAtMs,
     });
     await chatCodeInput.fill(chatHealthCode);
-    await page.waitForURL(
-      url => url.origin === expectedOrigin && url.pathname.startsWith('/app'),
-      { timeout: 30_000 }
-    );
-    // JOV-10150: /app's inbox composer has no attach toolbar. Navigate to chat
-    // and settle any needsOnboarding redirect before asserting its contracts.
-    await page.goto(APP_ROUTES.CHAT, {
-      waitUntil: 'domcontentloaded',
-      timeout: SMOKE_TIMEOUTS.NAVIGATION,
-    });
-    assertExactNavigationUrl(page.url(), expectedOrigin, 'Chat navigation');
-    await waitForHydration(page);
     const telemetry = createSurfaceTelemetry(page);
-    // JOV-9367: onboarding has no attach handlers. Both surfaces POST /api/chat
-    // and render chat-message-reply; only full chat owes the attach contracts.
-    const settledChatSurface = await Promise.race([
-      page
-        .getByTestId('onboarding-chat')
-        .waitFor({ state: 'visible', timeout: SMOKE_TIMEOUTS.NAVIGATION })
-        .then(() => 'onboarding' as const),
-      page
-        .getByRole('button', { name: 'Attachment options' })
-        .waitFor({ state: 'visible', timeout: SMOKE_TIMEOUTS.NAVIGATION })
-        .then(() => 'full-chat' as const),
-    ]).catch(() => 'full-chat' as const);
-    const onOnboardingChat = settledChatSurface === 'onboarding';
+    const pathname = () => new URL(page.url()).pathname;
+    const otpPath = pathname();
+    const onboarding = page.getByTestId('onboarding-chat');
+    const attach = page.getByRole('button', { name: 'Attachment options' });
     const composer = page.getByRole('textbox', { name: /chat message input/i });
-    await certStep(
+    const landing = await certStep(
       'chat',
       'composer-ready',
       async () => {
+        // A needsOnboarding redirect can settle after the shell starts
+        // rendering. Match the route and its visible surface together.
+        await expect
+          .poll(
+            async () => {
+              const route = pathname();
+              const surface =
+                route === APP_ROUTES.START && (await onboarding.isVisible())
+                  ? 'onboarding'
+                  : route === APP_ROUTES.CHAT && (await attach.isVisible())
+                    ? 'full-chat'
+                    : 'waiting';
+              return `${surface} ${route}`;
+            },
+            {
+              message: `Expected the chat surface after OTP (initial route ${otpPath})`,
+              timeout: SMOKE_TIMEOUTS.NAVIGATION,
+            }
+          )
+          .toMatch(/^(full-chat|onboarding) /u);
+        const route = assertExactNavigationUrl(
+          page.url(),
+          expectedOrigin,
+          'Chat landing'
+        ).pathname;
+        expect([APP_ROUTES.CHAT, APP_ROUTES.START]).toContain(route);
         await expect(composer).toBeVisible({
           timeout: SMOKE_TIMEOUTS.VISIBILITY,
         });
         await expect(composer).toBeEditable();
-        if (onOnboardingChat) {
-          // Fresh-user onboarding composer: this surface's promise is the
-          // editable chat input on /start (lib/qa/product-promises.ts
-          // 'onboarding-chat'); it intentionally has no attach toolbar.
-          return 'onboarding chat composer visible and editable';
+        if (route === APP_ROUTES.START) {
+          return { route, surface: 'onboarding' };
         }
 
-        // JOV-10150: a missing publishable profile redirects the shell to /start
-        // inside Suspense. Origin equality alone cannot prove the full-chat
-        // screen, so name a wrong landing before checking its attach toolbar.
-        const chatCertPath = new URL(page.url()).pathname;
-        if (chatCertPath !== APP_ROUTES.CHAT) {
-          throw new Error(
-            `chat cert landed on ${chatCertPath}, not the registered ${APP_ROUTES.CHAT} screen — ` +
-              'the chat-health canary session never rendered the chat surface. ' +
-              'A /start landing means the canary has no publishable profile ' +
-              '(needsOnboarding redirect): apply the canary seed with ' +
-              '`cd apps/web && npx tsx --import ../../scripts/ops/canary-seed/shim-preload.mjs ' +
-              '../../scripts/ops/canary-seed/seed-returning-canary.ts --apply` ' +
-              '(CHAT_HEALTH_CANARY_SEED, apps/web/lib/synthetic/returning-canary-seed-spec.ts).'
-          );
-        }
-
-        // JOV-9625 outcome cert: the two local toolbar contracts, measured on
-        // the composer's own attach toolbar — press feedback (button state
-        // flips) and the local selector opening (palette becomes visible).
-        const attach = page.getByRole('button', { name: 'Attachment options' });
-        await expect(attach).toBeVisible({
-          timeout: SMOKE_TIMEOUTS.VISIBILITY,
-        });
+        // Full chat owes both local attach-toolbar contracts.
         const pressStart = Date.now();
         await attach.click();
         await expect(attach).toHaveAttribute('aria-expanded', 'true', {
@@ -1218,10 +1173,12 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         await expect(attach).toHaveAttribute('aria-expanded', 'false', {
           timeout: 5_000,
         });
-        return 'chat composer visible and editable; attach toolbar opened locally';
+        return { route, surface: 'full-chat' };
       },
-      summary => summary
+      ({ route, surface }) =>
+        `OTP route ${otpPath}; ${surface} composer ready on ${route}`
     );
+    const onOnboardingChat = landing.route === APP_ROUTES.START;
 
     // The onboarding chat requires Turnstile on a first message; the same
     // canary passage-token scheme the signup cert uses verifies it in test
@@ -1276,6 +1233,22 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     const replyLocator = onOnboardingChat
       ? page.getByTestId('chat-message-reply').last()
       : page.getByTestId('chat-message-reply').first();
+    let chatPostSeen = false;
+    let chatPostStatus: number | undefined;
+    function isChatPost(request: { method(): string; url(): string }) {
+      const url = new URL(request.url());
+      return (
+        request.method() === 'POST' &&
+        url.origin === expectedOrigin &&
+        url.pathname === '/api/chat'
+      );
+    }
+    page.on('request', request => {
+      if (isChatPost(request)) chatPostSeen = true;
+    });
+    page.on('response', response => {
+      if (isChatPost(response.request())) chatPostStatus = response.status();
+    });
     try {
       await certStep(
         'chat',
@@ -1319,14 +1292,23 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           });
           await composer.fill(probe);
           const sentAt = Date.now();
-          const chatResponse = page.waitForResponse(
-            candidate =>
-              candidate.request().method() === 'POST' &&
-              new URL(candidate.url()).pathname === '/api/chat',
-            { timeout: 60_000 }
+          const sendPath = pathname();
+          expect(sendPath, 'Chat route immediately before Send').toBe(
+            landing.route
           );
-          await page.getByRole('button', { name: /send message/i }).click();
-          const response = await chatResponse;
+          const [response] = await Promise.all([
+            page.waitForResponse(candidate => isChatPost(candidate.request()), {
+              timeout: 60_000,
+            }),
+            page.getByRole('button', { name: /send message/i }).click(),
+          ]).catch(error => {
+            throw new Error(
+              `Chat Send failed: OTP ${otpPath}; landed on ${landing.surface} ${landing.route}; ` +
+                `Send at ${sendPath}, failed at ${pathname()}; ` +
+                `POST observed: ${chatPostSeen}; response status: ${chatPostStatus ?? 'none'}`,
+              { cause: error }
+            );
+          });
           const responseDiagnostic = await assertChatResponseOk(response);
           // The weekly-AI-quota path returns HTTP 200 with the limit text
           // streamed as an assistant message, so a rendered reply element
@@ -1395,10 +1377,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
             value: replyMs,
             unit: 'ms',
           });
-          return { echoMs, replyMs };
+          return { echoMs, replyMs, sendPath };
         },
-        ({ echoMs, replyMs }) =>
-          `assistant replied; message echo ${echoMs}ms, first reply ${replyMs}ms`
+        ({ echoMs, replyMs, sendPath }) =>
+          `assistant replied; Send on ${sendPath}; POST /api/chat returned ${chatPostStatus}; ` +
+          `message echo ${echoMs}ms, first reply ${replyMs}ms`
       );
     } finally {
       // Sweep by synthetic title even before the conversation URL is adopted.
@@ -1479,74 +1462,88 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           ? 'SYNTHETIC_PASSAGE_KEY is not provided to this run'
           : 'EXPECTED_COMMIT_SHA is not provided to this run'
       );
-      return;
-    }
-    const onboardingToken = mintPassageToken(
-      Buffer.from(passageKey, 'base64url'),
-      {
-        sub: email,
-        scp: 'onboarding_chat',
-        run: runTag().slice(0, 64),
-        ttlSeconds: 300,
-      }
-    );
-    recordPlaywrightSensitiveValues([onboardingToken]);
-    await page.route('**/*', async route => {
-      const request = route.request();
-      if (new URL(request.url()).origin !== expectedOrigin) {
-        await route.continue();
-        return;
-      }
-      await route.continue({
-        headers: {
-          ...request.headers(),
-          [PASSAGE_TOKEN_HEADER]: onboardingToken,
-          'x-synthetic-monitoring': 'prod-cert',
-        },
-      });
-    });
-
-    const telemetry = createSurfaceTelemetry(page);
-    await certStep(
-      'onboarding',
-      'fresh-user-onboarding-first-value',
-      async () => {
-        assertExactNavigationUrl(page.url(), expectedOrigin, 'Onboarding chat');
-        const input = page.locator('[aria-label="Chat message input" i]');
-        const sendButton = page.getByRole('button', { name: 'Send message' });
-        await expect(input).toBeVisible({ timeout: 30_000 });
-        await fillControlledInputUntilEnabled(
-          input,
-          sendButton,
-          'Help me set up my artist profile'
-        );
-        const [response] = await Promise.all([
-          page.waitForResponse(
-            candidate =>
-              candidate.request().method() === 'POST' &&
-              new URL(candidate.url()).pathname === '/api/chat',
-            { timeout: 60_000 }
-          ),
-          sendButton.click(),
-        ]);
-        if (response.status() !== 200) {
-          const body = await response.text().catch(() => '');
-          throw new Error(
-            `/api/chat HTTP ${response.status()} ${body.slice(0, 160)}`
-          );
+    } else {
+      const onboardingToken = mintPassageToken(
+        Buffer.from(passageKey, 'base64url'),
+        {
+          sub: email,
+          scp: 'onboarding_chat',
+          run: runTag().slice(0, 64),
+          ttlSeconds: 300,
         }
-        await expect(
-          page.locator("[data-testid='chat-message-reply']").first()
-        ).toBeVisible({ timeout: 60_000 });
-        // The reply element is also where a quota wall renders (the weekly
-        // limit streams its notice as an assistant message); a visible
-        // element alone is a false pass (JOV-9625). Require real content.
-        await assertAssistantReply(page, 'fresh-user onboarding first value');
-        return 'first assistant reply';
-      },
-      () => 'fresh user reached first value: onboarding chat first reply'
+      );
+      recordPlaywrightSensitiveValues([onboardingToken]);
+      await page.route('**/*', async route => {
+        const request = route.request();
+        if (new URL(request.url()).origin !== expectedOrigin) {
+          await route.continue();
+          return;
+        }
+        await route.continue({
+          headers: {
+            ...request.headers(),
+            [PASSAGE_TOKEN_HEADER]: onboardingToken,
+            'x-synthetic-monitoring': 'prod-cert',
+          },
+        });
+      });
+
+      const telemetry = createSurfaceTelemetry(page);
+      await certStep(
+        'onboarding',
+        'fresh-user-onboarding-first-value',
+        async () => {
+          assertExactNavigationUrl(
+            page.url(),
+            expectedOrigin,
+            'Onboarding chat'
+          );
+          const input = page.locator('[aria-label="Chat message input" i]');
+          const sendButton = page.getByRole('button', {
+            name: 'Send message',
+          });
+          await expect(input).toBeVisible({ timeout: 30_000 });
+          await fillControlledInputUntilEnabled(
+            input,
+            sendButton,
+            'Help me set up my artist profile'
+          );
+          const [response] = await Promise.all([
+            page.waitForResponse(
+              candidate =>
+                candidate.request().method() === 'POST' &&
+                new URL(candidate.url()).pathname === '/api/chat',
+              { timeout: 60_000 }
+            ),
+            sendButton.click(),
+          ]);
+          if (response.status() !== 200) {
+            const body = await response.text().catch(() => '');
+            throw new Error(
+              `/api/chat HTTP ${response.status()} ${body.slice(0, 160)}`
+            );
+          }
+          await expect(
+            page.locator("[data-testid='chat-message-reply']").first()
+          ).toBeVisible({ timeout: 60_000 });
+          // The reply element is also where a quota wall renders (the weekly
+          // limit streams its notice as an assistant message); a visible
+          // element alone is a false pass (JOV-9625). Require real content.
+          await assertAssistantReply(page, 'fresh-user onboarding first value');
+          return 'first assistant reply';
+        },
+        () => 'fresh user reached first value: onboarding chat first reply'
+      ).finally(() => page.unrouteAll({ behavior: 'ignoreErrors' }));
+      telemetry.record('onboarding');
+      await telemetry.capture(page, 'onboarding');
+    }
+
+    await certStep(
+      'checkout',
+      'fresh-user-checkout-entry',
+      () => assertProdCertCheckoutEntry(page, expectedOrigin),
+      () =>
+        'fresh synthetic user reached onboarding/checkout upgrade CTA; stopped before payment'
     );
-    telemetry.record('onboarding');
-    await telemetry.capture(page, 'onboarding');
   });
 });

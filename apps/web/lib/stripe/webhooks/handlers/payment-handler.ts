@@ -1,24 +1,4 @@
-/**
- * Payment/Invoice Handler
- *
- * Handles Stripe invoice webhook events for payment processing:
- * - invoice.payment_succeeded: Subscription payment collected successfully
- * - invoice.payment_failed: Subscription payment failed
- *
- * Processing flow:
- * 1. Extract subscription ID from invoice
- * 2. Retrieve subscription from Stripe API
- * 3. Extract user ID from subscription metadata (with fallback to customer lookup)
- * 4. Update user billing status based on payment result
- * 5. Invalidate billing cache
- *
- * Payment Failure Handling:
- * The handler downgrades users when the subscription enters any failure status:
- * - past_due: Payment is late but subscription is still technically active
- * - unpaid: Multiple payment attempts failed
- * - incomplete: Initial payment failed (new subscription)
- * - incomplete_expired: Initial payment failed and grace period expired
- */
+/** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
 
@@ -27,7 +7,6 @@ import {
   captureWarning,
   logFallback,
 } from '@/lib/error-tracking';
-import { recordCommission } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
@@ -40,7 +19,14 @@ import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
 import {
+  canCompleteIdempotentPostEffects,
+  canRecordInvoiceKeyedCommission,
+  recordInvoicePaymentEffects,
+} from '../post-activation';
+import {
   isStripeReconciliationRequiredError,
+  isStripeResourceMissing,
+  ownerNotFoundError,
   StripeReconciliationRequiredError,
 } from '../reconciliation';
 import type {
@@ -54,10 +40,6 @@ import {
   invalidateBillingCache,
 } from '../utils';
 
-/**
- * Subscription statuses that indicate payment failure.
- * When a subscription enters any of these states, we should revoke pro access.
- */
 const FAILURE_STATUSES = [
   'past_due',
   'unpaid',
@@ -67,34 +49,7 @@ const FAILURE_STATUSES = [
 
 type FailureStatus = (typeof FAILURE_STATUSES)[number];
 
-/**
- * Handler for invoice payment events.
- *
- * This handler manages payment lifecycle:
- *
- * **Payment Succeeded**: When a subscription invoice is paid
- * - Confirms/restores pro access for the user
- * - Useful for recovering from past_due states
- *
- * **Payment Failed**: When a subscription invoice payment fails
- * - Logs the failure for monitoring
- * - Downgrades user if subscription enters failure status
- * - Handles multiple failure statuses (past_due, unpaid, incomplete, incomplete_expired)
- *
- * @example
- * ```ts
- * const handler = new PaymentHandler();
- * const result = await handler.handle({
- *   event: stripeEvent,
- *   stripeEventId: 'evt_123',
- *   stripeEventTimestamp: new Date()
- * });
- * ```
- */
 export class PaymentHandler extends BaseSubscriptionHandler {
-  /**
-   * Event types handled by this handler.
-   */
   readonly eventTypes: readonly SupportedEventType[] = [
     'invoice.payment_succeeded',
     'invoice.payment_failed',
@@ -139,38 +94,6 @@ export class PaymentHandler extends BaseSubscriptionHandler {
   }
 
   /**
-   * Record referral commission for a successful payment, if applicable.
-   * Failures are logged but do not propagate — commission tracking is secondary.
-   * @private
-   */
-  private async tryRecordReferralCommission(
-    appUserId: string,
-    invoice: Stripe.Invoice
-  ): Promise<void> {
-    if (invoice.amount_paid <= 0) return;
-
-    try {
-      await recordCommission({
-        referredUserId: appUserId,
-        stripeInvoiceId: invoice.id,
-        paymentAmountCents: invoice.amount_paid,
-        currency: invoice.currency,
-        periodStart: invoice.period_start
-          ? new Date(invoice.period_start * 1000)
-          : undefined,
-        periodEnd: invoice.period_end
-          ? new Date(invoice.period_end * 1000)
-          : undefined,
-      });
-    } catch (error) {
-      logger.warn('Failed to record referral commission', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        stripeInvoiceId: invoice.id,
-      });
-    }
-  }
-
-  /**
    * Send a recovery email if this payment recovered from a previous failure.
    * Fire-and-forget — failures are logged but do not propagate.
    * @private
@@ -188,6 +111,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       amountPaid: invoice.amount_paid,
       currency: invoice.currency,
       priceId,
+      invoiceId: invoice.id,
     }).catch(error => {
       logger.warn('Failed to send payment recovery email', {
         userId,
@@ -221,7 +145,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     try {
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const subscription = await this.retrieveSubscription(
+        subscriptionId,
+        invoice
+      );
       const userId = await this.extractUserId(
         subscription,
         'invoice.payment_succeeded'
@@ -263,33 +190,39 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         throw new Error('Billing update omitted canonical app user ID');
       }
 
-      // Durable revenue event emitted from the verified webhook, not the
-      // buyer's return page. `stripe:${stripeEventId}` deduplicates Stripe
-      // retries; a failed write throws so the webhook stays unprocessed and
-      // Stripe redelivers instead of leaving a paid transition unmeasured.
-      const paymentDelivery = await trackServerEvent(
-        invoice.billing_reason === 'subscription_cycle'
-          ? 'subscription_renewed'
-          : 'payment_succeeded',
-        {
-          stripeEventId,
-          billingReason: invoice.billing_reason ?? undefined,
-        },
-        undefined,
-        {
-          eventIdentity: `stripe:${stripeEventId}`,
-          occurredAt: stripeEventTimestamp,
-        }
-      );
-      if (!paymentDelivery.ok) {
-        throw new Error(
-          `Payment analytics delivery failed: ${paymentDelivery.error}`
+      await invalidateBillingCache(result.appUserId);
+
+      if (canCompleteIdempotentPostEffects(result)) {
+        this.sendRecoveryEmailIfNeeded(invoice, subscription, result.appUserId);
+
+        const paymentDelivery = await trackServerEvent(
+          invoice.billing_reason === 'subscription_cycle'
+            ? 'subscription_renewed'
+            : 'payment_succeeded',
+          {
+            stripeEventId,
+            billingReason: invoice.billing_reason ?? undefined,
+          },
+          undefined,
+          {
+            eventIdentity: `stripe:${stripeEventId}`,
+            occurredAt: stripeEventTimestamp,
+          }
         );
+        if (!paymentDelivery.ok) {
+          throw new Error(
+            `Payment analytics delivery failed: ${paymentDelivery.error}`
+          );
+        }
       }
 
-      await invalidateBillingCache(result.appUserId);
-      await this.tryRecordReferralCommission(result.appUserId, invoice);
-      this.sendRecoveryEmailIfNeeded(invoice, subscription, result.appUserId);
+      if (canRecordInvoiceKeyedCommission(result)) {
+        await recordInvoicePaymentEffects(
+          result.appUserId,
+          invoice,
+          stripeEventTimestamp
+        );
+      }
 
       return result;
     } catch (error) {
@@ -359,7 +292,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     // Retrieve full subscription from Stripe API
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const subscription = await this.retrieveSubscription(
+      subscriptionId,
+      invoice
+    );
     const userId = await this.extractUserId(
       subscription,
       'invoice.payment_failed'
@@ -385,13 +321,14 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       };
     }
 
-    // Subscription is in failure status - downgrade the user
     const customerId = getCustomerId(subscription.customer);
     const result = await updateUserBillingStatus({
       clerkUserId: userId,
       isPro: false,
       stripeCustomerId: customerId ?? undefined,
       stripeSubscriptionId: null,
+      expectedSubscriptionId: subscription.id,
+      stripePriceId: null,
       stripeEventId,
       stripeEventTimestamp,
       eventType: 'payment_failed',
@@ -403,6 +340,15 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         attemptCount: invoice.attempt_count,
       },
     });
+
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        invoiceId: invoice.id ?? null,
+        subscriptionId: subscription.id,
+        customerId: customerId ?? null,
+        userId,
+      });
+    }
 
     if (!result.success && !result.skipped) {
       await captureCriticalError(
@@ -423,8 +369,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
     await invalidateBillingCache(result.appUserId);
 
-    // Send dunning email (fire-and-forget, don't block webhook response)
-    if (shouldSendDunningEmail(invoice.attempt_count ?? 1)) {
+    if (!result.skipped && shouldSendDunningEmail(invoice.attempt_count ?? 1)) {
       const priceId = subscription.items.data[0]?.price?.id;
       sendPaymentFailedEmail({
         userId: result.appUserId,
@@ -447,6 +392,32 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       skipped: result.skipped,
       reason: result.reason,
     };
+  }
+
+  /**
+   * Retrieve the invoice's subscription. A subscription Stripe no longer has
+   * (for example a deleted test customer's) can never be applied, so it
+   * becomes a reconciliation error instead of a retry-forever failure.
+   * @private
+   */
+  private async retrieveSubscription(
+    subscriptionId: string,
+    invoice: Stripe.Invoice
+  ): Promise<Stripe.Subscription> {
+    try {
+      return await stripe.subscriptions.retrieve(subscriptionId);
+    } catch (error) {
+      if (!isStripeResourceMissing(error)) throw error;
+      throw new StripeReconciliationRequiredError(
+        'subscription_not_found',
+        `No such subscription for invoice ${invoice.id ?? 'unknown'}`,
+        {
+          invoiceId: invoice.id ?? null,
+          subscriptionId,
+          livemode: invoice.livemode ?? null,
+        }
+      );
+    }
   }
 
   /**

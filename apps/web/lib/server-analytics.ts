@@ -212,6 +212,11 @@ export const SERVER_ANALYTICS_EVENTS = {
   notifications_unsubscribe_attempt: notificationEvent,
   notifications_unsubscribe_error: notificationEvent,
   notifications_unsubscribe_success: notificationEvent,
+  release_notifications_queued: {
+    category: 'notification',
+    properties: ['profileId', 'releaseId', 'queued'],
+    source: { property: 'releaseId', type: 'release' },
+  },
   entitlement_denial: {
     category: 'entitlement',
     properties: ['gate', 'source', 'toolName', 'code', 'planRequired'],
@@ -245,6 +250,28 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'funnel',
     properties: ['checkoutSessionId', 'plan', 'source'],
   },
+  /**
+   * Onboarding checkout surface rendered (JOV company-state billing funnel).
+   * Durable twin of the client `onboarding_checkout_shown` gtag event so Home
+   * can count checkout views without depending on client transport.
+   */
+  onboarding_checkout_shown: {
+    category: 'billing',
+    properties: ['profileId', 'plan', 'source'],
+    source: { property: 'profileId', type: 'creator_profile' },
+  },
+  trial_started: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_expired: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_converted: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
   payment_succeeded: {
     category: 'billing',
     properties: ['stripeEventId', 'billingReason', 'checkoutSessionId'],
@@ -259,6 +286,19 @@ export const SERVER_ANALYTICS_EVENTS = {
   },
   // signup-funnel/v2: no source entity, so a step can never be joined back
   // to a profile, user, or visitor.
+  first_dashboard_ready: {
+    category: 'funnel',
+    properties: [
+      'duration_ms',
+      'server_ms',
+      'document_ms',
+      'boot_ms',
+      'settle_ms',
+      'outcome',
+      'new_account',
+      'cohort',
+    ],
+  },
   funnel_step: {
     category: 'funnel',
     properties: [

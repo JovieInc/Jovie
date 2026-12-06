@@ -10,11 +10,19 @@ The [stack receipt](../../docs/macos/swift-control-invariants.md) distinguishes
 current owners from planned targets. The [earlier Electron-only ADR](../../docs/MACOS_SWIFT_CONTROL_ADR.md)
 is historical; its rewrite prohibition is superseded.
 
+**Client boundary:** [native / web / Electron policy](../../canon/ENGINEERING.md#native--web--electron-boundary)
+is the authority for when Mac work stays Electron, moves native, or loads web.
+Applied receipt D4 (Electron shipped until cutover; no native Ovie) is in
+[`docs/architecture/native-web-electron-decisions.md`](../../docs/architecture/native-web-electron-decisions.md).
+Register on-demand WebKit bridges per the Mac ADR; do not host daily chat in a webview.
+
 ## Mac app platform
 
 One Ovie (founder decision 2026-10-28, `canon/PRODUCT.md`): web, at `/app/ov` on the shared Jovie/Ovie shell. There is no native Ovie. Do not add a Swift, SwiftUI, AppKit or Electron-only Ovie; the Electron door and the office wall only load that URL (`pnpm run surfaces:check`).
 
 All Mac app work defaults to SwiftUI. Do not add new Electron, AppKit-only, or other non-SwiftUI Mac surfaces unless Tim explicitly overrides this for that task. The long-term goal is a fully SwiftUI Mac app.
+
+Decision rule (Tim, 2026-12-06, `operate.swift-over-electron` in [the truth](../../canon/TRUTH.md)): the Mac app is migrating from Electron to Swift, so when a Swift option would be more complete for about the same time, pick it over an Electron one, including props, fixes and dependencies inside `apps/desktop`.
 
 - New native Mac surfaces go in `apps/macos` (for example `apps/macos/MenuMonitor`). MenuMonitor stays an operator accessory: do not fold product UI into it.
 - `apps/desktop` (Electron) is maintenance-only: fixes and migrations out, not new surfaces.

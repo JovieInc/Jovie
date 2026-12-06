@@ -1,0 +1,22 @@
+/* Waveform paint. Neutral by the colour rules (greys carry the shape; no
+   accent fill): the played half reads brighter through the component's
+   opacity, not through hue. */
+
+.scrub-gradient-wave {
+  --scrub-wave-0: var(--color-text-secondary-token);
+  --scrub-wave-35: var(--color-text-secondary-token);
+  --scrub-wave-60: var(--color-text-secondary-token);
+  --scrub-wave-100: var(--color-text-secondary-token);
+}
+
+/* Invisible host-drawn seek overlay — appearance owned here so the
+   HostDrawnInput call site stays layout/placement only (shadcn/no-restyle). */
+.scrub-gradient-wave :where(input[data-host-drawn]) {
+  appearance: none;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.scrub-gradient-wave :where(input[data-host-drawn]:disabled) {
+  cursor: default;
+}

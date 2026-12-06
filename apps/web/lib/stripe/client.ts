@@ -171,6 +171,7 @@ export async function createCheckoutSession({
   referralCode,
   correlation,
   lockedPrice,
+  returnChatThreadId,
 }: {
   customerId: string;
   priceId: string;
@@ -183,6 +184,7 @@ export async function createCheckoutSession({
   idempotencyKey?: string;
   referralCode?: string;
   correlation?: CheckoutCorrelation;
+  returnChatThreadId?: string;
 }): Promise<Stripe.Checkout.Session> {
   try {
     const stripeClient = getStripe();
@@ -216,6 +218,9 @@ export async function createCheckoutSession({
           ...(plan ? { plan } : {}),
           ...(referralCode ? { referral_code: referralCode } : {}),
           ...correlationMetadata,
+          ...(returnChatThreadId
+            ? { return_chat_thread_id: returnChatThreadId }
+            : {}),
         },
 
         // Subscription settings

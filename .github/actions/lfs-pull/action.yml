@@ -1,0 +1,133 @@
+name: 'Pull Git LFS files'
+description: 'Replaces Git LFS pointers under one path with their files, from a cache keyed by the pointers'
+
+# Visual-test baselines are stored in Git LFS (.gitattributes), and actions/checkout
+# leaves them as pointers. Jobs that compare or regenerate baselines call this
+# action (setup-playwright does it for every browser-test job). A cache hit
+# restores the objects with no LFS download, so Git LFS bandwidth is spent only
+# when the pointers change.
+inputs:
+  include:
+    description: 'Git LFS include pattern, relative to the repository root'
+    required: true
+  cache:
+    description: "'true' restores and saves the object cache; 'restore' only restores it (jobs that run PR-controlled code); 'false' uses none"
+    required: false
+    default: 'true'
+outputs:
+  pulled:
+    description: "'true' when every pointer under include was replaced by its file"
+    value: ${{ steps.pull.outputs.pulled || 'false' }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: List Git LFS pointers
+      id: pointers
+      shell: bash
+      env:
+        LFS_INCLUDE: ${{ inputs.include }}
+      run: |
+        set -euo pipefail
+        if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+          echo "::warning::No git checkout here; files under $LFS_INCLUDE stay Git LFS pointers."
+          echo "count=0" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if ! command -v git-lfs >/dev/null 2>&1; then
+          echo "::warning::git-lfs is not installed on this runner; files under $LFS_INCLUDE stay Git LFS pointers."
+          echo "count=0" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        # Keep the smudge filter off, so later git commands in the job never
+        # download LFS files on their own; only the pull below fetches them.
+        git lfs install --local --skip-smudge --skip-repo >/dev/null
+        lfs_ref=HEAD
+        # Source Validation can stage a merge while keeping HEAD on the PR.
+        # Bind the cache and hydration to the tree that the tests will read.
+        if git rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
+          lfs_ref="$(git write-tree)"
+        fi
+        echo "ref=$lfs_ref" >> "$GITHUB_OUTPUT"
+        listing="$(git lfs ls-files --long --include "$LFS_INCLUDE" "$lfs_ref" | sed -E 's/^([0-9a-f]{64}) [*-] /\1 /' | LC_ALL=C sort)"
+        count="$(printf '%s' "$listing" | grep -c . || true)"
+        echo "count=$count" >> "$GITHUB_OUTPUT"
+        echo "key=${RUNNER_OS}-lfs-$(printf '%s\n' "$LFS_INCLUDE" "$listing" | sha256sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
+        echo "$count Git LFS files under $LFS_INCLUDE"
+
+    - name: Restore Git LFS objects
+      id: lfs-cache
+      if: steps.pointers.outputs.count != '0' && inputs.cache != 'false'
+      uses: ./.github/actions/vendor/actions-cache/restore # actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
+      with:
+        path: .git/lfs/objects
+        key: ${{ steps.pointers.outputs.key }}
+
+    # The checkout token reads this repository's LFS objects; it is passed only
+    # to this command, never persisted in the git config.
+    - name: Pull Git LFS files
+      id: pull
+      if: steps.pointers.outputs.count != '0'
+      shell: bash
+      env:
+        LFS_INCLUDE: ${{ inputs.include }}
+        LFS_TOKEN: ${{ github.token }}
+        LFS_REF: ${{ steps.pointers.outputs.ref }}
+      run: |
+        set -euo pipefail
+        # A checkout that persisted its credentials already sends them; a
+        # second Authorization header would make GitHub refuse the request.
+        git_auth=(git)
+        if ! git config --get-all http.https://github.com/.extraheader >/dev/null 2>&1; then
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$LFS_TOKEN" | base64 | tr -d '\n')"
+          git_auth+=(-c "http.https://github.com/.extraheader=$AUTH_HEADER")
+        fi
+        export GIT_TERMINAL_PROMPT=0
+        if [[ "$LFS_REF" == HEAD ]]; then
+          "${git_auth[@]}" lfs pull --include "$LFS_INCLUDE"
+          listing="$(git lfs ls-files --long --include "$LFS_INCLUDE")"
+          missing="$(grep -E '^[0-9a-f]{64} - ' <<< "$listing" || true)"
+        else
+          # LFS pull also checks out HEAD's paths. Fetch the staged tree and
+          # hydrate its remaining pointers from the index without moving HEAD.
+          "${git_auth[@]}" lfs fetch --include "$LFS_INCLUDE" origin "$LFS_REF"
+          listing="$(git lfs ls-files --long --include "$LFS_INCLUDE" "$LFS_REF")"
+          missing=''
+          temporary=''
+          trap 'if [[ -n "$temporary" ]]; then rm -f -- "$temporary"; fi' EXIT
+          while IFS= read -r entry; do
+            [[ "$entry" =~ ^([0-9a-f]{64})\ [-*]\ (.+)$ ]] || continue
+            oid="${BASH_REMATCH[1]}"
+            path="${BASH_REMATCH[2]}"
+            if [[ -f "$path" && ! -L "$path" ]]; then
+              [[ "$(sha256sum < "$path")" != "$oid  -" ]] || continue
+              if git cat-file blob ":$path" | cmp -s - "$path"; then
+                temporary="$(mktemp -- "$path.lfs.XXXXXX")"
+                env -u GIT_LFS_SKIP_SMUDGE "${git_auth[@]}" lfs smudge -- "$path" < "$path" > "$temporary"
+                if [[ "$(sha256sum < "$temporary")" == "$oid  -" ]]; then
+                  chmod --reference="$path" "$temporary"
+                  mv -- "$temporary" "$path"
+                  temporary=''
+                  continue
+                fi
+                rm -f -- "$temporary"
+                temporary=''
+              fi
+            fi
+            missing+="${entry}"$'\n'
+          done <<< "$listing"
+        fi
+        unset LFS_TOKEN AUTH_HEADER git_auth
+        if [[ -n "$missing" ]]; then
+          echo "::error::Git LFS left pointers under $LFS_INCLUDE in place:"
+          echo "$missing"
+          exit 1
+        fi
+        echo "pulled=true" >> "$GITHUB_OUTPUT"
+
+    - name: Save Git LFS objects
+      if: steps.pointers.outputs.count != '0' && steps.lfs-cache.outputs.cache-hit != 'true' && inputs.cache == 'true' && runner.environment == 'github-hosted'
+      uses: ./.github/actions/vendor/actions-cache/save # actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
+      with:
+        path: .git/lfs/objects
+        key: ${{ steps.pointers.outputs.key }}

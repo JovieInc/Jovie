@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
-  aiCrawlerAnalyticsToEntityCard,
   chatEntityMentionToEntityCard,
   chatReleaseContextToEntityCard,
   chatTourDateContextToEntityCard,
@@ -109,7 +108,7 @@ describe('releaseToEntityCard', () => {
     expect(model.cta).toEqual({ label: 'Listen', href: '/tim/midnight' });
   });
 
-  it('marks a future release Scheduled with a Notify CTA (no href)', () => {
+  it('marks a future release Upcoming with a working Notify CTA (DE-04)', () => {
     const model = releaseToEntityCard(
       {
         title: 'Acid Test',
@@ -119,10 +118,12 @@ describe('releaseToEntityCard', () => {
       },
       { handle: 'tim', now }
     );
-    expect(model.eyebrow).toBe('Coming Soon');
+    expect(model.eyebrow).toBe('Upcoming');
     expect(model.meta).toBe('EP · 2026');
     expect(model.status).toEqual({ label: 'Scheduled', tone: 'scheduled' });
-    expect(model.cta).toEqual({ label: 'Notify Me', href: null });
+    // The scheduled release page carries the notify sign-up, so the CTA
+    // leads there instead of rendering an inert label.
+    expect(model.cta).toEqual({ label: 'Notify Me', href: '/tim/acid' });
   });
 
   it('supports the video kind', () => {
@@ -446,50 +447,5 @@ describe('showToEntityCard', () => {
       href: null,
       disabled: true,
     });
-  });
-});
-
-describe('aiCrawlerAnalyticsToEntityCard', () => {
-  it('renders crawler reads from the observed-visibility layer only', () => {
-    const model = aiCrawlerAnalyticsToEntityCard({
-      totalRequests: 1280,
-      weeklyRequests: 44,
-      crawlers: [
-        {
-          id: 'gptbot',
-          name: 'GPTBot',
-          requests: 800,
-          previousPeriodRequests: 100,
-        },
-        {
-          id: 'claude',
-          name: 'Claude',
-          requests: 480,
-          previousPeriodRequests: 40,
-        },
-      ],
-      isTeaser: false,
-    });
-
-    expect(model.kind).toBe('ai');
-    expect(model.eyebrow).toBe('AI Visibility');
-    expect(model.title).toBe('1,280 reads');
-    expect(model.meta).toBe('2 services tracked');
-    expect(model.secondaryMeta).toBe('44 this week');
-    expect(model.status).toEqual({ label: 'Active', tone: 'live' });
-  });
-
-  it('keeps a collecting state when observed reads are zero', () => {
-    const model = aiCrawlerAnalyticsToEntityCard({
-      totalRequests: 0,
-      weeklyRequests: 0,
-      crawlers: [],
-      isTeaser: false,
-    });
-
-    expect(model.title).toBe('0 reads');
-    expect(model.meta).toBe('Waiting for first AI crawl');
-    expect(model.secondaryMeta).toBe('Last 30 days');
-    expect(model.status).toEqual({ label: 'Collecting', tone: 'neutral' });
   });
 });

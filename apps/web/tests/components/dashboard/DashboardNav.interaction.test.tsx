@@ -36,7 +36,7 @@ function RouteRefresh() {
   );
 }
 
-const PRIMARY_LABELS = ['New Chat', 'Identity', 'Work', 'Audience'] as const;
+const PRIMARY_LABELS = ['New Chat', 'Profile', 'Work', 'Audience'] as const;
 
 describe('DashboardNav interactions', () => {
   afterEach(() => {
@@ -55,11 +55,14 @@ describe('DashboardNav interactions', () => {
       expect(link.querySelector('svg')).toBeTruthy();
       expect(link).toHaveAccessibleName(label);
     }
-    const homeLinks = screen.getAllByRole('link', { name: 'Inbox' });
-    expect(homeLinks).toHaveLength(2);
+    // Exact "Home" is the nav row; the rail bell uses a qualified name.
+    const homeLinks = screen.getAllByRole('link', { name: /^Home$/ });
+    expect(homeLinks).toHaveLength(1);
     for (const link of homeLinks) {
       expect(link.querySelector('svg')).toBeTruthy();
     }
+    const attention = document.querySelector('[data-inbox-attention]');
+    expect(attention?.querySelector('svg')).toBeTruthy();
   });
 
   it('keeps New Chat a compact create CTA with a larger utility-to-navigation gap', () => {
@@ -72,10 +75,10 @@ describe('DashboardNav interactions', () => {
     const searchSlot = container.querySelector<HTMLElement>(
       '[data-sidebar-search-slot="true"]'
     );
-    const inbox = container.querySelector('[data-navigation-item-id="inbox"]');
+    const inbox = container.querySelector('[data-navigation-item-id="home"]');
     expect(inbox).toBeInstanceOf(HTMLElement);
     if (!(inbox instanceof HTMLElement)) return;
-    expect(inbox).toHaveAccessibleName('Inbox');
+    expect(inbox).toHaveAccessibleName('Home — notifications');
 
     expect(newChat).toHaveClass('size-6', 'rounded-md', 'text-sidebar-muted');
     expect(newChat.parentElement).toHaveAttribute('data-sidebar-search-slot');
@@ -122,7 +125,6 @@ describe('DashboardNav interactions', () => {
       'Links',
       'Products',
       'Releases',
-      'Tasks',
       'Videos',
     ]) {
       expect(screen.queryByRole('link', { name: label })).toBeNull();
@@ -130,7 +132,7 @@ describe('DashboardNav interactions', () => {
     }
   });
 
-  it('routes Identity through root navigation without a duplicate avatar button', () => {
+  it('routes Profile through root navigation without a duplicate avatar button', () => {
     renderDashboardNav({
       renderFn: render,
 
@@ -144,7 +146,7 @@ describe('DashboardNav interactions', () => {
       },
     });
 
-    expect(screen.getByRole('link', { name: 'Identity' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
     );
@@ -169,6 +171,7 @@ describe('DashboardNav interactions', () => {
   });
 
   it('hides recent chats until history is opened', async () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     const user = userEvent.setup();
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({
@@ -204,7 +207,7 @@ describe('DashboardNav interactions', () => {
     expect(screen.queryByRole('link', { name: 'Pitch tasks' })).toBeNull();
   });
 
-  it('keeps history available on Work and updates the selected chat on route changes', async () => {
+  it('keeps history available on Work and hands it to the header on saved chat routes', async () => {
     const user = userEvent.setup();
     mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     mockUseChatConversationsQuery.mockReturnValue(
@@ -228,14 +231,12 @@ describe('DashboardNav interactions', () => {
     ).not.toHaveAttribute('aria-current');
     mockUsePathname.mockReturnValue(`${APP_ROUTES.CHAT}/thread-1`);
     await user.click(screen.getByRole('button', { name: 'Refresh route' }));
-    expect(history).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Saved chat' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
+    expect(history).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Saved chat' })).toBeNull();
   });
 
   it('keeps compact loading and empty thread states free of duplicate New Chat controls', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({
         data: undefined,
@@ -313,7 +314,7 @@ describe('DashboardNav interactions', () => {
       },
     });
 
-    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Identity' }));
+    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Profile' }));
     expect(prefetchForRouteMock).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(150);
 
@@ -354,12 +355,12 @@ describe('DashboardNav interactions', () => {
       renderFn: render,
     });
 
-    const identityLink = screen.getByRole('link', { name: 'Identity' });
+    const identityLink = screen.getByRole('link', { name: 'Profile' });
     expect(identityLink).toHaveAttribute('href', APP_ROUTES.PRESENCE);
     await user.click(identityLink);
 
     expect(mockToastInfo).toHaveBeenCalledWith(
-      'Identity is not available in demo mode'
+      'Profile is not available in demo mode'
     );
   });
 });

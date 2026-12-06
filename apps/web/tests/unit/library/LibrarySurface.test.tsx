@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
-  render,
+  render as renderUi,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -17,21 +17,11 @@ import {
   PRESETS,
   workPrimaryActionLabel,
 } from '@/app/app/(shell)/library/LibrarySurface';
-import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { LIBRARY_VIEW_MODE_STORAGE_KEY } from '@/app/app/(shell)/library/library-grid-preferences';
 import { LIBRARY_SAVED_VIEW_STORAGE_KEY } from '@/app/app/(shell)/library/library-saved-views';
 import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-assets';
-import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import { APP_ROUTES } from '@/constants/routes';
-import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import {
-  RightPanelProvider,
-  useRightPanel,
-} from '@/contexts/RightPanelContext';
-import {
-  ShellSidebarOverrideProvider,
-  useShellSidebarOverride,
-} from '@/contexts/ShellSidebarOverrideContext';
+import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import {
   consumePendingChatDraft,
   consumePendingChatPrompt,
@@ -44,8 +34,19 @@ import {
   applyCacheScope,
   resetCacheIsolationForTests,
 } from '@/lib/queries/cache-isolation';
-import { expectDesktop32Control } from './library-control-assertions';
+import { expectDesktop28Control } from './library-control-assertions';
 import { buildAsset } from './library-surface-fixtures';
+import {
+  RightPanelOutlet,
+  renderLibrary,
+  renderLibraryWithHeader,
+  renderLibraryWithSidebarProbe,
+} from './library-surface-render';
+
+// LibrarySurface keeps its search in the URL through nuqs.
+function render(ui: Parameters<typeof renderUi>[0]) {
+  return renderUi(ui, { wrapper: NuqsAdapter });
+}
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -183,70 +184,6 @@ vi.mock('next/image', () => ({
     return <img alt='' {...imgProps} />;
   },
 }));
-
-function RightPanelOutlet() {
-  return useRightPanel();
-}
-
-function renderLibraryWithHeader(assets: readonly LibraryReleaseAsset[]) {
-  return render(
-    <TooltipProvider>
-      <RightPanelProvider>
-        <HeaderActionsProvider>
-          <HeaderSearchSurfaceFromContext />
-          <LibrarySurface assets={assets} />
-          <RightPanelOutlet />
-        </HeaderActionsProvider>
-      </RightPanelProvider>
-    </TooltipProvider>
-  );
-}
-
-function renderLibrary(
-  assets: readonly LibraryReleaseAsset[],
-  props: Partial<ComponentProps<typeof LibrarySurface>> = {}
-) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <TooltipProvider>
-        <RightPanelProvider>
-          <LibrarySurface assets={assets} {...props} />
-          <RightPanelOutlet />
-        </RightPanelProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
-  );
-}
-
-function SidebarOverrideProbe() {
-  const override = useShellSidebarOverride();
-
-  return (
-    <output
-      aria-label='Sidebar override contract'
-      data-testid='library-sidebar-override'
-      data-back-href={override?.backHref}
-      data-back-label={override?.backLabel}
-      data-key={override?.key}
-    >
-      {override?.content ? 'registered' : 'missing'}
-    </output>
-  );
-}
-
-function renderLibraryWithSidebarProbe(assets: readonly LibraryReleaseAsset[]) {
-  return render(
-    <TooltipProvider>
-      <RightPanelProvider>
-        <ShellSidebarOverrideProvider>
-          <LibrarySurface assets={assets} />
-          <SidebarOverrideProbe />
-          <RightPanelOutlet />
-        </ShellSidebarOverrideProvider>
-      </RightPanelProvider>
-    </TooltipProvider>
-  );
-}
 
 function clickGridView() {
   fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
@@ -484,6 +421,10 @@ describe('LibrarySurface', () => {
       resolve(process.cwd(), LIBRARY_SURFACE_SOURCE),
       'utf8'
     );
+    const statusBarSource = readFileSync(
+      resolve(process.cwd(), 'app/app/(shell)/library/library-status-bar.tsx'),
+      'utf8'
+    );
 
     expect(source).toContain('LIBRARY_CONTENT_INSET_CLASS');
     expect(source).toContain(
@@ -492,7 +433,8 @@ describe('LibrarySurface', () => {
     expect(source).toContain('LIBRARY_GRID_DENSITY_LAYOUT');
     expect(source).toContain('useLibraryGridDensity');
     expect(source).toContain("containerClassName='h-full'");
-    expect(source).toContain('h-(--app-shell-footer-row-height)');
+    expect(source).toContain('LibraryStatusBar');
+    expect(statusBarSource).toContain('h-(--app-shell-footer-row-height)');
     expect(source).not.toContain('px-2.5 pb-2.5 pt-1');
     expect(source).not.toMatch(/grid gap-2\.5/u);
   });
@@ -534,21 +476,6 @@ describe('LibrarySurface', () => {
       'font-semibold',
       'text-primary-token'
     );
-  });
-
-  it('exposes the YouTube ledger directly from every Work state', () => {
-    const emptyLibrary = renderLibrary([]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-
-    emptyLibrary.unmount();
-    renderLibrary([buildAsset()]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
   });
 
   it('uses the canonical Spotify sync owner for an empty connected library', () => {
@@ -622,18 +549,13 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-status-glyph-release-1')
     ).toBeInTheDocument();
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.queryByTestId(`library-catalog-${metric}-release-1`)
-      ).toBeNull();
-    }
     fireEvent.click(row);
     const inspector = screen.getByTestId('library-asset-drawer');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
     expect(
-      screen.getByTestId('library-catalog-bpm-release-1')
-    ).toHaveTextContent('—');
+      screen.getByTestId('library-catalog-waveform-release-1')
+    ).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-selected', 'true');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
   });
@@ -661,7 +583,7 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('keeps desktop Library toolbar controls at 32px without desktop 44px hit targets', () => {
+  it('keeps desktop Library toolbar controls at 28px without desktop 44px hit targets', () => {
     window.matchMedia = vi.fn().mockImplementation(query => ({
       matches: query === '(min-width: 1024px)',
       media: query,
@@ -676,32 +598,31 @@ describe('LibrarySurface', () => {
 
     renderLibrary([buildAsset()]);
 
-    expectDesktop32Control(screen.getByRole('tab', { name: 'All' }));
-    expectDesktop32Control(screen.getByRole('tab', { name: 'Ideas' }));
-    expectDesktop32Control(
+    expectDesktop28Control(screen.getByRole('tab', { name: 'All' }));
+    expectDesktop28Control(screen.getByRole('tab', { name: 'Ideas' }));
+    expectDesktop28Control(
       screen.getByRole('button', { name: /^Show filters/i }),
       { square: true }
     );
-    expectDesktop32Control(
+    expectDesktop28Control(
       screen.getByRole('button', { name: 'Sort by Release Date' }),
       { square: true }
     );
-    expectDesktop32Control(
+    expectDesktop28Control(
       screen.getByRole('button', { name: /Small cards/u }),
       { square: true }
     );
-    expectDesktop32Control(
+    expectDesktop28Control(
       screen.getByRole('button', { name: /Medium cards/u }),
       { square: true }
     );
-    expectDesktop32Control(
+    expectDesktop28Control(
       screen.getByRole('button', { name: /Large cards/u }),
       { square: true }
     );
     // The view slider (2026-09-25 header/toolbar IA) is a single fixed-size
-    // sliding control rather than three independently-densified buttons, so
-    // it intentionally stays at the founder-specified 28px visible size
-    // instead of picking up the desktop 32px density override.
+    // sliding control rather than three independently-densified buttons. It
+    // sits at the same 28px visible size as every other desktop control.
     for (const name of ['Grid View', 'List View', 'Table View']) {
       const visibleOption = screen
         .getByRole('radio', { name })
@@ -934,23 +855,6 @@ describe('LibrarySurface', () => {
     });
   });
 
-  it('marks archived work with the canceled glyph on rows and tiles (#10384)', () => {
-    renderLibrary([
-      buildAsset({
-        status: 'released',
-        approvalStatus: 'archived',
-      }),
-    ]);
-
-    const glyph = () => screen.getByTestId('library-status-glyph-release-1');
-    expect(glyph()).toHaveAccessibleName('Archived');
-    expect(glyph()).toHaveAttribute('data-status-glyph', 'canceled');
-
-    clickGridView();
-
-    expect(glyph()).toHaveAccessibleName('Archived');
-  });
-
   it('keeps Approval Status once in the detail rail editor only', () => {
     renderLibrary([
       buildAsset({ status: 'released', approvalStatus: 'draft' }),
@@ -1022,7 +926,7 @@ describe('LibrarySurface', () => {
       }).length
     ).toBeGreaterThan(0);
     fireEvent.click(drawer.getByRole('tab', { name: 'Overview' }));
-    expect(drawer.getByText('Apr 28')).toHaveAttribute('title', 'Apr 28, 2026');
+    expect(drawer.getByText('Apr 28, 2026')).toBeVisible();
     expect(drawer.queryByText('68/100')).not.toBeInTheDocument();
     expect(drawer.getByText('Progressive House')).toBeDefined();
 
@@ -1072,7 +976,7 @@ describe('LibrarySurface', () => {
       'aria-selected',
       'true'
     );
-    expect(drawer.getByText('Related work')).toBeVisible();
+    expect(drawer.getByText('Related Work')).toBeVisible();
     expect(drawer.getByRole('combobox')).toBeVisible();
     expect(drawer.getByRole('button', { name: 'Tag' })).toBeVisible();
     expect(drawer.getByRole('button', { name: 'Tag' })).toBeDisabled();
@@ -1416,7 +1320,7 @@ describe('LibrarySurface', () => {
     const watch = drawer.getByRole('link', { name: 'Watch Take' });
     expect(watch).toHaveAttribute('href', mediaUrl);
     expect(drawer.queryByTestId('work-action-share-privately')).toBeNull();
-    expect(drawer.queryByText('Review Status')).toBeNull();
+    expect(drawer.queryByText('Approval')).toBeNull();
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
     expect(drawer.getByText('No files for this take.')).toBeInTheDocument();
     expect(drawer.queryByRole('button', { name: /Attach File/u })).toBeNull();
@@ -1436,6 +1340,21 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: 'More actions' })
     );
     expect(within(entityHeader).getByText('Take Me Over')).toBeInTheDocument();
+    expect(
+      within(entityHeader).getByText('Single · 1 track · 3:32')
+    ).toBeVisible();
+    expect(tabs.queryByText('Tracks', { exact: true })).not.toBeInTheDocument();
+    expect(
+      tabs.queryByText('Duration', { exact: true })
+    ).not.toBeInTheDocument();
+    expect(tabs.getByText('Apr 28, 2026')).toBeVisible();
+    expect(tabs.getByText('123456789012')).toBeVisible();
+    expect(
+      tabs.queryByTestId('work-action-share-page')
+    ).not.toBeInTheDocument();
+    expect(
+      tabs.queryByTestId('work-action-preview-page')
+    ).not.toBeInTheDocument();
     const workspace = drawer.querySelector('[data-right-rail-workspace]');
     expect(workspace).toHaveAttribute('data-surface-variant', 'flat');
     expect(tabs.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
@@ -1451,7 +1370,7 @@ describe('LibrarySurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('states what the selected work is and what is public without conflating visibility', () => {
+  it('keeps private link access distinct from release status and profile visibility', () => {
     renderLibrary([
       buildAsset({
         profileVisibility: 'hidden',
@@ -1482,14 +1401,21 @@ describe('LibrarySurface', () => {
       drawer.getByTestId('library-status-glyph-release-1')
     ).toHaveTextContent(/^Released$/);
     expect(presentation.queryByText('Released')).not.toBeInTheDocument();
-    expect(presentation.getByText('Not public')).toBeInTheDocument();
+    expect(presentation.getByText('Link Access')).toBeInTheDocument();
+    expect(presentation.getByText('Private')).toBeInTheDocument();
+    expect(drawer.queryByText('Not public')).not.toBeInTheDocument();
+    expect(
+      drawer.queryByText('Public Page', { exact: true })
+    ).not.toBeInTheDocument();
     expect(presentation.getByText('Hidden from profile')).toBeInTheDocument();
     expect(presentation.getByText('Listen')).toBeInTheDocument();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
     expect(drawer.getAllByText('Destinations')).toHaveLength(1);
     expect(drawer.getByText('Spotify')).toBeInTheDocument();
-    expect(about.getByText('Single')).toBeInTheDocument();
+    expect(
+      about.queryByText('Single', { exact: true })
+    ).not.toBeInTheDocument();
     expect(about.getByText('Discography')).toBeInTheDocument();
     expect(about.queryByText('68/100')).not.toBeInTheDocument();
   });
@@ -1627,33 +1553,60 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('opens private file sharing in place from Share Privately (one share concept)', () => {
-    renderLibrary([
-      buildAsset({
-        id: 'release-a',
-        title: 'Release A',
-        profileVisibility: 'hidden',
-      }),
-    ]);
+  it('keeps one share link across tabs and opens file sharing from its menu', async () => {
+    const user = userEvent.setup();
+    renderLibrary(
+      [
+        buildAsset({
+          id: 'release-a',
+          title: 'Release A',
+          profileVisibility: 'hidden',
+          share: {
+            assetId: 'release-a',
+            visibility: 'private',
+            shareSlug: 'release-a',
+            accessToken: 'private-a',
+            shareUrl: 'https://jov.ie/p/private-a',
+            tokenRevokedAt: null,
+          },
+        }),
+      ],
+      { profileId: 'profile-1', artistHandle: 'tim' }
+    );
 
     fireEvent.click(screen.getByTestId('library-release-row-release-a'));
     const drawer = within(screen.getByTestId('library-asset-drawer'));
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
+    expect(drawer.queryByRole('button', { name: 'Share Files' })).toBeNull();
+    expect(drawer.getAllByTestId('library-asset-share-release-a')).toHaveLength(
+      1
+    );
 
-    fireEvent.click(drawer.getByRole('button', { name: 'Share Privately' }));
+    await user.click(drawer.getByRole('tab', { name: 'Files' }));
+    drawer.getByRole('tabpanel').scrollTop = 500;
+    expect(
+      drawer.getByTestId('library-asset-share-url-release-a')
+    ).toHaveTextContent('jov.ie/p/private-a');
+    await user.click(
+      drawer.getByRole('button', { name: 'Share link actions for Release A' })
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
 
     expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     expect(drawer.getByTestId('work-private-share')).toHaveTextContent(
-      'Share files privately'
+      'Share Files'
+    );
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(
+      drawer.getByTestId('work-private-share')
     );
     fireEvent.click(drawer.getByTestId('library-share-create-cancel'));
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
 
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
-    expect(drawer.queryByText('Share Files Privately')).toBeNull();
+    expect(drawer.queryByText('Share Files')).toBeNull();
     expect(drawer.queryByTestId('library-share-create-trigger')).toBeNull();
   });
 
@@ -1853,17 +1806,13 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
 
     // Full experiment column set: status · artwork · title · artist · type ·
-    // BPM · key · energy · rating · length · waveform · DSP providers.
+    // length · waveform · DSP providers.
     for (const header of [
       'Status',
       'Artwork',
       'Title',
       'Artist',
       'Type',
-      'BPM',
-      'Key',
-      'Energy',
-      'Rating',
       'Length',
       'Waveform',
       'DSP Providers',
@@ -1883,16 +1832,13 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /View DSP Distribution Details/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Spotify' })).toHaveAttribute(
+      'data-dsp-badge-stack'
+    );
 
-    // Metrics the production schema does not carry render a stable em-dash
-    // placeholder — never fabricated values.
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.getByTestId(`library-catalog-${metric}-release-1`)
-      ).toHaveTextContent('—');
+    // Metrics the production schema does not carry are not offered at all.
+    for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {
+      expect(screen.queryByRole('columnheader', { name: header })).toBeNull();
     }
   });
 
@@ -2055,6 +2001,7 @@ describe('LibrarySurface', () => {
       {
         access: 'public',
         handleUploadUrl: '/api/library/audio/upload-token',
+        onUploadProgress: expect.any(Function),
         contentType: 'audio/mpeg',
       }
     );
@@ -2149,14 +2096,14 @@ describe('LibrarySurface', () => {
     expect(next).toHaveFocus();
   });
 
-  it('gives two-line list rows the two-line row budget so the artist line is not clipped', () => {
+  it('keeps list rows on the canonical dense 32px budget', () => {
     renderLibrary([buildAsset()]);
     fireEvent.click(screen.getByRole('radio', { name: 'List View' }));
 
     const table = screen
       .getByTestId('library-release-row-release-1')
       .closest('table');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('56px');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('32px');
   });
 
   it('gives each tile one meta line: type then year, or type then price', () => {
@@ -2667,7 +2614,7 @@ describe('LibrarySurface', () => {
     const filterTrigger = screen.getByRole('button', {
       name: /^Show filters/i,
     });
-    expectDesktop32Control(filterTrigger, { square: true });
+    expectDesktop28Control(filterTrigger, { square: true });
     expect(
       screen.queryByTestId('library-filter-active-indicator')
     ).not.toBeInTheDocument();
@@ -2855,7 +2802,7 @@ describe('LibrarySurface', () => {
     const contentFrame = screen.getByTestId('library-content-frame');
     const before = contentFrame.getBoundingClientRect();
     const trigger = screen.getByRole('button', { name: /^Show filters/i });
-    expectDesktop32Control(trigger, { square: true });
+    expectDesktop28Control(trigger, { square: true });
     expect(trigger).toHaveClass(
       'before:h-full',
       'before:min-h-11',

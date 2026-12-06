@@ -10,6 +10,8 @@
  *    on flagship copy, ignored on volume paths.
  */
 
+import { LAUNCH_VOCABULARY_RULE, words } from './vocabulary.ts';
+
 export const COPY_REGISTERS = [
   'jovie-marketing', // jov.ie pages, ads, launch posts
   'jovie-product-ui', // in-app labels, empty/error states, onboarding
@@ -55,9 +57,6 @@ export interface CopyRule {
   /** Only applies when the text is a heading. */
   readonly headlineOnly?: boolean;
 }
-
-const words = (list: readonly string[]) =>
-  new RegExp(`\\b(?:${list.join('|')})\\b`, 'i');
 
 const NOT_FOUNDER_OR_CUSTOMER: readonly CopyRegister[] = [...JOVIE_REGISTERS];
 
@@ -274,6 +273,7 @@ export const COPY_RULES: readonly CopyRule[] = [
     message:
       'Corporate or AI-flavored vocabulary. Use the plain word or the specific fact.',
   },
+  LAUNCH_VOCABULARY_RULE,
   {
     id: 'style-as-outcome',
     category: 'slop',
@@ -388,7 +388,7 @@ export const COPY_RULES: readonly CopyRule[] = [
     registers: JOVIE_REGISTERS,
     // 4+ letter all-caps word. Initialisms artists and product UI actually use are allowed.
     pattern:
-      /\b(?!(?:ISRC|UPC|FOMO|DSPs?|IRPAA|HTML|JSON|HTTP|HTTPS|API|APIs|CSV|FAQ|OAUTH|SMS|MIDI|WAV|FLAC|AIFF|NASA|NCAA|TIDAL|ASCAP|SESAC|IPRS|PRS|SOCAN|GEMA|SACEM|JASRAC|BMI|RIAA|IFPI|UMG|NYC|LGBTQ|EPKs?|USD|EUR|GBP|PDF|JPEG|HEIC|MPEG|WEBP|YAML|UUID|OTP)\b)[A-Z]{4,}\b/,
+      /\b(?!(?:ISRC|UPC|FOMO|DSPs?|IRPAA|HTML|JSON|HTTP|HTTPS|API|APIs|CSV|FAQ|OAUTH|SMS|MIDI|WAV|FLAC|AIFF|NASA|NCAA|TIDAL|ASCAP|SESAC|IPRS|PRS|SOCAN|GEMA|SACEM|JASRAC|BMI|RIAA|IFPI|UMG|NYC|LGBTQ|EPKs?|USD|EUR|GBP|PDF|JPEG|HEIC|MPEG|WEBP|YAML|UUID|OTP|UNKNOWN)\b)[A-Z]{4,}\b/,
     message: 'All-caps shouting.',
   },
 

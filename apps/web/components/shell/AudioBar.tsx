@@ -1,6 +1,7 @@
 // @coverage-via apps/web/components/shell/__tests__/AudioBar.test.tsx
 'use client';
 
+import { HostDrawnInput } from '@jovie/ui';
 import {
   AudioLines,
   AudioWaveform,
@@ -8,6 +9,8 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
@@ -113,7 +116,7 @@ export function AudioBar({
   readonly className?: string;
 }) {
   const transportButtons = (
-    <div className='flex items-center gap-1.5 justify-self-center'>
+    <div className='flex h-11 items-center gap-1.5'>
       {onShuffle && (
         <IconBtn
           label='Shuffle'
@@ -127,6 +130,7 @@ export function AudioBar({
       {onPrevious && (
         <IconBtn
           label='Previous'
+          shortcut={SHORTCUTS.previousTrack}
           tooltipSide='top'
           tone='ghost'
           onClick={onPrevious}
@@ -144,10 +148,17 @@ export function AudioBar({
           onClick={onPlay}
           label={isPlaying ? 'Pause (space)' : 'Play (space)'}
           size='bar'
+          handoffAnchor
         />
       </Tooltip>
       {onNext && (
-        <IconBtn label='Next' tooltipSide='top' tone='ghost' onClick={onNext}>
+        <IconBtn
+          label='Next'
+          shortcut={SHORTCUTS.nextTrack}
+          tooltipSide='top'
+          tone='ghost'
+          onClick={onNext}
+        >
           <SkipForward
             className='h-4 w-4'
             strokeWidth={2.5}
@@ -167,7 +178,7 @@ export function AudioBar({
   const rightCluster = (
     <div
       data-testid='audio-bar-mode-buttons'
-      className='flex items-center gap-1 justify-self-end'
+      className='flex h-11 items-center gap-1 justify-self-end'
     >
       {track.hasLyrics && onOpenLyrics && (
         <IconBtn
@@ -222,13 +233,14 @@ export function AudioBar({
         // Visibility is owned by shell parents (e.g. PersistentAudioBar surfaces).
         // Avoid nested `hidden lg:*` here — when Tailwind is active in CI/jsdom,
         // it leaves sibling now-playing chrome visible while hiding transport controls.
-        // Single-row dock: parent may own the left now-playing column (JOV-3511).
-        'group/bar shrink-0 grid grid-cols-[minmax(240px,_1fr)_auto] gap-3 items-center px-2 py-1.5',
+        // Bottom band is the 44px transport axis; the waveform drawer opens
+        // above it. Parent may own the left now-playing column (JOV-3511).
+        'group/bar shrink-0 grid grid-cols-[minmax(240px,_1fr)_auto] gap-3 items-end px-2',
         className
       )}
     >
       {/* Center column: waveform drawer above (collapsible), transport below. */}
-      <div className='flex flex-col items-center justify-center min-h-11 min-w-0'>
+      <div className='flex min-w-0 flex-col items-center'>
         <div
           aria-hidden={!waveformOn}
           inert={!waveformOn || undefined}
@@ -240,7 +252,7 @@ export function AudioBar({
             transition: `max-height var(--ds-motion-cinematic-duration) var(--ds-motion-cinematic-easing), opacity var(--ds-motion-cinematic-duration) var(--ds-motion-cinematic-easing), transform var(--ds-motion-cinematic-duration) var(--ds-motion-cinematic-easing)`,
           }}
         >
-          <div className='pt-1.5 pb-1.5'>
+          <div className='pt-1.5'>
             <ScrubGradient
               currentTime={currentTime}
               duration={duration}
@@ -251,7 +263,7 @@ export function AudioBar({
             />
           </div>
           {waveformOn && trackFacts ? (
-            <div className='pb-1 text-center text-3xs tabular-nums text-quaternary-token'>
+            <div className='pb-1 text-center text-3xs tabular-nums text-tertiary-token'>
               {trackFacts}
             </div>
           ) : null}
@@ -260,5 +272,53 @@ export function AudioBar({
       </div>
       {rightCluster}
     </section>
+  );
+}
+
+interface AudioDockVolumeProps {
+  readonly volume: number;
+  readonly muted: boolean;
+  readonly toggleMute: () => void;
+  readonly setVolume: (volume: number) => void;
+  readonly className?: string;
+}
+
+export function AudioDockVolume({
+  volume,
+  muted,
+  toggleMute,
+  setVolume,
+  className,
+}: AudioDockVolumeProps) {
+  return (
+    <div
+      className={cn(
+        'flex shrink-0 items-center gap-1 accent-current text-secondary-token',
+        className
+      )}
+    >
+      <IconBtn
+        label={muted ? 'Unmute' : 'Mute'}
+        shortcut={SHORTCUTS.mute}
+        onClick={toggleMute}
+        tone='ghost'
+        tooltipSide='top'
+      >
+        {muted || volume === 0 ? (
+          <VolumeX size={14} aria-hidden='true' />
+        ) : (
+          <Volume2 size={14} aria-hidden='true' />
+        )}
+      </IconBtn>
+      <HostDrawnInput
+        type='range'
+        aria-label='Volume'
+        min={0}
+        max={100}
+        value={muted ? 0 : Math.round(volume * 100)}
+        onChange={event => setVolume(event.currentTarget.valueAsNumber / 100)}
+        className='w-14 cursor-pointer'
+      />
+    </div>
   );
 }

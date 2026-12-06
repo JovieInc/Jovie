@@ -16,16 +16,22 @@ describe('independent application source export', () => {
         expect(receipt.status).toBe('prepared-not-commissioned');
         expect(receipt.sourceCommit).toMatch(/^[a-f0-9]{40}$/u);
         expect(existsSync(join(destination, 'pnpm-lock.yaml'))).toBe(true);
-        expect(existsSync(join(destination, 'patches/eve@0.72.1.patch'))).toBe(
-          true
-        );
         expect(
           existsSync(join(destination, 'tests/prompt-prefix-stability.test.ts'))
         ).toBe(true);
-        expect(
-          JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'))
-            .pnpm.patchedDependencies['eve@0.72.1']
-        ).toBe('patches/eve@0.72.1.patch');
+        const manifest = JSON.parse(
+          readFileSync(join(destination, 'package.json'), 'utf8')
+        );
+        const patches = {
+          '@mapbox/node-pre-gyp@2.0.3':
+            'patches/@mapbox+node-pre-gyp@2.0.3.patch',
+          '@vercel/container@8.2.2': 'patches/@vercel+container@8.2.2.patch',
+        };
+        expect(manifest.pnpm.patchedDependencies).toEqual(patches);
+        for (const patch of Object.values(patches)) {
+          expect(receipt.sourcePaths[patch]).toBeDefined();
+          expect(receipt.files[patch]).toEqual(receipt.sourcePaths[patch]);
+        }
         // Eve 0.63 retired task_update; an orphan disableTool slot fails
         // discovery before the generated agent can enforce its tool boundary.
         expect(

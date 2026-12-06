@@ -137,10 +137,6 @@
       "tables": 0,
       "rates": 2
     },
-    "components/features/dashboard/organisms/ai-crawler/AiCrawlerDetailPanel.tsx": {
-      "tables": 0,
-      "rates": 1
-    },
     "components/features/dashboard/organisms/AnalyticsSidebar.tsx": {
       "tables": 0,
       "rates": 1
@@ -208,10 +204,6 @@
     "components/shell/TabletPlayerCard.tsx": {
       "tables": 0,
       "rates": 1
-    },
-    "lib/admin/conversion-funnel.ts": {
-      "tables": 1,
-      "rates": 0
     },
     "lib/admin/funnel-metrics.ts": {
       "tables": 2,

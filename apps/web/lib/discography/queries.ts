@@ -839,6 +839,38 @@ function resolveConflictTarget(
 /**
  * Upsert a provider link for a release or track
  */
+/**
+ * Fill only a release's empty fields from a provider (JOV-7140). Values the
+ * artist or an earlier import already set are kept as they are.
+ */
+export async function fillMissingReleaseFields(input: {
+  creatorProfileId: string;
+  releaseId: string;
+  releaseDate: Date | null;
+  artworkUrl: string | null;
+  upc: string | null;
+  label: string | null;
+  metadata: Record<string, unknown>;
+}): Promise<void> {
+  const r = discogReleases;
+  await db
+    .update(r)
+    .set({
+      releaseDate: drizzleSql`COALESCE(${r.releaseDate}, ${input.releaseDate})`,
+      artworkUrl: drizzleSql`COALESCE(NULLIF(TRIM(${r.artworkUrl}), ''), ${input.artworkUrl})`,
+      upc: drizzleSql`COALESCE(${r.upc}, ${input.upc})`,
+      label: drizzleSql`COALESCE(${r.label}, ${input.label})`,
+      metadata: drizzleSql`COALESCE(${r.metadata}, '{}'::jsonb) || ${JSON.stringify(input.metadata)}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(r.id, input.releaseId),
+        eq(r.creatorProfileId, input.creatorProfileId)
+      )
+    );
+}
+
 export async function upsertProviderLink(
   input: UpsertProviderLinkInput
 ): Promise<ProviderLink> {
@@ -1748,49 +1780,7 @@ export async function getReleaseTrackSummariesForReleases(
   return summaryMap;
 }
 
-/**
- * Aggregate genres across all releases for a creator profile and update
- * the profile's genres with the top 3 most frequent genres.
- */
-export async function syncProfileGenresFromReleases(
-  creatorProfileId: string
-): Promise<void> {
-  const releases = await db
-    .select({ genres: discogReleases.genres })
-    .from(discogReleases)
-    .where(
-      and(
-        eq(discogReleases.creatorProfileId, creatorProfileId),
-        drizzleSql`${discogReleases.genres} IS NOT NULL`
-      )
-    );
-
-  // Count frequency of each genre across all releases
-  const genreCounts = new Map<string, number>();
-  for (const release of releases) {
-    if (!release.genres) continue;
-    for (const genre of release.genres) {
-      const normalized = genre.toLowerCase();
-      genreCounts.set(normalized, (genreCounts.get(normalized) ?? 0) + 1);
-    }
-  }
-
-  // Sort by frequency (desc), then alphabetically for deterministic tiebreak
-  const topGenres = Array.from(genreCounts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 3)
-    .map(([genre]) => genre);
-
-  // Don't overwrite existing genres if no release genres were found
-  if (topGenres.length === 0) {
-    return;
-  }
-
-  await db
-    .update(creatorProfiles)
-    .set({ genres: topGenres, updatedAt: new Date() })
-    .where(eq(creatorProfiles.id, creatorProfileId));
-}
+export { syncProfileGenresFromReleases } from './post-import-profile-sync';
 
 /**
  * Hard-deleting a release cascades its release tracks but leaves the

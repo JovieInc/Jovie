@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -5,21 +6,23 @@ const h = vi.hoisted(() => ({
   bound: vi.fn(),
   albums: vi.fn(),
   upsertRelease: vi.fn(),
+  resolveOwnership: vi.fn(),
+  reserveIdentities: vi.fn(),
+  bindIdentities: vi.fn(),
   upsertProviderLink: vi.fn(),
   slug: vi.fn(),
   insertValues: vi.fn(),
   library: vi.fn(),
   links: vi.fn(),
   due: vi.fn(),
+  publish: vi.fn(),
+  execute: vi.fn(),
+  fill: vi.fn(),
   selectCalls: 0,
   releaseWhere: undefined as unknown,
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn() },
-}));
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: h.available,
   getArtistAlbums: h.albums,
@@ -30,8 +33,17 @@ vi.mock('@/lib/dsp-enrichment/apple-music-target', () => ({
 vi.mock('./queries', () => ({
   upsertRelease: h.upsertRelease,
   upsertProviderLink: h.upsertProviderLink,
+  fillMissingReleaseFields: h.fill,
+}));
+vi.mock('@/lib/works/shared-works.server', () => ({
+  resolveIngestOwnership: h.resolveOwnership,
+  reserveWorkIdentities: h.reserveIdentities,
+  bindWorkIdentities: h.bindIdentities,
 }));
 vi.mock('./slug', () => ({ generateUniqueSlug: h.slug }));
+vi.mock('@/lib/library/approval-status.server', () => ({
+  ensureImportedReleasePublishedByDefault: h.publish,
+}));
 
 // Library reads go through select().from().where(): first the releases,
 // then their Apple provider links. The sweep adds orderBy().limit().
@@ -52,11 +64,13 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: () => selectChain(),
     insert: () => ({ values: h.insertValues }),
+    execute: h.execute,
   },
 }));
 
 import {
   importMissingAppleMusicReleases,
+  publishUnapprovedAppleImports,
   sweepAppleMusicCatalogCompletenessForCron,
 } from './apple-music-import';
 
@@ -94,6 +108,7 @@ describe('importMissingAppleMusicReleases', () => {
     vi.clearAllMocks();
     h.selectCalls = 0;
     h.available.mockReturnValue(true);
+    h.resolveOwnership.mockReset().mockResolvedValue({ kind: 'create' });
     h.bound.mockResolvedValue('859547284');
     h.slug.mockImplementation(async (_p: string, t: string) =>
       t.toLowerCase().replace(/\W+/g, '-')
@@ -103,13 +118,88 @@ describe('importMissingAppleMusicReleases', () => {
     }));
     h.insertValues.mockResolvedValue(undefined);
     h.library.mockReturnValue([
-      { id: 'r1', title: 'Seaside Heights', upc: null },
+      {
+        id: 'r1',
+        title: 'Seaside Heights',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: new Date('2016-01-01T00:00:00Z'),
+        artworkUrl: 'https://img/seaside.jpg',
+      },
     ]);
     h.links.mockReturnValue([]);
   });
 
+  it('fills a stub release that matches Apple by title and publishes it', async () => {
+    h.library.mockReturnValue([
+      {
+        id: 'stub',
+        title: 'All This Noise EP',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: null,
+        artworkUrl: null,
+      },
+    ]);
+    // Apple lists two editions under this name; one stub row serves both.
+    h.albums.mockResolvedValue([
+      appleAlbum('1031580711', 'All This Noise EP'),
+      appleAlbum('1031580999', 'All This Noise EP'),
+    ]);
+
+    const result = await importMissingAppleMusicReleases(profileId);
+
+    expect(result).toMatchObject({
+      status: 'imported',
+      imported: [],
+      completed: ['All This Noise EP'],
+    });
+    expect(h.fill).toHaveBeenCalledTimes(1);
+    expect(h.upsertRelease).not.toHaveBeenCalled();
+    expect(h.fill).toHaveBeenCalledWith(
+      expect.objectContaining({
+        creatorProfileId: profileId,
+        releaseId: 'stub',
+        artworkUrl: 'https://img/1000x1000.jpg',
+        upc: '0859712345678',
+        label: 'TALUS',
+        releaseDate: new Date('2015-08-14T00:00:00Z'),
+      })
+    );
+    expect(h.upsertProviderLink).toHaveBeenCalledWith(
+      expect.objectContaining({
+        releaseId: 'stub',
+        providerId: 'apple_music',
+        metadata: { providerExternalId: '1031580711' },
+      })
+    );
+    expect(h.publish).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      releaseId: 'stub',
+    });
+  });
+
+  it('leaves a complete release alone', async () => {
+    h.albums.mockResolvedValue([appleAlbum('2', 'Seaside Heights - Single')]);
+    await importMissingAppleMusicReleases(profileId);
+    expect(h.fill).not.toHaveBeenCalled();
+    expect(h.publish).not.toHaveBeenCalled();
+  });
+
   it('treats an Apple album already linked to a release as present', async () => {
-    h.library.mockReturnValue([{ id: 'r9', title: 'Renamed', upc: null }]);
+    h.library.mockReturnValue([
+      {
+        id: 'r9',
+        title: 'Renamed',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: new Date('2015-08-14T00:00:00Z'),
+        artworkUrl: 'https://img/all-this-noise.jpg',
+      },
+    ]);
     h.links.mockReturnValue([
       {
         releaseId: 'r9',
@@ -122,6 +212,19 @@ describe('importMissingAppleMusicReleases', () => {
     const result = await importMissingAppleMusicReleases(profileId);
     expect(result.status).toBe('up_to_date');
     expect(h.upsertRelease).not.toHaveBeenCalled();
+    const identities = [
+      { kind: 'upc', value: '0859712345678' },
+      { kind: 'apple_music_album', value: '1031580711' },
+    ];
+    expect(h.reserveIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      identities,
+    });
+    expect(h.bindIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      releaseId: 'r9',
+      identities,
+    });
   });
 
   it('adds Apple-only releases with an Apple link and records the run', async () => {
@@ -158,6 +261,19 @@ describe('importMissingAppleMusicReleases', () => {
         metadata: { providerExternalId: '1031580711' },
       })
     );
+    expect(h.bindIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      releaseId: 'rel-all-this-noise',
+      identities: [
+        { kind: 'upc', value: '0859712345678' },
+        { kind: 'apple_music_album', value: '1031580711' },
+      ],
+    });
+    // Published like a Spotify import, or the public profile filters it out.
+    expect(h.publish).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      releaseId: 'rel-all-this-noise',
+    });
     expect(h.insertValues).toHaveBeenCalledWith(
       expect.objectContaining({
         creatorProfileId: profileId,
@@ -168,6 +284,28 @@ describe('importMissingAppleMusicReleases', () => {
       })
     );
   });
+
+  it.each(['shared', 'in_flight'])(
+    'skips a %s album without writing a duplicate release or provider link',
+    async kind => {
+      h.albums.mockResolvedValue([appleAlbum('1031580711', 'All This Noise')]);
+      h.resolveOwnership.mockResolvedValueOnce({ kind });
+
+      const result = await importMissingAppleMusicReleases(profileId);
+
+      expect(result).toMatchObject({ status: 'up_to_date', imported: [] });
+      expect(h.resolveOwnership).toHaveBeenCalledWith(expect.anything(), {
+        profileId,
+        identities: [
+          { kind: 'upc', value: '0859712345678' },
+          { kind: 'apple_music_album', value: '1031580711' },
+        ],
+      });
+      expect(h.upsertRelease).not.toHaveBeenCalled();
+      expect(h.upsertProviderLink).not.toHaveBeenCalled();
+      expect(h.publish).not.toHaveBeenCalled();
+    }
+  );
 
   it('records no authority so the weekly batch can move on', async () => {
     h.bound.mockResolvedValue(null);
@@ -225,15 +363,41 @@ describe('sweepAppleMusicCatalogCompletenessForCron', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.available.mockReturnValue(true);
+    h.execute.mockResolvedValue({ rowCount: 3 });
   });
 
-  it('skips the whole sweep when Apple Music is unavailable', async () => {
+  it('skips the Apple scan when unavailable but still publishes old imports', async () => {
     h.available.mockReturnValue(false);
     expect(await sweepAppleMusicCatalogCompletenessForCron()).toEqual({
       profilesChecked: 0,
       releasesImported: 0,
+      releasesCompleted: 0,
+      releasesPublished: 3,
       failed: 0,
     });
     expect(h.due).not.toHaveBeenCalled();
+  });
+});
+
+describe('publishUnapprovedAppleImports', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('publishes only Apple imports with no approval row', async () => {
+    h.execute.mockResolvedValue({ rowCount: 2 });
+    expect(await publishUnapprovedAppleImports()).toBe(2);
+    const { sql: text, params } = new PgDialect().sqlToQuery(
+      h.execute.mock.calls[0][0]
+    );
+    expect(text).toContain("r.metadata ->> 'importedFrom' = $1");
+    expect(params).toEqual(['apple_music']);
+    expect(text).toContain('NOT EXISTS');
+    expect(text).toContain(
+      'ON CONFLICT (creator_profile_id, asset_id) DO NOTHING'
+    );
+  });
+
+  it('reports zero when the driver returns no row count', async () => {
+    h.execute.mockResolvedValue({});
+    expect(await publishUnapprovedAppleImports()).toBe(0);
   });
 });

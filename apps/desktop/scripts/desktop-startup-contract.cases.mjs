@@ -58,6 +58,17 @@ function startup(nightlyUpdateLaunch = false, extra = {}) {
           calls.push(['preconnect', options.url, options.numSockets]),
       },
     },
+    net: {
+      fetch: async () => ({ ok: true }),
+    },
+    primeHostedLaunch: input => {
+      input.preconnect({
+        url: input.origin,
+        numSockets: 4,
+      });
+      void input.fetch(input.entryUrl);
+      calls.push(['prime', input.entryUrl]);
+    },
     gotSingleInstanceLock: true,
     printBuildIdentityOnStart: false,
     nightlyUpdateLaunch,
@@ -104,18 +115,22 @@ function startup(nightlyUpdateLaunch = false, extra = {}) {
       }
     },
     scheduleNightlyUpdateLaunchAgent() {},
+    scheduleWakeRendererRecovery() {},
     scheduleDesktopAutoUpdate() {},
     scheduleHudBuildAutoReload() {},
+    powerMonitor: { on() {} },
+    recoverMainWindowAfterWake() {},
     ...extra,
   };
   runInNewContext(compile(ready.getText(ast)), context);
   return { calls, run: () => callback() };
 }
 
-test('S1 preconnect is first on interactive startup and absent on nightly/diagnostic/non-owner launches', async () => {
+test('S1 hosted launch prime is first on interactive startup and absent on nightly/diagnostic/non-owner launches', async () => {
   const normal = startup();
   await normal.run();
-  assert.deepEqual(normal.calls[0], ['preconnect', 'https://app.example', 2]);
+  assert.deepEqual(normal.calls[0], ['preconnect', 'https://app.example', 4]);
+  assert.deepEqual(normal.calls[1], ['prime', 'https://app.example/app/chat']);
   const nightly = startup(true);
   await nightly.run();
   assert.deepEqual(nightly.calls, ['webauthn']);
@@ -277,7 +292,7 @@ test('S2 updater loads on first supported check, configures once and retains eve
   ]);
 });
 
-test('S4 real bundled preload owns fullscreen before hydration and ignores stale snapshots', async () => {
+test('S4 real bundled preload owns fullscreen and the Electron runtime marker before hydration and ignores stale snapshots', async () => {
   const bundle = await build({
     entryPoints: [new URL('../src/preload.ts', import.meta.url).pathname],
     bundle: true,
@@ -288,8 +303,12 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
   });
   for (const rootInitiallyPresent of [true, false]) {
     let resolveSnapshot;
-    let observeRoot;
-    let disconnected = false;
+    // Every preload observer sees <html> insertion, as in the browser.
+    const rootObservers = [];
+    const observeRoot = () => {
+      for (const callback of rootObservers) callback();
+    };
+    let disconnected = 0;
     const calls = [];
     const listeners = new Map();
     const document = {
@@ -302,11 +321,11 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
       document,
       MutationObserver: class {
         constructor(callback) {
-          observeRoot = callback;
+          rootObservers.push(callback);
         }
         observe() {}
         disconnect() {
-          disconnected = true;
+          disconnected += 1;
         }
       },
       require: () => ({
@@ -332,10 +351,15 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
     ]);
     listeners.get('desktop-full-screen-changed')({}, true);
     if (!rootInitiallyPresent) {
+      // A streamed document paints its first skeleton before
+      // DOMContentLoaded; the Electron marker must already be on <html>.
+      assert.equal(rootObservers.length, 2);
       document.documentElement = { dataset: {} };
       observeRoot();
-      assert.equal(disconnected, true);
+      assert.equal(disconnected, 2);
     }
+    assert.equal(document.documentElement.dataset.desktopRuntime, 'electron');
+    assert.equal(document.documentElement.dataset.electronPlatform, 'darwin');
     assert.equal(document.documentElement.dataset.electronFullscreen, 'true');
     assert.equal(
       document.documentElement.dataset.electronFullscreenManaged,

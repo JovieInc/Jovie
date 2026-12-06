@@ -40,6 +40,24 @@ describe('Summer failure hops', () => {
     expect(
       parseSummerFailure({ hop: 'summer_busy', retry: 'same-turn' })
     ).toEqual({ hop: 'summer_busy', retry: 'same-turn' });
+    expect(
+      parseSummerFailure({
+        hop: 'summer_admission_rejected',
+        retry: 'same-turn',
+        admissionCode: 'continuation_history_required',
+      })
+    ).toEqual({
+      hop: 'summer_admission_rejected',
+      retry: 'same-turn',
+      admissionCode: 'continuation_history_required',
+    });
+    expect(
+      parseSummerFailure({
+        hop: 'summer_busy',
+        retry: 'same-turn',
+        admissionCode: '   ',
+      })
+    ).toEqual({ hop: 'summer_busy', retry: 'same-turn' });
     expect(parseSummerFailure({ hop: 'other', retry: 'same-turn' })).toBeNull();
     expect(parseSummerFailure({ hop: 'summer_busy', retry: 'x' })).toBeNull();
     expect(parseSummerFailure(null)).toBeNull();

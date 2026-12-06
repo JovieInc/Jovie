@@ -38,6 +38,7 @@ export { getBillingAuditLog } from './audit-log';
 // Billing info functions
 export {
   getUserBillingInfo,
+  getUserBillingInfoByAppId,
   getUserBillingInfoByClerkId,
   userHasProFeatures,
 } from './billing-info';
@@ -57,6 +58,7 @@ export {
   BILLING_FIELDS_STATUS,
   type BillingAuditEventType,
   type BillingFieldsResult,
+  type BillingSkipReason,
   type FetchUserBillingDataOptions,
   type FetchUserBillingDataResult,
   type FetchUserBillingDataWithAuthOptions,

@@ -11,11 +11,10 @@ import { revalidatePath } from 'next/cache';
 import type Stripe from 'stripe';
 
 import { APP_ROUTES } from '@/constants/routes';
+import { BILLING_STATUS_CACHE_KEY_PREFIX } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { getRedis } from '@/lib/redis';
-
-const BILLING_STATUS_CACHE_KEY_PREFIX = 'billing:status:v1:';
 
 function hasStringId(value: unknown): value is { id: string } {
   if (!value || typeof value !== 'object') {
@@ -194,12 +193,12 @@ export async function getUserIdFromStripeCustomer(
   // Let DB errors propagate so the webhook returns 5xx and Stripe retries.
   // Only return null for a genuine "user not found" (no matching row).
   const [user] = await db
-    .select({ clerkId: users.clerkId })
+    .select({ id: users.id, clerkId: users.clerkId })
     .from(users)
     .where(eq(users.stripeCustomerId, stripeCustomerId))
     .limit(1);
 
-  return user?.clerkId || null;
+  return user?.clerkId || user?.id || null;
 }
 
 /**

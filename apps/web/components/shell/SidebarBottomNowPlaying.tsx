@@ -1,13 +1,15 @@
 'use client';
 
 import { Button, IconButton } from '@jovie/ui';
-import { AudioLines, Pause, Play, X } from 'lucide-react';
+import { AudioLines, Pause, X } from 'lucide-react';
 import Image from 'next/image';
 import React from 'react';
 import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
 } from '@/components/atoms/ArtworkFrame';
+import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { cn } from '@/lib/utils';
 import type { NowPlayingTrack } from './SidebarNowPlaying';
 import { Tooltip } from './Tooltip';
@@ -40,6 +42,7 @@ export const SidebarBottomNowPlaying = React.memo(
     onDismiss,
     onExpand,
     collapsed = false,
+    footer = false,
     className,
   }: {
     readonly track: NowPlayingTrack;
@@ -49,6 +52,7 @@ export const SidebarBottomNowPlaying = React.memo(
     /** Reopen the full docked player (JOV-6680). Tapping the track info expands. */
     readonly onExpand?: () => void;
     readonly collapsed?: boolean;
+    readonly footer?: boolean;
     readonly className?: string;
   }) {
     const trackTitle = track.trackTitle ?? '';
@@ -56,6 +60,82 @@ export const SidebarBottomNowPlaying = React.memo(
     const artworkUrl = track.artworkUrl ?? '';
 
     if (!trackTitle && !artworkUrl) return null;
+
+    if (footer) {
+      const details = (
+        <>
+          <span className='sidebar-footer-track-title truncate'>
+            {trackTitle}
+          </span>
+          {artistName ? (
+            <span className='sidebar-footer-track-artist truncate'>
+              {artistName}
+            </span>
+          ) : null}
+        </>
+      );
+      return (
+        <div className='sidebar-footer-player'>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-xl'
+            className='shrink-0'
+            aria-label={`${isPlaying ? 'Pause' : 'Play'} ${trackTitle}`}
+            onClick={onPlay}
+          >
+            <BrandLogo
+              size='control'
+              className='sidebar-footer-play-mark'
+              aria-hidden
+            />
+            <ArtworkFrame size={28} className='sidebar-footer-artwork'>
+              {artworkUrl ? (
+                <Image
+                  src={artworkUrl}
+                  alt=''
+                  fill
+                  sizes='28px'
+                  className={ARTWORK_FIT_CLASSNAME}
+                  unoptimized
+                />
+              ) : null}
+              <span className='sidebar-footer-play-overlay' aria-hidden='true'>
+                {isPlaying ? <Pause size={16} /> : <PlayIcon size={16} />}
+              </span>
+            </ArtworkFrame>
+          </Button>
+          {onExpand && !collapsed ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              className='min-w-0 flex-1 justify-start'
+              data-audio-expand-player='true'
+              onClick={onExpand}
+            >
+              <span className='sidebar-footer-track'>{details}</span>
+              <span className='sr-only'>Show Player</span>
+            </Button>
+          ) : null}
+          {!onExpand && !collapsed ? (
+            <div className='sidebar-footer-track'>{details}</div>
+          ) : null}
+          {onDismiss && !collapsed ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-xl'
+              aria-label='Dismiss Player'
+              onClick={onDismiss}
+              className='shrink-0'
+            >
+              <X aria-hidden='true' size={16} />
+            </Button>
+          ) : null}
+        </div>
+      );
+    }
 
     if (collapsed) {
       return (
@@ -129,9 +209,10 @@ export const SidebarBottomNowPlaying = React.memo(
                   fill='currentColor'
                 />
               ) : (
-                <Play
+                <PlayIcon
+                  size={12}
                   aria-hidden='true'
-                  className='relative size-3 translate-x-px text-tooltip-foreground'
+                  className='relative text-tooltip-foreground'
                   strokeWidth={2.5}
                   fill='currentColor'
                 />

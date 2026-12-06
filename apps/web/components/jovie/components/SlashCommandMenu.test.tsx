@@ -108,9 +108,10 @@ describe('SlashCommandMenu attachment actions', () => {
       )
     );
 
-    expect(
-      screen.getByLabelText('Filter Commands And References')
-    ).toHaveFocus();
+    const filter = screen.getByLabelText('Filter Commands And References');
+    expect(filter).toHaveFocus();
+    // The rounded container draws the focus ring, never the bare input.
+    expect(filter.closest('[data-component="composite-field"]')).not.toBeNull();
   });
 
   it('drops the retired Disc3 release-kind glyph (banned icon guard, Tim, 2026-09-25)', () => {
@@ -301,6 +302,32 @@ describe('SlashCommandMenu album-art availability', () => {
     expect(onSelectSkill).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: 'generateAlbumArt' })
     );
+  });
+});
+
+describe('SlashCommandMenu loading emptyHint', () => {
+  it('shows Searching… while the release entity query is pending', () => {
+    mockUseReleasesQuery.mockReturnValue({ data: [], isLoading: true });
+    render(
+      withProviders(
+        <SlashCommandMenu
+          state={{
+            status: 'entity',
+            kind: 'release',
+            query: '',
+            startIdx: 0,
+            selectedIndex: 0,
+          }}
+          profileId='profile-test'
+          onSelectSkill={vi.fn()}
+          onSelectEntity={vi.fn()}
+          onSetSelected={vi.fn()}
+          onMoveSelected={vi.fn()}
+          onClose={vi.fn()}
+        />
+      )
+    );
+    expect(screen.getByText('Searching…')).toBeInTheDocument();
   });
 });
 

@@ -12,6 +12,23 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { restoreCoverageBaseline } from './lib/publish-coverage-report.mjs';
 
+/**
+ * @typedef {Error & {
+ *   status?: number,
+ *   stderr?: string,
+ *   exitCode?: number,
+ * }} QuotaError
+ */
+
+/** @returns {QuotaError} */
+function quotaDeferred(message = 'primary after 1 attempt(s)') {
+  const error = /** @type {QuotaError} */ (new Error(message));
+  error.status = 75;
+  error.stderr =
+    '::warning::github-quota-deferred: GET repos/JovieInc/Jovie/actions/workflows/test-coverage-audit.yml/runs?branch=main&status=success&per_page=1 primary after 1 attempt(s) until 2026-11-19T19:52:53.000Z; not a verdict on this change.\n';
+  return error;
+}
+
 const heatmapPath = 'docs/TEST_COVERAGE_HEATMAP.md';
 const snapshotPath = 'apps/web/reports/test-coverage-snapshot.json';
 const snapshot = {
@@ -52,6 +69,7 @@ function fixture(t) {
     head_repository: { full_name: env.GITHUB_REPOSITORY },
     status: 'completed',
     conclusion: 'success',
+    updated_at: '2026-11-14T08:19:54Z',
     path: '.github/workflows/test-coverage-audit.yml',
   };
   const calls = [];
@@ -220,6 +238,96 @@ test('auth, missing/expired downloads and malformed snapshots fail without erasi
   assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
 });
 
+test('the finder retains the committed baseline when GitHub has no matching artifact', t => {
+  const f = fixture(t);
+  const missing = Object.assign(new Error('download failed'), {
+    status: 1,
+    stderr: 'no artifact matches any of the names or patterns provided\n',
+  });
+  const gh = args => {
+    if (args[0] === 'api') return f.gh(args);
+    throw missing;
+  };
+
+  assert.throws(() => restoreCoverageBaseline({ ...f, gh }), /download failed/);
+  for (const message of [
+    'no artifact matches any of the names or patterns provided',
+    'no valid artifacts found to download',
+  ]) {
+    missing.stderr = `${message}\n`;
+    assert.deepEqual(
+      restoreCoverageBaseline({ ...f, gh, onMissing: 'bootstrap' }),
+      { status: 'bootstrap', baseline: snapshotPath }
+    );
+  }
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    readFileSync(join(f.cwd, heatmapPath), 'utf8'),
+    'seed heatmap\n'
+  );
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /artifact coverage-audit-43569817448 is unavailable/
+  );
+  assert.throws(
+    () =>
+      restoreCoverageBaseline({
+        ...f,
+        onMissing: 'bootstrap',
+        gh: args => {
+          if (args[0] === 'api') return f.gh(args);
+          throw Object.assign(new Error('403'), { status: 1, stderr: '403' });
+        },
+      }),
+    /403/
+  );
+});
+
+test('the audit retains a valid bootstrap only after its last successful artifact ages out', t => {
+  const f = fixture(t);
+  const baseline = join(f.cwd, snapshotPath);
+  const missing = Object.assign(new Error('download failed'), {
+    status: 1,
+    stderr: 'no artifact matches any of the names or patterns provided\n',
+  });
+  const options = {
+    ...f,
+    onMissing: 'bootstrap-expired',
+    now: Date.parse('2026-12-03T07:36:54Z'),
+    gh: args => {
+      if (args[0] === 'api') return f.gh(args);
+      throw missing;
+    },
+  };
+  writeFileSync(baseline, JSON.stringify(snapshot));
+
+  for (const updatedAt of ['2026-11-20T07:36:54Z', 'invalid']) {
+    f.run.updated_at = updatedAt;
+    assert.throws(() => restoreCoverageBaseline(options), /download failed/);
+  }
+  f.run.updated_at = '2026-11-14T08:19:54Z';
+  missing.stderr = 'HTTP 403: Forbidden\n';
+  assert.throws(() => restoreCoverageBaseline(options), /download failed/);
+  missing.stderr =
+    'no artifact matches any of the names or patterns provided\n';
+
+  assert.deepEqual(restoreCoverageBaseline(options), {
+    status: 'bootstrap',
+    baseline: snapshotPath,
+  });
+  assert.deepEqual(JSON.parse(readFileSync(baseline, 'utf8')), snapshot);
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /artifact coverage-audit-43569817448 aged out; committed bootstrap retained/
+  );
+
+  writeFileSync(baseline, '{}');
+  assert.throws(
+    () => restoreCoverageBaseline(options),
+    /Invalid coverage snapshot/
+  );
+});
+
 test('the real gh adapter downloads and validates the named artifact with the supplied environment', t => {
   const f = fixture(t);
   const bin = join(f.cwd, 'bin');
@@ -283,4 +391,110 @@ test('an invalid heatmap does not partially replace valid baseline data', t => {
     readFileSync(join(f.cwd, heatmapPath), 'utf8'),
     'seed heatmap\n'
   );
+});
+
+test('a GitHub quota deferral is not a verdict and does not replace the baseline', t => {
+  const f = fixture(t);
+  const warnings = [];
+  const original = console.error;
+  console.error = line => {
+    warnings.push(String(line));
+  };
+  t.after(() => {
+    console.error = original;
+  });
+  const quota = () => {
+    throw quotaDeferred();
+  };
+
+  assert.throws(
+    () => restoreCoverageBaseline({ ...f, gh: quota }),
+    error => {
+      if (!(error instanceof Error)) return false;
+      const quotaError = /** @type {QuotaError} */ (error);
+      return (
+        quotaError.status === 75 &&
+        /github-quota-deferred/.test(quotaError.message)
+      );
+    }
+  );
+  assert.equal(warnings.length, 0);
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    readFileSync(join(f.cwd, heatmapPath), 'utf8'),
+    'seed heatmap\n'
+  );
+
+  assert.deepEqual(
+    restoreCoverageBaseline({ ...f, gh: quota, onQuota: 'defer' }),
+    { status: 'deferred', baseline: snapshotPath }
+  );
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    readFileSync(join(f.cwd, heatmapPath), 'utf8'),
+    'seed heatmap\n'
+  );
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /deferred on GitHub quota/
+  );
+  assert.match(warnings.at(-1) ?? '', /::warning::github-quota-deferred:/);
+
+  const downloadQuota = args => {
+    if (args[0] === 'api') return f.gh(args);
+    throw quotaDeferred('shed');
+  };
+  assert.deepEqual(
+    restoreCoverageBaseline({ ...f, gh: downloadQuota, onQuota: 'defer' }),
+    { status: 'deferred', baseline: snapshotPath }
+  );
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    f.calls.some(args => args[0] === 'api'),
+    true
+  );
+
+  assert.throws(
+    () =>
+      restoreCoverageBaseline({
+        ...f,
+        onQuota: 'defer',
+        gh: () => {
+          throw new Error('403');
+        },
+      }),
+    /403/
+  );
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+
+  delete f.env.GITHUB_STEP_SUMMARY;
+  assert.equal(
+    restoreCoverageBaseline({ ...f, gh: quota, onQuota: 'defer' }).status,
+    'deferred'
+  );
+
+  const markerOnly = () => {
+    throw new Error(
+      'github-quota-deferred: primary after 1 attempt(s); not a verdict on this change.'
+    );
+  };
+  const exitCodeOnly = () => {
+    const error = /** @type {QuotaError} */ (new Error('shed'));
+    error.exitCode = 75;
+    throw error;
+  };
+  assert.equal(
+    restoreCoverageBaseline({ ...f, gh: markerOnly, onQuota: 'defer' }).status,
+    'deferred'
+  );
+  assert.equal(
+    restoreCoverageBaseline({ ...f, gh: exitCodeOnly, onQuota: 'defer' })
+      .status,
+    'deferred'
+  );
+  assert.throws(
+    () => restoreCoverageBaseline({ ...f, onQuota: 'keep', gh: quota }),
+    /quota policy/
+  );
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
 });

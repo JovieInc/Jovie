@@ -9,9 +9,14 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  updateAllowProfilePhotoDownloads,
+  updateShowOldReleases,
+} from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
 type DeferredMutationCall = {
@@ -133,20 +138,6 @@ vi.mock('@/components/feedback', () => ({
   },
 }));
 
-vi.mock('@/components/atoms/AppIconButton', () => ({
-  AppIconButton: ({
-    children,
-    ariaLabel,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    ariaLabel: string;
-  }) => (
-    <button type='button' aria-label={ariaLabel} {...props}>
-      {children}
-    </button>
-  ),
-}));
-
 vi.mock(
   '@/components/molecules/drawer',
   () => import('@/tests/utils/profile-contact-sidebar-drawer-doubles')
@@ -157,6 +148,7 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 }));
 
 vi.mock('./ProfileContactSidebarSections', () => ({
+  PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
   ProfileBentoView: ({
     onEditProfile,
     onManageConnections,
@@ -179,57 +171,18 @@ vi.mock('./ProfileContactSidebarSections', () => ({
   ProfileSidebarHeaderCard: () => <header>Profile header</header>,
 }));
 
-vi.mock('./ProfileAboutTab', () => ({
-  ProfileAboutTab: ({
-    bio,
-    location,
-    onBioChange,
-    onLocationChange,
-  }: {
-    bio: string | null;
-    location: string | null;
-    onBioChange: (value: string) => void;
-    onLocationChange: (value: string | null) => void;
-  }) => (
-    <div>
-      <output data-testid='bio-value'>{bio}</output>
-      <output data-testid='location-value'>{location}</output>
-      <button type='button' onClick={() => onBioChange('Bio A')}>
-        Set bio A
-      </button>
-      <button type='button' onClick={() => onBioChange('Bio B')}>
-        Set bio B
-      </button>
-      <button type='button' onClick={() => onBioChange('Bio C')}>
-        Set bio C
-      </button>
-      <button type='button' onClick={() => onLocationChange('Seattle, WA')}>
-        Set location
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock('./ProfileLinkList', () => ({
-  ProfileLinkList: ({
-    links,
-    onRemoveLink,
-  }: {
-    links: Array<{ id: string; title: string }>;
-    onRemoveLink: (id: string) => void;
-  }) => (
-    <div data-testid='links'>
-      {links.map(link => (
-        <div key={link.id} data-testid={`link-${link.id}`}>
-          <span>{link.title}</span>
-          <button type='button' onClick={() => onRemoveLink(link.id)}>
-            Remove {link.id}
-          </button>
-        </div>
-      ))}
-    </div>
-  ),
-}));
+vi.mock(
+  '@/app/app/(shell)/dashboard/actions/creator-profile',
+  () => import('@/tests/utils/profile-contact-sidebar-editor-doubles')
+);
+vi.mock(
+  './ProfileAboutTab',
+  () => import('@/tests/utils/profile-contact-sidebar-editor-doubles')
+);
+vi.mock(
+  './ProfileLinkList',
+  () => import('@/tests/utils/profile-contact-sidebar-editor-doubles')
+);
 
 const detectedLink: DetectedLink = {
   platform: {
@@ -322,7 +275,7 @@ vi.mock('@/features/dashboard/organisms/dsp-matches/hooks', () => ({
   }),
 }));
 
-function renderSidebar() {
+function renderSidebar(contextOccupied = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -332,7 +285,7 @@ function renderSidebar() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <ProfileContactSidebar />
+      <ProfileContactSidebar contextOccupied={contextOccupied} />
     </QueryClientProvider>
   );
 }
@@ -411,6 +364,33 @@ async function rejectRemoveCall(index: number) {
   });
 }
 
+describe('ProfileContactSidebar a11y', () => {
+  beforeEach(() => {
+    mockState.profileCalls.length = 0;
+    mockState.removeCalls.length = 0;
+    mockState.toastSuccess.mockReset();
+    mockState.toastError.mockReset();
+    mockState.routerReplace.mockReset();
+    mockState.useRealProfileMutation = false;
+    mockState.isFloating = false;
+    mockState.selectedProfileId = 'profile-1';
+    mockState.previewReady = true;
+    mockState.searchParams = new URLSearchParams();
+    vi.unstubAllGlobals();
+  });
+
+  it('has no accessibility violations for the skeleton and hydrated rail', async () => {
+    mockState.previewReady = false;
+    const skeleton = renderSidebar();
+    await expectNoA11yViolations(skeleton.container);
+    skeleton.unmount();
+
+    mockState.previewReady = true;
+    const { container } = renderSidebar();
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   it.each(['/app/profiles', '/app/settings/profile?tab=music'])(
     'preserves the header destination %s',
@@ -430,6 +410,8 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     }
   );
   beforeEach(() => {
+    vi.mocked(updateAllowProfilePhotoDownloads).mockClear();
+    vi.mocked(updateShowOldReleases).mockClear();
     mockState.profileCalls.length = 0;
     mockState.removeCalls.length = 0;
     mockState.toastSuccess.mockReset();
@@ -441,6 +423,25 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     mockState.previewReady = true;
     mockState.searchParams = new URLSearchParams();
     vi.unstubAllGlobals();
+  });
+
+  it('supplies the owner settings actions to the About editor without crossing their targets', async () => {
+    const user = userEvent.setup();
+    renderEditingSidebar();
+    openAboutTab();
+
+    await user.click(
+      screen.getByRole('switch', { name: 'Allow profile photo downloads' })
+    );
+    expect(updateAllowProfilePhotoDownloads).toHaveBeenCalledExactlyOnceWith(
+      true
+    );
+    expect(updateShowOldReleases).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('switch', { name: 'Show old releases' }));
+    expect(updateShowOldReleases).toHaveBeenCalledExactlyOnceWith(true);
+    expect(updateAllowProfilePhotoDownloads).toHaveBeenCalledTimes(1);
+    expect(mockState.profileCalls).toHaveLength(0);
   });
 
   it('opens the editing tabs from a tab deep link without leaving the read-only summary as the default', () => {
@@ -470,6 +471,15 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-presentation',
       'overlay'
+    );
+  });
+
+  it('keeps an occupied chat context column in flow while a passive preview closes', () => {
+    mockState.isFloating = true;
+    renderSidebar(true);
+    expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
+      'data-presentation',
+      'push'
     );
   });
 
@@ -520,6 +530,10 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(
       screen.getByTestId('profile-contact-sidebar-skeleton')
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('profile-preview-summary-skeleton')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-editor-skeleton')).toBeNull();
     expect(screen.queryByTestId('profile-contact-sidebar')).toBeNull();
   });
 

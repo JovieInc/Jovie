@@ -10,6 +10,7 @@ import type {
   FounderFunnelStageRows,
   FounderFunnelTimeRange,
 } from '@/lib/admin/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   FounderFunnelBand,
   founderFunnelScopeLabel,
@@ -140,11 +141,13 @@ describe('FounderFunnelBand', () => {
       </QueryClientProvider>
     );
 
-    expect(
-      screen.getByRole('link', {
-        name: '40 Accounts created; inspect underlying entities',
-      })
-    ).toHaveAttribute(
+    const link = screen.getByRole('link', {
+      name: 'Accounts created 40 Account cohort starts here',
+    });
+    expect(link).toHaveAccessibleDescription(
+      'Created an account. Inspect underlying entities.'
+    );
+    expect(link).toHaveAttribute(
       'href',
       '/app/ov/growth?view=leads&funnelStage=accounts_created&funnelRange=30d'
     );
@@ -205,7 +208,7 @@ describe('FounderFunnelBand', () => {
     expect(screen.getByText('7d customer')).toBeInTheDocument();
     expect(screen.getByText('Updating funnel range…')).toBeInTheDocument();
     const oldLink = screen.getByRole('link', {
-      name: '7 Accounts created; inspect underlying entities',
+      name: 'Accounts created 7 Top of funnel',
     });
     expect(
       new URL(oldLink.getAttribute('href')!, 'https://jov.ie').searchParams.get(
@@ -226,7 +229,7 @@ describe('FounderFunnelBand', () => {
     expect(screen.getByText('30d customer')).toBeInTheDocument();
     expect(screen.queryByText('7d customer')).not.toBeInTheDocument();
     const stage = screen.getByRole('link', {
-      name: '30 Accounts created; inspect underlying entities',
+      name: 'Accounts created 30 Top of funnel',
     });
     const href = new URL(stage.getAttribute('href')!, 'https://jov.ie')
       .searchParams;
@@ -244,6 +247,47 @@ describe('FounderFunnelBand', () => {
     expect(back.get('q')).toBe('Ada');
     expect(back.getAll('tag')).toEqual(['a', 'b']);
     client.clear();
+  });
+});
+
+describe('FounderFunnelBand accessibility', () => {
+  it('has no accessibility violations with linked and anonymous stages', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <FounderFunnelBand initialFunnel={funnel} />
+      </QueryClientProvider>
+    );
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no accessibility violations for an empty funnel and a failed one', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const empty = {
+      ...funnel,
+      stages: funnel.stages.map(item => ({ ...item, count: 0 })),
+    };
+    const first = render(
+      <QueryClientProvider client={client}>
+        <FounderFunnelBand initialFunnel={empty} />
+      </QueryClientProvider>
+    );
+    await expectNoA11yViolations(first.container);
+    first.unmount();
+
+    const second = render(
+      <QueryClientProvider client={client}>
+        <FounderFunnelBand
+          initialFunnel={{ ...funnel, errors: ['Timed out'] }}
+        />
+      </QueryClientProvider>
+    );
+    await expectNoA11yViolations(second.container);
   });
 });
 
@@ -317,9 +361,11 @@ describe('FounderFunnelBand honest labels', () => {
 
   it('reports loss for a downstream stage with a non-empty previous step', () => {
     const stage = zeroTail.stages[2];
-    expect(founderFunnelStageFooter(stage, 2, false)).toBe('−40 lost');
+    expect(founderFunnelStageFooter(stage, 2, false)).toBe(
+      '−40 fewer accounts'
+    );
     expect(founderFunnelStageFooter(stage, 2, true)).toBe(
-      'Biggest drop-off · −40'
+      'Largest count gap · −40'
     );
   });
 });

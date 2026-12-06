@@ -94,6 +94,17 @@ describe('Library page metadata', () => {
       description: 'Manage what you make and put into the world',
     });
   });
+  it('opens the Approved Photos view on the Work route and forwards the cursor', async () => {
+    const { ApprovedPhotosView } = await import(
+      './approved-photos/ApprovedPhotosView'
+    );
+    const cursor = '44444444-4444-4444-8444-444444444444';
+    const result = (await LibraryPage({
+      searchParams: Promise.resolve({ view: 'approved-photos', cursor }),
+    })) as ReactElement;
+    expect(result.type).toBe(ApprovedPhotosView);
+    expect(result.props).toEqual({ cursor });
+  });
 });
 
 const profileId = '22222222-2222-4222-8222-222222222222';

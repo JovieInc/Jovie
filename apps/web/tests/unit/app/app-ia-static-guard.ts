@@ -62,7 +62,7 @@ function readJsxOpeningTag(source: string, start: number): string | null {
 
 function getAttributeExpression(
   openingTag: string,
-  attribute: 'start' | 'end'
+  attribute: 'start' | 'end' | 'view' | 'actions' | 'primaryAction'
 ): string | null {
   const match = new RegExp(`\\b${attribute}\\s*=\\s*\\{`).exec(openingTag);
   if (!match) return null;
@@ -166,6 +166,10 @@ export function countPrimaryPillButtons(source: string): number {
     cursor += openingTag.length;
   }
 
+  // The canonical primary parts are always primary.
+  count +=
+    source.split(/<PageToolbar(?:PrimaryAction|AddMenu)[\s/>]/).length - 1;
+
   return count;
 }
 
@@ -185,23 +189,20 @@ export function findPageToolbarPrimaryCtaViolations(
 
       const openingTag = readJsxOpeningTag(file.source, cursor);
       if (!openingTag) break;
-      const primaryCount = (['start', 'end'] as const).reduce(
-        (count, attribute) => {
-          const expression = getAttributeExpression(openingTag, attribute);
-          if (!expression) return count;
+      const primaryCount = (
+        ['start', 'end', 'view', 'actions', 'primaryAction'] as const
+      ).reduce((count, attribute) => {
+        const expression = getAttributeExpression(openingTag, attribute);
+        if (!expression) return count;
 
-          const resolvedExpression = /^[A-Za-z_$][\w$]*$/.test(expression)
-            ? resolveConstInitializer(file.source, expression, cursor)
-            : expression;
-          return (
-            count +
-            (resolvedExpression
-              ? countPrimaryPillButtons(resolvedExpression)
-              : 0)
-          );
-        },
-        0
-      );
+        const resolvedExpression = /^[A-Za-z_$][\w$]*$/.test(expression)
+          ? resolveConstInitializer(file.source, expression, cursor)
+          : expression;
+        return (
+          count +
+          (resolvedExpression ? countPrimaryPillButtons(resolvedExpression) : 0)
+        );
+      }, 0);
 
       if (primaryCount > 1) {
         violations.push(

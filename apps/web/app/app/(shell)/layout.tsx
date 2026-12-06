@@ -1,12 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
 import '../../../styles/system-b-app.css';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { Suspense } from 'react';
 import { OvieRouteUsageBeacon } from '@/components/features/admin/OvieRouteUsageBeacon';
 import { TeleprompterStudioHost } from '@/components/features/teleprompter-studio/TeleprompterStudioHost';
 import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
-import { PersistentAudioBar } from '@/components/organisms/PersistentAudioBar';
 import { NuqsProvider } from '@/components/providers/NuqsProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { ErrorBanner } from '@/features/feedback/ErrorBanner';
@@ -15,6 +14,7 @@ import {
   APP_SHELL_MODE_HEADER,
   parseTrustedAppShellMode,
 } from '@/lib/app-shell/mode';
+import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
 import { canAccessAppShell } from '@/lib/auth/access-route-redirect';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import { getCachedAuth } from '@/lib/auth/cached';
@@ -60,6 +60,7 @@ export default async function AppShellLayout({
 }) {
   try {
     const headerStorePromise = headers();
+    const cookieStorePromise = cookies();
 
     // Auth check is fast — reads JWT from request headers, cached via React cache().
     // Must run before Suspense so unauthenticated users redirect immediately
@@ -106,7 +107,8 @@ export default async function AppShellLayout({
       );
     }
 
-    const audioPlayer = <PersistentAudioBar />;
+    const audioPlayer = <PersistentAudioBarLazy />;
+    const cookieStore = await cookieStorePromise;
 
     // Pick the route-specific skeleton main slot.
     const routeMain = resolveShellRouteSkeleton(loadingPathname);
@@ -116,10 +118,13 @@ export default async function AppShellLayout({
     // current authenticated route visible for warm navigation instead of
     // replacing it with a route-shaped skeleton. Route-specific main slots
     // keep the first-boot geometry stable without creating a second layout.
+    // It must match app/app/loading.tsx (same main, same persisted sidebar
+    // state) so cold boot never swaps between two different skeletons.
     const shellFallback = (
       <AppShellSkeleton
         main={routeMain}
         audioPlayer={audioPlayer}
+        sidebarCollapsed={cookieStore.get('sidebar:state')?.value === 'false'}
         brandVariant={mode === 'ov' ? 'ov' : 'jovie'}
       />
     );

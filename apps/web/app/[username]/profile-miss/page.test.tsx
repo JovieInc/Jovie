@@ -1,29 +1,27 @@
+import { notFound } from 'next/navigation';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-
-const notFoundMock = vi.hoisted(() =>
-  vi.fn(() => {
-    throw new Error('NEXT_NOT_FOUND');
-  })
-);
-
-vi.mock('next/navigation', () => ({
-  notFound: notFoundMock,
-}));
-
-import ProfileMissPage, { generateMetadata } from './page';
+import ProfileMissPage, { generateStaticParams, metadata } from './page';
 
 describe('profile miss destination', () => {
-  it('throws NEXT_NOT_FOUND so the branded [username] not-found boundary renders', () => {
-    // The gate rewrites unknown handles here. The boundary must come from
-    // this DYNAMIC route's notFound() — the prerendered mode-render route's
-    // fallback notFound() serves Next's flight-only __next_error__ shell
-    // instead (no SSR body, no noindex meta).
-    expect(() => ProfileMissPage()).toThrow('NEXT_NOT_FOUND');
-    expect(notFoundMock).toHaveBeenCalledTimes(1);
+  it('emits the canonical 404 and the site header during prerender', async () => {
+    expect(generateStaticParams()).toEqual([]);
+
+    const navigation =
+      await vi.importActual<typeof import('next/navigation')>(
+        'next/navigation'
+      );
+    vi.mocked(notFound).mockImplementationOnce(navigation.notFound);
+
+    const html = renderToString(<ProfileMissPage />);
+
+    expect(html).toContain('NEXT_HTTP_ERROR_FALLBACK;404');
+    expect(html).toMatch(/<header[^>]*data-testid="header-nav"/);
+    expect(html).toContain('data-testid="not-found"');
+    expect(html).toContain('We can&#x27;t find that page.');
   });
 
-  it('returns title-only metadata and lets the automatic NonIndex noindex fire once', async () => {
-    const metadata = await generateMetadata();
-    expect(metadata).toEqual({ title: 'Not Found' });
+  it('leaves the single noindex tag to Next', () => {
+    expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
   });
 });

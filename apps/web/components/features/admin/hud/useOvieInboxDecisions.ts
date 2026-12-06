@@ -1,0 +1,246 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
+import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+
+export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
+export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
+  ...OVIE_INBOX_QUERY_KEY,
+  'operator',
+] as const;
+
+export interface OvieInboxReceipt {
+  readonly item: OvieInboxCase;
+  readonly decision: 'approve' | 'reject';
+}
+
+export interface OvieInboxFailure extends OvieInboxReceipt {
+  readonly message: string;
+}
+
+/**
+ * The Inbox the decision route returns with a recorded decision: the approval
+ * queue after its refill (JOV-16598). Null when the response carries none.
+ */
+async function returnedInbox(response: Response): Promise<Inbox | null> {
+  try {
+    const body: unknown = await response.json();
+    const inbox =
+      body && typeof body === 'object' && 'inbox' in body
+        ? (body as { inbox: unknown }).inbox
+        : null;
+    return inbox &&
+      typeof inbox === 'object' &&
+      Array.isArray((inbox as Inbox).cases) &&
+      Array.isArray((inbox as Inbox).issues)
+      ? (inbox as Inbox)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One implementation of the Ovie inbox read and decide path, shared by the
+ * Inbox panel and the composer dock. The operator queue has its own cache
+ * because it also includes Linear requests. Swipe-binary cards advance
+ * optimistically (`decideNow`): the
+ * next card shows at once, the last decision stays as a receipt, and a failed
+ * write restores the card with Retry. A 409 means the decision was already
+ * recorded elsewhere and the refetched inbox is the truth.
+ *
+ * No polling (JOV-16598): the inbox is one durable queue that refills on
+ * every action. It refreshes from its own decisions (the response carries the
+ * new queue), on window focus, and on an explicit Refresh.
+ */
+export function useOvieInboxDecisions({
+  includeLinear = false,
+}: {
+  readonly includeLinear?: boolean;
+} = {}) {
+  const queryClient = useQueryClient();
+  const queryKey = includeLinear
+    ? OVIE_OPERATOR_INBOX_QUERY_KEY
+    : OVIE_INBOX_QUERY_KEY;
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [receipt, setReceipt] = useState<OvieInboxReceipt | null>(null);
+  const [failure, setFailure] = useState<OvieInboxFailure | null>(null);
+  const query = useQuery<Inbox>({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const [response, operatorAsks] = await Promise.all([
+        fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
+        includeLinear
+          ? import('@/lib/ovie/read-operator-asks').then(module =>
+              module.readOperatorAsks(signal)
+            )
+          : undefined,
+      ]);
+      if (!response.ok)
+        throw new Error(
+          'Inbox could not load. Retry to check pending decisions.'
+        );
+      const summer: Inbox = await response.json();
+      return operatorAsks
+        ? {
+            cases: [...operatorAsks.cases, ...summer.cases],
+            issues: [...summer.issues, ...operatorAsks.issues],
+          }
+        : summer;
+    },
+    ...FREQUENT_CACHE,
+    refetchOnWindowFocus: true,
+  });
+
+  /**
+   * After a recorded decision: take the queue the server returned, or read
+   * it again. The operator view also merges Linear asks, so it always reads.
+   */
+  async function refreshFrom(response: Response) {
+    const inbox = includeLinear ? null : await returnedInbox(response);
+    if (inbox) queryClient.setQueryData<Inbox>(queryKey, inbox);
+    else await query.refetch();
+  }
+
+  /** Form decision (notes, modify): waits for the server, then refetches. */
+  async function decide(
+    item: OvieInboxCase,
+    decision: 'approve' | 'reject' | 'modify',
+    notes: string
+  ): Promise<boolean> {
+    if (!item.decisionTarget || submittingRef.current) return false;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const request = inboxDecisionRequest(
+        item.decisionTarget,
+        decision,
+        notes,
+        crypto.randomUUID()
+      );
+      const response = await fetch(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request.body),
+      });
+      if (!response.ok) {
+        if (response.status === 409) await query.refetch();
+        throw new Error(
+          response.status === 409
+            ? 'This decision changed. Review the latest evidence and retry.'
+            : 'Decision was not recorded. Your notes are preserved; retry.'
+        );
+      }
+      queryClient.setQueryData<Inbox>(queryKey, current =>
+        current
+          ? {
+              ...current,
+              cases: current.cases.filter(entry => entry.id !== item.id),
+            }
+          : current
+      );
+      await refreshFrom(response);
+      return true;
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : 'Decision could not be recorded.'
+      );
+      return false;
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  function removeCase(id: string) {
+    queryClient.setQueryData<Inbox>(queryKey, current =>
+      current
+        ? { ...current, cases: current.cases.filter(entry => entry.id !== id) }
+        : current
+    );
+  }
+
+  function restoreCase(target: OvieInboxCase) {
+    queryClient.setQueryData<Inbox>(queryKey, current =>
+      current && !current.cases.some(entry => entry.id === target.id)
+        ? { ...current, cases: [target, ...current.cases] }
+        : current
+    );
+  }
+
+  /** Optimistic: the next card shows at once; a failure restores this one. */
+  async function decideNow(
+    target: OvieInboxCase,
+    decision: 'approve' | 'reject',
+    notes = ''
+  ) {
+    if (!target.decisionTarget || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError(null);
+    setFailure(null);
+    setReceipt({ item: target, decision });
+    removeCase(target.id);
+    let recorded: Response | null = null;
+    try {
+      const request = inboxDecisionRequest(
+        target.decisionTarget,
+        decision,
+        notes,
+        crypto.randomUUID()
+      );
+      const response = await fetch(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request.body),
+      });
+      if (response.status === 409) {
+        // Already decided elsewhere: the refreshed inbox is the truth.
+        setReceipt(null);
+        setError('This decision was already recorded. The inbox is current.');
+        return;
+      }
+      if (!response.ok) throw new Error('Not recorded.');
+      recorded = response;
+    } catch {
+      setReceipt(null);
+      restoreCase(target);
+      setFailure({ item: target, decision, message: 'Not recorded. Retry.' });
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+      void (recorded ? refreshFrom(recorded) : query.refetch());
+    }
+  }
+
+  return {
+    query,
+    submitting,
+    error,
+    receipt,
+    failure,
+    decide,
+    decideNow,
+  };
+}
+
+/**
+ * Summer cards, design proposals and visual changes are binary: Approve or
+ * Reject, with Discuss for anything else. Linear asks (typed answers) and
+ * certifications (evidence notes) keep their own forms.
+ */
+export function isSwipeDecision(item: OvieInboxCase): boolean {
+  const kind = item.decisionTarget?.kind;
+  return (
+    !item.certification &&
+    (kind === 'summer' || kind === 'design' || kind === 'visual')
+  );
+}

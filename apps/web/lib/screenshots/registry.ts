@@ -1,6 +1,7 @@
 import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePageOrder';
 import { getCanonicalSurfaceForScreenshotId } from '@/lib/canonical-surfaces';
 import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest.json';
+import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
   ScreenshotConsumer,
   ScreenshotGroup,
@@ -277,7 +278,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
     id: 'tim-white-profile-live-desktop',
     title: 'Tim White Profile — Latest Release Desktop',
     route: '/demo/showcase/tim-white-profile?release=live',
-    waitFor: '[data-testid="profile-compact-shell"]',
+    waitFor: DESKTOP_PROFILE_READY_SELECTOR,
     publicExportPath: 'tim-white-profile-live-desktop.png',
   }),
   ...defineScenarios('marketing', ADMIN_AND_INVESTOR, [
@@ -285,7 +286,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       id: 'tim-white-profile-mainstream-desktop',
       title: 'Tim White Profile — Mainstream Desktop',
       route: '/demo/showcase/tim-white-profile?archetype=mainstream',
-      waitFor: '[data-testid="profile-compact-shell"]',
+      waitFor: DESKTOP_PROFILE_READY_SELECTOR,
       publicExportPath: 'tim-white-profile-mainstream-desktop.png',
     },
     {
@@ -373,13 +374,13 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       publicExportPath: 'tim-white-profile-alerts-fallback-phone.png',
     },
     {
-      // With no dates, ProfileEventsCard renders its empty branch; the tour
-      // list (tour-drawer-content) is only mounted when events exist.
+      // JOV-14241: empty Events is hidden on the live profile. The demo
+      // showcase still opens the tour drawer empty branch for catalog stills.
       id: 'tim-white-profile-events-empty-mobile',
       title: 'Tim White Profile — Events Empty',
       route: '/demo/showcase/tim-white-profile?state=events-empty',
       viewport: 'mobile',
-      waitFor: '[data-testid="profile-primary-tab-events-empty"]',
+      waitFor: '[data-testid="demo-showcase-tim-white-profile-state"]',
       publicExportPath: 'tim-white-profile-events-empty-phone.png',
     },
     {
@@ -543,6 +544,11 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       waitFor: '[data-testid="demo-showcase-analytics"]',
       playerTimestamp: '2:06',
     },
+  ]),
+  // Demo-only showcases: no signed-in route renders DashboardPay or
+  // GroupedLinksManager, so these stay internal and never reach investor
+  // exports (signed-in audit TRU-01).
+  ...defineScenarios('dashboard', ADMIN_ONLY, [
     {
       id: 'dashboard-earnings-desktop',
       title: 'Earnings Overview',
@@ -558,8 +564,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       route: '/demo/showcase/settings',
       waitFor: '[data-testid="demo-showcase-settings"]',
     },
-  ]),
-  ...defineScenarios('settings', ADMIN_AND_INVESTOR, [
     {
       id: 'settings-links-desktop',
       title: 'Links Manager',
@@ -592,13 +596,9 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       id: 'public-profile-desktop',
       title: 'Public Profile',
       route: '/demo/showcase/public-profile',
-      // Wait for the stable profile-compact-shell (always present on the inner
-      // content div rendered by ProfileCompactTemplate via StaticArtistPage for
-      // the demo surfaces). This is the reliable post-hydration marker used for
-      // desktop marketing captures (tim-white live/mainstream + public profile)
-      // across shell waves; avoids pre-hydration phone fallback and stale
-      // data-layout attr after UnifiedSidebar / compact template changes.
-      waitFor: '[data-testid="profile-compact-shell"]',
+      // Desktop marketing captures (tim-white live/mainstream + public
+      // profile) wait for whichever profile surface is visible at 1440px.
+      waitFor: DESKTOP_PROFILE_READY_SELECTOR,
       publicExportPath: 'profile-desktop.png',
     },
     {
@@ -673,7 +673,7 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-opinionated-design-mobile.png': { width: 780, height: 1688 },
   'artist-spec-press-assets-mobile.png': { width: 700, height: 648 },
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
-  'artist-spec-tracked-links-desktop.png': { width: 1842, height: 952 },
+  'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
   'profile-desktop.png': { width: 2880, height: 1800 },
   'profile-phone.png': { width: 780, height: 1688 },
@@ -683,7 +683,7 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'release-deep-end-phone.png': { width: 780, height: 1688 },
   'release-landing-desktop.png': { width: 2880, height: 1800 },
   'release-sidebar-detail.png': { width: 776, height: 1690 },
-  'release-sidebar-platforms.png': { width: 776, height: 582 },
+  'release-sidebar-platforms.png': { width: 772, height: 474 },
   'release-take-me-over-phone.png': { width: 780, height: 1688 },
   'release-tasks-active.png': { width: 1624, height: 1428 },
   'releases-dashboard-full.png': { width: 2880, height: 1800 },
