@@ -48,11 +48,8 @@ jobs:
           visual_baselines: 'false'
       - uses: ./.github/actions/setup-doppler
 
-      - name: Check Chrome and ffmpeg
-        run: |
-          set -euo pipefail
-          google-chrome --version
-          ffmpeg -hide_banner -version | head -1
+      - name: Check Chrome
+        run: google-chrome --version
 
       - name: Send an image and a video in chat as the returning canary
         env:
