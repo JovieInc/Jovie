@@ -17,19 +17,6 @@ import {
   resolveChatUsagePlan,
 } from '@/lib/entitlements/registry';
 
-function yearlyAmount(yearly: unknown): number | null {
-  if (typeof yearly === 'number') return yearly;
-  if (
-    yearly &&
-    typeof yearly === 'object' &&
-    'amount' in yearly &&
-    typeof yearly.amount === 'number'
-  ) {
-    return yearly.amount;
-  }
-  return null;
-}
-
 describe('Entitlement Registry Consistency', () => {
   const planIds = getAllPlanIds();
 
@@ -216,37 +203,13 @@ describe('Entitlement Registry Consistency', () => {
     ).toBe(false);
   });
 
-  it('free plan has null price, paid plans have prices', () => {
+  it('publishes only the monthly Pro offer in marketing metadata', () => {
     expect(ENTITLEMENT_REGISTRY.free.marketing.price).toBeNull();
-    expect(ENTITLEMENT_REGISTRY.pro.marketing.price).not.toBeNull();
-    expect(ENTITLEMENT_REGISTRY.max.marketing.price).not.toBeNull();
-  });
-
-  it('paid plan prices: monthly is positive', () => {
-    for (const planId of ['pro', 'max'] as const) {
-      const price = ENTITLEMENT_REGISTRY[planId].marketing.price!;
-      expect(price.monthly).toBeGreaterThan(0);
-    }
-  });
-
-  it('plans with yearly pricing offer a discount', () => {
+    expect(ENTITLEMENT_REGISTRY.max.marketing.price).toBeNull();
     expect(ENTITLEMENT_REGISTRY.pro.marketing.price).toEqual({
       monthly: 12,
       yearly: null,
     });
-
-    for (const planId of ['pro', 'max'] as const) {
-      const price = ENTITLEMENT_REGISTRY[planId].marketing.price!;
-      expect(price.monthly).toBeGreaterThan(0);
-      const yearlyUsd = yearlyAmount(price.yearly);
-      if (yearlyUsd === null) {
-        // Artist Visibility is monthly-only; marketing yearly is null.
-        expect(price.yearly).toBeNull();
-        continue;
-      }
-      expect(yearlyUsd).toBeGreaterThan(0);
-      expect(yearlyUsd).toBeLessThan(price.monthly * 12);
-    }
   });
 
   it('exported accessors read booleans, limits, and display names from the registry', () => {
