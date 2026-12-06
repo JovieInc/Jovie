@@ -119,6 +119,8 @@ jobs:
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+          permission-statuses: write
 
       - name: Resolve PR metadata
         id: pr-meta
@@ -186,17 +188,17 @@ jobs:
 
           SENSITIVE_FOUND=""
           for pattern in "${SENSITIVE_PATTERNS[@]}"; do
-            MATCHES=$(echo "$CHANGED_FILES" | grep -E "$pattern" || true)
+            MATCHES=$(printf '%s\n' "$CHANGED_FILES" | grep -E "$pattern" || true)
             if [[ -n "$MATCHES" ]]; then
-              SENSITIVE_FOUND="${SENSITIVE_FOUND}${MATCHES}\n"
+              SENSITIVE_FOUND="${SENSITIVE_FOUND}${MATCHES}"$'\n'
             fi
           done
 
           if [[ -n "$SENSITIVE_FOUND" ]]; then
-            echo "Sensitive files changed in fork PR:"
-            echo -e "$SENSITIVE_FOUND"
+            echo "Sensitive files changed in fork PR."
             echo "has_sensitive=true" >> "$GITHUB_OUTPUT"
-            echo "sensitive_files=$(echo -e "$SENSITIVE_FOUND" | head -10 | tr '\n' ', ')" >> "$GITHUB_OUTPUT"
+            SENSITIVE_FILES=$(printf '%s' "$SENSITIVE_FOUND" | head -10 | tr '\n' ',')
+            printf 'sensitive_files=%s\n' "$SENSITIVE_FILES" >> "$GITHUB_OUTPUT"
           else
             echo "No sensitive files changed"
             echo "has_sensitive=false" >> "$GITHUB_OUTPUT"
@@ -206,11 +208,12 @@ jobs:
         if: steps.pr-meta.outputs.is_fork == 'true' && steps.sensitive-check.outputs.has_sensitive == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SENSITIVE_FILES: ${{ steps.sensitive-check.outputs.sensitive_files }}
         # Only comment once — check for existing comment marker first
         run: |
           PR_NUMBER="${{ steps.pr-meta.outputs.pr_number }}"
-          SENSITIVE_FILES="${{ steps.sensitive-check.outputs.sensitive_files }}"
           MARKER="<!-- fork-pr-gate-sensitive -->"
+          BODY_FILE="$RUNNER_TEMP/fork-pr-gate-sensitive.md"
 
           EXISTING=$(gh api repos/${{ github.repository }}/issues/$PR_NUMBER/comments \
             --jq "[.[] | select(.body | contains(\"$MARKER\"))] | length" 2>/dev/null || echo "0")
@@ -220,18 +223,18 @@ jobs:
             exit 0
           fi
 
-          gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body "$MARKER
-          ## Fork PR: Sensitive Files Detected
+          {
+            printf '%s\n\n' "$MARKER"
+            printf '%s\n\n' '## Fork PR: Sensitive Files Detected'
+            printf '%s\n\n' 'This PR from a fork modifies files in sensitive areas that require careful human review:'
+            printf '%s\n' '```'
+            printf '%s\n' "$SENSITIVE_FILES"
+            printf '%s\n\n' '```'
+            printf '%s\n\n' 'A repository collaborator must review and approve this PR before it can be merged.'
+            printf '%s\n' '**Sensitive areas include:** authentication, billing, database migrations, CI/CD workflows, middleware, dependencies, and agent configuration.'
+          } > "$BODY_FILE"
 
-          This PR from a fork modifies files in sensitive areas that require careful human review:
-
-          \`\`\`
-          $SENSITIVE_FILES
-          \`\`\`
-
-          A repository collaborator must review and approve this PR before it can be merged.
-
-          **Sensitive areas include:** authentication, billing, database migrations, CI/CD workflows, middleware, dependencies, and agent configuration."
+          gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body-file "$BODY_FILE"
 
       - name: Check for human approval (fork PRs only)
         id: approval-check
