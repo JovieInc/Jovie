@@ -49,7 +49,7 @@ const LINEAR_REF = /^\/[^/]+\/issue\/([A-Za-z]+-\d+)/u;
 /** "PR #23602", "JOV-9787", or the bare host: never a raw URL. */
 export function evidenceLabel(href: string): string {
   if (isDesignCandidateImage(href)) {
-    return isDesignCandidateFrame(href) ? 'New frame' : 'Current page';
+    return isDesignCandidateFrame(href) ? 'New Frame' : 'Current Page';
   }
   if (href.startsWith('/api/admin/hud/visual-qa/')) {
     return `${href.split('/').pop() ?? 'Screenshot'}`.replace(/^./u, char =>

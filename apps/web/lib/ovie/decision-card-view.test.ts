@@ -142,8 +142,8 @@ describe('design candidate images', () => {
   it('shows the new frame, then the live page, before the words', () => {
     const view = decisionCardView({ ...base, evidence: [render, frame] }, NOW);
     expect(view.images).toEqual([
-      { href: frame, label: 'New frame' },
-      { href: render, label: 'Current page' },
+      { href: frame, label: 'New Frame' },
+      { href: render, label: 'Current Page' },
     ]);
     expect(view.evidence).toEqual([]);
     expect(decisionCardThumbnail([render, frame])).toBe(frame);

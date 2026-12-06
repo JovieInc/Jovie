@@ -77,11 +77,11 @@ export const DESIGN_CANDIDATE_VIEW: DecisionCardView = {
   images: [
     {
       href: '/product-screenshots/design-studio-shell-library.png',
-      label: 'New frame',
+      label: 'New Frame',
     },
     {
       href: '/product-screenshots/artist-spec-geo-insights-desktop.png',
-      label: 'Current page',
+      label: 'Current Page',
     },
   ],
 };

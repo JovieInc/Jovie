@@ -49,18 +49,18 @@ describe('DecisionCard', () => {
         images: [
           {
             href: '/api/ovie/design-candidates/a/1/frame-0123456789abcdef',
-            label: 'New frame',
+            label: 'New Frame',
           },
           {
             href: '/api/ovie/design-candidates/a/1/render-0123456789abcdef',
-            label: 'Current page',
+            label: 'Current Page',
           },
         ],
       },
     });
     const images = screen.getByTestId('decision-card-images');
     expect(images.querySelectorAll('img')).toHaveLength(2);
-    expect(screen.getByAltText('New frame')).toBeInTheDocument();
+    expect(screen.getByAltText('New Frame')).toBeInTheDocument();
     expect(
       images.compareDocumentPosition(screen.getByRole('heading')) &
         Node.DOCUMENT_POSITION_FOLLOWING
