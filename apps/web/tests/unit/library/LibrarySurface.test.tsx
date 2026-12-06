@@ -366,7 +366,7 @@ describe('LibrarySurface', () => {
     // Details keeps its semantic accent helper.
     expect(source).toContain('LibraryStatusGlyph');
     expect(source).toContain('libraryApprovalStatusDotClasses');
-    expect(source).toContain('PageToolbarTabButton');
+    expect(source).toContain('<AppSegmentControl');
     expect(source).toContain("variant={active ? 'secondary' : 'tertiary'}");
     expect(source).toContain('system-b-library-card--selected');
     expect(source).toContain('system-b-library-table-row-selected');
