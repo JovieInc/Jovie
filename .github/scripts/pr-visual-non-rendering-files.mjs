@@ -5,6 +5,7 @@ import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { INGESTION_BACKEND_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 
@@ -14,6 +15,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...INGESTION_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
   // The Library editor and release panel have dedicated rendered stories.
@@ -80,8 +82,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
-  'apps/web/lib/blob-inspection.ts',
-  'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
   // route and a content-record kind. They render no markup; the pages that
@@ -104,14 +104,6 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
-  // Avatar import and web enrichment use server-side network and storage code.
-  'apps/web/app/onboarding/actions/avatar.ts',
-  'apps/web/lib/ai/tools/safe-fetch-public-html.ts',
-  'apps/web/lib/ingestion/avatar/http-client.ts',
-  'apps/web/lib/ingestion/avatar/network-safety.ts',
-  'apps/web/lib/ingestion/flows/avatar-hosting.ts',
-  'apps/web/lib/ingestion/safe-fetch.ts',
-  'apps/web/lib/ingestion/strategies/base/fetch.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
