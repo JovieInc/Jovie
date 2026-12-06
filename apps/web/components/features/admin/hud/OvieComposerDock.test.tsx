@@ -132,6 +132,18 @@ describe('OvieComposerDock', () => {
     );
   });
 
+  it('shows the refilled queue the decision returns without reading again', async () => {
+    const fetcher = mount([makeCase('one'), makeCase('two')], () =>
+      json({ ok: true, inbox: { cases: [makeCase('three')], issues: [] } })
+    );
+    await userEvent.click(
+      await screen.findByTestId('ovie-composer-dock-approve')
+    );
+    expect(await screen.findByText('Decision three')).toBeInTheDocument();
+    const reads = fetcher.mock.calls.filter(([, init]) => !init?.method);
+    expect(reads).toHaveLength(1);
+  });
+
   it('restores the ask with Retry when the decision fails', async () => {
     mount([makeCase('one'), makeCase('two')], () => json({}, 500));
     await userEvent.click(

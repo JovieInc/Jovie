@@ -311,7 +311,7 @@ describe('Ovie Inbox', () => {
       </QueryClientProvider>
     );
     await screen.findByText('First decision');
-    // A poll, not a click: the query refetches with nobody asking.
+    // A focus refetch, not a click: the query refetches with nobody asking.
     void client.refetchQueries();
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();

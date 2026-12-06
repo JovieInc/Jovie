@@ -64,7 +64,11 @@ export function harvestQuotes(files, read = f => readFileSync(f, 'utf8')) {
     lines.forEach((line, i) => {
       const window = lines.slice(Math.max(0, i - 2), i + 1).join(' ');
       if (!FOUNDER.test(window)) return;
-      const date = window.match(DATE)?.[1];
+      // The quote's own line wins over a nearby header date (a "Last updated"
+      // line above a quote is not when Tim said it).
+      const date = [line, lines[i - 1] ?? '', lines[i - 2] ?? '']
+        .map(l => l.match(DATE)?.[1])
+        .find(Boolean);
       for (const m of line.matchAll(QUOTE))
         quotes.push({
           text: m[1],
@@ -159,6 +163,8 @@ export function validateFindings(raw, corpus, { rejected = new Set() } = {}) {
     }
     kept.push({
       ...f,
+      // Show Tim the words as the source has them, never the model's splice.
+      quote: source.text,
       date: source.date ?? f.date ?? null,
       where: source.where,
       route: routeFor(f),
