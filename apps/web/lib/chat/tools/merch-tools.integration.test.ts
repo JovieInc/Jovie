@@ -69,8 +69,11 @@ const CANONICAL_RESULT = {
   ],
 };
 
+const REQUEST_DEADLINE_AT = 60_000;
+
 function makeTools() {
   const params = {
+    requestDeadlineAt: REQUEST_DEADLINE_AT,
     profileId: PROFILE_ID,
     clerkUserId: CLERK_USER_ID,
     conversationId: 'conv-1',
@@ -116,6 +119,7 @@ describe('merch chat tools converge on the canonical pipeline (JOV-4743)', () =>
       profileId: PROFILE_ID,
       clerkUserId: CLERK_USER_ID,
       source: VERIFIED_SOURCE,
+      requestDeadlineAt: REQUEST_DEADLINE_AT,
       conversationId: 'conv-1',
       turnId: 'turn-1',
     });
