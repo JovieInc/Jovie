@@ -361,6 +361,7 @@ export {
   selectConversationObjectionSchema,
   selectConversationSignalSchema,
 } from './conversation-insights';
+export { creatorCompCardSource, creatorCompCards } from './creator-comp-cards';
 // Private creator documents and exact-revision capture handoffs (JOV-5173)
 export {
   type CreatorDocument,
