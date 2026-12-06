@@ -162,10 +162,10 @@ one place. The Pen lint checks the new line.
 
 ## People in generated media (2026-12-05)
 
-- ASR-065 · Tim White: “clothes should always look like they were freshly steamed.”
-- ASR-066 · Tim White’s puddle-jumping example pairs the same build, pose and
+- ASR-066 · Tim White: “clothes should always look like they were freshly steamed.”
+- ASR-067 · Tim White’s puddle-jumping example pairs the same build, pose and
   clothing fit. Give each person a distinct build and standout feature.
-- ASR-067 · Tim White’s foreground foot direction: “show the sleek hood, not
+- ASR-068 · Tim White’s foreground foot direction: “show the sleek hood, not
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).

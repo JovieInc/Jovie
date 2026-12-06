@@ -68,7 +68,7 @@ paid/prod gen from the brief alone):
 
 ## People and wardrobe
 
-Apply ASR-065 through ASR-067 whenever a brief can put people or clothing in a
+Apply ASR-066 through ASR-068 whenever a brief can put people or clothing in a
 frame. Clothes should look freshly steamed, with natural drape, rolls and soft
 folds. Exclude closet creases, storage fold lines and unironed wrinkle patterns.
 
