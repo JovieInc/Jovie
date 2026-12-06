@@ -191,6 +191,7 @@ export function DashboardHeader({
           </div>
           {action ? (
             <div
+              data-shell-primary-action=''
               className={cn(
                 'ml-auto flex items-center gap-1',
                 'max-sm:[&_button]:h-8 max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-4 max-sm:[&_button>svg]:w-4'
