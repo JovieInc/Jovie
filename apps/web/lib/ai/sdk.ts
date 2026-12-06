@@ -81,12 +81,16 @@ export const GATEWAY_UNTAGGED_FEATURE_TAG = 'feature:untagged';
 
 type GatewayTaggableOptions = {
   readonly providerOptions?: Record<string, unknown>;
-  readonly experimental_telemetry?: { readonly functionId?: string };
+  readonly experimental_telemetry?: {
+    readonly functionId?: string;
+    readonly metadata?: Record<string, unknown>;
+  };
 };
 
 /**
  * Adds AI Gateway reporting tags (`feature:<functionId>` + `app:web`) to a
  * call's `providerOptions.gateway.tags`, keeping any tags the caller set.
+ * The usage tag combines both dimensions because Gateway groups by one tag.
  */
 export function withGatewayReportingTags<OPTIONS extends object>(
   options: OPTIONS
@@ -107,7 +111,17 @@ export function withGatewayReportingTags<OPTIONS extends object>(
   const featureTags = hasFeatureTag
     ? []
     : [functionId ? `feature:${functionId}` : GATEWAY_UNTAGGED_FEATURE_TAG];
-  const tags = [...new Set([...callerTags, ...featureTags, GATEWAY_APP_TAG])];
+  const accountClass = taggable.experimental_telemetry?.metadata?.accountClass;
+  const usageTag = `usage:web:${
+    accountClass === 'test' ||
+    accountClass === 'dogfood' ||
+    accountClass === 'real'
+      ? accountClass
+      : 'system'
+  }:${functionId ?? ''}`;
+  const tags = [
+    ...new Set([...callerTags, ...featureTags, GATEWAY_APP_TAG, usageTag]),
+  ];
 
   return {
     ...options,

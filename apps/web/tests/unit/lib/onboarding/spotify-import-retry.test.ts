@@ -42,6 +42,7 @@ import {
   deriveSpotifyImportStatus,
   queueSpotifyImportRetry,
   requeueFailedSpotifyImports,
+  spotifyImportSweepSince,
 } from '@/lib/onboarding/spotify-import-retry';
 
 const spotify403 = Object.assign(new Error('Spotify API error: 403'), {
@@ -268,6 +269,15 @@ describe('requeueFailedSpotifyImports', () => {
       expect.any(Error),
       { alert: 'spotify_signup_degraded', queued: 2 },
       'warning'
+    );
+  });
+
+  it('still reaches a sign-up that failed in an outage over a week before deploy', () => {
+    const now = new Date('2026-12-08T00:00:00Z');
+    const outageSignUp = new Date('2026-11-29T03:28:00Z');
+
+    expect(spotifyImportSweepSince(now).getTime()).toBeLessThan(
+      outageSignUp.getTime()
     );
   });
 

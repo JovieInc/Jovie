@@ -1,7 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
-import { EMAIL_SERVER_FILES } from './pr-visual-non-rendering-email.mjs';
+import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -9,6 +9,7 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  ...AI_BACKEND_FILES,
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -157,13 +158,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
-  'apps/web/lib/ai/routing.json',
-  'apps/web/lib/ai/workers-ai.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
@@ -191,18 +185,6 @@ export const NON_RENDERING_FILES = new Set([
   // capture the painted mount/upgrade surface on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
-  'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
-  'apps/web/lib/chat/attachment-policy.ts',
-  'apps/web/lib/constants/ai-models.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
@@ -414,7 +396,23 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
-  ...EMAIL_SERVER_FILES,
+  // Today email HTML and signed review links have no browser route.
+  'apps/web/lib/content-universe/review-token.ts',
+  'apps/web/lib/content-universe/today-email.ts',
+  // Release emails to fans: cron scheduling and sending, the monthly cap and
+  // its counter table, the test sink, and server-event and privacy registries.
+  // Only the crons and the email template consume them; no page renders them.
+  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
+  'apps/web/app/api/cron/send-release-notifications/route.ts',
+  'apps/web/lib/db/schema/sender.ts',
+  'apps/web/lib/notifications/providers/recording-sink.ts',
+  'apps/web/lib/notifications/quota.ts',
+  'apps/web/lib/notifications/release-eligibility.ts',
+  'apps/web/lib/notifications/release-email-cap.ts',
+  'apps/web/lib/notifications/release-events.ts',
+  'apps/web/lib/notifications/service.ts',
+  'apps/web/lib/server-analytics-allowlist.ts',
+  'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
   // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
   // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
