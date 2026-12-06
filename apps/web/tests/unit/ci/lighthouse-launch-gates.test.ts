@@ -227,7 +227,12 @@ describe('Lighthouse identity admission', () => {
     const checkout = script.indexOf(
       'git checkout --quiet --detach "$base_sha"'
     );
-    const pull = script.indexOf("git lfs pull --include 'apps/web/public/**'");
+    // Served art under public/ symlinks into the screenshot catalog, so the
+    // pull covers both (JOV-16613).
+    expect(script).toContain(
+      "lfs_include='apps/web/screenshot-catalog/current/*.png,apps/web/public/**'"
+    );
+    const pull = script.indexOf('git lfs pull --include "$lfs_include"');
     expect(checkout).toBeGreaterThan(-1);
     expect(pull).toBeGreaterThan(checkout);
     expect(pull).toBeLessThan(script.indexOf('run build', checkout));
