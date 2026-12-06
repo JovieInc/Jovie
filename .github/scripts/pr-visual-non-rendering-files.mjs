@@ -407,9 +407,7 @@ export const NON_RENDERING_FILES = new Set([
   // LibraryAddVersion row renders their result and carries the Work capture.
   'apps/web/components/features/library/library-add-version-upload.ts',
   'apps/web/components/features/library/library-add-version.ts',
-  // Merch phrase choice: wearability scoring, catalog source candidates and the
-  // chat tool that picks one. No component; the shirt mockups are attached to
-  // the PR as evidence instead.
+  // Merch scoring, catalog candidates and chat selection use attached mockups.
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
@@ -427,10 +425,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
-  // Billing funnel → company-state: durable 7d counts only. No markup. The
-  // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
-  // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
-  // checkout Storybook surface.
+  // Billing funnel counts are a checkout side effect. Screenshot and
+  // Storybook proofs own the checkout visuals.
   'apps/web/app/onboarding/checkout/page.tsx',
   'apps/web/lib/analytics/billing-funnel.server.ts',
   'apps/web/lib/analytics/billing-funnel.ts',
@@ -438,11 +434,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-state-funnel.ts',
   'apps/web/lib/ovie/company-state.server.ts',
   'apps/web/lib/ovie/company-state.ts',
-  // Signup keeps going when Spotify search fails (degrade, not die). The /start
-  // onboarding chat has no capture route yet. engine, the skip turn and the
-  // search route are server logic; widget-events and the artifact helper carry
-  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
-  // OnboardingToolArtifacts unit tests.
+  // Spotify search fallback is server logic. Picker and artifact tests cover
+  // the copy in widget-events and the artifact helper.
   'apps/web/app/api/spotify/search/route.ts',
   'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
   'apps/web/lib/chat/onboarding-script/engine.ts',
@@ -470,10 +463,8 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
-  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
-  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
-  // and claim pages own paint; their route suites + create-read-reuse proof
-  // certify behavior.
+  // Jovie Link JSON and storage (JOV-7663, JOV-16517) use route and
+  // create-read-reuse proofs. The link and claim pages own visuals.
   'apps/web/app/api/links/route.ts',
   'apps/web/lib/db/schema/smart-links.ts',
   'apps/web/lib/smart-link-mvp/contract.ts',
