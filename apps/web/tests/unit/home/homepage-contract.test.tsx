@@ -228,8 +228,18 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('shows no prices on the page', async () => {
+  it('shows prices only in the offer line, from offer truth', async () => {
+    const { getHomepageOfferLine } = await import('@/lib/billing/offer-truth');
     const { container } = await renderHomePage();
+    const offers = [
+      ...container.querySelectorAll('[data-testid="homepage-offer-line"]'),
+    ];
+    // One under the hero actions, one under the claim close.
+    expect(offers).toHaveLength(2);
+    for (const offer of offers) {
+      expect(offer.textContent).toBe(getHomepageOfferLine());
+      offer.remove();
+    }
     const main = [...container.querySelectorAll('section')]
       .map(section => section.textContent ?? '')
       .join(' ');

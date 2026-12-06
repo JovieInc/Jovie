@@ -241,6 +241,25 @@ export function getPublicPriceClaim(plan: PublicOfferPlan): PublicPriceClaim {
   };
 }
 
+/**
+ * What the paid plan adds, in the homepage's short words. Each phrase stands
+ * for a certified public pricing row (see `getPaidPlanAdditionNames`); tests
+ * keep the two in step.
+ */
+export const HOMEPAGE_PAID_PLAN_SUMMARY = 'Countdown pages and release emails';
+
+/**
+ * The homepage's one offer line, under the hero actions and the claim close:
+ * what stays free, what the paid plan adds, its price and the trial. Every
+ * figure comes from the claims above (YC agent pressure test, 2026-12-06:
+ * "name the $12... a plan name alone doesn't tell anyone what they get").
+ */
+export function getHomepageOfferLine(): string {
+  const free = getPublicPriceClaim('free');
+  const pro = getPublicPriceClaim('pro');
+  return `${free.badge}. ${HOMEPAGE_PAID_PLAN_SUMMARY}: ${formatPublicPriceDisplay(pro)}, first ${PRO_TRIAL_DURATION_DAYS} days free, no card.`;
+}
+
 export function getPublicPriceClaims(): readonly PublicPriceClaim[] {
   return PUBLIC_PRICING_CLAIM_PLANS.map(plan => getPublicPriceClaim(plan));
 }

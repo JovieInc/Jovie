@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getPaidPlanAdditionNames } from '@/lib/billing/public-pricing-features';
 import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import {
   ARTIST_VISIBILITY_OFFER,
@@ -9,6 +10,7 @@ import {
   formatPublicPriceDisplay,
   formatUsdAmount,
   getContactSalesHref,
+  getHomepageOfferLine,
   getMaxOfferBadge,
   getMaxOfferStatus,
   getPaidPlanPriceUsd,
@@ -18,6 +20,7 @@ import {
   getPlanSignupHref,
   getPublicPriceClaim,
   getPublicPriceClaims,
+  HOMEPAGE_PAID_PLAN_SUMMARY,
   hasPublicAnnualOffer,
   isMaxPurchaseEnabled,
   isSelfServiceOffer,
@@ -167,5 +170,26 @@ describe('Artist Visibility offer contract', () => {
     });
     expect(getPlanCtaHref('max')).toBe(getContactSalesHref());
     expect(hasPublicAnnualOffer()).toBe(false);
+  });
+});
+
+describe('homepage offer line', () => {
+  it('states the free plan, the paid price and the trial from the claims', () => {
+    const free = getPublicPriceClaim('free');
+    const pro = getPublicPriceClaim('pro');
+    const line = getHomepageOfferLine();
+    expect(line).toBe(
+      'Free forever. Countdown pages and release emails: $12/mo, first 14 days free, no card.'
+    );
+    expect(line.startsWith(free.badge)).toBe(true);
+    expect(line).toContain(formatPublicPriceDisplay(pro));
+  });
+
+  it('only names paid features that the public pricing page certifies', () => {
+    const paid = getPaidPlanAdditionNames();
+    expect(HOMEPAGE_PAID_PLAN_SUMMARY).toMatch(/countdown pages/i);
+    expect(paid).toContain('Pre-release & countdown pages');
+    expect(HOMEPAGE_PAID_PLAN_SUMMARY).toMatch(/release emails/i);
+    expect(paid).toContain('Release notifications (email to your audience)');
   });
 });
