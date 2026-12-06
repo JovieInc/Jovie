@@ -90,15 +90,6 @@ const CONTACTS_CAPTURE_FILE =
 // signed out proves the form still renders after an auth-flow change.
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
 export const NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE = '/auth/native-complete';
-export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
-const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
-  'apps/web/components/features/onboarding/OnboardingChat.tsx',
-  'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
-  'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
-  'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
-  'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
-  'apps/web/lib/onboarding/tool-artifact-format.ts',
-]);
 const SIGNIN_CAPTURE_FILE =
   /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
 const OPERATOR_SURFACE_FILE =
@@ -285,7 +276,6 @@ const EXACT_CAPTURE_ROUTES = [
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
-  [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([

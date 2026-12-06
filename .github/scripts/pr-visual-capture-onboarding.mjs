@@ -1,3 +1,15 @@
+export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
+const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
+  'apps/web/app/(dynamic)/start/page.tsx',
+  'apps/web/lib/onboarding/release-promotion-entry.server.ts',
+  'apps/web/components/features/onboarding/OnboardingChat.tsx',
+  'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
+  'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
+  'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
+  'apps/web/lib/onboarding/tool-artifact-format.ts',
+]);
+
 export const ONBOARDING_CAPTURE_ROUTES = [
   'picker',
   'recovery',
@@ -56,6 +68,8 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (ONBOARDING_ENTRY_CAPTURE_FILES.has(file))
+    return [ONBOARDING_ENTRY_CAPTURE_ROUTE];
   if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   const component =
