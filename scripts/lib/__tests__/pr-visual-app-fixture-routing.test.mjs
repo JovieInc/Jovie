@@ -19,7 +19,7 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
-    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/costs/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
         routes: [FOUNDER_FUNNEL_ROUTE],
@@ -32,6 +32,15 @@ describe('app render fixture routing', () => {
       missingCoverage: [
         { file: otherOperatorFile, reason: 'unsupported-surface' },
       ],
+    });
+  });
+
+  it('routes the Growth Board to its populated story', () => {
+    expect(
+      routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])
+    ).toMatchObject({
+      routes: ['/iframe.html?id=admin-growth-board--desktop&viewMode=story'],
+      review_status: 'advisory',
     });
   });
 
@@ -303,13 +312,25 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({
       routes: [],
       review_status: 'unavailable',
       missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+
+  it('captures the document workspace via its own editor story', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      ])
+    ).toMatchObject({
+      routes: [
+        '/iframe.html?id=app-library-release-document-attachment--attached-draft&viewMode=story',
+      ],
+      review_status: 'advisory',
     });
   });
 

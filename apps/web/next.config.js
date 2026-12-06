@@ -80,9 +80,9 @@ const nextConfig = {
   // Request-time readers build data paths dynamically, so NFT cannot infer
   // their files. List only the data they read; the broad directory entries
   // are small content, chat-topic and chat-skill catalogs.
-  // Monorepo runtime data is staged inside apps/web by
-  // scripts/stage-runtime-data.mjs; traces must stay inside the project root.
+  // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
   outputFileTracingIncludes: {
+    '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
     '/*': [
       'runtime-data/CHANGELOG.md',
       'runtime-data/docs/FEATURE_REGISTRY.md',
