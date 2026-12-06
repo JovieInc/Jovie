@@ -1588,6 +1588,17 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 5
+  - name: Sample label copy (advisory)
+    path: .github/workflows/sample-label-copy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+    terminalReceipt: job:sample-label-copy
+    jobCount: 1
   - name: Product Screenshots
     path: .github/workflows/screenshots.yml
     active: true
