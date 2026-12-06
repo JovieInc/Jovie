@@ -139,6 +139,12 @@ test('cache changes use the populated task producer without recording UI', () =>
   }
 });
 
+test('shared Tasks UI captures the populated task on the canonical route', () => {
+  const file =
+    'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx';
+  assert.deepEqual(routeChangedFiles([file]).routes, [TASKS_CAPTURE_ROUTE]);
+});
+
 test('tasks workspace mount gate routes to /app/tasks capture', () => {
   assert.deepEqual(
     routeChangedFiles(['apps/web/lib/entitlements/tasks-gate.ts']).routes,
