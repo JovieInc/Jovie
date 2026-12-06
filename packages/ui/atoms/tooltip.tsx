@@ -281,7 +281,7 @@ interface TooltipContentProps
  * toggle at the far right) while flipping/shifting as needed.
  * Pure opacity reveal only (fade-in/out) — no decorative zoom or slide/translate
  * per DESIGN.md + .claude/rules/ui.md "No Decorative Hover Motion" + subtraction.
- * Complements shell Tooltip (support-8) + StackableBadgeGroup pure opacity updates.
+ * Complements shell Tooltip (support-8) + DspAvatarStack pure opacity updates.
  * Includes reduced motion support and accessibility features.
  */
 const TooltipContent = React.forwardRef<
