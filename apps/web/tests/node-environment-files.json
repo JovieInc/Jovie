@@ -300,6 +300,7 @@
   "scripts/ensure-sharp-runtime-traces.test.mjs",
   "scripts/eval-lanes.test.mjs",
   "scripts/examples/music-resolve.test.ts",
+  "scripts/feel-ratchet.test.ts",
   "scripts/fetch-sonar-issues.test.mjs",
   "scripts/fix-standalone-loopback-hostname.test.mjs",
   "scripts/generate-product-surface-counts.test.ts",

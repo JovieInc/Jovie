@@ -327,15 +327,28 @@ jobs:
           writeFileSync(process.env.RUNNER_TEMP + '/changed-files.txt', route.files.join('\n') + '\n');
           NODE
 
+      # The interaction feel gate needs the exact-head server even when no
+      # routed surface changed (a hook, a style or the gate itself).
+      - name: Decide interaction feel scope
+        id: feel_scope
+        run: |
+          feel_surface='^(apps/web/(app|components|hooks|styles|lib/(ui|hooks|chat)|tests/feel)/|apps/web/scripts/feel-|apps/web/playwright\.config\.feel\.ts|packages/ui/|docs/performance/feel/|\.github/workflows/pr-visual-review\.yml)'
+          if grep -Eq "$feel_surface" "$RUNNER_TEMP/changed-files.txt"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No UI input changed; interaction feel skipped."
+          fi
+
       - name: Setup capture dependencies
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         uses: ./.github/actions/setup-node-pnpm
 
       # This job runs PR-controlled code, so it only restores caches that
       # main's producers saved and never saves one. system_deps keeps the
       # fonts the captures need.
       - name: Setup Playwright Chromium
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         uses: ./.github/actions/setup-playwright
         with:
           system_deps: 'true'
@@ -347,10 +360,10 @@ jobs:
       # no compiler cache from PR-controlled code.
       - name: Resolve Next build cache hour
         id: next-build-cache-hour
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore Next build cache (read-only)
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache/turbopack
@@ -360,7 +373,7 @@ jobs:
             ${{ runner.os }}-next-build-web-v1-
 
       - name: Restore product screenshots and public assets (Git LFS)
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         uses: ./.github/actions/lfs-pull
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
@@ -368,7 +381,7 @@ jobs:
 
       - name: Build web app for deterministic capture
         id: build
-        if: needs.route.outputs.has_routes == 'true'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true')
         continue-on-error: true
         run: pnpm turbo build --filter=@jovie/web
         env:
@@ -391,7 +404,7 @@ jobs:
 
       - name: Start production server
         id: server
-        if: needs.route.outputs.has_routes == 'true' && steps.build.outcome == 'success'
+        if: (needs.route.outputs.has_routes == 'true' || steps.feel_scope.outputs.run == 'true') && steps.build.outcome == 'success'
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -517,6 +530,32 @@ jobs:
               --project=screenshots \
               --workers=4 \
               --retries=0
+
+      # Interaction feel gate (docs/performance/feel/README.md). Real keystrokes,
+      # clicks and scrolls on fresh loads of the composer, onboarding, command
+      # palette, sidebar, contacts table and homepage, desktop and throttled
+      # mobile. It fails on new jank: input-to-paint latency, layout shift
+      # including shifts right after input (CLS ignores those, which hid the
+      # composer's first-keystroke jump), element jumps and flicker, dropped
+      # frames and blocking frames. Jank already in the baseline is listed as
+      # debt and does not block. A PNG filmstrip per flow goes to the evidence
+      # artifact for the frame review.
+      - name: Measure interaction feel
+        id: feel
+        if: steps.feel_scope.outputs.run == 'true' && steps.build.outcome == 'success' && steps.server.outcome == 'success'
+        working-directory: apps/web
+        env:
+          BASE_URL: http://127.0.0.1:3100
+          FEEL_OUTPUT_DIR: ${{ github.workspace }}/pr-visual-artifacts/feel
+        run: |
+          set -euo pipefail
+          mkdir -p "$FEEL_OUTPUT_DIR"
+          FEEL_CHANGED_FILES="$RUNNER_TEMP/changed-files.txt" \
+            pnpm exec playwright test --config=playwright.config.feel.ts
+          pnpm exec tsx scripts/feel-ratchet.ts \
+            --receipts "$FEEL_OUTPUT_DIR" \
+            --summary "$FEEL_OUTPUT_DIR/summary.md" \
+            --verdict "$FEEL_OUTPUT_DIR/verdict.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # JOV-7713: per-PR screen audit manifest for the Validating lifecycle
       # (changed inventory screens, their producer, invalidated UI matrix
