@@ -9,14 +9,9 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-  test,
-} from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { captureKeyboardControls } from './utils/auth-keyboard-controls';
 import { waitForHydration } from './utils/smoke-test-utils';
 
 const SHELL = '[data-auth-shell-mode]';
@@ -99,38 +94,6 @@ async function expectClaim(page: Page) {
   const url = new URL(page.url());
   expect(url.searchParams.get('handle')).toBe(HANDLE);
   expect(url.searchParams.get('redirect_url')).toBe(claimReturn);
-}
-
-// Traverse with Tab, rather than programmatically focusing each control.
-// Screenshots record the actual browser focus paint for each reachable control.
-async function captureKeyboardControls(
-  page: Page,
-  testInfo: TestInfo,
-  scope: Locator
-) {
-  const controls = scope.locator(
-    'a[href], button:not([disabled]), input:not([disabled])'
-  );
-  const count = await controls.count();
-  expect(count).toBeGreaterThanOrEqual(7);
-  const reached = new Set<number>();
-  for (let step = 0; step < count * 2 + 4 && reached.size < count; step++) {
-    await page.keyboard.press('Tab');
-    for (let index = 0; index < count; index++) {
-      const control = controls.nth(index);
-      const focused = await control.evaluate(
-        element => element === document.activeElement
-      );
-      if (!focused || reached.has(index)) continue;
-      await expect(control).toBeInViewport();
-      reached.add(index);
-      await capture(page, testInfo, `keyboard-control-${index}`);
-    }
-  }
-  expect(
-    reached.size,
-    'Every enabled auth control must be reachable with Tab'
-  ).toBe(count);
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -262,6 +225,7 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
             element.tagName,
           left: rect.left,
           right: rect.right,
+          buttonClipping: false,
         };
       });
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -275,17 +239,25 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
           continue;
         const range = document.createRange();
         range.selectNodeContents(node);
+        const face = node.parentElement
+          ?.closest('[data-auth-provider-face], button')
+          ?.getBoundingClientRect();
         for (const rect of range.getClientRects()) {
           if (rect.width && rect.height)
             bounds.push({
               text: node.textContent,
               left: rect.left,
               right: rect.right,
+              buttonClipping: Boolean(
+                face &&
+                  (rect.top < face.top - 1 || rect.bottom > face.bottom + 1)
+              ),
             });
         }
       }
       return bounds.filter(
-        rect => rect.left < -1 || rect.right > innerWidth + 1
+        rect =>
+          rect.left < -1 || rect.right > innerWidth + 1 || rect.buttonClipping
       );
     });
     const clippedPath = testInfo.outputPath('clipped-content.json');
@@ -296,14 +268,14 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
     });
     expect(
       clipped,
-      'All auth labels and targets must fit the visible width at 200% text'
+      'Auth labels must fit the viewport and their button faces at 200% text'
     ).toEqual([]);
   });
 }
 
 for (const entry of [
   { origin: APP_ROUTES.HOME, route: APP_ROUTES.SIGNIN },
-  { origin: APP_ROUTES.LAUNCH, route: APP_ROUTES.SIGNUP },
+  { origin: APP_ROUTES.PRICING, route: APP_ROUTES.SIGNUP, query: '?plan=free' },
 ]) {
   test(`${entry.route} soft navigation opens a modal and reload opens a full page @auth-certification`, async ({
     page,
@@ -311,9 +283,12 @@ for (const entry of [
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(entry.origin, { waitUntil: 'load' });
     await waitForHydration(page);
-    const entryLink = page.locator(`a[href="${entry.route}"]:visible`).first();
+    const href = entry.route + (entry.query ?? '');
+    const entryLink = page.locator(`a[href="${href}"]:visible`).first();
     await entryLink.click();
-    await expect(page).toHaveURL(url => url.pathname === entry.route);
+    await expect(page).toHaveURL(
+      url => url.pathname === entry.route && url.search === (entry.query ?? '')
+    );
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expectLiveShell(page);
