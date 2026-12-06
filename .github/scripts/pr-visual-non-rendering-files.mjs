@@ -256,6 +256,8 @@ export const NON_RENDERING_FILES = new Set([
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
+  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
@@ -361,6 +363,8 @@ export const NON_RENDERING_FILES = new Set([
   // Today email HTML and signed review links have no browser route.
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
+  // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-sources.ts',
   // Release emails to fans: cron scheduling and sending, the monthly cap and
   // its counter table, the test sink, and server-event and privacy registries.
   // Only the crons and the email template consume them; no page renders them.
