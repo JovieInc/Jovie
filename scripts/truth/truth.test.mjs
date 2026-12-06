@@ -183,7 +183,7 @@ test('the dream calls the sanctioned relay route with a strict schema', async ()
   const { routeFor } = await import('../output-quality/judge-core.mjs');
   const route = routeFor(ROUTE_ID);
   assert.ok(route.model);
-  /** @type {{ model: string, schema: any }[]} */
+  /** @type {{ model: string, schema: any, maxTokens?: number }[]} */
   const seen = [];
   const text = await dream('prompt', {
     model: route.model,
@@ -194,6 +194,8 @@ test('the dream calls the sanctioned relay route with a strict schema', async ()
   });
   assert.equal(seen[0].model, route.model);
   assert.equal(seen[0].schema.required[0], 'findings');
+  // room for the model's reasoning plus the answer (JOV-16729)
+  assert.ok((seen[0].maxTokens ?? 0) >= 32_000);
   assert.deepEqual(parseModelOutput(text), [{ title: 'x' }]);
 });
 
