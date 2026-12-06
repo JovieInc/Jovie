@@ -359,6 +359,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/tasks/task-update.ts',
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
+  // Upload admission and quota accounting are exercised by the server tests.
+  'apps/web/lib/rate-limit/upload-limiters.ts',
+  'apps/web/lib/teleprompter/takes/errors.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
+  'apps/web/lib/teleprompter/takes/upload-intents.ts',
   'apps/web/lib/teleprompter/takes/route-error.ts',
   'apps/web/lib/teleprompter/takes/server.ts',
   // Address normalization and send-block predicates; no component, copy or

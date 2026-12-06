@@ -175,6 +175,23 @@ test('actual recording controls retain prepared-action and take-state coverage',
   ]);
 });
 
+test('upload quota changes retain the studio host and takes capture routes', () => {
+  const routed = routeChangedFiles([
+    'apps/web/lib/rate-limit/upload-limiters.ts',
+    'apps/web/lib/teleprompter/takes/errors.ts',
+    'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
+    'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
+    'apps/web/lib/teleprompter/takes/upload-intents.ts',
+    'apps/web/components/features/teleprompter-studio/use-studio-takes.ts',
+    'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',
+  ]);
+  assert.deepEqual(routed.routes, [
+    RECORDING_HOST_CAPTURE_ROUTE,
+    RECORDING_TAKES_CAPTURE_ROUTE,
+  ]);
+  assert.equal(routed.review_status, 'advisory');
+});
+
 test('generic capture selects an existing row and verifies the actual detail value', async () => {
   const fixture = pageFixture();
   const observed = await prepareLaunchCapture(
