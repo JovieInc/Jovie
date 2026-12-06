@@ -1,5 +1,5 @@
-// @coverage-via apps/web/app/auth-return/page.test.tsx
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export function AuthHandoffSurface({
   heading,
@@ -26,7 +26,10 @@ export function AuthHandoffSurface({
         </h1>
         <p
           aria-live={announce ? 'polite' : undefined}
-          className='mt-3 text-pretty text-sm leading-5 text-secondary-token'
+          className={cn(
+            'mt-3 text-pretty text-sm leading-5 text-secondary-token',
+            announce && 'min-h-10'
+          )}
         >
           {description}
         </p>
