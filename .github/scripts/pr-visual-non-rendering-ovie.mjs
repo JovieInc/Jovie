@@ -27,4 +27,7 @@ export const OVIE_DATA_FILES = [
   // transport return data. The Fleet Room UI is routed independently.
   'apps/web/lib/ovie/fleet-room.server.ts',
   'apps/web/lib/ovie/linear-coordination-live.ts',
+  // Customer Voice persists messages and signs the JSON handoff to Summer.
+  'apps/web/lib/customer-voice/capture.server.ts',
+  'apps/web/lib/customer-voice/signature.ts',
 ];
