@@ -22,6 +22,7 @@ import {
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
+import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -873,6 +874,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
             }
         continue;
       }
+      if (assertPrivacyListAdmissionStep(job, step, gate)) continue;
       assert.ok(
         step.if === gate ||
           (job === 'coverage' &&
