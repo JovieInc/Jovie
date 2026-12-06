@@ -15,6 +15,15 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  // The private document APIs, persistence and data contracts emit no markup.
+  // The Library editor and release panel have dedicated rendered stories.
+  'apps/web/app/api/library/documents/releases/route.ts',
+  'apps/web/app/api/library/documents/route.ts',
+  'apps/web/lib/creator-documents/domain.ts',
+  'apps/web/lib/creator-documents/types.ts',
+  'apps/web/lib/db/creator-documents/document-queries.ts',
+  'apps/web/lib/db/creator-documents/store.ts',
+  'apps/web/lib/db/schema/creator-documents.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
   // markup. The voice-gateway unit suite verifies their behavior.
   'apps/web/lib/voice-gateway/navigation-request.ts',

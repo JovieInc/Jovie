@@ -6,6 +6,25 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures both release document surfaces for the attachment change', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+        'apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx',
+        'apps/web/app/api/library/documents/releases/route.ts',
+        'apps/web/lib/db/creator-documents/document-queries.ts',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=app-library-release-document-attachment--attached-draft&viewMode=story',
+        '/iframe.html?id=app-library-release-document-attachment--release-inspector&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('captures the shortcut catalog and the audio volume control', () => {
     expect(
       routeChangedFiles([

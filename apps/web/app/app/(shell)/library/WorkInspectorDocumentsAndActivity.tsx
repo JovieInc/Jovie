@@ -32,6 +32,7 @@ export function WorkInspectorDocumentsAndActivity({
         <InspectorSection title='Documents' className='py-3'>
           <ReleaseDocumentsPanel
             key={`${profileId}:${asset.id}`}
+            profileId={profileId}
             releaseId={asset.id}
           />
         </InspectorSection>

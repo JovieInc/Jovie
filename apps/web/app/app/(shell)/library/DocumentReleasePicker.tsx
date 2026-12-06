@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 type ReleaseOption = { id: string; title: string };
 
@@ -17,11 +17,9 @@ export function DocumentReleasePicker({
   const [releases, setReleases] = useState<ReleaseOption[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const selectRef = useRef<HTMLSelectElement>(null);
-
-  useEffect(() => {
-    if (releases) selectRef.current?.focus();
-  }, [releases]);
+  const focusSelect = useCallback((select: HTMLSelectElement | null) => {
+    select?.focus();
+  }, []);
   const releaseTitle = releases?.find(
     release => release.id === releaseId
   )?.title;
@@ -67,7 +65,7 @@ export function DocumentReleasePicker({
         <label className='flex items-center gap-2'>
           Release
           <select
-            ref={selectRef}
+            ref={focusSelect}
             className='min-w-0 max-w-full rounded border border-subtle bg-surface-1 px-2 py-1 text-primary-token'
             value={releaseTitle ? (releaseId ?? '') : ''}
             disabled={busy}

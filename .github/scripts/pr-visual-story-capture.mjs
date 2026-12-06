@@ -294,6 +294,29 @@ for (const file of [
   );
 }
 
+const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
+const documentsStory =
+  '/iframe.html?id=app-library-release-document-attachment';
+for (const file of [
+  'CreatorDocumentsWorkspace.tsx',
+  'DocumentHeaderMetadata.tsx',
+  'DocumentReleasePicker.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--attached-draft&viewMode=story`
+  );
+}
+for (const file of [
+  'ReleaseDocumentsPanel.tsx',
+  'WorkInspectorDocumentsAndActivity.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--release-inspector&viewMode=story`
+  );
+}
+
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);
 }

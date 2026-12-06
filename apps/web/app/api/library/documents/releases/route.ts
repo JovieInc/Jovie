@@ -23,7 +23,10 @@ const access: AccessPolicy<{ profileId: string }> = {
       const { profile, user } = await getSessionContext({
         requireProfile: true,
       });
-      const profileId = profile!.id;
+      if (!profile) {
+        return { ok: false, status: 401, body: { error: 'Unauthorized' } };
+      }
+      const profileId = profile.id;
       await requireCreatorDocumentAccess({ userId: user.id, profileId });
       return { ok: true, auth: { profileId } };
     } catch (error) {

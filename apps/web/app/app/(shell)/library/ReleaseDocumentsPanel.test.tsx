@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ReleaseDocumentsPanel } from './ReleaseDocumentsPanel';
@@ -31,7 +32,11 @@ it('lists a release document and creates a new one in the same release', async (
       json: async () => ({ documentId: 'new' }),
     });
   vi.stubGlobal('fetch', request);
-  render(<ReleaseDocumentsPanel releaseId='release-one' />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ReleaseDocumentsPanel profileId='profile-one' releaseId='release-one' />
+    </QueryClientProvider>
+  );
 
   expect(
     await screen.findByRole('link', { name: 'Release notes' })

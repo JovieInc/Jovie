@@ -1,9 +1,10 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 
@@ -14,41 +15,36 @@ type ReleaseDocument = Pick<
 
 export function ReleaseDocumentsPanel({
   releaseId,
-}: Readonly<{ releaseId: string }>) {
+  profileId,
+}: Readonly<{ releaseId: string; profileId: string }>) {
   const router = useRouter();
-  const [documents, setDocuments] = useState<ReleaseDocument[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const retryKey = useRef<string | null>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
+  const focusTitle = useCallback((input: HTMLInputElement | null) => {
+    input?.focus();
+  }, []);
   const createButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (editing) titleInput.current?.focus();
-  }, [editing]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(
-          `/api/library/documents/releases?releaseId=${encodeURIComponent(releaseId)}`,
-          { signal: controller.signal }
-        );
-        if (!response.ok) throw new Error('Release documents failed to load');
-        const result: { documents: ReleaseDocument[] } = await response.json();
-        if (!Array.isArray(result.documents))
-          throw new Error('Invalid document list');
-        if (!controller.signal.aborted) setDocuments(result.documents);
-      } catch {
-        if (!controller.signal.aborted) setLoadFailed(true);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [releaseId]);
+  const { data: documents, isError: loadFailed } = useQuery({
+    queryKey: ['release-documents', profileId, releaseId],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `/api/library/documents/releases?releaseId=${encodeURIComponent(releaseId)}`,
+        { signal }
+      );
+      if (!response.ok) throw new Error('Release documents failed to load');
+      const result: { documents: ReleaseDocument[] } = await response.json();
+      if (!Array.isArray(result.documents))
+        throw new Error('Invalid document list');
+      return result.documents;
+    },
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    throwOnError: false,
+  });
 
   async function createDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +79,7 @@ export function ReleaseDocumentsPanel({
     <div className='flex min-w-0 flex-col items-start gap-2 text-sm'>
       {loadFailed ? (
         <p role='alert'>Could not load documents.</p>
-      ) : documents === null ? (
+      ) : documents === undefined ? (
         <p role='status' className='text-secondary-token'>
           Loading documents…
         </p>
@@ -114,7 +110,7 @@ export function ReleaseDocumentsPanel({
           <label className='flex flex-col gap-1'>
             Title
             <input
-              ref={titleInput}
+              ref={focusTitle}
               name='title'
               required
               maxLength={160}
