@@ -140,4 +140,11 @@ describe('macOS jobs use the self-hosted Macs first', () => {
       expect(usesMacos(workflow), file).toBe(true);
     }
   });
+
+  it('isolates PR-controlled simulator capture from persistent Macs', () => {
+    const workflow = read('pr-visual-review.yml');
+    expect(workflow).toMatch(/^    runs-on: macos-26$/m);
+    expect(workflow).not.toMatch(/jovie-mac|mac-lane-route\.yml|secrets\./);
+    expect(workflow).toContain('persist-credentials: false');
+  });
 });

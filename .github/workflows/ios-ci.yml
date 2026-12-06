@@ -266,6 +266,7 @@ jobs:
           # GitHub-hosted macOS runners are fresh. A shutdown/boot reset added
           # ten minutes to the release run without providing isolation.
           JOVIE_IOS_RESET_SIMULATOR: "0"
+          JOVIE_IOS_SCREENSHOT_DIR: ${{ github.workspace }}/artifacts/ios-shell-screenshots
           JOVIE_IOS_XCODEBUILD_TIMEOUT_SECONDS: "2040"
           JOVIE_IOS_XCODEBUILD_FINALIZATION_TIMEOUT_SECONDS: "180"
         run: bash apps/ios/scripts/run-xcodebuild.sh test -derivedDataPath .build/ios-ci
@@ -286,5 +287,14 @@ jobs:
         with:
           name: ios-screenshots-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}
           path: artifacts/ios-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Upload shell swipe screenshots
+        if: ${{ inputs.full-regression }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-shell-screenshots-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}
+          path: artifacts/ios-shell-screenshots/*.png
           if-no-files-found: error
           retention-days: 5

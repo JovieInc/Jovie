@@ -84,6 +84,23 @@ describe('PR visual review workflow', () => {
     );
   });
 
+  it('captures shell pane and Work back-swipe evidence in the native job', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const native = jobBlock(workflow, 'native').split('\n  capture:')[0];
+    const producer = readFileSync(
+      resolve(repoRoot, '.github/scripts/pr-visual-native-capture.mjs'),
+      'utf8'
+    );
+    expect(native).toContain('runs-on: macos-26');
+    expect(native).toContain(
+      'node .github/scripts/pr-visual-native-capture.mjs'
+    );
+    expect(native).not.toContain('continue-on-error');
+    expect(producer).toContain('testEveryRootOpensBothPanesFromMidScreen');
+    expect(producer).toContain('testLibraryAssetTapOpensDedicatedItemScreen');
+    expect(producer).toContain('copyScreenshot(shellPaneTest, attachment,');
+  });
+
   it('records the screen audit only after restoring the changed file list', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
     const capture = jobBlock(workflow, 'capture');

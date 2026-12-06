@@ -238,3 +238,36 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
+
+test('shell controls route to their native scene alongside web and Work coverage', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
+    'apps/ios/Jovie/Features/Chat/MobileChatMerchOptionsView.swift',
+    'apps/ios/Jovie/Features/Inbox/InboxSurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/LibraryModels.swift',
+    'apps/web/app/[username]/page.tsx',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.nativeScreens, ['ios-library', 'ios-shell']);
+  assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('runtime database proof modules do not exempt nearby presentation', () => {
+  const files = [
+    'apps/web/app/api/health/db/route.ts',
+    'apps/web/lib/startup/db-host-guard.ts',
+    'apps/web/lib/startup/database-isolation-proof.ts',
+  ];
+  assert.equal(routeChangedFiles(files).reason, 'no-ui-change');
+  for (const file of [
+    'apps/web/lib/startup/database-status.tsx',
+    'apps/web/lib/startup/unknown-presentation.ts',
+  ]) {
+    const result = routeChangedFiles([...files, file]);
+    assert.equal(result.shouldReview, true);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});

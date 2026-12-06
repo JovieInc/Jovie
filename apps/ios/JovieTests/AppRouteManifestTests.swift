@@ -197,13 +197,6 @@ struct AppRouteManifestTests {
   // arbitration vs chart/photo scrubbing stays policy-owned and test-covered.
   @Test func horizontalSwipesNeverSwitchSurfaces() {
     #expect(AppShellGesturePolicy.shouldSwitchTabFromHorizontalSwipe() == false)
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .chat))
-    for tab in AppShellTab.allCases where tab != .chat {
-      #expect(
-        AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: tab) == false,
-        "\(tab) must keep thumb-sized edge drags for its own scrubbing"
-      )
-    }
     #expect(AppShellPanePolicy.paneAfterLeadingSwipe(current: .none) == .sidebar)
     #expect(AppShellPanePolicy.paneAfterTrailingSwipe(current: .none) == .rail)
     #expect(AppShellPanePolicy.paneAfterDismiss() == .none)

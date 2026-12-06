@@ -137,6 +137,7 @@ struct LibrarySurfaceView: View {
         }
       }
     }
+    .appShellRailSwipeExcluded()
     .padding(.horizontal, JovieSpacing.large)
     .padding(.bottom, JovieSpacing.small)
     .accessibilityIdentifier("library-filters")
@@ -409,7 +410,6 @@ private struct LibraryCollectionRow: View {
 /// shell. Not a sheet — rails stay the existing drawer and entity rail.
 struct LibraryItemScreen: View {
   let asset: LibraryAsset
-  let onBack: () -> Void
   let onEditInChat: (String) -> Void
 
   @State private var videoPlayer: AVPlayer?
@@ -429,7 +429,7 @@ struct LibraryItemScreen: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      backHeader
+      itemHeader
       ScrollView {
         VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
           if asset.localVideoURL != nil {
@@ -444,11 +444,7 @@ struct LibraryItemScreen: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(JovieColor.backgroundBase)
-    // `.contain` keeps this container out of the accessibility tree so the
-    // back button and friends keep their own identifiers. Without it the
-    // container identifier propagates to every child (SwiftUI accessibility
-    // inheritance), which hid `library-item-back` from XCUITest and failed
-    // the merge queue (ci:901f6f5b1c61b0c7fd39).
+    // Keep the detail controls' accessibility identifiers visible to XCTest.
     .accessibilityElement(
       children: LibraryItemScreenMetrics.requiresPassthroughAccessibilityContainer
         ? .contain
@@ -466,18 +462,8 @@ struct LibraryItemScreen: View {
     }
   }
 
-  private var backHeader: some View {
+  private var itemHeader: some View {
     HStack(spacing: JovieSpacing.medium) {
-      Button(action: onBack) {
-        Image(systemName: "chevron.left")
-          .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-          .frame(width: 44, height: 44)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("Back to library")
-      .accessibilityIdentifier(LibraryItemScreenMetrics.backAccessibilityIdentifier)
-
       VStack(alignment: .leading, spacing: 2) {
         Text(asset.name)
           .font(JovieFont.display(size: 20))

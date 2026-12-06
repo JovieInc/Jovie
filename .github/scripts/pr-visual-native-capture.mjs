@@ -52,6 +52,17 @@ const output = process.env.PR_VISUAL_OUT;
 mkdirSync(work, { recursive: true });
 mkdirSync(output, { recursive: true });
 
+const shellPaneTest = 'JovieUITests/testEveryRootOpensBothPanesFromMidScreen';
+const captureShellPanes =
+  screens.includes('ios-shell') || screens.includes('ios-library');
+const tests = screens.map(screen => nativeVisualSurfaces[screen].test);
+if (captureShellPanes) {
+  tests.push(
+    shellPaneTest,
+    'JovieUITests/testLibraryAssetTapOpensDedicatedItemScreen'
+  );
+}
+
 run(
   'xcodebuild',
   [
@@ -68,10 +79,7 @@ run(
     bundle,
     '-parallel-testing-enabled',
     'NO',
-    ...screens.map(
-      screen =>
-        `-only-testing:JovieUITests/${nativeVisualSurfaces[screen].test}`
-    ),
+    ...tests.map(test => `-only-testing:JovieUITests/${test}`),
     'CODE_SIGNING_ALLOWED=NO',
   ],
   { ...process.env, TEST_RUNNER_JOVIE_IOS_PR_VISUAL: '1' }
@@ -89,8 +97,7 @@ run('xcrun', [
 const attachments = JSON.parse(
   readFileSync(join(exportsDir, 'manifest.json'), 'utf8')
 );
-const nativeCaptures = screens.map(screen => {
-  const { test, attachment } = nativeVisualSurfaces[screen];
+function copyScreenshot(test, attachment, screenshot) {
   const matching = attachments
     .filter(group => group.testIdentifier === `${test}()`)
     .flatMap(group => group.attachments)
@@ -104,12 +111,32 @@ const nativeCaptures = screens.map(screen => {
     basename(file) !== file ||
     !file.endsWith('.png')
   ) {
-    throw new Error(`Missing unique screenshot attachment for ${screen}`);
+    throw new Error(`Missing unique screenshot attachment for ${screenshot}`);
   }
-  const screenshot = `${screen}.png`;
   copyFileSync(join(exportsDir, file), join(output, screenshot));
+}
+
+const nativeCaptures = screens.map(screen => {
+  const { test, attachment } = nativeVisualSurfaces[screen];
+  const screenshot = `${screen}.png`;
+  copyScreenshot(test, attachment, screenshot);
   return { screen, device: device.name, appearance: 'dark', screenshot };
 });
+if (captureShellPanes) {
+  for (const root of [
+    'home',
+    'work',
+    'identity',
+    'audience',
+    'inbox',
+    'calendar',
+  ]) {
+    for (const pane of ['main', 'sidebar', 'rail']) {
+      const attachment = `shell-${root}-${pane}`;
+      copyScreenshot(shellPaneTest, attachment, `${attachment}.png`);
+    }
+  }
+}
 writeFileSync(
   join(output, 'manifest.json'),
   JSON.stringify({ sourceSha, nativeCaptures }, null, 2)

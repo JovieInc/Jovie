@@ -74,224 +74,50 @@ struct AppShellTabBarTests {
     )
   }
 
-  @Test func leftEdgeOpenRecognizesLeadingEdgeDrag() {
-    #expect(
-      AppShellGesturePolicy.isLeftEdgeOpen(startX: 12, translationX: 90, predictedX: 100)
-    )
-    #expect(
-      AppShellGesturePolicy.isLeftEdgeOpen(startX: 80, translationX: 90, predictedX: 100)
-        == false
-    )
+  @Test(arguments: AppShellTab.allCases)
+  func everyRootSupportsBothSwipeDirections(tab: AppShellTab) {
+    let horizontalSwipes: [CGFloat] = [90, -90]
+    for horizontal in horizontalSwipes {
+      #expect(AppShellGesturePolicy.allowsDrag(
+        translation: CGSize(width: horizontal, height: 8), pane: .none, navigationDepth: 0
+      ), "\(tab) must support a swipe starting in the middle")
+    }
   }
 
-  @Test func chatHomeLeadingPanOpensSidebarFromTheCenter() {
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .chat))
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .inbox) == false)
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 8
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .inbox,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 8
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 140
-      ) == false
-    )
+  @Test func detailReservesRightwardDragForBackNavigation() {
+    #expect(!AppShellGesturePolicy.allowsDrag(
+      translation: CGSize(width: 90, height: 8), pane: .none, navigationDepth: 1
+    ))
+    #expect(AppShellGesturePolicy.allowsDrag(
+      translation: CGSize(width: -90, height: 8), pane: .none, navigationDepth: 1
+    ))
   }
 
-  @Test func chatHomeTrailingPanOpensRightRailFromTheCenter() {
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130,
-        translationY: 6
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .library,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130,
-        translationY: 6
-      ) == false
-    )
+  @Test func verticalDragsDoNotMoveAnyPane() {
+    for pane: AppShellOpenPane in [.none, .sidebar, .rail] {
+      #expect(!AppShellGesturePolicy.allowsDrag(
+        translation: CGSize(width: 80, height: 80), pane: pane, navigationDepth: 0
+      ))
+      #expect(!AppShellGesturePolicy.allowsDrag(
+        translation: CGSize(width: -80, height: 80), pane: pane, navigationDepth: 0
+      ))
+    }
   }
 
-  @Test func inboxKeepsEdgeOnlyRailDrags() {
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .inbox,
-        startX: 12,
-        translationX: 40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .inbox,
-        startX: 80,
-        translationX: 40,
-        translationY: 4
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .inbox,
-        startX: 320,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .inbox,
-        startX: 380,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      )
-    )
+  @Test func exclusionUsesTheStartPointWhileMainIsVisible() {
+    let frames = [CGRect(x: 96, y: 96, width: 200, height: 44)]
+    let inside = CGPoint(x: 195, y: 115)
+    let outside = CGPoint(x: 195, y: 160)
+    #expect(AppShellGesturePolicy.isExcluded(start: inside, frames: frames, pane: .none))
+    #expect(!AppShellGesturePolicy.isExcluded(start: outside, frames: frames, pane: .none))
+    #expect(!AppShellGesturePolicy.isExcluded(start: inside, frames: frames, pane: .rail))
   }
 
-  @Test func chatHomeFollowsFullWidthHorizontalDrags() {
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        translationY: 35
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        predictedX: 40,
-        translationY: 35
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -18,
-        translationY: 40
-      ) == false
-    )
-  }
-
-  @Test func directionReversalCannotCommitTheOppositeRail() {
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: -12,
-        predictedX: 180,
-        translationY: 2
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: 12,
-        predictedX: -180,
-        translationY: 2
-      ) == false
-    )
-  }
-
-  @Test func subviewExclusionOnlyAppliesToClosedChatHome() {
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: false,
-        isShowingRightRail: false
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .library,
-        isShowingDrawer: false,
-        isShowingRightRail: false
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: true,
-        isShowingRightRail: false
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: false,
-        isShowingRightRail: true
-      ) == false
-    )
-  }
-
-  @Test func rightEdgeOpenRecognizesTrailingEdgeDrag() {
-    #expect(
-      AppShellGesturePolicy.isRightEdgeOpen(
-        startX: 390,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isRightEdgeOpen(
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130
-      ) == false
-    )
+  @Test func settleThresholdsRequireDistanceInTheDragDirection() {
+    #expect(AppShellGesturePolicy.reachesSettleThreshold(translationX: 73, predictedX: 100))
+    #expect(AppShellGesturePolicy.reachesSettleThreshold(translationX: -40, predictedX: -121))
+    #expect(!AppShellGesturePolicy.reachesSettleThreshold(translationX: 72, predictedX: 120))
+    #expect(!AppShellGesturePolicy.reachesSettleThreshold(translationX: -40, predictedX: 130))
   }
 
   @Test func homeSurfaceIsChatWhenChatEnabled() {
@@ -552,16 +378,13 @@ struct LibraryItemScreenTests {
 
   @Test func accessibilityIdentifiersStayStable() {
     #expect(LibraryItemScreenMetrics.accessibilityIdentifier == "library-item-screen")
-    #expect(LibraryItemScreenMetrics.backAccessibilityIdentifier == "library-item-back")
     #expect(LibraryItemScreenMetrics.titleAccessibilityIdentifier == "library-item-title")
     #expect(LibraryItemScreenMetrics.coverSize == 72)
     #expect(abs(LibraryItemScreenMetrics.videoAspect - (16.0 / 9.0)) < 0.000_001)
   }
 
   @Test func screenIdentifierDoesNotClobberChildIdentifiers() {
-    // The screen container must stay a passthrough container or its
-    // identifier propagates to the back button/title and XCUITest can no
-    // longer find `library-item-back` (ci:901f6f5b1c61b0c7fd39).
+    // Detail controls and the title keep their own identifiers.
     #expect(LibraryItemScreenMetrics.requiresPassthroughAccessibilityContainer)
   }
 }

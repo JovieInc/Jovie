@@ -18,7 +18,12 @@ export const nativeVisualSurfaces = {
     attachment: 'pr-visual-library-photos',
   },
   'ios-shell': {
-    files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
+    files: [
+      'AppShell/AppShellTabBar.swift',
+      'AppShell/AppShellView.swift',
+      'Chat/MobileChatMerchOptionsView.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },

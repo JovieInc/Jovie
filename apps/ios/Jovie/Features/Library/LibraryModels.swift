@@ -80,13 +80,11 @@ enum LibraryItemScreenMetrics {
   static let coverSize: CGFloat = 72
   static let videoAspect: CGFloat = 16.0 / 9.0
   static let accessibilityIdentifier = "library-item-screen"
-  static let backAccessibilityIdentifier = "library-item-back"
   static let titleAccessibilityIdentifier = "library-item-title"
   static let videoAccessibilityIdentifier = "library-item-video"
   /// `LibraryItemScreen` must be a passthrough accessibility container
   /// (`.accessibilityElement(children: .contain)`): without it the container
-  /// identifier propagates to children and hides `library-item-back` from
-  /// XCUITest (merge-queue failure ci:901f6f5b1c61b0c7fd39).
+  /// identifier propagates to children and hides their identifiers from XCTest.
   static let requiresPassthroughAccessibilityContainer = true
 }
 
@@ -146,7 +144,7 @@ enum LibraryFilter: Equatable, Hashable, Identifiable, Sendable {
   static let chips: [LibraryFilter] = catalogChips
 }
 
-struct LibraryAsset: Identifiable, Equatable, Sendable {
+struct LibraryAsset: Identifiable, Hashable, Sendable {
   let id: String
   let name: String
   let type: LibraryAssetType
