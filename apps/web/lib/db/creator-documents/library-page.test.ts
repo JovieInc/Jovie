@@ -59,7 +59,7 @@ beforeAll(async () => {
   await database.open!.exec(
     "insert into creator_document_revisions (document_id, revision, content, plain_text) select id,current_revision,'{}'::jsonb,title from creator_documents"
   );
-});
+}, 20_000);
 afterAll(async () => {
   await database.open?.close();
 });

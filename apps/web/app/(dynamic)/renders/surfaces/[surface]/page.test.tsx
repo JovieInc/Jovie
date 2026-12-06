@@ -74,6 +74,7 @@ async function renderSurface(surface: string) {
 describe('render surface shell composition', () => {
   beforeEach(() => {
     guard.enabled = true;
+    vi.setSystemTime(new Date('2026-12-06T12:00:00.000Z'));
     vi.stubGlobal(
       'requestIdleCallback',
       vi.fn(() => 1)
@@ -86,6 +87,7 @@ describe('render surface shell composition', () => {
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
     if (scrollIntoViewDescriptor) {
       Object.defineProperty(
         Element.prototype,
