@@ -29,42 +29,21 @@ import {
 } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/utils/formatDuration';
+import {
+  IDLE_VIDEO_STATE,
+  type MediaCanvasViewerProps,
+  type VideoPlaybackState,
+} from './media-canvas-types';
 
-export interface MediaCanvasItem {
-  readonly kind: 'image' | 'video';
-  readonly src: string;
-  readonly poster?: string;
-  readonly alt: string;
-  readonly label?: string;
-}
-
-export interface MediaCanvasViewerProps {
-  readonly items: readonly MediaCanvasItem[];
-  /** Index of the open item, or null when the viewer is closed. */
-  readonly index: number | null;
-  readonly onIndexChange: (index: number) => void;
-  readonly onClose: () => void;
-}
-
-interface VideoPlaybackState {
-  readonly isPlaying: boolean;
-  readonly currentTime: number;
-  readonly duration: number;
-}
-
-const IDLE_VIDEO_STATE: VideoPlaybackState = {
-  isPlaying: false,
-  currentTime: 0,
-  duration: 0,
-};
+export type {
+  MediaCanvasItem,
+  MediaCanvasViewerProps,
+} from './media-canvas-types';
 
 /**
- * Full-canvas photo and video viewer. The full-screen Dialog gives focus
- * containment, Escape and the top layer; ←/→ step and the filmstrip jumps.
- * While open it registers as the media transport owner on
- * `audio-chrome-state` (JOV-7240): the shell audio dock renders
- * play/pause, scrub, time and next/previous for the canvas, and starting a
- * video pauses the audio track so there is only ever one playback owner.
+ * Full-canvas photo and video viewer; ←/→ step and the filmstrip jumps. While
+ * open it owns the `audio-chrome-state` transport (JOV-7240): the shell dock
+ * renders its controls and a playing video pauses the audio track.
  */
 export function MediaCanvasViewer({
   items,
@@ -73,7 +52,7 @@ export function MediaCanvasViewer({
   onClose,
 }: MediaCanvasViewerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  // State, not just a ref: the dialog portals in after the first commit.
+  // Kept in state as well as a ref: the dialog portals in after the first commit.
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
     null
   );
@@ -116,8 +95,7 @@ export function MediaCanvasViewer({
     }
   }, []);
 
-  // Register the canvas as the dock's transport owner for as long as it is
-  // open — photos included, so dock next/previous steps through every item.
+  // Own the dock's transport while open, photos included (next/previous).
   useEffect(() => {
     if (!open) return;
     return registerMediaCanvasTransport({
@@ -229,12 +207,121 @@ export function MediaCanvasViewer({
     : 'Media viewer';
 
   return (
-    <Dialog
+    <CanvasShell
       open={open}
-      onOpenChange={next => {
-        if (!next) onClose();
-      }}
+      title={title}
+      onClose={onClose}
+      onKeyDown={onKeyDown}
     >
+      {current ? (
+        <div className='flex size-full min-h-0 flex-col bg-ink-on-media text-on-media'>
+          <div className='flex h-12 shrink-0 items-center gap-3 px-4'>
+            <p className='min-w-0 flex-1 truncate text-xs text-on-media/70'>
+              {current.label ?? current.alt}
+            </p>
+            <span className='text-xs tabular-nums text-on-media/50'>
+              {at + 1} / {items.length}
+            </span>
+            <PlainButton
+              onClick={onClose}
+              aria-label='Close Viewer'
+              className='group grid size-11 place-items-center rounded-full text-on-media/70 hover:text-on-media focus-visible:outline-none'
+            >
+              <span className='grid size-8 place-items-center rounded-full group-hover:bg-on-media/10 group-focus-visible:ring-2 group-focus-visible:ring-on-media/40'>
+                <X className='size-4' aria-hidden='true' />
+              </span>
+            </PlainButton>
+          </div>
+
+          <div className='relative flex min-h-0 flex-1 items-center justify-center px-14'>
+            {failedSrc === current.src ? (
+              <MediaUnavailable item={current} />
+            ) : current.kind === 'video' ? (
+              // biome-ignore lint/a11y/useMediaCaption: evidence recordings have no caption track.
+              <video
+                key={current.src}
+                ref={attachVideo}
+                src={current.src}
+                poster={current.poster}
+                autoPlay
+                playsInline
+                onError={() => setFailedSrc(current.src)}
+                className='max-h-full max-w-full rounded-md'
+              />
+            ) : (
+              // The stage reserves the canvas (no shift); full resolution.
+              <div className='relative size-full'>
+                <Image
+                  key={current.src}
+                  src={current.src}
+                  alt={current.alt}
+                  fill
+                  unoptimized
+                  loading='eager'
+                  sizes='100vw'
+                  onError={() => setFailedSrc(current.src)}
+                  className='object-contain'
+                />
+              </div>
+            )}
+            <NavButton
+              side='left'
+              disabled={at === 0}
+              onClick={() => step(-1)}
+            />
+            <NavButton
+              side='right'
+              disabled={at === items.length - 1}
+              onClick={() => step(1)}
+            />
+          </div>
+
+          {current.kind === 'video' && failedSrc !== current.src ? (
+            <CanvasTransportBar />
+          ) : null}
+
+          {items.length > 1 ? (
+            <div className='flex h-20 shrink-0 items-center justify-center gap-2 overflow-x-auto px-4'>
+              {items.map((item, i) => (
+                <PlainButton
+                  key={item.src}
+                  onClick={() => onIndexChange(i)}
+                  aria-label={`Show ${item.alt}`}
+                  aria-current={i === at || undefined}
+                  className={cn(
+                    'relative h-12 w-20 shrink-0 overflow-hidden rounded-md border transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/40',
+                    i === at
+                      ? 'border-on-media/80 opacity-100'
+                      : 'border-on-media/10 opacity-50 hover:opacity-80'
+                  )}
+                >
+                  <MediaThumb item={item} />
+                </PlainButton>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </CanvasShell>
+  );
+}
+
+/** Full-screen Dialog: focus containment, Escape, top layer, a11y title. */
+function CanvasShell({
+  open,
+  title,
+  onClose,
+  onKeyDown,
+  children,
+}: {
+  readonly open: boolean;
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={next => !next && onClose()}>
       <DialogContent
         variant='fullscreen'
         hideClose
@@ -245,95 +332,7 @@ export function MediaCanvasViewer({
         <DialogPrimitive.Title className='sr-only'>
           {title}
         </DialogPrimitive.Title>
-        {current ? (
-          <div className='flex size-full min-h-0 flex-col bg-ink-on-media text-on-media'>
-            <div className='flex h-12 shrink-0 items-center gap-3 px-4'>
-              <p className='min-w-0 flex-1 truncate text-xs text-on-media/70'>
-                {current.label ?? current.alt}
-              </p>
-              <span className='text-xs tabular-nums text-on-media/50'>
-                {at + 1} / {items.length}
-              </span>
-              <PlainButton
-                onClick={onClose}
-                aria-label='Close Viewer'
-                className='group grid size-11 place-items-center rounded-full text-on-media/70 hover:text-on-media focus-visible:outline-none'
-              >
-                <span className='grid size-8 place-items-center rounded-full group-hover:bg-on-media/10 group-focus-visible:ring-2 group-focus-visible:ring-on-media/40'>
-                  <X className='size-4' aria-hidden='true' />
-                </span>
-              </PlainButton>
-            </div>
-
-            <div className='relative flex min-h-0 flex-1 items-center justify-center px-14'>
-              {failedSrc === current.src ? (
-                <MediaUnavailable item={current} />
-              ) : current.kind === 'video' ? (
-                // biome-ignore lint/a11y/useMediaCaption: evidence recordings have no caption track.
-                <video
-                  key={current.src}
-                  ref={attachVideo}
-                  src={current.src}
-                  poster={current.poster}
-                  autoPlay
-                  playsInline
-                  onError={() => setFailedSrc(current.src)}
-                  className='max-h-full max-w-full rounded-md'
-                />
-              ) : (
-                // The stage reserves the canvas (no shift); full resolution.
-                <div className='relative size-full'>
-                  <Image
-                    key={current.src}
-                    src={current.src}
-                    alt={current.alt}
-                    fill
-                    unoptimized
-                    loading='eager'
-                    sizes='100vw'
-                    onError={() => setFailedSrc(current.src)}
-                    className='object-contain'
-                  />
-                </div>
-              )}
-              <NavButton
-                side='left'
-                disabled={at === 0}
-                onClick={() => step(-1)}
-              />
-              <NavButton
-                side='right'
-                disabled={at === items.length - 1}
-                onClick={() => step(1)}
-              />
-            </div>
-
-            {current.kind === 'video' && failedSrc !== current.src ? (
-              <CanvasTransportBar />
-            ) : null}
-
-            {items.length > 1 ? (
-              <div className='flex h-20 shrink-0 items-center justify-center gap-2 overflow-x-auto px-4'>
-                {items.map((item, i) => (
-                  <PlainButton
-                    key={item.src}
-                    onClick={() => onIndexChange(i)}
-                    aria-label={`Show ${item.alt}`}
-                    aria-current={i === at || undefined}
-                    className={cn(
-                      'relative h-12 w-20 shrink-0 overflow-hidden rounded-md border transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/40',
-                      i === at
-                        ? 'border-on-media/80 opacity-100'
-                        : 'border-on-media/10 opacity-50 hover:opacity-80'
-                    )}
-                  >
-                    <MediaThumb item={item} />
-                  </PlainButton>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {children}
       </DialogContent>
     </Dialog>
   );
