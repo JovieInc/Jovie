@@ -50,6 +50,13 @@ const timeFormatter = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
+const shortTimeUTCFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h12',
+});
+
 // ============================================================================
 // Core formatting functions
 // ============================================================================
@@ -236,6 +243,19 @@ export function formatTimestampUTC(
   const date = parseDate(value);
   if (!date) return '—';
   return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+/** Format a customer-facing UTC timestamp with stable punctuation across runtimes. */
+export function formatReadableTimestampUTC(value: DateInput): string | null {
+  const date = parseDate(value);
+  if (!date) return null;
+
+  const { hour, minute, dayPeriod } = Object.fromEntries(
+    shortTimeUTCFormatter
+      .formatToParts(date)
+      .map(part => [part.type, part.value])
+  );
+  return `${formatShortDateUTC(date)} at ${hour}:${minute} ${dayPeriod} UTC`;
 }
 
 /**

@@ -170,6 +170,14 @@ describe('ShellReleaseRow title priority', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
+    const smartLink = screen.getByRole('link', {
+      name: `Open smart link for ${release.title}`,
+    });
+    expect(smartLink).not.toHaveClass('opacity-0');
+    expect(smartLink).toHaveClass(
+      'pointer-fine:opacity-0',
+      'focus-visible:opacity-100'
+    );
     const metaColumns = [
       ...row.querySelectorAll<HTMLElement>('div.hidden.shrink-0'),
     ];

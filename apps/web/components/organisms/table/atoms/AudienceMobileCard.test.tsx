@@ -1,3 +1,4 @@
+import { AVATAR_PERSON_RADIUS_CLASSNAME } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,6 +19,10 @@ describe('AudienceMobileCard', () => {
         onAction={onAction}
       />
     );
+    const avatar = screen.getByText('JR', { exact: true }).parentElement;
+    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+
     await user.click(
       screen.getByRole('button', { name: 'Copy contact for Jamie Rivera' })
     );
@@ -85,6 +90,10 @@ describe('AudienceMobileCard', () => {
     expect(
       screen.queryByRole('button', { name: /copy contact/i })
     ).not.toBeInTheDocument();
+    const avatar = screen.getByText('◯', { exact: true }).parentElement;
+    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+
     await user.click(screen.getByRole('button', { name: /view details/i }));
     expect(onTap).toHaveBeenCalledWith(anonymous);
     await expectNoA11yViolations(container);

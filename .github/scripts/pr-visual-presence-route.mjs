@@ -8,7 +8,7 @@ export const PRESENCE_CONNECTIONS_CAPTURE_ROUTE =
   '/renders/surfaces/presence-connections';
 
 export const PRESENCE_SURFACE_FILE =
-  /^apps\/web\/(?:app\/app\/\(shell\)\/(?:profiles|presence)\/|components\/features\/presence\/PresencePhotoSyncRail(?:\.stories)?\.tsx$|lib\/profile-surfaces\/|lib\/screen-cert\/PresenceProfilesRenderFixture\.tsx$)/;
+  /^apps\/web\/(?:app\/app\/\(shell\)\/(?:profiles|presence)\/|components\/features\/presence\/(?:PresencePhotoSyncRail(?:\.stories)?\.tsx|presence-workspace\.module\.css)$|lib\/profile-surfaces\/|lib\/screen-cert\/PresenceProfilesRenderFixture\.tsx$)/;
 
 /** Presence workspace files capture through the connections fixture. */
 export function presenceCaptureRoutes(file) {
