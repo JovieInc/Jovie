@@ -87,11 +87,12 @@ export async function measureShellGeometry(page) {
       );
       while (walker.nextNode()) {
         const node = walker.currentNode;
-        if (!node.textContent.trim() || !visible(node.parentElement)) continue;
+        const parent = node.parentElement;
+        if (!parent || !node.textContent?.trim() || !visible(parent)) continue;
         const probe = document.createElement('span');
         probe.style.cssText =
           'display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline';
-        node.before(probe);
+        parent.insertBefore(probe, node);
         try {
           titleBaseline = probe.getBoundingClientRect().bottom;
         } finally {
