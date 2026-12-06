@@ -167,6 +167,9 @@ export const NON_RENDERING_FILES = new Set([
   // Server turn execution and model constants; the assistant-bar A/B
   // eval proves reply quality, a chat screenshot cannot.
   'apps/web/lib/chat/run.ts',
+  // Which attachment parts a model receives (server-only model input);
+  // attachment-policy.test.ts and run.attachments.test.ts prove it.
+  'apps/web/lib/chat/attachment-policy.ts',
   'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
