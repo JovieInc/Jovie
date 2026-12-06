@@ -6,6 +6,7 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
@@ -189,7 +190,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
-// The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
   ...WORK_IA_NAV_CAPTURE_FILES,
@@ -230,6 +230,7 @@ const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [
     // Shot specs and their re-rendered manifest render on /artist-profiles.
