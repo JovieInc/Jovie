@@ -395,8 +395,8 @@ struct LibraryFeedTests {
   }
 
   @Test func homesAreCatalogCollectionsIdeasWithStableA11y() {
-    #expect(LibraryHome.allCases.map(\.id) == ["catalog", "collections", "ideas"])
-    #expect(LibraryHome.allCases.map(\.title) == ["Catalog", "Collections", "Ideas"])
+    #expect(LibraryHome.allCases.map(\.id) == ["catalog", "collections", "ideas", "photos"])
+    #expect(LibraryHome.allCases.map(\.title) == ["Catalog", "Collections", "Ideas", "Photos"])
     #expect(LibraryHome.catalog.accessibilityIdentifier == "library-home-catalog")
     #expect(LibraryHome.collections.accessibilityIdentifier == "library-home-collections")
     #expect(LibraryHome.ideas.accessibilityIdentifier == "library-home-ideas")
