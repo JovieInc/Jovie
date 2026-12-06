@@ -4081,6 +4081,30 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/photos/approved/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/approved",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/verdicts/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/verdicts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/versions/[versionId]/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/versions/[versionId]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/profile/complete/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/profile/complete",
