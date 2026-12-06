@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -35,6 +35,24 @@ describe('TableActionMenu', () => {
     expect(onCopy).toHaveBeenCalledOnce();
     expect(onDelete).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('renders an inline menu inside its owning dialog', async () => {
+    const user = userEvent.setup();
+    const edit = vi.fn();
+    render(
+      <section role='dialog' aria-label='Document'>
+        <TableActionMenu
+          disablePortal
+          modal={false}
+          items={[{ id: 'edit', label: 'Edit', onClick: edit }]}
+        />
+      </section>
+    );
+    const dialog = within(screen.getByRole('dialog', { name: 'Document' }));
+    await user.click(dialog.getByRole('button', { name: 'More actions' }));
+    await user.click(dialog.getByRole('menuitem', { name: 'Edit' }));
+    expect(edit).toHaveBeenCalledOnce();
   });
 
   it('keeps disabled actions inert', async () => {

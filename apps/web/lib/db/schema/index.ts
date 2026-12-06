@@ -369,6 +369,7 @@ export {
   creatorCaptureHandoffs,
   creatorClaimEvidenceStateEnum,
   creatorClaimKindEnum,
+  creatorDocumentAuthorKindEnum,
   creatorDocumentKindEnum,
   creatorDocumentRevisions,
   creatorDocumentStageEnum,

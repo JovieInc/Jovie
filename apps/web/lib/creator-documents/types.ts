@@ -1,4 +1,7 @@
-import type { CreatorDocumentContent } from '@/lib/db/schema/creator-documents';
+import type {
+  CreatorDocumentContent,
+  CreatorDocumentRevision,
+} from '@/lib/db/schema/creator-documents';
 
 export type CreatorDocumentListItem = {
   readonly id: string;
@@ -20,4 +23,14 @@ export type CreatorDocumentListItem = {
 export type CreatorDocumentPage = {
   readonly documents: readonly CreatorDocumentListItem[];
   readonly nextCursor: string | null;
+};
+
+export type CreatorDocumentRevisionSummary = Pick<
+  CreatorDocumentRevision,
+  'revision' | 'title' | 'authorKind'
+> & { readonly createdAt: string };
+
+export type CreatorDocumentHistoryPage = {
+  readonly revisions: readonly CreatorDocumentRevisionSummary[];
+  readonly nextBefore: number | null;
 };

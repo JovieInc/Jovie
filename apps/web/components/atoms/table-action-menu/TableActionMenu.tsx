@@ -44,6 +44,7 @@ export function TableActionMenu({
   open,
   onOpenChange,
   modal,
+  disablePortal,
   searchable = false,
   searchPlaceholder,
   searchMode = 'root',
@@ -94,6 +95,7 @@ export function TableActionMenu({
         size='compact'
         items={dropdownItems}
         modal={modal}
+        disablePortal={disablePortal}
         searchable={searchable}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
@@ -115,6 +117,7 @@ export function TableActionMenu({
         open={open}
         onOpenChange={onOpenChange}
         modal={modal}
+        disablePortal={disablePortal}
         searchable={searchable}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
@@ -132,6 +135,7 @@ export function TableActionMenu({
       align={align}
       open={open}
       modal={modal}
+      disablePortal={disablePortal}
       onOpenChange={onOpenChange}
       searchable={searchable}
       searchPlaceholder={searchPlaceholder}

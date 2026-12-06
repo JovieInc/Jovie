@@ -1,8 +1,11 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
   getSessionContext,
   requireCreatorDocumentAccess,
+  listCreatorDocumentHistory,
+  restoreCreatorDocumentRevision,
   saveCreatorDocumentRevision,
   approveCreatorRevisionForCapture,
   addCreatorRevisionClaim,
@@ -11,6 +14,8 @@ const {
 } = vi.hoisted(() => ({
   getSessionContext: vi.fn(),
   requireCreatorDocumentAccess: vi.fn(),
+  listCreatorDocumentHistory: vi.fn(),
+  restoreCreatorDocumentRevision: vi.fn(),
   saveCreatorDocumentRevision: vi.fn(),
   approveCreatorRevisionForCapture: vi.fn(),
   addCreatorRevisionClaim: vi.fn(),
@@ -30,6 +35,10 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/creator-documents/access', () => ({
   requireCreatorDocumentAccess,
 }));
+vi.mock('@/lib/db/creator-documents/history', () => ({
+  listCreatorDocumentHistory,
+  restoreCreatorDocumentRevision,
+}));
 vi.mock('@/lib/db/creator-documents/store', () => ({
   CreatorDocumentConflictError: MockCreatorDocumentConflictError,
   saveCreatorDocumentRevision,
@@ -41,6 +50,7 @@ vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
 import { POST as approve } from './[id]/approve/route';
 import { POST as addClaim } from './[id]/claims/route';
+import { GET as history, POST as restore } from './[id]/history/route';
 import { POST as review } from './[id]/review/route';
 import { PATCH as saveRevision } from './[id]/route';
 
@@ -119,6 +129,88 @@ describe('creator document route authorization', () => {
     expect(saveCreatorDocumentRevision).toHaveBeenCalledWith(
       expect.objectContaining({ plainText: 'Canonical body' })
     );
+  });
+
+  it('does not accept a browser-supplied revision author', async () => {
+    saveCreatorDocumentRevision.mockResolvedValue(2);
+    await saveRevision(
+      new Request('https://jov.ie/api/library/documents/1', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          expectedRevision: 1,
+          title: 'Creator revision',
+          kind: 'idea',
+          content: { type: 'doc', content: [{ type: 'paragraph' }] },
+          authorKind: 'automation',
+        }),
+      }),
+      context
+    );
+    expect(saveCreatorDocumentRevision).toHaveBeenCalledOnce();
+    expect(saveCreatorDocumentRevision.mock.calls[0][0]).not.toHaveProperty(
+      'authorKind'
+    );
+  });
+
+  it('fails closed for private history reads and restores', async () => {
+    requireCreatorDocumentAccess.mockRejectedValueOnce(
+      new Error('Unauthorized')
+    );
+    requireCreatorDocumentAccess.mockRejectedValueOnce(
+      new Error('Unauthorized')
+    );
+    const url = 'https://jov.ie/api/library/documents/1/history';
+    const listed = await history(new NextRequest(url), context);
+    const restored = await restore(
+      new NextRequest(url, {
+        method: 'POST',
+        body: JSON.stringify({ expectedRevision: 4, restoreRevision: 1 }),
+      }),
+      context
+    );
+    expect(listed.status).toBe(401);
+    expect(restored.status).toBe(401);
+    expect(listCreatorDocumentHistory).not.toHaveBeenCalled();
+    expect(restoreCreatorDocumentRevision).not.toHaveBeenCalled();
+  });
+
+  it('uses the authenticated profile and actor for history reads and restores', async () => {
+    listCreatorDocumentHistory.mockResolvedValueOnce({
+      revisions: [],
+      nextBefore: null,
+    });
+    restoreCreatorDocumentRevision.mockResolvedValueOnce({ revision: 5 });
+    const url = 'https://jov.ie/api/library/documents/1/history';
+    const profileId = '22222222-2222-4222-8222-222222222222';
+    const documentId = '11111111-1111-4111-8111-111111111111';
+    const listed = await history(new NextRequest(`${url}?before=4`), context);
+    const restored = await restore(
+      new NextRequest(url, {
+        method: 'POST',
+        body: JSON.stringify({
+          expectedRevision: 4,
+          restoreRevision: 1,
+          creatorProfileId: 'other',
+        }),
+      }),
+      context
+    );
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get('cache-control')).toContain('no-store');
+    expect(listCreatorDocumentHistory).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      documentId,
+      beforeRevision: 4,
+    });
+    expect(restored.status).toBe(200);
+    expect(await restored.json()).toEqual({ revision: 5 });
+    expect(restoreCreatorDocumentRevision).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      userId: '33333333-3333-4333-8333-333333333333',
+      documentId,
+      expectedRevision: 4,
+      restoreRevision: 1,
+    });
   });
 
   it('requires canonical owner access for exact approval', async () => {

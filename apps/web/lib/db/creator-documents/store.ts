@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { discogReleases } from '@/lib/db/schema/content';
 import {
   type CreatorDocumentContent,
+  type CreatorDocumentRevision,
   creatorDocumentRevisions,
   creatorDocuments,
 } from '@/lib/db/schema/creator-documents';
@@ -182,6 +183,7 @@ export async function saveCreatorDocumentRevision(input: {
   readonly kind: 'idea' | 'research' | 'script';
   readonly content: CreatorDocumentContent;
   readonly plainText: string;
+  readonly authorKind?: CreatorDocumentRevision['authorKind'];
 }): Promise<number> {
   const revision = nextRevision(input.expectedRevision);
   const contentHash = hashRevision({
@@ -211,8 +213,7 @@ export async function saveCreatorDocumentRevision(input: {
       "content",
       "plain_text",
       "schema_version",
-      "content_hash",
-      "created_by_user_id"
+      "content_hash", "author_kind", "created_by_user_id"
     )
     select
       advanced.id,
@@ -223,7 +224,7 @@ export async function saveCreatorDocumentRevision(input: {
       ${input.plainText},
       1,
       ${contentHash},
-      ${input.userId}
+      ${input.authorKind ?? 'creator'}, ${input.userId}
     from advanced
     returning "revision"
   `);

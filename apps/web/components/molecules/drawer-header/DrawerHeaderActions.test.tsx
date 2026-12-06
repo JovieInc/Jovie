@@ -1,12 +1,51 @@
 import { ACTION_OVERFLOW_MAX_PRIMARY } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Check, Copy, ExternalLink } from 'lucide-react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DrawerHeaderActions } from './DrawerHeaderActions';
 
+const breakpoint = vi.hoisted(() => ({ isMobile: false }));
+vi.mock('@/hooks/useBreakpoint', () => ({
+  useBreakpointDown: () => breakpoint.isMobile,
+}));
+
+afterEach(() => {
+  breakpoint.isMobile = false;
+});
+
 describe('DrawerHeaderActions states', () => {
+  it('keeps the phone overflow menu in the drawer and opens history with the keyboard', async () => {
+    breakpoint.isMobile = true;
+    const user = userEvent.setup();
+    const openHistory = vi.fn();
+    render(
+      <section role='dialog' aria-label='Document'>
+        <DrawerHeaderActions
+          primaryActions={[]}
+          overflowActions={[
+            {
+              id: 'history',
+              label: 'Version History',
+              icon: Copy,
+              onClick: openHistory,
+            },
+          ]}
+        />
+      </section>
+    );
+    const dialog = within(screen.getByRole('dialog', { name: 'Document' }));
+    const trigger = dialog.getByRole('button', { name: 'More actions' });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    expect(
+      await dialog.findByRole('menuitem', { name: 'Version History' })
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(openHistory).toHaveBeenCalledOnce();
+  });
+
   it('routes primary actions and the overflow menu', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();

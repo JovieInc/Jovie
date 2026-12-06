@@ -88,6 +88,27 @@ describe('RichTextEditor', () => {
     await waitFor(() => expect(body).toHaveFocus());
   });
 
+  it('does not report edits when mounting or toggling editability', () => {
+    const onChange = vi.fn();
+    const props = { content, onChange, ariaLabel: 'Document Body' };
+    const view = render(<RichTextEditor {...props} />);
+    expect(screen.getByLabelText('Document Body')).toHaveAttribute(
+      'contenteditable',
+      'true'
+    );
+    view.rerender(<RichTextEditor {...props} readOnly />);
+    expect(screen.getByLabelText('Document Body')).toHaveAttribute(
+      'contenteditable',
+      'false'
+    );
+    view.rerender(<RichTextEditor {...props} />);
+    expect(screen.getByLabelText('Document Body')).toHaveAttribute(
+      'contenteditable',
+      'true'
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps recovery visible and keyboard-operable', () => {
     const onRetry = vi.fn();
     render(

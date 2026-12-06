@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url';
+import { LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
+import { prepareDocumentHistory } from './pr-visual-capture-document-history.mjs';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -367,6 +369,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
+  if (route === LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE)
+    return prepareDocumentHistory(page, timeout);
   if (
     route === LIBRARY_WORK_CAPTURE_ROUTE ||
     route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE ||
@@ -398,6 +402,11 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-document-history' &&
+      observed.presentationOnly === true
+    );
   if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-voice-and-brand-pinned' &&

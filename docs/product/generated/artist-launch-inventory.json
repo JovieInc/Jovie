@@ -3825,6 +3825,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/library/documents/[id]/history/route.ts",
+      "kind": "handler",
+      "route": "/api/library/documents/[id]/history",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/library/documents/[id]/review/route.ts",
       "kind": "handler",
       "route": "/api/library/documents/[id]/review",
