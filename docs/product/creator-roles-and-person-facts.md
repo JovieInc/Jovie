@@ -88,6 +88,19 @@ alumni_of, awards.
 Gender is never inferred. Labels that vary by convention (Bust/Chest) are the
 owner's choice.
 
+## Gaps found
+
+Six fictional profiles expose gaps in the v1 registry:
+
+| Fixture | Facts the profile needs beyond v1 |
+|---|---|
+| Maelle Fenwick, runway model | Availability for fittings and travel, and the sample sizes she can work in for a collection. |
+| Ivo Alderwick, screen actor | Casting work regions and local-hire eligibility, neither of which follows from hometown or union membership. |
+| Tamsin Caldermere, competitive swimmer | Stroke, race distance and pool course for each best time. A free-text personal-best label cannot reliably distinguish a 100 m short-course result from a long-course result. |
+| Rowan Vellamere, novelist | Reading order and series membership for books, and edition formats for each title. |
+| Sera Northmere, founder | Previous companies and tenure for each role, including whether the founder is still operating the company. |
+| Elin Vossmere, model and DJ | DJ genres, set formats and performance credits organized by role, so a booker can distinguish a club set from modeling work. |
+
 ## Slices
 
 1. **Data layer** (no UI): roles column, `creator_person_facts` table, registry,

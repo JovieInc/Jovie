@@ -226,7 +226,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/backlog-orchestrator/ownership-inventory.json",
                   # The doctor CLI must prepare/recheck deterministic receipts in an
                   # immutable release without checkout files or installed SDKs.
-                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/writing-quality.ts",
+                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/vocabulary.ts",
+                  "packages/copy/writing-quality.ts",
                   "scripts/invariants/jev-gateway.mjs", "scripts/invariants/jev-shadow.mjs",
                   "scripts/invariants/jev-writing-quality.mjs", "scripts/invariants/run-outcome.mjs",
                   "scripts/invariants/writing-surfaces.mjs", "scripts/invariants/writing-surfaces-registry.json",

@@ -110,6 +110,7 @@ web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlu
 web.out-link|web|wrapped-link-interstitial|apps/web/app/out/[id]/page.tsx,apps/web/app/out/[id]/loading.tsx|desktop,mobile
 web.report|web|abuse-report-intake|apps/web/app/report/page.tsx|desktop,mobile
 web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/dashboard/releases/page.tsx|desktop,mobile
+web.dashboard-release-plan|web|dashboard-release-plan|apps/web/app/app/(shell)/dashboard/release-plan/page.tsx|desktop,mobile
 web.dashboard-presence|web|dashboard-presence|apps/web/app/app/(shell)/dashboard/presence/page.tsx,apps/web/app/app/(shell)/dashboard/presence/loading.tsx|desktop,mobile
 web.dashboard-contacts|web|dashboard-contacts|apps/web/app/app/(shell)/dashboard/contacts/|desktop,mobile
 web.contacts|web|contacts|apps/web/app/app/(shell)/contacts/page.tsx,apps/web/app/api/dashboard/contacts/route.ts,apps/web/app/api/dashboard/contacts/_lib/screen-cert-fixture.ts,apps/web/lib/screen-cert/app-shell-fixture-gate.ts|desktop,mobile

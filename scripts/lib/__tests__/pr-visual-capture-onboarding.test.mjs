@@ -72,6 +72,17 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
   }
 });
 
+test('captures the waitlist outcome for signup receipt changes', () => {
+  for (const file of [
+    'apps/web/lib/auth/provision.ts',
+    'apps/web/lib/auth/waitlist-access.ts',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, ['/renders/onboarding/waitlist-reserved']);
+    assert.equal(result.missingCoverage, undefined);
+  }
+});
+
 test('captures the native completion route for Mac sign-in changes', () => {
   const result = routeChangedFiles([
     'apps/web/app/(auth)/auth/native-complete/page.tsx',

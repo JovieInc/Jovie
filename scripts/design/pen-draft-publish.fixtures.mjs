@@ -47,6 +47,7 @@ export function artifacts(frames) {
 export function fakeNetwork({ issues = [], failPutFor = [] } = {}) {
   const calls = [];
   const created = [];
+  const comments = [];
   const json = body => ({
     ok: true,
     status: 200,
@@ -113,6 +114,20 @@ export function fakeNetwork({ issues = [], failPutFor = [] } = {}) {
       return json({
         data: { issueUpdate: { success: true, issue: { id: variables.id } } },
       });
+    if (op === 'PenDraftLintComments')
+      return json({
+        data: {
+          issue: {
+            comments: {
+              nodes: comments.filter(comment => comment.id === variables.id),
+            },
+          },
+        },
+      });
+    if (op === 'PenDraftLintComment') {
+      comments.push(variables);
+      return json({ data: { commentCreate: { success: true } } });
+    }
     throw new Error(`unexpected Linear operation ${op}`);
   };
   return { fetchImpl, calls, ops: () => calls.map(call => call.op) };
