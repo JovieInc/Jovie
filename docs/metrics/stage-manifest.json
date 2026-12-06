@@ -12,6 +12,41 @@
     "minAbsoluteSeconds": 60
   },
   "entities": {
+    "baked-ui-render": {
+      "entityId": "UUID of one local render attempt",
+      "description": "Offline product photography for real Jovie UI.",
+      "endToEnd": [["capture", "bundle-ready"]],
+      "stages": [
+        {
+          "id": "capture",
+          "meaning": "Capture the founder demo chat at native DPR",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "render",
+          "meaning": "Render the Blender studio scene on CPU",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "encode",
+          "meaning": "Encode the still and optional video",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "bundle-ready",
+          "meaning": "Terminal: media and capture provenance are ready",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        }
+      ]
+    },
     "local-review": {
       "entityId": "local review invocation UUID; exact input digest is recorded on its observation",
       "description": "Local advisory routing and Warden process timings; reviewCompleted requires complete structured proof. Process exit alone never proves a clean review. Skips/reuses/unavailable are not completed model reviews. Local snapshot uses the canonical aggregator.",
@@ -949,6 +984,11 @@
     }
   },
   "sources": {
+    "baked-ui-render-events": {
+      "kind": "events",
+      "url": null,
+      "owner": "shots:bake-ui writes stage-events.ndjson and stage-timings.json to each local output bundle"
+    },
     "approval-queue-events": {
       "kind": "events",
       "url": null,
