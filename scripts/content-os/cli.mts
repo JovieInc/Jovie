@@ -8,6 +8,7 @@ import {
   type JudgeTransport,
 } from '../../packages/copy/judge.ts';
 import { routedTransport } from '../../packages/copy/transport.ts';
+import { runPreflightCli } from '../../packages/preflight/cli.ts';
 import {
   exportContentProject,
   generateProject,
@@ -28,6 +29,7 @@ const usage = `Content OS P0 (repo-local; uses the authenticated Codex subscript
   pnpm jovie script unlock <directory> <B-number>
   pnpm jovie script regenerate <directory> --feedback "<revision request>"
   pnpm jovie script storyboard <directory> --approved-revision <number> --set <ref> --outfit <ref>
+  pnpm jovie preflight <directory|subtitles.srt|cues.json> [--destination <name>] (run with --help)
 Each script change appends an immutable revision to <directory>/project.jsonl.
 show renders the full cited package; --json includes inspectable lock state.`;
 
@@ -44,6 +46,8 @@ export async function runContentCli(
     (text => process.stdout.write(text.endsWith('\n') ? text : `${text}\n`));
   const err =
     dependencies.stderr ?? (text => process.stderr.write(`${text}\n`));
+  if (argv[0] === 'preflight')
+    return runPreflightCli(argv.slice(1), { stdout: out, stderr: err });
   try {
     const { values, positionals } = parseArgs({
       args: argv,
