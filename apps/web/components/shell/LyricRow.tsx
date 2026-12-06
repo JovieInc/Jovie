@@ -1,5 +1,6 @@
 'use client';
 
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { GripVertical } from 'lucide-react';
 import React from 'react';
 import { formatTime } from '@/lib/format-time';
@@ -93,49 +94,53 @@ export const LyricRow = React.memo(function LyricRow({
   }
 
   // Edit mode — input owns focus; row has no click handler. Clicking the
-  // input naturally focuses it, which calls onFocus.
+  // input naturally focuses it, which calls onFocus. The row content is one
+  // CompositeField, so keyboard focus on the text rings the whole line (grip,
+  // stamp and text) and follows the row's radius; the stamp button keeps its
+  // own ring. Type and text colour sit on the row and the input inherits them;
+  // the margins keep the row's 12px rhythm over the frame's own gap.
   return (
     <li
       data-focused={isFocused && !isActive ? '' : undefined}
       data-selected={isActive ? '' : undefined}
       className={cn(
-        'group/lyricedit relative flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors duration-subtle ease-subtle',
+        'group/lyricedit relative rounded-lg py-1 text-mid font-display transition-colors duration-subtle ease-subtle',
+        isActive ? 'text-primary-token' : 'text-secondary-token',
         !isFocused && !isActive && 'hover:bg-surface-1/40',
         SELECTED_ROW_CLASSES
       )}
     >
-      <span
-        aria-hidden='true'
-        className='shrink-0 text-tertiary-token/70 hover:text-secondary-token cursor-grab active:cursor-grabbing transition-colors duration-subtle ease-subtle'
-        title={`Drag to reorder line ${index + 1}`}
-      >
-        <GripVertical className='h-3.5 w-3.5' strokeWidth={2.25} />
-      </span>
-      <button
-        type='button'
-        onClick={onStamp}
-        className={cn(
-          'shrink-0 h-6 px-1.5 rounded text-3xs tabular-nums font-caption transition-colors duration-subtle ease-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55',
-          isActive
-            ? 'bg-accent/15 text-accent border border-accent/30'
-            : 'text-tertiary-token bg-surface-1 border border-(--app-shell-border) hover:text-primary-token hover:border-accent/40'
-        )}
-        title='Stamp this line to the current playhead (Enter)'
-      >
-        {formatTime(line.startSec)}
-      </button>
-      <input
-        type='text'
-        value={line.text}
-        onChange={e => onChangeText(e.target.value)}
-        onFocus={onFocus}
-        className={cn(
-          'flex-1 min-w-0 bg-transparent outline-none text-mid font-display placeholder:text-tertiary-token/60',
-          isActive ? 'text-primary-token' : 'text-secondary-token'
-        )}
-        placeholder='Lyric line'
-        aria-label={`Lyric line ${index + 1}`}
-      />
+      <CompositeField shape='md' size='sm' surface='none' className='w-full'>
+        <span
+          aria-hidden='true'
+          className='me-1.5 shrink-0 text-tertiary-token/70 hover:text-secondary-token cursor-grab active:cursor-grabbing transition-colors duration-subtle ease-subtle'
+          title={`Drag to reorder line ${index + 1}`}
+        >
+          <GripVertical className='h-3.5 w-3.5' strokeWidth={2.25} />
+        </span>
+        <button
+          type='button'
+          onClick={onStamp}
+          className={cn(
+            'me-1.5 shrink-0 h-6 px-1.5 rounded text-3xs tabular-nums font-caption transition-colors duration-subtle ease-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55',
+            isActive
+              ? 'bg-accent/15 text-accent border border-accent/30'
+              : 'text-tertiary-token bg-surface-1 border border-(--app-shell-border) hover:text-primary-token hover:border-accent/40'
+          )}
+          title='Stamp this line to the current playhead (Enter)'
+        >
+          {formatTime(line.startSec)}
+        </button>
+        <HostDrawnInput
+          type='text'
+          value={line.text}
+          onChange={e => onChangeText(e.target.value)}
+          onFocus={onFocus}
+          className='min-w-0 flex-1'
+          placeholder='Lyric line'
+          aria-label={`Lyric line ${index + 1}`}
+        />
+      </CompositeField>
     </li>
   );
 });

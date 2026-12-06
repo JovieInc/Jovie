@@ -32,6 +32,8 @@ const run = (conclusion = 'failure') => ({
   id: RUN_ID,
   event: 'merge_group',
   head_sha: SHA,
+  head_branch: 'gh-readonly-queue/main/pr-1-example',
+  run_attempt: 1,
   status: 'completed',
   conclusion,
 });
@@ -50,6 +52,55 @@ describe('merge-group proof with advisory jobs', () => {
       'Lighthouse (dashboard gate)',
       'Storybook Surface Matrix (combined) (1)',
     ]);
+  });
+
+  it('replays queue 46921581052 with stale housekeeping status', () => {
+    expect(
+      proves(
+        queueJobs({
+          ...job('Merge Group Supersede Older Runs'),
+          status: 'in_progress',
+        }),
+        'success'
+      )
+    ).toBe(true);
+  });
+
+  it('replays pending Lighthouse on queue 46834054276 without hiding required red', () => {
+    const jobs = queueJobs().map(entry =>
+      entry.name === 'Lighthouse (dashboard gate)'
+        ? { ...entry, status: 'in_progress', conclusion: null }
+        : entry
+    );
+    const input = {
+      sha: SHA,
+      runs: [{ ...run(), status: 'in_progress', conclusion: null }],
+      jobsByRun: new Map([[RUN_ID, jobs]]),
+    };
+    expect(hasExactSuccessfulMergeGroupProof(input)).toBe(true);
+    expect(advisoryQueueFailures(jobs)).toContain(
+      'Lighthouse (dashboard gate)'
+    );
+    jobs.push(job('Build + Layout (combined)', 'failure'));
+    expect(hasExactSuccessfulMergeGroupProof(input)).toBe(false);
+  });
+
+  it('rejects a missing matrix shard and a non-main queue ref', () => {
+    const matrix = Array.from({ length: 14 }, (_, index) =>
+      job(`Unit Tests (${index + 1}/14)`)
+    );
+    const jobs = queueJobs(...matrix, job('Unit Tests (packages/ui)'));
+    expect(proves(jobs)).toBe(true);
+    expect(proves(jobs.slice(0, -1))).toBe(false);
+    expect(
+      hasExactSuccessfulMergeGroupProof({
+        sha: SHA,
+        runs: [
+          { ...run(), head_branch: 'gh-readonly-queue/staging/pr-1-example' },
+        ],
+        jobsByRun: new Map([[RUN_ID, jobs]]),
+      })
+    ).toBe(false);
   });
 
   it('rejects the run when any other job failed', () => {
@@ -76,8 +127,17 @@ describe('merge-group proof with advisory jobs', () => {
           json: async () => ({ workflow_runs: [run()] }),
         };
       }
-      if (url.includes(`/actions/runs/${RUN_ID}/jobs?`)) {
-        const jobs = queueJobs();
+      if (url.endsWith(`/actions/runs/${RUN_ID}`)) {
+        return { ok: true, json: async () => run() };
+      }
+      if (url.includes(`/actions/runs/${RUN_ID}/attempts/1/jobs?`)) {
+        const jobs = queueJobs().map((entry, index) => ({
+          ...entry,
+          id: index + 1,
+          run_id: RUN_ID,
+          run_attempt: 1,
+          head_sha: SHA,
+        }));
         return {
           ok: true,
           status: 200,
@@ -99,6 +159,7 @@ describe('merge-group proof with advisory jobs', () => {
       isCurrent: true,
       queueProven: true,
       proofRunId: RUN_ID,
+      proofRunAttempt: 1,
       advisoryFailures: [
         'Lighthouse (dashboard gate)',
         'Storybook Surface Matrix (combined) (1)',

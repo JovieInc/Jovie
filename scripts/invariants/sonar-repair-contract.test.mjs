@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { load as loadYaml } from 'js-yaml';
 
 import { readInvariantRegistry } from './registry.mjs';
 import {
@@ -202,5 +204,86 @@ describe('JOV-INV-036 Sonar repair contract', () => {
       errors.some(error => error.includes('Automatic Analysis')),
       errors.join('\n')
     );
+  });
+});
+
+describe('SonarCloud token validation', () => {
+  /** @param {string[]} responses */
+  function validateToken(responses) {
+    const workflow =
+      /** @type {{ jobs: { sonarcloud: { steps: { name?: string, run?: string }[] } } }} */ (
+        loadYaml(
+          readFileSync(
+            new URL('../../.github/workflows/sonarcloud.yml', import.meta.url),
+            'utf8'
+          )
+        )
+      );
+    const validation = workflow.jobs.sonarcloud.steps.find(
+      step => step.name === 'Validate SonarCloud token before the scan'
+    );
+    assert.ok(validation?.run);
+
+    const result = spawnSync(
+      'bash',
+      [
+        '--noprofile',
+        '--norc',
+        '-eo',
+        'pipefail',
+        '-c',
+        [
+          'exec 3<<<"$1"',
+          'curl() {',
+          '  echo "validation request" >&2',
+          '  IFS= read -r response <&3',
+          '  if [[ "$response" == "HTTP failure" ]]; then return 22; fi',
+          '  printf "%s" "$response"',
+          '}',
+          'sleep() { :; }',
+          validation.run,
+        ].join('\n'),
+        'validate-token-test',
+        responses.join('\n'),
+      ],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, SONAR_TOKEN: 'fixture-token' },
+      }
+    );
+    assert.ifError(result.error);
+    return result;
+  }
+
+  it('recovers from unreadable validation evidence and a failed request', () => {
+    const result = validateToken([
+      '<html>service unavailable</html>',
+      'HTTP failure',
+      '{"valid":true}',
+    ]);
+
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(result.stderr.match(/validation request/g)?.length, 3);
+  });
+
+  it('fails immediately when SonarCloud explicitly rejects the token', () => {
+    const result = validateToken(['{"valid":false}', '{"valid":true}']);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /SONAR_TOKEN is invalid or expired/);
+    assert.equal(result.stderr.match(/validation request/g)?.length, 1);
+  });
+
+  it('stops retrying after three unusable responses', () => {
+    const result = validateToken([
+      '{}',
+      '{"valid":"true"}',
+      '{}',
+      '{"valid":true}',
+    ]);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /could not confirm SONAR_TOKEN/);
+    assert.equal(result.stderr.match(/validation request/g)?.length, 3);
   });
 });

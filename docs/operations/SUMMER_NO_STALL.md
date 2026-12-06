@@ -43,6 +43,28 @@ On every closure-health / bottleneck / catch-up turn that touches shipping:
 4. For `tim-or-hold` (`hold`, `needs-outside-review`, `big-pr`, …): leave for Tim.
 5. Never push `main`. Never open a Cursor Project solely to drain orphans.
 
+## Triage a portfolio delegation stall
+
+A `queued-in-todo:no-owner-yet` alert means the selected Linear issue was
+still unstarted at observation time. The delegation SLO is 15 minutes from
+selection to In Progress with an owner. Check the current state and assignee
+of the **linked work issue** before routing the alert.
+
+- **Done or canceled:** Record the current state on the alert. Leave the work
+  issue in its terminal state.
+- **In Progress with an owner:** Route any remaining delivery problem to that
+  owner. Board state alone does not establish that a worker accepted the task.
+- **Todo or In Progress without an owner:** Route the handoff to an authorized
+  pickup agent or coordinator. Verify In Progress and an assignee on the
+  linked issue after pickup.
+- **Backlog:** Route admission to Gem. Summer reports the stall and leaves
+  board promotion to the admission owner.
+- **State or assignee unreadable:** Keep the handoff unverified until Linear
+  can be checked.
+
+The PR recovery steps above apply once there is an open PR. For the
+portfolio alert producer, see [Summer repository separation](SUMMER_REPOSITORY_SEPARATION.md).
+
 ## Executable path
 
 | Path | Role |

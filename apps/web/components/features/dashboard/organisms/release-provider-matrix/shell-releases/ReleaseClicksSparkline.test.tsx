@@ -1,3 +1,4 @@
+import { chartTokens } from '@jovie/ui/charts/line-chart';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
@@ -9,8 +10,9 @@ describe('ReleaseClicksSparkline', () => {
     expect(svg.getAttribute('width')).toBe('60');
     expect(svg.getAttribute('height')).toBe('16');
     expect(svg.querySelector('path')?.getAttribute('stroke')).toBe(
-      'var(--color-accent-blue)'
+      chartTokens.accent
     );
+    expect(svg.querySelector('path')?.getAttribute('stroke-width')).toBe('1');
     expect(svg.querySelector('path')?.getAttribute('fill')).toBe('none');
   });
 

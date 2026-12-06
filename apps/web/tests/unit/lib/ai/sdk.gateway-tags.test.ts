@@ -37,14 +37,23 @@ describe('withGatewayReportingTags', () => {
         experimental_telemetry: { functionId: 'jovie-email-classifier' },
       }).providerOptions
     ).toEqual({
-      gateway: { tags: ['feature:jovie-email-classifier', GATEWAY_APP_TAG] },
+      gateway: {
+        tags: [
+          'feature:jovie-email-classifier',
+          GATEWAY_APP_TAG,
+          'usage:web:system:jovie-email-classifier',
+        ],
+      },
     });
   });
 
   it('keeps caller tags and other provider options', () => {
     expect(
       withGatewayReportingTags({
-        experimental_telemetry: { functionId: 'ignored' },
+        experimental_telemetry: {
+          functionId: 'actual',
+          metadata: { accountClass: 'dogfood' },
+        },
         providerOptions: {
           anthropic: { thinking: { type: 'disabled' } },
           gateway: { order: ['anthropic'], tags: ['feature:jovie-chat'] },
@@ -54,14 +63,24 @@ describe('withGatewayReportingTags', () => {
       anthropic: { thinking: { type: 'disabled' } },
       gateway: {
         order: ['anthropic'],
-        tags: ['feature:jovie-chat', GATEWAY_APP_TAG],
+        tags: [
+          'feature:jovie-chat',
+          GATEWAY_APP_TAG,
+          'usage:web:dogfood:actual',
+        ],
       },
     });
   });
 
   it('marks untagged call sites so they show up in the report', () => {
     expect(withGatewayReportingTags({ prompt: 'x' }).providerOptions).toEqual({
-      gateway: { tags: [GATEWAY_UNTAGGED_FEATURE_TAG, GATEWAY_APP_TAG] },
+      gateway: {
+        tags: [
+          GATEWAY_UNTAGGED_FEATURE_TAG,
+          GATEWAY_APP_TAG,
+          'usage:web:system:',
+        ],
+      },
     });
   });
 
@@ -80,13 +99,23 @@ describe('withGatewayReportingTags', () => {
 
     expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({
       providerOptions: {
-        gateway: { tags: ['feature:hud-humanize-pr-title', GATEWAY_APP_TAG] },
+        gateway: {
+          tags: [
+            'feature:hud-humanize-pr-title',
+            GATEWAY_APP_TAG,
+            'usage:web:system:hud-humanize-pr-title',
+          ],
+        },
       },
     });
     expect(generateObjectMock.mock.calls[0]?.[0]).toMatchObject({
       providerOptions: {
         gateway: {
-          tags: ['feature:jovie-insight-generator', GATEWAY_APP_TAG],
+          tags: [
+            'feature:jovie-insight-generator',
+            GATEWAY_APP_TAG,
+            'usage:web:system:jovie-insight-generator',
+          ],
         },
       },
     });

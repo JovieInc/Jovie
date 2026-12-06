@@ -18,6 +18,7 @@
     "./brand/geometry.gen": "./brand/geometry.gen.ts",
     "./brand/jovie-o-geometry": "./brand/jovie-o-geometry.ts",
     "./brand/*": "./brand/*",
+    "./charts/*": "./charts/*.tsx",
     "./lib/*": "./lib/*",
     "./media/*": "./media/*",
     "./theme/*": "./theme/*"

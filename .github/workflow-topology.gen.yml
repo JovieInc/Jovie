@@ -207,6 +207,18 @@ nodes:
       - workflow_call
     terminalReceipt: job:canary-health-gate
     jobCount: 1
+  - name: Changelog Writing Eval
+    path: .github/workflows/changelog-writing-eval.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_dispatch
+    terminalReceipt: job:changelog-writing-eval
+    jobCount: 1
   - name: Chat first-token sample
     path: .github/workflows/chat-first-token-sample.yml
     active: true
@@ -217,6 +229,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:chat-first-token-sample
+    jobCount: 1
+  - name: Chat Media Prod Smoke
+    path: .github/workflows/chat-media-prod-smoke.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:smoke
     jobCount: 1
   - name: Cheap Fixer
     path: .github/workflows/cheap-fixer.yml
@@ -1298,7 +1321,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:capture
-    jobCount: 2
+    jobCount: 4
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1310,6 +1333,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gate
     jobCount: 1
+  - name: Privacy Audit
+    path: .github/workflows/privacy-audit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Private Data Guard
     path: .github/workflows/private-data-guard.yml
     active: true
@@ -1553,7 +1588,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Security Advisory Loop (Summer owned)
     path: .github/workflows/security-advisory-loop.yml
     active: true
@@ -1858,6 +1893,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:publish-queue-results
     jobCount: 2
+  - name: Truth Dream Pass
+    path: .github/workflows/truth-dream.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: TSC Cache Warm
     path: .github/workflows/tsc-cache-warm.yml
     active: true

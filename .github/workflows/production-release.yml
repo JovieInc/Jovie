@@ -1880,6 +1880,10 @@ jobs:
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          # staging.jov.ie runs on the isolated stg DB: its OTP is read there,
+          # bound to this exact deployment (JOV-16647).
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh"

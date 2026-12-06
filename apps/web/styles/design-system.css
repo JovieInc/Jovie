@@ -22,6 +22,22 @@
    THEME INPUTS - The only 3 variables needed
    ============================================ */
 :root {
+  --gradient-accent-blue: radial-gradient(
+    circle,
+    var(--color-accent-blue),
+    transparent
+  );
+  --gradient-accent-purple: radial-gradient(
+    circle,
+    var(--color-accent-purple),
+    transparent
+  );
+  --gradient-accent-pink: radial-gradient(
+    circle,
+    var(--color-accent-pink),
+    transparent
+  );
+
   /* Public shell semantic aliases — preserve current public surface values while
      centralizing the contract used by marketing and legal layouts. */
   --public-shell-header-offset: var(--linear-header-height);
@@ -2799,10 +2815,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-mode-card-accent: var(--noir-ion-pulse);
 }
 
-.profile-mode-card[data-accent="orange"] {
-  --profile-mode-card-accent: var(--noir-ion-orange);
-}
-
 .profile-mode-card[data-accent-strength="art"] {
   --profile-mode-card-chroma: 0.38;
 }
@@ -4253,8 +4265,8 @@ html:not(.dark) .smart-link-powered-by {
       0 0 0 2px var(--linear-bg-page),
       0 0 0 4px var(--color-border-focus);
     transition:
-      box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1),
-      border-color 150ms cubic-bezier(0.32, 0.72, 0, 1);
+      box-shadow var(--duration-subtle) var(--ease-drawer),
+      border-color var(--duration-subtle) var(--ease-drawer);
   }
 }
 

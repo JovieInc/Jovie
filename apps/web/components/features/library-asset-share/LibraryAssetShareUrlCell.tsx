@@ -8,6 +8,7 @@ import {
   formatLibraryAssetShareDisplayUrl,
   type LibraryAssetShareViewModel,
 } from '@/lib/library/asset-share';
+import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import { cn } from '@/lib/utils';
 
 export function LibraryAssetShareUrlCell({
@@ -18,7 +19,11 @@ export function LibraryAssetShareUrlCell({
   readonly share?: LibraryAssetShareViewModel | null;
 }) {
   const [copied, setCopied] = useState(false);
-  const shareUrl = share?.shareUrl ?? '';
+  // The work's live address: its smart link when released, else its share page.
+  const shareUrl =
+    resolvePrimaryShareTarget({ ...asset, share: share ?? null })?.url ??
+    share?.shareUrl ??
+    '';
   const displayUrl = shareUrl
     ? formatLibraryAssetShareDisplayUrl(shareUrl)
     : '—';

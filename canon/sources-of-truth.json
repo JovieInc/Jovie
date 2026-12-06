@@ -9,6 +9,22 @@
   },
   "domains": [
     {
+      "id": "company-truth",
+      "title": "What Jovie is, will and won't do, looks like, operates by, and where it goes (7 years and now)",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/truth.jsonl",
+        "note": "One line per truth, each resting on Tim's dated words. Founder lines change only with newer founder words; signal may only add floors to never-sections (scripts/truth/check.mjs). Re-read by the dream pass on every frontier model launch. Ops 01-canon and ci canon/COMPANY.md derive from it across repos."
+      },
+      "derived": [
+        "canon/TRUTH.md",
+        "canon/POSITIONING.md",
+        "canon/DESIGN.md",
+        "canon/PRODUCT.md"
+      ],
+      "liveAuthority": "Tim's words (founder chat and calls); dream-pass findings in Linear titled [dream:...]"
+    },
+    {
       "id": "models-and-prices",
       "title": "Models and prices per access path",
       "owner": {

@@ -325,7 +325,7 @@ BOT REVIEWS
 ### Custom deploy hooks
 
 - Pre-merge: typecheck + lint (CI fast path, ~10–15s)
-- DB migrations: run before staging deploy (production DB, additive only)
+- DB migrations: run against the isolated staging database (Doppler `stg`) before staging deploy, then against production in `migrate-production` before promotion; additive only
 - Deploy trigger: automatic after successful exact-attempt `main` CI authorization
 - Health check: https://jov.ie/api/health/deploy (anonymous `{healthy:true}` or legacy `{"status":"healthy"}`; checks require admin or `CRON_SECRET`)
 

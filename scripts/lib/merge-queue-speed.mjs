@@ -6,7 +6,7 @@
 // rework is. So the feed leads with group success, merges/hour and
 // merge-group wall p50, and names the jobs that set the critical path.
 
-import { percentile } from './ci-capacity.mjs';
+import { percentile } from './stats.mjs';
 
 export const SCHEMA = 'jovie-merge-queue-speed/v1';
 // Batch-size increases are gated on this (MERGE_QUEUE_STEWARD.md).
@@ -19,11 +19,11 @@ const round = (n, d = 1) =>
     : Math.round(n * 10 ** d) / 10 ** d;
 
 export function stat(values) {
-  const s = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const s = values.filter(Number.isFinite);
   return {
     n: s.length,
-    p50: round(percentile(s, 0.5)),
-    p95: round(percentile(s, 0.95)),
+    p50: round(percentile(s, 50)),
+    p95: round(percentile(s, 95)),
   };
 }
 

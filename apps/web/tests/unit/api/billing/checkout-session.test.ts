@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   userId: 'app-user-1' as string | null,
   getCachedAuth: vi.fn(async () => ({ userId: 'app-user-1' as string | null })),
   session: {} as Record<string, unknown>,
+  threadRows: [] as Array<{ id: string }>,
+  threadWhere: vi.fn<(condition: SQL) => void>(),
   profileRows: [] as Array<{
     clerkId?: string | null;
     activeProfileId?: string | null;
@@ -77,6 +81,10 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: () => ({
       from: () => ({
+        where: (condition: SQL) => {
+          mocks.threadWhere(condition);
+          return { limit: async () => mocks.threadRows };
+        },
         leftJoin: () => ({
           where: () => ({ limit: async () => mocks.profileRows }),
         }),
@@ -94,6 +102,8 @@ function request() {
 describe('GET /api/billing/checkout-session', () => {
   beforeEach(() => {
     mocks.userId = 'app-user-1';
+    mocks.threadRows = [];
+    mocks.threadWhere.mockClear();
     mocks.getCachedAuth.mockReset();
     mocks.getCachedAuth.mockImplementation(async () => ({
       userId: mocks.userId,
@@ -133,6 +143,37 @@ describe('GET /api/billing/checkout-session', () => {
     mocks.proofPendingArgs = [];
     mocks.recordedStages = [];
   });
+
+  it.each(['owned', 'missing', 'pending', 'invalid'] as const)(
+    'returns the thread only when the receipt is confirmed and the thread is owned (%s)',
+    async scenario => {
+      const threadId = 'e2346d43-612a-4adc-8771-8bff98aa33c4';
+      mocks.session.metadata = {
+        clerk_user_id: 'app-user-1',
+        plan: 'pro',
+        return_chat_thread_id: scenario === 'invalid' ? '/app/chat' : threadId,
+      };
+      if (scenario === 'owned') mocks.threadRows = [{ id: threadId }];
+      if (scenario === 'pending') mocks.entitlement.isPro = false;
+
+      const { GET } = await import('@/app/api/billing/checkout-session/route');
+      const body = await (await GET(request())).json();
+
+      expect(body.status).toBe(
+        scenario === 'pending' ? 'pending' : 'confirmed'
+      );
+      expect(body.returnChatThreadId).toBe(
+        scenario === 'owned' ? threadId : undefined
+      );
+      if (scenario === 'owned' || scenario === 'missing') {
+        const [condition] = mocks.threadWhere.mock.calls[0];
+        const { params } = new PgDialect().sqlToQuery(condition);
+        expect(params).toEqual([threadId, 'app-user-1', 'profile-1', 'OV | %']);
+      } else {
+        expect(mocks.threadWhere).not.toHaveBeenCalled();
+      }
+    }
+  );
 
   it('marks a paid buyer without a claimed profile as needing one', async () => {
     mocks.profileRows = [{ isClaimed: null }];

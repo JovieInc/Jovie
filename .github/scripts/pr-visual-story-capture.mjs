@@ -44,6 +44,10 @@ const stories = [
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
   [
+    'dashboard/atoms/CopyLinkInput.tsx',
+    'dashboard-atoms-copylinkinput--default',
+  ],
+  [
     'dashboard/molecules/MatchConfidenceBreakdown.tsx',
     'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
   ],
@@ -58,6 +62,10 @@ const stories = [
   [
     'dashboard/organisms/releases/cells/AvailabilityCell.stories.tsx',
     'features-dashboard-organisms-releases-cells-availabilitycell--offline',
+  ],
+  [
+    'dashboard/organisms/onboarding/OnboardingHandleStep.tsx',
+    'features-dashboard-organisms-onboarding-onboardinghandlestep--default',
   ],
   [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
@@ -164,6 +172,20 @@ for (const [file, id] of audienceAndLibraryStories) {
   if (!file.endsWith('.states')) {
     storyRoutes.set(`apps/web/components/features/${file}.tsx`, route);
   }
+}
+
+// This responsive story renders the actual money, release and loading charts.
+const chartConsumersRoute =
+  '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+for (const file of [
+  'apps/web/app/app/money/MoneyTrendChart.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+  'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+  'apps/web/components/molecules/ContentChartState.tsx',
+  'packages/ui/charts/line-chart.stories.tsx',
+  'packages/ui/charts/line-chart.tsx',
+]) {
+  storyRoutes.set(file, chartConsumersRoute);
 }
 
 export function storyCaptureRoute(file) {

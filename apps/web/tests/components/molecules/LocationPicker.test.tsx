@@ -99,12 +99,12 @@ describe('LocationPicker', () => {
     renderPicker();
 
     expect(
-      screen.queryByPlaceholderText('Search cities...')
+      screen.queryByPlaceholderText('Search cities…')
     ).not.toBeInTheDocument();
 
     await openPicker(user);
 
-    expect(screen.getByPlaceholderText('Search cities...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search cities…')).toBeInTheDocument();
     expect(screen.getByText('Popular')).toBeInTheDocument();
     expect(screen.getByText('All Cities')).toBeInTheDocument();
   });
@@ -126,10 +126,7 @@ describe('LocationPicker', () => {
     renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'nashville'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'nashville');
 
     expect(screen.getByText('Nashville, TN')).toBeInTheDocument();
     expect(screen.queryByText('Los Angeles, CA')).not.toBeInTheDocument();
@@ -141,10 +138,7 @@ describe('LocationPicker', () => {
     renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'Portland'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'Portland');
 
     expect(screen.getByText(/Use \u201cPortland\u201d/)).toBeInTheDocument();
   });
@@ -154,10 +148,7 @@ describe('LocationPicker', () => {
     const { onSelect } = renderPicker();
     await openPicker(user);
 
-    await user.type(
-      screen.getByPlaceholderText('Search cities...'),
-      'Reykjavik'
-    );
+    await user.type(screen.getByPlaceholderText('Search cities…'), 'Reykjavik');
 
     const freeTextOption = screen.getByText(/Use \u201cReykjavik\u201d/);
     await user.click(freeTextOption);
