@@ -37,7 +37,8 @@ const MODEL_MAP = join(
  * The audit model and its prices come from the repo model map: the
  * highest-quality entry of config.modelFamily in config.modelPool. A newer
  * model added to the map is picked up with no edit here (latest of family).
- * @param {{ modelFamily: string, modelPool: string }} cfg
+ * @template {{ modelFamily: string, modelPool: string }} T
+ * @param {T} cfg
  * @param {string} [mapPath]
  */
 export function resolveModel(cfg, mapPath = MODEL_MAP) {
