@@ -66,6 +66,9 @@ const LIBRARY_DOCUMENT_HISTORY_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/library/CreatorDocumentHistory.tsx',
   'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
   'apps/web/components/organisms/RichTextEditor.tsx',
+  'apps/web/components/atoms/table-action-menu/TableActionMenu.tsx',
+  'apps/web/components/atoms/table-action-menu/types.ts',
+  'apps/web/components/molecules/drawer-header/DrawerHeaderActions.tsx',
   'apps/web/lib/creator-documents/types.ts',
   'apps/web/lib/db/creator-documents/history.ts',
   'apps/web/lib/db/creator-documents/store.ts',
@@ -73,6 +76,7 @@ const LIBRARY_DOCUMENT_HISTORY_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/LibraryDocumentHistoryRenderFixture.tsx',
 ]);
 
+/** @type {[Set<string>, string]} */
 export const LIBRARY_DOCUMENT_HISTORY_CAPTURE = [
   LIBRARY_DOCUMENT_HISTORY_CAPTURE_FILES,
   LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE,

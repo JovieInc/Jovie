@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFile } from 'node:fs/promises';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
@@ -36,6 +37,15 @@ beforeAll(async () => {
       created_by_user_id text, primary key (document_id, revision)
     );
   `);
+  await database.open!.exec(
+    await readFile(
+      new URL(
+        '../../../drizzle/migrations/0197_creator_document_revision_authorship.sql',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
   await database.open!.query(
     "insert into creator_documents values ($1,$2,'Target','idea','private_draft',2,'2025-01-01',now())",
     [target, owner]

@@ -16,6 +16,7 @@ import {
   appendCloseActionMenuItem,
   commonDropdownItemsToTableActionMenuItems,
 } from '@/components/molecules/drawer/menu-items';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { cn } from '@/lib/utils';
 
 /**
@@ -65,6 +66,7 @@ export function DrawerHeaderActions({
   searchPlaceholder,
   searchMode = 'root',
 }: DrawerHeaderActionsProps) {
+  const isMobile = useBreakpointDown('lg');
   const displayActions = primaryActions.slice(0, ACTION_OVERFLOW_MAX_PRIMARY);
 
   // Convert overflow actions to menu items with defensive filtering
@@ -158,6 +160,10 @@ export function DrawerHeaderActions({
           items={resolvedMenuItems}
           trigger='custom'
           align='end'
+          // The phone drawer owns focus. A portaled modal menu would compete
+          // with that boundary over where focus belongs.
+          disablePortal={isMobile}
+          modal={isMobile ? false : undefined}
           searchable={searchable}
           searchPlaceholder={searchPlaceholder}
           searchMode={searchMode}

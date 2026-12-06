@@ -26,6 +26,7 @@ export interface TableActionMenuProps {
    * which axe reports as aria-hidden-focus while the audit runs.
    */
   readonly modal?: boolean;
+  readonly disablePortal?: boolean;
   readonly searchable?: boolean;
   readonly searchPlaceholder?: string;
   readonly searchMode?: 'root' | 'recursive';
