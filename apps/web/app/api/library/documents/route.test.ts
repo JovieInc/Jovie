@@ -84,6 +84,21 @@ describe('/api/library/documents privacy boundary', () => {
     expect(loadFirstLibraryDocumentPage).not.toHaveBeenCalled();
   });
 
+  it('returns 401 when the session has no creator profile', async () => {
+    getSessionContext.mockResolvedValueOnce({
+      profile: null,
+      user: { id: 'user_1' },
+    });
+
+    const response = await GET(
+      new Request('https://jov.ie/api/library/documents')
+    );
+
+    expect(response.status).toBe(401);
+    expect(requireCreatorDocumentAccess).not.toHaveBeenCalled();
+    expect(loadFirstLibraryDocumentPage).not.toHaveBeenCalled();
+  });
+
   it('loads the pinned first page after authorizing the active profile', async () => {
     const profileId = '22222222-2222-4222-8222-222222222222';
     getSessionContext.mockResolvedValueOnce({

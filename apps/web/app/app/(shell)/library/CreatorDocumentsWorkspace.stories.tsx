@@ -47,7 +47,7 @@ export const OlderDraft: StoryObj<typeof meta> = {};
 export const VoiceAndBrand: StoryObj<typeof meta> = {
   args: {
     initialDocuments: [
-      recent[0]!,
+      { ...document, title: 'Recent draft 1' },
       {
         ...older,
         title: 'Voice and brand',
