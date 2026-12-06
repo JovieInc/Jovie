@@ -31,6 +31,20 @@ export const RateLimited: Story = {
   },
 };
 
+export const RetryAfterWait: Story = {
+  args: {
+    chatError: {
+      type: 'rate_limit',
+      message: 'Too many messages. Please wait before trying again.',
+      retryAfter: 5,
+      failedMessage: 'hello',
+    },
+    handleRetry: () => {},
+    isBusy: false,
+    isSubmitted: false,
+  },
+};
+
 export const RetryableServer: Story = {
   args: {
     chatError: {
