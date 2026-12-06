@@ -1,4 +1,3 @@
-import { sql as drizzleSql } from 'drizzle-orm';
 import {
   check,
   integer,
@@ -8,6 +7,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql as drizzleSql } from 'drizzle-orm/sql';
 import { creatorProfiles } from './profiles';
 
 export const creatorCompCardSource = pgEnum('creator_comp_card_source', [

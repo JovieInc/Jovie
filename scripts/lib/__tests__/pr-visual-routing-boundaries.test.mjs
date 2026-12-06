@@ -489,3 +489,11 @@ test('runtime database proof modules do not exempt nearby presentation', () => {
     assert.deepEqual(result.missingCoverage, expected);
   }
 });
+
+test('comp card storage has no rendered surface', () => {
+  const route = routeChangedFiles([
+    'apps/web/lib/db/schema/creator-comp-cards.ts',
+  ]);
+  assert.equal(route.shouldReview, false);
+  assert.equal(route.review_status, 'skipped');
+});
