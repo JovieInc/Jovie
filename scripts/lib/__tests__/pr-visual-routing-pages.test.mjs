@@ -4,7 +4,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
-// and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
+// and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
 
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
@@ -19,6 +19,31 @@ test('distributor coverage metadata preserves homepage capture without requiring
     routeChangedFiles([homepage, fixture, neighbor]).missingCoverage,
     [{ file: neighbor, reason: 'unsupported-surface' }]
   );
+});
+
+test('document comment anchor logic has no rendered surface and leaves neighboring UI unsupported', () => {
+  const files = [
+    'apps/web/lib/creator-documents/comment-anchor.ts',
+    'apps/web/lib/creator-documents/comment-anchor.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const renderedPage =
+    'apps/web/components/features/library/library-catalog-columns.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...files, renderedPage]),
+    routeChangedFiles([renderedPage])
+  );
+
+  const neighbor = 'apps/web/lib/creator-documents/CommentThread.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });
 
 test('public agent discovery captures the rendered API guides only', () => {
