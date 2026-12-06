@@ -53,7 +53,7 @@ describe('generateInstantMerchProofs', () => {
     expect(buildPrintSvgMock.mock.calls.map(([params]) => params)).toEqual([
       {
         artistName: 'Tim White',
-        designName: 'Never Say A Word',
+        designName: 'Tomorrow Sounds',
         lane: 'band_tour_uniform',
         concept: 'Single lyric line over the release artwork palette.',
       },
@@ -75,21 +75,42 @@ describe('generateInstantMerchProofs', () => {
     ).toEqual(['premium tee', 'premium hoodie', 'structured cap']);
 
     const expectedFiles = [
-      'never-say-a-word-tee-mockup.webp',
-      'never-say-a-word-tee-print.webp',
       'take-me-over-cap-mockup.webp',
       'take-me-over-cap-print.webp',
       'the-deep-end-hoodie-mockup.webp',
       'the-deep-end-hoodie-print.webp',
+      'tomorrow-sounds-tee-mockup.webp',
+      'tomorrow-sounds-tee-print.webp',
     ];
     await expect(readdir(outDir)).resolves.toEqual(expectedFiles);
     expect(
       outputPaths.map(path => path.slice(outDir.length + 1)).sort()
     ).toEqual(expectedFiles);
     await expect(
-      readFile(join(outDir, 'never-say-a-word-tee-mockup.webp'), 'utf8')
+      readFile(join(outDir, 'tomorrow-sounds-tee-mockup.webp'), 'utf8')
     ).resolves.toContain('mockup:premium tee');
     expect(sharpMock).toHaveBeenCalledTimes(9);
     expect(log).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('instant merch proof concepts', () => {
+  it('pass the merch content review and use only marketing-safe releases', async () => {
+    const { INSTANT_MERCH_PROOF_CONCEPTS } = await import(
+      './generate-instant-merch-proof'
+    );
+    const { reviewMerchContent } = await import('@/lib/merch/content-review');
+    const { MARKETING_SAFE_RELEASE_TITLES } = await import(
+      '@/data/marketing/marketingSafeReleases'
+    );
+    for (const concept of INSTANT_MERCH_PROOF_CONCEPTS) {
+      expect(
+        reviewMerchContent({
+          concept: concept.concept,
+          labels: [concept.designName, concept.productType],
+        }).verdict
+      ).toBe('pass');
+      expect(MARKETING_SAFE_RELEASE_TITLES).toContain(concept.designName);
+    }
   });
 });

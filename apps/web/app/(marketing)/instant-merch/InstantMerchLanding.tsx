@@ -32,13 +32,13 @@ const MERCH_LANDING_RESULT: MerchDesignCarouselResult = {
     {
       id: 'landing-concept-1',
       option_number: 1,
-      design_name: 'Never Say A Word — lyric tee',
+      design_name: 'Tomorrow Sounds — lyric tee',
       concept: 'Single lyric line over the release artwork palette.',
       status: 'ready',
-      preview_url: '/images/merch/never-say-a-word-tee-mockup.webp',
+      preview_url: '/images/merch/tomorrow-sounds-tee-mockup.webp',
       slots: {
         artist_name: 'Tim White',
-        lyric: 'Never say a word',
+        lyric: 'Tomorrow sounds',
         source_type: 'song_title',
       },
     },
