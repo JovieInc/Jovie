@@ -2249,6 +2249,12 @@ describe('source-read guard selection', () => {
     }
   );
 
+  const webTestGuards = [
+    'merge-group-unit-guards',
+    'node-environment-files',
+    'anti-slop',
+  ];
+
   it.each([
     [
       'scripts/lib/ci-schedule-inventory.mjs',
@@ -2264,7 +2270,7 @@ describe('source-read guard selection', () => {
     ['.github/scripts/run-actionlint.sh', ['anti-slop']],
     [
       'apps/web/tests/unit/lib/auth/redis-command-budget.test.ts',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
+      webTestGuards,
     ],
     [
       'apps/web/app/api/cron/example/route.test.ts',
@@ -2278,25 +2284,17 @@ describe('source-read guard selection', () => {
         'anti-slop',
       ],
     ],
-    [
-      'apps/web/eslint-rules/rule.test.js',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
-    [
-      'apps/web/scripts/tool.test.mjs',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
-    [
-      'apps/web/tests/node-environment-files.json',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
+    ['apps/web/eslint-rules/rule.test.js', webTestGuards],
+    ['apps/web/scripts/tool.test.mjs', webTestGuards],
+    ['apps/web/tests/node-environment-files.json', webTestGuards],
     [
       'apps/web/tests/setup-optimized.ts',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
+      ['shared-shell-client-imports', ...webTestGuards],
     ],
     [
       'apps/web/vitest.config.fast.mts',
       [
+        'shared-shell-client-imports',
         'merge-group-unit-guards',
         'node-environment-files',
         'static-revalidate-policy',
@@ -2306,6 +2304,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/lib/queries/fetch.ts',
       [
+        'shared-shell-client-imports',
         'artist-profile-conformance',
         'merge-group-unit-guards',
         'static-revalidate-policy',
@@ -2315,6 +2314,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/app/(marketing)/download/page.tsx',
       [
+        'shared-shell-client-imports',
         'artist-launch-contract',
         'outcome-coverage',
         'privacy-input-route-trackers',
@@ -2347,6 +2347,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/components/features/admin/outbound/OutboundRail.tsx',
       [
+        'shared-shell-client-imports',
         'merge-group-unit-guards',
         'static-revalidate-policy',
         'art-direction',
@@ -2412,6 +2413,7 @@ describe('source-read guard selection', () => {
       expect(classifyProductLanes([path]).selectedLanes).toContain('web');
       const expected = path.startsWith('apps/web/lib/')
         ? [
+            'shared-shell-client-imports',
             'artist-profile-conformance',
             'anti-slop',
             ...apiGuard(path),
@@ -2443,6 +2445,7 @@ describe('source-read guard selection', () => {
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'shared-shell-client-imports',
       'product-spec-contract',
       'artist-launch-contract',
       'outcome-coverage',
