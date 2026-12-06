@@ -10,7 +10,8 @@ export const WEB_TEST_CI_VITEST_FLAGS = Object.freeze([
   '--pool=forks',
   '--maxWorkers=2',
 ]);
-export const WEB_TEST_TYPECHECK_HEAP_MB = 8192;
+// A cold web test graph can exhaust an 8 GiB V8 heap before emitting diagnostics.
+export const WEB_TEST_TYPECHECK_HEAP_MB = 10240;
 export const WEB_TEST_SURFACE_RECEIPT_SCHEMA = 'web-test-surface-receipt/v1';
 
 /** Excludes mirrored from vitest.config.fast.mts. */
