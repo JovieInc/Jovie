@@ -3,14 +3,18 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
 import {
+  assertMainCeiling,
   countRuns,
   evaluateBudget,
   main,
   measure,
+  measureMainRuns,
   SKIP_THRESHOLD,
   skippedByWorkflow,
   summary,
 } from './ci-trigger-budget.mjs';
+
+import { inventory, report } from './ci-workflow-run-audit.mjs';
 
 const HOUR = 3_600_000;
 const budget = { runsPerMergedPr: 60, ceiling: 300 };
@@ -28,11 +32,13 @@ function fakeApi(runs, merged) {
       .map(Date.parse);
     const file = url.pathname.match(/workflows\/([^/]+)\/runs/)?.[1];
     const status = url.searchParams.get('status');
+    const branch = url.searchParams.get('branch');
     const hits = runs.filter(
       r =>
         r.at >= from &&
         r.at <= to &&
         (!file || r.file === file) &&
+        (!branch || r.branch === branch) &&
         (!status || r.status === status)
     );
     const size = Number(url.searchParams.get('per_page'));
@@ -175,4 +181,60 @@ test('a quota deferral from the shared client is a notice, not a red budget', t 
       }),
     /boom/
   );
+});
+
+test('measures only main, excluding the beginning of the next window', () => {
+  const from = new Date('2026-12-01T00:00:00Z');
+  const to = new Date(from.getTime() + 2 * HOUR);
+  const { api } = fakeApi(
+    [
+      { at: +from, branch: 'main' },
+      { at: +to - 1000, branch: 'main' },
+      { at: +to, branch: 'main' },
+      { at: +from, branch: 'topic' },
+    ],
+    1
+  );
+  assert.equal(measureMainRuns({ api, repo: 'o/r', from, to }), 2);
+});
+
+test('the main run-rate ceiling fails above the limit and only ratchets down', () => {
+  const input = {
+    runs: 1000,
+    merged: 10,
+    budget: { ...budget, mainRunsPerHourCeiling: 6 },
+    skipping: [],
+  };
+  assert.deepEqual(evaluateBudget({ ...input, mainRuns: 1008 }).errors, []);
+  assert.match(
+    evaluateBudget({ ...input, mainRuns: 1009 }).errors[0],
+    /exceeds the ceiling 6/
+  );
+  assert.doesNotThrow(() => assertMainCeiling(5, 6));
+  assert.throws(() => assertMainCeiling(7, 6), /may only decrease/);
+  assert.throws(() => assertMainCeiling(undefined, 6), /nonnegative integer/);
+});
+
+test('audit reports declared triggers and keeps workflows with no runs', () => {
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const { api } = fakeApi(
+    [
+      { at: now - 1000, file: 'a.yml', status: 'skipped' },
+      { at: now - 1000, file: 'a.yml', status: 'success' },
+    ],
+    1
+  );
+  const audit = report(
+    inventory({
+      api,
+      repo: 'o/r',
+      now,
+      workflows: {
+        'a.yml': { triggers: ['push'] },
+        'b.yml': { triggers: ['workflow_dispatch'] },
+      },
+    })
+  );
+  assert.match(audit, /a.yml \| push \| 2 \| 50.0%/);
+  assert.match(audit, /b.yml \| workflow_dispatch \| 0 \| —/);
 });

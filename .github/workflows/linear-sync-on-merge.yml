@@ -1,28 +1,14 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
 # necessary-trust-boundary: GitHub owns merge and deployment facts and Linear owns issue state; this existing writer is the only hop that reads both (read-only GitHub scope, Linear key) to project post-merge lifecycle state.
-# removal-trigger: Remove the sweep triggers when Summer's reconciler consumes the same validation manifest and receipts from the deployment event directly.
+# removal-trigger: Retire the explicit replay entry points once Summer owns receipt replay.
 
 name: Linear Sync on Merge
 
-# Projects merged pull requests onto the Linear validation lifecycle
-# (JOV-7694): Merging -> Validating -> Done, with Rework on a required
-# failure. A merge event or bridged receipt evaluates its linked issue. A
-# completed Production Controller or Sentry Autofix Recurrence run, or a
-# manual dispatch, re-evaluates every issue in Merging, Validating, or Rework.
-# All paths run the same evaluation, so replayed and out-of-order events
-# converge. Receipts are Linear comments; /api/webhooks/linear bridges them
-# to linear_validation_receipt dispatches. Producer completion only wakes a
-# fresh receipt read: quiet or unknown Sentry observations never prove a pass.
-# The lifecycle has no clock or time-based transition; maintained producer
-# completions also recover receipts whose comment bridge is unavailable.
-
+# Explicit replay only. The GitHub-to-Linear lifecycle is disabled by default.
+# Receipt dispatches retain per-issue evaluation and manual dispatch retains
+# sweep and recovery. PR closes and producer completions no longer start runs.
 on:
-  pull_request:
-    types: [closed]
-  workflow_run:
-    workflows: [Production Controller, Sentry Autofix Recurrence]
-    types: [completed]
   repository_dispatch:
     types: [linear_validation_receipt]
   workflow_dispatch:
@@ -37,10 +23,8 @@ jobs:
     name: Project merge and deploy evidence onto Linear
     # Tim 2026-11-19 9:40 AM PT: no GitHub<->Linear sync in either direction.
     # Off unless the repo variable LINEAR_GITHUB_SYNC_ENABLED is exactly 'true'
-    # (unset = off). Rollback = set the variable; no file change needed.
-    if: >-
-      vars.LINEAR_GITHUB_SYNC_ENABLED == 'true' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.merged == true)
+    # (unset = off). Explicit replay still requires that flag.
+    if: vars.LINEAR_GITHUB_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     # Quota holds share this existing window with evaluation and cache saves.
     timeout-minutes: 15
