@@ -21,3 +21,11 @@ export const Default: Story = {
     releaseTitle: 'Skyline Dreams',
   },
 };
+
+export const AttachedAudio: Story = {
+  args: {
+    ...Default.args,
+    previewUrl: '/test-fixtures/e2e-track-silence.wav',
+    durationMs: 504,
+  },
+};
