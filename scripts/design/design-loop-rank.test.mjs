@@ -104,7 +104,10 @@ test('funnel weights reorder the queue; bad weights fall back to 1', () => {
 test('same receipt, same queue (deterministic)', () => {
   const receipt = { frames: [frame('a/x', 'fail', { ssim: 0.3 })] };
   const at = '2026-12-06T00:00:00Z';
-  assert.deepEqual(rankDesignQueue(receipt, { at }), rankDesignQueue(receipt, { at }));
+  assert.deepEqual(
+    rankDesignQueue(receipt, { at }),
+    rankDesignQueue(receipt, { at })
+  );
 });
 
 test('the Pen match issue lists drifting surfaces worst first with scores', async () => {
@@ -121,7 +124,11 @@ test('the Pen match issue lists drifting surfaces worst first with scores', asyn
   });
   let filed;
   await fileDesignFixIssues(
-    [looks('landing', 'failed'), looks('checkout', 'failed'), looks('signin', 'passed')],
+    [
+      looks('landing', 'failed'),
+      looks('checkout', 'failed'),
+      looks('signin', 'passed'),
+    ],
     {
       penReceipt: {
         frames: [
@@ -140,9 +147,9 @@ test('the Pen match issue lists drifting surfaces worst first with scores', asyn
       },
     }
   );
-  const order = [...filed.description.matchAll(/- \*\*(\w+)\*\* \(drift score (\d+)\)/g)].map(
-    m => [m[1], Number(m[2])]
-  );
+  const order = [
+    ...filed.description.matchAll(/- \*\*(\w+)\*\* \(drift score (\d+)\)/g),
+  ].map(m => [m[1], Number(m[2])]);
   assert.deepEqual(order, [
     ['checkout', 63],
     ['landing', 14],

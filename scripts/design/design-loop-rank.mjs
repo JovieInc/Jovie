@@ -18,8 +18,8 @@
  * funnel source; absent, every surface weighs 1).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 export const DESIGN_LOOP_QUEUE_SCHEMA = 'jovie.design-loop-queue/v1';
 export const STRUCTURE_WEIGHT = 0.7;
@@ -97,9 +97,7 @@ export function rankDesignQueue(receipt, options = {}) {
       refs: `pnpm design:pen-refs --surface ${surface}`,
     };
   });
-  items.sort(
-    (a, b) => b.score - a.score || a.surface.localeCompare(b.surface)
-  );
+  items.sort((a, b) => b.score - a.score || a.surface.localeCompare(b.surface));
   return {
     schema: DESIGN_LOOP_QUEUE_SCHEMA,
     generatedAt: options.at ?? new Date().toISOString(),
@@ -132,14 +130,17 @@ function main() {
   });
   const receipt = readJsonOrNull(values.receipt);
   if (!receipt) {
-    console.error('design-loop-rank: --receipt <pen-still-diff receipt> is required');
+    console.error(
+      'design-loop-rank: --receipt <pen-still-diff receipt> is required'
+    );
     process.exit(2);
   }
   const queue = rankDesignQueue(receipt, {
     weights: readJsonOrNull(values.weights)?.weights ?? {},
     sha: values.sha ?? null,
   });
-  if (values.out) writeFileSync(values.out, `${JSON.stringify(queue, null, 2)}\n`);
+  if (values.out)
+    writeFileSync(values.out, `${JSON.stringify(queue, null, 2)}\n`);
   for (const item of queue.items) {
     console.log(
       `${String(item.rank).padStart(2)}. ${item.surface.padEnd(16)} ${String(item.score).padStart(3)}  ${item.state}`
