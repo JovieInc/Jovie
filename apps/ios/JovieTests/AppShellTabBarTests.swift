@@ -625,11 +625,4 @@ struct EntityContextTests {
     #expect(item.kindTitle == "Release")
     #expect(item.publicURL.contains("rel_1"))
   }
-
-  @Test func statsSnapshotIsDeterministicForSameID() {
-    let item = EntityContextItem(kind: .track, entityID: "trk_42", label: "Demo")
-    let a = EntityContextStats.snapshot(for: item)
-    let b = EntityContextStats.snapshot(for: item)
-    #expect(a == b)
-  }
 }

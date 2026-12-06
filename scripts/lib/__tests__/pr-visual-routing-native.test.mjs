@@ -233,8 +233,26 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
     'ios-library',
+    'ios-library-item',
     'ios-library-photos',
     'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('JOV-16661 renders the Library catalog, selected item and populated entity rail', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+    'apps/ios/JovieTests/AppShellTabBarTests.swift',
+    'apps/ios/JovieUITests/JovieUITests.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-entity-rail',
+    'ios-library',
+    'ios-library-item',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
