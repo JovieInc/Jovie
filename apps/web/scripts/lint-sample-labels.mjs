@@ -1,154 +1,126 @@
 #!/usr/bin/env node
-/**
- * Sample-label copy lint (JOV-13067): deterministic, NON-required.
- *
- * Founder rule: "a demo should show only what's actually available, and
- * label samples at the point of action." Source: Aeon Figma/design-system
- * review, finding 7 — an unlabeled sample CTA (Find me, a non-functional
- * lookup) presented as live; live-reading Pricing bullets.
- *
- * Rule (report-only in the default run; --strict fails on hits — the
- * promotion target per apps/web/review-findings/README.md):
- *   unlabeled-sample-cta  a marketing file presents a sample/demo control
- *                         (the `Find me` lookup signature) without any
- *                         example/sample labeling anywhere in the same
- *                         file. Truthful labeled examples pass; the ban
- *                         list is deliberately tight to the findings.
- *
- * Scan scope (marketing surfaces + their copy data): app/(home),
- * app/(marketing), components/marketing, components/site,
- * components/features/home, data/homepage*.ts — .ts/.tsx, excluding
- * *.test.* and __tests__ (stories included).
- *
- * CLI:
- *   node scripts/lint-sample-labels.mjs [--strict] [--json]
- */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+/** Informational marketing copy lint. Pass --strict to fail on findings. */
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const WEB_ROOT = resolve(SCRIPT_DIR, '..');
-
+const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = [
   'app/(home)',
   'app/(marketing)',
   'components/marketing',
   'components/site',
   'components/features/home',
+  'components/features/pricing',
+  'components/homepage',
+  'data',
+  'lib/billing/public-pricing-features.ts',
+  'lib/entitlements/registry.ts',
 ];
-const DATA_GLOBS = [/^data\/homepage.*\.ts$/];
 
-const SAMPLE_CTA_RE = /Find me/g;
-const EXAMPLE_LABEL_RE = /example|sample|demo only|not a (?:real|working)/i;
+// These literals supply the real homepage search, which calls /api/profile/search.
+const LIVE_LOOKUP_COPY = new Map([
+  ['components/homepage/HomepageNameSearch.tsx', "action = 'Find me'"],
+  ['data/homepageLaunchCopy.ts', "action: 'Find me'"],
+  ['data/marketing/landingPageGrammar.ts', "primaryAction: 'Find me'"],
+]);
 
-export function collectSampleLabelSources(webRoot, acc = []) {
-  for (const dir of SCAN_ROOTS) walk(join(webRoot, dir), acc);
-  walkData(join(webRoot, 'data'), acc);
-  return acc;
+const CTA_TEXT =
+  /<(button|Button|a|Link)\b[^>]*>([^{}]*?)<\/\1\s*>|\b(?:action|primaryAction|submitLabel|label|ctaLabel)\s*(?:[:=]\s*\{?\s*)(['"`])([^'"\x60\r\n]*)\3/gi;
+const LOOKUP_COPY =
+  /\b(?:find me|working lookup|live lookup|placeholder(?: (?:cta|action|button))?)\b/i;
+const SAMPLE_LABEL = /\b(?:example|sample|demo only)\b/i;
+const UNQUALIFIED_RELEASE_EMAIL =
+  /\b(?:release notifications \(email to your audience\)|automat(?:ic|ed)(?:ally)? (?:release (?:emails?|notifications?)|email(?:s)? (?:your|to your) (?:fans|audience)\b))(?![^\r\n'"\x60<]*\bopt(?:ed)?[ -]in\b)/gi;
+
+function collect(root) {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name))
+    .filter(
+      file =>
+        /\.tsx?$/.test(file) &&
+        !/\.(?:test|spec|stories)\.|[/\\]__(?:tests|fixtures)__[/\\]/.test(file)
+    );
 }
 
-function walk(dir, acc) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return acc;
-  }
-  for (const entry of entries) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      walk(full, acc);
-    } else if (
-      /\.(tsx?|css)$/.test(entry) &&
-      !/\.test\./.test(entry) &&
-      !/\.spec\./.test(entry)
-    ) {
-      acc.push(full);
-    }
-  }
-  return acc;
-}
-
-function walkData(dir, acc) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return acc;
-  }
-  for (const entry of entries) {
-    const full = join(dir, entry);
-    const rel = relative(resolve(WEB_ROOT), full).replaceAll('\\', '/');
-    if (statSync(full).isDirectory()) continue;
-    if (DATA_GLOBS.some(g => g.test(rel))) acc.push(full);
-  }
-  return acc;
-}
-
-/**
- * @param {{
- *   args?: string[],
- *   webRoot?: string,
- *   scanRoots?: string[],
- *   log?: (...a: unknown[]) => void,
- *   error?: (...a: unknown[]) => void,
- * }} [options]
- * @returns {{ code: 0 | 1 }}
- */
-export function lintSampleLabels(options = {}) {
-  const {
-    args = [],
-    webRoot = WEB_ROOT,
-    scanRoots,
-    log = () => {},
-    error = (...a) => console.error(...a),
-  } = options;
-
-  const sources = (scanRoots ?? collectSampleLabelSources(webRoot)).flatMap(
-    dir => walk(dir, [])
-  );
-
-  /** @type {{ file: string, line: number }[]} */
-  const hits = [];
-  for (const file of sources) {
-    const source = readFileSync(file, 'utf8');
-    SAMPLE_CTA_RE.lastIndex = 0;
-    if (!SAMPLE_CTA_RE.test(source)) continue;
-    if (EXAMPLE_LABEL_RE.test(source)) continue;
-    const lines = source.split('\n');
-    for (const [index, line] of lines.entries()) {
-      SAMPLE_CTA_RE.lastIndex = 0;
-      if (SAMPLE_CTA_RE.test(line)) {
-        hits.push({ file: relative(webRoot, file), line: index + 1 });
+export function collectSampleLabelSources(webRoot) {
+  return SCAN_ROOTS.flatMap(path => {
+    try {
+      const root = join(webRoot, path);
+      if (path.endsWith('.ts')) {
+        readFileSync(root);
+        return [root];
       }
+      return collect(root).filter(
+        file =>
+          path !== 'data' ||
+          /^(?:homepage[^/]*\.ts|marketing[^/]*\.ts|marketing\/)/.test(
+            relative(root, file).replaceAll('\\', '/')
+          )
+      );
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return [];
+    }
+  }).sort();
+}
+
+function* findings(file, source) {
+  for (const match of source.matchAll(CTA_TEXT)) {
+    const copy = (match[2] ?? match[4]).replace(/<[^>]*>/g, ' ').trim();
+    if (
+      LOOKUP_COPY.test(copy) &&
+      !SAMPLE_LABEL.test(copy) &&
+      match[0] !== LIVE_LOOKUP_COPY.get(file)
+    ) {
+      yield { index: match.index, rule: 'unlabeled-sample-cta' };
     }
   }
+  if (/pricing|^lib\/entitlements\/registry\.ts$/i.test(file)) {
+    for (const match of source.matchAll(UNQUALIFIED_RELEASE_EMAIL)) {
+      yield { index: match.index, rule: 'unqualified-release-email' };
+    }
+  }
+}
+
+export function lintSampleLabels({
+  args = [],
+  webRoot = WEB_ROOT,
+  log = () => {},
+  error = console.error,
+} = {}) {
+  const hits = collectSampleLabelSources(webRoot).flatMap(path => {
+    const file = relative(webRoot, path).replaceAll('\\', '/');
+    const source = readFileSync(path, 'utf8');
+    return [...findings(file, source)].map(({ index, rule }) => ({
+      file,
+      line: source.slice(0, index).split('\n').length,
+      rule,
+    }));
+  });
 
   if (args.includes('--json')) {
-    log(JSON.stringify({ hits }, null, 2));
+    log(JSON.stringify({ hits }));
   } else {
-    log(
-      `[shadow] unlabeled-sample-cta: ${hits.length} hit${hits.length === 1 ? '' : 's'} — sample CTAs must carry an EXAMPLE/sample label at the point of action`
-    );
-    for (const hit of hits.slice(0, 20)) log(`  ${hit.file}:${hit.line}`);
-    if (hits.length > 20) log(`  ... and ${hits.length - 20} more`);
+    log(`[shadow] sample-label copy lint: ${hits.length} finding(s)`);
+    for (const { file, line, rule } of hits) {
+      log(
+        `  ${file}:${line} ${rule}: ${rule === 'unlabeled-sample-cta' ? 'Label the example in the action or remove the mock.' : 'Distinguish fan opt-in from release email delivery.'}`
+      );
+    }
   }
 
   if (args.includes('--strict') && hits.length > 0) {
-    error(
-      `lint-sample-labels: --strict failed with ${hits.length} unlabeled sample CTA hit(s)`
-    );
+    error(`lint-sample-labels: --strict failed with ${hits.length} finding(s)`);
     return { code: 1 };
   }
-  log('lint-sample-labels: ok (informational mode)');
   return { code: 0 };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   process.exitCode = lintSampleLabels({
     args: process.argv.slice(2),
-    log: (...a) => console.log(...a),
+    log: console.log,
   }).code;
 }

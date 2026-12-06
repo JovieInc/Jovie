@@ -1,91 +1,108 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import {
-  collectSampleLabelSources,
-  lintSampleLabels,
-} from './lint-sample-labels.mjs';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { lintSampleLabels } from './lint-sample-labels.mjs';
 
-describe('sample-label lint (JOV-13067)', () => {
-  /** @type {string | undefined} */
-  let fixtureRoot;
+let webRoot;
 
-  afterEach(() => {
-    if (fixtureRoot) rmSync(fixtureRoot, { recursive: true, force: true });
+beforeEach(() => {
+  webRoot = mkdtempSync(join(tmpdir(), 'sample-labels-'));
+});
+
+afterEach(() => rmSync(webRoot, { recursive: true, force: true }));
+
+function fixture(file, text) {
+  const path = join(webRoot, file);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+}
+
+function lint(...args) {
+  const log = vi.fn();
+  const error = vi.fn();
+  const { code } = lintSampleLabels({
+    webRoot,
+    args: ['--json', ...args],
+    log,
+    error,
   });
+  expect(log).toHaveBeenCalledTimes(1);
+  return { code, hits: JSON.parse(log.mock.calls[0][0]).hits, error };
+}
 
-  /** @returns {{ root: string, scanRoot: string }} */
-  function makeFixture() {
-    const root = mkdtempSync(join(tmpdir(), 'sample-labels-'));
-    const scanRoot = join(root, 'components/marketing');
-    mkdirSync(scanRoot, { recursive: true });
-    fixtureRoot = root;
-    return { root, scanRoot };
-  }
-
-  it('flags a Find me CTA file with no example labeling', () => {
-    const { root, scanRoot } = makeFixture();
-    writeFileSync(
-      join(scanRoot, 'Hero.tsx'),
-      "<button type='button'>Find me</button>\n"
-    );
-    /** @type {string[]} */
-    const out = [];
-    const result = lintSampleLabels({
-      webRoot: root,
-      scanRoots: [join(root, 'components')],
-      log: (...lines) => out.push(lines.join(' ')),
-    });
-    expect(result.code).toBe(0);
-    expect(out.join('\n')).toContain('components/marketing/Hero.tsx:1');
+it('reports a mock Find me action even when an unrelated example label is nearby', () => {
+  const file = 'components/marketing/Hero.tsx';
+  fixture(
+    file,
+    `<section>
+    <p>See an example profile below.</p>
+    <button type='button'>Find me</button>
+  </section>`
+  );
+  expect(lint()).toMatchObject({
+    code: 0,
+    hits: [{ file, line: 3, rule: 'unlabeled-sample-cta' }],
   });
+  const strict = lint('--strict');
+  expect(strict.code).toBe(1);
+  expect(strict.error).toHaveBeenCalledOnce();
+});
 
-  it('passes a Find me CTA that carries an example/sample label', () => {
-    const { root, scanRoot } = makeFixture();
-    writeFileSync(
-      join(scanRoot, 'Hero.tsx'),
-      "<span>View example profile</span>\n<button type='button'>Find me</button>\n"
-    );
-    const result = lintSampleLabels({
-      args: ['--strict'],
-      webRoot: root,
-      scanRoots: [join(root, 'components')],
-      error: () => {},
-    });
-    expect(result.code).toBe(0);
+it('accepts the visible label inside the action and ignores stories and docs', () => {
+  fixture(
+    'components/marketing/Hero.tsx',
+    '<button>Find me <span>EXAMPLE</span></button>'
+  );
+  fixture('components/marketing/Hero.stories.tsx', '<button>Find me</button>');
+  fixture('docs/examples.tsx', '<button>Find me</button>');
+  expect(lint('--strict')).toMatchObject({ code: 0, hits: [] });
+});
+
+it('scans homepage copy while allowing the known live lookup label', () => {
+  const file = 'data/homepageMockCopy.ts';
+  fixture(
+    file,
+    "export const copy = { action: 'Find me', placeholder: 'Search your name' };"
+  );
+  fixture(
+    'data/homepageLaunchCopy.ts',
+    "export const copy = { action: 'Find me' };"
+  );
+  expect(lint('--strict')).toMatchObject({
+    code: 1,
+    hits: [{ file, line: 1, rule: 'unlabeled-sample-cta' }],
   });
+});
 
-  it('emits JSON with --json and fails --strict on hits', () => {
-    const { root, scanRoot } = makeFixture();
-    writeFileSync(join(scanRoot, 'Hero.tsx'), 'Find me\n');
-    /** @type {string[]} */
-    const out = [];
-    lintSampleLabels({
-      args: ['--json'],
-      webRoot: root,
-      scanRoots: [join(root, 'components')],
-      log: (...lines) => out.push(lines.join(' ')),
-    });
-    expect(JSON.parse(out.join('')).hits).toHaveLength(1);
-    const strict = lintSampleLabels({
-      args: ['--strict'],
-      webRoot: root,
-      scanRoots: [join(root, 'components')],
-      error: () => {},
-    });
-    expect(strict.code).toBe(1);
-  });
+it('reports a placeholder action without flagging an ordinary search hint', () => {
+  const file = 'components/marketing/Signup.tsx';
+  fixture(
+    file,
+    `<input placeholder='Search your name' />
+    <Button>Placeholder CTA</Button>`
+  );
+  expect(lint().hits).toEqual([
+    { file, line: 2, rule: 'unlabeled-sample-cta' },
+  ]);
+});
 
-  it('picks up homepage copy data files by glob', () => {
-    const root = mkdtempSync(join(tmpdir(), 'sample-labels-data-'));
-    fixtureRoot = root;
-    mkdirSync(join(root, 'data'), { recursive: true });
-    writeFileSync(
-      join(root, 'data', 'homepageSearchCopy.ts'),
-      "export const copy = { action: 'Find me' };\n"
-    );
-    const files = collectSampleLabelSources(root).map(p => p.split('/').pop());
-    expect(files).toContain('homepageSearchCopy.ts');
+it('reports pricing promises that omit opt-in and accepts qualified release email copy', () => {
+  const file = 'data/marketingPricingPlans.ts';
+  fixture(
+    file,
+    `export const bullets = [
+    'Automated release emails',
+    'Release notifications (email to your audience)',
+    'Release emails to subscribers who opted in',
+    'Audience email capture',
+  ];`
+  );
+  expect(lint('--strict')).toMatchObject({
+    code: 1,
+    hits: [
+      { file, line: 2, rule: 'unqualified-release-email' },
+      { file, line: 3, rule: 'unqualified-release-email' },
+    ],
   });
 });
