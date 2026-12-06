@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -129,7 +130,7 @@ describe('/api/ovie/design-candidates', () => {
   it('serves a stored image to the founder and validates the name', async () => {
     hoisted.get.mockResolvedValue({
       statusCode: 200,
-      stream: new Blob([PNG]).stream(),
+      stream: new Response(PNG).body,
     });
     const params = (name: string) => ({
       params: Promise.resolve({

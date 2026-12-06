@@ -16,7 +16,6 @@ import {
   designCandidateImagePath,
 } from './design-candidates';
 import { summerCardId } from './summer-card-digest';
-import { summerCardInputSchema } from './summer-cards';
 import { getSummerCard, submitSummerCard } from './summer-cards.server';
 
 const PNG_SIGNATURE = Buffer.from([
@@ -95,10 +94,10 @@ export async function fileDesignCandidate(
   const evidence = origin.startsWith('https://')
     ? paths.map(path => `${origin}${path}`)
     : [];
-  const input = summerCardInputSchema.parse(
+  // Code-built like the claim review card: already the parsed shape.
+  const result = await submitSummerCard(
     designCandidateCardInput(submission, evidence)
   );
-  const result = await submitSummerCard(input);
   if (result.outcome === 'conflict') {
     throw new DesignCandidateError('candidate_conflict', 409);
   }
