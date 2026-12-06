@@ -34,6 +34,11 @@ export const SPOTIFY_IMPORT_RETRY_JOB_TYPE = 'spotify_import_retry';
  */
 export const SPOTIFY_IMPORT_SWEEP_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** The oldest profile update the failed-import sweep still picks up. */
+export function spotifyImportSweepSince(now: Date): Date {
+  return new Date(now.getTime() - SPOTIFY_IMPORT_SWEEP_WINDOW_MS);
+}
+
 /** Thrown by the retry job while Spotify still fails, so it backs off long. */
 export class SpotifyImportStillFailingError extends IngestionRetryLaterError {
   constructor(message: string) {
@@ -214,7 +219,7 @@ export async function requeueFailedSpotifyImports(
   now: Date = new Date()
 ): Promise<number> {
   try {
-    const since = new Date(now.getTime() - SPOTIFY_IMPORT_SWEEP_WINDOW_MS);
+    const since = spotifyImportSweepSince(now);
     const candidates = await db
       .select({
         id: creatorProfiles.id,
