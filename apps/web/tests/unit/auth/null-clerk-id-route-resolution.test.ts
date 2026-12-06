@@ -1,5 +1,6 @@
 import {
   getTableConfig,
+  PgArray,
   type PgColumn,
   type PgTable,
 } from 'drizzle-orm/pg-core';
@@ -209,13 +210,18 @@ function literalDefault(value: unknown): string | null {
 
 function columnDdl(column: PgColumn): string {
   const declared = column.getSQLType();
-  const enumLike = column.columnType.toLowerCase().includes('enum');
+  const element = column instanceof PgArray ? column.baseColumn : column;
+  const enumLike = element.columnType.toLowerCase().includes('enum');
   const sqlType = enumLike
-    ? declared.endsWith('[]')
+    ? column instanceof PgArray
       ? 'text[]'
       : 'text'
     : declared;
-  const fallback = literalDefault(column.default);
+  const fallback = literalDefault(
+    column instanceof PgArray && Array.isArray(column.default)
+      ? column.mapToDriverValue(column.default)
+      : column.default
+  );
   return `"${column.name}" ${sqlType}${column.primary ? ' primary key' : ''}${
     column.notNull ? ' not null' : ''
   }${fallback ? ` default ${fallback}` : ''}`;
