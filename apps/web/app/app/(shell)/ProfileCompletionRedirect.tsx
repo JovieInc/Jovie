@@ -2,8 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { isAccountLevelSettingsRoute } from '@/app/app/(shell)/account-level-settings-routes';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { shouldRedirectToOnboarding } from '@/app/app/(shell)/shell-route-matches';
 import { APP_ROUTES } from '@/constants/routes';
 import { isProfileComplete } from '@/lib/auth/profile-completeness';
 
@@ -19,10 +19,9 @@ import { isProfileComplete } from '@/lib/auth/profile-completeness';
  * step-resume logic (resolveInitialStep). Adding avatar here causes
  * an infinite redirect loop: /app → /onboarding (ACTIVE guard) → /app.
  *
- * It follows the server's route policy (`shouldRedirectToOnboarding`): routes
- * the server lets an unfinished account reach, such as Settings > Billing,
- * stay reachable here too, so a paid account without a profile can still see
- * and manage its plan (JOV-16647).
+ * Account-level settings (billing, account, data and deletion) stay
+ * reachable, as the server already allows, so a paid account without a
+ * profile can still see and manage its plan (JOV-16647).
  */
 export function ProfileCompletionRedirect() {
   const { selectedProfile, dashboardLoadError, isAdmin } = useDashboardData();
@@ -30,7 +29,7 @@ export function ProfileCompletionRedirect() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (isAdmin || !shouldRedirectToOnboarding(pathname)) {
+    if (isAdmin || isAccountLevelSettingsRoute(pathname)) {
       return;
     }
 

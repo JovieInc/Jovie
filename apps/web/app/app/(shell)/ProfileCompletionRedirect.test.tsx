@@ -96,7 +96,7 @@ describe('ProfileCompletionRedirect', () => {
 
   // JOV-16647: a paid account that has not claimed a profile yet must still
   // reach Settings > Billing; the server already allows it.
-  it.each([APP_ROUTES.SETTINGS_BILLING, APP_ROUTES.SETTINGS])(
+  it.each([APP_ROUTES.SETTINGS_BILLING, APP_ROUTES.SETTINGS_ACCOUNT])(
     'keeps an account with no profile on %s',
     pathname => {
       mocks.pathname = pathname;
@@ -105,9 +105,12 @@ describe('ProfileCompletionRedirect', () => {
     }
   );
 
-  it('still sends an unfinished account away from a gated route', () => {
-    mocks.pathname = APP_ROUTES.CHAT;
-    mount({ selectedProfile: null });
-    expect(mocks.replace).toHaveBeenCalledWith(APP_ROUTES.START);
-  });
+  it.each([APP_ROUTES.CHAT, APP_ROUTES.SETTINGS_PROFILE])(
+    'still sends an account with no profile away from %s',
+    pathname => {
+      mocks.pathname = pathname;
+      mount({ selectedProfile: null });
+      expect(mocks.replace).toHaveBeenCalledWith(APP_ROUTES.START);
+    }
+  );
 });
