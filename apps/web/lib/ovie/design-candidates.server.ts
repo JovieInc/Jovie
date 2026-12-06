@@ -16,6 +16,7 @@ import {
   designCandidateImagePath,
 } from './design-candidates';
 import { summerCardId } from './summer-card-digest';
+import { summerCardInputSchema } from './summer-cards';
 import { getSummerCard, submitSummerCard } from './summer-cards.server';
 
 const PNG_SIGNATURE = Buffer.from([
@@ -94,10 +95,11 @@ export async function fileDesignCandidate(
   const evidence = origin.startsWith('https://')
     ? paths.map(path => `${origin}${path}`)
     : [];
-  // Code-built like the claim review card: already the parsed shape.
-  const result = await submitSummerCard(
+  // Parsed so a long surface or new card limit fails here, not in Ovie.
+  const input = summerCardInputSchema.parse(
     designCandidateCardInput(submission, evidence)
   );
+  const result = await submitSummerCard(input);
   if (result.outcome === 'conflict') {
     throw new DesignCandidateError('candidate_conflict', 409);
   }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SummerCardInput } from './summer-cards';
+import type { summerCardInputSchema } from './summer-cards';
 
 /**
  * Design loop stage 3 (docs/design-system/DESIGN_LOOP.md, JOV-16727): a Pen
@@ -119,7 +119,7 @@ export function isDesignCandidateFrame(ref: string): boolean {
 export function designCandidateCardInput(
   submission: DesignCandidateSubmission,
   evidence: readonly string[]
-): SummerCardInput {
+): z.input<typeof summerCardInputSchema> {
   const why = WHY_LABELS[submission.why];
   return {
     idempotencyKey: designCandidateIdempotencyKey(
@@ -135,15 +135,12 @@ export function designCandidateCardInput(
     ].join(' '),
     recommendation: 'Yes locks this frame as the target; Codex then builds it.',
     defaultIfSilent: 'Not locked. The surface stays in the redesign queue.',
-    recipient: null,
-    amountUsd: null,
     preflightReceiptId: null,
     evidence: [...evidence],
     facts: [
       `Why now: ${submission.surface} ${why}.`,
       'Yes locks the frame. No sends it back for another draw.',
     ],
-    decideBy: null,
     defaultDecision: 'reject',
   };
 }
