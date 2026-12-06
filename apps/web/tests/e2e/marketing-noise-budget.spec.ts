@@ -105,6 +105,34 @@ test.describe('marketing quiet-surface budget', () => {
     });
   }
 
+  for (const width of [390, 1440]) {
+    test(`pricing product updates use a compact inline form at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/pricing');
+
+      const signup = page.locator(
+        '[data-marketing-occurrence="product-updates"]'
+      );
+      const field = signup.locator('[data-slot="inline-subscribe"]');
+      const email = field.getByRole('textbox', { name: 'Email address' });
+      const subscribe = field.getByRole('button', { name: 'Subscribe' });
+
+      await expect(email).toBeVisible();
+      await expect(subscribe).toBeEnabled();
+
+      const padding = await signup.evaluate(section => {
+        const style = getComputedStyle(section.parentElement ?? section);
+        return Math.max(
+          parseFloat(style.paddingBlockStart),
+          parseFloat(style.paddingBlockEnd)
+        );
+      });
+      expect(padding).toBeLessThanOrEqual(24);
+    });
+  }
+
   test('deliberate red: injected tile, step label and five-layer form are detected', async ({
     page,
   }, testInfo) => {
