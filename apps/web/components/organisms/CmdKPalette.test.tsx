@@ -208,7 +208,7 @@ describe('CmdKPalette', () => {
     const column = screen.getByTestId('shared-command-palette');
     expect(column).toHaveClass('w-full', 'max-w-2xl');
     expect(column).not.toHaveClass('max-w-3xl');
-    expect(column).toContainElement(
+    expect(column.querySelector('.composite-field')).toContainElement(
       screen.getByRole('combobox', { name: 'Command Palette Search' })
     );
     expect(column).toContainElement(

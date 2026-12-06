@@ -1,7 +1,12 @@
+import { LineChart } from '@jovie/ui/charts/line-chart';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-const CHART_SKELETON_LINE_KEYS = ['primary', 'secondary', 'tertiary'] as const;
+const PLACEHOLDER_SERIES = [
+  { id: 'primary', values: [7, 8, 7, 9, 8] },
+  { id: 'secondary', values: [4, 5, 4, 6, 5] },
+  { id: 'tertiary', values: [1, 2, 1, 3, 2] },
+];
 
 export interface ContentChartFrameProps {
   readonly children: ReactNode;
@@ -66,31 +71,9 @@ export function ContentChartSkeleton({
       data-testid={testId}
     >
       <span className='sr-only'>{label}</span>
-      <svg
-        aria-hidden='true'
-        className='h-full w-full text-tertiary-token'
-        width='100%'
-        height='100%'
-        viewBox='0 0 400 200'
-        preserveAspectRatio='none'
-      >
-        {CHART_SKELETON_LINE_KEYS.map((key, index) => {
-          const yOffset = 60 + index * 40;
-          const amplitude = 15 - index * 4;
-          const path = `M0,${yOffset} Q50,${yOffset - amplitude} 100,${yOffset} T200,${yOffset} T300,${yOffset} T400,${yOffset}`;
-
-          return (
-            <path
-              key={key}
-              d={path}
-              stroke='currentColor'
-              strokeWidth='1.5'
-              fill='none'
-              opacity={0.18 - index * 0.04}
-            />
-          );
-        })}
-      </svg>
+      <div className='h-full opacity-20'>
+        <LineChart series={PLACEHOLDER_SERIES} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import '../../../styles/system-b-app.css';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { Suspense } from 'react';
 import { OvieRouteUsageBeacon } from '@/components/features/admin/OvieRouteUsageBeacon';
@@ -60,6 +60,7 @@ export default async function AppShellLayout({
 }) {
   try {
     const headerStorePromise = headers();
+    const cookieStorePromise = cookies();
 
     // Auth check is fast — reads JWT from request headers, cached via React cache().
     // Must run before Suspense so unauthenticated users redirect immediately
@@ -107,6 +108,7 @@ export default async function AppShellLayout({
     }
 
     const audioPlayer = <PersistentAudioBarLazy />;
+    const cookieStore = await cookieStorePromise;
 
     // Pick the route-specific skeleton main slot.
     const routeMain = resolveShellRouteSkeleton(loadingPathname);
@@ -116,10 +118,13 @@ export default async function AppShellLayout({
     // current authenticated route visible for warm navigation instead of
     // replacing it with a route-shaped skeleton. Route-specific main slots
     // keep the first-boot geometry stable without creating a second layout.
+    // It must match app/app/loading.tsx (same main, same persisted sidebar
+    // state) so cold boot never swaps between two different skeletons.
     const shellFallback = (
       <AppShellSkeleton
         main={routeMain}
         audioPlayer={audioPlayer}
+        sidebarCollapsed={cookieStore.get('sidebar:state')?.value === 'false'}
         brandVariant={mode === 'ov' ? 'ov' : 'jovie'}
       />
     );
