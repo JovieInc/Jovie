@@ -1,7 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/profile/ReleasesView.test.tsx
-
 import { useMemo, ViewTransition } from 'react';
 import {
   ARTWORK_FIT_CLASSNAME,
@@ -36,13 +34,9 @@ function formatReleaseType(type: string): string {
   }
 }
 
-function getReleaseSortTime(release: PublicRelease): number {
-  if (!release.releaseDate) {
-    return 0;
-  }
-
-  const parsed = Date.parse(release.releaseDate);
-  return Number.isFinite(parsed) ? parsed : 0;
+function getReleaseTime(release: PublicRelease): number | null {
+  const time = release.releaseDate ? Date.parse(release.releaseDate) : NaN;
+  return Number.isFinite(time) ? time : null;
 }
 
 export interface ReleasesViewProps {
@@ -61,84 +55,69 @@ export function ReleasesView({
   const ownerNameLower = artistName.toLowerCase();
   const visibleReleases = useMemo(
     () =>
-      [...releases]
-        .filter(release => Boolean(release.slug))
+      releases
+        .flatMap(release => {
+          if (!release.slug) return [];
+
+          const time = getReleaseTime(release);
+          return [
+            {
+              release,
+              slug: release.slug,
+              time,
+              year: time === null ? null : new Date(time).getUTCFullYear(),
+            },
+          ];
+        })
         .sort(
-          (left, right) => getReleaseSortTime(right) - getReleaseSortTime(left)
+          (left, right) => (right.time ?? -Infinity) - (left.time ?? -Infinity)
         ),
     [releases]
   );
 
-  const yearHeaderSet = useMemo(() => {
-    const years = new Set(
-      visibleReleases
-        .map(release =>
-          release.releaseDate
-            ? new Date(release.releaseDate).getUTCFullYear().toString()
-            : null
-        )
-        .filter(Boolean)
+  const showYears =
+    visibleReleases.length >= YEAR_HEADER_THRESHOLD &&
+    new Set(
+      visibleReleases.flatMap(({ year }) => (year === null ? [] : [year]))
+    ).size >= 2;
+
+  const getReleaseMeta = (release: PublicRelease, year: number | null) => {
+    const collaborators = release.artistNames.filter(
+      name => name.toLowerCase() !== ownerNameLower
     );
-
-    if (visibleReleases.length < YEAR_HEADER_THRESHOLD || years.size < 2) {
-      return new Set<string>();
-    }
-
-    const headers = new Set<string>();
-    let previousYear: string | null = null;
-
-    for (const release of visibleReleases) {
-      const year = release.releaseDate
-        ? new Date(release.releaseDate).getUTCFullYear().toString()
-        : null;
-      if (year && year !== previousYear) {
-        headers.add(release.id);
-        previousYear = year;
-      }
-    }
-
-    return headers;
-  }, [visibleReleases]);
-
-  const getCollaborators = (release: PublicRelease) =>
-    release.artistNames.filter(name => name.toLowerCase() !== ownerNameLower);
-
-  const getReleaseMeta = (release: PublicRelease): string => {
-    const collaborators = getCollaborators(release);
-    const year = release.releaseDate
-      ? new Date(release.releaseDate).getUTCFullYear().toString()
-      : null;
-
     return [
       collaborators.length > 0 ? formatReleaseArtistLine(collaborators) : null,
       formatReleaseType(release.releaseType),
       year,
     ]
-      .filter(Boolean)
+      .filter(part => part !== null)
       .join(' • ');
   };
 
+  if (visibleReleases.length === 0) {
+    return (
+      <p className='px-4 py-5 text-sm text-secondary-token'>No releases yet.</p>
+    );
+  }
+
   return (
-    <div
-      className='border-y border-white/[0.075] [contain:layout_style]'
+    <ol
+      className='list-decimal divide-y divide-subtle border-y border-subtle marker:content-none'
       data-testid='profile-mode-drawer-releases'
     >
-      {visibleReleases.map((release, index) => {
-        if (!release.slug) {
-          return null;
-        }
-
-        const year = release.releaseDate
-          ? new Date(release.releaseDate).getUTCFullYear().toString()
-          : null;
-        const showHeader = yearHeaderSet.has(release.id);
-        const meta = getReleaseMeta(release);
+      {visibleReleases.map(({ release, slug, year }, index) => {
+        const showHeader =
+          showYears &&
+          year !== null &&
+          year !== visibleReleases[index - 1]?.year;
+        const meta = getReleaseMeta(release, year);
 
         return (
-          <div key={release.id}>
+          <li key={release.id}>
             {showHeader ? (
               <div
-                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-white/28'
+                aria-hidden='true'
+                className='px-4 pb-2 pt-5 font-caption text-xs font-medium text-secondary-token'
                 data-testid='release-year-header'
               >
                 {year}
@@ -146,7 +125,7 @@ export function ReleasesView({
             ) : null}
 
             <a
-              href={`/${artistHandle}/${release.slug}`}
+              href={`/${artistHandle}/${slug}`}
               onClick={() =>
                 track('release_click', {
                   artist_id: artistId,
@@ -155,19 +134,19 @@ export function ReleasesView({
                   handle: artistHandle,
                   current_route_tab: 'music',
                   release_id: release.id,
-                  release_slug: release.slug,
+                  release_slug: slug,
                   release_title: release.title,
                   is_latest: index === 0,
                 })
               }
-              className='group flex min-h-16 items-center gap-3 border-t border-white/[0.075] px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+              className='relative flex min-h-16 items-center gap-3 px-4 py-2.5 transition-colors duration-subtle hover:bg-interactive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus'
             >
               <ViewTransition
-                name={releaseCoverTransitionName(release.slug)}
+                name={releaseCoverTransitionName(slug)}
                 share='jovie-morph'
                 default='none'
               >
-                <ArtworkFrame size={44} className='h-11 w-11 bg-white/[0.04]'>
+                <ArtworkFrame size={44} className='h-11 w-11 bg-surface-1'>
                   {/* Artwork is decorative: the link's accessible name comes from the
                     visible title + meta text (WCAG 2.5.3 label-in-name). */}
                   <ImageWithFallback
@@ -185,30 +164,28 @@ export function ReleasesView({
 
               <div className='min-w-0 flex-1 space-y-px'>
                 <div className='flex min-w-0 items-center gap-1.5'>
-                  <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-white dark:text-white'>
+                  <span className='truncate text-mid font-medium leading-tight tracking-tight text-primary-token'>
                     {release.title}
                   </span>
                   {index === 0 ? (
-                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-white dark:bg-surface-1 px-1.5 text-3xs font-semibold tracking-normal text-black dark:text-white'>
+                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-btn-primary px-1.5 text-3xs font-semibold tracking-normal text-btn-primary-foreground'>
                       Latest
                     </span>
                   ) : null}
                   {release.releaseType === 'music_video' ? (
-                    <span className='inline-flex h-4 shrink-0 items-center rounded-full border border-white/8 bg-white/[0.04] px-1.5 text-3xs font-semibold tracking-normal text-white/64'>
+                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-surface-1 px-1.5 text-3xs font-semibold tracking-normal text-secondary-token'>
                       Video
                     </span>
                   ) : null}
                 </div>
-                {/* white/42 falls under WCAG AA on dark profile surfaces; white/64
-                    (already used by the Video badge above) clears 4.5:1. */}
-                <p className='truncate text-2xs font-medium tracking-tight text-white/64'>
+                <p className='truncate text-2xs font-medium tracking-tight text-secondary-token'>
                   {meta}
                 </p>
               </div>
             </a>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

@@ -2138,6 +2138,10 @@
       "empty": "The shell holds no collection: compactSurface is required, and PartialCompactOnly shows it alone with no desktop surface or claim footer. The detector matched the items-center and items-stretch layout classes.",
       "offline": "The shell never fetches; the compact and desktop surfaces it hosts own their requests (ProfileCompactTemplate's OfflineAlertForm covers the offline fallback). The detector matched the desktop Loading profile placeholder, shown in LoadingEmbeddedPreview."
     },
+    "apps/web/components/features/profile/views/ReleasesView.tsx": {
+      "loading": "The parent supplies the catalog. The native lazy-loading attribute only defers decorative artwork inside a fixed-size frame.",
+      "offline": "The list has no connectivity-dependent UI. If decorative artwork is unavailable, ImageWithFallback keeps the frame and the release link stays usable (ArtworkUnavailable)."
+    },
     "apps/web/components/features/release/ActionDial.tsx": {
       "error": "ActionDial never fetches or mutates; its only catch blocks guard localStorage for the first-use hint, and blocked storage still shows the hint, which ActionDial.test.tsx covers ('survives blocked storage').",
       "permission-denied": "ActionDial has no gated action or permission input; the detector matched role='listbox', 'option' and 'status', and its disabled prop is shown by the DisabledAction story."

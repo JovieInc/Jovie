@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ReleasesView } from '@/components/features/profile/views/ReleasesView';
-import type { PublicRelease } from '@/features/profile/releases/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { PublicRelease } from '../releases/types';
+import { ReleasesView } from './ReleasesView';
 
 const { trackMock } = vi.hoisted(() => ({
   trackMock: vi.fn(),
@@ -72,7 +74,9 @@ describe('ReleasesView', () => {
       />
     );
 
-    const links = screen.getAllByRole('link');
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    const links = within(list).getAllByRole('link');
     expect(links[0]).toHaveAttribute('href', '/tim/newest-song');
     expect(links[1]).toHaveAttribute('href', '/tim/older-song');
     expect(screen.getByText('Latest')).toBeVisible();
@@ -150,26 +154,68 @@ describe('ReleasesView', () => {
       })
     );
   });
-});
 
-describe('ReleasesView text contrast contract (JOV-8873)', () => {
-  it('raises release metadata to white/64', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const webRoot = process.cwd().endsWith('/apps/web')
-      ? process.cwd()
-      : resolve(process.cwd(), 'apps/web');
-    const source = readFileSync(
-      resolve(webRoot, 'components/features/profile/views/ReleasesView.tsx'),
-      'utf8'
+  it('announces an empty catalog when no release has a slug', async () => {
+    const { container } = render(
+      <ReleasesView
+        releases={[{ ...releases[0]!, slug: '' }]}
+        artistId='artist-1'
+        artistHandle='tim'
+        artistName='Tim White'
+      />
     );
-    expect(source).toContain('tracking-tight text-white/64');
-    expect(source).not.toContain('text-white/42');
+
+    expect(screen.getByText('No releases yet.')).toBeVisible();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('groups a long catalog by valid UTC years and leaves undated releases last', async () => {
+    const catalog = Array.from(
+      { length: 15 },
+      (_, index): PublicRelease => ({
+        ...releases[index < 7 ? 0 : 1]!,
+        id: String(index),
+        slug: 'release-' + index,
+        title: 'Release ' + index,
+      })
+    );
+    const { container } = render(
+      <ReleasesView
+        releases={[
+          {
+            ...catalog[0]!,
+            id: 'undated',
+            slug: 'undated',
+            title: 'Undated',
+            releaseDate: 'invalid',
+          },
+          ...catalog,
+        ]}
+        artistId='artist-1'
+        artistHandle='tim'
+        artistName='Tim White'
+      />
+    );
+
+    expect(
+      screen
+        .getAllByTestId('release-year-header')
+        .map(header => header.textContent)
+    ).toEqual(['2026', '2024']);
+    expect(screen.getAllByRole('link').at(-1)).toHaveAccessibleName(
+      'Undated Single'
+    );
+    expect(screen.getAllByText('Album • 2026')[0]).toHaveClass(
+      'text-secondary-token'
+    );
+    await expectNoA11yViolations(container);
   });
 });
 
 describe('ReleasesView focus ring', () => {
-  it('draws each release row focus ring from the canonical focus token', () => {
+  it('exposes a visible focus style as keyboard focus moves between releases', async () => {
+    const user = userEvent.setup();
     render(
       <ReleasesView
         releases={releases}
@@ -180,8 +226,9 @@ describe('ReleasesView focus ring', () => {
     );
 
     const links = screen.getAllByRole('link');
-    expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
+      await user.tab();
+      expect(link).toHaveFocus();
       expect(link).toHaveClass(
         'focus-visible:ring-2',
         'focus-visible:ring-focus'

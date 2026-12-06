@@ -21,7 +21,12 @@ export function withValidationReleaseCaches(baseline) {
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+  const hasPrivacyLint = jobs.security.steps.some(
+    step => step.name === 'Privacy lint (added lines)'
+  );
+  scanner.with.path =
+    '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n' +
+    (hasPrivacyLint ? '/tmp/betterleaks-1.10.1\n' : '');
   scanner.with.key =
     "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
 

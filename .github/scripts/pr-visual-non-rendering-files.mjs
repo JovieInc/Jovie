@@ -1,12 +1,8 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Non-rendering source paths consumed by pr-visual-capture-surfaces.mjs.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Keep the JOV-15384/JOV-8731 list explicit: neighboring files can render UI.
+// These HTTP, SQL and tool paths still require functional source checks.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -31,9 +27,7 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
+  // JOV-16598: approval queue and clock logic; the inbox and dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -454,8 +448,7 @@ export const NON_RENDERING_FILES = new Set([
   // ONB-78: auth-step Instagram/TikTok expand free-text parser. No markup;
   // enrichment bridge + ChatProposeNextStepCard unit tests pin behaviour.
   'apps/web/lib/chat/onboarding-script/enrichment-cta-intent.ts',
-  // The Resend send call (server-only): a send budget, no markup. The transport
-  // timeout and gateway wiring unit tests prove it.
+  // Server-side Resend sending is covered by transport timeout and gateway wiring tests.
   'apps/web/lib/email/gateway/resend-transport.ts',
   // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
   // renders them until the Files tab reads versions in a later change.
@@ -470,10 +463,8 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
-  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
-  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
-  // and claim pages own paint; their route suites + create-read-reuse proof
-  // certify behavior.
+  // JOV-7663/JOV-16517: Jovie Link data and helpers; /l/[code] and claim pages own paint.
+  // Route suites and the create-read-reuse proof certify behavior.
   'apps/web/app/api/links/route.ts',
   'apps/web/lib/db/schema/smart-links.ts',
   'apps/web/lib/smart-link-mvp/contract.ts',
