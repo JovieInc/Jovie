@@ -107,7 +107,11 @@ export function GrowthBoard({
           <TableHead>
             <TableRow className='text-xs text-secondary-token'>
               {columns.map(column => (
-                <th key={column} scope='col' className='px-3 py-2 font-medium'>
+                <th
+                  key={column}
+                  scope='col'
+                  className='px-3 py-2 font-medium whitespace-nowrap'
+                >
                   {column}
                 </th>
               ))}
@@ -118,7 +122,7 @@ export function GrowthBoard({
               <TableRow key={row.id} className='relative align-top'>
                 <th
                   scope='row'
-                  className='px-3 py-3 font-medium text-primary-token'
+                  className='px-3 py-3 font-medium whitespace-nowrap text-primary-token'
                 >
                   <Divider
                     ariaHidden
