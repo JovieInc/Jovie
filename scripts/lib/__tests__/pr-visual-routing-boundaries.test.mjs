@@ -10,18 +10,13 @@ import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-revi
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
 test('raw profile readiness requires the authenticated shell capture', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/lib/db/server.ts',
-      'apps/web/lib/db/server.test.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
+  const files = ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: true,
+    routes: ['/app/chat'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
 });
 
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
