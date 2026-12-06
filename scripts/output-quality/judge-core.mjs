@@ -150,6 +150,13 @@ export function usdFor(usage) {
   return Number.isFinite(neurons) ? (neurons / 1000) * USD_PER_K_NEURONS : 0;
 }
 
+export class RelayTruncationError extends Error {
+  constructor() {
+    super('judge answer truncated (finish_reason length)');
+    this.name = 'RelayTruncationError';
+  }
+}
+
 /**
  * One chat completion through the Workers AI relay. Returns the answer text
  * and usage; throws on any non-2xx, truncation or empty answer.
@@ -209,8 +216,7 @@ export async function callRelay({
   /** @type {any} */
   const body = res.json();
   const choice = body?.choices?.[0];
-  if (choice?.finish_reason === 'length')
-    throw new Error('judge answer truncated (finish_reason length)');
+  if (choice?.finish_reason === 'length') throw new RelayTruncationError();
   const text = choice?.message?.content;
   if (!text) throw new Error('judge returned no answer');
   return { text, usage: body.usage ?? {} };

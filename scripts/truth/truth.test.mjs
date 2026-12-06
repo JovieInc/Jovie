@@ -222,6 +222,54 @@ test('the founder-line ratchet holds against the base branch', t => {
   assert.deepEqual(compareToBase(base, truth), []);
 });
 
+test('the dream retries a truncated relay response once at low reasoning', async () => {
+  const { dream } = await import('./dream-model.mjs');
+  const { callRelay } = await import('../output-quality/judge-core.mjs');
+  const answer = '{"findings":[]}';
+
+  for (const retryFinishes of [true, false]) {
+    const efforts = [];
+    const result = dream('prompt', {
+      model: 'm',
+      call: args =>
+        callRelay(
+          /** @type {any} */ ({
+            ...args,
+            baseUrl: 'https://relay.invalid/v1',
+            env: { WORKERS_AI_TOKEN: 't' },
+            createClient: () => ({
+              request: async (/** @type {any} */ req) => {
+                efforts.push(req.body.reasoning_effort);
+                const finished = retryFinishes && efforts.length === 2;
+                return {
+                  status: 200,
+                  text: '',
+                  json: () => ({
+                    choices: [
+                      {
+                        finish_reason: finished ? 'stop' : 'length',
+                        message: {
+                          content: finished ? answer : '{"findings":[',
+                        },
+                      },
+                    ],
+                  }),
+                };
+              },
+            }),
+          })
+        ),
+    });
+
+    if (retryFinishes) {
+      assert.equal(await result, answer);
+    } else {
+      await assert.rejects(result, /finish_reason length/);
+    }
+    assert.deepEqual(efforts, ['high', 'low']);
+  }
+});
+
 test('the relay sends reasoning_effort only when a caller asks for it', async () => {
   const { callRelay } = await import('../output-quality/judge-core.mjs');
   /** @type {any[]} */
