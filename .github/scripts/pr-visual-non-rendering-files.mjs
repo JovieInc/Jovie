@@ -1,12 +1,8 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Non-rendering source paths for pr-visual-capture-surfaces.mjs (size-500 split).
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed paths (JOV-15384/JOV-8731), kept explicit; their functional source
+// checks still apply, since a screenshot cannot certify HTTP/SQL/tool behavior.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -31,9 +27,8 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
+  // JOV-16598: approval queue, store, schema, producer, decision route and a
+  // minute clock hook return data; the Ovie inbox and dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -70,9 +65,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
-  // route and a content-record kind. They render no markup; the pages that
-  // show a published plate keep their own capture evidence.
+  // Marketing art upload lint (byte/pixel checks, vision verdict, JSON route,
+  // content-record kind) renders no markup; plate pages keep their capture.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
@@ -88,8 +82,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
-  // Welcome chat returns the owned thread as JSON. Its route and onboarding
-  // journey check the return, while the chat components remain capture inputs.
+  // Welcome chat returns its thread as JSON; route and onboarding tests check it.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
@@ -119,9 +112,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
+  // Checkout creation, subscription cancellation and exact-origin selection
+  // return JSON or URLs; their route and origin suites prove behavior.
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',

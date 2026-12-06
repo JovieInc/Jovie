@@ -194,7 +194,9 @@ test('source admission loads the actual changelog guard from trusted base when a
       '<!-- customer-changelog/v1 {"releaseWorthy":false} -->'
     );
     assert.equal(internal.status, 0, internal.stderr);
-    const missing = run('');
+    // No marker means internal work; only a broken marker blocks.
+    assert.equal(run('').status, 0);
+    const missing = run('<!-- customer-changelog/v1 {not json} -->');
     assert.notEqual(missing.status, 0);
     assert.match(
       missing.stderr,

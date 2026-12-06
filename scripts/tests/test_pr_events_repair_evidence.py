@@ -133,7 +133,7 @@ import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 const bodies = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(bodies.map(body => evaluateFleetRules({
   pr: {title: 'fix(music-resolver): repair certification', body, labels: ['compounding']}, files: [],
-}).errors)));
+}).warnings.filter(w => !w.startsWith('blast-radius')))));
 """], cwd=ROOT, input=json.dumps([body, updated]), text=True, capture_output=True, check=True)
         before, after = json.loads(checked.stdout)
         self.assertTrue(any(error.startswith("win:") for error in before), before)
@@ -169,7 +169,7 @@ import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 const bodies = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(bodies.map(body => evaluateFleetRules({
   pr: {title: 'ci: repair annotation evidence', body}, files: [],
-}).errors)));
+}).warnings.filter(w => !w.startsWith('blast-radius')))));
 """], cwd=ROOT, input=json.dumps([body, updated]), text=True, capture_output=True, check=True)
         before, after = json.loads(checked.stdout)
         self.assertTrue(any(error.startswith("win:") for error in before), before)
@@ -244,7 +244,7 @@ console.log(JSON.stringify(bodies.map(body => evaluateFleetRules({
                 const body = readFileSync(0, 'utf8');
                 const check = body => evaluateFleetRules({
                     pr: { title: 'fix(db): recover avatar reads', body }, files: [],
-                }).errors;
+                }).warnings.filter(w => !w.startsWith('blast-radius'));
                 process.stdout.write(JSON.stringify({
                     generated: check(body), missing: check(''),
                 }));
@@ -316,7 +316,7 @@ console.log(JSON.stringify(bodies.map(body => evaluateFleetRules({
 import { readFileSync } from 'node:fs';
 import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(body =>
-  evaluateFleetRules({pr: {title: 'fix: preserve red logs', body}, files: []}).errors
+  evaluateFleetRules({pr: {title: 'fix: preserve red logs', body}, files: []}).warnings.filter(w => !w.startsWith('blast-radius'))
 )));
 """], cwd=ROOT, input=json.dumps(bodies), text=True, capture_output=True, check=True, timeout=15)
         self.assertEqual(json.loads(checked.stdout), [[], []])
@@ -366,7 +366,7 @@ console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(body =>
                     const check = body => evaluateFleetRules({
                         pr: { title: 'fix: repair secret metadata evidence', body },
                         files: [{ filename: 'ops/registry/secrets-lint-baseline.json', status: 'added' }],
-                    }).errors;
+                    }).warnings.filter(w => !w.startsWith('blast-radius'));
                     process.stdout.write(JSON.stringify({ repaired: check(body),
                         missing: check(body.replace(/## Locked areas[\s\S]*/, '')) }));
                 """], cwd=ROOT, input=updated, text=True, capture_output=True, check=True,
@@ -486,7 +486,7 @@ import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 const bodies = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(bodies.map(body => evaluateFleetRules({
   pr: {title: 'fix(ci): repair evidence', body, labels: []}, files: [],
-}).errors)));
+}).warnings.filter(w => !w.startsWith('blast-radius')))));
 """], cwd=ROOT, input=json.dumps(bodies), text=True, capture_output=True, timeout=15)
         self.assertEqual(checked.returncode, 0, checked.stderr)
         verdicts = json.loads(checked.stdout)

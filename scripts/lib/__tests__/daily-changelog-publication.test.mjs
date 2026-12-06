@@ -108,13 +108,13 @@ describe('customer release metadata', () => {
       })
     ).toMatchObject({ passed: false, reason: 'missing-availability' });
   });
-  it('requires a public/internal decision for new customer code without reclassifying existing PRs', () => {
+  it('treats new customer code with no decision as internal without reclassifying existing PRs', () => {
     const event = {
       files: ['apps/web/components/features/profile/Profile.tsx'],
       createdAt: '2026-10-03T01:00:00Z',
       body: '',
     };
-    expect(evaluateCustomerNoteContract(event).passed).toBe(false);
+    expect(evaluateCustomerNoteContract(event).passed).toBe(true);
     expect(
       evaluateCustomerNoteContract({ ...event, body: body(note) }).passed
     ).toBe(true);

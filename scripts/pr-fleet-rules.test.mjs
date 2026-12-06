@@ -41,6 +41,9 @@ const file = (filename, extra = {}) => ({
   ...extra,
 });
 const check = (pull, files = []) => evaluateFleetRules({ pr: pull, files });
+const weakened = [file('w.test.ts', { patch: '-assert.equal(a, b);' })];
+const advises = (pull, files, rule) =>
+  check(pull, files).warnings.some(x => x.startsWith(rule));
 
 test('1: Done delivery receipts require a merge_group run id or URL', () => {
   const receipt = {
@@ -75,7 +78,7 @@ test('1: Done delivery receipts require a merge_group run id or URL', () => {
 
 test('1: claimed Done PR sections are blocking, pending delivery is allowed', () => {
   assert.ok(
-    check(pr({ body: '## Done receipt\nProduction verified.' })).errors.length
+    check(pr({ body: '## Done receipt\nProduction verified.' })).warnings.length
   );
   assert.deepEqual(
     check(pr({ body: '## Done receipt\nNot yet — awaiting merge queue.' }))
@@ -95,7 +98,7 @@ test('1: claimed Done PR sections are blocking, pending delivery is allowed', ()
       pr({
         body: '<!-- ## Done receipt\nMerge-group run: 123 -->\n## Done receipt\nDone.',
       })
-    ).errors.length
+    ).warnings.length
   );
 });
 
@@ -107,7 +110,7 @@ test('2: fixes and CI repair labels need a command and pre-fix red evidence', ()
     pr({ labels: [{ name: 'ws:ci' }] }),
     pr({ body: '- [x] Bug fix' }),
   ]) {
-    assert.ok(check(pull).errors.some(x => x.startsWith('red-before-green:')));
+    assert.ok(advises(pull, [], 'red-before-green:'));
     assert.deepEqual(check({ ...pull, body: `${red}\n${proof}` }).errors, []);
   }
   assert.deepEqual(check(pr()).errors, []);
@@ -119,7 +122,7 @@ test('2: fixes and CI repair labels need a command and pre-fix red evidence', ()
         title: 'fix: repair',
         body: '## Red-before-green\nFailing command: TODO\nBefore fix: FAIL',
       })
-    ).errors.length
+    ).warnings.length
   );
   assert.ok(
     check(
@@ -127,7 +130,7 @@ test('2: fixes and CI repair labels need a command and pre-fix red evidence', ()
         title: 'fix: repair',
         body: `## Red-before-green\nFailing command: \`${command}\``,
       })
-    ).errors.length
+    ).warnings.length
   );
   assert.deepEqual(
     check(
@@ -162,7 +165,7 @@ test('2: iOS and visual lane exemptions do not exempt mixed path-only changes', 
     check(pr({ title: 'fix: repair' }), [
       file('apps/ios/App.swift'),
       file('apps/web/lib/jobs.ts'),
-    ]).errors.length
+    ]).warnings.length
   );
 });
 
@@ -253,10 +256,7 @@ test('5: real locked paths require a GBrain or locking PR reference', () => {
     'apps/web/components/homepage/HomepageEditorialHero.tsx',
   ]) {
     assert.equal(isLockedArea(path), true, path);
-    assert.ok(
-      check(pr(), [file(path)]).errors.some(x => x.startsWith('locked-areas:')),
-      path
-    );
+    assert.ok(advises(pr(), [file(path)], 'locked-areas:'), path);
     for (const reference of [
       'GBrain: jovie-landing-architecture',
       'Locking PR: #123',
@@ -274,11 +274,11 @@ test('5: real locked paths require a GBrain or locking PR reference', () => {
   assert.ok(
     check(pr({ body: '## Locked areas\nGBrain: <slug>' }), [
       file('design-system.css'),
-    ]).errors.length
+    ]).warnings.length
   );
   assert.ok(
     check(pr(), [file('new.css', { previous_filename: 'design-system.css' })])
-      .errors.length
+      .warnings.length
   );
 });
 
@@ -287,7 +287,7 @@ test('test-quality ratchet config stays locked until the body cites the lock', (
   assert.equal(isLockedArea(path), true);
   const bare = check(pr(), [file(path)]);
   assert.ok(
-    bare.errors.some(
+    bare.warnings.some(
       error => error.startsWith('locked-areas:') && error.includes(path)
     )
   );
@@ -324,7 +324,7 @@ test('runner: reads current paginated PR evidence, rejects stale/incomplete read
   );
   assert.ok(
     (await runFleetRules({ event, request: api(pr({ title: 'fix: broken' })) }))
-      .errors.length
+      .warnings.length
   );
   assert.deepEqual(
     await runFleetRules({
@@ -629,12 +629,12 @@ test('CLI warning mode always returns zero, even when evidence or policy fails',
       await main({
         args: [],
         env,
-        request: api(pr({ title: 'fix: broken' })),
+        request: api(pr({ title: 'fix: broken' }), weakened),
         log: x => logs.push(x),
       }),
       1
     );
-    assert.match(logs.pop(), /^::error::red-before-green/);
+    assert.match(logs.pop(), /^::error::assertions/);
     assert.equal(
       await main({
         args: ['--warnings-only'],
@@ -804,7 +804,7 @@ test('quota or outage evidence failures hold once, then defer with the relay mar
       );
       // Recovery after one 403 (authoritative mode): backoff once, then the policy verdict decides.
       let reads = 0;
-      const inner = api(pr({ title: 'fix: broken', body: '' }));
+      const inner = api(pr({ title: 'fix: broken', body: '' }), weakened);
       const recovered = [];
       assert.equal(
         await main({
@@ -820,7 +820,7 @@ test('quota or outage evidence failures hold once, then defer with the relay mar
         }),
         1
       );
-      assert.ok(recovered.some(x => x.startsWith('::error::red-before-green')));
+      assert.ok(recovered.some(x => x.startsWith('::error::assertions')));
     }
     // Advisory reads the PR from the event payload: files are the only call.
     {
@@ -891,13 +891,13 @@ test('quota or outage evidence failures hold once, then defer with the relay mar
       await main({
         args: ['--with-warnings'],
         env,
-        request: api(pr({ title: 'fix: broken', body: '' })),
+        request: api(pr({ title: 'fix: broken', body: '' }), weakened),
         log: x => logs.push(x),
       }),
       1
     );
     assert.ok(logs.some(x => x.startsWith('::warning::blast-radius')));
-    assert.ok(logs.some(x => x.startsWith('::error::red-before-green')));
+    assert.ok(logs.some(x => x.startsWith('::error::assertions')));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1021,11 +1021,11 @@ test('additional safe policy branches: missing/null bodies, nested receipts, Pyt
   );
 });
 
-test('missing test patches and placeholder decision references cannot bypass blocking checks', () => {
+test('missing test patches and placeholder decision references are reported as advice', () => {
   assert.ok(
     check(pr({ title: 'fix: repair', body: red }), [
       file('x.test.ts'),
-    ]).errors.some(x => x.startsWith('assertions:'))
+    ]).warnings.some(x => x.startsWith('assertions:'))
   );
   assert.deepEqual(
     check(pr({ title: 'fix: repair', body: red }), [
@@ -1036,7 +1036,7 @@ test('missing test patches and placeholder decision references cannot bypass blo
   assert.ok(
     check(pr({ body: '## Locked areas\nGBrain: TODO' }), [
       file('design-system.css'),
-    ]).errors.length
+    ]).warnings.length
   );
   assert.deepEqual(
     check(

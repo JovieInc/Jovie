@@ -52,25 +52,19 @@ test('a drafted compounding body with a measured before passes every body gate',
   );
 });
 
-test('an unmeasured compounding PR is refused instead of getting an invented number', () => {
+test('an unmeasured compounding PR gets advice, never an invented number', () => {
   const files = [file('scripts/x.mjs')];
-  const body = draftBody({
-    title: 'perf(ci): x',
-    files,
-    labels: ['compounding'],
-    summary: 's',
-  });
-  assert.ok(
-    gate({ title: 'perf(ci): x', body, labels: ['compounding'], files }).errors
-      .length > 0
-  );
+  const labels = ['compounding'];
+  const body = draftBody({ title: 'perf(ci): x', files, labels, summary: 's' });
+  const { warnings } = gate({ title: 'perf(ci): x', body, labels, files });
+  assert.ok(warnings.some(e => e.startsWith('win:')));
 });
 
-test('a fix: title needs a failing command and run, never a fabricated one', () => {
+test('a fix: title is advised to cite a failing command and run, never a fabricated one', () => {
   const files = [file('scripts/x.mjs'), file('scripts/x.test.mjs', 'added')];
   const bare = draftBody({ title: 'fix(web): x', files, summary: 's' });
   assert.ok(
-    gate({ title: 'fix(web): x', body: bare, files }).errors.some(e =>
+    gate({ title: 'fix(web): x', body: bare, files }).warnings.some(e =>
       e.startsWith('red-before-green')
     )
   );
@@ -112,21 +106,22 @@ test('customer-facing code gets the internal marker unless declared customer-vis
   );
 });
 
-test('unfilled <placeholders> with spaces are rejected, real HTML tags are not', () => {
+test('unfilled <placeholders> with spaces are flagged, real HTML tags are not', () => {
   const files = [file('scripts/x.mjs')];
   const body = `${draftBody({ title: 'chore: a', files, summary: 'x' })}\n<what changed and why>\n<details open>`;
-  const errors = gate({ title: 'chore: a', body, files }).errors;
+  const errors = gate({ title: 'chore: a', body, files }).warnings;
   assert.ok(errors.some(e => e.includes('<what changed and why>')));
   assert.ok(!errors.some(e => e.includes('<details open>')));
 });
 
-test('placeholder lint ignores inline and fenced code but still rejects prose', () => {
+test('placeholder lint ignores inline and fenced code but still flags prose', () => {
   const files = [file('scripts/x.test.mjs', 'added')];
   const body = `${draftBody({ title: 'chore: docs', files })}\nUse \`<kind>\` and \`\`code \` <type>\`\`.\n\`\`\`ts\nconst x = '<placeholder>';\n\`\`\`\n~~~text\n<another placeholder>\n~~~\n<real missing fact>`;
-  const errors = gate({ title: 'chore: docs', body, files }).errors;
-  assert.deepEqual(errors, [
-    'placeholder: replace <real missing fact> with real content',
-  ]);
+  const { warnings } = gate({ title: 'chore: docs', body, files });
+  assert.deepEqual(
+    warnings.filter(e => e.startsWith('placeholder:')),
+    ['placeholder: replace <real missing fact> with real content']
+  );
 });
 
 test('Blast radius uses precisely the CI severity and accepts prose', () => {

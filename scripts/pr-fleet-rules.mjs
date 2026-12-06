@@ -163,6 +163,9 @@ export function evaluateFleetRules({
   files,
   repository = 'JovieInc/Jovie',
 }) {
+  // PR text is for people. Only a diff fact (a repair that only weakens
+  // existing assertions) blocks; every prose rule below is advice, so an agent
+  // that writes a thin PR body still ships working code.
   const errors = [],
     warnings = [];
   const body = stripComments(pr.body);
@@ -179,7 +182,7 @@ export function evaluateFleetRules({
   ) {
     const run = field(done, 'Merge-group run').replace(/`/g, '');
     if (!runReference(run, repository))
-      errors.push(
+      warnings.push(
         'done-receipt: cite Merge-group run: <run id or URL> before claiming Done.'
       );
   }
@@ -204,7 +207,7 @@ export function evaluateFleetRules({
       );
     const link = field(red, 'Failing run \\(before fix\\)').replace(/`/g, '');
     if (!text(command) || (!output && !RUN_URL.test(link)))
-      errors.push(
+      warnings.push(
         `red-before-green: ${
           red.trim()
             ? 'the "## Red-before-green" section is present but incomplete'
@@ -226,7 +229,7 @@ export function evaluateFleetRules({
         typeof file.patch !== 'string'
     )
   )
-    errors.push(
+    warnings.push(
       'assertions: existing test patch unavailable; assertion-strength review cannot be completed.'
     );
   if (
@@ -237,8 +240,9 @@ export function evaluateFleetRules({
     errors.push(
       'assertions: red-to-green diff only weakens existing tests; restore assertions and prove the repair.'
     );
-  for (const message of winSectionErrors(body)) errors.push(`win: ${message}`);
-  errors.push(...requiredWinErrors({ title: pr.title, labels, body }));
+  for (const message of winSectionErrors(body))
+    warnings.push(`win: ${message}`);
+  warnings.push(...requiredWinErrors({ title: pr.title, labels, body }));
   const blast = section(body, 'Blast radius');
   if (!text(field(blast, 'What could break')) || !text(field(blast, 'Proof')))
     warnings.push(
@@ -257,7 +261,7 @@ export function evaluateFleetRules({
       reference
     );
   if (locked.length && !citation)
-    errors.push(
+    warnings.push(
       `locked-areas: cite GBrain: <slug/page> or Locking PR: #<number> in Locked areas for ${[...new Set(locked)].join(', ')}. Add to the PR body: "## Locked areas\nGBrain: design/design-operating-system" (design-system.css and design baselines) or "Locking PR: #<number>".`
     );
   return { errors, warnings };

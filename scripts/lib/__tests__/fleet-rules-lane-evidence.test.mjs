@@ -37,13 +37,13 @@ test('the red-before-green block the lanes write satisfies the Fleet Rules parse
     pr: { title: 'feat(x): y', body: '## Summary\nx', labels },
     files: [],
   });
-  assert.ok(bare.errors.some(e => e.startsWith('red-before-green')));
+  assert.ok(bare.warnings.some(e => e.startsWith('red-before-green')));
   const withBlock = evaluateFleetRules({
     pr: { title: 'feat(x): y', body, labels },
     files: [],
   });
   assert.equal(
-    withBlock.errors.filter(e => e.startsWith('red-before-green')).length,
+    withBlock.warnings.filter(e => e.startsWith('red-before-green')).length,
     0
   );
 });
@@ -121,7 +121,7 @@ print(e.repair_evidence_body(pr, sys.argv[1], customer_decision={"releaseWorthy"
     evaluateFleetRules({
       pr: { title: 'feat: stats', labels: ['compounding'], body },
       files: [],
-    }).errors;
+    }).warnings.filter(e => e.startsWith('win:'));
   assert.equal(
     check('## Summary\nRepair').filter(e => e.startsWith('win:')).length,
     1
@@ -171,7 +171,7 @@ test('certifier repairs fill explicit locking placeholders and measured wins tog
           status: 'modified',
         },
       ],
-    }).errors.filter(error => /^(?:win|locked-areas):/.test(error));
+    }).warnings.filter(error => /^(?:win|locked-areas):/.test(error));
   assert.equal(check(original).length, 2);
   const script = `import sys
 sys.path.insert(0,'scripts/lanes')

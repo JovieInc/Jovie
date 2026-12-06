@@ -98,7 +98,7 @@ import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 const win = readFileSync(0, 'utf8');
 console.log(JSON.stringify(['', win].map(body => evaluateFleetRules({
   pr: {title: 'chore(ci): bump company guards pin', body}, files: [],
-}).errors)));
+}).warnings.filter(w => !w.startsWith('blast-radius')))));
 """], cwd=ROOT, input=win, text=True, capture_output=True, check=True)
         before, after = json.loads(checked.stdout)
         self.assertTrue(any(error.startswith("win:") for error in before), before)

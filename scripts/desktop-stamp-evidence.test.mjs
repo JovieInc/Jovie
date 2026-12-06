@@ -53,7 +53,7 @@ test('the canonical desktop stamp writer emits Fleet and internal changelog evid
     pr: { title, body: missingCitation },
     files,
   });
-  assert.ok(fleet.errors.some(error => error.startsWith('locked-areas:')));
+  assert.ok(fleet.warnings.some(error => error.startsWith('locked-areas:')));
 });
 
 test('the stamp merges current source while preserving the certified release lineage', t => {

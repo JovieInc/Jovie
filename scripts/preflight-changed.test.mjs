@@ -117,15 +117,14 @@ test('PR body lint names every missing section and prints a filled template', ()
     files,
     evaluateFleetRules,
   });
-  const ids = r.errors.map(e => e.id);
+  const ids = r.warnings.map(e => e.id);
+  assert.deepEqual(r.errors, []);
   assert.ok(ids.includes('red-before-green'));
-  assert.ok(r.warnings.some(w => w.id === 'blast-radius'));
+  assert.ok(ids.includes('blast-radius'));
   assert.ok(ids.includes('locked-areas'));
-  assert.ok(ids.includes('changelog-marker'));
   assert.match(r.template, /## Red-before-green/);
   assert.match(r.template, /Failing command/);
   assert.match(r.template, /## Blast radius/);
-  assert.ok(r.template.includes(CUSTOMER_MARKER));
 });
 
 test('a complete body passes clean', () => {

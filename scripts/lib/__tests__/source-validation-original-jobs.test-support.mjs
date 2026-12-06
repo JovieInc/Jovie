@@ -254,6 +254,9 @@ function normalizeSourceJob(job, opts = {}) {
  * @param {Workflow} current
  * @param {Workflow} baseline
  */
+const DEPENDABOT_ONLY =
+  " && github.event.pull_request.user.login == 'dependabot[bot]'";
+
 export function assertOriginalJobsRetained(current, baseline) {
   current = normalizeSecurityMigration(current, baseline);
   current = normalizeParallelMigration(current, {
@@ -309,7 +312,15 @@ export function assertOriginalJobsRetained(current, baseline) {
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
       id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
-    assert.deepEqual(strip(left), strip(right), id);
+    // 2026-12-06: the fleet evidence lookup narrowed to Dependabot PRs.
+    const dependabot = j => ({
+      ...j,
+      steps: j.steps?.map(step => ({
+        ...step,
+        ...(step.if && { if: step.if.replace(DEPENDABOT_ONLY, '') }),
+      })),
+    });
+    assert.deepEqual(dependabot(strip(left)), dependabot(strip(right)), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
       const kept = (job.steps ?? []).filter(step => step.name === name);

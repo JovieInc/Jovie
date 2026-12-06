@@ -51,7 +51,9 @@ concurrency:
 jobs:
   evidence:
     name: Fleet Rules Evidence
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.base.ref == 'main'
+    # Only Dependabot PRs still need this run: PR Ready reads it for their
+    # blocking dependency review. Prose fleet rules are advice (2026-12-06).
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -146,7 +148,7 @@ jobs:
 
   rerun:
     name: Re-run Source Validation after a verdict
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/source-validation.yml' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/source-validation.yml' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4 && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:

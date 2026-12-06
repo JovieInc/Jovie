@@ -38,13 +38,13 @@ test('a valid body passes the gate', () => {
   );
 });
 
-test('each missing section fails with its rule id', () => {
+test('each missing section is reported as advice with its rule id', () => {
   assert.ok(
     gate({
       title: 'fix(ci): regression',
       body: VALID_BODY,
       files: [file('scripts/x.mjs')],
-    }).errors.some(e => e.startsWith('red-before-green:'))
+    }).warnings.some(e => e.startsWith('red-before-green:'))
   );
   assert.ok(
     gate({
@@ -52,21 +52,21 @@ test('each missing section fails with its rule id', () => {
       body: VALID_BODY,
       labels: ['compounding'],
       files: [file('scripts/x.mjs')],
-    }).errors.some(e => e.startsWith('win:'))
+    }).warnings.some(e => e.startsWith('win:'))
   );
   assert.ok(
     gate({
       title: 'chore: tidy',
       body: VALID_BODY,
       files: [file('apps/web/styles/design-system.css')],
-    }).errors.some(e => e.startsWith('locked-areas:'))
+    }).warnings.some(e => e.startsWith('locked-areas:'))
   );
   assert.ok(
     gate({
       title: 'chore: tidy',
       body: `${VALID_BODY}\n<what changed>`,
       files: [file('scripts/x.mjs')],
-    }).errors.some(e => e.startsWith('placeholder:'))
+    }).warnings.some(e => e.startsWith('placeholder:'))
   );
   assert.ok(
     gate({
@@ -104,10 +104,10 @@ test('the gate is one shared implementation, not a copy', async () => {
   const shared = evaluateFleetRules({
     pr: { title: 'chore: x', body: 'no citation', labels: [] },
     files,
-  }).errors.filter(e => e.startsWith('locked-areas:'));
+  }).warnings.filter(e => e.startsWith('locked-areas:'));
   assert.equal(shared.length, 1);
   assert.ok(
-    gate({ title: 'chore: x', body: 'no citation', files }).errors.includes(
+    gate({ title: 'chore: x', body: 'no citation', files }).warnings.includes(
       shared[0]
     )
   );
