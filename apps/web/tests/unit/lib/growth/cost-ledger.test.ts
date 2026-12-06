@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { getTableConfig, getViewConfig } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { growthCostReportSql } from '../../../../../../scripts/db/growth-cost-report.mjs';
 import { loadLoops } from '../../../../../../scripts/lib/growth-registry.mjs';
+import {
+  growthCosts,
+  growthEnvelopes,
+  growthOutcomes,
+} from '../../../../drizzle/growth-schema';
 
 const migration = readFileSync(
   join(__dirname, '../../../../drizzle/migrations/0196_growth_cost_ledger.sql'),
@@ -28,6 +34,28 @@ describe('growth cost ledger and outcomes', () => {
   }, 60_000);
 
   afterAll(async () => db.close());
+
+  it('installs the keys, budget checks and invoker view declared in the migration schema', async () => {
+    const costs = getTableConfig(growthCosts);
+    const envelopes = getTableConfig(growthEnvelopes);
+    const view = getViewConfig(growthOutcomes);
+    const expectedConstraints = [costs, envelopes].flatMap(table => [
+      ...table.primaryKeys.map(key => key.getName()),
+      ...table.checks.map(check => check.name),
+    ]);
+    const constraints = await db.query<{ conname: string }>(
+      "SELECT conname FROM pg_constraint WHERE contype IN ('p', 'c') AND conrelid IN ('growth_costs'::regclass, 'growth_envelopes'::regclass)"
+    );
+    expect(constraints.rows.map(row => row.conname).sort()).toEqual(
+      expectedConstraints.sort()
+    );
+    const result = await db.query<{ reloptions: string[] }>(
+      'SELECT reloptions FROM pg_class WHERE oid = $1::regclass',
+      [view.name]
+    );
+    expect(view.with?.securityInvoker).toBe(true);
+    expect(result.rows[0]?.reloptions).toContain('security_invoker=true');
+  });
 
   it('deduplicates by source and kind and refuses ledger mutations', async () => {
     await db.exec(`

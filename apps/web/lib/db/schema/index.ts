@@ -643,7 +643,6 @@ export {
   type NewFinanceTransactionClassification,
   type NewFinanceTransactionSplit,
 } from './finance';
-export * from './growth';
 // Identity (Cross-platform artist identity links)
 export {
   type ArtistIdentityLink,
