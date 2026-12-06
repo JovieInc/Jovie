@@ -1462,7 +1462,7 @@
     {
       "id": "ASR-052",
       "title": "Truthful product screenshots on marketing",
-      "statement": "Marketing shows real captures of the product from the screenshot catalog, never a drawn or generated replica of the interface.",
+      "statement": "Marketing shows the real product, never a drawn or generated replica of the interface: live code built from the real app components with fixture data (ASR-061), or a catalog capture only where a shot truly cannot be code and is labelled CONCEPT.",
       "rationale": "A made-up interface on a marketing page is a false claim about the product.",
       "source": {
         "by": "Tim White",
@@ -1801,8 +1801,8 @@
     },
     {
       "id": "ASR-061",
-      "title": "Product shots are composed, lit mock-ups",
-      "statement": "A precision-language product shot is a real capture (ASR-052) cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit on purpose with one art-directed light (key, rim or falloff). A full-screen screenshot, an empty view or an unpolished state fails.",
+      "title": "Product shots are live code, composed and lit",
+      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
       "rationale": "Linear and Raycast sell precision by showing a small, lit, perfect slice of the product, not the whole window.",
       "source": {
         "by": "Tim White",
@@ -1816,7 +1816,7 @@
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
-        "check": "planned: rendered check that a product image's natural size is not a full viewport capture shown edge to edge (crop ratio below 0.8 of the source frame on at least one axis), plus a vision judge for one plane, one light and no empty UI over a quarter of the frame; seeded eval cases"
+        "check": "planned: static check that marketing product UI renders from app components with fixture data (no raster product screenshots outside a CONCEPT label), the taste lint at file-storage upload for photos and art, plus a vision judge for one plane, one light source and no empty UI over a quarter of the frame; seeded eval cases"
       }
     },
     {
