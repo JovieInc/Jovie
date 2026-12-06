@@ -1,4 +1,4 @@
-// @coverage-via apps/web/tests/unit/app/artist-profiles-page.test.tsx
+// @coverage-via apps/web/tests/unit/marketing/component-registry.test.ts
 import Image from 'next/image';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
