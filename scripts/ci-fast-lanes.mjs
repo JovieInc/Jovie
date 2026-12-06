@@ -1390,6 +1390,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/main-red-eject-failing-head.test.mjs',
   'scripts/lib/__tests__/main-red-eject-unattributed.test.mjs',
   'scripts/lib/__tests__/main-health.test.mjs',
+  'scripts/lib/__tests__/main-tracked-byte-headroom.test.mjs',
   'scripts/lib/__tests__/surface-recertify.test.mjs',
   'scripts/lib/__tests__/shrink-only-baseline.test.mjs',
   'scripts/lib/__tests__/queue-drift-guards.test.mjs',
