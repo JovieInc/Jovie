@@ -62,15 +62,11 @@ function onUpdateChannel(channel: UpdateChannel, cb: () => void): () => void {
 }
 
 function markHostedDocumentAsElectron(): void {
-  // The main-process TS project deliberately excludes the DOM library.
-  // Read the globals explicitly: interface objects are non-enumerable.
-  const pageGlobals = globalThis as unknown as Omit<
-    Parameters<typeof installElectronRuntimeMarker>[0],
-    'platform'
-  >;
+  // The main-process TS project deliberately excludes the DOM library, so read
+  // the page globals by name. Interface objects are non-enumerable.
   installElectronRuntimeMarker({
-    document: pageGlobals.document,
-    MutationObserver: pageGlobals.MutationObserver,
+    document: Reflect.get(globalThis, 'document'),
+    MutationObserver: Reflect.get(globalThis, 'MutationObserver'),
     platform: process.platform,
   });
 }
