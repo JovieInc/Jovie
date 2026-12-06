@@ -63,7 +63,29 @@ describe('Golden Path staging gate wiring', () => {
       WALK_EXPECTED_SHA: '${{ inputs.expected_sha }}',
       STRIPE_SECRET_KEY: '${{ secrets.STRIPE_SECRET_KEY }}',
       STRIPE_WEBHOOK_SECRET: '${{ secrets.STRIPE_WEBHOOK_SECRET }}',
+      STAGING_DOPPLER_TOKEN: '${{ secrets.DOPPLER_TOKEN_STG }}',
+      PROD_CERT_DEPLOYMENT_ID: '${{ needs.deploy-staging.outputs.deploy_id }}',
     });
+  });
+
+  it('reads the sign-in code from the isolated staging DB, never prod (JOV-16647)', () => {
+    const script = read('.github/scripts/run-staging-golden-path-walk.sh');
+    const checkout = script.slice(script.indexOf('if wants claim-checkout;'));
+    const wrapper = checkout.indexOf(
+      'node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" --'
+    );
+    expect(wrapper).toBeGreaterThan(0);
+    expect(wrapper).toBeLessThan(checkout.indexOf('playwright test'));
+    expect(checkout).toContain(
+      'STAGING_DOPPLER_TOKEN="${STAGING_DOPPLER_TOKEN:-}"'
+    );
+    expect(checkout).toContain(
+      'PROD_CERT_DEPLOYMENT_ID="${PROD_CERT_DEPLOYMENT_ID:-}"'
+    );
+    expect(checkout).toContain('STAGING_CANARY_KEEP_RESET_BEARER=1');
+    expect(checkout.indexOf('fail claim-checkout')).toBeLessThan(
+      checkout.indexOf('run_playwright_step claim-checkout')
+    );
   });
 
   it('guards the anonymous shell without requiring a credential receipt or auth setup', () => {

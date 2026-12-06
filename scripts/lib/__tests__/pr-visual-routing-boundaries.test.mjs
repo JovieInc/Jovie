@@ -83,7 +83,6 @@ const NON_RENDERING_REGRESSION = [
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
 ];
-
 test('non-rendering server and iOS readback changes do not request screenshots', () => {
   assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
     shouldReview: false,
@@ -212,9 +211,8 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
-// Exact unsupported inputs from JOV-14411: a JSON beacon handler (PR27012) that
-// stores a sample and returns 204, and the Statsig lazy-load's server-side flag
-// decisions. Neither renders anything a screenshot can prove.
+// JOV-14411 inputs render nothing: the beacon stores a sample and returns
+// 204, while the Statsig lazy-load returns server-side flag decisions.
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([
