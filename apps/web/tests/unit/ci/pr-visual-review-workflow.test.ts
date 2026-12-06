@@ -114,19 +114,27 @@ describe('PR visual review workflow', () => {
       capture.indexOf('name: Setup Playwright Chromium')
     );
     expect(capture).toMatch(
-      /name: Setup Playwright Chromium\n        if: needs\.route\.outputs\.has_routes == 'true'\n/
+      /name: Setup Playwright Chromium\n        if: \(needs\.route\.outputs\.has_routes == 'true' \|\| steps\.feel_scope\.outputs\.run == 'true'\)\n/
     );
     expect(capture).toMatch(
       /name: Enforce visual evidence \(fail-closed\)\n        if: always\(\)\n        env:/
     );
     expect(capture).toMatch(
-      /id: build\n        if: needs\.route\.outputs\.has_routes == 'true'\n        continue-on-error: true/
+      /id: build\n        if: \(needs\.route\.outputs\.has_routes == 'true' \|\| steps\.feel_scope\.outputs\.run == 'true'\)\n        continue-on-error: true/
     );
     expect(capture).toMatch(
-      /id: server\n        if: needs\.route\.outputs\.has_routes == 'true' && steps\.build\.outcome == 'success'\n        continue-on-error: true/
+      /id: server\n        if: \(needs\.route\.outputs\.has_routes == 'true' \|\| steps\.feel_scope\.outputs\.run == 'true'\) && steps\.build\.outcome == 'success'\n        continue-on-error: true/
     );
     expect(capture).toMatch(
       /id: routed_capture\n        if: needs\.route\.outputs\.has_routes == 'true' && steps\.build\.outcome == 'success' && steps\.server\.outcome == 'success'\n        continue-on-error: true/
+    );
+    // The interaction-feel gate builds the exact head for UI-input changes even
+    // when no routed surface changed; routed capture still needs a route.
+    expect(capture.indexOf('id: feel_scope')).toBeLessThan(
+      capture.indexOf('name: Setup Playwright Chromium')
+    );
+    expect(capture).toMatch(
+      /id: feel\n        if: steps\.feel_scope\.outputs\.run == 'true' && steps\.build\.outcome == 'success' && steps\.server\.outcome == 'success'\n/
     );
     expect(capture).toContain('name: Upload visual evidence');
     expect(capture).toMatch(
