@@ -1,0 +1,17 @@
+{
+  "dispatcher.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "http.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "model.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "retention.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "tasks.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  }
+}

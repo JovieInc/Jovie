@@ -1,0 +1,11 @@
+{
+  "connection.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "schema-db.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "types.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "database-isolation-proof.ts": {
+    "none": "Authenticated runtime database attestation and startup checks return no markup."
+  },
+  "db-host-guard.ts": {
+    "none": "Authenticated runtime database attestation and startup checks return no markup."
+  }
+}

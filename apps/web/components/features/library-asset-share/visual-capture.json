@@ -1,0 +1,6 @@
+{
+  "LibraryAssetShareUrlCell.tsx": {
+    "routes": ["/renders/surfaces/library-catalog"],
+    "why": "The catalog's Link column paints the share cell, and share-targets picks the link it shows."
+  }
+}

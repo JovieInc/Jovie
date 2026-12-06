@@ -1,0 +1,6 @@
+{
+  "layout.tsx": {
+    "routes": ["/billing/success"],
+    "why": "The checkout success receipt and its session read render on /billing/success."
+  }
+}

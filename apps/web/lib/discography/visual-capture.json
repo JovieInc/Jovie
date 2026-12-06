@@ -1,0 +1,15 @@
+{
+  "apple-music-catalog.ts": {
+    "none": "Provider catalog import and release SQL writes (JOV-14403)."
+  },
+  "apple-music-import.ts": {
+    "none": "Provider catalog import and release SQL writes (JOV-14403)."
+  },
+  "queries.ts": {
+    "none": "Provider catalog import and release SQL writes (JOV-14403)."
+  },
+  "types.ts": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  }
+}

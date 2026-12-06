@@ -1,0 +1,34 @@
+{
+  "LinksPageClient.tsx": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "LinksRouteSkeleton.tsx": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "links-columns.tsx": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "links-data.ts": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "links-model.ts": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "links-stewardship-actions.ts": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "links-tracked.ts": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  },
+  "page.tsx": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  }
+}

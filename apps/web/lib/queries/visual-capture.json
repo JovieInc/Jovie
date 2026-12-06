@@ -1,0 +1,41 @@
+{
+  "README.md": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "keys.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  },
+  "prefetch-dashboard.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  },
+  "task-mutation-cache.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  },
+  "task-readback.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  },
+  "useEventsQuery.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  },
+  "useReleaseEntityQuery.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  },
+  "useReleasesQuery.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  },
+  "useTaskMutations.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  },
+  "useTasksQuery.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  }
+}

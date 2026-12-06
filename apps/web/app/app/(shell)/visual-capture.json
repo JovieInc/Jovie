@@ -1,0 +1,14 @@
+{
+  "DashboardShellContent.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Loaded app shell chrome or its profile payload, captured on /app/chat."
+  },
+  "OpportunityInboxRoute.tsx": {
+    "routes": ["/renders/surfaces/home-survey"],
+    "why": "Renders in the home survey fixture surface."
+  },
+  "app-shell-route-context.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Loaded app shell chrome or its profile payload, captured on /app/chat."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "client.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "contract.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "live.ts": {
+    "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
+  }
+}

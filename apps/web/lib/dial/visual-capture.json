@@ -1,0 +1,6 @@
+{
+  "dial-layout.ts": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "agent-profile-config.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "agent-profile-limiters.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "ai-egress.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "config.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "index.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "limiters.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "outage-policy.ts": {
+    "none": "Repository guidance; no rendered route or application import consumes it."
+  },
+  "utils.ts": {
+    "none": "Returns data or performs I/O and renders nothing, so no screenshot can certify it. Its own source checks still apply."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "types.ts": {
+    "routes": ["/app/tasks?capture=recording-host"],
+    "why": "Teleprompter studio host, captured in the recording-host task state."
+  }
+}

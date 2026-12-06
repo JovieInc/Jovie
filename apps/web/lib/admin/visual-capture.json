@@ -1,0 +1,26 @@
+{
+  "conversion-funnel.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "effective-admin.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "founder-funnel.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "funnel-metrics.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "overview.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "role-cache.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "roles.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "stripe-metrics.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  }
+}

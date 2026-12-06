@@ -1,0 +1,32 @@
+{
+  "DevToolbar.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbar.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbarGate.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbarGate.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbarRows.states.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbarRows.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "DevToolbarRows.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "FlagBadgeContext.states.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "FlagBadgeContext.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "FlagBadgeContext.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  }
+}

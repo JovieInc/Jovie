@@ -1,0 +1,6 @@
+{
+  "ConnectorCard.tsx": {
+    "routes": ["/renders/surfaces/settings-connectors"],
+    "why": "Settings integrations: the real connectors client and card, with an available and an unavailable connector."
+  }
+}

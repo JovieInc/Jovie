@@ -1,0 +1,14 @@
+{
+  "billing-funnel.server.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  },
+  "billing-funnel.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  },
+  "business-kpi-sql.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  },
+  "business-kpis.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  }
+}

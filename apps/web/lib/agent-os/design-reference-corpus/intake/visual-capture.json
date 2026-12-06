@@ -1,0 +1,11 @@
+{
+  "guard.ts": {
+    "none": "JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup."
+  },
+  "run.ts": {
+    "none": "JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup."
+  },
+  "spend.ts": {
+    "none": "JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup."
+  }
+}

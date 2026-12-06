@@ -1,0 +1,14 @@
+{
+  "status-cache.ts": {
+    "none": "Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers capture the painted mount/upgrade surface on /app/tasks."
+  },
+  "subscription-conversion.server.ts": {
+    "none": "Daily billing receipts and payment follow-through affect the ledger."
+  },
+  "trial-analytics.server.ts": {
+    "none": "Daily billing receipts and payment follow-through affect the ledger."
+  },
+  "webhook-replay.ts": {
+    "none": "ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start."
+  }
+}

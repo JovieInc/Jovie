@@ -1,0 +1,5 @@
+{
+  "modal-focus-boundary.ts": {
+    "none": "Returns data or performs I/O and renders nothing, so no screenshot can certify it. Its own source checks still apply."
+  }
+}

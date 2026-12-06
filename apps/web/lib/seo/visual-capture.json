@@ -1,0 +1,13 @@
+{
+  "geo-certification.ts": {
+    "routes": ["/values"],
+    "why": "Renders on, or decides how the router serves, the public /values page."
+  },
+  "seo-certify-baseline.json": {
+    "none": "SEO certify debt baseline: read only by the seo-certify script and its sweep test, which prove it; no route renders it."
+  },
+  "sitemap-publication.ts": {
+    "routes": ["/values"],
+    "why": "Renders on, or decides how the router serves, the public /values page."
+  }
+}

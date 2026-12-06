@@ -1,0 +1,14 @@
+{
+  "MetadataAgentPanel.tsx": {
+    "routes": ["/renders/surfaces/metadata-agent"],
+    "why": "Renders in the metadata agent fixture surface."
+  },
+  "ReleaseTaskAssigneeBadge.stories.tsx": {
+    "routes": ["/renders/surfaces/external-task-assignee"],
+    "why": "Renders in the external task assignee fixture surface."
+  },
+  "ReleaseTaskAssigneeBadge.tsx": {
+    "routes": ["/renders/surfaces/external-task-assignee"],
+    "why": "Renders in the external task assignee fixture surface."
+  }
+}

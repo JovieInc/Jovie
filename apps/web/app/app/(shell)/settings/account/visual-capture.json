@@ -1,0 +1,6 @@
+{
+  "page.tsx": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  }
+}

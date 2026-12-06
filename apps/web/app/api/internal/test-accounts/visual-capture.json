@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  }
+}

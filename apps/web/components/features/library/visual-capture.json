@@ -1,0 +1,15 @@
+{
+  "library-add-version-upload.ts": {
+    "none": "Add Version rules and its browser upload (hash, length, blob, POST): the LibraryAddVersion row renders their result and carries the Work capture."
+  },
+  "library-add-version.ts": {
+    "none": "Add Version rules and its browser upload (hash, length, blob, POST): the LibraryAddVersion row renders their result and carries the Work capture."
+  },
+  "library-attach-elsewhere.ts": {
+    "none": "Work Files panel attach-elsewhere helpers: pure functions moved out of LibraryFilesPanel.tsx, which renders their result and carries the capture."
+  },
+  "library-catalog-columns.tsx": {
+    "routes": ["/renders/surfaces/library-catalog"],
+    "why": "The catalog's Link column paints the share cell, and share-targets picks the link it shows."
+  }
+}

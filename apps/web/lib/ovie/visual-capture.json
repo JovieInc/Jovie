@@ -1,0 +1,38 @@
+{
+  "company-state-funnel.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  },
+  "company-state.server.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  },
+  "company-state.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  },
+  "summer-company.server.ts": {
+    "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
+  },
+  "summer-eve-speaker.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-failure.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-fast-speaker.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-forbidden-fallbacks.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-founder-cohort.server.ts": {
+    "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
+  },
+  "summer-stream.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-transport.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "summer-turn-admission.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  }
+}

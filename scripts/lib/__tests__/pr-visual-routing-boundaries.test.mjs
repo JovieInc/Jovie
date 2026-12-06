@@ -1,4 +1,6 @@
 // ci-lane: script-contract-node group=pr-visual-agent-distribution-routing
+// Each visual-capture.json entry is proven by
+// pr-visual-capture-declarations.test.mjs. Add cases here only for rules in code.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -1,0 +1,18 @@
+{
+  "ReleaseLandingPage.states.stories.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  },
+  "ReleaseLandingPage.stories.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  },
+  "ReleaseLandingPage.surface.css": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  },
+  "ReleaseLandingPage.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  }
+}

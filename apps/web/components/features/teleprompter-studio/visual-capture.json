@@ -1,0 +1,18 @@
+{
+  "StudioTakesSheet.stories.tsx": {
+    "routes": ["/renders/surfaces/task-recording-takes"],
+    "why": "Renders in the recording takes fixture surface."
+  },
+  "StudioTakesSheet.tsx": {
+    "routes": ["/renders/surfaces/task-recording-takes"],
+    "why": "Renders in the recording takes fixture surface."
+  },
+  "TeleprompterStudioHost.tsx": {
+    "routes": ["/app/tasks?capture=recording-host"],
+    "why": "Teleprompter studio host, captured in the recording-host task state."
+  },
+  "use-studio-takes.ts": {
+    "routes": ["/app/tasks?capture=recording-host"],
+    "why": "Teleprompter studio host, captured in the recording-host task state."
+  }
+}

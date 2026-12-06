@@ -1,0 +1,8 @@
+{
+  "open-retry-job.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "spotify-import-retry.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  }
+}

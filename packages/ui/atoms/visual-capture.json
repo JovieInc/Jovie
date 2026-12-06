@@ -1,0 +1,10 @@
+{
+  "segment-control.stories.tsx": {
+    "routes": ["/app/contacts"],
+    "why": "Contacts renders the shared sidebar, Audience root and segmented views."
+  },
+  "segment-control.tsx": {
+    "routes": ["/app/contacts"],
+    "why": "Contacts renders the shared sidebar, Audience root and segmented views."
+  }
+}

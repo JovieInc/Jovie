@@ -1,0 +1,5 @@
+{
+  "email.ts": {
+    "none": "Address normalization and send-block predicates; no component, copy or formatting for display (JOV-13012)."
+  }
+}

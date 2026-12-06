@@ -1,0 +1,35 @@
+{
+  "attachment-policy.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  },
+  "message-text.ts": {
+    "routes": ["/app/chat"],
+    "requiredState": "chat-populated-thread",
+    "why": "Chat state the empty-shell capture cannot prove. Routes to /app/chat and stays an explicit missing-state failure until a stateful producer exists."
+  },
+  "new-chat-intent.ts": {
+    "routes": ["/app/chat"],
+    "requiredState": "chat-conversation-reset",
+    "why": "Chat state the empty-shell capture cannot prove. Routes to /app/chat and stays an explicit missing-state failure until a stateful producer exists."
+  },
+  "request-validation.ts": {
+    "none": "Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers capture the painted mount/upgrade surface on /app/tasks."
+  },
+  "run.ts": {
+    "none": "Server turn execution and model constants; the assistant-bar A/B eval proves reply quality, a chat screenshot cannot."
+  },
+  "system-prompt.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  },
+  "tool-schemas.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  },
+  "tool-ui-registry.ts": {
+    "routes": ["/app/chat"],
+    "requiredState": "chat-tool-result",
+    "why": "Chat state the empty-shell capture cannot prove. Routes to /app/chat and stays an explicit missing-state failure until a stateful producer exists."
+  },
+  "types.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  }
+}

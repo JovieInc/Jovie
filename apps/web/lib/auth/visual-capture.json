@@ -1,0 +1,40 @@
+{
+  "agent-api-key.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "api-key-plugin.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "api-key-policy.ts": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  },
+  "auth-shell-callbacks.ts": {
+    "none": "ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact AuthShell + EmailCodeAuthForm callers are captured on /signin and /start."
+  },
+  "better-auth.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "client.ts": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  },
+  "dev-test-auth.server.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "onboarding-auth-cta-bridge.ts": {
+    "none": "ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact AuthShell + EmailCodeAuthForm callers are captured on /signin and /start."
+  },
+  "profile-access.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "proxy-state.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "rate-limit-rules.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "same-document-redirect.ts": {
+    "none": "Post-auth navigation bookkeeping (window.location); no markup. Its callers in components/features/auth/ are captured on /signin."
+  }
+}

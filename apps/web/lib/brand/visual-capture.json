@@ -1,0 +1,6 @@
+{
+  "tokens.ts": {
+    "routes": ["/", "/app/chat"],
+    "why": "Global style source paints every surface. The public home and the loaded app shell cover marketing and product chrome."
+  }
+}

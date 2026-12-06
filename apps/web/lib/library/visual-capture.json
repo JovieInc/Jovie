@@ -1,0 +1,18 @@
+{
+  "share-targets.ts": {
+    "routes": ["/renders/surfaces/library-catalog"],
+    "why": "The catalog's Link column paints the share cell, and share-targets picks the link it shows."
+  },
+  "version-stacks-contract.ts": {
+    "none": "Its owned JSON API and the server store behind it: JSON in, JSON out; the route and store suites prove them."
+  },
+  "version-stacks-store.server.ts": {
+    "none": "Its owned JSON API and the server store behind it: JSON in, JSON out; the route and store suites prove them."
+  },
+  "version-stacks.server.ts": {
+    "none": "Its owned JSON API and the server store behind it: JSON in, JSON out; the route and store suites prove them."
+  },
+  "version-stacks.ts": {
+    "none": "Its owned JSON API and the server store behind it: JSON in, JSON out; the route and store suites prove them."
+  }
+}

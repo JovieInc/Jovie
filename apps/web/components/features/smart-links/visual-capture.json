@@ -1,0 +1,10 @@
+{
+  "SmartLinkClaimView.stories.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  },
+  "SmartLinkClaimView.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  }
+}

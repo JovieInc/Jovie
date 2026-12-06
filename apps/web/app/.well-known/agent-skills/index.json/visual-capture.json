@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "JOV-16117: agent skill discovery serves JSON and Markdown. The discovery route contract checks the response bytes and digest."
+  }
+}

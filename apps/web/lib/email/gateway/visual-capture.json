@@ -1,0 +1,5 @@
+{
+  "resend-transport.ts": {
+    "none": "The Resend send call (server-only): a send budget, no markup. The transport timeout and gateway wiring unit tests prove it."
+  }
+}

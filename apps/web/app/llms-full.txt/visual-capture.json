@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Public discovery documents return text/plain or negotiated Markdown. Their route suites verify the links, format, and guidance."
+  }
+}

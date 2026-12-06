@@ -1,0 +1,14 @@
+{
+  "page.tsx": {
+    "routes": [
+      "/renders/surfaces/home-survey",
+      "/renders/surfaces/library-catalog",
+      "/renders/surfaces/library-work",
+      "/renders/surfaces/metadata-agent",
+      "/renders/surfaces/referral-link",
+      "/renders/surfaces/presence-connections",
+      "/renders/surfaces/settings-connectors"
+    ],
+    "why": "Shared app render surface registry. A change here routes to every fixture surface."
+  }
+}

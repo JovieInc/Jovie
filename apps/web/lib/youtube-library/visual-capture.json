@@ -1,0 +1,5 @@
+{
+  "classify.ts": {
+    "none": "YouTube sync classifies intake metadata before storage and release linking. The classifier and sync unit suites prove this server-side behavior."
+  }
+}

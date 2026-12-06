@@ -1,0 +1,5 @@
+{
+  "write-registry.json": {
+    "none": "Provider catalog import and release SQL writes (JOV-14403)."
+  }
+}

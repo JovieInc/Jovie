@@ -1,0 +1,5 @@
+{
+  "social-icons.ts": {
+    "none": "Email-signature icon key list and URL builder; the PNGs it names are checked by tests/unit/lib/email-signature/social-icons.test.ts."
+  }
+}

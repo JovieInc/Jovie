@@ -1,0 +1,13 @@
+{
+  "product-shots.manifest.json": {
+    "routes": ["/artist-profiles"],
+    "why": "Shot specs and their re-rendered manifest render on /artist-profiles."
+  },
+  "product-shots.ts": {
+    "routes": ["/artist-profiles"],
+    "why": "Shot specs and their re-rendered manifest render on /artist-profiles."
+  },
+  "registry.ts": {
+    "none": "Server env schema: validation only, renders nothing."
+  }
+}

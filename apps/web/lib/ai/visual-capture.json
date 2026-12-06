@@ -1,0 +1,8 @@
+{
+  "routing.json": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "workers-ai.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  }
+}

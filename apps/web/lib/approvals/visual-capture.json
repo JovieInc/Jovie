@@ -1,0 +1,5 @@
+{
+  "contract.ts": {
+    "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
+  }
+}

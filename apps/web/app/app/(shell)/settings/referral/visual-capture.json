@@ -1,0 +1,18 @@
+{
+  "ReferralCodeCopyClient.tsx": {
+    "routes": ["/renders/surfaces/referral-link"],
+    "why": "The fixture composes the referral route's section, loaded row and reserved row."
+  },
+  "ReferralLinkRow.tsx": {
+    "routes": ["/renders/surfaces/referral-link"],
+    "why": "The fixture composes the referral route's section, loaded row and reserved row."
+  },
+  "ReferralLinkRowView.tsx": {
+    "routes": ["/renders/surfaces/referral-link"],
+    "why": "The fixture composes the referral route's section, loaded row and reserved row."
+  },
+  "page.tsx": {
+    "routes": ["/renders/surfaces/referral-link"],
+    "why": "The fixture composes the referral route's section, loaded row and reserved row."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "blocker-work.ts": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "company-blocker.ts": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "company-tiles.ts": {
+    "none": "JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it."
+  },
+  "home-constraint.ts": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "home-ready-timing.ts": {
+    "none": "Ovie Home ready timing records an analytics sample; it emits no markup."
+  },
+  "join-prod-cert.ts": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "story-first.ts": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  }
+}

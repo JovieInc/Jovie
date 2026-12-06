@@ -1,0 +1,6 @@
+{
+  "pr-visual-capture-home-survey.mjs": {
+    "routes": ["/renders/surfaces/home-survey"],
+    "why": "Renders in the home survey fixture surface."
+  }
+}

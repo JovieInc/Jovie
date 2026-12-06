@@ -1,0 +1,21 @@
+{
+  "onboarding-enrichment-cta-bridge.ts": {
+    "none": "ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start."
+  },
+  "promotion-gate.ts": {
+    "none": "Cron validates promotion evidence and writes aggregation results."
+  },
+  "script-aggregation.ts": {
+    "none": "Cron validates promotion evidence and writes aggregation results."
+  },
+  "spotify-import-retry.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "tool-artifact-format.ts": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "upgrade-offer.ts": {
+    "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
+  }
+}

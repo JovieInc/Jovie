@@ -1,0 +1,66 @@
+{
+  "AppRenderSurface.tsx": {
+    "routes": [
+      "/renders/surfaces/home-survey",
+      "/renders/surfaces/library-catalog",
+      "/renders/surfaces/library-work",
+      "/renders/surfaces/metadata-agent",
+      "/renders/surfaces/referral-link",
+      "/renders/surfaces/presence-connections",
+      "/renders/surfaces/settings-connectors"
+    ],
+    "why": "Shared app render surface registry. A change here routes to every fixture surface."
+  },
+  "ExternalAssigneeRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/external-task-assignee"],
+    "why": "Renders in the external task assignee fixture surface."
+  },
+  "FounderFunnelRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/founder-funnel"],
+    "why": "Renders in the founder funnel fixture surface."
+  },
+  "HomeSurveyRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/home-survey"],
+    "why": "Renders in the home survey fixture surface."
+  },
+  "LibraryCatalogRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/library-catalog"],
+    "why": "The catalog's Link column paints the share cell, and share-targets picks the link it shows."
+  },
+  "MetadataAgentRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/metadata-agent"],
+    "why": "Renders in the metadata agent fixture surface."
+  },
+  "RecordingTakesRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/task-recording-takes"],
+    "why": "Renders in the recording takes fixture surface."
+  },
+  "ReferralLinkRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/referral-link"],
+    "why": "The fixture composes the referral route's section, loaded row and reserved row."
+  },
+  "SettingsConnectorsRenderFixture.tsx": {
+    "routes": ["/renders/surfaces/settings-connectors"],
+    "why": "Settings integrations: the real connectors client and card, with an available and an unavailable connector."
+  },
+  "account-read-fixture.server.ts": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  },
+  "app-render-surfaces.ts": {
+    "routes": [
+      "/renders/surfaces/home-survey",
+      "/renders/surfaces/library-catalog",
+      "/renders/surfaces/library-work",
+      "/renders/surfaces/metadata-agent",
+      "/renders/surfaces/referral-link",
+      "/renders/surfaces/presence-connections",
+      "/renders/surfaces/settings-connectors"
+    ],
+    "why": "Shared app render surface registry. A change here routes to every fixture surface."
+  },
+  "founder-funnel-data.ts": {
+    "routes": ["/renders/surfaces/founder-funnel"],
+    "why": "Renders in the founder funnel fixture surface."
+  }
+}

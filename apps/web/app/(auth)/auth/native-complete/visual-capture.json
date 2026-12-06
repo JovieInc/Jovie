@@ -1,0 +1,6 @@
+{
+  "page.tsx": {
+    "routes": ["/auth/native-complete"],
+    "why": "The native sign-in completion page."
+  }
+}

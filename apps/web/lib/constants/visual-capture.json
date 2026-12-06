@@ -1,0 +1,9 @@
+{
+  "ai-models.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  },
+  "breadcrumb-labels.ts": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  }
+}

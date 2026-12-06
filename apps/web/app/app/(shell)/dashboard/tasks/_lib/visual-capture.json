@@ -1,0 +1,10 @@
+{
+  "screen-cert-fixture.ts": {
+    "routes": [
+      "/app/tasks",
+      "/app/tasks?capture=recording-prepared",
+      "/app/tasks?capture=external-agent"
+    ],
+    "why": "Shared Tasks fixture. The recording and external-agent states change it together with their real UI."
+  }
+}

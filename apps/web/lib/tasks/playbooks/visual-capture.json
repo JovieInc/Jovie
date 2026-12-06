@@ -1,0 +1,17 @@
+{
+  "instantiate.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "materialize-release-plan.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "saved-release-plan.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "saved-release-plan.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "types.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  }
+}

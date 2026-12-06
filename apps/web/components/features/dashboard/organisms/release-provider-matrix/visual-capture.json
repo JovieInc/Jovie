@@ -1,0 +1,10 @@
+{
+  "ReleaseStateBanners.stories.tsx": {
+    "routes": ["/app/dashboard/releases"],
+    "why": "Release state banners render on the releases dashboard."
+  },
+  "ReleaseStateBanners.tsx": {
+    "routes": ["/app/dashboard/releases"],
+    "why": "Release state banners render on the releases dashboard."
+  }
+}

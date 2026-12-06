@@ -1,0 +1,8 @@
+{
+  "useCompactOnboardingAuthNavCta.ts": {
+    "none": "ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact AuthShell + EmailCodeAuthForm callers are captured on /signin and /start."
+  },
+  "useCompactOnboardingAuthOauthCta.ts": {
+    "none": "ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact AuthShell + EmailCodeAuthForm callers are captured on /signin and /start."
+  }
+}
