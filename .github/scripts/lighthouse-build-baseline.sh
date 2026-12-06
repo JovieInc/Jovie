@@ -52,6 +52,24 @@ list_untracked() {
   } | { grep -zv -e '^node_modules/' -e '/node_modules/' || true; } | sort -z -u
 }
 
+# Every file under apps/web/public, through its symlinks, that is still a Git
+# LFS pointer, as NUL-separated repository paths of the files themselves
+# (a symlink's target, not the link). The same test as the postbuild guard:
+# at most 1024 bytes and starting with the pointer spec line.
+served_lfs_pointers() {
+  [ -d apps/web/public ] || return 0
+  local spec="$state_dir/lfs-pointer-spec"
+  printf 'version https://git-lfs.github.com/spec/v1\n' > "$spec"
+  local length
+  length="$(wc -c < "$spec")"
+  find -L apps/web/public -type f -size -1025c -print0 |
+    while IFS= read -r -d '' file; do
+      if head -c "$length" -- "$file" | cmp -s - "$spec"; then
+        realpath -z --relative-to=. -- "$file"
+      fi
+    done | sort -z -u
+}
+
 clear_build_output() {
   # Keep the compiler cache; drop every build output so head's build starts
   # from what a fresh checkout would have.
@@ -118,17 +136,27 @@ case "$mode" in
     list_untracked > "$before_file"
     echo "$head_sha" > "$head_file"
     git checkout --quiet --detach "$base_sha"
-    # Served art under apps/web/public is in Git LFS (#27020), and head comes
-    # from a downloaded build, so nothing here pulled it: the base build's
-    # postbuild refuses pointers and the gate lost its baseline (2026-11-29).
-    # Consume the complete listing: grep -q closes the pipe early and can
-    # SIGPIPE git-lfs, silently skipping hydration under pipefail.
-    base_lfs_files="$(git lfs ls-files --include 'apps/web/public/**')" ||
-      lost "could not list the base's Git LFS files"
-    if [ -n "$base_lfs_files" ]; then
+    # The base build's postbuild refuses any Git LFS pointer that
+    # apps/web/public serves, following its symlinks
+    # (apps/web/scripts/assert-public-lfs-files.mjs), and nothing earlier in
+    # the job pulled the base's files. A hand-kept include of
+    # apps/web/public/** missed the screenshot catalog that
+    # public/product-screenshots links to, so every queue group lost its
+    # baseline on 41 pointers (2026-12-05/06). Pull exactly the pointers the
+    # build would refuse, then check that none is left.
+    pointers="$state_dir/base-lfs-pointers"
+    served_lfs_pointers > "$pointers" ||
+      lost "could not list the base's Git LFS pointers"
+    if [ -s "$pointers" ]; then
+      include="$(tr '\0' ',' < "$pointers")"
       git lfs install --local --skip-smudge --skip-repo >/dev/null &&
-        GIT_TERMINAL_PROMPT=0 git lfs pull --include 'apps/web/public/**' ||
+        GIT_TERMINAL_PROMPT=0 git lfs pull --include "${include%,}" ||
         lost "could not pull the base's Git LFS files"
+      served_lfs_pointers > "$pointers" ||
+        lost "could not list the base's Git LFS pointers"
+      if [ -s "$pointers" ]; then
+        lost "$(tr -cd '\0' < "$pointers" | wc -c) served file(s) were still Git LFS pointers after the pull, first $(head -z -n1 "$pointers" | tr -d '\0')"
+      fi
     fi
     echo "Building base $base_sha for the Lighthouse baseline."
     if ! timeout --kill-after=15 600 pnpm --filter=@jovie/web run build; then

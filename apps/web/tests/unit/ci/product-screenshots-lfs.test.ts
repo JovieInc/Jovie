@@ -80,7 +80,8 @@ describe('product screenshot catalog in Git LFS', () => {
   });
 
   it('pulls the catalog before every web build in any workflow', () => {
-    const build = /turbo (run )?build --filter=@jovie\/web|vercel build/;
+    const build =
+      /turbo (run )?build --filter=@jovie\/web|vercel build|pnpm --filter[= ]@jovie\/web run build\b/;
     const missing: string[] = [];
     for (const file of readdirSync(resolve(ROOT, '.github/workflows'))) {
       if (!file.endsWith('.yml')) continue;

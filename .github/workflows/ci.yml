@@ -4780,6 +4780,16 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true' && steps.download-build.outcome == 'success' && steps.lighthouse-baseline.outputs.built != 'true'
         run: tar -xf "$RUNNER_TEMP/nextjs-build-download/nextjs-build.tar" -C apps/web
 
+      # The head build's postbuild refuses Git LFS pointers that apps/web/public
+      # serves, including the screenshot catalog it links to. Pull them before
+      # the build starts instead of racing Setup Playwright's pull below.
+      - name: Pull served art (Git LFS) for the head build
+        if: steps.check_changes.outputs.run_full_ci == 'true' && (steps.download-build.outcome != 'success' || steps.lighthouse-baseline.outputs.built == 'true')
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: restore
+
       # Same command and env as the base build, so the two differ only by the
       # change. setsid puts the build in its own process group so the wait
       # step and the job-end cleanup can kill the whole pnpm/next tree. The
@@ -4823,9 +4833,13 @@ jobs:
           tests/unit/ci/lighthouse-launch-gates.test.ts
           tests/unit/ci/lighthouse-background-build.test.ts
 
+      # A downloaded build already carries the art; a built head pulled it
+      # above. Either way the catalog is not needed again here.
       - name: Setup Playwright (Chromium)
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/setup-playwright
+        with:
+          product_screenshots: 'false'
 
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
@@ -4928,6 +4942,9 @@ jobs:
           name: shell-nav-click-through-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/web/test-results/
           retention-days: 3
+          # The run step lets Playwright write error-context.md; the upload
+          # guard must scan and keep it too, or it blocks every upload.
+          allow-markdown: 'true'
 
       - name: Summarize dashboard Lighthouse reports
         if: (always() && steps.check_changes.outputs.run_full_ci == 'true')

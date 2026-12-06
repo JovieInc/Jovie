@@ -67,6 +67,12 @@ jobs:
         run: pnpm --filter @jovie/web run test:ci
       - name: Typecheck the production web workspace
         run: pnpm --filter @jovie/web run typecheck -- --pretty false
+      # The build's postbuild refuses Git LFS pointers that apps/web/public
+      # serves, including the linked screenshot catalog.
+      - name: Pull served art (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
       - name: Build the production web workspace
         env:
           NEXT_IGNORE_ESLINT: '1'

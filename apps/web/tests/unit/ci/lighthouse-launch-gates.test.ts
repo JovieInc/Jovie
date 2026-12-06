@@ -218,8 +218,10 @@ describe('Lighthouse identity admission', () => {
   });
 
   it('dashboard: the base build gets its served art from Git LFS, not pointers', () => {
-    // Head comes from a downloaded build, so this job never pulls LFS; the
-    // base build's postbuild refused 58 pointers in apps/web/public (2026-11-29).
+    // Nothing earlier in the job pulls the base's LFS files, and the base
+    // build's postbuild refuses every pointer apps/web/public serves through
+    // its symlinks. A hand-kept apps/web/public/** include missed the linked
+    // screenshot catalog and lost every baseline (41 pointers, 2026-12-05).
     const script = readFileSync(
       join(REPO_ROOT, '.github/scripts/lighthouse-build-baseline.sh'),
       'utf8'
@@ -227,10 +229,19 @@ describe('Lighthouse identity admission', () => {
     const checkout = script.indexOf(
       'git checkout --quiet --detach "$base_sha"'
     );
-    const pull = script.indexOf("git lfs pull --include 'apps/web/public/**'");
+    const listing = script.indexOf(
+      'served_lfs_pointers > "$pointers"',
+      checkout
+    );
+    const pull = script.indexOf('git lfs pull --include "${include%,}"');
+    const recheck = script.indexOf('served_lfs_pointers > "$pointers"', pull);
     expect(checkout).toBeGreaterThan(-1);
-    expect(pull).toBeGreaterThan(checkout);
-    expect(pull).toBeLessThan(script.indexOf('run build', checkout));
+    expect(listing).toBeGreaterThan(checkout);
+    expect(pull).toBeGreaterThan(listing);
+    expect(recheck).toBeGreaterThan(pull);
+    expect(recheck).toBeLessThan(script.indexOf('run build', checkout));
+    expect(script).toContain('find -L apps/web/public -type f -size -1025c');
+    expect(script).not.toContain("--include 'apps/web/public/**'");
   });
 
   it('dashboard: the baseline builds from a checkout with nothing untracked, then restores head', () => {
