@@ -99,6 +99,33 @@ const storyRoutes = new Map(
   ])
 );
 
+const dataDisplayStories = [
+  [
+    'components/features/admin/MetricsChart.tsx',
+    'features-admin-metricschart--populated',
+  ],
+  ['lib/utils/format-number.ts', 'organisms-table-cells-datavalue--ready'],
+  [
+    'components/organisms/table/cells/DataValue.tsx',
+    'organisms-table-cells-datavalue--stale',
+  ],
+  [
+    'components/organisms/table/cells/DataValue.stories.tsx',
+    'organisms-table-cells-datavalue--stale',
+  ],
+  [
+    'components/organisms/table/atoms/AudienceVisitsCell.tsx',
+    'organisms-table-atoms-audiencevisitscell--high-intent',
+  ],
+  [
+    'components/organisms/table/atoms/AudienceLtvCell.tsx',
+    'organisms-table-atoms-audienceltvcell--high-value',
+  ],
+];
+for (const [file, id] of dataDisplayStories) {
+  storyRoutes.set(`apps/web/${file}`, `/iframe.html?id=${id}&viewMode=story`);
+}
+
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
 for (const file of [

@@ -31,6 +31,23 @@ describe('operator surface and brand routing', () => {
     ]);
   });
 
+  it('captures admin metrics and the shared number formatter through their rendered stories', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/admin/MetricsChart.tsx',
+        'apps/web/lib/utils/format-number.ts',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-admin-metricschart--populated&viewMode=story',
+        '/iframe.html?id=organisms-table-cells-datavalue--ready&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('captures the public /brand page', () => {
     expect(routeChangedFiles(['apps/web/app/brand/page.tsx'])).toEqual({
       shouldReview: true,

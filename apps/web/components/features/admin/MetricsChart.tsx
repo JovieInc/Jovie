@@ -8,7 +8,7 @@ import {
 } from '@/components/molecules/ContentChartState';
 import { ContentMetricDelta } from '@/components/molecules/ContentMetricDelta';
 import { ContentMetricStat } from '@/components/molecules/ContentMetricStat';
-import { DataValue } from '@/components/molecules/DataValue';
+import { DataValue } from '@/components/organisms/table/cells/DataValue';
 import type { AdminUsagePoint } from '@/lib/admin/types';
 import { DATA_SERIES, directionOf } from '@/lib/design/metric-tone';
 import { formatDataNumber } from '@/lib/utils/format-number';

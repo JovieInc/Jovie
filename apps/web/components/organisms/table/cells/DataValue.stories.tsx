@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DataValue } from './DataValue';
 
 const meta = {
-  title: 'Molecules/DataValue',
+  title: 'Organisms/Table/Cells/DataValue',
   component: DataValue,
   args: { value: 1284 },
   decorators: [

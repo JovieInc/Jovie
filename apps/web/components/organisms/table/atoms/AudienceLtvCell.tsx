@@ -1,7 +1,7 @@
 'use client';
 
 import { SimpleTooltip } from '@jovie/ui';
-import { DataValue } from '@/components/molecules/DataValue';
+import { DataValue } from '@/components/organisms/table/cells/DataValue';
 import { cn } from '@/lib/utils';
 import { formatDataNumber } from '@/lib/utils/format-number';
 import { calculateLtv, type LtvBreakdown } from '@/lib/utils/ltv';

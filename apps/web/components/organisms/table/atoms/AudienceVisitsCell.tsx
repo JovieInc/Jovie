@@ -1,6 +1,6 @@
 'use client';
 
-import { DataValue } from '@/components/molecules/DataValue';
+import { DataValue } from '@/components/organisms/table/cells/DataValue';
 import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
 import { cn } from '@/lib/utils';
 import type { AudienceIntentLevel } from '@/types';
