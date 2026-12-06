@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -13,6 +14,7 @@ import {
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
+  LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   RELEASE_AUDIO_CAPTURE_ROUTE,
 } from './pr-visual-work-capture.mjs';
@@ -96,13 +98,58 @@ const LIBRARY_WORK_TITLES = [
 ];
 const LIBRARY_WORK_SELECTED = 'Take Me Over';
 const LIBRARY_WORK_AUDIO_DRAFT = 'Night Drive';
+const LIBRARY_WORK_PREVIEW = 'https://cdn.invalid/preview.mp3';
+const LIBRARY_WORK_AUDIO_BYTES = fileURLToPath(
+  new URL(
+    '../../apps/web/public/test-fixtures/e2e-track-silence.wav',
+    import.meta.url
+  )
+);
+
+async function prepareLibraryWorkAudio(page, inspector, timeout) {
+  // Use the real panel and local audio bytes. The capture has no database or
+  // Blob credentials, so its snippet read is served as fixture data.
+  await page.route(LIBRARY_WORK_PREVIEW, request =>
+    request.fulfill({
+      path: LIBRARY_WORK_AUDIO_BYTES,
+      contentType: 'audio/wav',
+      headers: { 'access-control-allow-origin': '*' },
+    })
+  );
+  await page.route('**/api/library/audio/snippet?*', request =>
+    request.fulfill({ json: { snippet: null } })
+  );
+  await Promise.all([
+    page.waitForResponse(
+      response => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/api/library/audio/snippet' &&
+          url.searchParams.get('previewUrl') === LIBRARY_WORK_PREVIEW &&
+          response.ok()
+        );
+      },
+      { timeout }
+    ),
+    visible(inspector.getByTestId(/^library-file-audio:/)).click({ timeout }),
+  ]);
+  await visible(inspector.getByTestId('library-audio-ready')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  await visible(
+    inspector.getByTestId('audio-waveform-surface').locator('svg')
+  ).waitFor({ state: 'visible', timeout });
+}
 
 /**
  * Actual Work page over fixture assets: toolbar, every row kind, then the
  * real inspector's Files tab for one release. Opening a row and a tab is
  * presentation only; with no profile the surface makes no request or write.
  */
-async function prepareLibraryWork(page, timeout, captureAudioUpload) {
+async function prepareLibraryWork(page, timeout, route) {
+  const audioDetail = route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE;
+  const captureAudioUpload = route === RELEASE_AUDIO_CAPTURE_ROUTE;
   const selectedWork = captureAudioUpload
     ? LIBRARY_WORK_AUDIO_DRAFT
     : LIBRARY_WORK_SELECTED;
@@ -173,8 +220,11 @@ async function prepareLibraryWork(page, timeout, captureAudioUpload) {
     };
   }
 
+  if (audioDetail) await prepareLibraryWorkAudio(page, inspector, timeout);
   return {
-    state: 'library-work-files-inspector',
+    state: audioDetail
+      ? 'library-work-audio-detail'
+      : 'library-work-files-inspector',
     rows: LIBRARY_WORK_TITLES,
     selectedWork,
     presentationOnly: true,
@@ -299,13 +349,10 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareLibraryCatalog(page, timeout);
   if (
     route === LIBRARY_WORK_CAPTURE_ROUTE ||
+    route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE ||
     route === RELEASE_AUDIO_CAPTURE_ROUTE
   )
-    return prepareLibraryWork(
-      page,
-      timeout,
-      route === RELEASE_AUDIO_CAPTURE_ROUTE
-    );
+    return prepareLibraryWork(page, timeout, route);
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE) {
     await page
       .getByRole('heading', { name: 'Approved Photos' })
@@ -358,9 +405,15 @@ export function hasAppFixtureCaptureState(route, observed) {
       observed.progressPercent === 0 &&
       observed.presentationOnly === true
     );
-  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
+  if (
+    route === LIBRARY_WORK_CAPTURE_ROUTE ||
+    route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE
+  )
     return (
-      observed?.state === 'library-work-files-inspector' &&
+      observed?.state ===
+        (route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE
+          ? 'library-work-audio-detail'
+          : 'library-work-files-inspector') &&
       LIBRARY_WORK_TITLES.every(title => observed.rows?.includes(title)) &&
       observed.selectedWork === LIBRARY_WORK_SELECTED &&
       observed.presentationOnly === true

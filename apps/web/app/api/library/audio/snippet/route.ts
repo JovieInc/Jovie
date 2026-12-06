@@ -1,7 +1,7 @@
 /**
  * Library Audio Snippet
  *
- * Reads and persists promo snippet trim windows on the primary release recording.
+ * Reads and persists promo snippet trim windows on the recording shown in the release player.
  */
 
 import { and, eq } from 'drizzle-orm';
@@ -28,6 +28,7 @@ export const runtime = 'nodejs';
 
 const snippetSchema = z.object({
   releaseId: z.string().uuid(),
+  previewUrl: z.string().url().optional(),
   startMs: z.number().int().nonnegative(),
   endMs: z.number().int().positive(),
 });
@@ -60,7 +61,8 @@ export async function GET(request: NextRequest) {
 
     const recording = await resolvePrimaryRecordingForRelease(
       releaseId,
-      profile.id
+      profile.id,
+      request.nextUrl.searchParams.get('previewUrl') ?? undefined
     );
 
     if (!recording) {
@@ -119,7 +121,8 @@ export async function POST(request: NextRequest) {
 
     const recording = await resolvePrimaryRecordingForRelease(
       parsed.data.releaseId,
-      profile.id
+      profile.id,
+      parsed.data.previewUrl
     );
 
     if (!recording) {

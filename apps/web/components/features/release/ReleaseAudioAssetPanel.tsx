@@ -91,7 +91,7 @@ export function ReleaseAudioAssetPanel({
 
     let cancelled = false;
     fetch(
-      `/api/library/audio/snippet?releaseId=${encodeURIComponent(releaseId)}`
+      `/api/library/audio/snippet?releaseId=${encodeURIComponent(releaseId)}&previewUrl=${encodeURIComponent(localPreviewUrl)}`
     )
       .then(async response => {
         if (!response.ok) return null;
@@ -257,6 +257,7 @@ export function ReleaseAudioAssetPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           releaseId,
+          previewUrl: localPreviewUrl,
           startMs: nextSnippet.startMs,
           endMs: nextSnippet.endMs,
         }),
@@ -275,7 +276,7 @@ export function ReleaseAudioAssetPanel({
       onSnippetSaved?.(body.snippet);
       toast.success('Snippet saved for promo drops');
     },
-    [onSnippetSaved, releaseId]
+    [localPreviewUrl, onSnippetSaved, releaseId]
   );
 
   const presentation = resolveStatefulAssetSlot({

@@ -3,6 +3,11 @@ export const NATIVE_UI_FILE =
 
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
+  'ios-calendar': {
+    files: ['Calendar/CalendarSurfaceView.swift'],
+    test: 'JovieUITests/testCalendarLaunchShowsSurface',
+    attachment: 'calendar-preview',
+  },
   'ios-library': {
     files: ['Library/LibraryModels.swift', 'Library/LibrarySurfaceView.swift'],
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',

@@ -15,6 +15,11 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  // JOV-16684: intent resolution, tool results and router dispatch emit no
+  // markup. The voice-gateway unit suite verifies their behavior.
+  'apps/web/lib/voice-gateway/navigation-request.ts',
+  'apps/web/lib/voice-gateway/navigation-tool.ts',
+  'apps/web/lib/voice-gateway/use-voice-navigation.ts',
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -233,6 +238,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
+  'apps/web/lib/db/schema/creator-person-facts.ts',
   'apps/web/lib/db/schema/enums.ts',
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
@@ -258,6 +264,8 @@ export const NON_RENDERING_FILES = new Set([
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/spotify-import.ts',
+  'apps/web/lib/discography/spotify-release-identity.server.ts',
   // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/discography/queries.ts',
