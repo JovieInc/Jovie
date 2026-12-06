@@ -183,7 +183,7 @@ test('the dream calls the sanctioned relay route with a strict schema', async ()
   const { routeFor } = await import('../output-quality/judge-core.mjs');
   const route = routeFor(ROUTE_ID);
   assert.ok(route.model);
-  /** @type {{ model: string, schema: any, maxTokens?: number }[]} */
+  /** @type {{ model: string, schema: any, maxTokens?: number, reasoningEffort?: string }[]} */
   const seen = [];
   const text = await dream('prompt', {
     model: route.model,
@@ -196,6 +196,8 @@ test('the dream calls the sanctioned relay route with a strict schema', async ()
   assert.equal(seen[0].schema.required[0], 'findings');
   // room for the model's reasoning plus the answer (JOV-16729)
   assert.ok((seen[0].maxTokens ?? 0) >= 32_000);
+  // GLM-5.3 reasons at max by default and overran 32k on main (JOV-16729)
+  assert.equal(seen[0].reasoningEffort, 'high');
   assert.deepEqual(parseModelOutput(text), [{ title: 'x' }]);
 });
 
@@ -218,4 +220,34 @@ test('the founder-line ratchet holds against the base branch', t => {
     return;
   }
   assert.deepEqual(compareToBase(base, truth), []);
+});
+
+test('the relay sends reasoning_effort only when a caller asks for it', async () => {
+  const { callRelay } = await import('../output-quality/judge-core.mjs');
+  /** @type {any[]} */
+  const bodies = [];
+  const createClient = () => ({
+    request: async (/** @type {any} */ req) => {
+      bodies.push(req.body);
+      return {
+        status: 200,
+        text: '',
+        json: () => ({
+          choices: [{ finish_reason: 'stop', message: { content: '{}' } }],
+        }),
+      };
+    },
+  });
+  const base = {
+    model: 'm',
+    content: 'c',
+    schema: {},
+    baseUrl: 'https://relay.invalid/v1',
+    env: { WORKERS_AI_TOKEN: 't' },
+    createClient,
+  };
+  await callRelay(/** @type {any} */ (base));
+  await callRelay(/** @type {any} */ ({ ...base, reasoningEffort: 'high' }));
+  assert.equal('reasoning_effort' in bodies[0], false);
+  assert.equal(bodies[1].reasoning_effort, 'high');
 });
