@@ -57,6 +57,7 @@ export function ShippingStatistics() {
   }, []);
   const query = useQuery({
     ...shippingStateQueryOptions,
+    // data-arch-allow: Upstream shipping measurements have no browser event feed.
     refetchInterval: SHIPPING_STATE_REFETCH_MS,
   });
   const rows = pipelineRows(query.data, now);

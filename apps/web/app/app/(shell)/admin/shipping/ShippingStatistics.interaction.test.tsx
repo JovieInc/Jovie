@@ -12,6 +12,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useHudShippingStateQuery } from '@/components/features/admin/hud/useHudShippingStateQuery';
 import { unknownProjection } from '@/lib/ovie/shipping-state/project';
 import { ShippingStatistics } from './ShippingStatistics';
 
@@ -25,7 +26,59 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function HudObserver() {
+  const shipping = useHudShippingStateQuery(null);
+  return <output>{shipping.isPending ? 'HUD pending' : 'HUD loaded'}</output>;
+}
+
 describe('ShippingStatistics interactions', () => {
+  it('shares a cache entry and one six-second poll with the signed-in HUD', async () => {
+    const timestamp = new Date().toISOString();
+    const receipt = unknownProjection({
+      sequence: 1,
+      observationTimestamp: timestamp,
+      emissionTimestamp: timestamp,
+      latencyMs: 1,
+      publishing: true,
+      lastError: null,
+    });
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(receipt));
+    const client = new QueryClient();
+    vi.useFakeTimers();
+    try {
+      render(
+        <QueryClientProvider client={client}>
+          <HudObserver />
+          <ShippingStatistics />
+        </QueryClientProvider>
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      const entries = client.getQueryCache().getAll();
+      expect(entries.map(entry => entry.queryKey)).toEqual([
+        ['ovie', 'shipping-state'],
+      ]);
+      expect(entries[0]?.getObserversCount()).toBe(2);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      cleanup();
+      client.clear();
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the five pipeline rows mounted with skeletons until the first observation arrives', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(
       () => new Promise(() => {})

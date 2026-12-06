@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyDeliverySummary } from '@/lib/ovie/shipping-state/contract';
 import { unknownProjection } from '@/lib/ovie/shipping-state/project';
@@ -41,7 +41,9 @@ describe('Shipping query contract', () => {
       const client = new QueryClient();
       try {
         expect(
-          (await client.fetchQuery(shippingStateQueryOptions)).delivery
+          shippingStateQueryOptions.select(
+            await client.fetchQuery(shippingStateQueryOptions)
+          ).delivery
         ).toEqual(expected);
       } finally {
         client.clear();
@@ -64,7 +66,9 @@ describe('Shipping query contract', () => {
     const client = new QueryClient();
     await client.prefetchQuery(shippingStateQueryOptions);
     const result = await client.fetchQuery(shippingStateQueryOptions);
-    expect(result.observationTimestamp).toBe(receipt.observationTimestamp);
+    expect(shippingStateQueryOptions.select(result).observationTimestamp).toBe(
+      receipt.observationTimestamp
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('/api/hud/shipping-state', {
       cache: 'no-store',
@@ -93,12 +97,10 @@ describe('Shipping query contract', () => {
         new Response(body, { status })
       );
       const client = new QueryClient();
-      await expect(
-        client.fetchQuery(shippingStateQueryOptions)
-      ).rejects.toThrow(message);
-      expect(
-        client.getQueryData(shippingStateQueryOptions.queryKey)
-      ).toBeUndefined();
+      const observer = new QueryObserver(client, shippingStateQueryOptions);
+      const result = await observer.refetch();
+      expect(result.error?.message).toBe(message);
+      expect(result.data).toBeUndefined();
       client.clear();
     }
   );

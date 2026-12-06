@@ -13,8 +13,7 @@ import {
   discussDecisionPrompt,
   parseDiscussCaseId,
 } from '@/lib/ovie/discuss-decision';
-import type { OvieInbox } from '@/lib/ovie/inbox';
-import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import { ovieInboxQueryOptions } from '@/lib/queries/ovie-inbox';
 
 /**
  * Operator (OV) chat surface (JOV-4810). Ovie dogfoods the canonical Jovie
@@ -39,17 +38,8 @@ function useDiscussPrompt(): string | undefined {
   const caseId = parseDiscussCaseId(
     useSearchParams().get(DISCUSS_DECISION_PARAM)
   );
-  const inbox = useQuery<OvieInbox>({
-    queryKey: ['ovie', 'inbox'],
-    queryFn: async ({ signal }) => {
-      const response = await fetch('/api/ovie/inbox', {
-        signal,
-        cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Inbox could not load.');
-      return response.json();
-    },
-    ...FREQUENT_CACHE,
+  const inbox = useQuery({
+    ...ovieInboxQueryOptions,
     enabled: caseId !== null,
   });
   if (!caseId || inbox.isPending) return undefined;

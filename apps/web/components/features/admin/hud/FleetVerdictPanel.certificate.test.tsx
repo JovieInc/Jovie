@@ -78,7 +78,14 @@ describe('FleetVerdictPanel certificate', () => {
         },
       },
     } as unknown as ShippingCockpitProjection;
-    client.setQueryData(shippingStateQueryOptions.queryKey, seeded);
+    client.setQueryData(shippingStateQueryOptions.queryKey, {
+      projection: seeded,
+      hud: {
+        view,
+        operationalTasks: seeded.operationalTasks,
+        operationalRequestState: 'idle' as const,
+      },
+    });
     const { container } = renderPanel(client);
     expect(screen.getByText('3 of 3 lanes running')).toBeInTheDocument();
     expect(screen.getByText('needs-human-decision')).toBeInTheDocument();

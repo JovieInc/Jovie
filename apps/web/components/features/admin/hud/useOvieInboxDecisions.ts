@@ -4,9 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
-import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import {
+  fetchOvieInbox,
+  ovieInboxQueryOptions,
+} from '@/lib/queries/ovie-inbox';
 
-export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
+export const OVIE_INBOX_QUERY_KEY = ovieInboxQueryOptions.queryKey;
 export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
   ...OVIE_INBOX_QUERY_KEY,
   'operator',
@@ -70,29 +73,22 @@ export function useOvieInboxDecisions({
   const [receipt, setReceipt] = useState<OvieInboxReceipt | null>(null);
   const [failure, setFailure] = useState<OvieInboxFailure | null>(null);
   const query = useQuery<Inbox>({
+    ...ovieInboxQueryOptions,
     queryKey,
-    queryFn: async ({ signal }) => {
-      const [response, operatorAsks] = await Promise.all([
-        fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
-        includeOperatorAsks
-          ? import('@/lib/ovie/read-operator-asks').then(module =>
+    queryFn: includeOperatorAsks
+      ? async ({ signal }) => {
+          const [summer, operatorAsks] = await Promise.all([
+            queryClient.fetchQuery({ ...ovieInboxQueryOptions, staleTime: 0 }),
+            import('@/lib/ovie/read-operator-asks').then(module =>
               module.readOperatorAsks(signal)
-            )
-          : undefined,
-      ]);
-      if (!response.ok)
-        throw new Error(
-          'Inbox could not load. Retry to check pending decisions.'
-        );
-      const summer: Inbox = await response.json();
-      return operatorAsks
-        ? {
+            ),
+          ]);
+          return {
             cases: [...operatorAsks.cases, ...summer.cases],
             issues: [...summer.issues, ...operatorAsks.issues],
-          }
-        : summer;
-    },
-    ...FREQUENT_CACHE,
+          };
+        }
+      : fetchOvieInbox,
     refetchOnWindowFocus: includeOperatorAsks ? 'always' : true,
     refetchOnMount: includeOperatorAsks ? 'always' : true,
   });

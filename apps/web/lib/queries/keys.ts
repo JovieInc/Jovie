@@ -17,6 +17,15 @@
  */
 
 export const queryKeys = {
+  ovie: {
+    all: ['ovie'] as const,
+    inbox: () => [...queryKeys.ovie.all, 'inbox'] as const,
+    shippingState: (kioskToken?: string | null) =>
+      kioskToken
+        ? ([...queryKeys.ovie.all, 'shipping-state', kioskToken] as const)
+        : ([...queryKeys.ovie.all, 'shipping-state'] as const),
+  },
+
   // Billing queries
   billing: {
     all: ['billing'] as const,

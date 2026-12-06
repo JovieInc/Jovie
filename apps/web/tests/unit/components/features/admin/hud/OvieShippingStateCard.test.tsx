@@ -517,27 +517,27 @@ describe('OvieShippingStateCard', () => {
     const panel = () => screen.getByTestId('hud-shipper-status-panel');
     await waitFor(() => expect(panel()).toHaveAttribute('data-truth', 'fresh'));
 
-    await client.refetchQueries({ queryKey: ['hud', 'shipping-state', null] });
+    await client.refetchQueries({ queryKey: ['ovie', 'shipping-state'] });
     await waitFor(() =>
       expect(panel()).toHaveAttribute('data-flags', 'duplicate')
     );
     expect(panel()).toHaveAttribute('data-flags', 'duplicate');
 
-    await client.refetchQueries({ queryKey: ['hud', 'shipping-state', null] });
+    await client.refetchQueries({ queryKey: ['ovie', 'shipping-state'] });
     await waitFor(() =>
       expect(panel()).toHaveAttribute('data-flags', 'replay')
     );
     expect(panel()).toHaveAttribute('data-flags', 'replay');
     expect(panel()).toHaveAttribute('data-revision', 'rev-4');
 
-    await client.refetchQueries({ queryKey: ['hud', 'shipping-state', null] });
+    await client.refetchQueries({ queryKey: ['ovie', 'shipping-state'] });
     await waitFor(() =>
       expect(panel()).toHaveAttribute('data-flags', 'sequenceGap')
     );
     expect(panel()).toHaveAttribute('data-flags', 'sequenceGap');
     expect(panel()).toHaveAttribute('data-revision', 'rev-6');
 
-    await client.refetchQueries({ queryKey: ['hud', 'shipping-state', null] });
+    await client.refetchQueries({ queryKey: ['ovie', 'shipping-state'] });
     await waitFor(() => {
       expect(panel()).toHaveAttribute('data-truth', 'degraded');
       expect(panel()).toHaveAttribute('data-flags', 'contradictory');
@@ -606,7 +606,7 @@ describe('OvieShippingStateCard', () => {
     );
     const panel = () => screen.getByTestId('hud-shipper-status-panel');
     await waitFor(() => expect(panel()).toHaveAttribute('data-truth', 'fresh'));
-    await client.refetchQueries({ queryKey: ['hud', 'shipping-state', null] });
+    await client.refetchQueries({ queryKey: ['ovie', 'shipping-state'] });
     await waitFor(() =>
       expect(panel()).toHaveAttribute('data-truth', 'unavailable')
     );
@@ -817,7 +817,7 @@ describe('OvieShippingStateCard', () => {
 
     expect(await screen.findByText('Token A secret')).toBeTruthy();
     await client.refetchQueries({
-      queryKey: ['hud', 'shipping-state', 'token-a'],
+      queryKey: ['ovie', 'shipping-state', 'token-a'],
     });
 
     await waitFor(() => {
@@ -851,7 +851,7 @@ describe('OvieShippingStateCard', () => {
       operationalFeeds: 1,
     });
 
-    client.removeQueries({ queryKey: ['hud', 'shipping-state', 'token-a'] });
+    client.removeQueries({ queryKey: ['ovie', 'shipping-state', 'token-a'] });
     expect(hudShippingStateRetentionForTests()).toEqual({
       machines: 0,
       operationalFeeds: 0,
