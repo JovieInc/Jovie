@@ -66,8 +66,9 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
-  // Cohort promotion evidence is validated by cron and readiness tooling.
+  // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
+  'apps/web/lib/onboarding/script-aggregation.ts',
   // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
   'apps/web/lib/ovie/mcp/oauth.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
@@ -458,4 +459,21 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
+  // Spotify outage resilience: the sign-up import retry and the claim reach
+  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
+  // change is the message returned in the existing verification-pending state.
+  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
+  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
+  'apps/web/app/onboarding/actions/connect-spotify.ts',
+  'apps/web/lib/claim/claim-verification.server.ts',
+  // Pure claim/payment/proof records; their transition tests prove behavior.
+  'apps/web/lib/claim/claim-verification.ts',
+  'apps/web/lib/claim/reach-hold.ts',
+  'apps/web/lib/claim/reach-recheck-queue.server.ts',
+  'apps/web/lib/claim/reach-recheck.server.ts',
+  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
+  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
+  'apps/web/lib/ingestion/processor.ts',
+  'apps/web/lib/ingestion/scheduler.ts',
+  'apps/web/lib/onboarding/spotify-import-retry.ts',
 ]);

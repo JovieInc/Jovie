@@ -5,6 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { callRelay } from '../output-quality/judge-core.mjs';
 
 const PROMPT_MAX_CHARS = 240_000;
+// GLM reasons before it answers and the reasoning counts against max_tokens.
+// The dev.evals route model reasons at `max` by default and overran both the relay default (12k)
+// and 32k on main (JOV-16729), so the dream asks for `high` and leaves headroom.
+export const DREAM_MAX_TOKENS = 64_000;
+export const DREAM_REASONING_EFFORT = 'high';
+const MAX_FINDINGS = 10;
 const KINDS = [
   'unshipped',
   'ignored-constraint',
@@ -24,7 +30,7 @@ export function buildPrompt(truth, corpus, repoMap = []) {
     '4. missing-truth: something Tim said that belongs in the truth file and is not there.',
     'Never propose softening, generalising or "standardising" a founder line. Fix weaknesses at the extremes only.',
     'Every finding must quote Tim exactly as he appears below.',
-    'Return at most 15 findings.',
+    `Return at most ${MAX_FINDINGS} findings. Keep every field to one short sentence; implies lists at most three items.`,
     '',
     '## Truth',
     ...truth.entries.map(e => `- [${e.section}] ${e.statement}`),
@@ -111,7 +117,7 @@ export function repoMap() {
 }
 
 /**
- * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number }} RelayArgs
+ * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number, maxTokens?: number, reasoningEffort?: string }} RelayArgs
  * @param {string} prompt
  * @param {{ model: string, call?: (args: RelayArgs) => Promise<{ text: string }> }} options
  * @returns {Promise<string>}
@@ -123,6 +129,8 @@ export async function dream(prompt, { model, call = callRelay }) {
     schema: FINDING_SCHEMA,
     schemaName: 'dream_findings',
     timeoutMs: 600_000,
+    maxTokens: DREAM_MAX_TOKENS,
+    reasoningEffort: DREAM_REASONING_EFFORT,
   });
   return text;
 }

@@ -9,14 +9,9 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('profile readiness and shared header changes use the loaded chat shell', () => {
+test('profile readiness and shared header changes require the authenticated shell capture', () => {
   for (const files of [
     ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
-    [
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ],
     ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
   ]) {
     assert.deepEqual(routeChangedFiles(files), {
@@ -65,8 +60,7 @@ test('signup entry changes require the actual /start surface', () => {
   }
 });
 
-// Exact unsupported inputs from PR26973, run45972255704. These implement
-// SQL/authorization/tool calls and data contracts, not rendered components.
+// Non-rendering contracts, including regressions from PR #26973 (run 45972255704).
 const NON_RENDERING_REGRESSION = [
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -80,14 +74,12 @@ const NON_RENDERING_REGRESSION = [
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
-  'apps/web/lib/ovie/mcp/oauth.ts', // JOV-13165
   'apps/web/lib/tasks/errors.ts',
   'apps/web/lib/tasks/mutation-validation.server.ts',
   'apps/web/lib/tasks/mutations.server.ts',
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
 ];
-
 test('non-rendering server and iOS readback changes do not request screenshots', () => {
   assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
     shouldReview: false,
@@ -185,6 +177,22 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
+test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+      'apps/web/app/api/chat/confirm-edit/route.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
   for (const file of [
     'apps/web/lib/tasks/unknown-renderer.ts',
@@ -200,10 +208,8 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
-// Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
-// stores a sample and returns 204. It renders nothing a screenshot can prove.
-// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
-// decisions that return values and render nothing a screenshot can prove.
+// JOV-14411 inputs render nothing: the beacon stores a sample and returns
+// 204, while the Statsig lazy-load returns server-side flag decisions.
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -356,7 +362,6 @@ function externalPage({
 
 const externalRoute = '/app/tasks?capture=external-agent';
 const releaseAssigneeRoute = '/renders/surfaces/external-task-assignee';
-
 test('external-assignee routing keeps the task and release renderers distinct', () => {
   assert.deepEqual(
     routeChangedFiles([

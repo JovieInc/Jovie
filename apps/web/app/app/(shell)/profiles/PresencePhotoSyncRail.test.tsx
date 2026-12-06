@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as presencePhotoSync from '@/lib/profile-surfaces/presence-photo-sync';
@@ -93,9 +93,10 @@ describe('PresencePhotoSyncRail', () => {
     );
     expect(screen.getByText('Recorded · not written')).toBeInTheDocument();
     await user.click(screen.getByTestId('presence-photo-sync-undo'));
-    expect(
-      await screen.findByTestId('presence-photo-sync-apply')
-    ).toBeInTheDocument();
+    // The footer shows a disabled Apply button while Undo is in flight.
+    await waitFor(() => {
+      expect(screen.getByTestId('presence-photo-sync-apply')).toBeEnabled();
+    });
   });
 
   it('restores a recorded Apply after remount (reload persistence)', async () => {
