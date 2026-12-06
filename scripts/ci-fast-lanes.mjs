@@ -1080,8 +1080,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   ...TEST_PLANNER_CONTRACT_TESTS,
   'scripts/lib/__tests__/web-source-read-tests.test.mjs',
   '.claude/hooks/post-task-validate.test.mjs',
-  '.claude/hooks/prod-db-session-guard.test.mjs',
-  '.claude/hooks/session-budget.test.mjs', // JOV-16737 lane G session cost ceiling.
+  '.claude/hooks/prod-db-session-guard.test.mjs .claude/hooks/session-budget.test.mjs',
   'scripts/agent-context/check.test.mjs',
   'scripts/agent-context/memory.test.mjs',
   'scripts/agent/fix-claim.test.mjs',
