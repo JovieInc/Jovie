@@ -1880,6 +1880,38 @@
         "status": "planned",
         "check": "planned: image review judge asks whether any cable, plug, power strip or adapter is visible, beside the wardrobe check; generation prompts carry the rule as a negative; seeded eval cases"
       }
+    },
+    {
+      "id": "ASR-064",
+      "title": "Flat button surfaces",
+      "statement": "Button faces use flat fills. Shadows may separate a control from its surroundings.",
+      "rationale": "Gradients, highlights, bevels and depth stacks make controls look three-dimensional.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16665",
+        "quote": "buttons are never fake 3D"
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/anti-slop/flat-buttons.mjs",
+        "evidence": [
+          "scripts/anti-slop/flat-buttons.mjs",
+          "scripts/anti-slop/flat-buttons.test.mjs",
+          "docs/design-system/flat-button-baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/anti-slop/run.mjs",
+            "token": "scripts/anti-slop/flat-buttons.mjs"
+          }
+        ],
+        "coverageNote": "Ratchets CSS declarations, literal Tailwind and inline styles, and referenced CSS tokens in apps/web and packages/ui."
+      }
     }
   ],
   "judges": [

@@ -1990,15 +1990,10 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Popover/dropdown shadow — the only floating surface with visible depth */
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.08);
 
-  /* Button surface shadow (migrated from linear button shadow, JOV-5465) */
-  --shadow-button:
-    rgba(0, 0, 0, 0) 0px 8px 2px 0px, rgba(0, 0, 0, 0.01) 0px 5px 2px 0px,
-    rgba(0, 0, 0, 0.04) 0px 3px 2px 0px, rgba(0, 0, 0, 0.07) 0px 1px 1px 0px,
-    rgba(0, 0, 0, 0.08) 0px 0px 1px 0px;
-
-  /* Button inset shadow */
-  --shadow-button-inset:
-    0px 4px 4px -1px oklch(0% 0 0 / 6%), 0px 1px 1px 0px oklch(0% 0 0 / 12%);
+  /* Single outer shadow for floating controls that need surface separation. */
+  --shadow-button: 0 1px 2px oklch(0% 0 0 / 12%);
+  /* Legacy utility stays transparent so Tailwind can compose focus rings. */
+  --shadow-button-inset: 0 0 0 0 transparent;
 
   /* Public profile premium surfaces — solids on ZiaWI; overlays stay scenic */
   --profile-stage-bg: var(--noir-ion-canvas);
@@ -2335,13 +2330,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      crisp edge against the app shell in dark mode. */
   --shadow-popover:
     0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.45);
-  --shadow-button-inset:
-    rgba(0, 0, 0, 0) 0px 8px 2px 0px,
-    rgba(0, 0, 0, 0.01) 0px 5px 2px 0px,
-    rgba(0, 0, 0, 0.04) 0px 3px 2px 0px,
-    rgba(0, 0, 0, 0.07) 0px 1px 1px 0px,
-    rgba(0, 0, 0, 0.08) 0px 0px 1px 0px;
-  --shadow-button: var(--shadow-button-inset);
+  --shadow-button: 0 1px 2px oklch(0% 0 0 / 24%);
 
   /* Public profile premium surfaces — solids on ZiaWI; overlays stay scenic */
   --profile-stage-bg: var(--noir-ion-canvas);

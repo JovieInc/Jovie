@@ -36,9 +36,6 @@
 
 .hv3-btn--primary {
   background: var(--hv3-t1);
-  box-shadow:
-    inset 0 -1px 0 color-mix(in srgb, var(--hv3-shade) 20%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--hv3-light) 10%, transparent);
   color: var(--hv3-canvas);
 }
 

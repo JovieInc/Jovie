@@ -27,7 +27,7 @@ interface SmartLinkProviderButtonProps {
  * and is not governed by the secondary-row transparency invariant.
  */
 export const SMART_LINK_PRIMARY_PROVIDER_BUTTON_CLASSNAME =
-  'group flex min-h-13 w-full items-center justify-center gap-2 rounded-full border border-btn-primary bg-btn-primary px-5 text-btn-primary-foreground shadow-button-inset transition-[background-color,border-color,color,box-shadow,opacity] duration-subtle hover:border-btn-primary-hover hover:bg-btn-primary-hover disabled:pointer-events-none disabled:opacity-[var(--state-disabled-opacity)]';
+  'group flex min-h-13 w-full items-center justify-center gap-2 rounded-full border border-btn-primary bg-btn-primary px-5 text-btn-primary-foreground transition-[background-color,border-color,color,box-shadow,opacity] duration-subtle hover:border-btn-primary-hover hover:bg-btn-primary-hover disabled:pointer-events-none disabled:opacity-[var(--state-disabled-opacity)]';
 
 /**
  * Secondary DSP row. Transparent at rest; background only on hover / focus /
