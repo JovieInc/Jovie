@@ -17,6 +17,7 @@ struct CalendarSurfaceView: View {
       }
       .padding(JovieSpacing.large)
     }
+    .accessibilityIdentifier("calendar-surface")
     .safeAreaInset(edge: .bottom, spacing: 0) {
       primaryAction
         .padding(.horizontal, JovieSpacing.large)
@@ -24,7 +25,6 @@ struct CalendarSurfaceView: View {
         .background(JovieColor.backgroundBase)
     }
     .background(JovieColor.backgroundBase.ignoresSafeArea())
-    .accessibilityIdentifier("calendar-surface")
   }
 
   private var header: some View {
