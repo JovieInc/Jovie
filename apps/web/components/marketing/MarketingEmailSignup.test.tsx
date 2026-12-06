@@ -27,6 +27,13 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
 }));
 
 describe('MarketingEmailSignup placement', () => {
+  it('uses compact spacing around the pricing signup', () => {
+    route.pathname = '/pricing';
+    render(<MarketingEmailSignup />);
+
+    expect(screen.getByTestId('signup').parentElement).toHaveClass('py-6');
+  });
+
   it.each([
     '/blog',
     '/blog/an-article',

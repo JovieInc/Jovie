@@ -42,7 +42,7 @@ export function MarketingEmailSignupSection({
   readonly source: string;
 }) {
   return (
-    <div className='mx-auto w-full max-w-2xl px-6 py-12'>
+    <div className='mx-auto w-full max-w-2xl px-6 py-6'>
       <ChangelogEmailSignup
         source={source}
         marketingSection
