@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioWaveformEditor } from '@/components/features/release/AudioWaveformEditor';
 import { ReleaseAudioAssetPanel } from '@/components/features/release/ReleaseAudioAssetPanel';
@@ -138,6 +144,63 @@ describe('ReleaseAudioAssetPanel', () => {
     );
     expect(screen.getByTestId('upload-request-type-cta')).toBeInTheDocument();
     expect(blobUploadMock).not.toHaveBeenCalled();
+  });
+
+  it('reports Blob progress while uploading a replacement and surfaces a failed confirmation', async () => {
+    let reportProgress: (event: { percentage: number }) => void = () => {};
+    let finishUpload: (blob: { url: string; pathname: string }) => void =
+      () => {};
+    blobUploadMock.mockImplementationOnce((_path, _file, options) => {
+      reportProgress = options.onUploadProgress;
+      return new Promise(resolve => {
+        finishUpload = resolve;
+      });
+    });
+    let finishConfirmation: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/library/audio/confirm'
+          ? new Promise<Response>(resolve => {
+              finishConfirmation = resolve;
+            })
+          : Promise.resolve(new Response('{}'))
+      )
+    );
+
+    renderAttachedPreview();
+    fireEvent.change(screen.getByLabelText('Replace audio for Take Me Over'), {
+      target: {
+        files: [new File(['audio'], 'replacement.mp3', { type: 'audio/mpeg' })],
+      },
+    });
+
+    const bar = screen.getByRole('progressbar', { name: 'Uploading Audio' });
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    act(() => reportProgress({ percentage: 43 }));
+    expect(bar).toHaveAttribute('aria-valuenow', '43');
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
+
+    await act(async () => {
+      finishUpload({
+        url: 'https://cdn.example.com/replacement.mp3',
+        pathname: 'library/audio/replacement.mp3',
+      });
+    });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText('Attaching audio…')).toBeInTheDocument();
+
+    await act(async () => {
+      finishConfirmation(
+        new Response(JSON.stringify({ error: 'Release already has audio' }), {
+          status: 409,
+        })
+      );
+    });
+    expect(screen.getByTestId('upload-generic-error')).toHaveTextContent(
+      'Release already has audio'
+    );
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeEnabled();
   });
 
   it('uploads audio and reveals the waveform editor', async () => {

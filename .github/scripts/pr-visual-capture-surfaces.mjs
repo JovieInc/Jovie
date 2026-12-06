@@ -390,6 +390,7 @@ export function routeChangedFiles(files) {
     const work = workCaptureRouting(file, changed);
     if (work) {
       routes.add(work.route);
+      if (work.additionalRoute) routes.add(work.additionalRoute);
       if (work.requiredState)
         missingCoverage.push({
           file,
