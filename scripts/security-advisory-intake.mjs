@@ -38,6 +38,7 @@ import {
   LINEAR_PRIORITY,
   planAdvisories,
 } from './lib/security-advisory-policy.mjs';
+import { syncExceptionRenewals } from './lib/security-advisory-renewal.mjs';
 
 export { resolveSummerSecurityLabelIds, SUMMER_SECURITY_LABELS };
 
@@ -382,10 +383,10 @@ async function main() {
     actions: [],
     skippedCloses: [],
   };
-
   if (!check && !dryRun) {
     if (!process.env.LINEAR_API_KEY)
       throw new Error('LINEAR_API_KEY is required');
+    await syncExceptionRenewals(plan.renewals, receipt.actions);
     const labelIds = await resolveSummerSecurityLabelIds(
       resolveLabelId,
       process.env.LINEAR_API_KEY
