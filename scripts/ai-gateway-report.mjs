@@ -7,6 +7,7 @@
  * environment and never prints it. Feeds the capacity/spend loop.
  */
 import { pathToFileURL } from 'node:url';
+import { CHAT_MODEL_LIGHT } from '../apps/web/lib/constants/ai-models.ts';
 import { createApiClient } from '../packages/api-client/client.ts';
 import { providerSpec } from '../packages/api-client/contract.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
@@ -69,7 +70,7 @@ export async function flashUsageReport(
   const params = new URLSearchParams({
     start_date: date,
     end_date: date,
-    model: 'zai/glm-5.3-flash',
+    model: CHAT_MODEL_LIGHT,
     group_by: 'tag',
   });
   const tags = await requestReport(`${BASE}?${params}`, apiKey, fetchImpl);
