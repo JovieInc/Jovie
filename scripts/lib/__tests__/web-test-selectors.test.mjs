@@ -32,7 +32,7 @@ describe('authoritative web unit selector', () => {
     expect(AUTHORITATIVE_WEB_UNIT_COMMAND).toBe(
       'pnpm --filter=@jovie/web run test:fast'
     );
-    expect(WEB_TEST_TYPECHECK_HEAP_MB).toBe(8192);
+    expect(WEB_TEST_TYPECHECK_HEAP_MB).toBe(12288);
     expect(read('turbo.json')).toMatch(/"test:ci":\s*\{/);
     expect(json('package.json').scripts['test:ci']).toBe(
       'node scripts/turbo-local.mjs test:ci --filter=@jovie/web'

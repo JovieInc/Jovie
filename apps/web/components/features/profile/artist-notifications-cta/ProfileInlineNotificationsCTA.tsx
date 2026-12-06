@@ -1,6 +1,7 @@
 // @coverage-via apps/web/tests/unit/profile/inline-notifications-cta.test.tsx
 'use client';
 
+import { Button } from '@jovie/ui';
 import { Bell, CheckCircle2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
@@ -27,12 +28,7 @@ import {
   ProfileMobileNotificationsFlow,
   type ProfileMobileNotificationsFlowStep,
 } from './ProfileMobileNotificationsFlow';
-import {
-  noFontSynthesisStyle,
-  profilePrimaryPillClassName,
-  subscriptionPrimaryActionClassName,
-  subscriptionPrimaryLinkClassName,
-} from './shared';
+import { noFontSynthesisStyle } from './shared';
 import {
   buildNotificationSourceContext,
   type NotificationSource,
@@ -150,20 +146,6 @@ function isValidBirthdayDigits(digits: string): boolean {
   return true;
 }
 
-function getTriggerClassName(
-  variant: ProfileInlineNotificationsCTAProps['variant']
-) {
-  if (variant === 'hero') {
-    return `${profilePrimaryPillClassName} gap-2 px-5`;
-  }
-
-  if (variant === 'link') {
-    return subscriptionPrimaryLinkClassName;
-  }
-
-  return `${subscriptionPrimaryActionClassName} w-full justify-center gap-2 px-6`;
-}
-
 export function ProfileInlineNotificationsCTA({
   artist,
   availableContent,
@@ -273,7 +255,7 @@ export function ProfileInlineNotificationsCTA({
   const isInline = presentation === 'inline';
   const artistEmailReady = readArtistEmailReadyFromSettings(artist.settings);
   const accentHex =
-    readProfileAccentTheme(artist.theme)?.primaryHex ?? '#ed9962';
+    readProfileAccentTheme(artist.theme)?.primaryHex ?? 'var(--color-accent)';
   const hasEmailContact = Boolean(
     subscriptionDetails.email || emailInput.trim()
   );
@@ -866,23 +848,34 @@ export function ProfileInlineNotificationsCTA({
   const triggerLabel = isSubscribed
     ? 'Manage alerts'
     : (triggerLabelProp ?? 'Get alerts');
-  const triggerClassName = triggerClassNameProp ?? getTriggerClassName(variant);
+  const TriggerIcon = isSubscribed ? CheckCircle2 : Bell;
   const trigger =
     isInline || hideTrigger ? null : (
-      <button
+      <Button
         type='button'
+        size='marketing'
+        aria-haspopup={
+          isSubscribed && onManageNotifications ? undefined : 'dialog'
+        }
         onClick={openFlow}
-        className={triggerClassName}
+        className={
+          triggerClassNameProp ??
+          (variant === 'hero' ? undefined : 'w-full shrink-0')
+        }
         style={noFontSynthesisStyle}
         data-testid='profile-inline-notifications-trigger'
       >
-        {isSubscribed ? (
-          <CheckCircle2 className='size-4.5' />
-        ) : (
-          <Bell className='size-4.5' />
-        )}
-        <span>{triggerLabel}</span>
-      </button>
+        <span
+          className={
+            variant === 'link'
+              ? 'inline-flex items-center'
+              : 'inline-flex items-center gap-2'
+          }
+        >
+          <TriggerIcon className='size-4.5 shrink-0' aria-hidden='true' />
+          <span className='min-w-0 text-wrap'>{triggerLabel}</span>
+        </span>
+      </Button>
     );
 
   return (

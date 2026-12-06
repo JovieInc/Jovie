@@ -2645,6 +2645,10 @@
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
     },
+    "apps/web/components/organisms/media-canvas/MediaCanvasViewer.tsx": {
+      "offline": "The viewer makes no requests of its own; it hands a URL to the browser's video or image element. A file that can't load while offline lands in the error state (ErrorUndecodable story, and the undecodable-media tests in MediaCanvasViewer.test.tsx), which says so and offers the original.",
+      "permission-denied": "Anyone who can see a media item can open it in the viewer; the viewer has no account, role or gated action. The detector matched role='alert' on the error message. A URL the browser is refused shows the error state."
+    },
     "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
       "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",
       "error": "It never fetches: a send is a navigation to the main chat page, which owns send failures, so there is no error state here.",

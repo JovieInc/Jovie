@@ -160,7 +160,7 @@
       "users": 1
     },
     "apps/web/app/onboarding/actions/connect-spotify.ts": {
-      "creatorProfiles": 4
+      "creatorProfiles": 3
     },
     "apps/web/app/onboarding/actions/enrich-profile.ts": {
       "creatorProfiles": 1

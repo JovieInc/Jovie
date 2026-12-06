@@ -10,7 +10,9 @@ export const WEB_TEST_CI_VITEST_FLAGS = Object.freeze([
   '--pool=forks',
   '--maxWorkers=2',
 ]);
-export const WEB_TEST_TYPECHECK_HEAP_MB = 8192;
+// The web test program peaks near 9 GB on main (Dec 2026); 12 GB fits the
+// 16 GB GitHub-hosted runner with headroom.
+export const WEB_TEST_TYPECHECK_HEAP_MB = 12288;
 export const WEB_TEST_SURFACE_RECEIPT_SCHEMA = 'web-test-surface-receipt/v1';
 
 /** Excludes mirrored from vitest.config.fast.mts. */

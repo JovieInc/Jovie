@@ -1,0 +1,43 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ProfileNotificationsContext } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
+import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import {
+  PROFILE_STORY_ARTIST,
+  PROFILE_STORY_NOTIFICATIONS,
+} from '../profile-story-fixture';
+import { ProfileInlineNotificationsCTA } from './ProfileInlineNotificationsCTA';
+
+describe('ProfileInlineNotificationsCTA accessibility', () => {
+  it('opens the named subscription dialog from the keyboard and restores focus on escape', async () => {
+    const user = userEvent.setup();
+    const artist = { ...PROFILE_STORY_ARTIST, id: DEMO_PROFILE_ID };
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfileNotificationsContext.Provider
+          value={PROFILE_STORY_NOTIFICATIONS}
+        >
+          <ProfileInlineNotificationsCTA artist={artist} />
+        </ProfileNotificationsContext.Provider>
+      </QueryClientProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Get alerts' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+    await expectNoA11yViolations(container);
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    const dialog = await screen.findByRole('dialog', {
+      name: `Get Updates from ${artist.name}`,
+    });
+    await expectNoA11yViolations(dialog);
+    await user.keyboard('{Escape}');
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+});

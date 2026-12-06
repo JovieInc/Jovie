@@ -10,7 +10,6 @@ import { invalidateProxyUserStateCache } from '@/lib/auth/proxy-state';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
-import { claimVerificationPendingMessage } from '@/lib/claim/claim-verification';
 import {
   getClaimVerificationReach,
   requestClaimVerification,
@@ -20,6 +19,7 @@ import {
   readPendingClaimContext,
 } from '@/lib/claim/context';
 import { claimPrebuiltProfileForUser } from '@/lib/claim/finalize';
+import { claimPendingMessage } from '@/lib/claim/reach-hold';
 import {
   prepareSelfServeClaimProof,
   requireFunnelDelivery,
@@ -47,6 +47,11 @@ import {
   requestArtistIdentityConfirmation,
 } from '@/lib/music-resolver/artist-identity-confidence.server';
 import { musicfetchNetworkAllowed } from '@/lib/music-resolver/musicfetch-gate';
+import {
+  deriveSpotifyImportStatus,
+  markSpotifyImportFailed,
+  queueSpotifyImportRetry,
+} from '@/lib/onboarding/spotify-import-retry';
 import { refreshFeaturedPlaylistFallbackCandidate } from '@/lib/profile/featured-playlist-fallback';
 import {
   assertSpotifyProfileIdentityAvailable,
@@ -144,14 +149,6 @@ async function getOtherExactSpotifyProfiles(
     .limit(2);
 }
 
-function deriveSpotifyImportStatus(result: SpotifyImportResult) {
-  if (result.success || result.releases.length > 0 || result.imported > 0) {
-    return 'complete' as const;
-  }
-
-  return 'failed' as const;
-}
-
 function buildInlineDspDiscoveryDedupKey(
   creatorProfileId: string,
   spotifyArtistId: string
@@ -173,27 +170,6 @@ function buildInlineMusicFetchDedupKey(
     creatorProfileId,
     spotifyArtistId,
   ].join(':');
-}
-
-async function markSpotifyImportFailed(profileId: string): Promise<void> {
-  try {
-    const [latest] = await db
-      .select({ settings: creatorProfiles.settings })
-      .from(creatorProfiles)
-      .where(eq(creatorProfiles.id, profileId))
-      .limit(1);
-    const latestSettings = (latest?.settings ?? {}) as Record<string, unknown>;
-
-    await db
-      .update(creatorProfiles)
-      .set({
-        settings: { ...latestSettings, spotifyImportStatus: 'failed' },
-        updatedAt: new Date(),
-      })
-      .where(eq(creatorProfiles.id, profileId));
-  } catch {
-    // Best-effort update inside the error path.
-  }
 }
 
 async function getOwnedProfile(profileId: string, appUserId: string) {
@@ -309,7 +285,7 @@ export async function connectOnboardingSpotifyArtist(
         success: false,
         verificationPending: true,
         importing: false,
-        message: claimVerificationPendingMessage(params.artistName),
+        message: claimPendingMessage(params.artistName, reach),
         imported: 0,
         artistName: params.artistName,
       };
@@ -513,6 +489,9 @@ export async function connectOnboardingSpotifyArtist(
     invalidateReleaseCaches(userId, profile.id);
     revalidatePath(APP_ROUTES.RELEASES);
 
+    if (spotifyImportStatus === 'failed') {
+      await queueSpotifyImportRetry(profile.id, params, result.errors);
+    }
     if (!result.success) {
       return;
     }
@@ -635,6 +614,7 @@ export async function connectOnboardingSpotifyArtist(
     };
   } catch (error) {
     await markSpotifyImportFailed(profile.id);
+    await queueSpotifyImportRetry(profile.id, params, error);
 
     void captureError(
       'Spotify import failed during onboarding connect',

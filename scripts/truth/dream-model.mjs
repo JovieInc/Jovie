@@ -1,13 +1,18 @@
 // Model half of the dream pass: the prompt, the strict output schema, and
-// the one call on the sanctioned Workers AI relay (routing.json dev.evals,
+// calls on the sanctioned Workers AI relay (routing.json dev.evals,
 // JOV-10091: never a subscription CLI).
 import { execFileSync } from 'node:child_process';
-import { callRelay } from '../output-quality/judge-core.mjs';
+import {
+  callRelay,
+  RelayTruncationError,
+} from '../output-quality/judge-core.mjs';
 
 const PROMPT_MAX_CHARS = 240_000;
-// GLM reasons before it answers and the reasoning counts against max_tokens:
-// the relay default (12k) truncated the first live run on main (JOV-16729).
-export const DREAM_MAX_TOKENS = 32_000;
+// GLM reasons before it answers and the reasoning counts against max_tokens.
+// The dev.evals route model reasons at `max` by default and overran both the relay default (12k)
+// and 32k on main (JOV-16729), so the dream asks for `high` and leaves headroom.
+export const DREAM_MAX_TOKENS = 64_000;
+export const DREAM_REASONING_EFFORT = 'high';
 const MAX_FINDINGS = 10;
 const KINDS = [
   'unshipped',
@@ -115,19 +120,30 @@ export function repoMap() {
 }
 
 /**
- * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number, maxTokens?: number }} RelayArgs
+ * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number, maxTokens?: number, reasoningEffort?: string }} RelayArgs
  * @param {string} prompt
  * @param {{ model: string, call?: (args: RelayArgs) => Promise<{ text: string }> }} options
  * @returns {Promise<string>}
  */
 export async function dream(prompt, { model, call = callRelay }) {
-  const { text } = await call({
+  const request = {
     model,
     content: prompt,
     schema: FINDING_SCHEMA,
     schemaName: 'dream_findings',
     timeoutMs: 600_000,
     maxTokens: DREAM_MAX_TOKENS,
-  });
-  return text;
+    reasoningEffort: DREAM_REASONING_EFFORT,
+  };
+  try {
+    const { text } = await call(request);
+    return text;
+  } catch (error) {
+    if (!(error instanceof RelayTruncationError)) throw error;
+    console.warn(
+      'Dream answer truncated; retrying once at low reasoning effort'
+    );
+    const { text } = await call({ ...request, reasoningEffort: 'low' });
+    return text;
+  }
 }

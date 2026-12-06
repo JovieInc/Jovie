@@ -120,9 +120,10 @@ describe('committed product-shot provenance', () => {
   );
 
   it.each(PRODUCT_SHOTS)(
-    'keeps $id fresh against this checkout and actual image files',
+    // Source freshness is a post-merge repair (report-stale.ts), not a merge
+    // gate; this only checks the manifest agrees with the committed files.
+    'keeps $id manifest in step with its declared sources and image files',
     spec => {
-      expect(isShotStale(repoRoot, spec, manifest.shots)).toBe(false);
       for (const variant of expandVariants(spec)) {
         const entry = manifest.shots[variant.id];
         expect(entry.sources).toEqual([...variant.sources]);
