@@ -1,4 +1,4 @@
-// Ovie approval queue and design loop paths that return data, not markup.
+// Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
   // JOV-16598: the durable approval queue, its store, schema, producer and
@@ -21,4 +21,8 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/api/ovie-founder-access.ts',
   'apps/web/lib/ovie/design-candidates.server.ts',
   'apps/web/lib/ovie/design-candidates.ts',
+  // JOV-14702: Fleet Room ingestion, Redis readback and Linear GraphQL
+  // transport return data. The Fleet Room UI is routed independently.
+  'apps/web/lib/ovie/fleet-room.server.ts',
+  'apps/web/lib/ovie/linear-coordination-live.ts',
 ];
