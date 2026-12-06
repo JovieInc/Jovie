@@ -1,12 +1,7 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Non-rendering source paths for pr-visual-capture-surfaces.mjs (split out for size-500).
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed from JOV-15384/JOV-8731; explicit, as a neighbor may render. Functional checks still apply.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -14,8 +9,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
-  // Metric definitions, calculations, queries and wire contracts return data.
-  // The operator components consuming it have separate routed capture evidence.
+  // Metric definitions, queries and wire contracts return data; their consumers capture separately.
   'apps/web/lib/activation/admitted-activation.ts',
   'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
@@ -28,12 +22,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
-  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
-  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  // JOV-16658: approval inbox contract (types, dedupe hash, APNs payloads); no markup.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
+  // JOV-16598: approval queue, store, schema, producer, decision route and a minute clock: data only.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -70,9 +61,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
-  // route and a content-record kind. They render no markup; the pages that
-  // show a published plate keep their own capture evidence.
+  // Marketing art upload lint (checks, vision verdict, JSON route, record kind): no markup.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
@@ -88,8 +77,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
-  // Welcome chat returns the owned thread as JSON. Its route and onboarding
-  // journey check the return, while the chat components remain capture inputs.
+  // Welcome chat returns the owned thread as JSON; chat components stay capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',

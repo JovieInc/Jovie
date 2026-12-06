@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# necessary-trust-boundary: A hosted hourly read of Vercel budget, usage and runtime logs with a read-only token outside the pausable Vercel team; it only files fingerprinted remediation issues and a Slack message, and never changes a budget.
+# necessary-trust-boundary: A hosted hourly read of Vercel budget, usage and runtime logs outside the pausable Vercel team; it only files fingerprinted remediation issues and a Slack message, and never changes a budget. It never passes --apply, so it writes nothing to Vercel.
 # removal-trigger: Remove when Summer's Vercel spend webhook (POST /summer/v1/events/vercel) and an independent usage reader deliver 50/75/90 percent and anomaly alerts for 30 consecutive days.
 name: Spend Guard
 
@@ -50,12 +50,17 @@ jobs:
       - name: Evaluate spend
         id: spend
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN || secrets.VERCEL_TOKEN }}
           SPEND_GUARD_AUDIT: ${{ runner.temp }}/spend-guard-audit.jsonl
         run: |
           set -euo pipefail
           # A guard that cannot read usage must fail red, not pass green: it ran
-          # blind from 2026-10-31 to the 2026-11-08 budget pause without one alert.
+          # blind from 2026-10-31 to the 2026-11-08 budget pause without one alert,
+          # then red but still blind every hour from 2026-11-17, because the
+          # dedicated read token was never minted. Vercel tokens have no read-only
+          # scope, so that token adds no least privilege over the deploy token this
+          # repo already holds: use the dedicated one when it exists, otherwise
+          # VERCEL_TOKEN. This step never passes --apply.
           fail_spend() {
             local message="$1"
             jq -n --arg message "$message" '{schema:"jovie.spend-guard/v1",readStatus:"unavailable",spentUsd:null,alert:true,message:$message}' > spend-report.json
@@ -67,7 +72,7 @@ jobs:
             echo "::error::$message"
             exit 1
           }
-          test -n "$VERCEL_TOKEN" || fail_spend "VERCEL_READONLY_TOKEN is unavailable; spend protection is blind. Usage and forecast are unknown."
+          test -n "$VERCEL_TOKEN" || fail_spend "No Vercel token (VERCEL_READONLY_TOKEN or VERCEL_TOKEN) is available; spend protection is blind. Usage and forecast are unknown."
           node scripts/spend-guard.mjs > spend-report.json || fail_spend "Vercel usage read or evaluation failed; spend protection is blind. Usage and forecast are unknown."
           jq -e '(.alert | type == "boolean") and (.message | type == "string" and length > 0)' spend-report.json >/dev/null || fail_spend "Vercel spend report is malformed; spend protection is blind. Usage and forecast are unknown."
           {
@@ -80,7 +85,7 @@ jobs:
       - name: Collect runtime log signatures
         id: logs
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN || secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$VERCEL_TOKEN" || exit 0
