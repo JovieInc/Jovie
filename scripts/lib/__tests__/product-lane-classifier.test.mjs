@@ -229,7 +229,7 @@ describe('product lane classifier', () => {
   it('selects the web contract lane for canonical copy rule changes', () => {
     const receipt = classifyProductLanes([
       'packages/copy/rules.ts',
-      'packages/copy/package.json',
+      'packages/preflight/lists.ts',
     ]);
     expect(receipt.selectedLanes).toEqual(['web', 'cross-product']);
     expect(

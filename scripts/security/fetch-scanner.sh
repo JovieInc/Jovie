@@ -96,6 +96,13 @@ fetch_scanner() { # tool version
       image1=""
       image2=""
       inpath=/usr/bin/gitleaks ;;
+    betterleaks)
+      # Privacy lint (scripts/privacy/privacy-lint.mjs). Release tarball only.
+      [[ "$arch" == amd64 ]] && rel_arch=x64
+      url="https://github.com/betterleaks/betterleaks/releases/download/v${version}/betterleaks_${version}_${os}_${rel_arch}.tar.gz"
+      image1=""
+      image2=""
+      inpath="" ;;
     osv-scanner)
       url="https://github.com/google/osv-scanner/releases/download/v${version}/osv-scanner_${os}_${rel_arch}"
       image1="ghcr.io/google/osv-scanner:v${version}"
