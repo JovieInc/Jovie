@@ -1,8 +1,8 @@
 export const SPEC_METRICS = {
   ttfbMedian: { label: 'Median time to first byte', unit: 'ms' },
   ttfbP75: { label: 'Upper-quartile time to first byte', unit: 'ms' },
-  edgeRoutingMin: { label: 'Fastest edge routing', unit: 'ms' },
-  edgeRoutingMax: { label: 'Slowest edge routing', unit: 'ms' },
+  edgeRoutingMin: { label: 'Minimum edge routing time', unit: 'ms' },
+  edgeRoutingMax: { label: 'Maximum edge routing time', unit: 'ms' },
   edgeCacheHitRate: { label: 'Edge cache hit rate', unit: '%' },
   htmlBrotliBytes: { label: 'Brotli HTML size', unit: 'bytes' },
   musicRecordings: { label: 'MusicRecording entries', unit: '' },
