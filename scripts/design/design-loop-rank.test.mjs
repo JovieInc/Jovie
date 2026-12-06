@@ -122,6 +122,7 @@ test('the Pen match issue lists drifting surfaces worst first with scores', asyn
       checks: [{ id: 'pen.matches-production', status, summary: 'differs' }],
     },
   });
+  /** @type {any} */
   let filed;
   await fileDesignFixIssues(
     [
