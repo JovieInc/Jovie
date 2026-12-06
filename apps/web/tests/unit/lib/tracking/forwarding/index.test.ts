@@ -30,13 +30,6 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/pixels', async importOriginal => {
-  const orig = await importOriginal<typeof import('@/lib/db/schema/pixels')>();
-  return {
-    ...orig,
-  };
-});
-
 vi.mock('@/lib/db/schema/auth', () => ({
   users: { plan: 'plan', id: 'id', isPro: 'isPro' },
 }));
