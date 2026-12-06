@@ -63,6 +63,7 @@ function pageFixture({
     filter: options => locator(`${path}${options.has ? '/matching-row' : ''}`),
     first: () => locator(path),
     or: other => locator(`${path}|${other.path}`),
+    locator: selector => locator(`${path}/${selector}`),
     getByTestId: id => locator(`${path}/${id}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${options?.name ?? ''}`),
@@ -202,6 +203,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     { missing: 'label:' },
     { missing: 'matching-row' },
     { missing: 'tasks-workspace' },
+    { missing: 'data-interactive-ready' },
   ]) {
     await assert.rejects(
       prepareLaunchCapture(pageFixture(options).page, TASKS_CAPTURE_ROUTE),

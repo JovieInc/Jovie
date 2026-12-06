@@ -514,18 +514,11 @@ vi.mock('@/components/organisms/PageShell', async importOriginal => {
     await importOriginal<typeof import('@/components/organisms/PageShell')>();
   return {
     ...actual,
-    PageShell: ({
-      children,
-      toolbar,
-    }: {
-      children: React.ReactNode;
-      toolbar?: React.ReactNode;
-    }) => (
-      <div data-testid='page-shell'>
+    PageShell: (props: React.ComponentProps<typeof actual.PageShell>) => (
+      <>
         <div data-testid='dashboard-header' />
-        {toolbar}
-        {children}
-      </div>
+        <actual.PageShell {...props} />
+      </>
     ),
   };
 });
@@ -1237,7 +1230,9 @@ describe('TasksPageClient', () => {
   it('retains cached list content through saved view mode hydration', () => {
     mockViewModeHydrated = false;
 
-    renderPage();
+    const view = renderPage();
+    const workspace = screen.getByTestId('tasks-workspace');
+    expect(workspace).toHaveAttribute('data-interactive-ready', 'false');
 
     expect(screen.getByTestId('tasks-table')).toHaveAttribute(
       'data-loading',
@@ -1246,6 +1241,9 @@ describe('TasksPageClient', () => {
     expect(
       screen.queryByTestId('task-workspace-loading-rows')
     ).not.toBeInTheDocument();
+    mockViewModeHydrated = true;
+    rerenderPage(view);
+    expect(workspace).toHaveAttribute('data-interactive-ready', 'true');
   });
 
   it('retains populated list content during a warm refetch', () => {

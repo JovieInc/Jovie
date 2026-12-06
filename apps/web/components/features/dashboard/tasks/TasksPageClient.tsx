@@ -2325,6 +2325,7 @@ export function TasksPageClient() {
         className='absolute inset-0 overflow-hidden'
         surfaceClassName='p-0'
         data-testid='tasks-workspace'
+        data-interactive-ready={isTaskLayoutReady}
         toolbar={
           <TaskWorkspaceHeaderBar
             mode={headerMode}
