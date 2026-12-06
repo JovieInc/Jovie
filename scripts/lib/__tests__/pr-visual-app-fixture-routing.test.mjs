@@ -250,6 +250,17 @@ describe('app render fixture routing', () => {
     expect(routing.review_status).toBe('advisory');
   });
 
+  it('routes the release audio panel to both audio detail and active upload captures', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
+  });
+
   it('captures the PR #27157 change set with no missing coverage', () => {
     const routing = routeChangedFiles([
       'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
@@ -261,6 +272,22 @@ describe('app render fixture routing', () => {
     ]);
     expect(routing.missingCoverage).toBeUndefined();
     expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
+  });
+
+  it('requires the audio detail capture for the JOV-16717 change set', () => {
+    const routing = routeChangedFiles([
+      'apps/web/app/api/library/audio/confirm/route.ts',
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.stories.tsx',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+      'apps/web/lib/audio/match-release-audio.ts',
+      'apps/web/lib/audio/resolve-release-recording.ts',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
   });
 
   it('keeps the catalog columns on the catalog fixture', () => {

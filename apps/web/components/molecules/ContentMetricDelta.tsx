@@ -2,7 +2,6 @@ import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   DELTA_TEXT_CLASS,
   type DeltaDirection,
-  deltaSentiment,
   type MetricPolarity,
 } from '@/lib/design/metric-tone';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,7 @@ export type ContentMetricDeltaDirection = DeltaDirection;
 export interface ContentMetricDeltaProps {
   readonly value: string;
   readonly direction: ContentMetricDeltaDirection;
-  /** Whether a rise is good news. Color follows sentiment, not direction. */
+  /** Whether a rise is good news. */
   readonly polarity: MetricPolarity;
   readonly className?: string;
   readonly iconClassName?: string;
@@ -29,7 +28,6 @@ const DIRECTION_ICON = {
 export function ContentMetricDelta({
   value,
   direction,
-  polarity,
   className,
   iconClassName,
   'aria-label': ariaLabel,
@@ -41,7 +39,7 @@ export function ContentMetricDelta({
     <div
       className={cn(
         'inline-flex items-center gap-1.5 text-app font-medium tabular-nums',
-        DELTA_TEXT_CLASS[deltaSentiment(direction, polarity)],
+        DELTA_TEXT_CLASS,
         className
       )}
       data-testid={testId}

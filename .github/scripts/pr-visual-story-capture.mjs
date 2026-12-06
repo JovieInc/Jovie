@@ -22,6 +22,12 @@ const stories = [
     'admin/hud/FounderConversionHud.stories.tsx',
     'admin-hud-founderconversionhud--default',
   ],
+  ['admin/MetricsChart.tsx', 'features-admin-metricschart--populated'],
+  ['admin/WeeklyTrendChart.tsx', 'features-admin-weeklytrendchart--default'],
+  [
+    'opportunity-inbox/OpportunityInboxReportCard.tsx',
+    'features-opportunityinbox-opportunityinboxreportcard--up',
+  ],
   ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
   [
     'admin/hud/HudKpiSubgrid.stories.tsx',
@@ -163,6 +169,12 @@ const storyRoutes = new Map(
   ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
 
+// The populated usage chart renders the shared neutral delta.
+storyRoutes.set(
+  'apps/web/lib/design/metric-tone.ts',
+  storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
+);
+
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
 for (const file of [
@@ -277,6 +289,22 @@ for (const file of [
   'apps/web/lib/growth/company-board.server.ts',
 ]) {
   storyRoutes.set(file, growthBoardRoute);
+}
+
+// Capture the shortcut catalog and the dock control that consumes its hint.
+storyRoutes.set(
+  'apps/web/lib/keyboard-shortcuts.ts',
+  '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story'
+);
+for (const file of [
+  'apps/web/lib/shortcuts.ts',
+  'apps/web/components/shell/AudioBar.tsx',
+  'apps/web/components/shell/AudioBar.stories.tsx',
+]) {
+  storyRoutes.set(
+    file,
+    '/iframe.html?id=shell-audiobar--volume&viewMode=story'
+  );
 }
 
 export function storyCaptureRoute(file) {

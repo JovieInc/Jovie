@@ -9,6 +9,17 @@
   },
   "domains": [
     {
+      "id": "person-facts",
+      "title": "Creator roles and person fact fields",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/profile/person-facts/registry.ts",
+        "note": "Owns v1 field keys, labels, roles, schema.org mappings, validation bounds and visibility defaults."
+      },
+      "derived": [],
+      "liveAuthority": null
+    },
+    {
       "id": "company-truth",
       "title": "What Jovie is, will and won't do, looks like, operates by, and where it goes (7 years and now)",
       "owner": {

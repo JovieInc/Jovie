@@ -6,6 +6,24 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the shortcut catalog and the audio volume control', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/keyboard-shortcuts.ts',
+        'apps/web/lib/shortcuts.ts',
+        'apps/web/components/shell/AudioBar.tsx',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story',
+        '/iframe.html?id=shell-audiobar--volume&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('accepts more than seven fully captured surfaces and rejects unplanned evidence', () => {
     const routes = Array.from(
       { length: 11 },
@@ -118,6 +136,29 @@ describe('rendered visual evidence', () => {
       expect(routing.routes).toEqual([route]);
       expect(routing.missingCoverage).toBeUndefined();
     }
+  });
+
+  it.each([
+    [
+      'apps/web/components/features/admin/MetricsChart.tsx',
+      'features-admin-metricschart--populated',
+    ],
+    [
+      'apps/web/components/features/admin/WeeklyTrendChart.tsx',
+      'features-admin-weeklytrendchart--default',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxReportCard.tsx',
+      'features-opportunityinbox-opportunityinboxreportcard--up',
+    ],
+    [
+      'apps/web/lib/design/metric-tone.ts',
+      'features-admin-metricschart--populated',
+    ],
+  ])('captures the metric marks or delta rendered by %s', (file, story) => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.routes).toEqual([`/iframe.html?id=${story}&viewMode=story`]);
+    expect(routing.missingCoverage).toBeUndefined();
   });
 
   it('requires observed Storybook identity for changed components without an app route', () => {

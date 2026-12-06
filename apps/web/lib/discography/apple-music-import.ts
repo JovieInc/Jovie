@@ -26,6 +26,12 @@ import {
 import { ensureImportedReleasePublishedByDefault } from '@/lib/library/approval-status.server';
 import { logger } from '@/lib/utils/logger';
 import {
+  bindWorkIdentities,
+  reserveWorkIdentities,
+  resolveIngestOwnership,
+  type WorkIdentity,
+} from '@/lib/works/shared-works.server';
+import {
   type AppleCatalogAlbum,
   appleAlbumIdFromUrl,
   appleArtworkUrl,
@@ -33,6 +39,7 @@ import {
   cleanAppleAlbumTitle,
   selectIncompleteAppleMatches,
   selectMissingAppleAlbums,
+  upcKey,
 } from './apple-music-catalog';
 import {
   fillMissingReleaseFields,
@@ -76,6 +83,9 @@ export async function loadLibrary(
       deletedAt: discogReleases.deletedAt,
       releaseDate: discogReleases.releaseDate,
       artworkUrl: discogReleases.artworkUrl,
+      appleAlbumId: drizzleSql<
+        string | null
+      >`${discogReleases.metadata} ->> 'appleMusicAlbumId'`,
     })
     .from(discogReleases)
     .where(eq(discogReleases.creatorProfileId, creatorProfileId));
@@ -111,7 +121,10 @@ export async function loadLibrary(
     archived: r.deletedAt !== null,
     hasReleaseDate: r.releaseDate != null,
     hasArtwork: Boolean(r.artworkUrl?.trim()),
-    appleAlbumIds: idsByRelease.get(r.id) ?? [],
+    appleAlbumIds: [
+      ...(r.appleAlbumId ? [r.appleAlbumId] : []),
+      ...(idsByRelease.get(r.id) ?? []),
+    ],
   }));
 }
 
@@ -160,10 +173,25 @@ async function completeStubRelease(
   });
 }
 
+function appleWorkIdentities(album: AppleCatalogAlbum): WorkIdentity[] {
+  return [
+    { kind: 'upc', value: album.attributes.upc ?? '' },
+    { kind: 'apple_music_album', value: album.id },
+  ];
+}
+
 async function insertAppleRelease(
+  dbConn: DbOrTransaction,
   creatorProfileId: string,
   album: AppleCatalogAlbum
-): Promise<void> {
+): Promise<boolean> {
+  const identities = appleWorkIdentities(album);
+  const ownership = await resolveIngestOwnership(dbConn, {
+    profileId: creatorProfileId,
+    identities,
+  });
+  if (ownership.kind !== 'create') return false;
+
   const title = cleanAppleAlbumTitle(album.attributes.name);
   const validDate = appleReleaseDate(album);
   const slug = await generateUniqueSlug(
@@ -196,12 +224,15 @@ async function insertAppleRelease(
     releaseId: release.id,
     providerId: PROVIDER_ID,
     url: album.attributes.url,
-    // Shared collab albums are linked on several profiles; keep the ID in
-    // metadata so the global (provider, external_id) index never collides.
     externalId: null,
     sourceType: 'ingested',
     isPrimary: false,
     metadata: { providerExternalId: album.id },
+  });
+  await bindWorkIdentities(dbConn, {
+    ownerProfileId: creatorProfileId,
+    releaseId: release.id,
+    identities,
   });
   // Same default as Spotify import: a provider-authoritative release is
   // published on first import. Without the row the public profile filters it
@@ -210,6 +241,7 @@ async function insertAppleRelease(
     creatorProfileId,
     releaseId: release.id,
   });
+  return true;
 }
 
 async function recordRun(
@@ -276,13 +308,26 @@ export async function importMissingAppleMusicReleases(
       ALBUM_FETCH_LIMIT
     )) as AppleCatalogAlbum[];
     const library = await loadLibrary(dbConn, creatorProfileId);
+    const existingReleaseIdsByAlbum = new Map(
+      library
+        .filter(release => !release.archived)
+        .flatMap(release =>
+          release.appleAlbumIds.map(id => [id, release.id] as const)
+        )
+    );
+    const existingReleaseIdsByUpc = new Map(
+      library
+        .filter(release => !release.archived)
+        .map(release => [upcKey(release.upc), release.id] as const)
+    );
     const missing = selectMissingAppleAlbums(albums, library).slice(
       0,
       MAX_IMPORTS_PER_RUN
     );
     for (const album of missing) {
-      await insertAppleRelease(creatorProfileId, album);
-      base.imported.push(cleanAppleAlbumTitle(album.attributes.name));
+      if (await insertAppleRelease(dbConn, creatorProfileId, album)) {
+        base.imported.push(cleanAppleAlbumTitle(album.attributes.name));
+      }
     }
     const incomplete = selectIncompleteAppleMatches(albums, library).slice(
       0,
@@ -290,7 +335,25 @@ export async function importMissingAppleMusicReleases(
     );
     for (const { album, releaseId } of incomplete) {
       await completeStubRelease(creatorProfileId, releaseId, album);
+      existingReleaseIdsByAlbum.set(album.id, releaseId);
       base.completed.push(cleanAppleAlbumTitle(album.attributes.name));
+    }
+    for (const album of albums) {
+      const upc = upcKey(album.attributes.upc);
+      const releaseId =
+        existingReleaseIdsByAlbum.get(album.id) ??
+        (upc ? existingReleaseIdsByUpc.get(upc) : undefined);
+      if (!releaseId) continue;
+      const identities = appleWorkIdentities(album);
+      await reserveWorkIdentities(dbConn, {
+        ownerProfileId: creatorProfileId,
+        identities,
+      });
+      await bindWorkIdentities(dbConn, {
+        ownerProfileId: creatorProfileId,
+        releaseId,
+        identities,
+      });
     }
     const changed = base.imported.length + base.completed.length;
     result = {

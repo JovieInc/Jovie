@@ -238,6 +238,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
+  'apps/web/lib/db/schema/creator-person-facts.ts',
   'apps/web/lib/db/schema/enums.ts',
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
@@ -263,6 +264,8 @@ export const NON_RENDERING_FILES = new Set([
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/spotify-import.ts',
+  'apps/web/lib/discography/spotify-release-identity.server.ts',
   // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/discography/queries.ts',
