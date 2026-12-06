@@ -4492,7 +4492,7 @@ function OnboardingCanvas({ onComplete }: { onComplete: () => void }) {
                 <button
                   type='button'
                   onClick={onComplete}
-                  className='inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 press shadow-[0_4px_14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)]'
+                  className='inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-xs font-medium bg-white dark:bg-surface-1 text-black dark:text-primary-token hover:brightness-110 press'
                 >
                   Open Jovie
                   <ArrowRight className='h-3 w-3' strokeWidth={2.5} />

@@ -154,6 +154,7 @@ describe('Button', () => {
     expect(btn.className).toContain('min-h-7');
     expect(btn.className).toContain('text-xs');
     expect(btn.className).toContain('bg-btn-primary');
+    expect(btn.className).not.toContain('shadow-button-inset');
   });
 
   it('applies variant and size classes', () => {

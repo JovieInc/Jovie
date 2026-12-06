@@ -2,8 +2,7 @@
  * Artist-profile shell CTA button (System B).
  *
  * Only the on-dark tones live here: literal white/black fills, white-alpha
- * borders, and the inset highlight are not expressible with surface tokens
- * on a cinematic dark surface. The auto tones stay on token utilities in
+ * borders for the cinematic dark surface. The auto tones stay on token utilities in
  * ShellCtaButton.tsx. Neutral surfaces only — no accent-filled CTAs.
  *
  * Scoped to the `ap-shell-cta` prefix.
@@ -16,7 +15,6 @@
 .ap-shell-cta--primary-on-dark {
   background-color: #fff;
   color: var(--system-b-cinematic-black);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 6%, transparent);
 }
 
 .ap-shell-cta--primary-on-dark:hover {

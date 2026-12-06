@@ -107,6 +107,9 @@ describe('SmartLinkProviderButton', () => {
 
     const link = screen.getByRole('link', { name: 'Open Stream Now' });
     expect(link).toHaveClass('bg-btn-primary');
+    expect(link.className).not.toMatch(
+      /(?:^|\s)(?:shadow-|bg-(?:gradient|linear|radial|conic)-)/
+    );
     expect(link).toHaveClass('min-h-13');
     expect(link).not.toHaveClass('bg-transparent');
     expect(link).not.toHaveClass('hover:bg-interactive-hover');

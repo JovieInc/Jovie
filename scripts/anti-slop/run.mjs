@@ -83,6 +83,17 @@ function main(argv) {
       process.stderr.write(errors.join('\n') + '\n');
       return 1;
     }
+    const buttonCheck = spawnSync(
+      process.execPath,
+      [
+        join(REPO_ROOT, 'scripts/anti-slop/flat-buttons.mjs'),
+        '--base',
+        process.env.SOURCE_GUARD_TRUSTED_REF ?? 'origin/main',
+      ],
+      { cwd: REPO_ROOT, stdio: 'inherit' }
+    );
+    if (buttonCheck.error) throw buttonCheck.error;
+    if (buttonCheck.status !== 0) return buttonCheck.status ?? 1;
     process.stdout.write('anti-slop: ok\n');
     return 0;
   }
