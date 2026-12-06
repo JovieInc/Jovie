@@ -5,6 +5,7 @@ import {
   adaptDependabotWorkflowRunEvent,
   runDependabotWorkflowRunAdapterCli,
 } from '../../dependabot-workflow-run-adapter.mjs';
+
 const REPO = 'jovie/jovie';
 const SHA = 'a'.repeat(40);
 const OTHER_SHA = 'b'.repeat(40);
@@ -511,7 +512,6 @@ test('fails closed when the authenticated REST client returns invalid JSON, HTTP
     else process.env.GITHUB_API_URL = originalApiUrl;
   }
 });
-
 test('does not require a GitHub output file and runs its CLI logger only for the entry point', async () => {
   const originalOutputPath = process.env.GITHUB_OUTPUT;
   delete process.env.GITHUB_OUTPUT;

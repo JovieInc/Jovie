@@ -20,6 +20,7 @@ import {
   stripeModeFromKey,
 } from '../journey-evidence-builder.mjs';
 import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
+
 const root = resolve(import.meta.dirname, '../../..');
 const yaml = f =>
   /** @type {any} */ (
@@ -577,7 +578,6 @@ function promotionFromReport({
   });
   return evaluatePromotion({ range: reportRange, evidence, now: NOW });
 }
-
 describe('journey report proves the canonical executed journey', () => {
   it.each([
     'tests/e2e/golden-path.spec.ts',

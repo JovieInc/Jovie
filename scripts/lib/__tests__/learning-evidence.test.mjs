@@ -9,6 +9,7 @@ import {
   reconcileLearningEvidence,
 } from '../../../packages/agent-transport-contracts/learning-evidence.ts';
 import { bindProviderAttempt } from '../../../packages/agent-transport-contracts/provider-attempt-receipt.ts';
+
 const SHA = 'a'.repeat(40);
 const NEXT_SHA = 'b'.repeat(40);
 const DIGEST = 'c'.repeat(64);
@@ -549,7 +550,6 @@ describe('revision-bound learning attachments', () => {
     }
   });
 });
-
 describe('learning history reconciliation', () => {
   it('rejects conflicting supporting revisions and changed native evidence across corrections', () => {
     const repeated = envelope();

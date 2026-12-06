@@ -23,6 +23,7 @@ import {
   planDocsDeploy,
 } from '../../docs-deploy-intake.mjs';
 import { decideLoginSignal } from '../remediation-signal.mjs';
+
 const NOW = Date.parse('2026-10-02T00:00:00.000Z');
 
 const MATRIX_SHA = 'a'.repeat(40);
@@ -775,7 +776,6 @@ describe('billing detector plans', () => {
     ).toBe('resolve');
   });
 });
-
 describe('docs deploy plan', () => {
   it('uses the latest deployment status URL before the payload fallback', () => {
     expect(

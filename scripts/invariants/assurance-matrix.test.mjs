@@ -24,6 +24,7 @@ import {
   validateAssuranceMatrixPolicy,
 } from './assurance-matrix.mjs';
 import { readInvariantRegistry } from './registry.mjs';
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -275,7 +276,6 @@ describe('assurance matrix entry digests', () => {
     );
   });
 });
-
 // JOV-7713: UI assurance rows. The neighbor case is a fully certified UI row
 // (GREEN); each deliberate red injects one false-green shape into that row.
 describe('UI assurance matrix (JOV-7713)', () => {

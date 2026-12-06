@@ -21,6 +21,7 @@ import {
   rearmDescription,
   trustedRearmRecords,
 } from '../../merge-group-victim-rearm.mjs';
+
 const { load } = createRequire(import.meta.url)('js-yaml');
 const sha = 'a'.repeat(40);
 const other = 'b'.repeat(40);
@@ -891,7 +892,6 @@ test('the front entry is not re-armed as base-branch when its failing jobs passe
   assert.equal(plan(false)[0].action, 'rearm');
   assert.equal(plan(false)[0].classification, 'base-branch');
 });
-
 test('the guard never blocks another PR in the group or a flake with no implicated path', () => {
   const group = [
     candidate({ prNumber: 10, files: ['docs/guide.md'] }),

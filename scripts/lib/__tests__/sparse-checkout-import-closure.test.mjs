@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const SCRIPT_EXT = new Set([
   '.mjs',
@@ -579,7 +580,6 @@ export function repositorySparseImportGaps(root) {
   }
   return gaps.sort();
 }
-
 describe('sparse-checkout import closure', () => {
   it('fails when a checked-out script imports a file the sparse list omits', () => {
     const root = mkdtempSync(join(tmpdir(), 'sparse-closure-'));

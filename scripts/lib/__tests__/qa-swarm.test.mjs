@@ -34,6 +34,7 @@ import {
   isQaSwarmProposeInput,
   QA_SWARM_RECIPE_IDS,
 } from '../../qa-swarm/types.mjs';
+
 const tempRoots = [];
 
 // Scope the shared Linear cooldown state to a per-suite temp dir (JOV-8909).
@@ -540,7 +541,6 @@ describe('qa-swarm propose pipeline', () => {
     ).toBe(true);
   });
 });
-
 describe('qa-swarm eve queue helper', () => {
   it('appends a durable Eve curation entry', () => {
     const { repoRoot, restore } = makeTempRepo();

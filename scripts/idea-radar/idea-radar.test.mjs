@@ -13,6 +13,7 @@ import {
   routeEvidence,
   validateRegistry,
 } from './idea-radar.mjs';
+
 const input = {
   problemOpportunity: 'Creators cannot reconcile royalties',
   affectedUser: 'independent artists',
@@ -487,7 +488,6 @@ test('original capture requires source authorship, timestamp and wording; model 
     { name: 'unknown', version: 'unknown' }
   );
 });
-
 test('source-only hydration projects known source fields even when stored extras have a valid hash', () => {
   const stored = JSON.parse(JSON.stringify(idea()));
   const source = stored.sourceRevisions[0];

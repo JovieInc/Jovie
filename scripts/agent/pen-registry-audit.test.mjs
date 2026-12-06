@@ -15,6 +15,7 @@ import {
   renderLedgerLines,
   validateLedgerExport,
 } from './pen-registry-ledger-lib.mjs';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = join(HERE, 'pen-registry-audit.mjs');
 const CURRENT_SHA = 'd16b6ac0000000000000000000000000000000';
@@ -585,7 +586,6 @@ function blockedRecordFor(registryId, index) {
     blocker: 'awaiting receipts',
   });
 }
-
 test('CLI --code-registry: live export drift fails, converged export passes', () => {
   const cwd = join(HERE, '..', '..');
   const derived = deriveCodeRegisteredIdentities({ cwd });

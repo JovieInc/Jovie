@@ -2,6 +2,8 @@
 // file a capture route, or to mark it as rendering nothing, add an entry to
 // the visual-capture.json in its own directory (see
 // pr-visual-capture-declarations.mjs). The rules below cover path families.
+
+import { loadCaptureDeclarations } from './pr-visual-capture-declarations.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -10,7 +12,6 @@ import {
   NATIVE_UI_FILE,
   nativeVisualSurfaceForFile,
 } from './pr-visual-native-surfaces.mjs';
-import { loadCaptureDeclarations } from './pr-visual-capture-declarations.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   presenceCaptureRoutes,

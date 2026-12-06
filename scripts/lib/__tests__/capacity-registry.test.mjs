@@ -11,6 +11,7 @@ import {
   routingOrder,
   validateRegistry,
 } from '../capacity-registry.mjs';
+
 const NOW = Date.parse('2026-10-25T02:00:00Z');
 const base = () => structuredClone(loadAll().registry);
 const spend = () => loadAll().spend;
@@ -478,7 +479,6 @@ describe('lane routing (Tim 2026-10-25)', () => {
     expect(result.codexWhere).toBe('gem-throttled');
   });
 });
-
 describe('Hyperagent slot cap', () => {
   it('reports the one-slot cap when Hyperagent is first', () => {
     const view = {

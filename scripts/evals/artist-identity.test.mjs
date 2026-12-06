@@ -25,6 +25,7 @@ import {
   calibrateArtistThreshold,
   main,
 } from './artist-identity-report.mjs';
+
 const corpus = buildArtistCorpus('a'.repeat(40));
 const inputFor = () =>
   structuredClone(
@@ -525,7 +526,6 @@ test('recorded costs include retained and reasoning calls; missing measurements 
   assert.equal(unknown.attributableCostUsd, null);
   assert.equal(unknown.latencyMs.unknown, 1);
 });
-
 test('CLI emits an exact-version blocked receipt without inference', () => {
   const dir = mkdtempSync(join(tmpdir(), 'artist-identity-'));
   try {

@@ -15,6 +15,7 @@ import {
   planDailyPublication,
   readCustomerNote,
 } from '../daily-changelog-publication.mjs';
+
 const HEAD = 'a'.repeat(40),
   MERGE = 'b'.repeat(40);
 const observedAt = '2026-10-02T12:00:00Z';
@@ -784,7 +785,6 @@ describe('controller run trust replay: run 37144574062 (#20386)', () => {
     ).toBe(false);
   });
 });
-
 describe('catch-up publication', () => {
   const texts = [
     [

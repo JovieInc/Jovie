@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as reconciliation from './capability-reconciliation.mjs';
+
 const evidence = {
   schema: 'jovie.canonical-evidence/v1',
   id: 'evidence:agents-api',
@@ -667,7 +668,6 @@ test('stack inventory in a git checkout digests tracked source only (JOV-8749)',
     rmSync(root, { recursive: true, force: true });
   }
 });
-
 test('stack pattern ratchet names every legacy file when the budget is exceeded', async () => {
   const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import(
     'node:fs'

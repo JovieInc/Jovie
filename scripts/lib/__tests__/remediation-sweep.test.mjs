@@ -18,6 +18,7 @@ import {
   runRemediationSweep,
   VERCEL_TOKEN_MISSING_WARNING,
 } from '../remediation-sweep.mjs';
+
 const NOW = Date.parse('2026-10-02T22:00:00.000Z');
 const ago = ms => new Date(NOW - ms).toISOString();
 
@@ -34,7 +35,6 @@ function pull(overrides) {
     ...overrides,
   };
 }
-
 describe('remediation sweep selection', () => {
   it('files red non-draft summer-config PRs without touching green or draft PRs', () => {
     const check = (name, conclusion, startedAt) => ({

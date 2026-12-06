@@ -13,6 +13,7 @@ import {
   formatValidationReceipt,
   parseValidationReceipts,
 } from '../validation-lifecycle.mjs';
+
 const BINDING = 'b'.repeat(40);
 const ARTIFACT = 'a'.repeat(40);
 const DESCENDANT = 'c'.repeat(40);
@@ -1547,7 +1548,6 @@ describe('supplementary existing-authority error coverage join', () => {
     });
   });
 });
-
 describe('authored synthetic alert-hygiene observation contract', () => {
   const plan = {
     ...PLAN,

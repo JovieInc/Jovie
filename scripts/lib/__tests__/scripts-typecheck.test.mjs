@@ -14,6 +14,7 @@ import {
   parseTscOutput,
   unknownJsonPropertyRepair,
 } from '../../typecheck-scripts.mjs';
+
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
 /** Build the ErrorCounts Map shape used by the runner. */
@@ -284,7 +285,6 @@ describe('scripts-typecheck: lane contract', () => {
     );
   });
 });
-
 describe('scripts-typecheck: fail closed before baseline write (JOV-5450)', () => {
   const temporaryDirectories = [];
 

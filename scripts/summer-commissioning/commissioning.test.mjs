@@ -6,6 +6,7 @@ import { chmod, link, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+
 const commissioningModule = await import('./commissioning.mjs');
 
 const {
@@ -685,7 +686,6 @@ test('CLI plumbing loads registries, writes artifacts, and validates arguments',
     /--environment-version must be a non-empty string/u
   );
 });
-
 test('report writer emits failure artifacts only for failed probes', async t => {
   const outputDirectory = await mkdtemp(
     join(tmpdir(), 'summer-commissioning-output-')

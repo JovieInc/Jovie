@@ -19,6 +19,7 @@ import {
 } from './jev-revision-report.mjs';
 import { main, renderRevisionReport } from './jev-revision-report-cli.mjs';
 import { readWritingSurfacesRegistry } from './writing-surfaces.mjs';
+
 // Synthetic owner projections exercise the contract; they are never human quality evidence.
 function fixture() {
   const texts = [
@@ -512,7 +513,6 @@ test('counts an approved fallback without treating template prose as a revision 
   assert.equal(report.metrics.revised.fallback.numerator, 1);
   assert.equal(report.metrics.pairedDelta.usefulness.n, 6);
 });
-
 test('renders and replays identical machine/human reports; invalid input exits explicitly inconclusive', () => {
   const dir = mkdtempSync(join(tmpdir(), 'revision-report-'));
   try {

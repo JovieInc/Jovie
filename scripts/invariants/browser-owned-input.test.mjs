@@ -18,6 +18,7 @@ import {
   evaluateScreenProof,
   SCREEN_REGISTRY,
 } from './screen-certification.mjs';
+
 const HEAD = 'a'.repeat(40);
 const screenId = 'web.public-profile';
 const asset = () => ({
@@ -776,7 +777,6 @@ function filesUnder(source) {
     return entry.isDirectory() ? filesUnder(path) : [path];
   });
 }
-
 test('dashboard contacts owes account-contact evidence only when its surface hosts email or phone inputs', () => {
   const screen = SCREEN_REGISTRY.find(
     item => item.id === 'web.dashboard-contacts'

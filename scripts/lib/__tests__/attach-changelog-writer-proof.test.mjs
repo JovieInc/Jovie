@@ -20,6 +20,7 @@ import {
   extractLatestWriterProofReceipt,
   validateWriterProofReceipt,
 } from '../../lib/writer-owned-pr-promotion.mjs';
+
 const HEAD = 'a'.repeat(40);
 const OTHER_HEAD = 'b'.repeat(40);
 const PR_NUMBER = 4164;
@@ -193,7 +194,6 @@ describe('changelog release PR writer proof (JOV-10216)', () => {
     ).toMatchObject({ eligible: false, reason: 'pr-unavailable' });
   });
 });
-
 describe('publisher writer-proof execution', () => {
   const argv = [
     'node',

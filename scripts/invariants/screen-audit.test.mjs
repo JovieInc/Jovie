@@ -24,6 +24,7 @@ import {
   screenProducer,
   specificJudgeFindings,
 } from './screen-audit.mjs';
+
 const registry = [
   {
     id: 'web.marketing-launch',
@@ -80,7 +81,6 @@ const passingViewport = {
   contrast: { passed: true },
   runtime: { consoleErrors: 0 },
 };
-
 describe('screen audit', () => {
   it('rejects missing CLI values before writing or filing', () => {
     const script = fileURLToPath(

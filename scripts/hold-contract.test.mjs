@@ -22,6 +22,7 @@ import {
   releaseComment,
   sweepHolds,
 } from './hold-contract.mjs';
+
 const HOUR = 3600 * 1000;
 const LABELED = '2026-10-08T05:47:46Z';
 const T0 = Date.parse(LABELED);
@@ -683,7 +684,6 @@ for (const evidence of [
     assert.deepEqual(writes, []);
   });
 }
-
 test('an older partial comment page can release when it spans the entire receipt window', async () => {
   const writes = [];
   const result = await sweepHolds({

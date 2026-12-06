@@ -34,6 +34,7 @@ import {
   redact,
 } from './rubric.mjs';
 import { domConfirms, summarizeScreen } from './screen.mjs';
+
 const STEPS = [
   {
     stepId: '01',
@@ -572,7 +573,6 @@ test('shared encoder removes its temporary output after unreadable input failure
     rmSync(root, { recursive: true, force: true });
   }
 });
-
 test('shared sampling records malformed and rejected results without manufacturing a pass', async () => {
   const answers = [
     { text: 'not JSON', usage: { neurons: 1000, completion_tokens: 2 } },

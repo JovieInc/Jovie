@@ -22,6 +22,7 @@ import {
   sealWorkOrder,
 } from '../../../packages/agent-transport-contracts/work-order.ts';
 import { createMeshHostAcknowledgments } from '../../lanes/mesh-host-ack.mjs';
+
 const canonical = value =>
   Array.isArray(value)
     ? `[${value.map(canonical).join(',')}]`
@@ -706,7 +707,6 @@ test(
       assert.deepEqual(readFileSync(f.receiptPath), bytes);
     })
 );
-
 test('early authenticated projection may precede later dispatch observation without repeating recipient decision', async () =>
   using(async f => {
     const b = binding();

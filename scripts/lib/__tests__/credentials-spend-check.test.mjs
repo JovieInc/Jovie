@@ -26,6 +26,7 @@ import {
   validateSpendLedger,
 } from '../credentials-registry.mjs';
 import { runRemediationSweep } from '../remediation-sweep.mjs';
+
 const at = iso => Date.parse(iso);
 const RECOVERY_EXPIRY = '2026-10-18T02:05:12.907Z';
 
@@ -432,7 +433,6 @@ describe('inventory collector', () => {
     expect(refs.has('GITHUB_TOKEN')).toBe(false);
   });
 });
-
 describe('Summer provider-trial ledger', () => {
   const FIXTURE = fileURLToPath(
     new URL('./fixtures/provider-trial-ledger.json', import.meta.url)

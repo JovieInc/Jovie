@@ -36,6 +36,7 @@ import {
   WORKPAD_HEADING,
   WORKPAD_PREFIX,
 } from '../backlog-remediation.mjs';
+
 const NOW = '2026-08-31T00:00:00.000Z';
 const MAIN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const MODULE = readFileSync(
@@ -1327,7 +1328,6 @@ describe('capacity workers observability (JOV-8000 follow-up 40)', () => {
     assert.ok(missing.gaps.includes('workers'));
   });
 });
-
 describe('selected-to-lanes bridge (JOV-8000 follow-up 38)', () => {
   const AGENT_READY = { id: 'label-agent-ready', name: 'agent-ready' };
   const TEAM_ID = 'bdc09edc-f91c-4a06-b308-74b4fcf093f8';

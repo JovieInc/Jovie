@@ -14,6 +14,7 @@ import {
   planUnacquiredRerun,
   RERUN_ATTEMPT_CAP,
 } from '../../pr-unacquired-runner-rerun.mjs';
+
 const { load } = createRequire(import.meta.url)('js-yaml');
 const repo = 'JovieInc/Jovie';
 const sha = 'a'.repeat(40);
@@ -440,7 +441,6 @@ test('without the shared classifier nothing retries and every failure degrades',
   assert.deepEqual(sleeps, []);
   assert.deepEqual(logs, []);
 });
-
 test('the relay skips the model-lane label only when a rerun was requested', () => {
   const workflow = load(
     readFileSync(

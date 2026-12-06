@@ -18,6 +18,7 @@ import {
   UNKNOWN,
   verifyOpsReportDelivery,
 } from './ops-report.mjs';
+
 const NOW = Date.parse('2026-10-12T08:00:00.000Z');
 const OBSERVED_AT = '2026-10-12T07:59:30.000Z';
 
@@ -549,7 +550,6 @@ test('delivery rejects changed adapter arguments, expired evidence and late revi
     assert.equal(staleDefect.decision, 'approved-template');
   }
 });
-
 test('cancelled delivery never invokes the existing adapter', async () => {
   const prepared = await prepareOpsReportDelivery(baseInput(), {
     now: () => NOW,

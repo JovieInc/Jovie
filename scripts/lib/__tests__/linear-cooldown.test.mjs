@@ -22,6 +22,7 @@ import {
   publishLaneCooldown,
 } from '../linear-cooldown.mjs';
 import { upsertLinearIssueByTitleFingerprint } from '../linear-issue-intake.mjs';
+
 const root = mkdtempSync(join(tmpdir(), 'linear-cooldown-'));
 const previous = {
   dir: process.env.LINEAR_COOLDOWN_STATE_DIR,
@@ -533,7 +534,6 @@ process.on('exit', () => {
   if (previous.key === undefined) delete process.env.LINEAR_API_KEY;
   else process.env.LINEAR_API_KEY = previous.key;
 });
-
 describe('linearAuthorization', () => {
   it('sends personal keys raw and OAuth tokens as Bearer', async () => {
     const { linearAuthorization } = await import('../linear-cooldown.mjs');

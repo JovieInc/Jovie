@@ -21,6 +21,7 @@ import {
   validateRootRemediationArtifact,
   waitForCommittedPrHead,
 } from '../safe-pr-remediation.mjs';
+
 const HEAD = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
 const REPO = 'JovieInc/Jovie';
@@ -835,7 +836,6 @@ describe('GitHub Actions remediation separation', () => {
     expect(workflow).not.toContain('--fix-lockfile');
   });
 });
-
 describe('GitHub evidence read resilience (JOV-8231)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

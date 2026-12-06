@@ -30,6 +30,7 @@ import {
   writeAtomMoleculeInventoryRatchet,
 } from '../../component-comparative-quality-bar.mjs';
 import { OUTCOME_INVENTORY } from '../../component-shadcn-outcome-inventory.mjs';
+
 const clone = value => structuredClone(value);
 const details = result => result.findings.map(item => item.detail).join('\n');
 const controlFor = baselineId =>
@@ -109,7 +110,6 @@ describe('inventory ratchet regeneration', () => {
     }
   });
 });
-
 // The inventory walk and trusted-base git resolution are module-cached but
 // cost seconds on a cold filesystem; paying them inside one test pushes it
 // over the per-test timeout on CI. Warm both caches up front instead.

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { restoreCoverageBaseline } from './lib/publish-coverage-report.mjs';
+
 /**
  * @typedef {Error & {
  *   status?: number,
@@ -392,7 +393,6 @@ test('an invalid heatmap does not partially replace valid baseline data', t => {
     'seed heatmap\n'
   );
 });
-
 test('a GitHub quota deferral is not a verdict and does not replace the baseline', t => {
   const f = fixture(t);
   const warnings = [];

@@ -28,6 +28,7 @@ import {
   redactExternalText,
   resumePrivateTask,
 } from '../private-task.mjs';
+
 const request = {
   title: 'Archive stale Jovie reports',
   summary: 'Jovie report cleanup was requested again.',
@@ -765,7 +766,6 @@ it('keeps company dry runs mutation-free and requires receipt identity before to
     /receipt identity/
   );
 });
-
 it('redacts labeled multi-word secrets, blocks, transcripts and standalone codes', () => {
   const sensitive = ['synthetic', 'multi-word', 'credential'].join(' ');
   for (const description of [

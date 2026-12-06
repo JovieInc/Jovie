@@ -25,6 +25,7 @@ import {
   main,
   refreshBodyChecks,
 } from './pr-open.mjs';
+
 const file = (filename, status = 'modified') => ({
   filename,
   status,
@@ -886,7 +887,6 @@ syncBuiltinESMExports();
     throw error;
   }
 }
-
 function assertPublishedHead(mode) {
   const f = publicationFixture(mode);
   try {

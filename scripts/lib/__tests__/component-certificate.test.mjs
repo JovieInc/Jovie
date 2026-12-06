@@ -31,6 +31,7 @@ import {
   snapshotRenderInputs,
 } from '../component-render-inputs.mjs';
 import { moduleKey } from '../mutation-sweep.mjs';
+
 const renderInputs = {
   schema: RENDER_INPUT_SCHEMA,
   digest: 'c'.repeat(64),
@@ -282,7 +283,6 @@ export function Drawer({ open }) {
     assert.equal(summarizeGuards({ defects }).errors.length, 1);
   });
 });
-
 describe('component certificate CLI evidence freshness', () => {
   const cli = fileURLToPath(
     new URL('../../component-certificate.mjs', import.meta.url)

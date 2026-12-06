@@ -7,6 +7,7 @@ compareImages, evaluateManifest, evaluateManifestWithBrowser, formatComment, fra
 selectFrames, syntheticComparison, validateManifest, } from './pen-still-diff.mjs';
 import { decodePng, encodePng, measureImage, ssim, stretchedPair, syntheticPair } from './pen-still-diff-lib.mjs';
 import { captureSurfacePng } from './clef-screenshot-capture.mjs';
+
 const CAPTURE_PNG = encodePng(syntheticPair().pen);
 async function assertCaptureGeometry(expectedPath) {
   const calls = [];

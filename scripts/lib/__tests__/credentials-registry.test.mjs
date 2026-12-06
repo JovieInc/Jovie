@@ -12,6 +12,7 @@ import {
   validateCredentialsRegistry,
   validateSpendLedger,
 } from '../credentials-registry.mjs';
+
 const at = iso => Date.parse(iso);
 const RECOVERY_EXPIRY = '2026-10-18T02:05:12.907Z';
 
@@ -450,7 +451,6 @@ describe('hygiene', () => {
     );
   });
 });
-
 describe('third-party grants', () => {
   it('reads GitHub last-used buckets', () => {
     expect(lastUsedMonths('never')).toBe(Infinity);
