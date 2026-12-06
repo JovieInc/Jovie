@@ -38,3 +38,27 @@ for (const persona of ['creator-ready', 'admin'] as const) {
     await assertSidebarClickNavigation(page, origin);
   });
 }
+
+test('Audience remains clickable when dashboard navigation overflows', async ({
+  page,
+}) => {
+  await setTestAuthBypassSession(page, 'admin');
+  await page.goto(APP_ROUTES.DASHBOARD_LIBRARY, {
+    waitUntil: 'domcontentloaded',
+  });
+
+  const navigation = page.getByRole('navigation', {
+    name: 'Dashboard Navigation',
+  });
+  const audience = navigation.getByRole('link', { name: 'Audience' });
+  await expect(audience).toBeVisible();
+  // Force overflow independently of runner viewport and fixture data.
+  const scrollTop = await navigation.evaluate(element => {
+    element.style.maxHeight = '48px';
+    element.scrollTop = element.scrollHeight;
+    return element.scrollTop;
+  });
+  expect(scrollTop).toBeGreaterThan(0);
+  // The click-through tests above check the destination after activation.
+  await audience.click({ trial: true });
+});
