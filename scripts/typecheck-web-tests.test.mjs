@@ -49,6 +49,7 @@ function fixture(t) {
     'scripts/typecheck-web-tests.mjs',
     'scripts/typecheck-scripts.mjs',
     'scripts/lib/ci-fast-annotations.mjs',
+    'scripts/lib/optional-destructured-dependency-repair.mjs',
     'scripts/lib/web-test-selectors.mjs',
     'scripts/lib/web-test-typecheck-diagnostics.mjs',
     'apps/web/tsconfig.test.json',
