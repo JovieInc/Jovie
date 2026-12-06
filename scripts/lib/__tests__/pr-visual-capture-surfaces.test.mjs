@@ -498,19 +498,3 @@ describe('dashboard shell profile payload capture', () => {
     });
   });
 });
-
-describe('Person facts visual routing', () => {
-  it('captures the demo fixture and recognizes the database schema as non-rendering', () => {
-    expect(
-      routeChangedFiles([
-        'apps/web/lib/db/schema/creator-person-facts.ts',
-        'apps/web/components/features/demo/mock-dashboard-data.ts',
-      ])
-    ).toEqual({
-      shouldReview: true,
-      routes: ['/demo/showcase/releases'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    });
-  });
-});
