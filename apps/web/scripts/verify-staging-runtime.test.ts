@@ -272,3 +272,121 @@ describe('runtime proof before delegate execution', () => {
     ).resolves.toBe(1);
   });
 });
+
+describe('staging alias runtime database attestation (JOV-16647)', () => {
+  const alias = 'https://staging.jov.ie';
+  const aliasEnv = {
+    ...env,
+    BASE_URL: alias,
+    PLAYWRIGHT_TEST_BASE_URL: alias,
+    EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: alias,
+  };
+
+  function aliasNetwork(
+    options: { build?: Record<string, unknown>; status?: number } = {}
+  ) {
+    assertStagingDatabaseIsolation(env);
+    const proof = createPreviewDatabaseIsolationProof(build, env);
+    const calls: { url: URL; headers: Headers; redirect?: RequestRedirect }[] =
+      [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      calls.push({
+        url,
+        headers: new Headers(init?.headers),
+        redirect: init?.redirect,
+      });
+      const isBuild = url.pathname === '/api/health/build-info';
+      const body = isBuild
+        ? { buildId: 'fixture-build', ...build, ...options.build }
+        : { ok: true, details: { previewIsolation: proof } };
+      return Object.defineProperty(
+        new Response(JSON.stringify(body), {
+          status: isBuild ? 200 : (options.status ?? 200),
+          headers: { 'content-type': 'application/json' },
+        }),
+        'url',
+        { value: url.href }
+      );
+    };
+    return { fetchImpl, calls };
+  }
+
+  it('proves the DB behind the alias without sending the Vercel bypass credential', async () => {
+    const f = aliasNetwork();
+    await expect(
+      verifyStagingRuntime(aliasEnv, f.fetchImpl)
+    ).resolves.toBeUndefined();
+    expect(f.calls.map(call => call.url.href)).toEqual([
+      `${alias}/api/health/build-info`,
+      `${alias}/api/health/db`,
+    ]);
+    expect(f.calls.every(call => call.redirect === 'manual')).toBe(true);
+    for (const call of f.calls) {
+      expect(JSON.stringify([...call.headers])).not.toContain(
+        env.PLAYWRIGHT_VERCEL_BYPASS_SECRET
+      );
+    }
+    expect(f.calls[0]?.headers.has('authorization')).toBe(false);
+    expect(f.calls[1]?.headers.get('authorization')).toBe(
+      `Bearer ${env.CRON_SECRET}`
+    );
+  });
+
+  it.each([
+    { build: { deploymentId: 'dpl_other' } },
+    { build: { commitSha: 'b'.repeat(40) } },
+    { build: { environment: 'production' } },
+    { status: 401 },
+  ])(
+    'fails closed when the alias serves another runtime: %j',
+    async options => {
+      const f = aliasNetwork(options);
+      await expect(
+        verifyStagingRuntime(aliasEnv, f.fetchImpl)
+      ).rejects.toThrow();
+    }
+  );
+
+  it('still refuses any other custom host', async () => {
+    const fetchImpl = vi.fn();
+    const other = 'https://jov.ie';
+    await expect(
+      verifyStagingRuntime(
+        {
+          ...aliasEnv,
+          BASE_URL: other,
+          PLAYWRIGHT_TEST_BASE_URL: other,
+          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: other,
+        },
+        fetchImpl
+      )
+    ).rejects.toThrow('exact isolated custody');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('canary reset bearer opt-in (JOV-16647)', () => {
+  it('keeps only the reset bearer for the claim-checkout caller and strips the opt-in', async () => {
+    const run = vi.fn().mockReturnValue({ status: 0 });
+    const verify = vi.fn().mockResolvedValue(undefined);
+    await expect(
+      runVerifiedStagingRuntime(
+        ['--', 'journey'],
+        {
+          ...env,
+          STAGING_CANARY_KEEP_RESET_BEARER: '1',
+          DOPPLER_TOKEN: 'fixture-doppler',
+          STAGING_DOPPLER_TOKEN: 'fixture-stg',
+        },
+        run as typeof spawnSync,
+        verify
+      )
+    ).resolves.toBe(0);
+    const options = run.mock.calls[0]?.[2];
+    expect(options.env.CRON_SECRET).toBe(env.CRON_SECRET);
+    expect(options.env.STAGING_CANARY_KEEP_RESET_BEARER).toBeUndefined();
+    expect(options.env.DOPPLER_TOKEN).toBeUndefined();
+    expect(options.env.STAGING_DOPPLER_TOKEN).toBeUndefined();
+  });
+});
