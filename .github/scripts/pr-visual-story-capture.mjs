@@ -266,6 +266,22 @@ for (const file of [
   storyRoutes.set(file, chartConsumersRoute);
 }
 
+// Capture the shortcut catalog and the dock control that consumes its hint.
+storyRoutes.set(
+  'apps/web/lib/keyboard-shortcuts.ts',
+  '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story'
+);
+for (const file of [
+  'apps/web/lib/shortcuts.ts',
+  'apps/web/components/shell/AudioBar.tsx',
+  'apps/web/components/shell/AudioBar.stories.tsx',
+]) {
+  storyRoutes.set(
+    file,
+    '/iframe.html?id=shell-audiobar--volume&viewMode=story'
+  );
+}
+
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);
 }
