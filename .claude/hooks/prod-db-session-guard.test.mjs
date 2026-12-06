@@ -1,4 +1,4 @@
-// ci-lane: script-contract-node
+// ci-lane: script-contract-node group=prod-db-session-guard
 // Run: node --test .claude/hooks/prod-db-session-guard.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
