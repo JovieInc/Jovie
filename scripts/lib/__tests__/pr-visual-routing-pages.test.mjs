@@ -60,6 +60,24 @@ test('document comment anchor logic has no rendered surface and leaves neighbori
   ]);
 });
 
+test('the standalone /you seed adapter does not require rendered evidence', () => {
+  const files = [
+    'apps/web/lib/synthetic/you-proof-db-store.ts',
+    'apps/web/lib/synthetic/you-proof.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/synthetic/ProofPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('public agent discovery captures the rendered API guides only', () => {
   const machineOnly = [
     'apps/web/app/llms-full.txt/route.ts',
@@ -322,4 +340,23 @@ test('background catalog reads require the loaded authenticated chat capture', (
       file
     );
   }
+});
+
+test('audio matching and ISRC parsing are non-rendering and neighboring UI still fails closed', () => {
+  const files = [
+    'apps/web/lib/audio/match-audio-upload.ts',
+    'apps/web/lib/smart-link-mvp/parse-input.ts',
+    'apps/web/lib/youtube-library/isrc.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });

@@ -373,3 +373,21 @@ describe('app render fixture routing', () => {
     });
   });
 });
+
+describe('Shared dashboard view capture', () => {
+  it('routes the public page and viewer state to the real share fixture', () => {
+    const files = [
+      'apps/web/app/api/views/[token]/route.ts',
+      'apps/web/app/v/[token]/page.tsx',
+      'apps/web/components/features/views/SharedViewPage.stories.tsx',
+      'apps/web/components/features/views/SharedViewPage.tsx',
+      'apps/web/lib/views/service.server.ts',
+      'apps/web/lib/views/viewer-state.ts',
+    ];
+    expect(routeChangedFiles(files)).toMatchObject({
+      routes: ['/v/screen-cert'],
+      shouldReview: true,
+      review_status: 'advisory',
+    });
+  });
+});

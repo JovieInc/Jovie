@@ -324,6 +324,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Used by the standalone /you seed CLI and its tests.
+  'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',
@@ -385,6 +387,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
+  // Server-only generation, receipt logging, and Printful persistence.
+  // Merch cards that display the results retain their own visual routing.
+  'apps/web/lib/merch/design-generation.ts',
+  'apps/web/lib/merch/generation-receipts.ts',
+  'apps/web/lib/merch/mockup-enrichment.ts',
   // Today email HTML and signed review links have no browser route.
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
@@ -449,6 +456,11 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
+  // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
+  // before any UI receives it. The matcher and parser unit suites cover them.
+  'apps/web/lib/audio/match-audio-upload.ts',
+  'apps/web/lib/smart-link-mvp/parse-input.ts',
+  'apps/web/lib/youtube-library/isrc.ts',
   // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
   // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
   // and claim pages own paint; their route suites + create-read-reuse proof

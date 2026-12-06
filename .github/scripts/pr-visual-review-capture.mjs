@@ -20,6 +20,7 @@ import {
   installOnboardingCapture,
   ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
 } from './pr-visual-capture-onboarding.mjs';
+import { assertSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
@@ -330,6 +331,7 @@ try {
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
       await waitForAuthenticatedShell(page, route);
+      await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
         actions.push('await-populated-contacts-and-select-detail');

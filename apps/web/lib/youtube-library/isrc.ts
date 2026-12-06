@@ -9,6 +9,13 @@
 /** ISO 3901: 2-letter country + 3 alphanumeric registrant + 2-digit year + 5-digit designation. */
 const ISRC_PATTERN = /\b[A-Z]{2}[A-Z0-9]{3}\d{2}\d{5}\b/g;
 
+const SINGLE_ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+
+export function normalizeIsrc(value: string): string | null {
+  const compact = value.trim().replaceAll('-', '').toUpperCase();
+  return SINGLE_ISRC_PATTERN.test(compact) ? compact : null;
+}
+
 /**
  * Extract all ISRCs from free text (e.g. a YouTube description's
  * distributor block). Returns deduplicated codes in order of appearance.

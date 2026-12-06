@@ -66,14 +66,6 @@ updates:
           - 'minor'
           - 'patch'
     ignore:
-      # Temporary workaround: these packages do not publish 10.3.2.
-      # Dependabot currently attempts that version and fails the update job.
-      - dependency-name: 'storybook'
-        versions: ['10.3.2']
-      - dependency-name: '@storybook/addon-docs'
-        versions: ['10.3.2']
-      - dependency-name: '@storybook/nextjs-vite'
-        versions: ['10.3.2']
       # Pinned at 0.121.12 (2026-09-21): promptfoo 0.122+/0.123+ breaks the
       # merge_group-only `Validate Promptfoo config` gate. 0.123.1 failed the
       # step on 7 consecutive queue runs (CI run 35645275515 and siblings)
@@ -274,9 +266,9 @@ updates:
       - 'dependencies'
       - 'automated'
 
-  # Enable version updates for Docker (if needed)
+  # Track the CI runner image where its Dockerfile lives.
   - package-ecosystem: 'docker'
-    directory: '/'
+    directory: '/.github/runner-image'
     schedule:
       interval: 'weekly'
       day: 'monday'
