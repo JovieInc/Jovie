@@ -68,6 +68,7 @@ test('resolves a host-owned remote preflight root before making a checkout', () 
     originUrl: 'git@github.com:JovieInc/Jovie.git',
     slots: 2,
     forward: [],
+    bodyB64: '',
   });
   assert.match(script, /\.config\/jovie-lanes\/remote-preflight-root/);
   assert.ok(script.indexOf('df -Pk') < script.indexOf('git clone'));
@@ -97,6 +98,7 @@ test('bundle, checkout and temporary work share the configured private volume', 
     originUrl: 'git@github.com:JovieInc/Jovie.git',
     slots: 2,
     forward: [],
+    bodyB64: '',
   });
   const prologue = remote.slice(0, remote.indexOf('REPO='));
   // Emulate an independent volume and its free-space readings. Every file
@@ -165,6 +167,7 @@ df() { printf 'header\n/dev/test 1000000000 0 %s 0%% /dedicated\n' "$TEST_FREE_K
         originUrl: 'git@github.com:JovieInc/Jovie.git',
         slots: 2,
         forward: [],
+        bodyB64: '',
         bundle: true,
       });
       const beforeClone = bundleRunner.slice(
