@@ -8,6 +8,9 @@ import {
 
 const SMART_LINKS_LIVE_EXAMPLE_PATH_PREFIX = `/${HOMEPAGE_PROFILE_PREVIEW_ARTIST.handle}/`;
 
+const liveExampleHref = (slug: string) =>
+  `${SMART_LINKS_LIVE_EXAMPLE_PATH_PREFIX}${slug}?noredirect=1`;
+
 /** Tim White's real catalog, from the canonical profile fixture. */
 const RELEASE_SOURCES = [
   HOMEPAGE_PROFILE_PREVIEW_RELEASES.live,
@@ -22,5 +25,10 @@ const RELEASE_SOURCES = [
 export const SMART_LINKS_DEMO_RELEASES = RELEASE_SOURCES.map(release => ({
   title: release.title,
   art: release.artworkUrl,
-  href: `${SMART_LINKS_LIVE_EXAMPLE_PATH_PREFIX}${release.slug}?noredirect=1`,
+  href: liveExampleHref(release.slug),
 }));
+
+/** The hero's "Open the live example" link: the release the demo leads with. */
+export const SMART_LINKS_LIVE_EXAMPLE_HREF = liveExampleHref(
+  RELEASE_SOURCES[0].slug
+);
