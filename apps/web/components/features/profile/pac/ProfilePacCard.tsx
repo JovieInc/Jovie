@@ -176,7 +176,7 @@ function getCaptureCopy(
 ): CaptureCopy {
   if (arm === 'alternate') {
     return {
-      title: "Don't miss the next drop",
+      title: 'The next launch, in your inbox',
       body: `One email when ${artistName} releases something new.`,
       cta: 'Get Updates',
     };
@@ -704,7 +704,7 @@ export function ProfilePacCard({
               currentTime={playbackState.currentTime}
               duration={playbackState.duration}
               onSeek={seek}
-              className='h-1.5 min-w-0 flex-1'
+              className='min-w-0 flex-1'
             />
             <span className='shrink-0 text-xs tabular-nums text-tertiary-token'>
               {formatDuration(playbackState.currentTime * 1000)}
@@ -875,7 +875,7 @@ export function ProfilePacCard({
       contextLabel = 'Following';
       ContextIcon = Bell;
       subjectTitle = `You follow ${artist.name}`;
-      subjectMeta = "You'll hear about new drops first.";
+      subjectMeta = "You'll hear about new launches first.";
       action = (
         <PrimaryPill
           shape={pillShape}

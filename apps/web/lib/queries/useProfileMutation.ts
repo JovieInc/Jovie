@@ -12,6 +12,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import type { PersonFactUnit } from '@/lib/profile/person-facts/registry';
 import { createMutationFn, FetchError } from './fetch';
 import { queryKeys } from './keys';
 import { handleMutationError } from './mutation-utils';
@@ -26,6 +27,7 @@ import { uploadAvatarToBlob } from './useAvatarUploadMutation';
  */
 export interface ProfileSettingsUpdate {
   hometown?: string | null;
+  personFactsUnit?: PersonFactUnit;
 }
 
 /**

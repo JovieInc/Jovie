@@ -19,6 +19,7 @@ interface FakeEl {
   scrollHeight?: number;
   clientHeight?: number;
   display?: string;
+  clipPath?: string;
   allowTruncation?: boolean;
   testId?: string;
 }
@@ -60,6 +61,7 @@ function stubDom(
     style: {
       display: el.display ?? 'block',
       visibility: 'visible',
+      clipPath: el.clipPath ?? 'none',
       fontSize: el.fontSize,
       textOverflow: el.textOverflow ?? 'clip',
       overflowX: el.overflowX ?? 'visible',
@@ -141,6 +143,24 @@ describe('scanCaptureFacts', () => {
     expect(scanCaptureFacts(args)).toMatchObject({
       minTextPx: 10,
       truncated: [],
+    });
+  });
+
+  it('skips fully clipped screen-reader text and still reports painted overflow', () => {
+    const clipped = {
+      rect: { ...row, width: 1, height: 1 },
+      fontSize: '8px',
+      text: 'Accessible heading',
+      overflowX: 'hidden',
+      scrollWidth: 80,
+    };
+    stubDom([
+      { ...clipped, clipPath: 'inset(50%)' },
+      { ...clipped, fontSize: '14px', text: 'Visible text' },
+    ]);
+    expect(scanCaptureFacts(args)).toMatchObject({
+      minTextPx: 14,
+      truncated: ['span: Visible text'],
     });
   });
 

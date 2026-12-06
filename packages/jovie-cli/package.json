@@ -2,7 +2,7 @@
   "name": "@jovie/cli",
   "private": false,
   "type": "module",
-  "description": "Jovie for AI agents: extract public creator data, create Spotify artist profiles, and read public artist data. CLI + MCP server + agent skill.",
+  "description": "Make free smart links from an ISRC or music URL. Create artist profiles and look up public data.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -13,7 +13,11 @@
     "artist",
     "spotify",
     "link-in-bio",
-    "cli"
+    "cli",
+    "smart-link",
+    "isrc",
+    "music-links",
+    "release"
   ],
   "mcpName": "io.github.JovieInc/jovie",
   "license": "Apache-2.0",

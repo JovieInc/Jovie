@@ -1,5 +1,6 @@
 import 'server-only';
 import { gateway, generateText } from '@/lib/ai/sdk';
+import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import { CHAT_MODEL_LIGHT } from '@/lib/constants/ai-models';
 import { captureError } from '@/lib/error-tracking';
 import { withTimeout } from '@/lib/resilience/primitives';
@@ -104,6 +105,9 @@ export async function classifyTaskCluster(
     const result = await withTimeout(
       generateText({
         model: gateway(CHAT_MODEL_LIGHT),
+        experimental_telemetry: buildAiTelemetry({
+          functionId: 'jovie-release-task-cluster',
+        }),
         maxOutputTokens: 200,
         prompt,
       }),

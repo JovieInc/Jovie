@@ -16,6 +16,7 @@ const SKIP = new Set([
   'accent-pack-lib.mjs',
   'accent-pack-tokens.mjs',
   'color.mjs',
+  'media-color-fit.mjs',
   'paths.mjs',
   'ratchet.mjs',
   'run.mjs',

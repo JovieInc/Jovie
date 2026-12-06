@@ -20,3 +20,20 @@ export const Empty: Story = {
     await expect(canvas.getByRole('button', { name: 'Find me' })).toBeVisible();
   },
 };
+
+// A visual reference for marketing mockups of name discovery.
+export const LabeledExample: Story = {
+  render: () => (
+    <button type='button' disabled>
+      Find me <span>EXAMPLE</span>
+    </button>
+  ),
+  play: async ({ canvasElement }) => {
+    const action = within(canvasElement).getByRole('button', {
+      name: 'Find me EXAMPLE',
+    });
+    await expect(action).toBeVisible();
+    await expect(within(action).getByText('EXAMPLE')).toBeVisible();
+    await expect(action).toBeDisabled();
+  },
+};

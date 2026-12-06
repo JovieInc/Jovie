@@ -66,27 +66,32 @@ export function run({
     error('[lint:eslint:changed] could not list untracked web files');
     return 1;
   }
-  const files = changedWebFiles(`${diff.stdout}\n${untracked.stdout}`, {
-    exists,
-  });
-
+  const paths = `${diff.stdout}\n${untracked.stdout}`;
+  const files = changedWebFiles(paths, { exists });
+  let eslintStatus = 0;
   if (files.length === 0) {
     log('[lint:eslint:changed] no changed web TypeScript files');
-    return 0;
+    if (
+      !paths
+        .split('\n')
+        .some(path => path.startsWith('apps/web/') && path.endsWith('.css'))
+    )
+      return 0;
+  } else {
+    log(`[lint:eslint:changed] linting ${files.length} changed file(s)`);
+    eslintStatus =
+      spawn(
+        'pnpm',
+        ['exec', 'eslint', '--max-warnings=0', '--no-warn-ignored', ...files],
+        { cwd: webRoot, stdio: 'inherit' }
+      ).status ?? 1;
   }
-
-  log(`[lint:eslint:changed] linting ${files.length} changed file(s)`);
-  const result = spawn(
-    'pnpm',
-    ['exec', 'eslint', '--max-warnings=0', '--no-warn-ignored', ...files],
-    { cwd: webRoot, stdio: 'inherit' }
-  );
   const uiFeel = spawn(
     'node',
     ['scripts/lint-ui-feel.mjs', '--changed', baseRef],
     { cwd: webRoot, stdio: 'inherit' }
   );
-  return (result.status ?? 1) || (uiFeel.status ?? 1);
+  return eslintStatus || (uiFeel.status ?? 1);
 }
 
 const isMain =

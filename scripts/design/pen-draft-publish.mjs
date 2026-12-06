@@ -15,7 +15,7 @@
  * Ovie inbox; Todo and canceled decisions remain untouched. Any failed upload
  * or issue write exits 1.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -23,6 +23,11 @@ import { linearRequest } from '../lib/linear-cooldown.mjs';
 import { JOVIE_TEAM_ID } from '../lib/linear-issue-intake.mjs';
 import { withLinearRetry } from '../lib/linear-retry.mjs';
 import { collectFrames, pictureFor } from './pen-draft-frames.mjs';
+import {
+  draftLedgerRows,
+  findingsComment,
+  postFindings,
+} from './pen-draft-lint.mjs';
 
 export const TITLE_PREFIX = 'Pen draft for approval: ';
 // The existing Ovie Linear inbox reads this label on active issues.
@@ -36,7 +41,7 @@ export const CREATE_STATE_NAME = 'Triage';
  * @typedef {{ok: true, labelId: string, stateId: string | null}} TeamRefs
  * @typedef {{ok: true, assetUrl: string}} Uploaded
  * @typedef {{ok: true, issue: any}} FoundIssue
- * @typedef {{ok: true, action: string, identifier: string | null}} Upserted
+ * @typedef {{ok: true, action: string, identifier: string | null, issueId?: string}} Upserted
  * @typedef {{frame: string, ok: true, action: string, identifier?: string | null}} PublishedRow
  * @typedef {{frame: string, ok: false, reason: string, detail?: string}} FailedRow
  * @typedef {PublishedRow | FailedRow} FrameRow
@@ -297,6 +302,7 @@ export async function upsertApprovalIssue(ctx, { frame, description, refs }) {
       ok: true,
       action: 'updated',
       identifier: found.issue.identifier ?? null,
+      issueId: found.issue.id,
     };
   }
   // No retry: a create that timed out may have landed, and a second create
@@ -324,13 +330,14 @@ export async function upsertApprovalIssue(ctx, { frame, description, refs }) {
     ok: true,
     action: 'created',
     identifier: created.data.issueCreate.issue?.identifier ?? null,
+    issueId: created.data.issueCreate.issue?.id,
   };
 }
 
 /**
  * Publish every frame under `dir` that has a png. Returns one row per frame;
  * `ok` is false when any upload or issue write failed.
- * @param {{dir: string, runUrl: string, apiKey?: string, fetchImpl?: typeof fetch, env?: NodeJS.ProcessEnv, sleep?: (ms: number) => Promise<void>, log?: (line: string) => void, readFile?: (path: string) => Buffer}} options
+ * @param {{dir: string, runUrl: string, apiKey?: string, fetchImpl?: typeof fetch, env?: NodeJS.ProcessEnv, sleep?: (ms: number) => Promise<void>, log?: (line: string) => void, readFile?: (path: string) => Buffer, ledgerFile?: string}} options
  * @returns {Promise<PublishResult>}
  */
 export async function publishDrafts({
@@ -342,12 +349,13 @@ export async function publishDrafts({
   sleep,
   log = console.error,
   readFile = readFileSync,
+  ledgerFile,
 }) {
   const ctx = { apiKey, fetchImpl, env, sleep, log };
   const frames = collectFrames(dir);
   /** @type {FrameRow[]} */
   const rows = [];
-  /** @type {{frame: string, bytes: Buffer}[]} */
+  /** @type {{frame: string, bytes: Buffer, findings: string[]}[]} */
   const pictures = [];
   // Every picture is checked before Linear is asked for anything.
   for (const entry of frames) {
@@ -364,18 +372,33 @@ export async function publishDrafts({
         reason: picture.reason,
         ...(picture.detail ? { detail: picture.detail } : {}),
       });
-    else pictures.push({ frame, bytes: picture.bytes });
+    else
+      pictures.push({
+        frame,
+        bytes: picture.bytes,
+        findings: picture.findings,
+      });
   }
   const done = () => ({
     ok: rows.every(row => row.ok),
     frames: rows.sort((a, b) => a.frame.localeCompare(b.frame)),
   });
   if (pictures.length === 0) return done();
+  if (ledgerFile) {
+    const entries = pictures.flatMap(({ frame, findings }) =>
+      draftLedgerRows({ frame, findings, runUrl })
+    );
+    if (entries.length)
+      writeFileSync(
+        ledgerFile,
+        entries.map(row => JSON.stringify(row)).join('\n') + '\n'
+      );
+  }
   if (!apiKey)
     return { ...done(), ok: false, reason: 'missing_linear_api_key' };
   const refs = await resolveTeamRefs(ctx);
   if (failed(refs)) return { ...done(), ok: false, reason: refs.reason };
-  for (const { frame, bytes } of pictures) {
+  for (const { frame, bytes, findings } of pictures) {
     const upload = await retried(ctx, frame, 'pen_upload', () =>
       uploadPng(ctx, { frame, bytes })
     );
@@ -392,6 +415,19 @@ export async function publishDrafts({
       }),
       refs,
     });
+    if (!failed(issue) && findings.length) {
+      const posted = issue.issueId
+        ? await postFindings(
+            (op, query, variables) => linearGraphql(ctx, op, query, variables),
+            issue.issueId,
+            findingsComment(findings, runUrl)
+          )
+        : { ok: false, reason: 'pen_lint_issue_id_missing' };
+      if (!posted.ok)
+        log(
+          `::warning::Pen design findings for ${frame} could not be posted (${posted.reason})`
+        );
+    }
     rows.push(
       failed(issue)
         ? { frame, ok: false, reason: issue.reason, detail: issue.detail }
@@ -408,13 +444,18 @@ export async function publishDrafts({
 
 async function main() {
   const { values } = parseArgs({
-    options: { dir: { type: 'string' }, 'run-id': { type: 'string' } },
+    options: {
+      dir: { type: 'string' },
+      'run-id': { type: 'string' },
+      ledger: { type: 'string' },
+    },
   });
   if (!values.dir || !values['run-id'])
     throw new Error('usage: pen-draft-publish.mjs --dir <dir> --run-id <id>');
   const result = await publishDrafts({
     dir: resolve(values.dir),
     runUrl: runUrlFor(values['run-id']),
+    ledgerFile: values.ledger,
   });
   for (const row of result.frames) {
     const outcome = failed(row)

@@ -20,39 +20,37 @@ export const AudienceActionCell = memo(function AudienceActionCell({
   member,
 }: AudienceActionCellProps) {
   const { onSendNotification } = useAudienceTableStableContext();
-  const canMessage = canMessageAudienceMember(member);
+  const canCopyContact = canMessageAudienceMember(member);
 
   const handleClick = useCallback(
     (event: MouseEvent) => {
       // A row action never also activates the row.
       event.stopPropagation();
-      if (!canMessage) {
+      if (!canCopyContact) {
         return;
       }
       onSendNotification(member);
     },
-    [member, onSendNotification, canMessage]
+    [member, onSendNotification, canCopyContact]
   );
 
-  if (!canMessage) {
-    return (
-      <span className='sr-only'>No message action for anonymous visitors</span>
-    );
+  if (!canCopyContact) {
+    return <span className='sr-only'>No shared contact details to copy</span>;
   }
 
   const displayName = getAudienceDisplayName(member);
 
   return (
     <div className='flex justify-end'>
-      <SimpleTooltip content='Message'>
+      <SimpleTooltip content='Copy contact'>
         <IconButton
           variant='secondary'
           size='xs'
-          ariaLabel={`Message ${displayName}`}
+          ariaLabel={`Copy contact for ${displayName}`}
           onClick={handleClick}
         >
           {/* size=xs owns [&_svg] 12px — dense TableIconButton already did. */}
-          <Icon name='Send' aria-hidden />
+          <Icon name='Copy' aria-hidden />
         </IconButton>
       </SimpleTooltip>
     </div>

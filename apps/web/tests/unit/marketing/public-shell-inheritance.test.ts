@@ -13,10 +13,17 @@ const publicLayoutSources = [
   'app/(dynamic)/playlists/layout.tsx',
   'app/(dynamic)/legal/legal-shell.tsx',
   'app/not-found.tsx',
-  'app/[username]/not-found.tsx',
 ] as const;
 
 describe('public marketing shell inheritance', () => {
+  it('inherits the canonical public shell for missing profiles', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'app/[username]/not-found.tsx'),
+      'utf8'
+    );
+    expect(source).toContain("export { default } from '../not-found'");
+  });
+
   it.each(publicLayoutSources)('mounts PublicPageShell for %s', sourcePath => {
     const source = readFileSync(resolve(process.cwd(), sourcePath), 'utf8');
 
@@ -154,6 +161,11 @@ describe('one shared marketing chrome (homepage v3 header and column)', () => {
       selectors.some(selector => selector.includes(needle));
 
     expect(has(`.${CHROME_CLASS} .public-container`)).toBe(true);
+    expect(
+      has(
+        `body:has(.${CHROME_CLASS}) .public-container:not(.public-container--bleed)`
+      )
+    ).toBe(true);
     expect(has(`.${CHROME_CLASS} .header-nav--docked`)).toBe(true);
     expect(has(`.${CHROME_CLASS} .header-nav .logo-reveal__wordmark`)).toBe(
       true

@@ -2029,7 +2029,6 @@ export interface MarketingCopyPeerGroup {
   readonly relationship: 'ambiguous' | 'equivalent-peers' | 'progression';
   readonly actor: string | null;
   readonly provenance: {
-    readonly libraryFileId: string;
     readonly fileName: string;
     readonly sha256: string;
     readonly region: string;
@@ -2302,7 +2301,7 @@ export function auditMarketingCopyPeerGroups(
           'rendered-production',
           'unreviewed',
           'Fixture evaluation cannot establish rendered-production coverage.',
-          [group.provenance.libraryFileId, group.provenance.labelSource],
+          [group.provenance.fileName, group.provenance.labelSource],
           [
             `binding:${group.binding.status}`,
             `publication:${group.publication}`,
@@ -2361,7 +2360,6 @@ export const MARKETING_COPY_PEN_PEER_GROUPS: readonly MarketingCopyPeerGroup[] =
       ref: 'pen.home.action-cards',
       provenance: {
         ...PEN_PEER_REVIEW,
-        libraryFileId: 'libfile_6995f06f0f0c81918f58a7ad0d1490b5',
         fileName: 'jovie-home-mobile-section-checkpoint-2.png',
         sha256:
           'b6755318ccaf880042b06a71f6aeae9342809d31317cdd6179541e3a57760796',
@@ -2381,7 +2379,6 @@ export const MARKETING_COPY_PEN_PEER_GROUPS: readonly MarketingCopyPeerGroup[] =
       version: '2026-10-26.2',
       provenance: {
         ...PEN_PEER_REVIEW,
-        libraryFileId: 'libfile_5a49825571ac8191a057c5208976a3f1',
         fileName: 'hKsFs.png',
         sha256:
           '3a6dc4c5fa3064e336a6433c3f765f592b5b57c98ae4ec1e0cb846cc9c135257',

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
   inserts: [] as { table: string; values: Record<string, unknown> }[],
@@ -6,9 +6,12 @@ const hoisted = vi.hoisted(() => ({
   txSelect: [] as unknown[][],
   dbSelect: [] as unknown[][],
   atomicOptions: [] as unknown[],
+  revokedRows: [] as unknown[],
+  revalidatePath: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/cache', () => ({ revalidatePath: hoisted.revalidatePath }));
 vi.mock('@/constants/domains', () => ({ BASE_URL: 'https://jov.ie' }));
 vi.mock('@/lib/db', () => ({
   db: {
@@ -47,15 +50,22 @@ vi.mock('@/lib/db/legacy-transaction', async () => {
         }),
         select: () => ({
           from: () => ({
-            where: () => ({
-              limit: async () => hoisted.txSelect.shift() ?? [],
-            }),
+            where: () => {
+              const query = {
+                for: () => query,
+                limit: async () => hoisted.txSelect.shift() ?? [],
+              };
+              return query;
+            },
           }),
         }),
         update: (t: unknown) => ({
           set: (set: Record<string, unknown>) => ({
-            where: async () => {
+            where: () => {
               hoisted.updates.push({ table: getTableName(t as never), set });
+              return Object.assign(Promise.resolve(), {
+                returning: async () => hoisted.revokedRows,
+              });
             },
           }),
         }),
@@ -67,8 +77,10 @@ vi.mock('@/lib/db/legacy-transaction', async () => {
 
 import {
   getSharedView,
+  getSharedViewViewerState,
   listDashboardsForOwner,
   publishView,
+  revokeView,
   saveViewAsDashboard,
 } from './service.server';
 
@@ -84,6 +96,8 @@ beforeEach(() => {
   hoisted.txSelect.length = 0;
   hoisted.dbSelect.length = 0;
   hoisted.atomicOptions.length = 0;
+  hoisted.revokedRows.length = 0;
+  hoisted.revalidatePath.mockClear();
 });
 
 describe('publishView', () => {
@@ -101,6 +115,7 @@ describe('publishView', () => {
       'dashboard_views',
       'dashboard_view_versions',
     ]);
+    expect(hoisted.revalidatePath).toHaveBeenCalledWith(`/v/${result.token}`);
     expect(hoisted.atomicOptions[0]).toMatchObject({ actorId: 'user-1' });
   });
 
@@ -115,6 +130,7 @@ describe('publishView', () => {
     expect(result).toMatchObject({ version: 3, token: 'a'.repeat(32) });
     expect(hoisted.updates[0]?.set).toMatchObject({ version: 3 });
     expect(hoisted.inserts[0]?.values).toMatchObject({ version: 3 });
+    expect(hoisted.revalidatePath).toHaveBeenCalledWith(`/v/${result.token}`);
   });
 
   it('rejects an update to a view the owner does not hold', async () => {
@@ -144,6 +160,28 @@ describe('publishView', () => {
     ).rejects.toMatchObject({ code: 'spec_too_large' });
     expect(hoisted.atomicOptions).toHaveLength(0);
   });
+});
+
+describe('shared view render fixture', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['development', 'production'])(
+    'only serves the reserved token outside the production deployment (%s)',
+    async deployment => {
+      vi.stubEnv('CI', 'true');
+      vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+      vi.stubEnv('VERCEL_ENV', deployment);
+      const result = await getSharedView('screen-cert');
+      if (deployment === 'production') {
+        expect(result).toBeNull();
+      } else {
+        expect(result).toMatchObject({
+          title: 'Weekly streaming snapshot',
+          spec: { schema: 'jovie.view.v1' },
+        });
+      }
+    }
+  );
 });
 
 describe('getSharedView', () => {
@@ -261,5 +299,49 @@ describe('listDashboardsForOwner', () => {
     const rows = await listDashboardsForOwner('user-1');
     expect(rows.map(r => r.source)).toEqual(['agent', 'user']);
     expect(rows[0]).toMatchObject({ id: 'a', token: 't1', version: 2 });
+  });
+});
+
+describe('getSharedViewViewerState', () => {
+  const token = 'a'.repeat(32);
+  const source = { id: 'source', ownerUserId: 'owner' };
+
+  it('recognizes the owner without looking for a copy', async () => {
+    hoisted.dbSelect.push([source], [{ id: 'copy' }]);
+    await expect(getSharedViewViewerState(token, 'owner')).resolves.toBe(
+      'owner'
+    );
+    expect(hoisted.dbSelect).toHaveLength(1);
+  });
+
+  it.each([
+    { copies: [], state: 'can-save' },
+    { copies: [{ id: 'copy' }], state: 'saved' },
+  ])('resolves another viewer to $state', async ({ copies, state }) => {
+    hoisted.dbSelect.push([source], copies);
+    await expect(getSharedViewViewerState(token, 'viewer')).resolves.toBe(
+      state
+    );
+  });
+
+  it('hides a missing or revoked source', async () => {
+    await expect(getSharedViewViewerState(token, 'viewer')).resolves.toBeNull();
+  });
+});
+
+describe('revokeView', () => {
+  const token = 'a'.repeat(32);
+
+  it('invalidates the share path when the owner revokes it', async () => {
+    hoisted.revokedRows.push({ id: 'view-1' });
+    await expect(revokeView(token, 'owner')).resolves.toBe(true);
+    expect(hoisted.updates[0]).toMatchObject({ table: 'dashboard_views' });
+    expect(hoisted.atomicOptions[0]).toMatchObject({ actorId: 'owner' });
+    expect(hoisted.revalidatePath).toHaveBeenCalledWith(`/v/${token}`);
+  });
+
+  it('skips invalidation when no owned view matches', async () => {
+    await expect(revokeView(token, 'viewer')).resolves.toBe(false);
+    expect(hoisted.revalidatePath).not.toHaveBeenCalled();
   });
 });

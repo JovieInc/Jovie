@@ -19,6 +19,16 @@ export interface SmartLinkProviderRow {
 }
 
 /**
+ * One credited artist on an unclaimed Jovie link, in credit order.
+ * Identity is the exact Spotify artist ID from the linked recording; a name
+ * alone never becomes a credit.
+ */
+export interface SmartLinkArtistCreditRow {
+  readonly name: string;
+  readonly spotifyId: string;
+}
+
+/**
  * Unclaimed public Jovie links created without a profile.
  * `/s/{code}` stays the audience redirect, which requires a creator profile.
  * These rows render at `/l/{code}`.
@@ -46,6 +56,15 @@ export const smartLinks = pgTable(
     /** sha256 of the anonymous IP. Not a raw address. */
     anonymousSubjectHash: text('anonymous_subject_hash'),
     clickCount: integer('click_count').default(0).notNull(),
+    /**
+     * Exact artist credits read from Spotify. Null until the first lookup;
+     * an empty array means the lookup found no Spotify recording.
+     */
+    artistCredits: jsonb('artist_credits').$type<SmartLinkArtistCreditRow[]>(),
+    /** Last credit lookup attempt, so a failed lookup retries later. */
+    artistCreditsCheckedAt: timestamp('artist_credits_checked_at', {
+      withTimezone: true,
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryRoomRedis } from '@/lib/agent-room/test-redis';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/redis', () => ({ getRedis: () => null }));
-vi.mock('@/lib/env-server', () => ({ env: {} }));
+vi.mock('@/lib/env-server', () => ({ env: { LINEAR_API_KEY: 'test-key' } }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
 const {
@@ -14,6 +14,10 @@ const {
   syncOvieFleetRoom,
 } = await import('./fleet-room.server');
 const { OVIE_FLEET_HOME_THREADS } = await import('./fleet-room');
+
+const { linearGraphql } = await import('./linear-coordination-live');
+
+afterEach(() => vi.unstubAllGlobals());
 
 const NOW = new Date('2026-11-11T20:10:00.000Z');
 
@@ -183,6 +187,27 @@ describe('syncOvieFleetRoom', () => {
       expect(receipt).toMatchObject({ written: 1 });
     }
   });
+
+  it.each([
+    [429, {}],
+    [400, { errors: [{ extensions: { code: 'RATELIMITED' } }] }],
+    [200, { errors: [{ extensions: { code: 'RATELIMITED' } }] }],
+  ])(
+    'defers the sync without fallback requests on Linear quota (HTTP %i)',
+    async (status, body) => {
+      const fetch = vi.fn(async () => Response.json(body, { status }));
+      vi.stubGlobal('fetch', fetch);
+      const redis = memoryRoomRedis();
+
+      await expect(
+        syncOvieFleetRoom(NOW, { redis, linear: linearGraphql })
+      ).resolves.toEqual({
+        status: 'unavailable',
+        reason: 'linear-rate-limited',
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('still fails when the fleet list itself cannot be read', async () => {
     const linear = vi.fn().mockRejectedValue(new Error('Linear down'));

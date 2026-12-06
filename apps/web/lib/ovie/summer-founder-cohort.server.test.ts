@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-const { read, activation } = vi.hoisted(() => ({
+const { read, activation, activationCounts } = vi.hoisted(() => ({
   read: vi.fn(),
   activation: vi.fn(),
+  activationCounts: vi.fn(),
 }));
 vi.mock('@/lib/admin/founder-funnel', () => ({
   getFounderFunnelStageRows: read,
+  getFounderActivationCounts: activationCounts,
 }));
 vi.mock('@/lib/db/queries/account-activation', () => ({
   readAccountActivation: activation,
@@ -19,6 +21,7 @@ describe('Summer founder account diagnosis', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     activation.mockResolvedValue([]);
+    activationCounts.mockResolvedValue({ activated: 3, activated30d: 2 });
   });
 
   it('exposes stored activation evidence without inferring token eligibility or a claim attempt', async () => {
@@ -97,6 +100,8 @@ describe('Summer founder account diagnosis', () => {
       metricScope: 'customer_only',
       total: 4,
       allTimeTotal: 4,
+      activated: 3,
+      activated30d: 2,
       timeRange: '30d',
       definitionVersion: 'founder-funnel.v2',
       purpose: 'activation_diagnosis',

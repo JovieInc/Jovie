@@ -165,7 +165,6 @@
     "remediation-sweep.yml#time-bombs",
     "remediation-sweep.yml#time-bombs-file",
     "runner-health-monitor.yml#monitor",
-    "screenshots.yml#publish",
     "screenshots.yml#certify",
     "security-advisory-loop.yml#loop",
     "security-suppression-audit.yml#review-audit",

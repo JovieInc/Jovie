@@ -3063,20 +3063,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--color-text-primary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
-}
-
-/* Green/red carry sentiment (ASR-041): direction combined with the metric's
-   polarity, in the -text tokens that hold contrast in light and dark. */
-:where(.system-b-opportunity-inbox-report-delta[data-sentiment="positive"]) {
-  color: var(--color-success-text);
-}
-
-:where(.system-b-opportunity-inbox-report-delta[data-sentiment="negative"]) {
-  color: var(--color-error-text);
 }
 
 :where(.system-b-opportunity-inbox-report-delta-icon) {
@@ -3152,18 +3142,6 @@
   margin-left: auto;
   color: var(--color-text-tertiary-token);
   font-variant-numeric: tabular-nums;
-}
-
-:where(
-  .system-b-opportunity-inbox-report-breakdown-delta[data-sentiment="positive"]
-) {
-  color: var(--color-success-text);
-}
-
-:where(
-  .system-b-opportunity-inbox-report-breakdown-delta[data-sentiment="negative"]
-) {
-  color: var(--color-error-text);
 }
 
 :where(.system-b-chat-generation-artifact-surface) {
@@ -4822,6 +4800,13 @@
 
 :where(.system-b-transcript-skill-chip-dot-dark) {
   background: var(--color-text-tertiary-token);
+}
+
+/* Media canvas seek track: the canvas is always dark, so the track is a
+   faint white line whatever the app theme. */
+:where(.system-b-media-canvas-seek > input) {
+  height: 0.25rem;
+  background: color-mix(in oklab, white 15%, transparent);
 }
 
 :where(.system-b-image-attachment-trigger) {

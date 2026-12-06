@@ -16,7 +16,7 @@ import {
 
 const CANONICAL_NAVIGATION = [
   ['home', 'Home', APP_ROUTES.DASHBOARD],
-  ['presence', 'Identity', APP_ROUTES.PRESENCE],
+  ['presence', 'Profile', APP_ROUTES.PRESENCE],
   ['library', 'Work', APP_ROUTES.LIBRARY],
   ['audience', 'Audience', APP_ROUTES.CONTACTS_AUDIENCE],
 ] as const;
@@ -46,9 +46,13 @@ describe('canonical customer shell navigation', () => {
 
   it('keeps the four job-level roots in the DESIGN.md order', () => {
     expect(toContract(primaryNavigation)).toEqual(CANONICAL_NAVIGATION);
-    expect(toContract(canonicalSidebarNavigation)).toEqual(
-      CANONICAL_NAVIGATION
-    );
+    // Desktop sidebar is places-only: Home, Work, Audience, Profile.
+    expect(toContract(canonicalSidebarNavigation)).toEqual([
+      CANONICAL_NAVIGATION[0],
+      CANONICAL_NAVIGATION[2],
+      CANONICAL_NAVIGATION[3],
+      CANONICAL_NAVIGATION[1],
+    ]);
     expect(primaryNavigation.every(item => item.tier === 'core')).toBe(true);
   });
 

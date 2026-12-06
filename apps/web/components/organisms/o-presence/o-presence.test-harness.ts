@@ -10,6 +10,8 @@ const base = {
   isPlaying: false,
   playbackStatus: 'idle' as 'idle' | 'playing' | 'paused',
   lastErrorReason: null,
+  volume: 1,
+  muted: false,
   currentTime: 0,
   duration: 30,
   trackTitle: null as string | null,
@@ -36,6 +38,9 @@ export const playerActions = {
   playPrevious: vi.fn().mockResolvedValue(undefined),
   stop: vi.fn(),
   seek: vi.fn(),
+  seekBy: vi.fn(),
+  setVolume: vi.fn(),
+  toggleMute: vi.fn(),
   onError: vi.fn().mockReturnValue(() => {}),
 };
 

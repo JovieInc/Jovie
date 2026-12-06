@@ -179,6 +179,24 @@ describe('ChatMessage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('plays a sent video in the media canvas instead of linking out', async () => {
+    renderMessage({
+      role: 'user',
+      parts: [
+        {
+          type: 'file',
+          url: 'https://store.public.blob.vercel-storage.com/jovie/files/chat/u/abc123.mov',
+          mediaType: 'video/quicktime',
+          filename: 'Studio take.mov',
+        },
+      ],
+    });
+    expect(screen.queryByRole('link', { name: /File attachment/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Play video: Studio take.mov' })
+    ).toBeInTheDocument();
+  });
+
   it('shows a locked tool as a status row with one upgrade prompt', async () => {
     const { container } = renderMessage({
       parts: [

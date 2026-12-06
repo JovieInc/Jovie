@@ -85,7 +85,7 @@ describe('FunnelMetricsStrip', () => {
     expect(dashes.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('shows actionable message when runway cannot be calculated (no balance data)', () => {
+  it('shows no runway when measured cash is zero', () => {
     const noBalanceMetrics: AdminFunnelMetrics = {
       ...defaultMetrics,
       mrrUsd: 39,
@@ -96,7 +96,7 @@ describe('FunnelMetricsStrip', () => {
 
     expect(screen.getByText('No balance')).toBeInTheDocument();
     expect(
-      screen.getByText('Add bank balance to calculate')
+      screen.getByText('No cash available at the current burn rate')
     ).toBeInTheDocument();
   });
 

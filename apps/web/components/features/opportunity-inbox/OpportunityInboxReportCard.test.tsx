@@ -47,9 +47,10 @@ describe('OpportunityInboxReportCard', () => {
     expect(
       screen.getByText('Thumbnail experiment finished')
     ).toBeInTheDocument();
-    expect(
-      screen.getByTestId('opportunity-inbox-report-delta')
-    ).toHaveTextContent('+5.4%');
+    const delta = screen.getByTestId('opportunity-inbox-report-delta');
+    expect(delta).toHaveTextContent('+5.4%');
+    expect(delta).toHaveAttribute('data-direction', 'up');
+    expect(delta).not.toHaveAttribute('data-sentiment');
     expect(screen.getByText('views')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'Metric trend' })

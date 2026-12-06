@@ -19,16 +19,19 @@ function pageFixture({
   present = [],
   clicks = [],
   description = FOUNDER_DESCRIPTION,
+  cardKind = 'revenue',
 } = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
+    locator: selector => locator(`${path}/${selector}`),
     getByTestId: id => locator(`${path}/${id}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
     getByText: text => locator(`${path}/${String(text)}`),
     and: () => locator(path),
     evaluate: async () => description,
+    getAttribute: async () => cardKind,
     scrollIntoViewIfNeeded: async () => {},
     waitFor: async () => {
       if (missing && path.includes(missing))
@@ -44,10 +47,27 @@ function pageFixture({
 }
 
 describe('app render fixture producers', () => {
+  it('requires the populated tool card and its chart', async () => {
+    const route = '/renders/surfaces/chat-tool-result';
+    const observed = await prepareAppFixtureCapture(pageFixture(), route);
+    expect(hasLaunchCaptureState(route, observed)).toBe(true);
+    expect(hasLaunchCaptureState(route, undefined)).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'chat-ops-data-card-chart' }),
+        route
+      )
+    ).rejects.toThrow('Missing chat-ops-data-card-chart');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ cardKind: 'shipping' }), route)
+    ).rejects.toThrow('Expected a revenue tool card');
+  });
+
   it('requires the Founder Funnel drill-down and its measured description', async () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), FOUNDER);
     expect(observed).toEqual({
       state: 'founder-funnel-loaded',
+      adminActivation: 17,
       description: FOUNDER_DESCRIPTION,
       presentationOnly: true,
     });
@@ -55,6 +75,12 @@ describe('app render fixture producers', () => {
     expect(
       hasLaunchCaptureState(FOUNDER, { ...observed, description: null })
     ).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'Onboarding complete' }),
+        FOUNDER
+      )
+    ).rejects.toThrow('Missing Onboarding complete');
     await expect(
       prepareAppFixtureCapture(pageFixture({ missing: '42' }), FOUNDER)
     ).rejects.toThrow('Missing 42');
@@ -185,6 +211,35 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ present: ['unavailable'] }), WORK)
     ).rejects.toThrow('dead-end copy');
+  });
+
+  it('requires the audio detail, waveform, and recording-specific snippet read', async () => {
+    const audioRoute = `${WORK}?capture=audio`;
+    const page = pageFixture();
+    page.route = vi.fn();
+    page.waitForResponse = vi.fn(async matches => {
+      const response = previewUrl => ({
+        url: () =>
+          `http://localhost/api/library/audio/snippet?previewUrl=${encodeURIComponent(previewUrl)}`,
+        ok: () => true,
+      });
+      expect(matches(response(''))).toBe(false);
+      expect(matches(response('https://cdn.invalid/preview.mp3'))).toBe(true);
+    });
+
+    const observed = await prepareAppFixtureCapture(page, audioRoute);
+    expect(observed.state).toBe('library-work-audio-detail');
+    expect(hasLaunchCaptureState(audioRoute, observed)).toBe(true);
+    expect(hasLaunchCaptureState(WORK, observed)).toBe(false);
+
+    const missingWaveform = pageFixture({
+      missing: 'audio-waveform-surface/svg',
+    });
+    missingWaveform.route = page.route;
+    missingWaveform.waitForResponse = page.waitForResponse;
+    await expect(
+      prepareAppFixtureCapture(missingWaveform, audioRoute)
+    ).rejects.toThrow('Missing audio-waveform-surface/svg');
   });
 
   it('rejects a capture that never proved the fixture state', () => {

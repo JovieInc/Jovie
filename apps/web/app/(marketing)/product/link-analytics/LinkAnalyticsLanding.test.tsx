@@ -59,7 +59,7 @@ describe('LinkAnalyticsLanding', () => {
     const panel = screen.getByTestId('link-analytics-panel');
     expect(panel).toHaveClass('marketing-rounded-frame', 'border');
     expect(panel).toContainElement(analytics);
-    expect(screen.getByText('Total Clicks')).toBeVisible();
+    expect(screen.getByText('Clicks This Week')).toBeVisible();
 
     for (const link of LINK_ANALYTICS_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(

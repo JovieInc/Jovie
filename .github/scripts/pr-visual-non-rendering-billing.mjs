@@ -1,0 +1,36 @@
+// Connector OAuth, connections data and billing/checkout server code: they
+// return redirects, JSON or ledger writes and render no markup. Split from
+// pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
+export const CONNECTOR_BILLING_FILES = [
+  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
+  'apps/web/lib/ovie/mcp/oauth.ts',
+  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
+  // scripts/connector-outcome-probe.ts proves them against production.
+  'apps/web/app/api/connectors/google/authorize/route.ts',
+  'apps/web/app/api/connectors/spotify/authorize/route.ts',
+  'apps/web/app/api/connectors/youtube/authorize/route.ts',
+  // Settings Connections loaders/availability/token vault/types: server-only
+  // data. ConnectorsClient + ConnectorCard capture the painted surface.
+  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+  'apps/web/lib/connectors/availability.server.ts',
+  'apps/web/lib/connectors/token-vault.ts',
+  'apps/web/lib/utils/pii-encryption.ts',
+  'apps/web/lib/connectors/types.ts',
+  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
+  'apps/web/app/api/cron/billing-reconciliation/route.ts',
+  // Daily billing receipts and payment follow-through affect the ledger.
+  'apps/web/app/api/cron/daily-maintenance/route.ts',
+  'apps/web/lib/billing/subscription-conversion.server.ts',
+  'apps/web/lib/billing/trial-analytics.server.ts',
+  'apps/web/lib/stripe/webhooks/post-activation.ts',
+  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
+  'apps/web/app/api/cron/process-workflow-runs/route.ts',
+  'apps/web/app/api/dashboard/first-ready/route.ts',
+  'apps/web/app/api/stripe/webhooks/route.ts',
+  // Checkout creation and subscription cancellation return JSON; exact-origin
+  // selection validates URLs. Their route and origin suites prove behavior,
+  // with no rendered markup.
+  'apps/web/app/api/stripe/cancel/route.ts',
+  'apps/web/app/api/stripe/checkout/route.ts',
+  'apps/web/lib/stripe/checkout-return-origin.ts',
+];

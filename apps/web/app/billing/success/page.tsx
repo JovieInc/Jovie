@@ -361,17 +361,22 @@ export default function CheckoutSuccessPage() {
               <>
                 <Button asChild size='lg'>
                   <Link
-                    href={getPaidSuccessPrimaryHref({
-                      plan: view.plan,
-                      isOnboardingUpgrade,
-                      needsProfile,
-                    })}
+                    href={
+                      receipt.returnChatHref ??
+                      getPaidSuccessPrimaryHref({
+                        plan: view.plan,
+                        isOnboardingUpgrade,
+                        needsProfile,
+                      })
+                    }
                   >
-                    {getPaidSuccessPrimaryLabel({
-                      plan: view.plan,
-                      isOnboardingUpgrade,
-                      needsProfile,
-                    })}
+                    {receipt.returnChatHref
+                      ? 'Return to your conversation'
+                      : getPaidSuccessPrimaryLabel({
+                          plan: view.plan,
+                          isOnboardingUpgrade,
+                          needsProfile,
+                        })}
                   </Link>
                 </Button>
                 {isOnboardingUpgrade || isArtistVisibilitySuccess ? null : (

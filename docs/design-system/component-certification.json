@@ -2264,7 +2264,8 @@
     },
     "apps/web/components/jovie/components/ChatAvatarUploadCard.tsx": {
       "empty": "ChatAvatarUploadCard is a single dropzone for one profile photo and owns no collection that could be empty. The detector matched the items-center layout classes on the dropzone and error rows.",
-      "offline": "Upload network failure is the Error face (ErrorUploadFailed story and the mutation onError path): useAvatarMutation paints the same retry chrome whether the browser is offline or the API rejects. There is no separate offline shell."
+      "offline": "A network error from the avatar mutation uses the same retry UI as other upload errors. The colocated interaction test exercises the network-error and retry path.",
+      "permission-denied": "The role attributes announce upload status and errors. This card does not render a separate permission-denied state. With no selected profile, the picker is disabled, as checked by the colocated test."
     },
     "apps/web/components/jovie/components/ChatDropZoneOverlay.tsx": {
       "permission-denied": "The drop overlay only mirrors an active file drag and has no gated action or permission input; upload limits are enforced by the attachment hook before files reach it, and the detector matched role='status' on the live region."
@@ -2644,6 +2645,10 @@
     },
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
+    },
+    "apps/web/components/organisms/media-canvas/MediaCanvasViewer.tsx": {
+      "offline": "The viewer makes no requests of its own; it hands a URL to the browser's video or image element. A file that can't load while offline lands in the error state (ErrorUndecodable story, and the undecodable-media tests in MediaCanvasViewer.test.tsx), which says so and offers the original.",
+      "permission-denied": "Anyone who can see a media item can open it in the viewer; the viewer has no account, role or gated action. The detector matched role='alert' on the error message. A URL the browser is refused shows the error state."
     },
     "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
       "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",

@@ -10,6 +10,10 @@ vi.mock('@/app/claim/ClaimArtistSearch', () => ({
 
 import ClaimPage, { metadata } from '@/app/claim/page';
 import { APP_NAME } from '@/constants/app';
+import {
+  formatPublicPriceDisplay,
+  getPublicPriceClaim,
+} from '@/lib/billing/offer-truth';
 
 async function renderClaimPage() {
   render(await ClaimPage({ searchParams: Promise.resolve({}) }));
@@ -20,6 +24,17 @@ describe('claim page layout', () => {
     // The root layout appends ` | ${APP_NAME}`, so the page title must not.
     expect(metadata.title).toBe('Claim your artist profile');
     expect(String(metadata.title)).not.toContain(APP_NAME);
+  });
+
+  it('shows the free profile alongside the Artist Presence price', async () => {
+    await renderClaimPage();
+    const free = getPublicPriceClaim('free');
+    const pro = getPublicPriceClaim('pro');
+    const offer = screen.getByText(text => text.startsWith(free.note));
+
+    expect(offer).toHaveTextContent(
+      `${pro.displayName} is ${formatPublicPriceDisplay(pro)}`
+    );
   });
 
   it('pins the claim card to the top so search results do not move it', async () => {

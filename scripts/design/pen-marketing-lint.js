@@ -8,7 +8,9 @@
 // or use a non-blue/purple hue off the homepage; more than one chromatic focal point per section (chromatic
 // fills/strokes/shader accents and image fills not under a node named graded/graphite; 3+ chromatic siblings of one
 // parent count as one set); spacing (gap/padding) off the 0,4,8,12,16,24,32,48,64,96,128,160 scale; desktop content edge != 96; section frame gaps not 128/160 (+-2); full-bleed background nodes overlapping another section's content; sibling rounded cards (3+) with unequal sizes or unequal horizontal/vertical gaps; brand casing ("Jovie" only: no JOVIE, no standalone jovie, no uppercase transform;
-// mono/code text and CLI/URL tokens are exempt). Node names only identify headers, graded images and the homepage.
+// mono/code text and CLI/URL tokens are exempt); fake 3D controls (buttons, toggles, tabs, chips, badges 20-72px tall
+// with a linear-gradient fill, inner shadow, glass blur or highlight/bevel layer; an outer separation shadow is fine).
+// Node names only identify headers, graded images and the homepage.
 // pen.dev `execute` provides Get and Print as globals; ROOT is set as `globalThis.ROOT = ...` before pasting.
 const { ROOT: penRoot = [], Get: penGet, Print: penPrint } = globalThis;
 const lum = h => {
@@ -54,7 +56,9 @@ const out = [],
   fields = [],
   bgAt = [],
   idAt = [],
-  nameAt = [];
+  nameAt = [],
+  boundsAt = [],
+  nodeNames = new Map();
 let homeFrame = false,
   h1 = '';
 const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160],
@@ -77,6 +81,8 @@ let section = 'root',
       const at = `${n.name || n.id} (${n.id})`,
         bad = m => out.push(`${m}: ${at} in ${section}`);
       idAt[d] = n.id;
+      boundsAt[d] = b;
+      nodeNames.set(n.id, at);
       nameAt[d] = n.name || '';
       gradedAt[d] = gradedAt[d - 1] || /graded|graphite/i.test(n.name || '');
       if (d === 0) page = n.name || n.id;
@@ -121,6 +127,92 @@ let section = 'root',
           rootW,
         });
       if (d === 1) section = `${page}/${n.name || n.id}`;
+      // Flat controls (Tim 2026-12-05): buttons, toggles, tabs, chips and badges never fake 3D.
+      // No linear-gradient fills, inner shadows, glass blur or highlight/bevel layers; an outer
+      // shadow for separation is fine. Nodes named as a "don't"/"banned" example are exempt.
+      if (
+        n.type === 'frame' &&
+        b &&
+        b.height >= 20 &&
+        b.height <= 72 &&
+        b.width <= 520 &&
+        !/\b(don'?t|never|banned)\b/i.test(n.name || '')
+      ) {
+        const kids = n.children || [],
+          control =
+            /(button|btn|cta|action|toggle|switch|segment|tab|chip|badge|pill)/i.test(
+              n.name || ''
+            ) || kids.some(k => k && k.type === 'text'),
+          fx = [].concat(n.effect || []).filter(Boolean),
+          depth3d = [
+            []
+              .concat(n.fill || [])
+              .some(
+                x =>
+                  x &&
+                  typeof x === 'object' &&
+                  x.type === 'gradient' &&
+                  x.gradientType !== 'radial'
+              ) && 'gradient fill',
+            fx.some(e => e.type === 'shadow' && e.shadowType === 'inner') &&
+              'inner shadow',
+            fx.some(e => e.type === 'background_blur') && 'glass blur',
+            kids.some(k =>
+              /(highlight|sheen|gloss|bevel|shine)/i.test((k && k.name) || '')
+            ) && 'highlight layer',
+          ].filter(Boolean);
+        if (control && depth3d.length)
+          bad(
+            `fake 3D control (${depth3d.join(', ')}): flat fills only, shadow just for separation`
+          );
+      }
+      const name = n.name || '';
+      const parent = boundsAt[d - 1];
+      const thinAxis = Math.min(b.width, b.height) <= 1.5;
+      const thinRectangle =
+        n.type === 'rectangle' &&
+        (thinAxis || Math.min(Number(n.width), Number(n.height)) <= 1.5);
+      const strokeWidth = n.stroke?.thickness ?? 1;
+      const rotation = Math.abs(Number(n.rotation) || 0) % 90;
+      const diagonal =
+        rotation > 1 && rotation < 89 && (thinRectangle || n.type === 'line');
+      const isLine = n.type === 'line' || thinRectangle;
+      if (isLine && Number(strokeWidth) <= 2) {
+        if (diagonal || (n.type === 'line' && !thinAxis)) {
+          bad('Remove the thin diagonal line');
+        } else if (
+          parent &&
+          b.height >= 80 &&
+          b.height >= parent.height * 0.9 &&
+          b.width <= 1.5
+        ) {
+          bad('Remove the full-height vertical grid line');
+        } else if (
+          b.width >= 12 &&
+          b.height <= 1.5 &&
+          (/light.?streak|stray.?streak/i.test(name) ||
+            []
+              .concat(n.fill || [])
+              .some(
+                fill =>
+                  fill?.type === 'gradient' && fill.gradientType !== 'radial'
+              ))
+        ) {
+          bad('Remove the stray horizontal light streak');
+        }
+      }
+      if (
+        nameAt.slice(0, d).some(name => /carousel/i.test(name)) &&
+        /arrow|previous|next|chevron/i.test(name) &&
+        b.width >= 6 &&
+        Math.abs(b.width - b.height) <= 1 &&
+        ((n.type === 'rectangle' && n.stroke && !n.fill) ||
+          (n.type === 'text' && /^[□▢◻▫�]$/u.test(String(n.content).trim())))
+      ) {
+        bad(
+          'Use the design system icon button instead of a hollow square for the carousel arrow'
+        );
+      }
       if (n.type === 'text') {
         const fs = n.fontSize || 0,
           lines = Math.round(b.height / (fs * (n.lineHeight || 1.2)));
@@ -222,14 +314,16 @@ let section = 'root',
 Object.keys(thin).forEach(p => {
   if (thin[p].h >= 3 || thin[p].v >= 3)
     out.push(
-      `grid lines: ${thin[p].h} horizontal and ${thin[p].v} vertical thin lines in frame ${p}`
+      `grid lines: ${thin[p].h} horizontal and ${thin[p].v} vertical thin lines in frame ${nodeNames.get(p) ?? p}`
     );
 });
 Object.keys(hdr).forEach(h => {
   const c = hdr[h],
     drift = Math.max(...c) - Math.min(...c);
   if (drift > 1)
-    out.push(`header centre line drift ${drift.toFixed(1)}px in frame ${h}`);
+    out.push(
+      `header centre line drift ${drift.toFixed(1)}px in frame ${nodeNames.get(h) ?? h}`
+    );
 });
 fields.forEach((a, i) => {
   const hue = /^#[0-9a-f]{6}$/.test(a.accent) ? hueOf(a.accent) : -1;
@@ -269,10 +363,10 @@ Object.keys(cards).forEach(p => {
     gy = ys.length > 1 ? ys[1] - ys[0] - c[0].h : null;
   if (gx !== null && gy !== null && Math.abs(gx - gy) > 1)
     out.push(
-      `grid gap differs: ${Math.round(gx)}px horizontal vs ${Math.round(gy)}px vertical in frame ${p}`
+      `grid gap differs: ${Math.round(gx)}px horizontal vs ${Math.round(gy)}px vertical in frame ${nodeNames.get(p) ?? p}`
     );
   if (new Set(c.map(r => `${Math.round(r.w)}x${Math.round(r.h)}`)).size > 1)
-    out.push(`bento cards differ in size in frame ${p}`);
+    out.push(`bento cards differ in size in frame ${nodeNames.get(p) ?? p}`);
 });
 secs
   .sort((a, c) => a.y - c.y)
@@ -288,11 +382,11 @@ secs
 body.forEach(r => {
   if (r.rootW >= 1200 && r.x + r.w > 1344 + 1)
     out.push(
-      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max 1344)`
+      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max 1344): ${nodeNames.get(r.id)}`
     );
   if (r.rootW >= 1200 && Math.abs(r.x - 96) > 2 && r.x > 0)
     out.push(
-      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is 96)`
+      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is 96): ${nodeNames.get(r.id)}`
     );
 });
 bleeds.forEach(f =>
@@ -307,7 +401,7 @@ bleeds.forEach(f =>
         ).y
     )
       out.push(
-        `background ${f.id} overlaps content ${r.id} of another section`
+        `background ${nodeNames.get(f.id)} overlaps content ${nodeNames.get(r.id)} of another section`
       );
   })
 );

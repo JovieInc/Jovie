@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { load } from 'js-yaml';
 
 import {
   buildCommentBody,
@@ -213,4 +216,64 @@ test('takeCaptures keeps only flat manifest and real capture PNGs', () => {
     'home-desktop.png',
     'manifest.json',
   ]);
+});
+
+test('capture lookup defers on quota and surfaces unexpected API errors', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'rendered-ui-lookup-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const outputFile = join(dir, 'output');
+  const workflow = load(
+    readFileSync(
+      new URL('../workflows/rendered-ui-comment.yml', import.meta.url),
+      'utf8'
+    )
+  );
+  const { run } = workflow.jobs.post.steps.find(step => step.id === 'find');
+  const fakeApi = `
+    node() {
+      case "$7" in
+        */pulls/*)
+          if [ "$PR_STATUS" != 0 ]; then return "$PR_STATUS"; fi
+          printf 'open\\t%s\\n' "$HEAD_SHA"
+          ;;
+        */artifacts\\?*)
+          if [ "$ARTIFACT_STATUS" != 0 ]; then return "$ARTIFACT_STATUS"; fi
+          printf '%s\\n' "$ARTIFACT"
+          ;;
+        *) return 99 ;;
+      esac
+    }
+  `;
+  for (const [prStatus, artifactStatus, artifact, exit, output] of [
+    [75, 99, '', 0, /deferred by GitHub API quota/],
+    [0, 75, '', 0, /deferred by GitHub API quota/],
+    [1, 99, '', 1, /^$/],
+    [0, 1, '', 1, /^$/],
+    [0, 0, ' 0', 0, /No capture evidence on this run/],
+    [0, 0, '123 456', 0, /^$/],
+  ]) {
+    writeFileSync(outputFile, '');
+    const result = spawnSync('bash', ['-c', `${fakeApi}\n${run}`], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        REPO: BASE.repo,
+        RUN_ID: '123',
+        HEAD_SHA: SHA,
+        PR_NUMBER: '42',
+        GITHUB_OUTPUT: outputFile,
+        PR_STATUS: String(prStatus),
+        ARTIFACT_STATUS: String(artifactStatus),
+        ARTIFACT: artifact,
+      },
+    });
+    assert.equal(result.status, exit, result.stderr || result.stdout);
+    assert.match(result.stdout, output);
+    assert.equal(
+      readFileSync(outputFile, 'utf8'),
+      artifact === '123 456'
+        ? 'artifact_id=\nartifact_id=123\n'
+        : 'artifact_id=\n'
+    );
+  }
 });
