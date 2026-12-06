@@ -85,7 +85,7 @@ export function getCompactCountdownSegments(
 export function ReleaseCountdown({
   releaseDate,
   compact = false,
-  label = 'Drops in',
+  label = 'Launches in',
 }: ReleaseCountdownProps) {
   const router = useRouter();
   // Initialize with null to avoid hydration mismatch (server/client time differences)

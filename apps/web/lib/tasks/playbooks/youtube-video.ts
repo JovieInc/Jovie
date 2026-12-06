@@ -148,7 +148,7 @@ export const YOUTUBE_VIDEO_PLAYBOOK: PlaybookTemplate = {
       owner: 'creator',
       priority: 'high',
       explainerText:
-        'Compare against your recent uploads. Low click-through points at packaging; an early drop in retention points at the opening.',
+        'Compare against your recent uploads. Low click-through points at packaging; an early decline in retention points at the opening.',
     },
     {
       id: 'adjust-packaging',

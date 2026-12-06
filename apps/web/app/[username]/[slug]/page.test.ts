@@ -413,6 +413,29 @@ describe('release share metadata (JOV-9626)', () => {
     expect(metadata.openGraph?.title).toContain('Tim White');
   });
 
+  it.each([
+    [new Date('2000-01-01T00:00:00Z'), 'Sign up for launch alerts on Jovie.'],
+    [null, 'Get notified when it launches.'],
+  ])(
+    'uses launch wording for unreleased metadata with reveal date %s',
+    async (revealDate, copy) => {
+      const content = await hoisted.getContentBySlug();
+      hoisted.getContentBySlug.mockResolvedValue({
+        ...content,
+        releaseDate: new Date('2099-01-01T00:00:00Z'),
+        revealDate,
+      });
+      const { generateMetadata } = await import('./page');
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ username: 'tim', slug: 'midnight-signal' }),
+      });
+
+      expect(metadata.description).toContain(copy);
+      expect(metadata.openGraph?.description).toBe(metadata.description);
+      expect(metadata.twitter?.description).toBe(metadata.description);
+    }
+  );
+
   it('resolves seeded screen-cert fixture metadata without hitting creator DB lookups', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '0');

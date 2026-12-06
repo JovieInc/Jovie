@@ -19,11 +19,16 @@ import {
 } from '../../packages/copy/extract.ts';
 import { lintCopy } from '../../packages/copy/lint.ts';
 import { HAND_WRITTEN_OFFER_CLAIM } from '../../packages/copy/offer-claim.ts';
+import { COPY_RULES } from '../../packages/copy/rules.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '../..');
 const BASELINE_REL = 'scripts/anti-slop/surface-literals.baseline.json';
 export const BASELINE_PATH = join(REPO_ROOT, BASELINE_REL);
+// New-copy rules are enforced by the changed-line copy gate and copy judge.
+const newCopyRules = COPY_RULES.filter(rule => rule.newCopyOnly).map(
+  rule => rule.id
+);
 const SKIP_DIRS = new Set(['node_modules', '.next', 'coverage', 'dist']);
 
 /** Repo-relative page and component files under apps/web, found on disk. */
@@ -61,7 +66,7 @@ export function findingsFor(file, source) {
         line: lines[0],
         match: claim[0],
       });
-    for (const f of lintCopy(text, { register }).blocking)
+    for (const f of lintCopy(text, { register, allow: newCopyRules }).blocking)
       rows.push({ rule: f.rule, line: lines[0], match: f.match });
   }
   return rows;

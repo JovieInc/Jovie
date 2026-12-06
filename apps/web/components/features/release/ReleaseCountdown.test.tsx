@@ -128,7 +128,7 @@ describe('ReleaseCountdown', () => {
       <ReleaseCountdown releaseDate={new Date('2031-04-18T19:04:00.000Z')} />
     );
 
-    expect(screen.getByText('Drops in')).toHaveClass('text-secondary-token');
+    expect(screen.getByText('Launches in')).toHaveClass('text-secondary-token');
     for (const unit of ['Days', 'Hrs', 'Min']) {
       const label = screen.getByText(unit);
       expect(label).toHaveClass('text-secondary-token');

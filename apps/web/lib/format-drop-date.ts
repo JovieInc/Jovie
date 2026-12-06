@@ -49,8 +49,8 @@ export function dropDateMeta(
   if (days === -1) return { label: 'Yesterday', tone: 'past' };
   if (days === 0) return { label: 'Today', tone: 'soon' };
   if (days === 1) return { label: 'Tomorrow', tone: 'soon' };
-  if (days <= 7) return { label: `Drops in ${days}d`, tone: 'soon' };
-  if (days <= 30) return { label: `Drops in ${days}d`, tone: 'future' };
+  if (days <= 7) return { label: `Launches in ${days}d`, tone: 'soon' };
+  if (days <= 30) return { label: `Launches in ${days}d`, tone: 'future' };
   return {
     label: `Drops ${new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
     tone: 'future',

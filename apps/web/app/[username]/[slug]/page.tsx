@@ -571,7 +571,7 @@ function buildContentDescription(
     : '';
 
   if (isUnreleased) {
-    return `"${content.title}"${releaseYear} by ${artistName} is coming soon. Get notified when it drops on Jovie.`;
+    return `"${content.title}"${releaseYear} by ${artistName}. Sign up for launch alerts on Jovie.`;
   }
 
   const streamingPlatforms =
@@ -675,7 +675,7 @@ export async function generateMetadata({
       const artistName = creator.displayName ?? creator.username;
       return {
         title: `Coming soon · ${artistName}`,
-        description: `Something new from ${artistName} is still in the works. Get alerts the moment it drops.`,
+        description: `Something new from ${artistName} is still in the works. Get alerts the moment it launches.`,
         robots: { index: false, follow: false },
       };
     }
@@ -707,7 +707,7 @@ export async function generateMetadata({
     isUnreleased
   );
   const description = isMystery
-    ? `${artistName} has something new coming. Get notified when it drops.`
+    ? `${artistName} has something new coming. Get notified when it launches.`
     : buildContentDescription(content, artistName, !!isUnreleased);
   const keywords = buildMetadataKeywords(
     artistName,

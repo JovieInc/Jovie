@@ -6,7 +6,7 @@ export const INSTANT_MERCH_COPY = {
   },
   hero: {
     eyebrow: 'Instant Merch',
-    title: 'Make the drop before the moment passes.',
+    title: 'Launch merch before the moment passes.',
     body: 'Tell Jovie what you want to make. Review three product concepts, choose the one that feels right, and keep control before anything goes live.',
     primaryCta: 'Create merch in Jovie',
     secondaryCta: 'See how it works',
@@ -19,7 +19,7 @@ export const INSTANT_MERCH_COPY = {
     body: 'The same conversation-led merch flow already inside Jovie, introduced with a clearer starting point.',
     steps: [
       {
-        title: 'Describe the drop',
+        title: 'Describe the merch',
         description:
           'Start with a product, a release, a mood, or a deadline. Jovie turns the brief into options.',
       },
@@ -52,7 +52,7 @@ export const INSTANT_MERCH_COPY = {
     ],
   },
   cta: {
-    title: 'Have an idea for the next drop?',
+    title: 'Have an idea for your next merch launch?',
     body: 'Open the authenticated Jovie conversation and start with the words you already have.',
     primaryCta: 'Start creating merch',
   },

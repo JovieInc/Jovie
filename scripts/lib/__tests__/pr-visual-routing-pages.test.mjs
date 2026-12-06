@@ -249,3 +249,25 @@ test('background catalog reads require the loaded authenticated chat capture', (
     );
   }
 });
+
+test('routes launch copy sources to their rendered pages', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/pay/PayLanding.tsx',
+      'apps/web/components/features/release/ReleaseCountdown.tsx',
+      'apps/web/lib/format-drop-date.ts',
+      'apps/web/lib/tasks/playbooks/youtube-video.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: [
+        '/app/dashboard/releases',
+        '/app/tasks',
+        '/pay',
+        '/product/pre-save',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});

@@ -44,7 +44,7 @@ describe('copy CLI with deleted files', () => {
     rmSync(resolve(fixture, retired));
     writeFileSync(
       resolve(fixture, current),
-      "export const copy = 'Leverage your fans.';\n"
+      "export const copy = 'The drop is Friday.';\n"
     );
     git('add', '-A');
     git('-c', 'commit.gpgsign=false', 'commit', '-m', 'replace copy');
@@ -63,7 +63,8 @@ describe('copy CLI with deleted files', () => {
   it('still blocks added copy after a deleted file', () => {
     const result = run('--diff-base', 'copy-base', retired, current);
     expect(result.stdout).toContain(`${current}:1`);
-    expect(result.stdout).toContain('blocking finding');
+    expect(result.stdout).toContain('launch-not-drop');
+    expect(result.stdout).toContain('Say launch.');
     expect(result.status).toBe(1);
   });
 

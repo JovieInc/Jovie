@@ -6,13 +6,13 @@ export const UTM_LINKS_FIXTURE = {
   values: {
     utm_source: 'newsletter',
     utm_medium: 'email',
-    utm_campaign: 'spring-drop',
+    utm_campaign: 'spring-launch',
     utm_content: 'header',
   },
 } as const;
 
 export const UTM_LINKS_RESULT_URL =
-  'https://jov.ie/you?utm_source=newsletter&utm_medium=email&utm_campaign=spring-drop&utm_content=header';
+  'https://jov.ie/you?utm_source=newsletter&utm_medium=email&utm_campaign=spring-launch&utm_content=header';
 
 export const UTM_LINKS_COPY = {
   seo: {

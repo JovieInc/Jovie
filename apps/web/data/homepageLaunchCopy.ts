@@ -114,7 +114,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
       {
         number: '',
         title: 'Uncaptured moments.',
-        body: 'Streams that arrive without a way for listeners to follow, subscribe, or save the next drop.',
+        body: 'Streams that arrive without a way for listeners to follow, subscribe, or save the next release.',
       },
       {
         number: '',
@@ -145,7 +145,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
   artistProfiles: {
     headline: 'Creator profiles',
     headlineAccent: 'Built to convert',
-    subhead: 'Streams. Audience. Shows. Payments. Drops.',
+    subhead: 'Streams. Audience. Shows. Payments. Launches.',
     cards: [
       {
         id: 'get-paid',
@@ -173,7 +173,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
       },
       {
         id: 'drop-music',
-        title: 'Drop Music',
+        title: 'Launch Music',
         screenshotScenarioId: 'tim-white-profile-presave-mobile',
         glow: 'aurora',
       },
@@ -203,7 +203,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
       },
       {
         title: 'AI art direction',
-        body: 'Generate cover-art directions from the release brief when the drop needs a look.',
+        body: 'Generate cover-art directions from the release brief for your next launch.',
         accent: 'cyan',
       },
       {
@@ -252,7 +252,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
     {
       question: 'Who is Jovie for?',
       answer:
-        'Creators with a catalog already out and the team around them. Built for the work between drops and during launch week.',
+        'Creators with a catalog already out and the team around them. Built for the work between launches and during launch week.',
     },
   ],
 } as const;
