@@ -104,6 +104,27 @@ to the same stream rules and Ovie card approvals.
   Summer gets a card; approving it resumes the stream. Silence never resumes.
 - Summer reads `GET /api/internal/ovie/email-deliverability` (Summer OIDC).
 
+### Resend transactional SPF
+
+SPF uses the domain in the SMTP envelope sender (`smtp.mailfrom` in the
+receiver's `Authentication-Results` header). On 2026-12-05, public DNS
+returned one SPF record with `include:amazonses.com` and an SES feedback MX
+at `send.jov.ie`. The `jov.ie` apex SPF authorizes Google Workspace and
+Zendesk. An apex include would only affect messages using the apex as their
+envelope sender.
+
+To verify delivery, Tim confirms the return-path host and required DNS
+records in the Resend dashboard, then sends a test transactional email to a
+mailbox he controls. Check the receiver's `Authentication-Results` for
+`spf=pass` and its `smtp.mailfrom` domain, `dkim=pass` and its `header.d`
+domain, and `dmarc=pass` for the actual `header.from` domain. Check alignment
+against the policy for that From domain. In the December 5 lookup,
+`_dmarc.send.jov.ie` published relaxed SPF and DKIM alignment. Record the
+dashboard confirmation and redacted results in [JOV-13143] with an
+America/Los_Angeles timestamp. Tim owns any DNS changes.
+
+[JOV-13143]: https://linear.app/jovie/issue/JOV-13143
+
 ### DMARC aggregate reports
 
 `rua=mailto:dmarc-reports@jov.ie` lands in Tim's Gmail and nothing parses it.

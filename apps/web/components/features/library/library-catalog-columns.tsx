@@ -17,6 +17,7 @@ import {
   type LibraryStatusGlyphSpec,
   resolveLibraryStatusGlyph,
 } from '@/components/features/library/resolve-library-status-glyph';
+import { LibraryAssetShareUrlCell } from '@/components/features/library-asset-share/LibraryAssetShareUrlCell';
 import { alignment } from '@/components/organisms/table/table.styles';
 import {
   type DspAvatarItem,
@@ -301,7 +302,7 @@ const libraryCatalogColumnHelper = createColumnHelper<LibraryReleaseAsset>();
 
 /**
  * Dense Tracks-catalog column set for the Library Table view mode:
- * status · artwork · title · artist · type · length · waveform · DSP
+ * status · artwork · title · artist · type · length · waveform · link · DSP
  * providers. BPM, key, energy and rating have no production source, so they
  * are not offered as columns (JOV-INV-046). The row-level action menu column is
  * appended by the caller (it needs the surface's entity-action context).
@@ -398,6 +399,21 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
     minSize: 176,
     enableSorting: false,
     meta: { className: 'px-2', priority: 1, minWidth: 176 },
+  }),
+  // The work's live link, copyable in one click from every row.
+  libraryCatalogColumnHelper.display({
+    id: 'link',
+    header: 'Link',
+    cell: ({ row }) => (
+      <LibraryAssetShareUrlCell
+        asset={row.original}
+        share={row.original.share}
+      />
+    ),
+    size: 200,
+    minSize: 168,
+    enableSorting: false,
+    meta: { className: 'px-2', priority: 4, minWidth: 200 },
   }),
   libraryCatalogColumnHelper.display({
     id: 'providers',

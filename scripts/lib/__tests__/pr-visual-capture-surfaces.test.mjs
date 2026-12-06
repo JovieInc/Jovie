@@ -101,6 +101,7 @@ describe('Contacts surface route', () => {
         'apps/web/app/api/stripe/webhooks/route.ts',
         'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/stripe/customer-sync/queries.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
         'apps/web/lib/stripe/webhooks/base-handler.ts',
