@@ -86,8 +86,9 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
   // row. EntityHoverLink centers the title within its hit area.
-  titleClassName: cn(typography.cellPrimary, 'truncate min-h-6'),
-  subtitleClassName: cn(typography.cellSecondary, 'truncate'),
+  titleClassName:
+    'truncate text-app font-caption text-primary-token leading-[1.2] min-h-6',
+  subtitleClassName: 'truncate text-2xs text-tertiary-token leading-[1.3]',
 } as const;
 
 // ── Subcomponents ─────────────────────────────────────────────────────────────
@@ -429,16 +430,16 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         <EntityHoverLink
           entity={releaseEntity}
           className={cn(
-            shellReleaseRowTypography.titleClassName,
-            'inline-flex min-w-0 leading-none hover:no-underline'
+            typography.cellPrimary,
+            'truncate min-h-6 inline-flex min-w-0 leading-none hover:no-underline'
           )}
         >
           <span className='min-w-0 truncate'>{release.title}</span>
         </EntityHoverLink>
         <span
           className={cn(
-            shellReleaseRowTypography.subtitleClassName,
-            'min-w-0 shrink-9999 leading-none'
+            typography.cellSecondary,
+            'truncate min-w-0 shrink-9999 leading-none'
           )}
           data-testid='shell-release-subtitle'
         >

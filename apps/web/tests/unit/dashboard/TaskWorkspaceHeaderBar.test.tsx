@@ -95,6 +95,7 @@ function createBaseProps() {
     createPending: false,
     filterCategories: [],
     onClearFilters: vi.fn(),
+    onCreateTask: vi.fn(),
     viewMode: 'board',
     onViewModeChange: vi.fn(),
     showCancelledColumn: false,
