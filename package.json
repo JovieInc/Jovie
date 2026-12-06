@@ -304,6 +304,7 @@
     "typecheck:web:stories": "pnpm --filter @jovie/web run typecheck:stories",
     "typecheck:web:stories:update": "pnpm --filter @jovie/web run typecheck:stories:update",
     "test:web:surface-receipt": "node scripts/web-test-surface-receipt.mjs",
+    "design:ref-judge": "node scripts/design-ref-judge.mjs",
     "typecheck:scripts": "node scripts/typecheck-scripts.mjs",
     "typecheck:scripts:update": "node scripts/typecheck-scripts.mjs --update-baseline",
     "typecheck:performance": "node scripts/typecheck-performance.mjs",
