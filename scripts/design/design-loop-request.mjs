@@ -128,9 +128,13 @@ export function buildRedesignRequests(queue, options = {}) {
 /**
  * Write each request into its own folder. A folder that already holds a
  * request.json is left alone: the driver may hold a lease on it.
+ * @param {string} dir
+ * @param {any[]} requests
+ * @param {{ renders?: string }} [options]
  * @returns {{ written: string[], skipped: string[] }}
  */
-export function writeRequests(dir, requests, { renders } = {}) {
+export function writeRequests(dir, requests, options = {}) {
+  const { renders } = options;
   const written = [];
   const skipped = [];
   for (const request of requests) {
