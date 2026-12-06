@@ -4,7 +4,6 @@ import { defineRoute, publicAccess } from '@/lib/api/route-pipeline';
 import { OvieOAuthStorageUnavailableError } from '@/lib/ovie/mcp/oauth-grant-store';
 import { getDurableOvieOAuthIssuer } from '@/lib/ovie/mcp/oauth-server';
 
-export const dynamic = 'force-dynamic';
 const revocationParams = z.object({
   token: z.string(),
   client_id: z.string(),
