@@ -1,12 +1,13 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), sends one chat message with a generated PNG and MP4, and deletes that conversation in the same run. Doppler jovie-web/prd secrets are scoped to the walk step (DATABASE_URL and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie" (or "Staging – jovie" when the origin is staging). Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), sends one chat message with a generated PNG and MP4, and deletes that conversation in the same run. Doppler jovie-web/prd (or stg) secrets are scoped to the walk step (DATABASE_URL and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation.
 # removal-trigger: Fold into the production golden-path certification run once it walks chat attachments itself.
 name: Chat Media Prod Smoke
 
 # On-demand proof that image and video attachments work in chat: upload,
 # send, the image renders and the video plays. ORIGIN can point the same walk
-# at staging (https://staging.jov.ie shares the production project and DB).
+# at staging, which has its own database: that run uses the Staging
+# environment and Doppler stg, so the sign-in code is read where it was sent.
 # Dispatch only: GitHub crons are frozen (JOV-INV-042).
 
 on:
@@ -34,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
-      name: Production – jovie
+      name: ${{ inputs.origin == 'https://staging.jov.ie' && 'Staging – jovie' || 'Production – jovie' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,7 +54,8 @@ jobs:
 
       - name: Send an image and a video in chat as the returning canary
         env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          DOPPLER_TOKEN: ${{ inputs.origin == 'https://staging.jov.ie' && secrets.DOPPLER_TOKEN_STG || secrets.DOPPLER_TOKEN_PRD }}
+          DOPPLER_CONFIG: ${{ inputs.origin == 'https://staging.jov.ie' && 'stg' || 'prd' }}
           FLOW: ./flow-chat-media.mjs
           EMAIL: browse-ready+clerk_test@jov.ie
           BROWSER_CHANNEL: chrome
@@ -63,7 +65,7 @@ jobs:
           set -euo pipefail
           test -n "${DOPPLER_TOKEN:-}"
           status=0
-          doppler run --project jovie-web --config prd \
+          doppler run --project jovie-web --config "$DOPPLER_CONFIG" \
             --only-secrets=DATABASE_URL,CRON_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
               node scripts/golden-path-walk/walk.mjs || status=$?
