@@ -2294,7 +2294,9 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    expect(screen.getByText('2 total tasks')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('mobile-task-list')).getByText('Assigned To Me')
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Filter Tasks' })
     ).not.toBeInTheDocument();

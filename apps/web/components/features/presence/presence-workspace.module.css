@@ -72,6 +72,10 @@
   container-type: inline-size;
 }
 @container (max-width: 639px) {
+  /* Hidden desktop columns must not consume tracks in the compact table. */
+  .identityContainer .table {
+    table-layout: auto;
+  }
   .identityContainer .identityNameColumn {
     width: auto !important;
   }
