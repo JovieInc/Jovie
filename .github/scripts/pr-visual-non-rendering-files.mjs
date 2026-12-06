@@ -1,12 +1,8 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Exact non-rendering source paths imported by pr-visual-capture-surfaces.mjs.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// JOV-15384/JOV-8731: list paths explicitly because neighbors may render UI.
+// Functional checks still certify these HTTP, SQL and tool operations.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -31,8 +27,7 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
+  // JOV-16598: queue, decision route and clock hook have no markup.
   // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
@@ -70,9 +65,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
-  // route and a content-record kind. They render no markup; the pages that
-  // show a published plate keep their own capture evidence.
+  // Marketing art lint and content records return data. Pages that show
+  // a published plate provide their own capture evidence.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
@@ -412,9 +406,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
+  // Release email jobs, quota, sink and event registries emit no page UI.
+  // The crons and email template consume them.
   'apps/web/app/api/cron/schedule-release-notifications/route.ts',
   'apps/web/app/api/cron/send-release-notifications/route.ts',
   'apps/web/lib/db/schema/sender.ts',
