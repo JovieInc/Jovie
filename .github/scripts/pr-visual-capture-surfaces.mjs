@@ -387,7 +387,7 @@ export function routeChangedFiles(files) {
       routes.add(exact[1]);
       continue;
     }
-    const work = workCaptureRouting(file);
+    const work = workCaptureRouting(file, changed);
     if (work) {
       routes.add(work.route);
       if (work.requiredState)

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
@@ -45,6 +45,7 @@ export function OvieInbox({
   const [selection, setSelection] = useState<string | null>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const buyerNoteId = useId();
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
     useOvieInboxDecisions({ includeLinear: showQueue });
@@ -184,14 +185,33 @@ export function OvieInbox({
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
-                  onApprove={() => void decideNow(item, 'approve')}
-                  onReject={() => void decideNow(item, 'reject')}
+                  approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
+                  rejectLabel={item.buyerScreenshot ? 'No' : undefined}
+                  onApprove={() => void decideNow(item, 'approve', notes)}
+                  onReject={() => void decideNow(item, 'reject', notes)}
                   onRetry={
                     failure?.item.id === item.id
-                      ? () => void decideNow(item, failure.decision)
+                      ? () => void decideNow(item, failure.decision, notes)
                       : undefined
                   }
-                />
+                >
+                  {item.buyerScreenshot ? (
+                    <label
+                      htmlFor={buyerNoteId}
+                      className='flex flex-col gap-1 text-xs text-secondary-token'
+                    >
+                      Note (optional)
+                      <Textarea
+                        id={buyerNoteId}
+                        textareaSize='sm'
+                        rows={2}
+                        maxLength={2000}
+                        value={notes}
+                        onChange={event => setNotes(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                </DecisionCard>
               </div>
             ) : item ? (
               <article data-testid='ovie-inbox-decision' key={item.id}>
@@ -319,7 +339,13 @@ export function OvieInbox({
                 data-testid='ovie-inbox-receipt'
               >
                 <span className='text-secondary-token'>
-                  {receipt.decision === 'approve' ? 'Approved' : 'Rejected'}
+                  {receipt.item.buyerScreenshot
+                    ? receipt.decision === 'approve'
+                      ? 'Yes'
+                      : 'No'
+                    : receipt.decision === 'approve'
+                      ? 'Approved'
+                      : 'Rejected'}
                 </span>{' '}
                 {receipt.item.title}
               </p>

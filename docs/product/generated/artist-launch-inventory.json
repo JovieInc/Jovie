@@ -4081,6 +4081,30 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/photos/approved/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/approved",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/verdicts/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/verdicts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/versions/[versionId]/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/versions/[versionId]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/profile/complete/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/profile/complete",
@@ -6914,6 +6938,13 @@
       "source": "apps/web/app/app/(shell)/library/actions.ts",
       "kind": "action",
       "export": "restoreLibraryMerchCard",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/library/approved-photos/actions.ts",
+      "kind": "action",
+      "export": "revokePhotoApproval",
       "surface": "deferred",
       "classification": "C"
     },

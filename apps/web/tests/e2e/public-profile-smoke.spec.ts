@@ -294,7 +294,7 @@ test.describe('public profile document semantics @regression', () => {
     await expect(page.getByTestId('not-found')).toHaveCount(0);
   });
 
-  // JOV-4911: the shared missing-profile actions are pinned to the canonical
+  // Keep the canonical public 404 recovery action at the
   // 44px minimum at both the desktop (1024x900) and mobile (390x844) proof
   // viewports, alongside document semantics and reduced-motion safety.
   const MISSING_PROFILE_VIEWPORTS = [
@@ -303,7 +303,7 @@ test.describe('public profile document semantics @regression', () => {
   ] as const;
 
   for (const viewport of MISSING_PROFILE_VIEWPORTS) {
-    test(`a missing valid handle returns the branded profile 404 at ${viewport.label}`, async ({
+    test(`a missing valid handle returns the canonical public 404 at ${viewport.label}`, async ({
       page,
     }) => {
       await page.setViewportSize({
@@ -316,7 +316,7 @@ test.describe('public profile document semantics @regression', () => {
 
       expect(response?.status()).toBe(404);
       await expect(
-        page.getByRole('heading', { name: 'Profile not found' })
+        page.getByRole('heading', { name: "We can't find that page." })
       ).toBeVisible();
       await expect(page.getByTestId('not-found')).toBeVisible();
 
@@ -326,91 +326,55 @@ test.describe('public profile document semantics @regression', () => {
       await expect(page.locator('header')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(1);
 
-      const homeAction = page.getByRole('link', { name: 'Go home' });
-      const searchAction = page.getByRole('link', { name: 'Explore profiles' });
-
+      const homeAction = page
+        .getByTestId('not-found')
+        .getByRole('link', { name: 'Go home' });
       await expect(homeAction).toHaveAttribute('href', '/');
-      await expect(searchAction).toHaveAttribute('href', '/artist-profiles');
-
-      for (const action of [homeAction, searchAction]) {
-        const box = await action.boundingBox();
-        expect(
-          box,
-          'Missing-profile action has no rendered target'
-        ).not.toBeNull();
+      const assertRecoveryTargetSize = async () => {
+        const box = await homeAction.boundingBox();
+        expect(box, 'Public 404 action has no rendered target').not.toBeNull();
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-      }
-
-      // Reach each action with the keyboard so :focus-visible heuristics
-      // apply, then assert the focus indicator is actually rendered.
-      const tabUntilFocused = async (
-        action: typeof homeAction,
-        maxTabs = 25
-      ) => {
-        for (let tab = 0; tab < maxTabs; tab++) {
-          if (await action.evaluate(node => node === document.activeElement))
-            return true;
-          await page.keyboard.press('Tab');
-        }
-        return action.evaluate(node => node === document.activeElement);
       };
+      await assertRecoveryTargetSize();
 
-      for (const action of [homeAction, searchAction]) {
-        expect(
-          await tabUntilFocused(action),
-          'Missing-profile action is not reachable by keyboard'
-        ).toBe(true);
-        const focusIndicator = await action.evaluate(node => {
-          const style = window.getComputedStyle(node);
-          return {
-            focusVisible: node.matches(':focus-visible'),
-            outlineStyle: style.outlineStyle,
-            outlineWidth: style.outlineWidth,
-            boxShadow: style.boxShadow,
-          };
-        });
-        expect(
-          focusIndicator.focusVisible,
-          'Missing-profile action must match :focus-visible on keyboard focus'
-        ).toBe(true);
-        const hasVisibleIndicator =
-          (focusIndicator.outlineStyle !== 'none' &&
-            focusIndicator.outlineWidth !== '0px') ||
-          focusIndicator.boxShadow !== 'none';
-        expect(
-          hasVisibleIndicator,
-          'Missing-profile action has no visible focus indicator'
-        ).toBe(true);
+      // Reach the action with the keyboard so :focus-visible heuristics apply.
+      for (let tab = 0; tab < 25; tab++) {
+        if (
+          await homeAction.evaluate(node => node === document.activeElement)
+        ) {
+          break;
+        }
+        await page.keyboard.press('Tab');
       }
+      await expect(homeAction).toBeFocused();
+      const hasVisibleFocus = await homeAction.evaluate(node => {
+        const style = window.getComputedStyle(node);
+        return (
+          node.matches(':focus-visible') &&
+          ((style.outlineStyle !== 'none' && style.outlineWidth !== '0px') ||
+            style.boxShadow !== 'none')
+        );
+      });
+      expect(
+        hasVisibleFocus,
+        'Public 404 action has no visible keyboard focus indicator'
+      ).toBe(true);
 
-      // Reduced-motion safety: duration tokens resolve to 0ms so the actions
-      // carry no running transition or animation.
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      for (const action of [homeAction, searchAction]) {
-        const motion = await action.evaluate(node => {
-          const style = window.getComputedStyle(node);
-          return {
-            transitionDuration: style.transitionDuration,
-            animationDuration: style.animationDuration,
-          };
-        });
-        const isZero = (value: string) =>
-          value
+      const motion = await homeAction.evaluate(node => {
+        const style = window.getComputedStyle(node);
+        return [style.transitionDuration, style.animationDuration];
+      });
+      for (const duration of motion) {
+        expect(
+          duration
             .split(',')
-            .every(entry => Number.parseFloat(entry.trim()) === 0);
-        expect(
-          isZero(motion.transitionDuration),
-          `transition-duration must be 0s under reduced motion (got ${motion.transitionDuration})`
+            .every(entry => Number.parseFloat(entry.trim()) === 0),
+          `Motion duration must be 0s under reduced motion (got ${duration})`
         ).toBe(true);
-        expect(
-          isZero(motion.animationDuration),
-          `animation-duration must be 0s under reduced motion (got ${motion.animationDuration})`
-        ).toBe(true);
-        const box = await action.boundingBox();
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
       }
+      await assertRecoveryTargetSize();
       await page.emulateMedia({ reducedMotion: null });
 
       const hasHorizontalOverflow = await page.evaluate(

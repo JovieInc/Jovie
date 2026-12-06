@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,6 +51,39 @@ describe('UnifiedTable states', () => {
     expect(
       screen.getByRole('table').style.getPropertyValue('--table-row-height')
     ).toBe('32px');
+  });
+
+  it('keeps the pinned row first through both sort directions', async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const third = { id: 'three', title: 'First Light' };
+    render(
+      <UnifiedTable
+        data={[...RELEASES, third]}
+        columns={columns}
+        enableVirtualization={false}
+        getRowId={row => row.id}
+        pinnedRowId='two'
+        onRowClick={onRowClick}
+      />
+    );
+
+    const [first, pinned] = RELEASES;
+    const titles = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map(row => within(row).getAllByRole('cell')[0].textContent);
+    const sort = screen.getByRole('button', { name: /^Title:/ });
+
+    expect(titles()).toEqual([pinned.title, first.title, third.title]);
+    await user.click(sort);
+    expect(titles()).toEqual([pinned.title, third.title, first.title]);
+    await user.click(sort);
+    expect(titles()).toEqual([pinned.title, first.title, third.title]);
+
+    await user.click(screen.getByRole('cell', { name: pinned.title }));
+    expect(onRowClick).toHaveBeenCalledWith(pinned);
   });
 
   it('opens a row with missing values on click', async () => {

@@ -5,6 +5,7 @@ import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -13,6 +14,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...MOBILE_PHOTO_BACKEND_FILES,
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -256,6 +258,8 @@ export const NON_RENDERING_FILES = new Set([
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
+  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
@@ -361,6 +365,8 @@ export const NON_RENDERING_FILES = new Set([
   // Today email HTML and signed review links have no browser route.
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
+  // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-sources.ts',
   // Release emails to fans: cron scheduling and sending, the monthly cap and
   // its counter table, the test sink, and server-event and privacy registries.
   // Only the crons and the email template consume them; no page renders them.

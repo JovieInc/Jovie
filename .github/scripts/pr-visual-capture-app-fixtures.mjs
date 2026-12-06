@@ -11,7 +11,10 @@ import {
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
-import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
+import {
+  APPROVED_PHOTOS_CAPTURE_ROUTE,
+  LIBRARY_WORK_CAPTURE_ROUTE,
+} from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
@@ -260,6 +263,19 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareLibraryCatalog(page, timeout);
   if (route === LIBRARY_WORK_CAPTURE_ROUTE)
     return prepareLibraryWork(page, timeout);
+  if (route === APPROVED_PHOTOS_CAPTURE_ROUTE) {
+    await page
+      .getByRole('heading', { name: 'Approved Photos' })
+      .waitFor({ timeout });
+    const photos = page.getByRole('img', { name: /Edited photo from/ });
+    await photos.last().waitFor({ timeout });
+    if ((await photos.count()) !== 4)
+      throw new Error('Expected four approved photos');
+    await photos.evaluateAll(images =>
+      Promise.all(images.map(image => image.decode()))
+    );
+    return { state: 'library-approved-photos', presentationOnly: true };
+  }
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
@@ -272,6 +288,11 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === APPROVED_PHOTOS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-approved-photos' &&
+      observed.presentationOnly === true
+    );
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return (
       observed?.state === 'founder-funnel-loaded' &&

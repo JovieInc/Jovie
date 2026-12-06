@@ -14,7 +14,7 @@
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
     "overrides": {
-      "cross-spawn": "7.1.0",
+      "cross-spawn": "7.1.1",
       "parse5": "7.1.2",
       "jws": "4.0.1",
       "path-to-regexp": "8.4.2",
@@ -256,6 +256,7 @@
     "preflight:remote": "node scripts/preflight-remote.mjs",
     "pr:comment": "node scripts/pr-comment.mjs",
     "media:baseline": "node scripts/marketing/media-baseline.mjs",
+    "media:score": "node scripts/vision/media-score.mjs",
     "pr:open": "node scripts/pr-open.mjs",
     "done:check": "node scripts/done-check.mjs",
     "copy-inventory": "node scripts/copy-inventory/extract.mjs",

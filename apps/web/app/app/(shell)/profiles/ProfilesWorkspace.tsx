@@ -1,6 +1,11 @@
 'use client';
 
-import { Button, type CommonDropdownItem, SimpleTooltip } from '@jovie/ui';
+import {
+  Badge,
+  Button,
+  type CommonDropdownItem,
+  SimpleTooltip,
+} from '@jovie/ui';
 import {
   type UseQueryResult,
   useQueries,
@@ -1450,6 +1455,9 @@ function ProfilesWorkspaceContent({
       row.rowType !== 'connector' &&
       formatProfileRankChange(row.rank, row.previousRank) !== '—'
   );
+  const ownRowId = rows.find(
+    row => row.rowType === 'surface' && row.kind === 'jovie'
+  )?.id;
   const artistName = data?.artist.name;
   const providerAvailable = data?.providerAvailable ?? false;
   const columns = useMemo(
@@ -1487,8 +1495,15 @@ function ProfilesWorkspaceContent({
                   styles.identityLabel
                 )}
               >
-                <div className='truncate text-sm font-medium text-primary-token max-sm:w-full'>
-                  {rowTitle}
+                <div className='flex min-w-0 items-center gap-2 max-sm:w-full'>
+                  <div className='truncate text-sm font-medium text-primary-token'>
+                    {rowTitle}
+                  </div>
+                  {row.id === ownRowId ? (
+                    <Badge size='sm' variant='secondary' className='shrink-0'>
+                      You
+                    </Badge>
+                  ) : null}
                 </div>
                 <ConnectionSecondaryIdentity row={row} title={rowTitle} />
                 <div className={styles.mobileStatus}>
@@ -1628,6 +1643,7 @@ function ProfilesWorkspaceContent({
     ],
     [
       artistName,
+      ownRowId,
       providerAvailable,
       editJovieProfile,
       getContextMenuItems,
@@ -1859,6 +1875,7 @@ function ProfilesWorkspaceContent({
       </div>
       <UnifiedTable
         data={rows}
+        pinnedRowId={ownRowId}
         columns={columns as ColumnDef<ProfileWorkspaceRow, unknown>[]}
         getRowId={row => row.id}
         onRowClick={row => {

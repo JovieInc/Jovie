@@ -99,6 +99,14 @@ const stories = [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
   ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.stories.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
 ];
 const storyRoutes = new Map(
   stories.map(([file, id]) => [
@@ -132,6 +140,16 @@ for (const file of [
   'lib/ovie/summer-cards.server.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
+
+// The buyer-check contract and its digest feed the screenshot-backed Inbox card.
+const buyerCheckRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story';
+for (const file of [
+  'lib/ovie/summer-card-digest.ts',
+  'lib/ovie/summer-cards.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
 }
 
 // JOV-16727: the design candidate state shows the frame-first image pair.
