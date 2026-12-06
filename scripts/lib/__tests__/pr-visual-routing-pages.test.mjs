@@ -46,6 +46,24 @@ test('document comment anchor logic has no rendered surface and leaves neighbori
   ]);
 });
 
+test('the standalone /you seed adapter does not require rendered evidence', () => {
+  const files = [
+    'apps/web/lib/synthetic/you-proof-db-store.ts',
+    'apps/web/lib/synthetic/you-proof.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/synthetic/ProofPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('public agent discovery captures the rendered API guides only', () => {
   const machineOnly = [
     'apps/web/app/llms-full.txt/route.ts',
