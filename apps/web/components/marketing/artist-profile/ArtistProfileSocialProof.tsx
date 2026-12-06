@@ -21,7 +21,7 @@ interface ArtistProfileReleaseCycleGalleryProps {
 const PROFILE_STATES = [
   {
     id: 'presave',
-    label: 'Before The Drop',
+    label: 'Before Launch',
     action: 'Release Alerts',
     image: getMarketingExportImage('tim-white-profile-subscribe-mobile'),
     alt: 'Tim White artist profile inviting listeners to get release updates.',

@@ -49,6 +49,7 @@ export const cliRepo = () => {
     'packages/copy/extract.ts',
     'packages/copy/lint.ts',
     'packages/copy/rules.ts',
+    'packages/copy/registers.ts',
     'packages/copy/offer-claim.ts',
     'scripts/design-frontend-skill-check.mjs',
   ])

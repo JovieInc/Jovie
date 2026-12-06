@@ -489,7 +489,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
             {
               id: 'notify',
               label: 'Release alert',
-              detail: 'Get notified when it drops',
+              detail: 'Get notified when it launches',
               action: 'Notify me',
             },
           ],
@@ -1006,7 +1006,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
   reactivation: {
     headline: 'Notify them automatically.',
     subhead:
-      'When a new release drops or a nearby show is coming up, Jovie brings the right listeners back.',
+      'When a release launches or a nearby show is coming up, Jovie brings the right listeners back.',
     workflow: {
       columns: ['Trigger', 'Audience', 'Message', 'Destination'],
       rows: [
@@ -1061,7 +1061,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
       {
         id: 'action',
         title: 'The Right Next Move',
-        body: 'Get release alerts before the drop. Listen when it lands. Find tickets when a show is nearby.',
+        body: 'Get release alerts before launch. Listen when it lands. Find tickets when a show is nearby.',
       },
       {
         id: 'navigation',
@@ -1163,7 +1163,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
   releaseCycle: {
     headline: 'One profile through the whole release cycle.',
     intro:
-      'Release alerts before the drop. Nearby tickets on tour. Direct support in person.',
+      'Release alerts before launch. Nearby tickets on tour. Direct support in person.',
   },
   faq: {
     headline: 'Questions',

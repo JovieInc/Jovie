@@ -152,7 +152,7 @@ export const ARTIST_PROFILE_TRUTH_TILES: readonly ArtistProfileTruthTile[] = [
   {
     id: 'release-pages',
     title: 'Release pages + countdowns',
-    body: 'Give every release a clean destination before and after the drop.',
+    body: 'Give every release a clean destination before and after launch.',
   },
   {
     id: 'tour-dates',

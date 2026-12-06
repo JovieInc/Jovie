@@ -72,6 +72,54 @@ describe('slop tells', () => {
   });
 });
 
+describe('launch vocabulary', () => {
+  it.each([
+    'drop',
+    'drops',
+    'the drop',
+    'dropped',
+    'dropping',
+    'rollout',
+    'rollouts',
+    'roll out',
+    'rolls out',
+    'rolled out',
+    'rolling out',
+    'roll-out',
+    'Spring-Drop',
+  ])('blocks %s in site copy', text => {
+    for (const register of ['jovie-marketing', 'jovie-product-ui'] as const) {
+      expect(lintCopy(text, { register }).blocking).toContainEqual(
+        expect.objectContaining({
+          rule: 'launch-not-drop',
+          message: 'Say launch.',
+        })
+      );
+    }
+  });
+
+  it.each([
+    'dropdown',
+    'backdrop',
+    'drop shadow',
+    'drag and drop',
+    'drag-and-drop',
+    'drag & drop',
+    'drop-off',
+    'dropzone',
+    'drop zone',
+    'launch',
+  ])('allows %s', text => {
+    expect(blocks(text)).not.toContain('launch-not-drop');
+  });
+
+  it('still blocks release slang alongside a technical term', () => {
+    expect(blocks('Use drag and drop to plan your next drop.')).toContain(
+      'launch-not-drop'
+    );
+  });
+});
+
 describe('registers scope house style, not the floor', () => {
   it('founder voice may swear for emphasis but never at a person', () => {
     expect(blocks('This release plan is fucking good.', 'founder-tim')).toEqual(

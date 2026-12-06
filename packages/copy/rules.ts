@@ -9,24 +9,14 @@
  *  - warn:  fed to the judge panel and the rewrite loop, never ships silently
  *    on flagship copy, ignored on volume paths.
  */
+import { type CopyRegister, JOVIE_REGISTERS } from './registers.ts';
 
-export const COPY_REGISTERS = [
-  'jovie-marketing', // jov.ie pages, ads, launch posts
-  'jovie-product-ui', // in-app labels, empty/error states, onboarding
-  'jovie-transactional', // lifecycle + support email/SMS sent as Jovie
-  'jovie-persona', // Jovie the character: chat, social captions
-  'founder-tim', // anything sent in Tim's name
-  'customer-voice', // written on behalf of a customer, in their voice
-] as const;
-export type CopyRegister = (typeof COPY_REGISTERS)[number];
-
-/** Registers that speak as Jovie the company. House style applies in full. */
-export const JOVIE_REGISTERS: readonly CopyRegister[] = [
-  'jovie-marketing',
-  'jovie-product-ui',
-  'jovie-transactional',
-  'jovie-persona',
-];
+export {
+  COPY_BUDGETS,
+  COPY_REGISTERS,
+  type CopyRegister,
+  JOVIE_REGISTERS,
+} from './registers.ts';
 
 export type CopySeverity = 'block' | 'warn';
 
@@ -54,6 +44,8 @@ export interface CopyRule {
   readonly warnIn?: readonly CopyRegister[];
   /** Only applies when the text is a heading. */
   readonly headlineOnly?: boolean;
+  /** Applies to new copy without ratcheting historical page literals. */
+  readonly newCopyOnly?: true;
 }
 
 const words = (list: readonly string[]) =>
@@ -226,6 +218,17 @@ export const COPY_RULES: readonly CopyRule[] = [
     pattern:
       /\b(?:excited to (?:share|announce)|thrilled to (?:announce|share)|let that sink in|read that again|here'?s the (?:truth|thing|kicker|deal)|here'?s why\b|at the end of the day|let me (?:tell you|be clear)|to be clear|make no mistake|i'?ve been thinking about|game[- ]?changer|game[- ]changing|move the needle|unlock (?:your|the) (?:full )?potential|in today'?s (?:fast-paced|digital|ever-changing)|spoiler alert|plot twist|the punchline|fire\.?\s+that'?s the play|catch you on the flip side|totally dark|probably goes nowhere(?:\s+useful)?|without further ado|buckle up|dive (?:in|into)|deep dive)\b/i,
     message: 'Stock AI phrase. Delete it and start with the point.',
+  },
+  {
+    id: 'launch-not-drop',
+    newCopyOnly: true,
+    category: 'slop',
+    severity: 'block',
+    registers: ['jovie-marketing', 'jovie-product-ui'],
+    // File and design terms can describe an interaction or visual style.
+    pattern:
+      /(?<!\bdrag(?:ging)?(?:\s+(?:and|&)\s+|[- ]and[- ]))\bdrop(?:s|ped|ping)?\b(?![-\s]+(?:shadows?|offs?|zones?)\b)|\b(?:rollouts?|roll(?:s|ed|ing)?[\s-]+out(?:s)?)\b/i,
+    message: 'Say launch.',
   },
   {
     id: 'corporate-verb',
@@ -465,18 +468,6 @@ export const COPY_RULES: readonly CopyRule[] = [
       'Jovie cannot message a DSP audience. Only permissioned subscribers.',
   },
 ];
-
-/** Soft structural limits by register. Exceeding them warns; the judge decides. */
-export const COPY_BUDGETS: Readonly<
-  Record<CopyRegister, { maxSentenceWords: number; maxExclamations: number }>
-> = {
-  'jovie-marketing': { maxSentenceWords: 22, maxExclamations: 0 },
-  'jovie-product-ui': { maxSentenceWords: 18, maxExclamations: 0 },
-  'jovie-transactional': { maxSentenceWords: 24, maxExclamations: 1 },
-  'jovie-persona': { maxSentenceWords: 24, maxExclamations: 1 },
-  'founder-tim': { maxSentenceWords: 32, maxExclamations: 1 },
-  'customer-voice': { maxSentenceWords: 40, maxExclamations: 3 },
-};
 
 /**
  * JOV-INV-046 dead-end copy. Rendered text must never tell a user a feature

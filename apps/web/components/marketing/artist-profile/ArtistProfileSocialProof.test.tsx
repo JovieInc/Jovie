@@ -98,7 +98,7 @@ describe('ArtistProfileReleaseCycleGallery', () => {
       })
     ).toBeInTheDocument();
     expect(container.querySelectorAll('figure')).toHaveLength(3);
-    expect(screen.getByText('Before The Drop')).toBeInTheDocument();
+    expect(screen.getByText('Before Launch')).toBeInTheDocument();
     expect(screen.getByText('Nearby Tickets')).toBeInTheDocument();
     expect(
       screen.getByTestId('marketing-section-product-gallery')

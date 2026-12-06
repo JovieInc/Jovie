@@ -13,7 +13,7 @@ export const PROOF_METHODOLOGY_COPY = {
   },
   benchmark: {
     heading: 'Benchmark Conditions',
-    body: "Every week a hosted runner loads one public profile per platform five times: Lighthouse with its default mobile profile and simulated throttling, plus a rendered browser load. We report the median, respect each site's robots.txt, identify our crawler by name and load nothing beyond a normal page view. If Jovie is slower on a metric, the benchmark records it and we work on it rather than drop it.",
+    body: "Every week a hosted runner loads one public profile per platform five times: Lighthouse with its default mobile profile and simulated throttling, plus a rendered browser load. We report the median, respect each site's robots.txt, identify our crawler by name and load nothing beyond a normal page view. If Jovie is slower on a metric, the benchmark records it and we work on it until it improves.",
   },
   meanings: {
     heading: 'What Each Number Means',

@@ -26,7 +26,7 @@ export async function generateMetadata({
 
   const artistName = result.profile.display_name ?? result.profile.username;
   const title = `Get release alerts from ${artistName}`;
-  const description = `New music, tour dates, and major announcements from ${artistName} — the moment they drop. Reply STOP to opt out.`;
+  const description = `New music, tour dates, and major announcements from ${artistName} as soon as they go live. Reply stop to opt out.`;
   const canonical = `${BASE_URL}/${result.profile.username}/alerts`;
 
   return {
