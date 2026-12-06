@@ -834,7 +834,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Resolve the authenticated same-build Preview
@@ -872,7 +872,7 @@ jobs:
             packages/api-client
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Verify exact staging Preview build-info for Checkout
@@ -1331,7 +1331,7 @@ jobs:
       - name: Prime Node toolcache
         if: ${{ steps.has-merge.outputs.skip != 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.has-merge.outputs.skip != 'true'
         with:
           node-version-file: '.nvmrc'
@@ -1483,7 +1483,7 @@ jobs:
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Check production still serves the resolved release
@@ -1725,7 +1725,7 @@ jobs:
           fi
       - uses: ./.github/actions/prime-node-toolcache
         if: steps.has-reviewer.outputs.skip != 'true'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.has-reviewer.outputs.skip != 'true'
         with:
           node-version-file: .nvmrc
