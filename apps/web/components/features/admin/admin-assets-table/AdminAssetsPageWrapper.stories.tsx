@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  dehydrate,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { expect, within } from 'storybook/test';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { queryKeys } from '@/lib/queries/keys';
 import { AdminAssetsPageWrapper } from './AdminAssetsPageWrapper';
 import { assets } from './story-fixtures';
 
@@ -39,3 +46,34 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const HydratedAssets: Story = {
+  args: { assets: [], total: 0 },
+  decorators: [
+    function HydratedAssetsDecorator(Story) {
+      const key = queryKeys.adminAssets.list({
+        pageSize: 20,
+        search: '',
+        sort: 'created_desc',
+        type: 'all',
+        issues: 'all',
+        verified: 'all',
+      });
+      const serverCache = new QueryClient();
+      serverCache.setQueryData(key, {
+        pages: [{ rows: assets, total: assets.length }],
+        pageParams: [1],
+      });
+      return (
+        <HydrateClient state={dehydrate(serverCache)}>
+          <Story />
+        </HydrateClient>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('cell', { name: /Signal Bloom.*Album/ })
+    ).toBeVisible();
+  },
+};

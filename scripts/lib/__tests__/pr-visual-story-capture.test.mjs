@@ -6,6 +6,22 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('routes the hydrated settings and admin screens to their rendered states', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/app/(shell)/admin/people/page.tsx',
+      'apps/web/app/app/(shell)/settings/contacts/page.tsx',
+      'apps/web/app/app/(shell)/settings/touring/page.tsx',
+      'apps/web/lib/queries/server.ts',
+      'apps/web/lib/queries/useChatConversationsQuery.ts',
+    ]);
+    expect(result.review_status).toBe('advisory');
+    expect(result.routes).toEqual([
+      '/iframe.html?id=admin-tables-assetspagewrapper--hydrated-assets&viewMode=story',
+      '/iframe.html?id=dashboard-organisms-settingscontactssection--hydrated-contacts&viewMode=story',
+      '/iframe.html?id=dashboard-organisms-settingstouringsection-states--hydrated-connection&viewMode=story',
+    ]);
+  });
+
   it('captures both release document surfaces for the attachment change', () => {
     expect(
       routeChangedFiles([

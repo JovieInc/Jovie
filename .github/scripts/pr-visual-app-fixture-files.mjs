@@ -55,3 +55,34 @@ export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);
+
+export const QUERY_HYDRATION_STORIES = new Map();
+// Hydrated query state is exercised in the real settings panels and Assets table.
+for (const [page, story, id] of [
+  [
+    'admin/people',
+    'admin/admin-assets-table/AdminAssetsPageWrapper.stories.tsx',
+    'admin-tables-assetspagewrapper--hydrated-assets',
+  ],
+  [
+    'settings/contacts',
+    'dashboard/organisms/SettingsContactsSection.stories.tsx',
+    'dashboard-organisms-settingscontactssection--hydrated-contacts',
+  ],
+  [
+    'settings/touring',
+    'dashboard/organisms/SettingsTouringSection.states.stories.tsx',
+    'dashboard-organisms-settingstouringsection-states--hydrated-connection',
+  ],
+]) {
+  const route = `/iframe.html?id=${id}&viewMode=story`;
+  QUERY_HYDRATION_STORIES.set(
+    `apps/web/app/app/(shell)/${page}/page.tsx`,
+    route
+  );
+  QUERY_HYDRATION_STORIES.set(`apps/web/components/features/${story}`, route);
+}
+QUERY_HYDRATION_STORIES.set(
+  'apps/web/lib/queries/server.ts',
+  QUERY_HYDRATION_STORIES.get('apps/web/app/app/(shell)/admin/people/page.tsx')
+);

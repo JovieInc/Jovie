@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminPeoplePage from '@/app/app/(shell)/admin/people/page';
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const { mockGetAdminAssets, mockAssetsWrapper } = vi.hoisted(() => ({
   mockGetAdminAssets: vi.fn(),

@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { dehydrate } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { expect, within } from 'storybook/test';
 import {
   createDashboardQueryClient,
   DashboardStoryProviders,
 } from '@/.storybook/dashboard-fixtures';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { queryKeys } from '@/lib/queries/keys';
 import { SettingsTouringSection } from './SettingsTouringSection';
 
@@ -62,3 +65,27 @@ export const Partial: Story = { decorators: [withConnection(CONNECTED)] };
 export const LongContent: Story = { decorators: [withConnection(LONG_NAME)] };
 
 export const Rtl: Story = { decorators: [withConnection(CONNECTED, 'rtl')] };
+
+export const HydratedConnection: Story = {
+  decorators: [
+    function HydratedConnectionDecorator(Story) {
+      const serverCache = createDashboardQueryClient();
+      serverCache.setQueryData(
+        queryKeys.tourDates.connection(PROFILE_ID),
+        CONNECTED
+      );
+      return (
+        <DashboardStoryProviders queryClient={createDashboardQueryClient()}>
+          <HydrateClient state={dehydrate(serverCache)}>
+            <Story />
+          </HydrateClient>
+        </DashboardStoryProviders>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(CONNECTED.artistName)
+    ).toBeVisible();
+  },
+};

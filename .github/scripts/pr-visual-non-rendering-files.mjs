@@ -1,6 +1,4 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Exact non-rendering source paths for the PR visual capture router.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
@@ -14,6 +12,8 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  // Conversation history fetches data; the shell owns its rendered UI.
+  'apps/web/lib/queries/useChatConversationsQuery.ts',
   ...MOBILE_PHOTO_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
   // The Library editor and release panel have dedicated rendered stories.

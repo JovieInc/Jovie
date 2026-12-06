@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { QUERY_HYDRATION_STORIES } from './pr-visual-app-fixture-files.mjs';
 
 const stories = [
   [
@@ -356,7 +357,7 @@ for (const file of [
 }
 
 export function storyCaptureRoute(file) {
-  return storyRoutes.get(file);
+  return QUERY_HYDRATION_STORIES.get(file) ?? storyRoutes.get(file);
 }
 
 export function captureStoryId(route) {

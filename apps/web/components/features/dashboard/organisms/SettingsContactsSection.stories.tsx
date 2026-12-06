@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { QueryClient } from '@tanstack/react-query';
+import { dehydrate, type QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 import {
@@ -7,6 +7,7 @@ import {
   DASHBOARD_FIXTURE_PROFILE_ID,
   DashboardStoryProviders,
 } from '@/.storybook/dashboard-fixtures';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
 import type { DashboardContact } from '@/types/contacts';
@@ -221,4 +222,23 @@ export const RtlDocument: Story = {
       );
     },
   ],
+};
+
+export const HydratedContacts: Story = {
+  decorators: [
+    function HydratedContactsDecorator(Story) {
+      return (
+        <DashboardStoryProviders queryClient={createDashboardQueryClient()}>
+          <HydrateClient state={dehydrate(seedClient(CONTACTS))}>
+            <Story />
+          </HydrateClient>
+        </DashboardStoryProviders>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Kelly Strickland')
+    ).toBeVisible();
+  },
 };
