@@ -1003,27 +1003,61 @@ jobs:
           else
             echo 'build=true' >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.reuse.outputs.reuse != 'true' && (matrix.proof == 'coverage' || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))
-        uses: ./.github/actions/setup-node-pnpm
-      - name: Run changed-behavior coverage ratchet
+      - name: Plan exact-head coverage
+        id: coverage_plan
         if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          COVERAGE_PLAN: ${{ runner.temp }}/source-coverage-plan.json
         run: |
           set -euo pipefail
+          [[ "$EVENT_BASE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          plan="$(node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --plan)"
-          if [ "$(jq -r '.applicable' <<<"$plan")" != true ]; then
-            echo 'No coverable web product source; non-applicable receipt recorded.'
-            exit 0
+          if ! git cat-file -e "$EVENT_BASE^{commit}"; then
+            git fetch --no-tags --filter=blob:none origin "$EVENT_BASE"
           fi
-          JOVIE_COVERAGE_INCLUDE="$(jq -r '.coverageInclude // [] | .[]' <<<"$plan")"
-          JOVIE_COVERAGE_RELATED_TESTS="$(jq -r '.relatedTests[]?' <<<"$plan")"
+          base_sha="$(git merge-base "$EVENT_BASE" "$EXPECTED_HEAD")"
+          node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --plan > "$COVERAGE_PLAN"
+          # Only an explicit, internally consistent no-selection can skip
+          # coverage. An invalid selector must fail this required job.
+          selection="$(jq -ser '
+            def strings: type == "array" and all(.[]; type == "string" and length > 0);
+            if length != 1 then error("Expected one coverage plan") else .[0] end
+            | if (.files | strings) and (.coverageInclude | strings) and (.relatedTests | strings) then
+                if .applicable == true and (.files | length) > 0 and
+                   (.coverageInclude | length) == (.files | length) then "selected"
+                elif .applicable == false and
+                   ([.files[], .coverageInclude[], .relatedTests[]] | length) == 0 then "not-selected"
+                else error("Inconsistent coverage selection") end
+              else error("Invalid coverage plan") end
+          ' "$COVERAGE_PLAN")"
+          policy="$(git rev-parse "$EXPECTED_HEAD:scripts/lib/changed-test-coverage.mjs")"
+          jq -c --arg selection "$selection" --arg base "$base_sha" --arg head "$EXPECTED_HEAD" \
+            --arg eventBase "$EVENT_BASE" --arg policy "$policy" \
+            '{schema:"jovie.source-coverage-selection/v1", selection:$selection, base:$base,
+              eventBase:$eventBase, head:$head, policy:$policy, files, coverageInclude, relatedTests}' \
+            "$COVERAGE_PLAN"
+          printf 'base=%s\nselection=%s\n' "$base_sha" "$selection" >> "$GITHUB_OUTPUT"
+      - if: steps.reuse.outputs.reuse != 'true' && ((matrix.proof == 'coverage' && steps.coverage_plan.outputs.selection != 'not-selected') || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Run changed-behavior coverage ratchet
+        if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true' && steps.coverage_plan.outputs.selection != 'not-selected'
+        env:
+          SELECTION: ${{ steps.coverage_plan.outputs.selection }}
+          BASE_SHA: ${{ steps.coverage_plan.outputs.base }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          COVERAGE_PLAN: ${{ runner.temp }}/source-coverage-plan.json
+        run: |
+          set -euo pipefail
+          test "$SELECTION" = selected
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          JOVIE_COVERAGE_INCLUDE="$(jq -r '.coverageInclude // [] | .[]' "$COVERAGE_PLAN")"
+          JOVIE_COVERAGE_RELATED_TESTS="$(jq -r '.relatedTests[]' "$COVERAGE_PLAN")"
           export JOVIE_COVERAGE_INCLUDE JOVIE_COVERAGE_RELATED_TESTS
-          pnpm --filter @jovie/web test:coverage --changed "$base_sha" --bail 1
-          node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --coverage apps/web/coverage/coverage-final.json
+          pnpm --filter @jovie/web test:coverage --changed "$BASE_SHA" --bail 1
+          test -s apps/web/coverage/coverage-final.json
+          node scripts/check-changed-test-coverage.mjs --base "$BASE_SHA" --head "$EXPECTED_HEAD" --coverage apps/web/coverage/coverage-final.json
       - name: Resolve Next build cache hour
         id: next-build-cache-hour
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
