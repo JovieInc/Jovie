@@ -84,10 +84,15 @@ const WORK_INSPECTOR_STATES = new Map([
  * The Work capture for a changed file, or null when the file is not Work
  * source. `requiredState` names an inspector state the capture cannot show.
  */
-export function workCaptureRouting(file) {
+export function workCaptureRouting(file, changedFiles = []) {
   if (
     file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
-    file === 'apps/web/app/app/(shell)/library/page.tsx' ||
+    // The shared loader is covered here when it ships together with the
+    // Approved Photos view. Work loader changes alone still require proof.
+    (file === 'apps/web/app/app/(shell)/library/page.tsx' &&
+      changedFiles.includes(
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx'
+      )) ||
     /^apps\/web\/app\/app\/\(shell\)\/library\/approved-photos\/(?:ApprovedPhotosView|ApprovedPhotoCard|ApprovedPhotoGrid)\.tsx$/.test(
       file
     )

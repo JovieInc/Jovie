@@ -58,7 +58,8 @@ export function ApprovedPhotoCard({
               <Button
                 type='button'
                 size='sm'
-                variant='destructive'
+                variant='primary'
+                destructive
                 disabled={pending}
                 onClick={() =>
                   startTransition(async () => {

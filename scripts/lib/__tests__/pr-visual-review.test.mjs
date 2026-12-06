@@ -98,6 +98,18 @@ describe('bounded PR visual review contract', () => {
     ).toMatchObject({ routes: [], review_status: 'unavailable' });
   });
 
+  it('captures Approved Photos when the Work route and its photo view change together', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/page.tsx',
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/library-approved-photos'],
+      review_status: 'advisory',
+    });
+  });
+
   it('routes the authenticated session boundary through chat instead of masking it with a public capture', () => {
     expect(
       routeChangedFiles([
