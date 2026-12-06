@@ -92,6 +92,23 @@ describe('rendered visual evidence', () => {
     }
   });
 
+  it('routes money, release clicks and loading charts to their responsive fixture', () => {
+    const route =
+      '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+    for (const file of [
+      'apps/web/app/app/money/MoneyTrendChart.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+      'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+      'apps/web/components/molecules/ContentChartState.tsx',
+      'packages/ui/charts/line-chart.stories.tsx',
+      'packages/ui/charts/line-chart.tsx',
+    ]) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual([route]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
   it('requires observed Storybook identity for changed components without an app route', () => {
     const routing = routeChangedFiles([
       'apps/web/components/features/home/HeroSpotifyResults.tsx',

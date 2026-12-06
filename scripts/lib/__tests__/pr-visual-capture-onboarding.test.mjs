@@ -25,9 +25,12 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
   );
 });
 
-test('cohort promotion evidence emits no markup and leaves onboarding capture intact', () => {
-  const gate = 'apps/web/lib/onboarding/promotion-gate.ts';
-  assert.deepEqual(routeChangedFiles([gate]), {
+test('promotion evidence and script aggregation emit no markup and leaves onboarding capture intact', () => {
+  const serverInputs = [
+    'apps/web/lib/onboarding/promotion-gate.ts',
+    'apps/web/lib/onboarding/script-aggregation.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(serverInputs), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -38,12 +41,13 @@ test('cohort promotion evidence emits no markup and leaves onboarding capture in
     'apps/web/components/features/onboarding/OnboardingShell.tsx';
   const capture = routeChangedFiles([rendered]);
   assert.equal(capture.shouldReview, true);
-  assert.deepEqual(routeChangedFiles([gate, rendered]), capture);
+  assert.deepEqual(routeChangedFiles([...serverInputs, rendered]), capture);
 
   const unknown = 'apps/web/lib/onboarding/unknown-presentation.ts';
-  assert.deepEqual(routeChangedFiles([gate, unknown]).missingCoverage, [
-    { file: unknown, reason: 'unsupported-surface' },
-  ]);
+  assert.deepEqual(
+    routeChangedFiles([...serverInputs, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
 });
 
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {

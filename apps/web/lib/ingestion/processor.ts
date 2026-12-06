@@ -11,6 +11,7 @@
  * - Merge logic: import from './merge'
  */
 
+import { processClaimReachRecheckJob } from '@/lib/claim/reach-recheck.server';
 import type { DbOrTransaction } from '@/lib/db';
 import type { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { importMissingAppleMusicReleases } from '@/lib/discography/apple-music-import';
@@ -25,6 +26,7 @@ import { processWaitlistEmailJob } from '@/lib/waitlist/email-jobs';
 import { processWaitlistWinbackEmailJob } from '@/lib/waitlist/winback-email-job';
 import { processBeaconsJob } from './jobs/beacons';
 import { processLayloJob } from './jobs/laylo';
+import { processSpotifyImportRetryJob } from './jobs/spotify-import-retry';
 import { processTikTokJob } from './jobs/tiktok';
 import { processTwitterJob } from './jobs/twitter';
 import { processYouTubeJob } from './jobs/youtube';
@@ -83,6 +85,9 @@ export const SELF_MANAGED_JOB_TYPES = new Set([
   'import_tiktok',
   'import_twitter',
   'import_youtube',
+  // Spotify HTTP for a whole catalog import: never inside a held transaction.
+  'spotify_import_retry',
+  'claim_reach_recheck',
 ]);
 
 /**
@@ -155,6 +160,10 @@ export async function processJob(
       }
       return result;
     }
+    case 'spotify_import_retry':
+      return processSpotifyImportRetryJob(job.payload);
+    case 'claim_reach_recheck':
+      return processClaimReachRecheckJob(job.payload);
     default:
       throw new Error(`Unsupported ingestion job type: ${job.jobType}`);
   }

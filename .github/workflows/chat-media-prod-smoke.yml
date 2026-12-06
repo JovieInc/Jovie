@@ -1,0 +1,87 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), sends one chat message with a generated PNG and MP4, and deletes that conversation in the same run. Doppler jovie-web/prd secrets are scoped to the walk step (DATABASE_URL and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation.
+# removal-trigger: Fold into the production golden-path certification run once it walks chat attachments itself.
+name: Chat Media Prod Smoke
+
+# On-demand proof that image and video attachments work in chat: upload,
+# send, the image renders and the video plays. ORIGIN can point the same walk
+# at staging (https://staging.jov.ie shares the production project and DB).
+# Dispatch only: GitHub crons are frozen (JOV-INV-042).
+
+on:
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: Site to walk
+        type: choice
+        default: https://jov.ie
+        options:
+          - https://jov.ie
+          - https://staging.jov.ie
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-media-prod-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Image and video in chat on production
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: Production – jovie
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+        with:
+          visual_baselines: 'false'
+      - uses: ./.github/actions/setup-doppler
+
+      - name: Check Chrome and ffmpeg
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          ffmpeg -hide_banner -version | head -1
+
+      - name: Send an image and a video in chat as the returning canary
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          FLOW: ./flow-chat-media.mjs
+          EMAIL: browse-ready+clerk_test@jov.ie
+          BROWSER_CHANNEL: chrome
+          ORIGIN: ${{ inputs.origin }}
+          OUT: ${{ runner.temp }}/chat-media-smoke
+        run: |
+          set -euo pipefail
+          test -n "${DOPPLER_TOKEN:-}"
+          status=0
+          doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN \
+              node scripts/golden-path-walk/walk.mjs || status=$?
+          {
+            echo "### Chat media smoke ($ORIGIN)"
+            jq -r '"failure: \(.failure // "none")"' "$OUT/meta.json" || true
+            jq -r '.[] | "- \(.step) \(.title)"' "$OUT/steps.json" || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Upload walk evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chat-media-prod-smoke
+          path: ${{ runner.temp }}/chat-media-smoke
+          retention-days: 7
+          if-no-files-found: warn

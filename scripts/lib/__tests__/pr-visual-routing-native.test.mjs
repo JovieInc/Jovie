@@ -213,11 +213,28 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   ];
   assert.equal(routeChangedFiles(tests).shouldReview, false);
   for (const file of [
-    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/AppShell/UnmappedView.swift',
+    'apps/macos/JovieMac/RootView.swift',
     'apps/ios/JovieTests/../Jovie/RootView.swift',
   ]) {
     assert.deepEqual(routeChangedFiles([...tests, file]).missingCoverage, [
       { file, reason: 'unsupported-surface' },
     ]);
   }
+});
+
+test('iOS app Swift selects native screenshots without starting browser capture', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-library',
+    'ios-library-photos',
+    'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
 });

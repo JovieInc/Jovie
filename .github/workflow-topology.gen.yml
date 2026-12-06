@@ -218,6 +218,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:chat-first-token-sample
     jobCount: 1
+  - name: Chat Media Prod Smoke
+    path: .github/workflows/chat-media-prod-smoke.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:smoke
+    jobCount: 1
   - name: Cheap Fixer
     path: .github/workflows/cheap-fixer.yml
     active: true
@@ -1298,7 +1309,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:capture
-    jobCount: 2
+    jobCount: 4
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true

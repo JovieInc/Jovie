@@ -25,6 +25,8 @@ import { gateway, streamText } from '@/lib/ai/sdk';
 import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import type { ChatAccountContext } from '@/lib/chat/account-context';
 import {
+  chatModelsAcceptFileInput,
+  describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
   validateChatMessageParts,
 } from '@/lib/chat/attachment-policy';
@@ -603,7 +605,10 @@ export async function executeChatTurn(
         ) as unknown as LanguageModel)
       : (rotatingModel as unknown as LanguageModel),
     system: buildCachedSystemMessages(systemPromptParts),
-    messages: modelMessages,
+    // Text-only chat models get attachments as notes, never as file parts.
+    messages: chatModelsAcceptFileInput(gatewayRetryChain)
+      ? modelMessages
+      : describeAttachmentsForTextOnlyModel(modelMessages),
     ...(writingPilot
       ? {
           ...writingPilotBounds(writingPilot.budget),
