@@ -479,6 +479,7 @@ absent.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
+- **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
 
 ### Copy Is the Message, Never the Brief
 
