@@ -19,6 +19,10 @@ const DEAD_END_COPY = /unavailable|not available|coming soon/i;
 const SURFACES: Readonly<
   Record<AppRenderSurfaceId, { testId: string; text: readonly string[] }>
 > = {
+  'document-editor': {
+    testId: 'document-editor-render-fixture',
+    text: ['Deep End launch film', 'Script · R3'],
+  },
   'home-survey': {
     testId: 'home-survey-render-fixture',
     text: ['How would you feel if you could no longer use Jovie?'],

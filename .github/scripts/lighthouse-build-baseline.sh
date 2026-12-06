@@ -121,13 +121,18 @@ case "$mode" in
     # Served art under apps/web/public is in Git LFS (#27020), and head comes
     # from a downloaded build, so nothing here pulled it: the base build's
     # postbuild refuses pointers and the gate lost its baseline (2026-11-29).
+    # /product-screenshots/* are public symlinks into the LFS screenshot
+    # catalog, so pull it too, with the include every other build job uses
+    # (.github/actions/lfs-pull); public/** alone left 41 pointers and lost
+    # every baseline again (2026-12-05).
     # Consume the complete listing: grep -q closes the pipe early and can
     # SIGPIPE git-lfs, silently skipping hydration under pipefail.
-    base_lfs_files="$(git lfs ls-files --include 'apps/web/public/**')" ||
+    lfs_include='apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+    base_lfs_files="$(git lfs ls-files --include "$lfs_include")" ||
       lost "could not list the base's Git LFS files"
     if [ -n "$base_lfs_files" ]; then
       git lfs install --local --skip-smudge --skip-repo >/dev/null &&
-        GIT_TERMINAL_PROMPT=0 git lfs pull --include 'apps/web/public/**' ||
+        GIT_TERMINAL_PROMPT=0 git lfs pull --include "$lfs_include" ||
         lost "could not pull the base's Git LFS files"
     fi
     echo "Building base $base_sha for the Lighthouse baseline."

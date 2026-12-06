@@ -360,6 +360,19 @@ try {
         result.assertion.expectedOutcome =
           'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
       }
+      // A client boundary that suspends again after hydration hides the server
+      // HTML until it resolves; networkidle can land inside that window (run
+      // 47577991260: a blank /demo/showcase/analytics). Wait, bounded, for
+      // painted text; a route that never paints still fails below.
+      await page
+        .waitForFunction(
+          () => document.body.innerText.trim().length > 0,
+          null,
+          {
+            timeout: CAPTURE_TIMEOUT_MS,
+          }
+        )
+        .catch(() => {});
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');

@@ -31,10 +31,7 @@ import {
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
-import {
-  DEMO_RELEASES_CAPTURE_FILES,
-  WORK_IA_NAV_CAPTURE_FILES,
-} from './pr-visual-work-ia-capture.mjs';
+import * as workIa from './pr-visual-work-ia-capture.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
@@ -192,7 +189,7 @@ const DASHBOARD_NAV_FILE =
 // The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
-  ...WORK_IA_NAV_CAPTURE_FILES,
+  ...workIa.WORK_IA_NAV_CAPTURE_FILES,
   'apps/web/components/features/dashboard/dashboard-nav/types.ts',
 ]);
 const DASHBOARD_NAV_ROW_FILE =
@@ -231,6 +228,7 @@ const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
+  ...workIa.WORK_IA_SHOWCASE_CAPTURE_ROUTES,
   [
     // Shot specs and their re-rendered manifest render on /artist-profiles.
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
@@ -239,7 +237,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     // The demo Work list renders in the releases showcase surface (the same
     // shell the hero capture route uses; /dev/hero-shell is development-only).
-    DEMO_RELEASES_CAPTURE_FILES,
+    workIa.DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],
   [
@@ -430,6 +428,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(workIa.DOCUMENT_EDITOR_CAPTURE_ROUTE);
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);

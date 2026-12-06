@@ -136,6 +136,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     'apps/web/lib/screen-cert/app-render-surfaces.ts',
   ])
     assert.deepEqual(routeChangedFiles([file]).routes, [
+      '/renders/surfaces/document-editor',
       '/renders/surfaces/home-survey',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/library-work',

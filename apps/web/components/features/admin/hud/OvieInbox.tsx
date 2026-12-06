@@ -76,6 +76,14 @@ export function OvieInbox({
     const nextIndex = (selectedIndex + 1) % cases.length;
     setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
   }
+  const moveCursor =
+    caseId === undefined && cases.length > 1
+      ? (delta: -1 | 1) => {
+          const base = Math.max(selectedIndex, 0);
+          const next = Math.min(Math.max(base + delta, 0), cases.length - 1);
+          setSelection(cases[next]?.id ?? null);
+        }
+      : undefined;
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
@@ -192,6 +200,7 @@ export function OvieInbox({
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
+                  onMove={moveCursor}
                   onApprove={() => void decideNow(item, 'approve')}
                   onReject={() => void decideNow(item, 'reject')}
                   onRetry={

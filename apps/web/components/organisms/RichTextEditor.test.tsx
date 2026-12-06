@@ -20,6 +20,42 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
+  it('renders a release mention as a chip with its real artwork', async () => {
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'Pitch ' },
+                {
+                  type: 'releaseMention',
+                  attrs: {
+                    releaseId: 'r1',
+                    label: 'The Deep End',
+                    artworkUrl: '/img/releases/the-deep-end.jpg',
+                  },
+                },
+              ],
+            },
+          ],
+        }}
+        onChange={vi.fn()}
+        ariaLabel='Document Body'
+      />
+    );
+    const editor = screen.getByLabelText('Document Body');
+    await waitFor(() =>
+      expect(editor.querySelector('[data-release-mention="r1"]')).not.toBeNull()
+    );
+    expect(editor).toHaveTextContent('The Deep End');
+    expect(editor.querySelector('img')?.getAttribute('src')).toBe(
+      '/img/releases/the-deep-end.jpg'
+    );
+  });
+
   it('exposes direct formatting controls and the current save state', () => {
     render(
       <RichTextEditor
@@ -109,6 +145,21 @@ describe('RichTextEditor', () => {
     );
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Text Style' })).toBeDisabled();
+  });
+
+  it('opens a document without reporting an edit', async () => {
+    // TipTap's setEditable emits an update by default, which marked every
+    // opened document "Unsaved changes" (found by the document-editor capture).
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={content}
+        onChange={onChange}
+        ariaLabel='Document Content'
+      />
+    );
+    expect(await screen.findByText('Opening beat')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('synchronizes external document changes without emitting a local edit', async () => {

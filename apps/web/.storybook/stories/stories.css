@@ -1,0 +1,16 @@
+/**
+ * Tailwind context for the Storybook-only stories in this folder.
+ *
+ * Tailwind's automatic source detection skips the dot-directory .storybook,
+ * and app/globals.css does not scan it, so a class used only by these stories
+ * compiled only while some app file happened to use it too. On 2026-12-05 a
+ * design-studio refactor dropped the last other min-h-[360px] and every
+ * elevation-matrix snapshot collapsed (360px expected, 250px rendered).
+ * Same shape as styles/system-b-app.css: no automatic detection, the shared
+ * theme and custom utilities by reference, and this folder as the one source.
+ */
+@layer theme, base, clerk, components, utilities;
+@import "tailwindcss" source(none);
+@import "tw-animate-css" reference;
+@import "../../styles/tailwind-foundation.css" reference;
+@source "./";

@@ -25,6 +25,7 @@ import {
 } from 'react';
 import type { RichTextDocument } from '@/lib/rich-text/document';
 import { createRichTextStarterKit } from '@/lib/rich-text/extensions';
+import { ReleaseMention } from '@/lib/rich-text/release-mention';
 import { cn } from '@/lib/utils';
 import styles from './RichTextEditor.module.css';
 
@@ -228,6 +229,7 @@ export const RichTextEditor = forwardRef<
   const editor = useEditor({
     extensions: [
       createRichTextStarterKit(),
+      ReleaseMention,
       Placeholder.configure({ placeholder }),
     ],
     content,
@@ -253,7 +255,11 @@ export const RichTextEditor = forwardRef<
   });
 
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    if (!editor) return;
+    // No update event: toggling editability is not an edit. Repaint the
+    // toolbar directly so its controls follow the editable state.
+    editor.setEditable(!readOnly, false);
+    refreshToolbar();
   }, [editor, readOnly]);
 
   useEffect(() => {

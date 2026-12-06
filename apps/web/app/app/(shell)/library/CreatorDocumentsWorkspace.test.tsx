@@ -11,6 +11,7 @@ import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { CreatorDocumentsWorkspace as CreatorDocumentsWorkspaceComponent } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
 
+vi.mock('./DocumentVersionStrip', () => ({ DocumentVersionStrip: () => null }));
 function CreatorDocumentsWorkspace({
   creatorProfileId = '22222222-2222-4222-8222-222222222222',
   ...props

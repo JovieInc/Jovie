@@ -12,6 +12,7 @@ import {
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
+import { DOCUMENT_EDITOR_CAPTURE_ROUTE } from './pr-visual-work-ia-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
@@ -142,6 +143,49 @@ async function prepareLibraryWork(page, timeout) {
   };
 }
 
+const DOCUMENT_EDITOR_TITLE = 'Deep End launch film';
+const DOCUMENT_EDITOR_REVISIONS = ['R1', 'R2', 'R3'];
+
+/**
+ * Actual private documents workspace with a script open in its editor: the
+ * title field, meta line and a version strip seeded with three revisions.
+ * Opening needs no click and no request; the revision cache is pre-seeded.
+ * A freshly opened document must not read as edited.
+ */
+async function prepareDocumentEditor(page, timeout) {
+  const fixture = visible(page.getByTestId('document-editor-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  // Desktop paints the editor in the shell's rail slot; below lg the same
+  // drawer is a full-screen sheet portaled to <body>, outside the fixture.
+  const titleField = visible(
+    page.getByRole('textbox', { name: 'Document Title', exact: true })
+  );
+  await titleField.waitFor({ state: 'visible', timeout });
+  if ((await titleField.inputValue()) !== DOCUMENT_EDITOR_TITLE)
+    throw new Error('Document editor opened the wrong document');
+  await visible(page.getByTestId('document-meta-line')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  const strip = visible(page.getByTestId('document-version-strip'));
+  await strip.waitFor({ state: 'visible', timeout });
+  const revisions = (await strip.getByRole('listitem').allInnerTexts()).map(
+    text => text.split(/\s+/)[0]
+  );
+  if (DOCUMENT_EDITOR_REVISIONS.some(revision => !revisions.includes(revision)))
+    throw new Error('Document version strip is missing a revision');
+  if (await page.getByText(DEAD_END_COPY).count())
+    throw new Error('Document editor rendered dead-end copy');
+  if (await page.getByText('Unsaved changes', { exact: true }).count())
+    throw new Error('Document editor opened a saved revision as edited');
+  return {
+    state: 'document-editor-script-open',
+    title: DOCUMENT_EDITOR_TITLE,
+    revisions,
+    presentationOnly: true,
+  };
+}
+
 /** Actual panel with a prepared package; initialData skips every request. */
 async function prepareMetadataAgent(page, timeout) {
   const fixture = visible(page.getByTestId('metadata-agent-render-fixture'));
@@ -252,6 +296,8 @@ async function prepareSettingsConnectors(page, timeout) {
 }
 
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === DOCUMENT_EDITOR_CAPTURE_ROUTE)
+    return prepareDocumentEditor(page, timeout);
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
@@ -272,6 +318,15 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === DOCUMENT_EDITOR_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'document-editor-script-open' &&
+      observed.title === DOCUMENT_EDITOR_TITLE &&
+      DOCUMENT_EDITOR_REVISIONS.every(revision =>
+        observed.revisions?.includes(revision)
+      ) &&
+      observed.presentationOnly === true
+    );
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return (
       observed?.state === 'founder-funnel-loaded' &&

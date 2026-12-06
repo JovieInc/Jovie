@@ -1,3 +1,4 @@
+import './stories.css';
 import { Card, CardContent, CardHeader, CardTitle } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';

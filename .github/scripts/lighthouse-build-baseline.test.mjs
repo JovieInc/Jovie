@@ -39,6 +39,14 @@ else if (['status', 'fetch', 'diff', 'ls-files', 'checkout'].includes(args[0])) 
 else if (args[0] === 'show') process.stdout.write('importers:\\n  .:\\n');
 else if (args[0] === 'lfs' && args[1] === 'ls-files') {
   const mode = process.env.BASELINE_LISTING;
+  const include = args[args.indexOf('--include') + 1] ?? '';
+  if (mode === 'catalog-only') {
+    // The served product shots are public symlinks into the LFS catalog.
+    if (include.split(',').includes('apps/web/screenshot-catalog/current/*.png'))
+      process.stdout.write('1234567890 - apps/web/screenshot-catalog/current/shot.png\\n');
+    record('listing-complete');
+    process.exit(0);
+  }
   if (mode === 'failed') {
     process.stdout.write('1234567890 - apps/web/public/survey.png\\n');
     process.exit(7);
@@ -59,6 +67,10 @@ else if (args[0] === 'lfs' && args[1] === 'ls-files') {
 } else if (args[0] === 'lfs' && args[1] === 'install') {}
 else if (args[0] === 'lfs' && args[1] === 'pull') {
   if (process.env.BASELINE_LISTING === 'pull-failed') process.exit(8);
+  if (
+    process.env.BASELINE_LISTING === 'catalog-only' &&
+    !args[args.indexOf('--include') + 1].split(',').includes('apps/web/screenshot-catalog/current/*.png')
+  ) process.exit(10);
   fs.writeFileSync(process.env.BASELINE_HYDRATED, 'hydrated');
 } else throw new Error('Unexpected git call: ' + JSON.stringify(args));
 `,
@@ -150,4 +162,18 @@ test('retains a failed pull as a lost baseline without compiling unhydrated asse
     /^lost=could not pull the base's Git LFS files$/m
   );
   assert.ok(!result.calls.includes('build'));
+});
+
+test('hydrates the screenshot catalog the public product shots link to', t => {
+  const result = runBaseline(t, 'catalog-only');
+  const pull = result.calls.find(
+    call => Array.isArray(call) && call[0] === 'lfs' && call[1] === 'pull'
+  );
+  assert.ok(pull, 'catalog-only base must still pull LFS art');
+  assert.deepEqual(pull[pull.indexOf('--include') + 1].split(','), [
+    'apps/web/screenshot-catalog/current/*.png',
+    'apps/web/public/**',
+  ]);
+  assert.ok(result.calls.indexOf('build') > result.calls.indexOf(pull));
+  assert.match(result.output, /^built=true$/m);
 });

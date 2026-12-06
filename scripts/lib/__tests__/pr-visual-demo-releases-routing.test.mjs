@@ -45,3 +45,44 @@ describe('checkout success surface route', () => {
     expect(result).not.toHaveProperty('missingCoverage');
   });
 });
+
+describe('design studio, insights and decision card surface routes', () => {
+  it.each([
+    [
+      'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/app/(shell)/library/DocumentEditorHeader.stories.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/app/(shell)/library/DocumentVersionStrip.stories.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/api/library/documents/[id]/revisions/route.ts',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/lib/rich-text/release-mention.ts',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/lib/design-studio/library-preview.tsx',
+      '/demo/showcase/shell-library',
+    ],
+    [
+      'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
+      '/demo/showcase/analytics',
+    ],
+    [
+      'apps/web/components/features/admin/decision-card/DecisionCard.tsx',
+      '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story',
+    ],
+  ])('captures %s on %s', (file, route) => {
+    const result = routeChangedFiles([file]);
+    expect(result.routes).toContain(route);
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
