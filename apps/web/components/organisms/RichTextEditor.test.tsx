@@ -141,13 +141,16 @@ describe('RichTextEditor', () => {
       clipboardData: {
         getData: (type: string) =>
           type === 'text/plain'
-            ? '# Launch\n\n**Announce**\n\n[] Follow up'
+            ? '# Launch\n\n**Announce**\n\n````text\n[] literal\n```\n- [] also literal\n````\n\n[] Follow up'
             : '',
       },
     });
 
     expect(body.querySelector('h1')).toHaveTextContent('Launch');
     expect(body.querySelector('strong')).toHaveTextContent('Announce');
+    expect(body.querySelector('pre code')?.textContent).toBe(
+      '[] literal\n```\n- [] also literal'
+    );
     expect(screen.getByRole('checkbox')).toBeInTheDocument();
     expect(onChange).toHaveBeenCalled();
   });

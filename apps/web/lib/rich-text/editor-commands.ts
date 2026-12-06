@@ -73,10 +73,7 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent) {
   )
     return false;
 
-  const markdown = text
-    .replace(/^ {0,3}(?=\[[ xX]?\][ \t])/gm, '$&- ')
-    .replace(/^( {0,3}- \[)(?=\][ \t])/gm, '$1 ');
-  const parsed = editor.markdown.parse(markdown);
+  const parsed = editor.markdown.parse(normalizeChecklistShorthand(text));
   if (
     !richTextDocumentSchema.safeParse(parsed).success ||
     !parsed.content?.length
@@ -84,6 +81,40 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent) {
     return false;
 
   return editor.commands.insertContent(parsed.content);
+}
+
+function normalizeChecklistShorthand(text: string) {
+  let fence: string | undefined;
+
+  return text
+    .split('\n')
+    .map(line => {
+      const marker = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/.exec(line);
+      const run = marker?.[1];
+      const tail = marker?.[2] ?? '';
+
+      if (fence) {
+        if (
+          run &&
+          run[0] === fence[0] &&
+          run.length >= fence.length &&
+          !tail.trim()
+        ) {
+          fence = undefined;
+        }
+        return line;
+      }
+
+      if (run && (run[0] === '~' || !tail.includes('`'))) {
+        fence = run;
+        return line;
+      }
+
+      return line
+        .replace(/^ {0,3}(?=\[[ xX]?\][ \t])/, '$&- ')
+        .replace(/^( {0,3}- \[)(?=\][ \t])/, '$1 ');
+    })
+    .join('\n');
 }
 
 function hasMarkdownSyntax(text: string) {
