@@ -103,6 +103,7 @@ export function fakeNetwork({ issues = [], failPutFor = [] } = {}) {
         id: `new-${created.length}`,
         identifier: `JOV-90${created.length}`,
         title: variables.input.title,
+        description: variables.input.description,
         state: { type: 'triage' },
         labels: { nodes: variables.input.labelIds.map(id => ({ id })) },
       };

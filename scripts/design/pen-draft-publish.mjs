@@ -11,8 +11,9 @@
  * `--dir` holds one folder per artifact, as actions/download-artifact writes
  * them. For every frame with a png it uploads the png to Linear, then creates
  * or updates the issue titled `Pen draft for approval: <frame>`. One issue per
- * frame, never a second one. Undecided Backlog issues move to Triage for the
- * Ovie inbox; Todo and canceled decisions remain untouched. Any failed upload
+ * frame, never a second one. Replaying an already published run preserves its
+ * existing picture and review context. Undecided Backlog issues move to Triage
+ * for the Ovie inbox; Todo and canceled decisions remain untouched. Any failed upload
  * or issue write exits 1.
  */
 import { readFileSync } from 'node:fs';
@@ -244,7 +245,7 @@ async function findApprovalIssue(ctx, frame) {
         first: 50
         includeArchived: true
       ) {
-        nodes { id identifier title createdAt state { type } labels { nodes { id } } }
+        nodes { id identifier title description createdAt updatedAt state { type } labels { nodes { id } } }
       }
     }`,
     { teamId: JOVIE_TEAM_ID, title: approvalTitle(frame) }
@@ -259,16 +260,12 @@ async function findApprovalIssue(ctx, frame) {
 /**
  * Create the frame's approval issue, or put the new picture on the old one.
  * @param {Context} ctx
- * @param {{frame: string, description: string, refs: TeamRefs}} draft
+ * @param {{frame: string, description: string, refs: TeamRefs, issue: any}} draft
  * @returns {Promise<Upserted | Failure>}
  */
-export async function upsertApprovalIssue(ctx, { frame, description, refs }) {
-  const found = await retried(ctx, frame, 'pen_issue_find', () =>
-    findApprovalIssue(ctx, frame)
-  );
-  if (failed(found)) return found;
-  if (found.issue) {
-    const labelled = (found.issue.labels?.nodes ?? []).some(
+async function upsertApprovalIssue(ctx, { frame, description, refs, issue }) {
+  if (issue) {
+    const labelled = (issue.labels?.nodes ?? []).some(
       label => label?.id === refs.labelId
     );
     const updated = await retried(ctx, frame, 'pen_issue_update', () =>
@@ -279,10 +276,10 @@ export async function upsertApprovalIssue(ctx, { frame, description, refs }) {
           issueUpdate(id: $id, input: $input) { success issue { id identifier } }
         }`,
         {
-          id: found.issue.id,
+          id: issue.id,
           input: {
             description,
-            ...(found.issue.state?.type === 'backlog'
+            ...(issue.state?.type === 'backlog'
               ? { stateId: refs.stateId }
               : {}),
             ...(labelled ? {} : { addedLabelIds: [refs.labelId] }),
@@ -296,7 +293,7 @@ export async function upsertApprovalIssue(ctx, { frame, description, refs }) {
     return {
       ok: true,
       action: 'updated',
-      identifier: found.issue.identifier ?? null,
+      identifier: issue.identifier ?? null,
     };
   }
   // No retry: a create that timed out may have landed, and a second create
@@ -376,11 +373,71 @@ export async function publishDrafts({
   const refs = await resolveTeamRefs(ctx);
   if (failed(refs)) return { ...done(), ok: false, reason: refs.reason };
   for (const { frame, bytes } of pictures) {
+    const found = await retried(ctx, frame, 'pen_issue_find', () =>
+      findApprovalIssue(ctx, frame)
+    );
+    if (failed(found)) {
+      rows.push({
+        frame,
+        ok: false,
+        reason: found.reason,
+        detail: found.detail,
+      });
+      continue;
+    }
+    const existing = found.issue;
+    // Use the exact draft source line already stored by the publisher. A replay
+    // must preserve review notes and the picture associated with that run.
+    const sourceLines = [
+      `Drafted by ${runUrl}`,
+      `Drafted by <${runUrl}>`,
+      `Drafted by [${runUrl}](${runUrl})`,
+      `Drafted by [${runUrl}](<${runUrl}>)`,
+    ];
+    if (
+      existing?.description
+        ?.split(/\r?\n/)
+        .some(line => sourceLines.includes(line))
+    ) {
+      rows.push({
+        frame,
+        ok: true,
+        action: 'already-published',
+        identifier: existing.identifier ?? null,
+      });
+      continue;
+    }
     const upload = await retried(ctx, frame, 'pen_upload', () =>
       uploadPng(ctx, { frame, bytes })
     );
     if (failed(upload)) {
       rows.push({ frame, ok: false, reason: upload.reason });
+      continue;
+    }
+    // The upload can take long enough for someone to edit the approval.
+    const current = await retried(ctx, frame, 'pen_issue_find', () =>
+      findApprovalIssue(ctx, frame)
+    );
+    if (failed(current)) {
+      rows.push({
+        frame,
+        ok: false,
+        reason: current.reason,
+        detail: current.detail,
+      });
+      continue;
+    }
+    if (
+      current.issue?.id !== existing?.id ||
+      current.issue?.updatedAt !== existing?.updatedAt
+    ) {
+      rows.push({
+        frame,
+        ok: false,
+        reason: 'pen_issue_revision_conflict',
+        detail:
+          'The approval changed during publication. Review it before retrying.',
+      });
       continue;
     }
     const issue = await upsertApprovalIssue(ctx, {
@@ -391,6 +448,7 @@ export async function publishDrafts({
         runUrl,
       }),
       refs,
+      issue: existing,
     });
     rows.push(
       failed(issue)
