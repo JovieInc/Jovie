@@ -162,3 +162,41 @@ export {
 } from './outage-policy';
 // Plan-Aware Rate Limiter Factory
 export { createPlanAwareRateLimiter } from './plan-aware-limiter';
+export type { RateLimiterBackend, RateLimiterOptions } from './rate-limiter';
+// Rate Limiter Classes
+export {
+  createRateLimiter,
+  isRateLimitingEnabled,
+  RateLimiter,
+} from './rate-limiter';
+export {
+  createRedisRateLimiter,
+  getRedisClient,
+  isRedisAvailable,
+} from './redis-limiter';
+// Types
+export type {
+  PlanAwareLimiterOptions,
+  PlanAwareRateLimiter,
+  PlanRateLimitConfig,
+  PublicEndpointType,
+  RateLimitConfig,
+  RateLimitKeyType,
+  RateLimitReadResult,
+  RateLimitResult,
+  RateLimitStatus,
+  TrackingEndpointType,
+} from './types';
+export type { StandardRateLimitHeaderOptions } from './utils';
+// Utilities
+export {
+  allowIfRateLimitBackendDegraded,
+  createRateLimitHeaders,
+  createRateLimitHeadersFromStatus,
+  createRateLimitKey,
+  formatTimeRemaining,
+  getClientIP,
+  rateLimitDenialMessage,
+  rateLimitDenialStatus,
+  withDeniedRateLimitReason,
+} from './utils';
