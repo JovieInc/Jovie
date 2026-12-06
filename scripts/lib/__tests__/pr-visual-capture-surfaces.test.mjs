@@ -292,24 +292,21 @@ describe('launch presentation producers', () => {
     });
     return { page: locator('page'), events };
   }
-
   it('requires the live Account identity and sessions without moving the viewport', async () => {
+    const route = '/app/settings/account';
     const { page, events } = pageFixture();
-    expect(await prepareLaunchCapture(page, '/app/settings/account')).toEqual({
+    expect(await prepareLaunchCapture(page, route)).toEqual({
       state: 'account-signed-in',
       presentationOnly: true,
     });
     expect(events).toEqual([]);
-    for (const missing of [
-      'account-identity-email',
-      'session-management-frame',
-    ]) {
-      await expect(
-        prepareLaunchCapture(
-          pageFixture({ missing }).page,
-          '/app/settings/account'
-        )
-      ).rejects.toThrow(`Missing ${missing}`);
+    const required = ['account-identity-email', 'session-management-frame'];
+    for (const missing of required) {
+      const pending = prepareLaunchCapture(
+        pageFixture({ missing }).page,
+        route
+      );
+      await expect(pending).rejects.toThrow(`Missing ${missing}`);
     }
   });
 
