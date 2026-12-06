@@ -73,6 +73,9 @@ vi.mock('@/lib/waitlist/winback-resume.server', () => ({
   recordWinbackResumeClick: winbackMocks.recordWinbackResumeClick,
 }));
 
+import { getAuthenticatedAuthRouteRedirect } from '@/lib/auth/access-route-redirect';
+import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
+import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { getRequestSession } from '@/lib/auth/request-session';
 import StartPage from './page';
 
@@ -88,6 +91,48 @@ describe('StartPage', () => {
     // public-signup-closed.test.tsx.
     vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'false');
   });
+  it('carries a selected release through the protected sign-in redirect', async () => {
+    const release = 'B3ED2163-D674-4AC9-AE34-DA03E828037F';
+    const destination = `/app/library?promotion=${release.toLowerCase()}`;
+    const searchParams = Promise.resolve({
+      job: 'release-promotion',
+      release,
+      utm_source: 'music-newsletter',
+      email: 'person@example.com',
+    });
+
+    await expect(StartPage({ searchParams })).rejects.toThrow(
+      new Error(`redirect:${destination}`)
+    );
+
+    const { pathname, search } = new URL(destination, 'https://jov.ie');
+    const signIn = new URL(
+      buildProtectedAuthRedirectUrl('/signin', pathname, search),
+      'https://jov.ie'
+    );
+    const redirectUrl = signIn.searchParams.get('redirect_url');
+
+    expect(signIn.pathname).toBe('/signin');
+    expect(
+      getAuthenticatedAuthRouteRedirect(CanonicalUserState.ACTIVE, {
+        redirectUrl,
+      })
+    ).toBe(destination);
+    expect(
+      getAuthenticatedAuthRouteRedirect(CanonicalUserState.WAITLIST_PENDING, {
+        redirectUrl,
+      })
+    ).toBe('/waitlist');
+  });
+
+  it('opens the releases view when no release was selected', async () => {
+    await expect(
+      StartPage({
+        searchParams: Promise.resolve({ job: 'release-promotion' }),
+      })
+    ).rejects.toThrow(new Error('redirect:/app/library?view=releases'));
+  });
+
   it('renders the onboarding shell without minting a server-component cookie', async () => {
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
