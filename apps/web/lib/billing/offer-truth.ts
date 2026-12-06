@@ -8,7 +8,7 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import { claims, requireClaim } from '@/lib/billing/offer/claims';
+import { claim, claims, requireClaim } from '@/lib/billing/offer/claims';
 import {
   ARTIST_VISIBILITY_OFFER,
   PLAN_PRICES,
@@ -252,12 +252,15 @@ export const HOMEPAGE_PAID_PLAN_SUMMARY = 'Countdown pages and release emails';
  * The homepage's one offer line, under the hero actions and the claim close:
  * what stays free, what the paid plan adds, its price and the trial. Every
  * figure comes from the claims above (YC agent pressure test, 2026-12-06:
- * "name the $12... a plan name alone doesn't tell anyone what they get").
+ * name the price, and say what the paid plan buys).
  */
 export function getHomepageOfferLine(): string {
   const free = getPublicPriceClaim('free');
   const pro = getPublicPriceClaim('pro');
-  return `${free.badge}. ${HOMEPAGE_PAID_PLAN_SUMMARY}: ${formatPublicPriceDisplay(pro)}, first ${PRO_TRIAL_DURATION_DAYS} days free, no card.`;
+  const paid = `${free.badge}. ${HOMEPAGE_PAID_PLAN_SUMMARY}: ${formatPublicPriceDisplay(pro)}`;
+  // Trial wording only while the offer grants a trial.
+  if (claim('trial.summary') === null) return `${paid}.`;
+  return `${paid}, first ${PRO_TRIAL_DURATION_DAYS} days free. ${claims(['trial.no_card'])}`.trim();
 }
 
 export function getPublicPriceClaims(): readonly PublicPriceClaim[] {

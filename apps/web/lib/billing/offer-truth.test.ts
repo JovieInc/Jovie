@@ -179,7 +179,7 @@ describe('homepage offer line', () => {
     const pro = getPublicPriceClaim('pro');
     const line = getHomepageOfferLine();
     expect(line).toBe(
-      'Free forever. Countdown pages and release emails: $12/mo, first 14 days free, no card.'
+      'Free forever. Countdown pages and release emails: $12/mo, first 14 days free. No credit card needed for the trial.'
     );
     expect(line.startsWith(free.badge)).toBe(true);
     expect(line).toContain(formatPublicPriceDisplay(pro));
