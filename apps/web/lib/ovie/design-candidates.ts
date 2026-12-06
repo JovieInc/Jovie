@@ -133,8 +133,7 @@ export function designCandidateCardInput(
       `Candidate ${submission.candidate} for ${submission.surface}.`,
       'The new Pen frame first, then the page as it ships today.',
     ].join(' '),
-    recommendation:
-      'Yes locks this frame as the target; Codex then builds it.',
+    recommendation: 'Yes locks this frame as the target; Codex then builds it.',
     defaultIfSilent: 'Not locked. The surface stays in the redesign queue.',
     recipient: null,
     amountUsd: null,
