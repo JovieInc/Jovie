@@ -1026,7 +1026,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
   'scripts/design/pen-draft-publish.test.mjs scripts/design/ref-boards.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
-  'scripts/design/pen-draft-picture.test.mjs',
+  'scripts/design/pen-draft-picture.test.mjs scripts/design/pen-draft-lint.test.mjs',
   'scripts/design/pen-draft-frames.test.mjs',
   'scripts/design/pen-data-backed-ship.test.mjs',
   'scripts/design/bind-golden-path-nodes.test.mjs',
