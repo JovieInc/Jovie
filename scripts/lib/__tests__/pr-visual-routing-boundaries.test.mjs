@@ -211,8 +211,7 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
-// JOV-14411 inputs render nothing: the beacon stores a sample and returns
-// 204, while the Statsig lazy-load returns server-side flag decisions.
+// JOV-14411: the beacon stores a sample and returns 204, and Statsig resolves flags server-side.
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([

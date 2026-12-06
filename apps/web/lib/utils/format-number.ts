@@ -97,3 +97,44 @@ export function formatCompactUsd(amountCents: number): string {
     maximumFractionDigits: 0,
   }).format(Math.round(dollars));
 }
+
+export const MISSING_DATA_VALUE = '—';
+
+export type DataNumberOptions = {
+  readonly locale?: string;
+  readonly notation?: 'standard' | 'compact';
+  readonly unit?: string;
+  readonly signed?: boolean;
+} & (
+  | { readonly kind?: 'count' | 'decimal'; readonly precision?: number }
+  | { readonly kind: 'percent' }
+  | { readonly kind: 'currency'; readonly currency: string }
+);
+
+/** Percentages use ratios. Currency values are in major units. */
+export function formatDataNumber(
+  value: number | null | undefined,
+  options: DataNumberOptions = {}
+): string {
+  if (value == null || !Number.isFinite(value)) return MISSING_DATA_VALUE;
+
+  const { locale = 'en-US', notation = 'standard', signed, unit } = options;
+  const decimals = options.kind === 'decimal' ? 2 : 0;
+  const style: Intl.NumberFormatOptions =
+    options.kind === 'currency'
+      ? { style: 'currency', currency: options.currency }
+      : {
+          style: options.kind === 'percent' ? 'percent' : 'decimal',
+          maximumFractionDigits:
+            options.kind === 'percent' || notation === 'compact'
+              ? 1
+              : (options.precision ?? decimals),
+        };
+  const formatted = new Intl.NumberFormat(locale, {
+    ...style,
+    notation,
+    signDisplay: signed ? 'exceptZero' : 'negative',
+  }).format(value);
+
+  return unit ? `${formatted}\u2009${unit}` : formatted;
+}

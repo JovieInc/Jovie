@@ -1,5 +1,6 @@
 'use client';
 
+import { DataValue } from '@/components/organisms/table/cells/DataValue';
 import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
 import { cn } from '@/lib/utils';
 import type { AudienceIntentLevel } from '@/types';
@@ -17,7 +18,7 @@ export function AudienceVisitsCell({
 }: AudienceVisitsCellProps) {
   return (
     <div className={cn('flex items-center gap-1.5 text-app', className)}>
-      <span className='font-caption'>{visits}</span>
+      <DataValue className='font-caption' value={visits} />
       <AudienceIntentBadge intentLevel={intentLevel} />
     </div>
   );

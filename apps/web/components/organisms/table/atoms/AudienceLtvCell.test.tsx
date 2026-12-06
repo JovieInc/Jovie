@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { AudienceLtvCell, formatDollars } from './AudienceLtvCell';
+import { AudienceLtvCell } from './AudienceLtvCell';
 
 const base = {
   tipAmountTotalCents: 0,
@@ -23,16 +23,11 @@ function renderCell(props: Parameters<typeof AudienceLtvCell>[0], dir?: 'rtl') {
 }
 
 describe('AudienceLtvCell', () => {
-  it('formats cents as dollars without trailing zeros', () => {
-    expect(formatDollars(4500)).toBe('$45');
-    expect(formatDollars(4550)).toBe('$45.5');
-  });
-
-  it('shows a dash and no tooltip when there is no value', async () => {
+  it('shows zero dollars and no breakdown when there is no activity', async () => {
     const user = userEvent.setup();
     const { container } = renderCell(base);
 
-    await user.hover(screen.getByText('---'));
+    await user.hover(screen.getByText('$0.00'));
     expect(screen.queryByText('Lifetime Value')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -49,7 +44,7 @@ describe('AudienceLtvCell', () => {
     });
 
     const label = screen.getByText(/^\$/);
-    expect(label).toHaveClass('tabular-nums');
+    expect(label.closest('[data-value-state]')).toHaveClass('tabular-nums');
     await user.hover(label);
     expect(
       (await screen.findAllByText('Lifetime Value')).length

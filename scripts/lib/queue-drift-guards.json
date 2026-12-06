@@ -10,6 +10,13 @@
       "tighten": "node apps/web/scripts/lint-design-noise.mjs --tighten"
     },
     {
+      "id": "data-number",
+      "baseline": "apps/web/tests/unit/design-system/data-number.baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/design-system/data-number-ratchet.test.ts",
+      "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/design-system/data-number-ratchet.test.ts"
+    },
+    {
       "id": "marketing-route-source-invariants",
       "baseline": "apps/web/tests/unit/marketing/marketing-route-source-invariants.baseline.json",
       "semantic": "shrink-only",

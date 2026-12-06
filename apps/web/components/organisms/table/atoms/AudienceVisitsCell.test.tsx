@@ -29,7 +29,7 @@ describe('AudienceVisitsCell', () => {
     expect(container.firstElementChild).toHaveClass('custom');
 
     rerender(<AudienceVisitsCell visits={1284903} intentLevel='high' />);
-    expect(screen.getByText('1284903')).toBeInTheDocument();
+    expect(screen.getByText('1,284,903')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

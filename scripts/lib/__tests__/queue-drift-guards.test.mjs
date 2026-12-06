@@ -97,6 +97,7 @@ test('only shrink-only guards are tightened, by a command that cannot raise a ba
     commands.map(item => item.id),
     [
       'design-noise',
+      'data-number',
       'marketing-route-source-invariants',
       'offer-claims',
       'stat-claims',

@@ -59,8 +59,11 @@ describe('MetricsChart certificate', () => {
     );
 
     expect(screen.getByTestId('usage-plot')).toHaveTextContent('90 points');
-    expect(screen.getByText('Peak Day').parentElement).toHaveTextContent(
-      (2_098_705).toLocaleString()
+    const peak = screen.getByText('Peak Day').parentElement;
+    expect(peak).toHaveTextContent('2.1M');
+    expect(peak?.querySelector('[title]')).toHaveAttribute(
+      'title',
+      '2,098,705'
     );
     await expectNoA11yViolations(container);
   });
