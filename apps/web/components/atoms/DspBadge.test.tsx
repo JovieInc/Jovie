@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DspBadge, DspBadgeStack, toDspBadgeItems } from './DspBadge';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import {
+  DspBadge,
+  DspBadgeStack,
+  DspStatusBadgeStack,
+  toDspBadgeItems,
+  toDspStatusBadgeItems,
+} from './DspBadge';
 
 const entry = (container: HTMLElement, id: string) =>
   container.querySelector<HTMLElement>(`[data-stack-entry="${id}"]`);
@@ -48,5 +55,69 @@ describe('DspBadge', () => {
     expect(group).toHaveAttribute('data-width', 'auto');
     expect(screen.getByText('Apple Music')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('DspStatusBadgeStack', () => {
+  it('sorts live first and maps status to tone and fade', () => {
+    const items = toDspStatusBadgeItems([
+      { id: 'tidal', label: 'TIDAL', status: 'missing' },
+      { id: 'deezer', label: 'Deezer', status: 'error' },
+      { id: 'spotify', label: 'Spotify', status: 'live' },
+      { id: 'apple_music', label: 'Apple Music', status: 'pending' },
+      { id: 'spotify', label: 'Spotify', status: 'live' },
+    ]);
+    expect(items.map(item => item.id)).toEqual([
+      'spotify',
+      'deezer',
+      'apple_music',
+      'tidal',
+    ]);
+    expect(items[1].tone).toBe('error');
+    expect(items[2].tone).toBe('warning');
+    expect(items[3].disabled).toBe(true);
+    expect(items.map(item => item.description)).toEqual([
+      'Live',
+      'Error',
+      'Pending',
+      'Missing',
+    ]);
+  });
+
+  it('keeps a neutral dot for keys outside the provider config', () => {
+    const [item] = toDspStatusBadgeItems([
+      { id: 'not_a_dsp', label: 'Mystery', status: 'live' },
+    ]);
+    expect(item.icon).toBeUndefined();
+  });
+
+  it('renders a compact table stack with the overflow count', () => {
+    render(
+      <DspStatusBadgeStack
+        entries={[
+          { id: 'spotify', label: 'Spotify', status: 'live' },
+          { id: 'apple_music', label: 'Apple Music', status: 'live' },
+          { id: 'deezer', label: 'Deezer', status: 'live' },
+          { id: 'tidal', label: 'TIDAL', status: 'missing' },
+        ]}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Show 1 more' })
+    ).toHaveTextContent('+1');
+  });
+
+  it('has no axe violations with overflow and every status', async () => {
+    const { container } = render(
+      <DspStatusBadgeStack
+        entries={[
+          { id: 'spotify', label: 'Spotify', status: 'live' },
+          { id: 'apple_music', label: 'Apple Music', status: 'pending' },
+          { id: 'deezer', label: 'Deezer', status: 'error' },
+          { id: 'tidal', label: 'TIDAL', status: 'missing' },
+        ]}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

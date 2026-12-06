@@ -1832,9 +1832,9 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /View DSP Distribution Details/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Spotify' })).toHaveAttribute(
+      'data-dsp-badge-stack'
+    );
 
     // Metrics the production schema does not carry are not offered at all.
     for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {

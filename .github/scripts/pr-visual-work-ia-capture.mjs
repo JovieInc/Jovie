@@ -19,3 +19,11 @@ export const WORK_IA_NAV_CAPTURE_FILES = [
   'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
   'apps/web/lib/app-shell/withTasksCount.tsx',
 ];
+
+// The signed-in releases table: its banners and the cell renderers that paint
+// each row (DSP chip stack, status, artwork) render at /app/dashboard/releases.
+export const RELEASE_TABLE_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx',
+]);
