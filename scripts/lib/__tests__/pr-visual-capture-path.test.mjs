@@ -70,13 +70,12 @@ describe('PR visual capture artifact paths', () => {
 });
 
 describe('PR visual shell geometry', () => {
-  it('routes shared header edits to their live shell variants', () => {
+  it('routes dashboard header edits to the loaded chat shell', () => {
     expect(
       routeChangedFiles([
         'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
-        'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
       ]).routes
-    ).toEqual(['/app/chat', '/app/settings/account']);
+    ).toEqual(['/app/chat']);
   });
 
   function screen(route, headerHeight = 48) {

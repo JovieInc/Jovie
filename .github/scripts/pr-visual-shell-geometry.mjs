@@ -1,14 +1,18 @@
 const SELECTORS = {
   sidebar: ['[data-sidebar="sidebar"]'],
-  header: ['[data-testid="dashboard-header"]', '[data-shell-settings-header]'],
+  header: [
+    '[data-testid="dashboard-header"]',
+    '[data-testid="settings-shell-content"] div:has(> h1)',
+  ],
   title: [
     '[data-testid="dashboard-header-title-slot"] h1',
-    '[data-shell-settings-header] h1',
+    '[data-testid="settings-shell-content"] h1',
     '[data-testid="chat-empty-state-greeting-text"]',
   ],
   content: ['[data-testid="app-shell-scroll"]'],
   primaryAction: [
     '[data-shell-primary-action] :is(button, a[href], [role="button"])',
+    '[data-testid="settings-shell-content"] div:has(> h1) :is(button, a[href], [role="button"])',
   ],
 };
 

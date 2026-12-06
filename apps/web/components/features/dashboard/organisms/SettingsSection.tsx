@@ -41,7 +41,6 @@ export function SettingsSection({
       {isDesktop ? (
         <div
           data-testid='settings-titlebar'
-          data-shell-settings-header=''
           data-top-spacing-owner='shell-header'
           data-electron-drag-region='true'
         >
@@ -54,28 +53,19 @@ export function SettingsSection({
               {title}
             </h1>
             {headerAction ? (
-              <div
-                data-shell-primary-action=''
-                className='flex shrink-0 items-center gap-2'
-              >
+              <div className='flex shrink-0 items-center gap-2'>
                 {headerAction}
               </div>
             ) : null}
           </div>
         </div>
       ) : (
-        <div
-          data-shell-settings-header=''
-          className='flex min-h-8 items-center justify-between gap-3 px-(--app-shell-content-padding-x) pt-(--app-shell-content-padding-y)'
-        >
+        <div className='flex min-h-8 items-center justify-between gap-3 px-(--app-shell-content-padding-x) pt-(--app-shell-content-padding-y)'>
           <h1 className='min-w-0 truncate text-xl font-medium text-primary-token'>
             {title}
           </h1>
           {headerAction ? (
-            <div
-              data-shell-primary-action=''
-              className='flex shrink-0 items-center gap-2'
-            >
+            <div className='flex shrink-0 items-center gap-2'>
               {headerAction}
             </div>
           ) : null}
