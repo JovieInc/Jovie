@@ -10,17 +10,20 @@ struct CalendarSurfaceView: View {
   let onAskJovie: (String) -> Void
 
   var body: some View {
-    ZStack {
-      JovieColor.backgroundBase.ignoresSafeArea()
-
-      ScrollView {
-        VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
-          header
-          content
-        }
-        .padding(JovieSpacing.large)
+    ScrollView {
+      VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
+        header
+        content
       }
+      .padding(JovieSpacing.large)
     }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      primaryAction
+        .padding(.horizontal, JovieSpacing.large)
+        .padding(.vertical, JovieSpacing.small)
+        .background(JovieColor.backgroundBase)
+    }
+    .background(JovieColor.backgroundBase.ignoresSafeArea())
     .accessibilityIdentifier("calendar-surface")
   }
 
@@ -49,14 +52,40 @@ struct CalendarSurfaceView: View {
     return " "
   }
 
+  private var isEmpty: Bool {
+    guard let response else { return false }
+    return response.upcomingEvents.isEmpty
+      && response.pendingEvents.isEmpty
+      && response.upcomingReleases.isEmpty
+  }
+
+  private var showsRetry: Bool { response == nil && !isLoading }
+
+  private var actionTitle: String {
+    if showsRetry { return "Retry" }
+    return isEmpty ? "Plan With Jovie" : "Ask Jovie"
+  }
+
+  private var primaryAction: some View {
+    Button {
+      if let response {
+        onAskJovie(response.chatPrompt)
+      } else if showsRetry {
+        Task { await onRetry() }
+      }
+    } label: {
+      Text(actionTitle)
+    }
+    .buttonStyle(JoviePillButtonStyle(filled: showsRetry || isEmpty))
+    .accessibilityIdentifier(showsRetry ? "calendar-retry" : "calendar-ask-jovie")
+    .disabled(response == nil && isLoading)
+  }
+
   @ViewBuilder
   private var content: some View {
     if let response {
-      if response.upcomingEvents.isEmpty,
-         response.pendingEvents.isEmpty,
-         response.upcomingReleases.isEmpty
-      {
-        emptyState(prompt: response.chatPrompt)
+      if isEmpty {
+        message("Nothing on the calendar yet.", color: JovieColor.textSecondary)
       } else {
         if !response.upcomingEvents.isEmpty {
           section(title: "Upcoming Events") {
@@ -79,67 +108,32 @@ struct CalendarSurfaceView: View {
             }
           }
         }
-
-        Button {
-          onAskJovie(response.chatPrompt)
-        } label: {
-          Text("Ask Jovie")
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(JoviePillButtonStyle(filled: false))
-        .accessibilityIdentifier("calendar-ask-jovie")
       }
     } else if isLoading {
       skeleton
     } else {
-      VStack(spacing: JovieSpacing.large) {
-        Text("Could not load calendar.")
-          .font(JovieFont.body(size: 16, weight: .medium))
-          .foregroundStyle(JovieColor.textPrimary)
-        Button("Retry") {
-          Task { await onRetry() }
-        }
-        .buttonStyle(JoviePillButtonStyle(filled: true))
-        .accessibilityIdentifier("calendar-retry")
-      }
-      .frame(maxWidth: .infinity, minHeight: 220)
+      message("Could not load calendar.", color: JovieColor.textPrimary)
     }
   }
 
-  private func emptyState(prompt: String) -> some View {
-    VStack(spacing: JovieSpacing.large) {
-      Text("Nothing on the calendar yet.")
-        .font(JovieFont.body(size: 16, weight: .medium))
-        .foregroundStyle(JovieColor.textSecondary)
-      Button {
-        onAskJovie(prompt)
-      } label: {
-        Text("Plan With Jovie")
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(JoviePillButtonStyle(filled: true))
-    }
-    .frame(maxWidth: .infinity, minHeight: 200)
+  private func message(_ title: String, color: Color) -> some View {
+    Text(title)
+      .font(JovieFont.body(size: 16, weight: .medium))
+      .foregroundStyle(color)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, JovieSpacing.xxLarge)
   }
 
   private var skeleton: some View {
-    VStack(spacing: JovieSpacing.medium) {
+    VStack(spacing: JovieSpacing.small) {
       ForEach(0..<4, id: \.self) { _ in
         RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous)
           .fill(JovieColor.surface1)
           .frame(height: 72)
       }
-
-      Button {
-        onAskJovie("Help me plan my calendar.")
-      } label: {
-        Text("Ask Jovie")
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(JoviePillButtonStyle(filled: false))
-      .accessibilityIdentifier("calendar-ask-jovie")
-      .disabled(true)
     }
+    .accessibilityHidden(true)
   }
 
   private func section<Content: View>(
@@ -163,11 +157,11 @@ private struct CalendarEventRow: View {
       Text(event.title)
         .font(JovieFont.body(size: 16, weight: .semibold))
         .foregroundStyle(JovieColor.textPrimary)
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
       Text(event.subtitle)
         .font(JovieFont.body(size: 13))
         .foregroundStyle(JovieColor.textTertiary)
-        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
       HStack(spacing: JovieSpacing.small) {
         Text(event.eventType.capitalized)
           .font(JovieFont.body(size: 11, weight: .semibold))
@@ -199,11 +193,11 @@ private struct CalendarReleaseRow: View {
             .foregroundStyle(JovieColor.textTertiary)
         }
 
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
         Text(release.title)
           .font(JovieFont.body(size: 16, weight: .semibold))
           .foregroundStyle(JovieColor.textPrimary)
-          .lineLimit(1)
+          .fixedSize(horizontal: false, vertical: true)
         Text(release.status.capitalized)
           .font(JovieFont.body(size: 13))
           .foregroundStyle(JovieColor.textTertiary)
