@@ -76,7 +76,9 @@ describe('public smart-link missing-state source contract', () => {
       );
 
       expect(routeSource).toContain("from 'next/navigation'");
-      expect(routeSource).toContain('notFound()');
+      expect(routeSource).toMatch(
+        /\b(?:notFound|renderPublicNotFoundResponse)\(\)/
+      );
       expect(storySource).toContain(contract.registryId);
       expect(storySource).toContain(`storyExport: '${contract.storyExport}'`);
     }

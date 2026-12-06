@@ -1,12 +1,12 @@
 # Figma variables
 
-Figma is the canonical design canvas (remote MCP, multiplayer agents). Code
-tokens stay the source of truth. Figma variables are generated from them, and
-Figma frames come back into code 1:1.
+Figma is supporting only; Pen is the master design canvas (`DESIGN.md`). Code
+tokens stay the source of truth. Figma variables are generated from them for
+sharing and Code Connect. Figma frames are never a gate or implementation
+reference.
 
 ```text
 design-system.css + ziawi-color-sot.json  ->  docs/design/figma/generated/{light,dark}.tokens.json  ->  Figma variables
-Figma frames  ->  code components, mirrored 1:1 by hand
 ```
 
 Homepage headline stays locked: **Be found. Be understood.**

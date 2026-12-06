@@ -107,12 +107,18 @@ export async function buildTree(inventory = INVENTORY) {
   for (const file of [
     'vercel-protected-origin.cjs',
     'vercel-surface-verifier.cjs',
+    'vercel-public-surface-config.cjs',
     'lighthouse-vercel-bypass.cjs',
   ])
     await cp(
       join(here, '../../apps/web/scripts', file),
       join(root, 'apps/web/scripts', file)
     );
+  await mkdir(join(root, 'apps/web/lib/synthetic'), { recursive: true });
+  await cp(
+    join(here, '../../apps/web/lib/synthetic/crawl-content-fixture.json'),
+    join(root, 'apps/web/lib/synthetic/crawl-content-fixture.json')
+  );
   await mkdir(join(root, 'node_modules/playwright'), { recursive: true });
   await writeFile(
     join(root, 'docs/product/generated/artist-launch-inventory.json'),

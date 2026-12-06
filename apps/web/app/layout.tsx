@@ -165,15 +165,8 @@ export default async function RootLayout({
     process.env.PUBLIC_NOAUTH_SMOKE === '1' && !isSecureVercelDeployment;
   const authMockEnabled = process.env.NEXT_PUBLIC_AUTH_MOCK === '1';
   const authProxyDisabled = process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
-  const devEnv =
-    process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development';
-  const devSha = (process.env.NEXT_PUBLIC_BUILD_SHA ?? '').slice(0, 7);
-  const devVersion = process.env.NEXT_PUBLIC_APP_VERSION ?? '';
-  const { isDemoRecording, shouldRenderCookieBanner, shouldRenderDevChrome } =
-    getRootLayoutChromeState({
-      devEnv,
-      isE2EClientRuntime,
-    });
+  const { isDemoRecording, shouldRenderCookieBanner } =
+    getRootLayoutChromeState();
   const gaMeasurementId = publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const shouldMountGa = shouldMountGoogleAnalytics({
     measurementId: gaMeasurementId,
@@ -182,30 +175,6 @@ export default async function RootLayout({
     isDemoRecording,
   });
 
-  let devToolbar: React.ReactNode = null;
-  let FlagBadgeProvider: React.ComponentType<{
-    children: React.ReactNode;
-  }> | null = null;
-
-  if (shouldRenderDevChrome) {
-    const { DevToolbarGate } = await import(
-      '@/components/features/dev/DevToolbarGate'
-    );
-    const flagBadgeMod = await import(
-      '@/components/features/dev/FlagBadgeContext'
-    );
-    FlagBadgeProvider = flagBadgeMod.FlagBadgeProvider;
-
-    devToolbar = (
-      <DevToolbarGate
-        disabled={false}
-        env={devEnv}
-        sha={devSha}
-        version={devVersion}
-      />
-    );
-  }
-
   const bodyClassName = 'font-sans antialiased bg-base text-primary-token';
 
   const content = (
@@ -213,7 +182,6 @@ export default async function RootLayout({
       <AcquisitionCapture />
       {children}
       {auth}
-      {devToolbar}
       {shouldRenderCookieBanner ? <CookieBannerMount /> : null}
       <GoogleAnalytics />
       <InstantlyPixel />
@@ -234,7 +202,6 @@ export default async function RootLayout({
           : undefined
       }
       data-demo-recording={isDemoRecording ? '1' : undefined}
-      data-dev-chrome-disabled={shouldRenderDevChrome ? undefined : '1'}
       data-scroll-behavior='smooth'
       suppressHydrationWarning
     >
@@ -255,13 +222,7 @@ export default async function RootLayout({
           </>
         ) : null}
       </head>
-      <body className={bodyClassName}>
-        {FlagBadgeProvider ? (
-          <FlagBadgeProvider>{content}</FlagBadgeProvider>
-        ) : (
-          content
-        )}
-      </body>
+      <body className={bodyClassName}>{content}</body>
     </html>
   );
 }

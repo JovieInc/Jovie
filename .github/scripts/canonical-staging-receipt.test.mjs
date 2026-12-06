@@ -1,20 +1,14 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   resolveCanonicalStagingReceipt,
   runCanonicalStagingReceipt,
   transportFailureDetail,
 } from './canonical-staging-receipt.mjs';
+import { cliFixture } from './canonical-staging-receipt-fixture.mjs';
 
 const repository = 'JovieInc/Jovie';
 const sha = 'd79674db0f3ce591ca06dbe3162e7e574fb1d299';
@@ -378,48 +372,8 @@ test('rejects two independently returned receipts for the same canonical deploym
     /completion mismatch/
   );
 });
-function cliFixture() {
-  const f = canonicalFixture();
-  const root = mkdtempSync(join(tmpdir(), 'canonical-stage-test-'));
-  writeFileSync(
-    join(root, 'staging-completion.json'),
-    JSON.stringify(f.completion)
-  );
-  writeFileSync(
-    join(root, 'staging-deployment-receipt.json'),
-    JSON.stringify(f.deployment)
-  );
-  execFileSync(
-    'zip',
-    [
-      '-q',
-      'evidence.zip',
-      'staging-completion.json',
-      'staging-deployment-receipt.json',
-    ],
-    { cwd: root }
-  );
-  writeFileSync(join(root, 'routes.json'), JSON.stringify(f.routes));
-  writeFileSync(
-    join(root, 'gh'),
-    `#!/usr/bin/env node\nconst fs=require('node:fs');const route=process.argv[3];if(process.env.TEST_TRANSPORT_FAILURE==='rate'){process.stderr.write('gh: API rate limit exceeded for installation ID 1. (HTTP 403)\\n');process.exit(1);}if(process.env.TEST_TRANSPORT_FAILURE)process.exit(9);if(route.endsWith('/zip'))process.stdout.write(fs.readFileSync(${JSON.stringify(join(root, 'evidence.zip'))}));else{const row=JSON.parse(fs.readFileSync(${JSON.stringify(join(root, 'routes.json'))},'utf8'))[route];if(!row)process.exit(8);process.stdout.write(JSON.stringify(row));}\n`
-  );
-  chmodSync(join(root, 'gh'), 0o755);
-  return {
-    root,
-    env: {
-      ...process.env,
-      PATH: root + delimiter + process.env.PATH,
-      REPOSITORY: repository,
-      EXPECTED_SHA: sha,
-      CANONICAL_STAGING_IDENTITY: JSON.stringify(f.canonical.identity),
-      RUNNER_TEMP: root,
-      STAGING_IDENTITY_BACKOFF_SECONDS: '0',
-    },
-  };
-}
 test('CLI reads actual ZIP data, returns only the bound ID and cleans temporary receipts', () => {
-  const f = cliFixture();
+  const f = cliFixture(canonicalFixture());
   try {
     assert.equal(runCanonicalStagingReceipt(f.env), '102');
     const run = spawnSync(
@@ -446,7 +400,7 @@ test('CLI reads actual ZIP data, returns only the bound ID and cleans temporary 
   }
 });
 test('transport failures name their cause: rate limit, exit code, or spawn error', () => {
-  const f = cliFixture();
+  const f = cliFixture(canonicalFixture());
   try {
     assert.throws(
       () =>
@@ -479,7 +433,7 @@ test('transport failures name their cause: rate limit, exit code, or spawn error
   }
 });
 test('CLI handles a missing runner temp and module import without argv', () => {
-  const f = cliFixture();
+  const f = cliFixture(canonicalFixture());
   try {
     const env = { ...f.env };
     delete env.RUNNER_TEMP;
@@ -513,7 +467,7 @@ test('actual controller Bash keeps exact artifact and authenticates empty-ID fal
     'set -euo pipefail\n' +
     workflow.slice(start, end) +
     '\nprintf "%s|%s" "$staging_artifact_id" "$staging_deployment_id"';
-  const f = cliFixture();
+  const f = cliFixture(canonicalFixture());
   try {
     writeFileSync(
       join(f.root, 'curl'),
@@ -578,7 +532,7 @@ test('actual controller rebinds historical Web only to authenticated staging on 
     workflow.slice(start, end) +
     '\nprintf "%s|%s|%s" "$staging_artifact_id" "$staging_deployment_id" "$staging_receipt_sha"';
   const oldSha = 'a'.repeat(40);
-  const f = cliFixture();
+  const f = cliFixture(canonicalFixture());
   try {
     const gh = readFileSync(join(f.root, 'gh'), 'utf8');
     writeFileSync(

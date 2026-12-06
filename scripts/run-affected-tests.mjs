@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -14,9 +13,25 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
-
+import {
+  buildControlCoverageCommands as buildControlCoverageCommandList,
+  CI_CONTROL_AUTOMATION_VERIFY_TEST,
+  CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  controlCoverageReportsDirectory,
+} from './lib/control-coverage-commands.mjs';
+import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
+
+export {
+  CI_CONTROL_AUTOMATION_VERIFY_TEST,
+  CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  controlCoverageReportsDirectory,
+};
+
+/** SELECTOR pin: real include is owned by control-coverage-commands. */
+export const PR_CONFLICT_EVENT_COVERAGE_INCLUDE =
+  '--coverage.include=lib/pr-conflict-event.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // Full-suite shards are deliberately independent so one Vitest process cannot
@@ -423,6 +438,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = new Set([
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
   'scripts/run-affected-tests.mjs',
@@ -431,6 +447,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = new Set([
 const CI_UI_DRIFT_GUARDRAIL_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
 ];
@@ -468,6 +485,7 @@ const CI_CONTROL_SCRIPT_TESTS = [
   'scripts/lib/__tests__/github-merge-queue.test.mjs',
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/codeql-workflow-contract.test.mjs',
   'scripts/lib/__tests__/design-exception-registry.test.mjs',
   'scripts/lib/__tests__/design-system-source-ratchet.test.mjs',
@@ -539,8 +557,7 @@ const MERGE_GROUP_ADMISSION_WEB_TESTS = [
 ];
 // Run 32547855063 spent 3180.55s on V8 before this static contract failed.
 // Keep ownership drift in the cheap structural selector.
-// Control-plane node:test suites, each with its own per-module coverage gate:
-// [test file, coverage include (null = no coverage gate), thresholds].
+// Control-plane tuples: [test file, coverage include (null disables coverage), thresholds].
 const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ...['', '-arrival'].map(suffix => [
     [
@@ -574,6 +591,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   ['.github/scripts/production-continuity-workflow.test.mjs', null, []],
+  ['.github/scripts/production-drift.test.mjs', null, []],
   [
     [
       '.github/scripts/materialize-vercel-static.test.mjs',
@@ -649,6 +667,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
       '--test-coverage-functions=100',
     ],
   ],
+  // #27438/#27443/#27447: admission policy + disk/ui + disk bootstrap/merge peels.
   [
     'scripts/lib/__tests__/source-admission-policy.test.mjs',
     'scripts/lib/source-admission-policy.mjs',
@@ -658,6 +677,13 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
       '--test-coverage-functions=100',
     ],
   ],
+  ['scripts/lib/__tests__/source-admission-policy-disk.test.mjs', null, []],
+  [
+    'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+    null,
+    [],
+  ],
+  ['scripts/lib/__tests__/source-admission-policy-ui.test.mjs', null, []],
 ];
 const CI_CONTROL_WEB_TESTS = [
   'apps/web/tests/unit/ci/test-coverage-audit-workflow.test.ts',
@@ -683,6 +709,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
   'scripts/lib/pre-land-changelog.mjs',
   'scripts/lib/resolve-merge-group-path-diff.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -699,6 +726,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -747,6 +775,9 @@ const DEPENDABOT_AUTO_MERGE_SCRIPT_TESTS = [
 const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
   '--experimental-test-coverage',
@@ -844,6 +875,7 @@ const NO_UNATTENDED_RED_LANE = new Set([
   'scripts/ci-fast-lanes.mjs',
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   ...NO_UNATTENDED_RED_PRIMARY_INPUTS,
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
   '.github/workflows/fleet-gate-refresh.yml',
@@ -872,6 +904,7 @@ const NO_UNATTENDED_RED_PYTEST_TESTS = [
 const NO_UNATTENDED_RED_SCRIPT_TESTS = [
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
 ];
@@ -1265,6 +1298,7 @@ const MAIN_RED_EJECT_BEHAVIOR_TESTS = [
 const MAIN_RED_EJECT_PLUMBING_TESTS = [
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
   ...AFFECTED_TEST_SELECTOR_TESTS,
 ];
@@ -1728,6 +1762,7 @@ function planAffectedTests(
         ...AFFECTED_TEST_SELECTOR_TESTS,
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
       ],
       nodeTests: [
         'scripts/summer-commissioning/company-registry.test.mjs',
@@ -2987,85 +3022,12 @@ export function buildProjectCreationTestCommand() {
   ];
 }
 
-export function controlCoverageReportsDirectory(
-  name,
-  base = process.env.RUNNER_TEMP || tmpdir()
-) {
-  return `--coverage.reportsDirectory=${resolve(base, 'jovie-control-coverage', name)}`;
-}
-
 export function buildControlCoverageCommands() {
-  const nativeCoverageArgs = [
-    'exec',
-    'vitest',
-    '--root',
-    'scripts',
-    '--config',
-    'vitest.config.mts',
-    'run',
-    ...CI_CONTROL_SCRIPT_TESTS.filter(
-      file => file !== OWNERLESS_RECOVERY_POLICY_TEST
-    ).map(file => file.replace(/^scripts\//, '')),
-    '--coverage',
-    '--coverage.include=merge-queue-backend.mjs',
-    '--coverage.include=lib/merge-group-admission.mjs',
-    '--coverage.include=lib/merge-queue-guard.mjs',
-    '--coverage.include=lib/native-queue-group-evidence.mjs',
-    '--coverage.include=lib/native-queue-policy-evidence.mjs',
-    '--coverage.include=lib/native-queue-eval.mjs',
-    '--coverage.include=native-queue-eval.mjs',
-    '--coverage.include=run-affected-tests.mjs',
-    '--coverage.include=lib/git-base-ref.mjs',
-    '--coverage.include=lib/github-open-prs-rest.mjs',
-    '--coverage.include=lib/pr-conflict-event.mjs',
-    '--coverage.include=lib/pr-conflict-handler.mjs',
-    '--coverage.include=lib/product-lane-classifier.mjs',
-    '--coverage.include=lib/sentry-validation-observation.mjs',
-    '--coverage.thresholds.perFile=true',
-    '--coverage.thresholds.lines=85',
-    '--coverage.thresholds.branches=75',
-    '--coverage.thresholds.functions=82',
-    controlCoverageReportsDirectory('native-queue'),
-  ];
-  const ownerlessCoverageArgs = [
-    'exec',
-    'vitest',
-    '--root',
-    'scripts',
-    '--config',
-    'vitest.config.mts',
-    'run',
-    OWNERLESS_RECOVERY_POLICY_TEST.replace(/^scripts\//, ''),
-    '--maxWorkers',
-    '1',
-    ...OWNERLESS_RECOVERY_COVERAGE_ARGS,
-    controlCoverageReportsDirectory('ownerless-recovery'),
-  ];
-  return [
-    ['pnpm', nativeCoverageArgs],
-    ['pnpm', ownerlessCoverageArgs],
-    [
-      'pnpm',
-      [
-        'exec',
-        'vitest',
-        '--root',
-        'scripts',
-        '--config',
-        'vitest.config.mts',
-        'run',
-        'lib/__tests__/production-lane-range.test.mjs',
-        '--coverage',
-        '--coverage.include=lib/production-lane-range.mjs',
-        '--coverage.thresholds.perFile=true',
-        '--coverage.thresholds.statements=75',
-        '--coverage.thresholds.lines=75',
-        '--coverage.thresholds.branches=70',
-        '--coverage.thresholds.functions=90',
-        controlCoverageReportsDirectory('production-lane-range'),
-      ],
-    ],
-  ];
+  return buildControlCoverageCommandList({
+    scriptTests: CI_CONTROL_SCRIPT_TESTS,
+    ownerlessTest: OWNERLESS_RECOVERY_POLICY_TEST,
+    ownerlessCoverageArgs: OWNERLESS_RECOVERY_COVERAGE_ARGS,
+  });
 }
 
 const SUMMER_PIN_GUARD_WEB_TEST =
@@ -3283,7 +3245,7 @@ export function buildFullSuiteCommands(maxWorkers, shardCount = 8) {
 }
 
 export function buildControlTestCommands() {
-  return [
+  return prioritizeControlProofs([
     buildCompanyRegistryTestCommand(),
     buildProjectCreationTestCommand(),
     ...buildControlCoverageCommands(),
@@ -3343,12 +3305,11 @@ export function buildControlTestCommands() {
         : ['--test', ...[file].flat()],
     ]),
     ['pnpm', ['run', 'test:rolling-ci-fx:coverage']],
-  ];
+  ]);
 }
 
-// Three control slots on a four-vCPU runner overlap the ~20s native-queue
-// coverage run with ~25s short stages, replacing ~45s serial execution.
-export const CONTROL_TEST_CONCURRENCY = 3;
+// Concurrency 6: overlap peeled heavies with native + admission (JOV-16231).
+export const CONTROL_TEST_CONCURRENCY = 6;
 
 export async function runControlTestCommands(
   execute = (command, args) =>

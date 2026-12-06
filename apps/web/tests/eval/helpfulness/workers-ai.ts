@@ -32,8 +32,16 @@ export const WORKERS_AI_CHEAP_JUDGE = '@cf/openai/gpt-oss-120b';
  */
 export const WORKERS_AI_CHEAP_JUDGE_FALLBACK =
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
-/** Calibrated 2026-10-28: MAE 9.7 vs reference grades (kimi-k2.6 timed out, gpt-oss-120b MAE 18.4). */
-export const WORKERS_AI_STRONG_JUDGE = '@cf/deepseek-ai/deepseek-v4-pro-0813';
+/** Resolve the paid judge aliases shared by the eval runners. */
+export function resolveWorkersAiJudge(spec: string): string {
+  if (spec === 'cheap') return WORKERS_AI_CHEAP_JUDGE;
+  if (spec === 'strong') {
+    throw new Error(
+      'The strong Workers AI judge retired (JOV-13150). Calibrate a successor with eval:helpfulness --calibrate --judge <@cf model>.'
+    );
+  }
+  return spec;
+}
 
 /**
  * Live relay HTTP 400 body: `{"error":{"message":"model not allowed",...}}`.
@@ -184,6 +192,8 @@ export function workersAiChat(config: WorkersAiConfig) {
     readonly messages: readonly WaiMessage[];
     readonly tools?: readonly WaiTool[];
     readonly maxTokens?: number;
+    /** Matches production's streamText `reasoning` (lib/constants/ai-models). */
+    readonly reasoningEffort?: 'low' | 'medium' | 'high';
   }): Promise<WaiResult> {
     await pace(input.model);
     const response = await clientFor(input.model).request({
@@ -198,6 +208,9 @@ export function workersAiChat(config: WorkersAiConfig) {
           ? { tools: input.tools, tool_choice: 'auto' }
           : {}),
         max_tokens: input.maxTokens ?? 4096,
+        ...(input.reasoningEffort
+          ? { reasoning_effort: input.reasoningEffort }
+          : {}),
       },
       maxAttempts: 3,
       // Reasoning models take tens of seconds per turn.

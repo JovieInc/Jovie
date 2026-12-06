@@ -21,6 +21,7 @@ import {
 } from '@/lib/profile-surfaces/presence-identity';
 import {
   normalizeSocialIconKey,
+  PLATFORMS_WITHOUT_PUBLISHED_GLYPH,
   SOCIAL_ICON_DATA,
 } from '@/lib/social-icons/icon-data';
 import type { AccountTruthFinding } from './account-truth';
@@ -63,7 +64,12 @@ export function presenceRowFindings(
     if (handle && ROUTE_WORDS.has(handle.replace(/^@/, '').toLowerCase())) {
       routeHandles.push(row.platform);
     }
-    if (!SOCIAL_ICON_DATA[normalizeSocialIconKey(row.platform)]) {
+    const iconKey = normalizeSocialIconKey(row.platform);
+    if (
+      !SOCIAL_ICON_DATA[iconKey] &&
+      !PLATFORMS_WITHOUT_PUBLISHED_GLYPH.has(iconKey) &&
+      !iconless.includes(row.platform)
+    ) {
       iconless.push(row.platform);
     }
     if (
@@ -96,7 +102,8 @@ export function presenceRowFindings(
     findings.push({
       key: 'dogfood-presence-icon-missing',
       title: 'Presence rows have no brand icon',
-      detail: 'These platforms fall back to a monogram instead of their logo.',
+      detail:
+        'These platforms have a published logo but fall back to a monogram.',
       evidence: { platforms: iconless },
     });
   }

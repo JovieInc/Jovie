@@ -42,6 +42,7 @@ vi.mock('@/lib/stripe/client', () => ({
 vi.mock('drizzle-orm', () => ({
   eq: vi.fn((a: unknown, b: unknown) => ({ type: 'eq', left: a, right: b })),
   and: vi.fn((...args: unknown[]) => ({ type: 'and', conditions: args })),
+  or: vi.fn((...args: unknown[]) => ({ type: 'or', conditions: args })),
   sql: vi.fn((strings: unknown, ...values: unknown[]) => ({
     type: 'sql',
     strings,
@@ -101,6 +102,52 @@ describe('fetchUserBillingData - Queries', () => {
         expect.objectContaining({ left: mockUsersTable.id })
       );
     });
+
+    it.each([
+      [[], { success: false, error: 'User not found' }],
+      [[{ id: 'app_owner' }], { success: true, data: { id: 'app_owner' } }],
+    ] as const)(
+      'checks both provider links after missing Clerk metadata (%j)',
+      async (providerRows, expected) => {
+        const where = vi
+          .fn()
+          .mockReturnValueOnce({ limit: vi.fn().mockResolvedValue([]) })
+          .mockReturnValueOnce({
+            limit: vi.fn().mockResolvedValue(providerRows),
+          });
+        mockDbSelect.mockReturnValue({
+          from: vi.fn().mockReturnValue({ where }),
+        });
+
+        await expect(
+          fetchUserBillingDataByIdentity({
+            userIdentity: 'user_absent',
+            fields: ['id'],
+            stripeSubscription: {
+              customerId: 'cus_fixture',
+              subscriptionId: 'sub_fixture',
+            },
+          })
+        ).resolves.toEqual(expected);
+
+        expect(where).toHaveBeenCalledTimes(2);
+        expect(where).toHaveBeenNthCalledWith(2, {
+          type: 'or',
+          conditions: [
+            {
+              type: 'eq',
+              left: mockUsersTable.stripeCustomerId,
+              right: 'cus_fixture',
+            },
+            {
+              type: 'eq',
+              left: mockUsersTable.stripeSubscriptionId,
+              right: 'sub_fixture',
+            },
+          ],
+        });
+      }
+    );
 
     it('keeps legacy Clerk metadata on the single-query path', async () => {
       const where = vi.fn().mockReturnValue({

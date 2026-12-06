@@ -11,10 +11,29 @@ export class IntakeSpendBudget {
 
   constructor(private readonly config: DesignRefsIntakeConfig['spendCap']) {}
 
+  canCapture(count = 1): boolean {
+    return (
+      this.browserCaptures + count <= this.config.maxBrowserCapturesPerRun &&
+      (this.browserCaptures + count) *
+        this.config.estimatedUsdPerBrowserCapture <=
+        this.config.maxEstimatedUsdPerRun
+    );
+  }
+
   recordBrowserCapture(): void {
+    if (this.browserCaptures >= this.config.maxBrowserCapturesPerRun) {
+      throw new Error(
+        `design-refs intake: browser capture cap exceeded (${this.config.maxBrowserCapturesPerRun} per run)`
+      );
+    }
+    if (!this.canCapture()) {
+      throw new Error(
+        `design-refs intake: estimated spend cap exceeded ($${this.config.maxEstimatedUsdPerRun} per run)`
+      );
+    }
     this.browserCaptures += 1;
-    this.estimatedUsd += this.config.estimatedUsdPerBrowserCapture;
-    this.assertWithinCap();
+    this.estimatedUsd =
+      this.browserCaptures * this.config.estimatedUsdPerBrowserCapture;
   }
 
   snapshot(): IntakeSpendLedger {
@@ -22,18 +41,5 @@ export class IntakeSpendBudget {
       browserCaptures: this.browserCaptures,
       estimatedUsd: this.estimatedUsd,
     };
-  }
-
-  private assertWithinCap(): void {
-    if (this.browserCaptures > this.config.maxBrowserCapturesPerRun) {
-      throw new Error(
-        `design-refs intake: browser capture cap exceeded (${this.config.maxBrowserCapturesPerRun} per run)`
-      );
-    }
-    if (this.estimatedUsd > this.config.maxEstimatedUsdPerRun) {
-      throw new Error(
-        `design-refs intake: estimated spend cap exceeded ($${this.config.maxEstimatedUsdPerRun} per run)`
-      );
-    }
   }
 }

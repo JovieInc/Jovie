@@ -111,12 +111,16 @@ export const Focused: Story = {
     );
     await expect(input).toBeInTheDocument();
     if (!input) return;
+    const owner = input.closest('[data-slot="onboarding-tool-field"]');
+    await expect(owner).toBeInTheDocument();
+    if (!owner) return;
+    const initialShadow = getComputedStyle(owner).boxShadow;
     await userEvent.tab();
     await expect(input).toHaveFocus();
     await expect(input.matches(':focus-visible')).toBe(true);
-    const owner = input.closest('[data-slot="onboarding-tool-field"]');
-    await expect(owner).toHaveClass('focus-within:border-focus');
-    await expect(owner).toHaveClass('focus-within:ring-focus/16');
+    await waitFor(() => {
+      expect(getComputedStyle(owner).boxShadow).not.toBe(initialShadow);
+    });
   },
 };
 

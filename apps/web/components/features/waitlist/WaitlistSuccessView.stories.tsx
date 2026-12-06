@@ -47,7 +47,7 @@ export const Web214AuthenticatedPending: Story = {
     await expect(
       canvas.queryByText(/skip the waitlist/i)
     ).not.toBeInTheDocument();
-    const resume = canvas.getByRole('link', { name: 'Resume At Start' });
+    const resume = canvas.getByRole('link', { name: 'Review Your Request' });
     await expect(resume).toHaveAttribute('href', '/start');
     resume.focus();
     await expect(resume).toHaveFocus();
@@ -75,7 +75,7 @@ export const MobilePending: Story = {
 /**
  * Offline: the intake request never reached the server (WaitlistIntakeChat
  * maps a rejected fetch to save_failed). The receipt says nothing was saved,
- * keeps the answers on the device and offers Try Again.
+ * keeps the answers on the device and offers Try again.
  */
 export const OfflineSaveFailed: Story = {
   name: 'Request not saved / offline',
@@ -83,10 +83,24 @@ export const OfflineSaveFailed: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: "We Couldn't Save This" })
+      canvas.getByRole('heading', { name: 'Your request could not be saved' })
     ).toBeVisible();
     await expect(canvas.queryByText("You're on the list")).toBeNull();
-    await userEvent.click(canvas.getByRole('button', { name: 'Try Again' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(args.onRetry).toHaveBeenCalledOnce();
   },
+};
+
+export const ReservedHandle: Story = {
+  name: 'Reserved address / saved draft',
+  args: {
+    outcome: 'pending',
+    reservedHandle: 'timwhite',
+    email: 'tim@example.com',
+  },
+};
+
+export const ReceiptUnavailable: Story = {
+  name: 'Saved request unavailable / recover setup',
+  args: { outcome: 'receipt_unavailable' },
 };

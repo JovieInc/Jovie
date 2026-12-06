@@ -138,7 +138,7 @@ export const LoadingImportInProgress: Story = {
   },
 };
 
-/** Empty: no releases and no table, so only the reserved import slot remains. */
+/** Empty: no releases, no table, and no import to reserve space for. */
 export const EmptyNoReleases: Story = {
   args: {
     rows: [],
@@ -149,8 +149,8 @@ export const EmptyNoReleases: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('spotify-import-progress-banner')
-    ).toHaveAttribute('aria-hidden', 'true');
+      canvas.queryByTestId('release-import-progress-slot')
+    ).toBeNull();
     await expect(canvas.queryByRole('complementary')).toBeNull();
   },
 };

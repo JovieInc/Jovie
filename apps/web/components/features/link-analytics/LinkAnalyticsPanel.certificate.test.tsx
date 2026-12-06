@@ -8,7 +8,7 @@ describe('LinkAnalyticsPanel certificate', () => {
     const { container } = render(<LinkAnalyticsPanel />);
 
     expect(screen.getByTestId('release-smart-link-analytics')).toBeVisible();
-    expect(screen.getByText('Total Clicks')).toBeVisible();
+    expect(screen.getByText('Clicks This Week')).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
@@ -19,7 +19,7 @@ describe('LinkAnalyticsPanel certificate', () => {
       </div>
     );
 
-    expect(screen.getByText('Last Click')).toBeVisible();
+    expect(screen.getByText('Top Source')).toBeVisible();
     await expectNoA11yViolations(container);
   });
 });

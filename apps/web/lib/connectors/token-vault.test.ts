@@ -14,22 +14,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockUpdate = vi.fn();
 const mockInsert = vi.fn();
 const mockSelect = vi.fn();
+const mockSet = vi.fn();
 
 // Chain that resolves to `returnValue` at terminal calls.
 function makeChain(returnValue: unknown) {
   const chain: Record<string, (...args: unknown[]) => unknown> = {};
-  const passThrough = [
-    'update',
-    'insert',
-    'select',
-    'set',
-    'values',
-    'from',
-    'where',
-  ];
+  const passThrough = ['update', 'insert', 'select', 'values', 'from', 'where'];
   for (const m of passThrough) {
     chain[m] = () => chain;
   }
+  chain['set'] = (...args: unknown[]) => {
+    mockSet(...args);
+    return chain;
+  };
   chain['returning'] = () => Promise.resolve(returnValue);
   chain['limit'] = () => Promise.resolve(returnValue);
   chain['onConflictDoNothing'] = () => Promise.resolve([]);
@@ -88,6 +85,22 @@ describe('storeTokens', () => {
     expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it('preserves the stored refresh token when refreshToken is omitted', async () => {
+    await storeTokens({
+      connectorAccountId: 'acct-1',
+      accessToken: 'raw-access-token',
+      expiresAt: new Date('2099-01-01'),
+    });
+    expect(mockSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        encryptedAccessToken: 'enc:raw-access-token',
+      })
+    );
+    expect(mockSet.mock.calls[0]?.[0]).not.toHaveProperty(
+      'encryptedRefreshToken'
+    );
+  });
+
   it('encrypts refresh token when provided', async () => {
     await storeTokens({
       connectorAccountId: 'acct-1',
@@ -96,6 +109,24 @@ describe('storeTokens', () => {
       expiresAt: new Date('2099-01-01'),
     });
     expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        encryptedAccessToken: 'enc:at',
+        encryptedRefreshToken: 'enc:rt',
+      })
+    );
+  });
+
+  it('rejects an empty refreshToken instead of clearing the vault', async () => {
+    await expect(
+      storeTokens({
+        connectorAccountId: 'acct-1',
+        accessToken: 'at',
+        refreshToken: '',
+        expiresAt: new Date('2099-01-01'),
+      })
+    ).rejects.toThrow('refreshToken must be non-empty');
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('throws when account not found (0 rows returned)', async () => {

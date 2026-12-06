@@ -1249,6 +1249,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     url: '/about',
   },
   {
+    glob: '(marketing)/values/page.tsx',
+    recipeId: 'seo',
+    renderedSections: [
+      approvedVariantBinding(
+        'apps/web/components/organisms/ValuesPageContent.tsx',
+        'hero',
+        'left-none'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/organisms/ValuesPageContent.tsx',
+        'content-prose',
+        'article-body'
+      ),
+      productUpdatesCapture,
+    ],
+    bindingEvidence: {
+      status: 'verified',
+      source:
+        'ValuesPageContent mounts left-none hero and the seven value rows from valuesCopy (2026-12-01).',
+    },
+    status: 'active',
+    specVersion: '1.0.0',
+    url: '/values',
+  },
+  {
     glob: '(marketing)/support/page.tsx',
     recipeId: 'seo',
     renderedSections: [
@@ -1904,28 +1929,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       expected: 'page',
     },
     noindex: true,
-  },
-  {
-    glob: '(marketing)/renders/surfaces/[surface]/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason:
-        'internal render surface — MarketingRenderSurface capture targets',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/renders/surfaces/*',
-    healthCheck: {
-      path: '/renders/surfaces/profile',
-      expected: 'page',
-    },
   },
   {
     glob: '(marketing)/engineering/page.tsx',

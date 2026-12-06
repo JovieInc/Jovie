@@ -32,6 +32,10 @@ REPO = os.environ.get("GITHUB_REPOSITORY") or "JovieInc/Jovie"
 DEFERRED = 75
 
 
+class GitHubCallDeferred(RuntimeError):
+    """The budgeted client deferred a GitHub call."""
+
+
 def _gh(args: list[str], priority: str = "repair", run=run_gh) -> str:
     result = run(list(args), priority=priority)
     fallback = os.environ.get("GH_FALLBACK_TOKEN")
@@ -40,7 +44,10 @@ def _gh(args: list[str], priority: str = "repair", run=run_gh) -> str:
         print("::warning::github-app-quota-failover: Jovie Bot installation exhausted; retrying with GITHUB_TOKEN.")
         result = run(list(args), priority=priority, env={**os.environ, "GH_TOKEN": fallback})
     if result["code"] != 0:
-        raise RuntimeError(f"gh {' '.join(args[:3])}: {str(result.get('stderr')).strip()[:300]}")
+        message = f"gh {' '.join(args[:3])}: {str(result.get('stderr')).strip()[:300]}"
+        if result.get("deferred") or result["code"] == DEFERRED:
+            raise GitHubCallDeferred(message)
+        raise RuntimeError(message)
     return result["stdout"]
 
 
@@ -165,7 +172,13 @@ def main(argv: list[str], io: Io | None = None) -> dict:
     io = io or Io()
     command = argv[0] if argv else "plan"
     mode = os.environ.get("MAIN_RED_EJECT_MODE") or "apply"
-    p = plan(io, "dry" if command == "plan" else mode)
+    try:
+        p = plan(io, "dry" if command == "plan" else mode)
+    except GitHubCallDeferred as error:
+        # Planning has not mutated anything. The next wake reads fresh evidence.
+        reason = str(error)
+        print(f"::warning::github-quota-deferred: Main Health revert planning deferred: {reason}")
+        return {"status": "deferred", "reason": reason}
     if command == "apply" and mode == "apply":
         p["closed"] = close_superseded(io, p)
         if p["decision"]["action"] == "open-revert":

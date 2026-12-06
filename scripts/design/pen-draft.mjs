@@ -37,6 +37,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { reportBlockedRun } from './pen-draft-annotation.mjs';
+import { fillSeeThrough } from './pen-fill.mjs';
 import { spliceDraft, trimCanonical } from './pen-trim.mjs';
 
 export { briefTerms, spliceDraft, trimCanonical } from './pen-trim.mjs';
@@ -130,6 +131,7 @@ export function attemptTimeout(elapsedMs, budgetMs = BUDGET_MS) {
 /** Files whose change is proven by drafting one canary brief. */
 export const DRAFTER_FILES = [
   'scripts/design/pen-draft.mjs',
+  'scripts/design/pen-fill.mjs',
   'scripts/design/pen-trim.mjs',
   '.github/workflows/pen-draft.yml',
 ];
@@ -424,12 +426,17 @@ async function main() {
             );
         row.status = problem ? 'failed' : 'drafted';
         if (problem) row.error = problem;
-        else if (trim) {
+        else {
           const out = join(outDir, `${brief.frame}.pen`);
-          writeFileSync(
-            out,
-            JSON.stringify(spliceDraft(canonical, before, readJsonFile(out)))
-          );
+          const doc = trim
+            ? spliceDraft(canonical, before, readJsonFile(out))
+            : readJsonFile(out);
+          const filled = fillSeeThrough(doc, brief.frame);
+          for (const line of filled) console.log(`pen-draft: ${line}`);
+          if (trim || filled.length) {
+            if (filled.length) row.filled = filled;
+            writeFileSync(out, JSON.stringify(doc));
+          }
         }
       } catch (e) {
         row.status = 'failed';

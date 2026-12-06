@@ -44,11 +44,24 @@
       "check": "company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"
     },
     {
+      "id": "metric-owners",
+      "baseline": "scripts/company-guards/metric-owners-baseline.json",
+      "semantic": "shrink-only",
+      "check": "node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"
+    },
+    {
       "id": "test-hygiene",
       "baseline": "scripts/test-quality/test-hygiene-baseline.json",
       "semantic": "shrink-only",
       "check": "node scripts/test-hygiene.mjs",
       "tighten": "node scripts/test-hygiene.mjs --tighten"
+    },
+    {
+      "id": "skill-lint",
+      "baseline": "scripts/skill-lint.baseline.json",
+      "semantic": "shrink-only",
+      "check": "node scripts/skill-lint.mjs --base origin/main",
+      "tighten": "node scripts/skill-lint.mjs --tighten"
     }
   ],
   "combineSafe": {
@@ -64,8 +77,12 @@
       "apps/web/tests/unit/design-system/no-uppercase.baseline.json",
       "apps/web/tests/unit/design-system/sidebar-optical-alignment.baseline.json",
       "apps/web/tests/unit/design-system/spacing-scale.baseline.json",
+      "apps/web/tests/unit/marketing/brand-casing.baseline.json",
+      "apps/web/tests/unit/marketing/cinematic-aspect.baseline.json",
+      "apps/web/tests/unit/marketing/per-item-accent.baseline.json",
       "apps/web/tests/unit/marketing/truthful-visuals/baseline.json",
       "apps/web/touch-target-ratchet.baseline.json",
+      "apps/web/ui-feel-interface-rules.baseline.json",
       "apps/web/ui-feel-ratchet.baseline.json",
       "canon/outcome-coverage-baseline.json",
       "docs/product/golden-path-funnel-baseline.json",
@@ -74,11 +91,13 @@
       "scripts/anti-slop/surface-literals.baseline.json",
       "scripts/invariants/art-direction/accent-pack.baseline.json",
       "scripts/invariants/card-intent-ratchet.baseline.json",
+      "scripts/invariants/dsp-chip-ratchet.baseline.json",
       "scripts/invariants/duplicate-literals.baseline.json",
       "scripts/invariants/native-spacing-scale.baseline.json",
       "scripts/invariants/shell-ia.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
-      "scripts/shared-ui-visual-arbitrary.baseline.json"
+      "scripts/shared-ui-visual-arbitrary.baseline.json",
+      "scripts/smart-link-eval/fixtures/baseline.json"
     ]
   },
   "exactMatch": [
@@ -98,6 +117,7 @@
         "scripts/invariants/art-direction/imagery-provenance.baseline.json",
         "scripts/invariants/art-direction/images.baseline.json",
         "scripts/invariants/art-direction/press-state.baseline.json",
+        "scripts/invariants/art-direction/product-shots.baseline.json",
         "scripts/invariants/art-direction/surface-media.baseline.json"
       ]
     },

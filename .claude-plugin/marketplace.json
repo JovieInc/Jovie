@@ -1,0 +1,19 @@
+{
+  "name": "jovie",
+  "owner": {
+    "name": "Jovie Technology Inc.",
+    "url": "https://jov.ie"
+  },
+  "metadata": {
+    "description": "Jovie's Claude plugin: music smart links, artist profiles and music lookups for agents."
+  },
+  "plugins": [
+    {
+      "name": "jovie",
+      "source": "./packages/jovie-cli/claude-plugin",
+      "description": "Give a music artist a Jovie profile from Spotify, look up public creator and artist data, and resolve music links across providers.",
+      "homepage": "https://jov.ie/cli",
+      "license": "Apache-2.0"
+    }
+  ]
+}

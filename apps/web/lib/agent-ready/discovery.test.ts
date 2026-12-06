@@ -1,25 +1,29 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { resolveMonorepoPath } from '../filesystem-paths';
 import {
-  AGENT_SKILLS,
   buildAgentSkillsIndex,
   buildAiCatalog,
   buildApiCatalog,
   buildMcpServerCard,
   buildPoppyManifest,
+  getAgentSkills,
   skillDigest,
 } from './discovery';
 
 const ORIGIN = 'https://jov.ie';
 
 describe('agent discovery documents', () => {
-  it('skills index digests match the served SKILL.md bytes', () => {
-    const index = buildAgentSkillsIndex(ORIGIN);
+  it('skills index digests match the served SKILL.md bytes', async () => {
+    const index = await buildAgentSkillsIndex(ORIGIN);
+    const skills = await getAgentSkills();
     expect(index.$schema).toBe(
       'https://schemas.agentskills.io/discovery/0.2.0/schema.json'
     );
-    expect(index.skills).toHaveLength(AGENT_SKILLS.length);
+    expect(index.skills).toHaveLength(skills.length);
     for (const entry of index.skills) {
-      const skill = AGENT_SKILLS.find(item => item.name === entry.name);
+      const skill = skills.find(item => item.name === entry.name);
       expect(skill).toBeDefined();
       expect(entry.digest).toBe(skillDigest(skill!.body));
       expect(entry.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -30,8 +34,34 @@ describe('agent discovery documents', () => {
     }
   });
 
-  it('every skill body starts with matching frontmatter', () => {
-    for (const skill of AGENT_SKILLS) {
+  it('serves and advertises the canonical Jovie CLI skill bytes', async () => {
+    const { GET, generateStaticParams } = await import(
+      '../../app/.well-known/agent-skills/[name]/SKILL.md/route'
+    );
+    const canonical = readFileSync(
+      resolveMonorepoPath('skills', 'jovie', 'SKILL.md')
+    );
+    const entry = (await buildAgentSkillsIndex(ORIGIN)).skills.find(
+      skill => skill.name === 'jovie'
+    );
+    expect(await generateStaticParams()).toContainEqual({ name: 'jovie' });
+    expect(entry?.url).toBe(
+      `${ORIGIN}/.well-known/agent-skills/jovie/SKILL.md`
+    );
+    if (!entry) throw new Error('Jovie CLI skill is missing from the index');
+    const response = await GET(new Request(entry.url), {
+      params: Promise.resolve({ name: 'jovie' }),
+    });
+    expect(response.status).toBe(200);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    expect(bytes).toEqual(canonical);
+    expect(entry.digest).toBe(
+      `sha256:${createHash('sha256').update(bytes).digest('hex')}`
+    );
+  });
+
+  it('every skill body starts with matching frontmatter', async () => {
+    for (const skill of await getAgentSkills()) {
       expect(skill.body.startsWith(`---\nname: ${skill.name}\n`)).toBe(true);
     }
   });

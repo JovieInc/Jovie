@@ -176,9 +176,29 @@ test('Escape clears the search, then closes and returns focus to the title', asy
   test.setTimeout(120_000);
   await openNewChat(page);
   const trigger = page.locator(TRIGGER);
+  const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
+  const chat = nav.locator('[data-navigation-item-id="chat"]');
+  await expect(chat).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Chat History' })).toHaveCount(
+    0
+  );
+  const chatBox = await chat.boundingBox();
+  if (!chatBox) throw new Error('The sidebar Chat action has no bounds');
+
   await trigger.click();
   const menu = page.locator(MENU);
   await expect(page.locator(SEARCH)).toBeFocused();
+
+  // The modal menu hides the rest of the document from the accessibility
+  // tree. Move the actual pointer to the prior Chat position while it is open.
+  await page.mouse.move(
+    chatBox.x + chatBox.width / 2,
+    chatBox.y + chatBox.height / 2
+  );
+  await expect(page.getByRole('dialog', { name: 'Recent Chats' })).toHaveCount(
+    0
+  );
+  await expect(menu).toBeVisible();
 
   await page.locator(SEARCH).fill('zzz-no-match');
   await expect(menu).toContainText('No Matching Chats');
@@ -196,8 +216,13 @@ test('fits a phone screen without horizontal scroll', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openNewChat(page);
-  await page.locator(TRIGGER).click();
-  const menuBox = await page.locator(MENU).boundingBox();
+  const trigger = page.locator(TRIGGER);
+  await trigger.focus();
+  await expect.poll(() => historyServed.get(page)).toBe(true);
+  await trigger.click();
+  const menu = page.locator(MENU);
+  await expect(menu).toBeVisible();
+  const menuBox = await menu.boundingBox();
   expect(menuBox).not.toBeNull();
   expect(menuBox!.x).toBeGreaterThanOrEqual(0);
   expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(390);

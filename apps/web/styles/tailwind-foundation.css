@@ -212,6 +212,17 @@
   transition-property: border-color, box-shadow;
 }
 
+/* Muted-until-hover marks: desaturation, fade and chip fill ease together
+   (packages/ui/lib/muted-until-hover.ts). */
+@utility transition-muted-mark {
+  transition-property: background-color, filter, opacity;
+}
+
+/* Inline label that slides out of a collapsed max-width track. */
+@utility transition-inline-reveal {
+  transition-property: max-width, opacity, padding-inline;
+}
+
 /* Canonical allocation transition shared by sidebar, inspector, and drawers. */
 @utility transition-shell-rail-allocation {
   transition-property:
@@ -435,11 +446,15 @@
       margin-inline-start: calc(var(--space-1-5) * -1);
       padding-inline: 0 var(--space-1-5);
       padding-block: var(--space-1-5);
-      /* Entering the overlay snaps the clamp so a preview never nudges the
-         route; leaving it (pinning) animates the clamp with the drawer. */
+      /* Entering the overlay snaps the clamp and the inset (margin, padding)
+         so a preview never nudges the route and travels on one axis only:
+         the drawer's own width and 6px travel slide it in from the edge.
+         Animating the inset here dropped the panel 50px while it slid left,
+         a diagonal fly-in (Tim 2026-11-29). Leaving the overlay (pinning)
+         animates the clamp with the drawer. */
       @media (prefers-reduced-motion: no-preference) {
         transition-property:
-          flex-basis, width, border-width, margin, padding, opacity, transform;
+          flex-basis, width, border-width, opacity, transform;
       }
     }
     &[data-rail-below-header="true"]:has(

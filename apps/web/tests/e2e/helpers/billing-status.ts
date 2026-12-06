@@ -61,48 +61,30 @@ export function isNavigatedHttpPage(pageUrl: string): boolean {
 }
 
 /**
- * Fetch current billing status for the page's authenticated session.
- *
- * On a navigated page this uses in-page `fetch` (same pattern as
- * `createCheckoutSession`) so the request stays on whatever host the browser
- * actually authenticated against — usually the public `jov.ie` alias after
- * OTP — instead of Playwright `baseURL` which stays pinned to the protected
- * exact deployment URL during postdeploy.
- *
- * On a page that has NOT navigated yet (about:blank — synthetic callers
- * provision cookies via `page.request` and reset billing state before their
- * first `goto`) a relative in-page fetch cannot resolve. Route through the
- * page's own APIRequestContext instead: it shares the browser cookie jar and
- * resolves the relative path against the configured test `baseURL`.
+ * Fetch billing status through the browser context's shared cookie jar, which
+ * survives page navigation. Pin navigated requests to the authenticated page's
+ * origin instead of the configured baseURL (the latter may be a protected
+ * deployment while OTP signs the browser into the public alias).
+ * Before navigation, use baseURL and its existing automation bypass header.
  */
 export async function getBillingStatus(page: Page): Promise<BillingStatus> {
-  if (!isNavigatedHttpPage(page.url())) {
-    const res = await page.request.get('/api/billing/status', {
-      headers: {
-        Accept: 'application/json',
-        ...vercelProtectionBypassHeaders(),
-      },
-    });
-    return parseBillingStatusPayload({
-      ok: res.ok(),
-      status: res.status(),
-      contentType: res.headers()['content-type'] ?? '',
-      text: await res.text(),
-    });
-  }
-  const response = await page.evaluate(async () => {
-    const res = await fetch('/api/billing/status', {
-      headers: { Accept: 'application/json' },
-      credentials: 'same-origin',
-    });
-    return {
-      ok: res.ok,
-      status: res.status,
-      contentType: res.headers.get('content-type') ?? '',
-      text: await res.text(),
-    };
+  const pageUrl = page.url();
+  const navigated = isNavigatedHttpPage(pageUrl);
+  const target = navigated
+    ? `${new URL(pageUrl).origin}/api/billing/status`
+    : '/api/billing/status';
+  const res = await page.request.get(target, {
+    headers: {
+      Accept: 'application/json',
+      ...(!navigated ? vercelProtectionBypassHeaders() : {}),
+    },
   });
-  return parseBillingStatusPayload(response);
+  return parseBillingStatusPayload({
+    ok: res.ok(),
+    status: res.status(),
+    contentType: res.headers()['content-type'] ?? '',
+    text: await res.text(),
+  });
 }
 
 /**

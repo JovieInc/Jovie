@@ -329,10 +329,11 @@ another task supplies no design requirement or action authority here.
 ## MKT-D16 — No ICP-specific language on general pages
 
 - **Scope:** homepage, pricing, about, brand, and other general marketing routes, including metadata and the copy-system strings they render. Dedicated audience routes are exempt. Editorial blog and engineering notes follow the subject of the piece and are out of scope.
-- **Requirement:** general copy stays generic. Jovie is an identity product for any creator. Do not target a customer segment on these surfaces: music, artist, musician, DJ, producer, label, founder, investor, fan, author, and creator-type niches. “Creator” is the generic word. The headline “Be found. Be understood.” is locked.
-- **Founder evidence/status:** requirement; Tim White, 2026-10-22 21:00 PT.
+- **Requirement:** general copy stays generic. Jovie is an identity product for any creator. Do not target a customer segment on these surfaces: music, artist, musician, DJ, producer, label, founder, investor, fan, author, and creator-type niches. “Creator” is the generic word. The company line “Be found. Be understood.” is locked; the homepage H1 is “Control how the world sees you.” (Tim, 2026-11-29).
+- **Founder evidence/status:** requirement; Tim White, 2026-10-22 21:00 PT. Restated 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic. we keep missing this.” The 2026-11-03 homepage music exemption is removed and must not return.
 - **Enforcement:** `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready guard. Terms and the audience allowlist live in `scripts/invariants/icp-language/config.json`. Word boundaries ignore identifiers such as `artist-profile`. Existing hits are a shrink-only baseline. The count can only go down.
-- **Change/exception:** the audience allowlist in that config (`solutions/[audience]`, artist-profile, artist-profiles, artist-notifications, youtube-thumbnails, and the investor portal). Adding an exemption is a config change with a reason, not a silent skip. MKT-D02 does not license new ICP terms on general pages.
+- **Decision log:** Tim 2026-12-05: homepage H1 'Make your work easy to find.' supersedes 'Control how the world sees you.' (2026-11-29).
+- **Change/exception:** the audience allowlist in that config (`solutions/[audience]`, artist-profile, artist-profiles, artist-notifications, youtube-thumbnails, and the investor portal). Adding an exemption is a config change with a reason, not a silent skip. MKT-D02 does not license new ICP terms on general pages. The homepage (`/`) is never an audience route: `icp-language.test.mjs` fails if any homepage file is exempt, and the `marketing-page/home` content record refuses audience terms in its slots.
 
 ## MKT-D17 — Marketing images and cards are rounded
 

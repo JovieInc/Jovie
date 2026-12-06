@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "6c82109b169f7b9980f7adf42bce98850c45cfad43199d7b15067f18f22f61dd",
-  "at": "2026-11-29T03:38:14.256Z",
-  "ref": "Pricing shows the offer note from lib/billing/offer under the hero CTAs; verified by PricingRecipeBody.test.tsx 9/9, the locally served /pricing HTML, and the CI /pricing desktop and mobile captures"
+  "sha256": "bedc31e356b0005da1a7262e12f9940f7713f92d17cb636251a22d906a6ca05f",
+  "at": "2026-11-29T16:31:26.857Z",
+  "ref": "JOV-14428: Chromium confirmed plan grid spacing and viewport fit at desktop and mobile widths under both theme settings. Mobile plan selection updates the comparison. Evidence: https://linear.app/jovie/issue/JOV-14428/ds-swarm-pricing-pricing#comment-61b40d9e"
 }

@@ -81,6 +81,23 @@ const SOURCE_PRIORITY: readonly BookSourceId[] = [
   'apple_books',
 ];
 
+/**
+ * Editions merge without the leading article, so one catalog may say
+ * "Super Upside Factor" where another says "The Super Upside Factor". Show
+ * the fuller form, as the cover prints it, when any source has it.
+ */
+function displayTitle(members: readonly MatchedCandidate[]): string {
+  const titles = SOURCE_PRIORITY.flatMap(source =>
+    members
+      .filter(m => m.candidate.source === source)
+      .map(m => m.candidate.title.trim())
+      .filter(Boolean)
+  );
+  return (
+    titles.find(title => /^(?:the|a|an)\s/iu.test(title)) ?? titles[0] ?? ''
+  );
+}
+
 function first<T>(
   members: readonly MatchedCandidate[],
   pick: (candidate: BookCandidate) => T | null
@@ -160,7 +177,7 @@ function toDiscoveredBook(
   const formats = (['print', 'ebook', 'audiobook'] as const).filter(format =>
     members.some(m => m.candidate.format === format)
   ) as BookFormat[];
-  const title = first(members, c => c.title) ?? '';
+  const title = displayTitle(members);
   const isbn13s = [...group.isbns];
   const primaryIsbn13 = primaryIsbn(members);
   const found = matchedHints(members, hints);

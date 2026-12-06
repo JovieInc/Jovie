@@ -1,11 +1,13 @@
 # Figma MCP — optional bridge only (not design SoT)
 
-> **Not publishable design authority.** Pen (+ZiaWI for color) is the only
-> publishable design SoT. Figma and Paper are scratch/reference. This file
-> documents Figma MCP as an **optional** Code Connect / import-export bridge
-> when Tim’s plan allows it. It must never override `DESIGN.md`, current
-> source registries, `.claude/rules/pen.md`, or the Pen/source identity
-> boundary. Prefer Pen for art direction; use this guide only when bridging.
+> **Not operational design authority.** `DESIGN.md` governs: **Pen is the
+> master design canvas** (Tim locks screens; approved bindings in
+> `docs/design-system/pen-bindings.json`); **code owns tokens + behavior**;
+> **Figma** is supporting only (token variables, Code Connect, bridge). Paper and this Figma MCP guide are scratch/bridge only.
+> Use this file for Code Connect / import-export when Tim’s plan allows it.
+> It must never override `DESIGN.md`, `scripts/design-authority-guard.mjs`,
+> current source registries, `.claude/rules/pen.md`, or the Pen/source identity
+> boundary.
 
 ---
 

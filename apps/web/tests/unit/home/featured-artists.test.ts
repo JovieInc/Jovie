@@ -90,6 +90,51 @@ describe('featured artist slot', () => {
     expect(isDemoArtist(picked)).toBe(false);
   });
 
+  it('rotates stable visitor assignments across every certified opt-in', () => {
+    const artists = [
+      optIn('third', 3),
+      optIn('waiting', 0, { certification: null }),
+      optIn('first', 1),
+      optIn('second', 2),
+    ];
+    const slugs = new Set<string>();
+
+    for (let index = 0; index < 30; index++) {
+      const visitorKey = `visitor-${index}`;
+      const picked = selectFeaturedArtist(
+        artists,
+        DEMO_ARTIST_IVO_LINDQVIST,
+        visitorKey
+      );
+      slugs.add(picked.slug);
+      expect(
+        selectFeaturedArtist(
+          [...artists].reverse(),
+          DEMO_ARTIST_IVO_LINDQVIST,
+          visitorKey
+        )
+      ).toBe(picked);
+    }
+
+    expect(slugs).toEqual(new Set(['first', 'second', 'third']));
+  });
+
+  it('preserves the sole eligible artist and the demo fallback with a visitor key', () => {
+    const eligible = optIn('eligible', 1);
+    const waiting = optIn('waiting', 0, { certification: null });
+
+    expect(
+      selectFeaturedArtist(
+        [waiting, eligible],
+        DEMO_ARTIST_IVO_LINDQVIST,
+        'visitor-1'
+      )
+    ).toBe(eligible.artist);
+    expect(
+      selectFeaturedArtist([waiting], DEMO_ARTIST_IVO_LINDQVIST, 'visitor-1')
+    ).toBe(DEMO_ARTIST_IVO_LINDQVIST);
+  });
+
   it('skips an opt-in whose content is not certified', () => {
     const uncertified = optIn('waiting', 1, { certification: null });
     expect(featuredArtistCertificationFailures(uncertified)).toContain(
@@ -106,7 +151,7 @@ describe('featured artist slot', () => {
       ...record,
       optIn: { ...record.optIn, inArtistsWords: ' ' },
     });
-    expect(failures).toContain('opt-in is missing in the artist’s own words');
+    expect(failures).toContain('opt-in is missing in the person’s own words');
   });
 
   it('refuses an image with no rights entry', () => {
@@ -138,7 +183,9 @@ describe('featured artist slot', () => {
       ...record,
       certification: { ...certification, peopleInImages: ['someone'] },
     });
-    expect(failures.join(' ')).toMatch(/someone other than the artist/);
+    expect(failures.join(' ')).toMatch(
+      /someone other than the featured person/
+    );
   });
 
   it('refuses certification dated before the opt-in', () => {
@@ -149,17 +196,15 @@ describe('featured artist slot', () => {
       ...record,
       certification: { ...certification, certifiedAt: '2026-11-30' },
     });
-    expect(failures).toContain(
-      'content was certified before the artist opted in'
-    );
+    expect(failures).toContain('content was certified before the opt-in');
   });
 
   it('stops calling a real featured artist an example', () => {
-    // The copy says "an example artist" while the slot is a demo. When the
+    // The copy says "an example creator" while the slot is a demo. When the
     // first real artist is featured, this fails until the copy names them.
     const copy = JSON.stringify(HOMEPAGE_EDITORIAL_COPY);
     if (!isDemoArtist(HOMEPAGE_FEATURED_ARTIST)) {
-      expect(copy).not.toMatch(/example artist/i);
+      expect(copy).not.toMatch(/example (?:artist|creator)/i);
     }
   });
 
@@ -206,6 +251,19 @@ describe('featured artist slot', () => {
       expect([...shown].sort(), record.artist.slug).toEqual(
         [...declared].sort()
       );
+    }
+  });
+});
+
+describe('captured release labels', () => {
+  it('never doubles an article before a title that starts with one', () => {
+    const labels = [
+      HOMEPAGE_EDITORIAL_COPY.hero.windowLabel,
+      HOMEPAGE_EDITORIAL_COPY.releases.releasePageLabel,
+    ];
+    for (const label of labels) {
+      expect(label).not.toMatch(/\b(the|a|an)\s+\1\b/i);
+      expect(label).toContain('The Deep End');
     }
   });
 });

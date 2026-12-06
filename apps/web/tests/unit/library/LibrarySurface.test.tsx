@@ -3,12 +3,13 @@ import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import {
   fireEvent,
-  render,
+  render as renderUi,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -41,6 +42,11 @@ import {
   renderLibraryWithHeader,
   renderLibraryWithSidebarProbe,
 } from './library-surface-render';
+
+// LibrarySurface keeps its search in the URL through nuqs.
+function render(ui: Parameters<typeof renderUi>[0]) {
+  return renderUi(ui, { wrapper: NuqsAdapter });
+}
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -470,21 +476,6 @@ describe('LibrarySurface', () => {
       'font-semibold',
       'text-primary-token'
     );
-  });
-
-  it('exposes the YouTube ledger directly from every Work state', () => {
-    const emptyLibrary = renderLibrary([]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-
-    emptyLibrary.unmount();
-    renderLibrary([buildAsset()]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
   });
 
   it('uses the canonical Spotify sync owner for an empty connected library', () => {
@@ -1562,30 +1553,31 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('keeps one share link across tabs and opens private file sharing from its menu', async () => {
+  it('keeps one share link across tabs and opens file sharing from its menu', async () => {
     const user = userEvent.setup();
-    renderLibrary([
-      buildAsset({
-        id: 'release-a',
-        title: 'Release A',
-        profileVisibility: 'hidden',
-        share: {
-          assetId: 'release-a',
-          visibility: 'private',
-          shareSlug: 'release-a',
-          accessToken: 'private-a',
-          shareUrl: 'https://jov.ie/p/private-a',
-          tokenRevokedAt: null,
-        },
-      }),
-    ]);
+    renderLibrary(
+      [
+        buildAsset({
+          id: 'release-a',
+          title: 'Release A',
+          profileVisibility: 'hidden',
+          share: {
+            assetId: 'release-a',
+            visibility: 'private',
+            shareSlug: 'release-a',
+            accessToken: 'private-a',
+            shareUrl: 'https://jov.ie/p/private-a',
+            tokenRevokedAt: null,
+          },
+        }),
+      ],
+      { profileId: 'profile-1', artistHandle: 'tim' }
+    );
 
     fireEvent.click(screen.getByTestId('library-release-row-release-a'));
     const drawer = within(screen.getByTestId('library-asset-drawer'));
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
-    expect(
-      drawer.queryByRole('button', { name: 'Share Privately' })
-    ).toBeNull();
+    expect(drawer.queryByRole('button', { name: 'Share Files' })).toBeNull();
     expect(drawer.getAllByTestId('library-asset-share-release-a')).toHaveLength(
       1
     );
@@ -1598,16 +1590,14 @@ describe('LibrarySurface', () => {
     await user.click(
       drawer.getByRole('button', { name: 'Share link actions for Release A' })
     );
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Share Files Privately' })
-    );
+    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
 
     expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     expect(drawer.getByTestId('work-private-share')).toHaveTextContent(
-      'Share files privately'
+      'Share Files'
     );
     expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(
       drawer.getByTestId('work-private-share')
@@ -1616,7 +1606,7 @@ describe('LibrarySurface', () => {
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
 
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
-    expect(drawer.queryByText('Share Files Privately')).toBeNull();
+    expect(drawer.queryByText('Share Files')).toBeNull();
     expect(drawer.queryByTestId('library-share-create-trigger')).toBeNull();
   });
 

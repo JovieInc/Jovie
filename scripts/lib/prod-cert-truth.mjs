@@ -145,13 +145,15 @@ export function strangerChecks({ origin, fetchImpl, run }) {
  * of a frame judged on several) feeds the check summary only.
  */
 export function observationFrom(step) {
-  const { contractId, dimension, value, unit, sampleSize, samples } = step;
+  const { contractId, dimension, value, unit, sampleSize, samples, evidence } =
+    step;
   return {
     contractId,
     dimension,
     value,
     unit,
     sampleSize: sampleSize ?? 1,
+    ...(evidence !== undefined ? { evidence } : {}),
     ...(Array.isArray(samples) ? { samples } : {}),
   };
 }
@@ -197,6 +199,8 @@ export function jankChecks(observations = [], at = new Date().toISOString()) {
       startedAt: at,
       endedAt: at,
       summary: `${what} ${round(o.value)}${across} (limit ${max})`,
+      ...(o.evidence !== undefined ? { evidence: o.evidence } : {}),
+      ...(o.value > max ? { failureClass: 'product' } : {}),
     };
   });
 }

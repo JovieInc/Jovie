@@ -18,7 +18,7 @@ const CONTACTS_LOADING_COLUMNS = createContactColumns({ onDelete: () => {} });
 /**
  * The contacts workspace while its chunk loads on a client navigation. It
  * paints the same frame as ContactsTable's own loading state (toolbar, count
- * placeholder, dense skeleton rows with the real column headers), so nothing
+ * placeholder, 44px skeleton rows with the real column headers), so nothing
  * moves when the table mounts. A cold load never shows it: the server renders
  * the table, and the client only defers hydrating it.
  */
@@ -58,7 +58,7 @@ export function ContactsTableSkeleton() {
           <UnifiedTableSkeleton
             columns={CONTACTS_LOADING_COLUMNS}
             skeletonColumnConfig={CONTACTS_SKELETON_COLUMN_CONFIG}
-            rowMode='dense'
+            rowMode='list'
             minWidth={`${TABLE_MIN_WIDTHS.MEDIUM}px`}
             className='text-app'
           />

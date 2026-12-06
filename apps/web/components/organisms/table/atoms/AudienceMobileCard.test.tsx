@@ -6,7 +6,7 @@ import { AudienceMobileCard } from './AudienceMobileCard';
 import { member } from './audienceMobileCard.test-fixtures';
 
 describe('AudienceMobileCard', () => {
-  it('opens details and messages without invoking the row action', async () => {
+  it('copies contact details without opening the member details', async () => {
     const user = userEvent.setup();
     const onTap = vi.fn();
     const onAction = vi.fn();
@@ -19,7 +19,7 @@ describe('AudienceMobileCard', () => {
       />
     );
     await user.click(
-      screen.getByRole('button', { name: 'Message Jamie Rivera' })
+      screen.getByRole('button', { name: 'Copy contact for Jamie Rivera' })
     );
     expect(onAction).toHaveBeenCalledWith(member);
     expect(onTap).not.toHaveBeenCalled();
@@ -42,6 +42,9 @@ describe('AudienceMobileCard', () => {
     expect(
       screen.getByRole('button', { name: 'View details for Jamie Rivera' })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /copy contact/i })
+    ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -62,7 +65,7 @@ describe('AudienceMobileCard', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps the details action for an anonymous visitor without messaging', async () => {
+  it('keeps the details action for an anonymous visitor without offering contact copying', async () => {
     const user = userEvent.setup();
     const onTap = vi.fn();
     const anonymous = {
@@ -72,10 +75,15 @@ describe('AudienceMobileCard', () => {
       email: null,
     };
     const { container } = render(
-      <AudienceMobileCard member={anonymous} mode='members' onTap={onTap} />
+      <AudienceMobileCard
+        member={anonymous}
+        mode='members'
+        onTap={onTap}
+        onAction={vi.fn()}
+      />
     );
     expect(
-      screen.queryByRole('button', { name: /message/i })
+      screen.queryByRole('button', { name: /copy contact/i })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /view details/i }));
     expect(onTap).toHaveBeenCalledWith(anonymous);

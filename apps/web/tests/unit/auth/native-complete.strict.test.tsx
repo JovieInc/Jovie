@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import NativeCompletePage from '@/app/(auth)/auth/native-complete/page';
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(async () => ({ returnTo: '/app' })),
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mocks.replace }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/lib/desktop/native-complete', () => ({
@@ -19,7 +18,13 @@ vi.mock('@/lib/desktop/electron-bridge', () => ({
   getDesktopPasskeyState: vi.fn(async () => ({ available: false })),
   setDesktopPasskeyState: vi.fn(),
 }));
+afterEach(() => vi.unstubAllGlobals());
+
 it('continues to the workspace after StrictMode effect replay with one auth exchange', async () => {
+  vi.stubGlobal('location', {
+    href: globalThis.location.href,
+    replace: mocks.replace,
+  });
   render(
     <StrictMode>
       <NativeCompletePage />

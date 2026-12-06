@@ -1,0 +1,23 @@
+{
+  "schema": "jovie.privacy-audit/v1",
+  "_comment": "Public-repo privacy audit (Tim 2026-12-06: keep Pen files, private designs, private thoughts and chat conversations out of public git; audit continuously; every model upgrade triggers a new audit). Deterministic rules run on every PR through the private data guard; this audit re-reads the whole tree with a model when a model pin, a guard rule or an eval case changes. The model and its prices resolve from scripts/backlog-orchestrator/config/model-registry.json as the best modelFamily entry in modelPool; task privacy-audit in ops/models/task-registry.json tracks it.",
+  "modelFamily": "glm",
+  "modelPool": "vercel-gateway",
+  "endpoint": "https://ai-gateway.vercel.sh/v1/chat/completions",
+  "maxFiles": 160,
+  "maxBytesPerFile": 6000,
+  "maxUsdPerRun": 1.5,
+  "minConfidence": 0.75,
+  "evalFloor": { "recall": 0.9, "precision": 0.8 },
+  "triggerPaths": [
+    "ops/models/task-registry.json",
+    "scripts/backlog-orchestrator/config/model-registry.json",
+    "scripts/lanes/providers.json",
+    "scripts/lanes/model-pools.json",
+    "scripts/lanes/reason.json",
+    "apps/web/lib/constants/ai-models.ts",
+    "scripts/privacy/**",
+    ".github/workflows/private-data-guard.yml",
+    ".github/workflows/privacy-audit.yml"
+  ]
+}

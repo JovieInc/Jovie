@@ -1373,7 +1373,7 @@ class FakeShell:
                  failing=()):
         self.prs, self.numstat, self.ahead, self.failing, self.calls = prs, numstat, ahead, failing, []
 
-    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=()):
+    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
         self.calls.append(args)
         out, code = publication_response(args), 0
         if any(token in args for token in getattr(self, "hanging", ())):
@@ -5392,6 +5392,9 @@ class DispatchTest(unittest.TestCase):
         # lane.subprocess.Popen does not isolate Gem's ancillary refresh path.
         corpus = patch.object(lane.yc_corpus, "tick", return_value={"status": "current"})
         self.corpus_tick = corpus.start()
+        canon = patch.object(lane.canon_corpus, "tick", return_value={"status": "current"})
+        canon.start()
+        self.addCleanup(canon.stop)
         # The macOS pool sampler reads GitHub through the client layer; dispatch tests count every gh call.
         pool = patch.object(lane.macos_pool, "sample", return_value={})
         pool.start()
@@ -5575,7 +5578,8 @@ class DispatchTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(lane.disk_guard, "free_pct", return_value=4.0), \
                 patch.object(lane.doctor, "run"), patch.object(lane, "HOST", "gem"), \
-                patch.object(lane.yc_corpus, "tick", return_value={"status": "scheduled"}):
+                patch.object(lane.yc_corpus, "tick", return_value={"status": "scheduled"}), \
+                patch.object(lane.canon_corpus, "tick", return_value={"status": "scheduled"}):
             host = lane.Host(state=Path(tmp), repo=Path(tmp))
             self.assertEqual(lane.dispatch(host), 1)
             tick = json.loads((host.state / "tick.json").read_text())
@@ -11782,6 +11786,7 @@ class LifecycleOwnershipTest(unittest.TestCase):
                 patch.object(lane.pr_events, "tick"), \
                 patch.object(lane.reason_lane, "tick"), \
                 patch.object(lane.yc_corpus, "tick"), \
+                patch.object(lane.canon_corpus, "tick"), \
                 patch.object(lane, "finish_dispatch", return_value=0), \
                 patch.object(lane.subprocess, "Popen") as spawn:
             self.assertEqual(lane.dispatch(self.host), 0)

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { artists } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { ensureUnclaimedArtistProfileForEntity } from '@/lib/discography/collaborator-profile-reconciliation';
+import { ensureUnclaimedArtistProfileForEntity } from '@/lib/discography/exact-artist-profile-ensure';
 import { isPublicProfileIndexable } from '@/lib/profile/public-profile-indexing-policy';
 
 const UUID_PATTERN =

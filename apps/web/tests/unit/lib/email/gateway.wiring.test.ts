@@ -91,7 +91,7 @@ describe('send gateway production wiring', () => {
           { name: 'purpose', value: 'auth-otp' },
         ],
       }),
-      { idempotencyKey: 'otp-1' }
+      { idempotencyKey: 'otp-1', signal: expect.any(AbortSignal) }
     );
   });
 

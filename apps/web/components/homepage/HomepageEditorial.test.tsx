@@ -93,7 +93,20 @@ describe('HomepageEditorial chapters', () => {
 
     const page = container.querySelector('.hv3-lift--page');
     expect(page).toHaveAttribute('aria-hidden', 'true');
-    expect(page?.querySelector('[data-hv3-anchor="htitle"]')).not.toBeNull();
+    // Tim 2026-11-29: real captures only. The window is Tim's releases and
+    // the page is his real release page, never a drawn replica.
+    const desktopCapture = container.querySelector(
+      '.hv3-window [data-real-capture="releases"]'
+    );
+    const phoneCapture = page?.querySelector(
+      '[data-real-capture="releasePage"]'
+    );
+    expect(desktopCapture).toHaveAttribute(
+      'sizes',
+      '(min-width: 1024px) 70vw, 100vw'
+    );
+    expect(phoneCapture).toHaveAttribute('width', '400');
+    expect(phoneCapture).not.toHaveAttribute('sizes');
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')
     ).toBeNull();
@@ -112,7 +125,6 @@ describe('HomepageEditorial chapters', () => {
     ).toEqual([
       '#feature-split',
       '#product-gallery',
-      '#specs',
       `#${HOMEPAGE_INVITE_ANCHOR}`,
     ]);
 
@@ -147,8 +159,9 @@ describe('HomepageEditorial chapters', () => {
     expect(
       screen.getByRole('img', { name: COPY.releases.releasePageLabel })
     ).toBeInTheDocument();
-    // Three captions plus the mock release page's own title, all under the h2.
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    // Three captions under the h2; the imagery is real captures, not markup.
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(container.querySelectorAll('[data-real-capture]')).toHaveLength(2);
     await expectNoA11yViolations(container);
   });
 
@@ -168,6 +181,13 @@ describe('HomepageEditorial chapters', () => {
       'action',
       claim.href
     );
+    // The bar is the prefix, the handle field and the button. The hidden
+    // starter prompt sits bare in the form, with no box to take flex space
+    // (staging, 2026-11-29: an empty wrapper took a third of the bar).
+    const form = within(section).getByTestId('homepage-claim-entry');
+    const hidden = form.querySelector('input[type="hidden"]');
+    expect(hidden?.parentElement).toBe(form);
+    expect(form).toHaveTextContent('jov.ie/');
     // JOV-10127: native pattern rejects display-name handle= (Taylor Swift)
     // and must compile under unicodeSets(v) (Seer: unescaped `-` fails).
     const handleInput = within(section).getByRole('textbox', {
@@ -304,5 +324,19 @@ describe('HomepageEditorial chapters', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it('describes the available links without promising a service count', () => {
+    render(<HomepageReleasesChapter />);
+    const releaseChapter = screen.getByTestId(
+      'marketing-section-product-gallery'
+    );
+
+    expect(
+      within(releaseChapter).getByText(COPY.releases.captions.services.body)
+    ).toBeInTheDocument();
+    expect(releaseChapter).not.toHaveTextContent(
+      /\b\d+\+? (?:supported )?streaming services\b/i
+    );
   });
 });

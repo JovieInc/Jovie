@@ -89,6 +89,7 @@ const SAME_ORIGIN_EXTERNAL_ROUTE_PREFIXES = [
   '/smart-links',
   '/solutions',
   '/support',
+  '/values',
   '/voice',
   '/waitlist',
   '/youtube-thumbnails',

@@ -77,3 +77,34 @@ export async function assertNotFoundSurface(page, { timeout = 30_000 } = {}) {
     .first()
     .waitFor({ state: 'visible', timeout });
 }
+
+/** Verify the painted surface after checking the HTTP status. */
+export async function assertCaptureSurface(page, route, pageText) {
+  if (isNotFoundCaptureRoute(route)) {
+    await assertNotFoundSurface(page);
+    return;
+  }
+
+  const isDeveloperGuide = route === '/developers';
+  if (
+    !pageText ||
+    (!isDeveloperGuide && /\b404\b|content not found/i.test(pageText))
+  ) {
+    throw new Error('Captured route did not render a meaningful surface');
+  }
+  if (!isDeveloperGuide) return;
+
+  // The guide documents a JSON 404. Require its own heading and quickstart so
+  // a soft 404 (HTTP 200 with a not-found view) still cannot certify the route.
+  if (
+    await page
+      .getByTestId('not-found')
+      .filter({ visible: true })
+      .first()
+      .isVisible()
+  ) {
+    throw new Error('Captured route did not render a meaningful surface');
+  }
+  await page.locator('#developers-hero-heading').waitFor({ state: 'visible' });
+  await page.locator('#quickstart-heading').waitFor({ state: 'visible' });
+}

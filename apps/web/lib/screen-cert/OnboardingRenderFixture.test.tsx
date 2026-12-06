@@ -1,0 +1,52 @@
+import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { OnboardingRenderFixture } from './OnboardingRenderFixture';
+
+describe('onboarding source render fixtures', () => {
+  it('renders the real chat picker with a blank artist query after the category answer', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <OnboardingRenderFixture surfaceId='onboarding-picker' />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+    expect(
+      await screen.findByRole('textbox', { name: 'Search Spotify artists' })
+    ).toHaveValue('');
+    expect(
+      screen.getByRole('textbox', { name: 'Chat Message Input' })
+    ).toBeVisible();
+    expect(
+      await screen.findByTestId('onboarding-profile-rail')
+    ).toHaveAttribute('data-preview-state', 'ready');
+    expect(
+      await screen.findByTestId('onboarding-profile-peek-strip')
+    ).toHaveTextContent('Alex Rivers');
+  });
+
+  it('renders the retained waitlist artist search with an empty query', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingRenderFixture surfaceId='onboarding-waitlist-artist-search' />
+      </QueryClientProvider>
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Search Spotify artists' })
+    ).toHaveValue('');
+  });
+
+  it('renders the server-confirmed address only in the reserved fixture', () => {
+    render(
+      <OnboardingRenderFixture surfaceId='onboarding-waitlist-reserved' />
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: 'Your handle is reserved. You’re on the waitlist.',
+      })
+    ).toBeVisible();
+    expect(screen.getByText('jov.ie/alexrivers')).toBeVisible();
+  });
+});

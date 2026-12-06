@@ -5,8 +5,11 @@ import { z } from 'zod';
 import { getProfileUrl } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
+import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import { chatConversations } from '@/lib/db/schema/chat';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   type PlanId,
@@ -87,6 +90,30 @@ async function buyerProfileState(userId: string): Promise<{
     isPublic: row?.isPublic === true,
     username: row?.username ?? null,
   };
+}
+
+async function resolveReturnChatThreadId(
+  userId: string,
+  creatorProfileId: string | null,
+  metadataId: string | undefined
+): Promise<string | undefined> {
+  if (!creatorProfileId || !metadataId || !checkoutChatThreadHref(metadataId)) {
+    return undefined;
+  }
+
+  const [thread] = await db
+    .select({ id: chatConversations.id })
+    .from(chatConversations)
+    .where(
+      ownedConversationCondition({
+        userId,
+        creatorProfileId,
+        conversationId: metadataId,
+        audience: 'customer',
+      })
+    )
+    .limit(1);
+  return thread?.id;
 }
 
 function isSettledCheckoutPaymentStatus(
@@ -284,9 +311,16 @@ export async function GET(request: NextRequest) {
         ? getProfileUrl(profileState.username)
         : null;
 
+    const returnChatThreadId = await resolveReturnChatThreadId(
+      userId,
+      profileState.activeProfileId,
+      session.metadata?.return_chat_thread_id
+    );
+
     return NextResponse.json(
       {
         status: 'confirmed',
+        ...(returnChatThreadId ? { returnChatThreadId } : {}),
         paymentStatus: session.payment_status,
         plan: confirmedPlan,
         priceId: lineItemPriceId,

@@ -38,6 +38,35 @@ describe('FooterLink', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    { description: 'no children', children: null },
+    { description: 'only whitespace', children: '   ' },
+    { description: 'a list of blank children', children: [null, false, ' '] },
+  ])('omits an unnamed link with $description', ({ children }) => {
+    render(
+      <FooterLink href='/terms' aria-label=' '>
+        {children}
+      </FooterLink>
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('keeps links named by a referenced label, title, or numeric content', () => {
+    render(
+      <>
+        <span id='footer-status-label'>Status</span>
+        <FooterLink href='/status' aria-labelledby='footer-status-label' />
+        <FooterLink href='/terms' title='Terms' />
+        <FooterLink href='/count'>{0}</FooterLink>
+      </>
+    );
+
+    expect(screen.getByRole('link', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Terms' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '0' })).toBeInTheDocument();
+  });
+
   it('forwards click handlers and keyboard activation', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());

@@ -668,6 +668,47 @@ class RelayTest(unittest.TestCase):
         self.assertEqual(events.relay("workflow_run", {"workflow_run": run}, shell, set()), [])
         self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [], "an unreadable applier keeps the label")
 
+    def test_a_new_green_head_clears_a_bot_red_from_an_older_head(self):
+        # #27179: main-red-eject held head 6625f84 with a jovie-bot lane-fix-red on Nov 29 and
+        # promised a new green head would clear it. Four new heads went green; the relay refused
+        # every clear because the applier was a bot, and the host sweep never lifted it (6 days).
+        run = {"event": "pull_request", "conclusion": "success", "head_sha": "h2",
+               "pull_requests": [{"number": 5}]}
+        view = pr(branch="claude/fix", sha="h2", merge="CLEAN", labels=["lane-fix-red"], state="OPEN")
+        suites = ("gh", "api", f"repos/{events.REPO}/commits/h2/check-suites?per_page=100")
+        statuses = ("gh", "api", f"repos/{events.REPO}/commits/h2/statuses?per_page=100")
+
+        def attempt(login="jovie-bot[bot]", first=(0, "2026-12-05T22:04:10Z"), receipts="",
+                    labeled="2026-11-29T06:48:54Z"):
+            def stamped(args):  # the failure-hold context only: eject receipts are proven below
+                return receipts if events.FAILURE_HOLD_CONTEXT in " ".join(args) else ""
+            shell = Shell({suites: first, statuses: stamped, ("gh", "pr", "view"): view,
+                           ("gh", "api", "graphql"): red_episode_route(lambda args: None, login=login,
+                                                                       created=labeled)})
+            return events.relay("workflow_run", {"workflow_run": run}, shell, set()), shell
+
+        result, shell = attempt()
+        self.assertEqual(result, [(5, "cleared-red"), (5, "enroll-wake")])
+        self.assertEqual(shell.made("gh", "api", "-X", "DELETE"),
+                         [["gh", "api", "-X", "DELETE", f"repos/{events.REPO}/issues/5/labels/lane-fix-red"]])
+        self.assertEqual(attempt(login="jovie-ci-lane[bot]")[0], [(5, "cleared-red"), (5, "enroll-wake")])
+        for why, kwargs in (
+                ("the hold was put on this very head", {"labeled": "2026-12-05T22:30:00Z"}),
+                ("a failure-hold receipt stamps this head", {"receipts": "jovie-bot[bot]"}),
+                ("an unreadable receipt read fails closed", {"receipts": (1, "")}),
+                ("an unreadable head age fails closed", {"first": (1, "")}),
+                ("a head with no check suite has no age", {"first": (0, "")}),
+                ("a human hold is never the relay's", {"login": "tim"})):
+            result, shell = attempt(**kwargs)
+            self.assertEqual(result, [], why)
+            self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [], why)
+        ejected = Shell({suites: (0, "2026-12-05T22:04:10Z"), statuses: "jovie-bot[bot]",
+                         ("gh", "pr", "view"): view,
+                         ("gh", "api", "graphql"): red_episode_route(lambda args: None, login="jovie-bot[bot]",
+                                                                     created="2026-11-29T06:48:54Z")})
+        self.assertEqual(events.relay("workflow_run", {"workflow_run": run}, ejected, set()), [],
+                         "an eject receipt on the new head still owns it")
+
     def test_label_episode_query_is_structurally_valid(self):
         # JOV-8492: an unbalanced brace in the provenance query is rejected by GitHub's GraphQL
         # parser, the applier returns None (fail closed) and the relay never clears its own
@@ -1737,6 +1778,25 @@ class GapTest(unittest.TestCase):
         plan = events.reconcile_plan(prs, {}, set(), 2, now)
         self.assertEqual(sorted(plan["unlabel"]), [(1, "red"), (2, "conflict"), (2, "dequeued"), (4, "conflict")])
 
+    def test_reconcile_releases_a_stale_red_hold_on_a_spent_generation(self):
+        # 2026-11-29: #27179 sat CLEAN and green under a stale jovie-bot lane-fix-red. Its
+        # fix attempts on a head with nothing red spent the budget, and the exhaustion guard
+        # skipped the only path that lifts the hold. Exhaustion stops repairs, not the release.
+        now = events.iso_ts("2033-05-18T03:00:00Z")
+        red = [{"name": "lane-fix-red"}]
+        spent = {"sha": "h", "count": 2, "endedAt": now - 1}
+        prs = [self.node(1, mergeStateStatus="CLEAN", labels=red),
+               self.node(2, mergeStateStatus="BLOCKED", rollup="FAILURE", labels=red),
+               self.node(3, mergeStateStatus="CLEAN", labels=red + [{"name": "hold"}]),
+               self.node(4, mergeStateStatus="CLEAN", labels=red + [{"name": "lane-fix-exhausted"}])]
+        attempts = {str(number): spent for number in (1, 2, 3, 4)}
+        plan = events.reconcile_plan(prs, attempts, set(), 2, now)
+        self.assertEqual(plan["unlabel"], [(1, "red")],
+                         "only the green spent head is released; red, held and exhausted-labelled stay")
+        self.assertEqual(plan["reset"], [], "a spent generation still gets no repair reset")
+        self.assertEqual(plan["redHeld"], [{"pr": 3, "why": "hold"}, {"pr": 4, "why": "fix-exhausted"}],
+                         "every green head kept red is named with its reason for the doctor")
+
     def test_only_a_failed_latest_run_is_red(self):
         def reply(*nodes, code=0):
             body = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [
@@ -2007,8 +2067,9 @@ class GapTest(unittest.TestCase):
         linear = SimpleNamespace(gql=lambda q, v: {"issues": {"nodes": []}})
         (self.host.state / "queue-breaker.json").write_text(json.dumps({"8": {"head": "a" * 40, "at": NOW}}))
         shell = Shell({("gh", "api", "graphql"): page})
-        events.reconcile(self.host, fake_lane(shell), lambda: linear, NOW, force=True)
+        report = events.reconcile(self.host, fake_lane(shell), lambda: linear, NOW, force=True)
         self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [], "the breaker's hold is not the sweep's to lift")
+        self.assertEqual(report["redHeld"], [{"pr": 8, "why": "breaker-held"}])
         # A record for a moved head (or none) puts the label back in ordinary repair when the
         # episode was applied by the relay (github-actions), not jovie-bot.
         (self.host.state / "queue-breaker.json").write_text(json.dumps({"8": {"head": "b" * 40, "at": NOW}}))
@@ -2030,9 +2091,10 @@ class GapTest(unittest.TestCase):
             ("gh", "api", "graphql"): red_episode_route(page, login="jovie-bot[bot]"),
             ("gh", "api", f"repos/{events.REPO}/commits/{head}/statuses?per_page=100"): "jovie-bot[bot]",
         })
-        events.reconcile(self.host, fake_lane(shell), lambda: linear, NOW, force=True)
+        report = events.reconcile(self.host, fake_lane(shell), lambda: linear, NOW, force=True)
         self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [],
                          "jovie-bot merge-group hold is not the sweep's to lift")
+        self.assertEqual(report["redHeld"], [{"pr": 9, "why": "eject-held"}])
 
     def test_reconcile_clears_jovie_bot_gap_fill_red_without_merge_group_hold(self):
         # Sentry #26143: reconcile applies lane-fix-red as jovie-bot for missed relay

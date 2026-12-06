@@ -5,7 +5,7 @@ import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.serve
 import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { attributeLeadPaidConversionByAppUserId } from '@/lib/leads/funnel-events';
-import { activateReferral } from '@/lib/referrals/service';
+import { activateReferral, recordCommission } from '@/lib/referrals/service';
 import type { CheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
 import type { BillingSkipReason } from '@/lib/stripe/customer-sync';
 import { logger } from '@/lib/utils/logger';
@@ -63,6 +63,44 @@ export function canRecordInvoiceKeyedCommission(result: {
     canCompleteIdempotentPostEffects(result) ||
     (result.success && result.skipReason === 'stale_event')
   );
+}
+
+/**
+ * Record referral commission for a successful payment, if applicable.
+ * Failures are logged but do not propagate — commission tracking is secondary.
+ */
+export async function recordInvoicePaymentEffects(
+  appUserId: string,
+  invoice: Stripe.Invoice,
+  stripeEventTimestamp: Date
+): Promise<void> {
+  if (invoice.amount_paid <= 0) return;
+
+  try {
+    await recordCommission({
+      referredUserId: appUserId,
+      stripeInvoiceId: invoice.id,
+      paymentAmountCents: invoice.amount_paid,
+      currency: invoice.currency,
+      periodStart: invoice.period_start
+        ? new Date(invoice.period_start * 1000)
+        : undefined,
+      periodEnd: invoice.period_end
+        ? new Date(invoice.period_end * 1000)
+        : undefined,
+    });
+  } catch (error) {
+    logger.warn('Failed to record referral commission', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stripeInvoiceId: invoice.id,
+    });
+  }
+  // A reordered invoice still identifies a verified payment. Its trial
+  // timestamp is independent of the current subscription state.
+  const { recordTrialConversion } = await import(
+    '@/lib/billing/subscription-conversion.server'
+  );
+  await recordTrialConversion(appUserId, invoice, stripeEventTimestamp);
 }
 
 async function tryActivateReferral(appUserId: string): Promise<void> {

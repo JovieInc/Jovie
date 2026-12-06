@@ -216,7 +216,7 @@
   width: min(28.75rem, calc(100% - 2 * var(--hv3-gutter)));
   margin: 0 auto;
   padding: 0.375rem;
-  border-radius: calc(var(--radius-sm) + var(--space-1-5));
+  border-radius: var(--radius-full);
   background: var(--hv3-panel);
   box-shadow: inset 0 0 0 1px var(--hv3-b2);
 }
@@ -232,20 +232,47 @@
   flex: 1;
   min-width: 0;
 }
+/* One row inside the pill: the jov.ie/ prefix, the handle and the action,
+   with the field and the button at one height (the waitlist bar's 2.75rem). */
+.hv3-form .hv3-claim__prefix {
+  flex-shrink: 0;
+  padding-left: 0.875rem;
+  color: var(--hv3-t3);
+  font-size: 0.9375rem;
+}
 .hv3-form .hv3-claim input {
   min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.5rem 0 0.125rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--hv3-t1);
+  font-size: 0.9375rem;
+}
+.hv3-form .hv3-claim input::placeholder {
+  color: var(--hv3-t4);
 }
 .hv3-form .hv3-claim button {
   flex-shrink: 0;
+  height: 2.75rem;
+  padding: 0 1.375rem;
+  border-radius: var(--radius-full);
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 @media (max-width: 30rem) {
   .hv3-form .hv3-claim {
     flex-wrap: wrap;
   }
   .hv3-form .hv3-claim > div {
-    flex-basis: 100%;
+    flex-basis: 0;
   }
   .hv3-form .hv3-claim button {
     width: 100%;
   }
+}
+.hv3-form .hv3-claim:focus-within {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }

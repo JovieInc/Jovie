@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
@@ -19,10 +19,19 @@ const emptyDbChain = vi.hoisted(() => {
   return chain;
 });
 
-vi.mock('@/lib/db', () => ({ db: emptyDbChain }));
+const { mockDb, receiptEntries } = vi.hoisted(() => ({
+  mockDb: { select: vi.fn(), insert: vi.fn(), update: vi.fn() },
+  receiptEntries: [] as unknown[],
+}));
+
+vi.mock('@/lib/db', () => ({ db: mockDb }));
+vi.mock('@/data/onboarding-script-promotions/receipts.json', () => ({
+  default: { receipts: receiptEntries },
+}));
 
 import {
   NORTH_STAR_METRIC,
+  PROMOTION_RECEIPT_SCHEMA,
   PROTECTED_EVAL_CHECK,
 } from '@/lib/onboarding/promotion-gate';
 import {
@@ -361,8 +370,86 @@ describe('untrusted transcript boundary (JOV-7148)', () => {
 });
 
 describe('receipt-gated promotion (JOV-7148)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T00:00:00.000Z'));
+    mockDb.select.mockReset().mockReturnValue(emptyDbChain);
+    mockDb.insert.mockReset().mockReturnValue(emptyDbChain);
+    mockDb.update.mockReset().mockReturnValue(emptyDbChain);
+    receiptEntries.length = 0;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    receiptEntries.length = 0;
+  });
+
   it('gates live-copy changes behind merged receipts and a green eval', () => {
     expect(ONBOARDING_SCRIPT_AUTO_PROMOTION).toBe(true);
+  });
+
+  it.each([
+    ['rejects different reviewed text at the same key', 'Another line.', 0],
+    ['rejects missing reviewed text', undefined, 0],
+    ['promotes exactly matching reviewed text', CLEAN_TEXT, 1],
+  ] as const)('%s', async (_name, text, expectedPromoted) => {
+    const candidate = {
+      id: 'candidate-id',
+      lineKey: candidateLineKey('waitlist', CLEAN_TEXT),
+      stepId: 'waitlist',
+      text: CLEAN_TEXT,
+      source: 'promoted',
+      status: 'candidate',
+      weight: 20,
+      impressions: 40,
+      conversions: 20,
+    };
+    const seed = {
+      ...candidate,
+      id: 'seed-id',
+      lineKey: 'waitlist:seed',
+      source: 'seed',
+      status: 'active',
+      conversions: 10,
+    };
+    // Empty transcript queries, then real candidate rows for planning/application.
+    mockDb.select
+      .mockReturnValueOnce(emptyDbChain)
+      .mockReturnValueOnce(emptyDbChain)
+      .mockReturnValue({
+        from: vi.fn().mockResolvedValue([seed, candidate]),
+      });
+    const set = vi.fn(() => emptyDbChain);
+    mockDb.update.mockReturnValue({ set });
+    receiptEntries.push({
+      schema: PROMOTION_RECEIPT_SCHEMA,
+      receiptId: 'reviewed-candidate',
+      issuedAt: '2026-11-30T00:00:00.000Z',
+      evidence: GREEN_GATE,
+      changes: [
+        {
+          lineKey: candidate.lineKey,
+          stepId: candidate.stepId,
+          action: 'promote',
+          status: 'active',
+          weight: 20,
+          previous: { status: 'candidate', weight: 20 },
+          ...(text === undefined ? {} : { text }),
+        },
+      ],
+    });
+
+    const summary = await runOnboardingScriptAggregation();
+
+    expect(summary.pendingPromotionChanges).toBe(1);
+    expect(summary.promoted).toBe(expectedPromoted);
+    expect(mockDb.update).toHaveBeenCalledTimes(expectedPromoted);
+    expect(set.mock.calls).toEqual(
+      expectedPromoted
+        ? [[{ status: 'active', weight: 20, updatedAt: expect.any(Date) }]]
+        : []
+    );
+    expect(candidate.status).toBe(expectedPromoted ? 'active' : 'candidate');
   });
 
   it('applies nothing when no receipts have merged', async () => {

@@ -88,7 +88,10 @@ export function selectHighRiskSources(
     if (!SOURCE_EXTENSION.test(webPath) || NON_SOURCE.test(webPath)) continue;
     if (!prefixes || prefixes.some(prefix => webPath.startsWith(prefix))) {
       const contents = readModule?.(webPath);
-      if (typeof contents === 'string' && !hasMutationSource(webPath, contents))
+      if (
+        typeof contents === 'string' &&
+        !hasMutationSource(webPath, contents, root === 'packages/ui')
+      )
         continue;
       selected.add(webPath);
     }

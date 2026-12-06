@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +25,9 @@ import {
 } from '@/components/shell/SidebarThreadsSection';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
+import { withTasksCount } from '@/lib/app-shell/withTasksCount';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { formatInboxPendingWorkLabel } from '@/lib/inbox/navigation-availability';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -40,18 +43,28 @@ import {
   artistSettingsNavigation,
   canonicalSidebarNavigation,
   chatNavItem,
+  followUpNavigation,
   homeNavItem,
   userSettingsNavigation,
 } from './config';
 import { InboxAttentionLink } from './InboxAttentionLink';
 import { NavMenuItem } from './NavMenuItem';
+import { NavSectionLabel } from './NavSectionLabel';
 import {
   getRailNavigation,
   isNavigationItemActive,
   isNavigationItemHighlighted,
 } from './navigation-state';
+
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
+
+// Only the Pen rail renders this popover, so other shells never ship it.
+const SidebarChatAction = dynamic(() =>
+  import('./SidebarChatAction').then(mod => ({
+    default: mod.SidebarChatAction,
+  }))
+);
 
 /** Rail Home bell name — never bare "Home" beside the Home nav row. */
 function homeAttentionLabel(
@@ -87,11 +100,16 @@ const NEW_CHAT_ROW_ITEM: NavItem = {
 export function DashboardNav({
   children: searchSurface,
   headerOwnsInbox = false,
+  penRail = false,
 }: DashboardNavProps) {
   const { selectedProfile, inboxNavigation } = useDashboardData();
   const sidebarNavigation = useMemo(
-    () => getRailNavigation(canonicalSidebarNavigation, headerOwnsInbox),
-    [headerOwnsInbox]
+    () =>
+      getRailNavigation(
+        canonicalSidebarNavigation,
+        headerOwnsInbox && !penRail
+      ),
+    [headerOwnsInbox, penRail]
   );
   const { isMobile, openMobile, state: sidebarState } = useSidebar();
   const pathname = usePathname();
@@ -124,9 +142,11 @@ export function DashboardNav({
   );
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
 
+  // Chat's header already owns the conversation picker on new and saved chats.
   const threadsVisible =
     !isDemo &&
     !isInSettings &&
+    !isChatThreadSurfacePath(pathname) &&
     (isMobile ? openMobile : sidebarState === 'open');
   const {
     data: conversations,
@@ -187,7 +207,19 @@ export function DashboardNav({
   const artistSettingsLabel = 'Artist';
 
   const navSections: readonly DashboardNavSection[] = [
-    { key: 'primary', items: [...sidebarNavigation] },
+    {
+      key: 'primary',
+      items: [...sidebarNavigation],
+    },
+    ...(isInSettings || isDemo
+      ? []
+      : [
+          {
+            key: 'follow-up',
+            label: 'Follow-up',
+            items: followUpNavigation.map(withTasksCount),
+          },
+        ]),
   ];
 
   // Debounced prefetch: avoid firing on fast mouse sweeps across nav items
@@ -451,12 +483,39 @@ export function DashboardNav({
   // Memoize renderSection to prevent creating new functions on every render
   const renderSection = useCallback(
     (items: readonly NavItem[]) => (
-      <SidebarMenu className='gap-1 lg:gap-px'>
+      <SidebarMenu className={penRail ? 'gap-0' : 'gap-1 lg:gap-px'}>
         {items.map((item, index) => renderNavItem(item, index))}
       </SidebarMenu>
     ),
-    [renderNavItem]
+    [penRail, renderNavItem]
   );
+
+  const recentChats =
+    !conversationsLoading &&
+    !conversationsError &&
+    conversations?.length === 0 ? (
+      <p className='px-(--app-shell-sidebar-inset) text-xs text-tertiary-token'>
+        No chats yet
+      </p>
+    ) : (
+      <SidebarThreadsSection
+        threads={sidebarThreads}
+        activeThreadId={activeThreadId}
+        allThreadsActive={normalizeTrailingSlash(pathname) === APP_ROUTES.CHATS}
+        onThreadContextMenu={onThreadContextMenu}
+        newThreadAction={false}
+        state={
+          conversationsError
+            ? 'error'
+            : conversationsLoading
+              ? 'loading'
+              : 'idle'
+        }
+        onRetry={handleRetryThreads}
+        calm
+        collapsed={false}
+      />
+    );
 
   return (
     <>
@@ -482,8 +541,20 @@ export function DashboardNav({
             </SidebarCollapsibleGroup>
           </>
         ) : (
-          <SidebarGroup className='p-0 lg:pt-1'>
-            {newChatOwnsRow ? (
+          <SidebarGroup
+            className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
+          >
+            {penRail ? (
+              <SidebarChatAction
+                current={
+                  normalizeTrailingSlash(pathname) === APP_ROUTES.CHAT &&
+                  searchParams.get('panel') !== 'profile'
+                }
+                recentChats={threadsVisible ? recentChats : null}
+                pending={pendingNavigation?.itemId === chatNavItem.id}
+                onActivate={event => handleCommandClick(event, chatNavItem)}
+              />
+            ) : newChatOwnsRow ? (
               // Keep creation on the shared navigation row and icon column.
               <div data-nav-section='create' className='[&_a]:after:-inset-y-2'>
                 {renderSection([NEW_CHAT_ROW_ITEM])}
@@ -491,9 +562,14 @@ export function DashboardNav({
             ) : (
               commandSlot
             )}
-            <SidebarGroupContent className='pb-2 pt-5 lg:pt-px'>
+            <SidebarGroupContent
+              className={penRail ? 'pt-2' : 'pb-2 pt-5 lg:pt-px'}
+            >
               {navSections.map(section => (
                 <div key={section.key} data-nav-section={section.key}>
+                  <NavSectionLabel sectionKey={section.key}>
+                    {section.label}
+                  </NavSectionLabel>
                   {renderSection(section.items)}
                 </div>
               ))}
@@ -501,7 +577,7 @@ export function DashboardNav({
           </SidebarGroup>
         )}
 
-        {threadsVisible ? (
+        {threadsVisible && !penRail ? (
           <SidebarCollapsibleGroup
             label='Chat History'
             className='pt-5'
@@ -509,33 +585,7 @@ export function DashboardNav({
             dismissOnEscape
             unmountWhenClosed
           >
-            {!conversationsLoading &&
-            !conversationsError &&
-            conversations?.length === 0 ? (
-              <p className='px-(--app-shell-sidebar-inset) text-xs text-tertiary-token'>
-                No chats yet
-              </p>
-            ) : (
-              <SidebarThreadsSection
-                threads={sidebarThreads}
-                activeThreadId={activeThreadId}
-                allThreadsActive={
-                  normalizeTrailingSlash(pathname) === APP_ROUTES.CHATS
-                }
-                onThreadContextMenu={onThreadContextMenu}
-                newThreadAction={false}
-                state={
-                  conversationsError
-                    ? 'error'
-                    : conversationsLoading
-                      ? 'loading'
-                      : 'idle'
-                }
-                onRetry={handleRetryThreads}
-                calm
-                collapsed={false}
-              />
-            )}
+            {recentChats}
           </SidebarCollapsibleGroup>
         ) : null}
       </nav>

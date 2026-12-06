@@ -281,35 +281,6 @@ body:has(.home-viewport)::-webkit-scrollbar {
   mix-blend-mode: screen;
 }
 
-.homepage-hero-shell__grid-wrap {
-  position: absolute;
-  left: -6%;
-  right: -6%;
-  bottom: 2.6rem;
-  height: 34%;
-  pointer-events: none;
-  perspective: 1480px;
-  z-index: 1;
-}
-
-.homepage-hero-shell__grid {
-  position: absolute;
-  inset: 0;
-  transform-origin: top center;
-  transform: rotateX(77deg);
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.038) 1px, transparent 1px);
-  background-size: 76px 76px;
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.9) 10%,
-    rgba(0, 0, 0, 0.52) 60%,
-    transparent 100%
-  );
-  opacity: 0;
-}
-
 .homepage-hero-inner {
   padding: var(--homepage-hero-top) var(--homepage-page-gutter) 0;
 }
@@ -823,18 +794,6 @@ body:has(.home-viewport)::-webkit-scrollbar {
     --homepage-carousel-step: min(88vw, 28rem);
     --homepage-carousel-control-inset: 1.5rem;
     --homepage-section-space: 4rem;
-  }
-
-  .homepage-hero-shell__grid-wrap {
-    left: -18%;
-    right: -18%;
-    bottom: 3rem;
-    height: 24%;
-  }
-
-  .homepage-hero-shell__grid {
-    background-size: 48px 48px;
-    opacity: 0.28;
   }
 
   .homepage-header-nav-link {
@@ -1589,9 +1548,10 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 .home-viewport
   [data-presentation="homepage-embedded"]
-  [data-testid="site-logo"] {
-  height: var(--space-5);
-  width: auto;
+  [data-brand-mark-size="28"]
+  svg {
+  height: 1.75rem;
+  width: 1.75rem;
 }
 
 .home-viewport .homepage-header-nav-group {
@@ -4092,8 +4052,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
   background: transparent;
 }
 
-.system-b-mounted-home-hero-shell .homepage-hero-shell__beam,
-.system-b-mounted-home-hero-shell .homepage-hero-shell__grid-wrap {
+.system-b-mounted-home-hero-shell .homepage-hero-shell__beam {
   display: none;
 }
 
@@ -4684,12 +4643,11 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 /* SYSTEM B MOUNTED HOME FOOTER CTA PRIMITIVES END */
 
-/* FOOTER CTA ABYSS (decorative layer — lives outside the flat primitives
-   block by design, same contract as the hero stage gradients). Two hairline
-   grids on a perspective floor, receding toward a vanishing point below the
-   fold. Cyan at whisper opacity — felt, not seen. The plane is oversized so
-   rotation and drift never expose an edge, and the top mask lets the lines
-   dissolve upward into the page. */
+/* FOOTER CTA ABYSS (decorative layer, outside the flat primitives block by
+   design, same contract as the hero stage gradients). No grid and no loop
+   (Tim, 2026-11-29: "no grid lines ever. no literal shit", "smooth suble
+   always"): one low cyan light under the close that dissolves upward into
+   the page. */
 .system-b-mounted-home-footer-cta-abyss {
   position: absolute;
   inset: auto 0 0;
@@ -4698,39 +4656,18 @@ body:has(.home-viewport)::-webkit-scrollbar {
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent, black 58%);
   mask-image: linear-gradient(180deg, transparent, black 58%);
-  perspective: 720px;
   pointer-events: none;
 }
 
 .system-b-mounted-home-footer-cta-abyss-plane {
   position: absolute;
-  inset: -70% -25% 0;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--system-b-accent-cyan) 68%, transparent) 0 1px,
-      transparent 1px 96px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in oklab, var(--system-b-accent-cyan) 52%, transparent) 0 1px,
-      transparent 1px 64px
-    );
-  opacity: 0.22;
-  transform: rotateX(58deg);
-  transform-origin: center bottom;
-}
-
-@keyframes homepage-footer-cta-abyss-drift {
-  to {
-    transform: rotateX(58deg) translateY(64px);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .system-b-mounted-home-footer-cta-abyss-plane {
-    animation: homepage-footer-cta-abyss-drift 26s linear infinite;
-  }
+  inset: 0;
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 100%,
+    color-mix(in oklab, var(--color-accent-blue) 10%, transparent),
+    color-mix(in oklab, var(--color-accent-blue) 3%, transparent) 45%,
+    transparent 75%
+  );
 }
 
 /* HOMEPAGE CLOSED LOOP SYSTEM B START */

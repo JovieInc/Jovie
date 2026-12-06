@@ -82,9 +82,8 @@ export default async function ClaimPage({
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).
   const showCookieBanner =
-    getRootLayoutChromeState({
-      devEnv: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development',
-    }).shouldRenderCookieBanner && (await resolveInitialCookieBannerVisible());
+    getRootLayoutChromeState().shouldRenderCookieBanner &&
+    (await resolveInitialCookieBannerVisible());
 
   return (
     // Top-aligned, not centered: centering re-centers the card each time the

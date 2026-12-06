@@ -2226,16 +2226,16 @@ final class JovieUITests: XCTestCase {
     let app = launchMockApp(
       launchArgument: "-ui-testing-auth-callback",
       additionalLaunchArguments: ["-ui-testing-open-auth-callback", callbackURL],
-      expectedElementDescription: "\"Copy URL\""
+      expectedElementDescription: "\"chat-composer-input\""
     ) {
-      $0.buttons["Copy URL"]
+      $0.textFields["chat-composer-input"]
     }
 
     app.terminate()
     app.launch()
 
     XCTAssertTrue(
-      app.buttons["Copy URL"].waitForExistence(timeout: 10),
+      app.textFields["chat-composer-input"].waitForExistence(timeout: 10),
       "Duplicate auth callback should leave the authenticated shell stable.\n\(app.debugDescription)"
     )
   }

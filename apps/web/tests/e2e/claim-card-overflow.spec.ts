@@ -38,6 +38,8 @@ test.describe('claim card at phone width', () => {
           name: 'Claim Your Artist Profile',
         });
         await expect(heading).toBeVisible();
+        // No developer overlay is mounted on the claim page (or anywhere).
+        await expect(page.getByTestId('dev-toolbar')).toHaveCount(0);
         const before = await heading.boundingBox();
 
         await page.getByTestId('claim-artist-search').fill('stub');

@@ -51,6 +51,7 @@ describe('product lane classifier', () => {
       'skills/jovie/SKILL.md',
       'skills/jovie/README.md',
       'skills/jovie/LICENSE',
+      '.claude-plugin/marketplace.json',
     ]);
     expect(receipt.selectedLanes).toEqual(['web']);
     expect(
@@ -61,6 +62,7 @@ describe('product lane classifier', () => {
       'skills/jovie/setup.sh',
       'skills/jovie/../private.md',
       'skills/jovie/SKILL.md.extra',
+      '.claude-plugin/other.json',
     ]) {
       expect(() => classifyProductLanes([path])).toThrow(
         ProductLaneClassificationError
@@ -227,7 +229,7 @@ describe('product lane classifier', () => {
   it('selects the web contract lane for canonical copy rule changes', () => {
     const receipt = classifyProductLanes([
       'packages/copy/rules.ts',
-      'packages/copy/package.json',
+      'packages/preflight/lists.ts',
     ]);
     expect(receipt.selectedLanes).toEqual(['web', 'cross-product']);
     expect(

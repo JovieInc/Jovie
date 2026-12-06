@@ -35,6 +35,7 @@ export const RENDER_FIXTURE_ROUTE_GLOBS = [
   '/renders/[state]',
   '/renders/profile-admission',
   '/renders/surfaces/[surface]',
+  '/renders/onboarding/[surface]',
   '/{username}/profile-mode-render/{profileMode}/{marker}',
 ] as const;
 
@@ -51,6 +52,7 @@ export const RENDER_FIXTURE_ADMISSION: Readonly<
   '/renders/[state]': 'e2e-env',
   '/renders/profile-admission': 'e2e-env',
   '/renders/surfaces/[surface]': 'e2e-env',
+  '/renders/onboarding/[surface]': 'e2e-env',
   '/{username}/profile-mode-render/{profileMode}/{marker}': 'private-marker',
 };
 

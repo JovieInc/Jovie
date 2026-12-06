@@ -1,0 +1,238 @@
+/**
+ * Smart link eval contract (JOV-16519): the scoring rules, the baseline gate,
+ * the public-repo storage rule for recordings, and one full offline run that
+ * must meet scripts/smart-link-eval/fixtures/baseline.json with a current regression
+ * fixture.
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildContractResponses, idFromUrl } from './contract.mjs';
+import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
+import { ENGINE_SOURCES } from './run.mjs';
+import {
+  compareToBaseline,
+  judgeCase,
+  sameArtist,
+  sameTitle,
+} from './score.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const corpus = JSON.parse(
+  fs.readFileSync(path.join(HERE, 'fixtures/tracks.json'), 'utf8')
+);
+
+describe('corpus', () => {
+  it('holds 100 cases, 20 per input provider, five deliberate negatives', () => {
+    assert.equal(corpus.cases.length, 100);
+    const buckets = {};
+    for (const testCase of corpus.cases) {
+      buckets[testCase.bucket] = (buckets[testCase.bucket] ?? 0) + 1;
+    }
+    assert.deepEqual(buckets, {
+      spotify: 20,
+      apple_music: 20,
+      youtube: 20,
+      tidal: 20,
+      deezer: 20,
+    });
+    assert.deepEqual(
+      corpus.cases
+        .filter(testCase => testCase.negative)
+        .map(testCase => testCase.negative)
+        .sort(),
+      [
+        'fake_isrc',
+        'non_music_video',
+        'playlist_url',
+        'podcast_url',
+        'removed_track',
+      ]
+    );
+    const isrcInputs = corpus.cases.filter(
+      testCase => !testCase.input.startsWith('https:')
+    );
+    assert.ok(isrcInputs.length >= 18 && isrcInputs.length <= 22);
+  });
+
+  it('names a source for every expectation', () => {
+    for (const testCase of corpus.cases) {
+      assert.ok(testCase.inputSource, testCase.id);
+      if (!testCase.expected.identity) continue;
+      assert.ok(testCase.expected.identity.source, testCase.id);
+      for (const [provider, expectation] of Object.entries(
+        testCase.expected.providers
+      )) {
+        assert.ok(expectation.source, `${testCase.id} ${provider}`);
+        assert.ok(
+          ['present', 'absent', 'unverified'].includes(expectation.status)
+        );
+      }
+    }
+  });
+
+  it('lists the engine files it drives, so CI reruns it when they change', () => {
+    for (const file of ENGINE_SOURCES) {
+      assert.ok(fs.existsSync(path.join(ROOT, file)), file);
+    }
+  });
+});
+
+describe('matching', () => {
+  it('keeps a remix apart from the original but ignores featured credits', () => {
+    assert.equal(sameTitle('Old Town Road', 'Old Town Road - Remix'), false);
+    assert.equal(
+      sameTitle('Uptown Funk (feat. Bruno Mars)', 'Uptown Funk'),
+      true
+    );
+    assert.equal(sameTitle('Lemon', 'lemon'), true);
+  });
+
+  it('accepts artist aliases and a lead credit, never another artist', () => {
+    const identity = { artist: 'Kenshi Yonezu', artistAliases: ['米津玄師'] };
+    assert.equal(sameArtist(identity, '米津玄師'), true);
+    assert.equal(sameArtist(identity, 'Kenshi Yonezu & Hatsune Miku'), true);
+    assert.equal(sameArtist(identity, 'Kenshi'), false);
+    assert.equal(sameArtist(identity, 'Ado'), false);
+  });
+
+  it('counts a resolved result for another artist as wrong-artist', () => {
+    const testCase = {
+      expected: {
+        identity: {
+          isrc: 'GBAHS1600463',
+          artist: 'Ed Sheeran',
+          title: 'Shape of You',
+        },
+        providers: {},
+      },
+    };
+    const verdict = judgeCase(testCase, {
+      parsed: { kind: 'track' },
+      status: 'resolved',
+      isrc: 'GBAHS1600463',
+      artist: 'Somebody Else',
+      title: 'Shape of You',
+      providers: [],
+    });
+    assert.equal(verdict.wrongArtist, true);
+    assert.equal(verdict.identity, false);
+  });
+});
+
+describe('baseline gate', () => {
+  const baseline = {
+    inputRecognized: 0.9,
+    identityAccuracy: 0.5,
+    negativesRejected: 1,
+    wrongArtist: 0,
+    providers: { deezer: { precision: 0.9, recall: 0.4 } },
+    outage: { musicbrainz: 0.8 },
+  };
+  const metrics = {
+    ...baseline,
+    providers: { deezer: { precision: 0.9, recall: 0.4 } },
+    outage: { musicbrainz: 0.8 },
+  };
+
+  it('passes at the baseline', () => {
+    assert.deepEqual(compareToBaseline(metrics, baseline), []);
+  });
+
+  it('fails when any score drops or a wrong artist appears', () => {
+    assert.equal(
+      compareToBaseline({ ...metrics, identityAccuracy: 0.49 }, baseline)
+        .length,
+      1
+    );
+    assert.equal(
+      compareToBaseline({ ...metrics, wrongArtist: 1 }, baseline).length,
+      1
+    );
+    assert.equal(
+      compareToBaseline(
+        { ...metrics, providers: { deezer: { precision: null, recall: 0.4 } } },
+        baseline
+      ).length,
+      1
+    );
+    assert.equal(
+      compareToBaseline({ ...metrics, outage: { musicbrainz: 0.5 } }, baseline)
+        .length,
+      1
+    );
+  });
+});
+
+describe('replay storage', () => {
+  it('keeps IDs, URLs and identity fields, never the full payload', () => {
+    const body = /** @type {Record<string, unknown>} */ (
+      minimizeResponse('https://api.deezer.com/track/3135556', {
+        id: 3135556,
+        type: 'track',
+        readable: true,
+        title: 'Harder, Better, Faster, Stronger',
+        isrc: 'GBDUW0000059',
+        link: 'https://www.deezer.com/track/3135556',
+        preview: 'https://cdns-preview.example/abc.mp3',
+        md5_image: 'abc',
+        rank: 900000,
+        contributors: [{ id: 27, name: 'Daft Punk', picture: 'x' }],
+        artist: { id: 27, name: 'Daft Punk', picture: 'x' },
+      })
+    );
+    assert.deepEqual(Object.keys(body).sort(), [
+      'artist',
+      'id',
+      'isrc',
+      'link',
+      'readable',
+      'title',
+      'type',
+    ]);
+    assert.deepEqual(body.artist, { id: 27, name: 'Daft Punk' });
+    assert.equal(minimizeResponse('https://example.com/x', { a: 1 }), null);
+  });
+
+  it('keys requests independently of parameter order', () => {
+    assert.equal(
+      replayKey('https://itunes.apple.com/lookup?id=1&entity=song&country=us'),
+      replayKey('https://itunes.apple.com/lookup?country=us&id=1&entity=song')
+    );
+    assert.equal(providerForHost('musicbrainz.org'), 'musicbrainz');
+    assert.equal(providerForHost('example.com'), null);
+  });
+
+  it('derives contract answers from the corpus alone', () => {
+    const responses = buildContractResponses(corpus.cases, corpus.territory);
+    for (const [key, entry] of Object.entries(responses)) {
+      assert.equal(entry.origin, 'contract', key);
+      assert.match(
+        key,
+        /^GET https:\/\/(api\.deezer\.com|musicbrainz\.org|itunes\.apple\.com)\//
+      );
+    }
+    assert.equal(
+      idFromUrl('youtube', 'https://youtu.be/dQw4w9WgXcQ'),
+      'dQw4w9WgXcQ'
+    );
+  });
+});
+
+describe('offline run', () => {
+  it('meets the committed baseline with a current fixture', () => {
+    const child = spawnSync(
+      process.execPath,
+      [path.join(HERE, 'run.mjs'), '--offline', '--check', '--json'],
+      { cwd: ROOT, encoding: 'utf8', timeout: 120_000 }
+    );
+    assert.equal(child.status, 0, `${child.stdout}\n${child.stderr}`);
+    const result = JSON.parse(child.stdout.trim().split('\n').at(-1));
+    assert.deepEqual(result.regressions, []);
+    assert.equal(result.metrics.cases, 100);
+  });
+});

@@ -36,12 +36,14 @@ vi.mock('@/lib/ingestion/status-manager', () => ({
 
 import {
   calculateBackoff,
+  determineJobFailure,
   failJob,
   handleIngestionJobFailure,
   resetJobForRetry,
   succeedJob,
 } from '@/lib/ingestion/scheduler';
 import { MusicfetchRequestError } from '@/lib/musicfetch/errors';
+import { SpotifyImportStillFailingError } from '@/lib/onboarding/spotify-import-retry';
 
 type IngestionJobRow = typeof ingestionJobs.$inferSelect;
 
@@ -431,5 +433,18 @@ describe('resetJobForRetry', () => {
     const result = await resetJobForRetry(tx, 'missing-job');
 
     expect(result).toBe(false);
+  });
+});
+
+describe('determineJobFailure for the onboarding Spotify import retry', () => {
+  it('backs a still-failing Spotify import off like a rate limit', () => {
+    expect(
+      determineJobFailure(
+        new SpotifyImportStillFailingError('Spotify import still failing: 403')
+      )
+    ).toEqual({
+      message: 'Spotify import still failing: 403',
+      reason: 'rate_limited',
+    });
   });
 });

@@ -56,6 +56,7 @@ describe('test-account cleanup schedule', () => {
         skippedBilling: 0,
         skippedUploads: 0,
       },
+      grants: { revoked: 1, byKind: { seed_chat: 1 } },
       legacy: {
         'dogfood-tmp': { matched: 1, skippedBilling: 0, skippedUploads: 0 },
         'prodcert-run': { matched: 40, skippedBilling: 0, skippedUploads: 0 },
@@ -69,6 +70,7 @@ describe('test-account cleanup schedule', () => {
     expect(result).toMatchObject({
       removed: 2,
       leasesClosed: 3,
+      grantsEnded: 1,
       legacyAwaitingReview: { 'prodcert-run': { matched: 40 } },
     });
   });
@@ -97,8 +99,11 @@ describe('runScheduledTestAccountCleanup', () => {
         return empty as never;
       });
     const log = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const atomic = vi
+      .fn()
+      .mockResolvedValue({ revoked: 1, byKind: { admin: 1 } });
     await runScheduledTestAccountCleanup({
-      db: { atomic: vi.fn() },
+      db: { atomic },
       graphql: vi.fn(),
       afterRemoval: vi.fn(),
       now: new Date('2026-11-20T07:00:00Z'),
@@ -108,9 +113,11 @@ describe('runScheduledTestAccountCleanup', () => {
       { apply: false, family: 'dogfood-tmp' },
       { apply: false, family: 'prodcert-run' },
     ]);
+    // Ended fixture grants are revoked in their own transaction each run.
+    expect(atomic).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
       '[test-account-cleanup] run',
-      expect.any(String)
+      expect.stringContaining('"grantsEnded":{"admin":1}')
     );
     spy.mockRestore();
     log.mockRestore();

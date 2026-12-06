@@ -86,6 +86,7 @@ function SearchKeyboardShortcut() {
 export interface CoreProvidersProps {
   readonly children: React.ReactNode;
   readonly initialThemeMode?: ThemeMode;
+  readonly themeNonce?: string;
 }
 
 /**
@@ -99,6 +100,7 @@ function CoreProvidersInner({
   usePacer,
   initialThemeMode,
   themeEnabled,
+  themeNonce,
 }: {
   children: React.ReactNode;
   enableAnalytics: boolean;
@@ -106,6 +108,7 @@ function CoreProvidersInner({
   usePacer: boolean;
   initialThemeMode: ThemeMode;
   themeEnabled: boolean;
+  themeNonce?: string;
 }) {
   // Handle chunk load errors gracefully (common with version mismatches)
   useChunkErrorHandler();
@@ -180,6 +183,7 @@ function CoreProvidersInner({
   const content = (
     <ThemeProvider
       attribute='class'
+      nonce={themeNonce}
       forcedTheme={themeEnabled ? undefined : 'dark'}
       defaultTheme={themeEnabled ? initialThemeMode : 'dark'}
       enableSystem={themeEnabled}
@@ -296,6 +300,7 @@ export function isThemeEnabledRoute(pathname: string): boolean {
 export function CoreProviders({
   children,
   initialThemeMode = 'dark',
+  themeNonce,
 }: CoreProvidersProps) {
   const pathname = usePublicPathname() ?? '';
   const variant = useMemo(() => getCoreProviderVariant(pathname), [pathname]);
@@ -337,6 +342,7 @@ export function CoreProviders({
             !isPublicVariant && !isTestRuntime && !isHomepageVariant
           }
           initialThemeMode={initialThemeMode}
+          themeNonce={themeNonce}
           themeEnabled={themeEnabled}
           usePacer={!isPublicVariant && !isHomepageVariant}
         >

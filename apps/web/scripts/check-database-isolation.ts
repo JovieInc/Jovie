@@ -46,6 +46,13 @@ export function runDbHostIsolationCheck(env: GuardEnv = process.env): number {
     return 0;
   }
 
+  if (verdict.reason === 'database_url_unparsable') {
+    console.error(
+      '[db-host-guard] FAIL: DATABASE_URL must be a valid PostgreSQL URL.'
+    );
+    return 1;
+  }
+
   if (verdict.reason === 'prod_database_host_reference_missing') {
     console.error(
       '[db-host-guard] FAIL: no production host reference provided. ' +

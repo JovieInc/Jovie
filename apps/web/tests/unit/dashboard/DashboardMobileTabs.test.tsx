@@ -46,7 +46,7 @@ vi.mock('@/lib/tracking/navigation-telemetry', () => ({
     mockTrackNavigationImpressions(...args),
 }));
 
-const EXPANDED_LABELS = ['Home', 'Identity', 'Work', 'Audience'] as const;
+const EXPANDED_LABELS = ['Home', 'Profile', 'Work', 'Audience'] as const;
 
 describe('DashboardMobileTabs', () => {
   beforeEach(() => {
@@ -61,7 +61,7 @@ describe('DashboardMobileTabs', () => {
     mockTrackNavigationImpressions.mockReset();
   });
 
-  it('keeps Inbox, Identity, and Work direct without rollout overrides', () => {
+  it('keeps Inbox, Profile, and Work direct without rollout overrides', () => {
     render(<DashboardMobileTabs />);
 
     const tabs = screen.getByRole('navigation', { name: 'Dashboard Tabs' });
@@ -71,12 +71,13 @@ describe('DashboardMobileTabs', () => {
 
     expect(directLinks.map(link => link.textContent?.trim())).toEqual([
       'Home',
-      'Identity',
+      'Profile',
       'Work',
     ]);
-    expect(
-      within(tabs).getByRole('link', { name: 'Identity' })
-    ).toHaveAttribute('href', APP_ROUTES.PRESENCE);
+    expect(within(tabs).getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.PRESENCE
+    );
     expect(
       within(tabs).getByRole('button', { name: 'More options' })
     ).toHaveClass('min-w-11', 'flex-1');
@@ -133,9 +134,10 @@ describe('DashboardMobileTabs', () => {
       APP_ROUTES.LIBRARY,
       APP_ROUTES.CONTACTS_AUDIENCE,
     ]);
-    expect(
-      within(menu).getByRole('link', { name: 'Identity' })
-    ).toHaveAttribute('href', APP_ROUTES.PRESENCE);
+    expect(within(menu).getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.PRESENCE
+    );
     expect(links.at(4)).toHaveTextContent('Public Profile');
     expect(links.at(4)).toHaveAttribute('href', '/timwhite');
     expect(links.at(5)).toHaveTextContent('Settings');
@@ -272,7 +274,7 @@ describe('DashboardMobileTabs', () => {
     const directLinks = within(tabs).getAllByRole('link');
     expect(directLinks.map(link => link.textContent?.trim())).toEqual([
       'Home',
-      'Identity',
+      'Profile',
       'Audience',
     ]);
     expect(

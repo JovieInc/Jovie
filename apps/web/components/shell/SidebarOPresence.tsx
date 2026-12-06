@@ -4,7 +4,7 @@ import { Button } from '@jovie/ui';
 import type { OStrokeProps } from '@jovie/ui/brand/OStroke';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   claimGesture,
@@ -14,11 +14,17 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
+import {
+  SIDEBAR_O_SYNCED_HOLD_MS,
+  SIDEBAR_O_UPDATE_MIN_MS,
+  SIDEBAR_O_UPDATE_REVEAL_MS,
+  SIDEBAR_O_UPDATING_DELAY_MS,
+  SIDEBAR_O_UPDATING_MIN_MS,
+} from './sidebar-o-timings';
 import './SidebarOPresence.css';
 
-// The stroke engine and the flip load only when a track is loaded, so idle shells never pay
-// for it. Until it arrives the button shows today's glyph, which is the same
-// circle (OStroke's rest pose matches it), so nothing shifts or flashes.
+// The stroke engine loads only with a track, so idle shells never pay for it. Until
+// then the button shows today's glyph (OStroke's rest pose), so nothing shifts.
 const SidebarONowPlayingMark = dynamic(
   () =>
     import('./SidebarONowPlayingMark').then(mod => ({
@@ -37,20 +43,17 @@ const SidebarONowPlayingMark = dynamic(
   }
 );
 
+// The footer's player row ships only with a track, like the stroke engine.
+const SidebarBottomNowPlaying = dynamic(() =>
+  import('./SidebarBottomNowPlaying').then(mod => ({
+    default: mod.SidebarBottomNowPlaying,
+  }))
+);
+
 type OStrokePose = NonNullable<OStrokeProps['pose']>;
 
 export const SIDEBAR_O_PRESENCE_TEST_ID = 'sidebar-o-presence';
 export const SIDEBAR_O_STATUS_TEST_ID = 'sidebar-o-status';
-/** A check that ends sooner than this never shows. */
-export const SIDEBAR_O_UPDATING_DELAY_MS = 400;
-/** Once revealed, the status stays at least this long so it never flickers. */
-export const SIDEBAR_O_UPDATING_MIN_MS = 600;
-/** A real update waits this long before it shows, so a burst reads as one. */
-export const SIDEBAR_O_UPDATE_REVEAL_MS = SIDEBAR_O_UPDATING_DELAY_MS;
-/** An update stays at least this long before a newer one replaces it. */
-export const SIDEBAR_O_UPDATE_MIN_MS = SIDEBAR_O_UPDATING_MIN_MS;
-/** An update holds this long after it shows, then fades. */
-export const SIDEBAR_O_SYNCED_HOLD_MS = 2400;
 
 /** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
 export const SIDEBAR_O_SETTLE_CAP_MS = 1000;
@@ -72,12 +75,16 @@ export interface SidebarOPlayer {
   readonly userStartSeq?: number;
   readonly onToggle: () => void;
   readonly onExpand: () => void;
+  readonly onDismiss?: () => void;
 }
 
-/**
- * The O as the floating composer's control (S4). On routes with no page
- * composer the O is a button: it opens the composer, and closes it again.
- */
+export interface SidebarFooterAccountStatus {
+  readonly label?: string;
+  readonly update?: SidebarOUpdate;
+  readonly restoring?: boolean;
+}
+
+/** The O as the floating composer's control (S4): it opens and closes it. */
 export interface SidebarOComposer {
   readonly open: boolean;
   /** DOM id of the composer plate, for `aria-controls`. */
@@ -87,15 +94,14 @@ export interface SidebarOComposer {
   readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
 }
 
-/**
- * The O leads the page composer (S3), so the sidebar keeps only a faint static
- * ring. It is a button: it moves focus into that composer.
- */
+/** The O leads the page composer (S3): a faint ring that focuses it. */
 export interface SidebarOPageComposer {
   readonly onFocus: () => void;
 }
 
 export interface SidebarOPresenceProps {
+  readonly account?: (status: SidebarFooterAccountStatus) => ReactNode;
+  readonly collapsed?: boolean;
   /** The page composer holds the O: the sidebar shows its ring instead. */
   readonly pageComposer?: SidebarOPageComposer;
   /** Set on routes with no page composer: the O opens the floating one. */
@@ -125,6 +131,8 @@ export function SidebarOPresence({
   pageComposer,
   composer,
   player,
+  account,
+  collapsed = false,
   inert = false,
   updating = false,
   href = APP_ROUTES.CHAT,
@@ -165,9 +173,9 @@ export function SidebarOPresence({
     'hover:bg-sidebar-accent focus-visible:bg-sidebar-accent',
     revealed && 'ring-1 ring-primary/50'
   );
-  // Rest pose stays today's glyph. Only a loaded track swaps in the stroke,
-  // which opens as the circle and morphs to its play or pause pose.
-  const pose: OStrokePose = !player || inert ? 'circle' : playPose(player);
+  // Rest pose is today's glyph; a loaded track morphs the stroke to play or pause.
+  const pose: OStrokePose =
+    account || !player || inert ? 'circle' : playPose(player);
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
   // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
@@ -179,9 +187,8 @@ export function SidebarOPresence({
     seenAttend.current = attendCount;
     setAttending(true);
   }, [attendCount]);
-  // Settle: a 2 degree counter-turn and overshoot, once, when a real update
-  // lands. It spends the shared gesture budget and never plays while the O is
-  // a player, mid-move (inert), under a typing caret, or under reduced motion.
+  // Settle: a 2 degree counter-turn, once per real update, from the gesture
+  // budget; never as a player, inert, under a caret or with reduced motion.
   const [settling, setSettling] = useState(false);
   const settledId = useRef<number | undefined>(undefined);
   const paintedId = painted?.id;
@@ -227,9 +234,77 @@ export function SidebarOPresence({
       />
     </span>
   );
-  // The last user start this O already answered. Seeded from the current
-  // value so a remount mid-session never replays a flip.
+  // The last user start already answered, seeded so a remount never replays.
   const handledSeqRef = useRef(player?.userStartSeq ?? 0);
+
+  const footerRef = useRef<HTMLDivElement>(null);
+  const visiblePlayer = account && !inert ? player : undefined;
+  const [hasPaintedPlayback, setHasPaintedPlayback] = useState(false);
+  useEffect(() => {
+    if (visiblePlayer) setHasPaintedPlayback(true);
+  }, [visiblePlayer]);
+
+  if (account) {
+    return (
+      <div
+        ref={footerRef}
+        data-sidebar-o-presence=''
+        data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
+        data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
+        data-sidebar-footer-row=''
+        className='sidebar-identity-footer'
+      >
+        {visiblePlayer ? (
+          <SidebarBottomNowPlaying
+            footer
+            track={{
+              trackTitle: visiblePlayer.title,
+              artistName: visiblePlayer.artist,
+              artworkUrl: visiblePlayer.artworkUrl,
+            }}
+            collapsed={collapsed}
+            isPlaying={visiblePlayer.isPlaying}
+            onPlay={visiblePlayer.onToggle}
+            onExpand={visiblePlayer.onExpand}
+            onDismiss={
+              visiblePlayer.onDismiss &&
+              (() => {
+                const moveFocus = footerRef.current?.contains(
+                  document.activeElement
+                );
+                visiblePlayer.onDismiss?.();
+                if (moveFocus)
+                  requestAnimationFrame(() => {
+                    footerRef.current
+                      ?.querySelector<HTMLElement>(
+                        '[data-sidebar-footer-trigger]'
+                      )
+                      ?.focus();
+                  });
+              })
+            }
+          />
+        ) : (
+          account({
+            label: revealed
+              ? 'Syncing…'
+              : showUpdate
+                ? painted?.label
+                : undefined,
+            update: showUpdate && painted ? painted : undefined,
+            restoring: hasPaintedPlayback,
+          })
+        )}
+        <span role='status' className='sr-only'>
+          {revealed
+            ? 'Syncing'
+            : showUpdate && painted
+              ? `Updated: ${painted.label}`
+              : ''}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -372,9 +447,8 @@ function playPose(player: SidebarOPlayer): OStrokePose {
 }
 
 /**
- * Reveal a real update: wait the reveal delay, show, hold, then fade. A newer
- * update replaces the text once the current one has shown its minimum, and
- * restarts the hold. The text it paints survives the fade.
+ * Reveal a real update: wait, show, hold, then fade. A newer update replaces
+ * the text after the current one's minimum and restarts the hold.
  */
 function useUpdateReveal(
   update: SidebarOUpdate | null,
@@ -404,8 +478,7 @@ function useUpdateReveal(
       shownAt.current = Date.now();
       setPainted(next);
       setVisible(true);
-      // Each paint restarts the hold; the hold outlives a cleared update so
-      // a shown line always fades instead of sticking.
+      // Each paint restarts the hold, so a shown line fades instead of sticking.
       if (hold.current) clearTimeout(hold.current);
       hold.current = setTimeout(() => {
         hold.current = undefined;

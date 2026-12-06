@@ -6,7 +6,7 @@ measuredBaseline:
   checkRecords: 487
 budgets:
   blockingPrChecks: 12
-  normalPrCheckRecords: 27
+  normalPrCheckRecords: 28
   normalPrExternalAllowance: 8
   mainShaWorkflowRuns: 72
 authoritativeOwners:
@@ -56,7 +56,7 @@ inactiveWorkflows:
   - Rolling CI Dispatch
   - Stuck Draft Auto-Close
 generatedAt: deterministic
-normalPrCheckRecords: 27
+normalPrCheckRecords: 28
 nodes:
   - name: Workflow Lint
     path: .github/workflows/actionlint.yml
@@ -80,6 +80,17 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:gc
+    jobCount: 1
+  - name: Admin page shots
+    path: .github/workflows/admin-page-shots.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:shots
     jobCount: 1
   - name: Agent Commit Review
     path: .github/workflows/agent-commit-review.yml
@@ -115,6 +126,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Assistant-bar A/B
+    path: .github/workflows/assistant-bar-eval.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:ab
+    jobCount: 1
   - name: Assistants scheduled check
     path: .github/workflows/assistants-scheduled-check.yml
     active: true
@@ -145,6 +168,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:green-source
@@ -160,7 +184,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:synthetic-canary-catchup
-    jobCount: 5
+    jobCount: 6
   - name: Buyer Eval Gate
     path: .github/workflows/buyer-eval-gate.yml
     active: true
@@ -183,6 +207,18 @@ nodes:
       - workflow_call
     terminalReceipt: job:canary-health-gate
     jobCount: 1
+  - name: Changelog Writing Eval
+    path: .github/workflows/changelog-writing-eval.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_dispatch
+    terminalReceipt: job:changelog-writing-eval
+    jobCount: 1
   - name: Chat first-token sample
     path: .github/workflows/chat-first-token-sample.yml
     active: true
@@ -193,6 +229,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:chat-first-token-sample
+    jobCount: 1
+  - name: Chat Media Prod Smoke
+    path: .github/workflows/chat-media-prod-smoke.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:smoke
     jobCount: 1
   - name: Cheap Fixer
     path: .github/workflows/cheap-fixer.yml
@@ -254,7 +301,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:main-release-ready
-    jobCount: 75
+    jobCount: 73
   - name: Claim Checkout Dogfood
     path: .github/workflows/claim-checkout-dogfood.yml
     active: true
@@ -263,10 +310,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 2
+    jobCount: 3
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -657,6 +705,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:probe-and-autofix
     jobCount: 1
+  - name: Golden Path
+    path: .github/workflows/golden-path.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:ci-golden-path-report
+    jobCount: 2
   - name: Help Center Recertification
     path: .github/workflows/help-center-recertification.yml
     active: true
@@ -688,6 +748,18 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
+  - name: Homepage Buyer Pair
+    path: .github/workflows/homepage-buyer-pair.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
@@ -1023,12 +1095,13 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Skill evals (live)
     triggeringStateTransition:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 6
   - name: Publish @jovie/cli to npm
     path: .github/workflows/npm-publish.yml
     active: true
@@ -1151,7 +1224,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 11
+    jobCount: 15
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false
@@ -1248,7 +1321,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:capture
-    jobCount: 2
+    jobCount: 4
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1260,6 +1333,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gate
     jobCount: 1
+  - name: Privacy Audit
+    path: .github/workflows/privacy-audit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Private Data Guard
     path: .github/workflows/private-data-guard.yml
     active: true
@@ -1293,11 +1378,13 @@ nodes:
     allowedConsumers:
       - Automation Liveness
     triggeringStateTransition:
+      - push
       - repository_dispatch
       - schedule
       - workflow_dispatch
-    terminalReceipt: job:preserve-incident
-    jobCount: 5
+      - workflow_run
+    terminalReceipt: job:observe-drift
+    jobCount: 6
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
@@ -1326,6 +1413,7 @@ nodes:
       - Lane Fix Relay
       - Linear Sync on Merge
       - Post-Deploy Probes
+      - Production Continuity Guard
       - Production Release
     triggeringStateTransition:
       - workflow_run
@@ -1353,7 +1441,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 15
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true
@@ -1404,6 +1492,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 4
+  - name: Rendered UI Comment
+    path: .github/workflows/rendered-ui-comment.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_run
+    terminalReceipt: job:cleanup
+    jobCount: 2
   - name: Repository documentation shadow
     path: .github/workflows/repository-docs-shadow.yml
     active: true
@@ -1488,7 +1588,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Security Advisory Loop (Summer owned)
     path: .github/workflows/security-advisory-loop.yml
     active: true
@@ -1565,6 +1665,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Skill evals (live)
+    path: .github/workflows/skill-evals-live.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_call
+      - workflow_dispatch
+    terminalReceipt: job:evals
+    jobCount: 1
   - name: SonarCloud
     path: .github/workflows/sonarcloud.yml
     active: true
@@ -1602,11 +1714,12 @@ nodes:
       - Fleet Rules Evidence
       - Lane Fix Relay
       - Merge Queue Green Enroll
+      - Rendered UI Comment
       - PR Visual Review
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
-    jobCount: 9
+    jobCount: 10
   - name: Spend Guard
     path: .github/workflows/spend-guard.yml
     active: true
@@ -1628,11 +1741,25 @@ nodes:
     allowedConsumers:
       - Claim Checkout Dogfood
       - Controller Quota Replay
+      - Production Continuity Guard
       - Production Controller
       - Production Release
+      - Staging profile mirror
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:staging-result
+    jobCount: 3
+  - name: Staging profile mirror
+    path: .github/workflows/staging-profile-mirror.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:report-outcome
     jobCount: 3
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
@@ -1729,6 +1856,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:smoke
     jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
+    jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml
     active: true
@@ -1742,7 +1880,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Test Flakiness Report
     path: .github/workflows/test-flakiness-report.yml
     active: true
@@ -1755,6 +1893,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:publish-queue-results
     jobCount: 2
+  - name: Truth Dream Pass
+    path: .github/workflows/truth-dream.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: TSC Cache Warm
     path: .github/workflows/tsc-cache-warm.yml
     active: true
@@ -2020,6 +2170,9 @@ edges:
   - from: CI
     to: Mutation Diff
     type: workflow_run
+  - from: Node Runtime Freshness
+    to: Skill evals (live)
+    type: workflow_call
   - from: Publish @jovie/cli to npm
     to: CLI Chaos
     type: workflow_call
@@ -2028,6 +2181,12 @@ edges:
     type: workflow_run
   - from: Production Controller
     to: Post-Deploy Probes
+    type: workflow_run
+  - from: Staging Controller
+    to: Production Continuity Guard
+    type: workflow_run
+  - from: Production Controller
+    to: Production Continuity Guard
     type: workflow_run
   - from: Staging Controller
     to: Production Controller
@@ -2040,6 +2199,9 @@ edges:
     type: workflow_call
   - from: Test Coverage Audit
     to: Quality Gap Finder
+    type: workflow_run
+  - from: Source Validation
+    to: Rendered UI Comment
     type: workflow_run
   - from: Eve Pilot
     to: Safe PR Remediation
@@ -2056,6 +2218,9 @@ edges:
   - from: Staging Controller
     to: Production Release
     type: workflow_call
+  - from: Staging Controller
+    to: Staging profile mirror
+    type: workflow_run
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

@@ -120,7 +120,9 @@ export function geoFamilyFor(
   if (recipeId && RECIPE_FAMILY[recipeId]) return RECIPE_FAMILY[recipeId];
   if (pathname === '/compare' || pathname === '/alternatives') return 'hub';
   if (/^\/(?:compare|alternatives)\//.test(pathname)) return 'comparison';
-  if (/^\/(?:developers|api-versioning|cli|support|about)$/.test(pathname))
+  if (
+    /^\/(?:developers|api-versioning|cli|support|about|values)$/.test(pathname)
+  )
     return 'company';
   return 'other';
 }

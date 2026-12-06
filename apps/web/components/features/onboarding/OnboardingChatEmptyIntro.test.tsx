@@ -173,6 +173,10 @@ describe('OnboardingChatEmptyIntro states', () => {
     const walkthrough = screen.getByTestId('onboarding-starter-walkthrough');
     const pills = screen.getAllByTestId('onboarding-starter-suggestion');
     expect(pills).toHaveLength(4);
+    expect(walkthrough).toHaveClass('gap-y-4');
+    for (const pill of pills) {
+      expect(pill).toHaveAttribute('data-variant', 'frosted-outline');
+    }
     expect(pills.map(pill => pill.textContent)).toEqual([
       'Find My Spotify Artist',
       'Plan A Release',

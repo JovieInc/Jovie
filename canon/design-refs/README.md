@@ -11,7 +11,7 @@ copying either.
   references, extracts principles (light, composition, type, motion, color),
   maps them onto Jovie tokens and art canon, and lists anti-goals. At most one
   `active` direction per surface; `proposed` boards wait for a pick.
-- `scout-seeds.json`: the curated sites the weekly scout re-captures.
+- `scout-seeds.json`: the curated sites the on-demand scout captures.
 
 Pixels never enter git or a shipped bundle. Captures live in
 `~/.cache/jovie/design-refs` (override with `DESIGN_REFS_CACHE`) and can be
@@ -53,7 +53,7 @@ pnpm --filter web design-refs guard path/to/screenshot.png
 The marketing factory's visual review runs the same guard before any judge
 and adds the surface's active direction to the judge rubric.
 
-Scout (weekly, about 10 new references, ranked by novelty × seed weight; a
+Scout (about 10 new references, ranked by novelty × seed weight; a
 known site only re-enters when its fold changed enough to be a redesign):
 
 ```bash
@@ -61,14 +61,39 @@ pnpm --filter web design-refs scout --limit 10 [--dry]
 pnpm --filter web design-refs directions
 ```
 
-On-demand intake (all six surfaces, desktop 1440 + mobile 390, dark mode
-first; pixels stay in `~/.cache/jovie/design-refs`). It runs when an agent or
-the scorer asks for it, never on a clock: there is no cron workflow, and no
-run spends money. The spend cap lives in `intake-config.json`; the
-`--scheduled` path stays refused unless `DESIGN_REFS_SCHEDULED_ENABLED=1`.
+On-demand intake covers all six surfaces and attempts desktop 1440 and
+mobile 390 in dark mode. The dry run lists seed coverage without opening a
+browser. Live intake requires `DESIGN_REFS_CACHE` to point at an existing
+persistent volume outside the checkout. Mount that same volume for subsequent
+intake and `pull` invocations. Captures are stored there by SHA-256, and
+`corpus.json` holds the relative filename and hash. Live intake reports a
+failure when any requested surface has fewer than eight verified captures.
+Only one writer should use a corpus checkout at a time.
+
+Intake has no clock trigger. Its cap is 64 browser capture attempts per run
+and $0 in estimated spend, with zero model calls. The cap lives in
+`intake-config.json`.
 
 ```bash
 pnpm --filter web design-refs intake --dry
-pnpm --filter web design-refs intake --surface homepage
-pnpm --filter web design-refs intake --staging   # staging.jov.ie only, never prod
+DESIGN_REFS_CACHE=/mnt/design-refs pnpm --filter web design-refs intake
+DESIGN_REFS_CACHE=/mnt/design-refs pnpm --filter web design-refs intake --surface homepage
 ```
+
+## Component boards
+
+`boards.json` defines six component boards, with Pen name filters, Figma
+node IDs and discovery pages, catalog screenshots, and candidate reference
+URLs. Candidate URLs require capture-policy and visual review before use.
+
+With the screenshot catalog’s Git LFS images present, generate a preview into
+a new directory outside the checkout:
+
+```bash
+node scripts/design/ref-boards.mjs "$(mktemp -d)/boards"
+node --test scripts/design/ref-boards.test.mjs
+```
+
+The preview creates six PNGs and `ref-boards.json`, with each image's source
+and artifact-relative path. The catalog preview fills the Code column. The
+Pen, Figma, and Refs columns show when no images were supplied.
