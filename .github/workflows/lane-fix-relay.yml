@@ -68,12 +68,17 @@ jobs:
   # incident). Re-request that exact run instead of sending infra to a model
   # lane; the rerun's completion relays again. Capped per run attempt. GitHub
   # reports such runs as failure (observed for every 2026-10-05 casualty).
+  # Main CI recovers only the exact Main Release Ready job at the current tip
+  # when it has the same runner-acquisition failure (JOV-7926).
   rerun-unacquired:
     name: Rerun jobs no hosted runner acquired
     if: >-
       github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'failure'
+      github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.path == '.github/workflows/ci.yml'))
     runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-latest"') }}
     timeout-minutes: 3
     permissions:
