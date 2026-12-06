@@ -13,6 +13,7 @@ import {
   type ShotManifestEntry,
   selectShots,
   shotDpr,
+  staleShotIds,
   unionClip,
 } from './plan';
 import { hashShotSources, hashShotSpec } from './source-hash.mjs';
@@ -111,6 +112,23 @@ describe('selectShots', () => {
     writeFileSync(join(root, SOURCE), 'export const v = 2;\n');
     expect(isShotStale(root, shot, manifest)).toBe(true);
     expect(isShotStale(root, shot, {})).toBe(true);
+  });
+
+  it('lists only the stale shot ids for the post-merge repair report', () => {
+    const root = repoWith('export const v = 1;\n');
+    const fresh = spec('fresh');
+    const moved = spec('moved');
+    const manifest = {
+      fresh: entryFor(root, fresh),
+      moved: entryFor(root, moved),
+    };
+    expect(staleShotIds(root, [fresh, moved], manifest)).toEqual([]);
+    writeFileSync(join(root, SOURCE), 'export const v = 2;\n');
+    expect(staleShotIds(root, [fresh, moved], manifest)).toEqual([
+      'fresh',
+      'moved',
+    ]);
+    expect(staleShotIds(root, [fresh], {})).toEqual(['fresh']);
   });
 
   it('filters by --only and fails on an unknown id', () => {

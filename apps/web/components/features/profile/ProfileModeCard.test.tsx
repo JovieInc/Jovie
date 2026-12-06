@@ -31,7 +31,7 @@ describe('ProfileModeCard', () => {
   it('keeps text neutral: no accent colour classes on eyebrow, title, or body', () => {
     render(
       <ProfileModeCard
-        accent={{ accent: 'orange', strength: 'text' }}
+        accent={{ accent: 'pulse', strength: 'text' }}
         eyebrow='Stay close'
         title='Stay in touch'
         description='Notes, straight to your inbox.'
