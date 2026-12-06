@@ -144,6 +144,7 @@
     {"id": "workflow:security", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/security.yml"},
     {"id": "workflow:sentry-autofix-recurrence", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/sentry-autofix-recurrence.yml"},
     {"id": "workflow:shipping-origin", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/shipping-origin.yml"},
+    {"id": "workflow:homepage-spec-receipts", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/homepage-spec-receipts.yml"},
     {"id": "workflow:shipping-slo", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/shipping-slo.yml"},
     {"id": "workflow:wins-ledger", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/wins-ledger.yml"},
     {"id": "workflow:skill-evals-live", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/skill-evals-live.yml", "note": "Weekly with/without skill ablation, called from node-runtime-freshness on Mondays; capped at 24 runs."},

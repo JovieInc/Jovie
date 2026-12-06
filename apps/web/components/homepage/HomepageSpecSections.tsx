@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   type HomepageChapter,
   type HomepageChapterId,
@@ -8,8 +8,10 @@ import {
   HomepageStoryHero,
   homepageChapters,
 } from '@/components/homepage/HomepageEditorial';
+import { HomepageMeasuredSpecs } from '@/components/homepage/v3/HomepageMeasuredSpecs';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { HOME_SPEC } from '@/data/homepageSpec';
 import type {
   MarketingPageSection,
   MarketingPageSections,
@@ -21,6 +23,14 @@ import type {
  * order; components, layout, imagery, links and the locked headline stay in
  * code.
  */
+// Published records can predate the registry-owned count.
+function streamingServiceCopy(text: string) {
+  return text.replace(
+    /\b\d+\+?(?=\s+supported\s+streaming\s+services\b)/gi,
+    String(HOME_SPEC.listen)
+  );
+}
+
 function renderSection(
   entry: MarketingPageSection,
   headingId: string,
@@ -34,7 +44,11 @@ function renderSection(
         <HomepageStoryHero
           key='hero'
           headingId={headingId}
-          copy={{ ...HOMEPAGE_EDITORIAL_COPY.hero, ...entry.copy }}
+          copy={{
+            ...HOMEPAGE_EDITORIAL_COPY.hero,
+            ...entry.copy,
+            subhead: streamingServiceCopy(entry.copy.subhead),
+          }}
           chapters={chapters}
         />
       );
@@ -42,7 +56,10 @@ function renderSection(
       return (
         <HomepageProfileChapter
           key='feature-split'
-          copy={entry.copy}
+          copy={{
+            headline: streamingServiceCopy(entry.copy.headline),
+            body: streamingServiceCopy(entry.copy.body),
+          }}
           number={number('feature-split')}
         />
       );
@@ -50,7 +67,10 @@ function renderSection(
       return (
         <HomepageReleasesChapter
           key='product-gallery'
-          copy={entry.copy}
+          copy={{
+            headline: streamingServiceCopy(entry.copy.headline),
+            body: streamingServiceCopy(entry.copy.body),
+          }}
           number={number('product-gallery')}
         />
       );
@@ -58,7 +78,10 @@ function renderSection(
       return (
         <HomepageInviteClose
           key='cta'
-          copy={entry.copy}
+          copy={{
+            headline: streamingServiceCopy(entry.copy.headline),
+            subhead: streamingServiceCopy(entry.copy.subhead),
+          }}
           number={number('cta')}
         />
       );
@@ -78,7 +101,16 @@ export function HomepageSpecSections({
   );
   return (
     <>
-      {sections.map(entry => renderSection(entry, headingId, chapters))}
+      {sections.map(entry =>
+        entry.section === 'product-gallery' ? (
+          <Fragment key={entry.section}>
+            {renderSection(entry, headingId, chapters)}
+            <HomepageMeasuredSpecs listenServices={HOME_SPEC.listen} />
+          </Fragment>
+        ) : (
+          renderSection(entry, headingId, chapters)
+        )
+      )}
       <StageMotion paletteQuery='releases' paletteTarget='Releases' />
     </>
   );

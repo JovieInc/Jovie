@@ -20,6 +20,7 @@ Machine-readable map: [`sources-of-truth.json`](./sources-of-truth.json). Rule f
 | Rate limits and API budgets | file | `apps/web/lib/rate-limit/config.ts` (moves to #23531) | `apps/web/lib/auth/rate-limit-rules.ts`<br>`packages/api-client/providers.json` | - |
 | Which provider serves which model call (Gateway vs Workers AI) | file | `apps/web/lib/ai/routing.json` | `apps/web/lib/ai/routing.ts`<br>`apps/web/lib/ai/sdk.ts`<br>`scripts/lanes/codex_lane.py` | (Summer mirror: apps/summer/PROVIDER_FALLBACK.md in summer-config) AI Gateway /v1/report, Cloudflare Workers AI analytics, relay /health and Vercel env flags, proven by scripts/ai-routing-check.mjs; subscription aliases signed in on Gem (CODEX_LANE_SUBSCRIPTION_PROFILES) proven by scripts/ai-routing-check.mjs --pools-only |
 | Credentials and spend | file | `ops/registry/credentials.json` | `ops/registry/spend.json`<br>`.github/preview-env-registry.json` | - |
+| Measured homepage profile specifications | file | `apps/web/data/product-truth/spec-receipts.gen.json` | `apps/web/components/homepage/v3/HomepageMeasuredSpecs.tsx` | https://jov.ie/tim, sampled by the Homepage spec receipts workflow |
 | Automations (crons, workflows, lanes clocks) | file | `canon/automation-registry.jsonl` | `docs/CRON_REGISTRY.md`<br>`vercel.json`<br>`apps/web/vercel.json` | - |
 | Design tokens | file | `apps/web/design/tokens.json` | `design.tokens.json`<br>`canon/DESIGN.md` | - |
 | Marketing copy, nav and footer | record | `apps/web/lib/content-records/registry.ts` (moves to #23595) | `apps/web/lib/content-records/marketing-page.ts`<br>`apps/web/data/product-truth/claims.ts` | - |
@@ -50,6 +51,7 @@ Machine-readable map: [`sources-of-truth.json`](./sources-of-truth.json). Rule f
 - **Rate limits and API budgets.** Web request limits today. PR #23531 adds the outbound API rate-limit registry and headroom file; when it lands, point this owner at it.
 - **Which provider serves which model call (Gateway vs Workers AI).** Per-caller route (workers-first, gateway-first, gateway-only), models, Gateway key and $/day ceiling, plus the subsidy pool ledger (subscription windows and credits, 1% floor, burn order, reset proposals only when every pool is at the floor). Runtime routing and the Codex lane read it; docs, memory and prose must not restate it.
 - **Credentials and spend.** Metadata only. Spend caps and runway in ops/registry/spend.json; checked daily by scripts/credentials-spend-check.mjs.
+- **Measured homepage profile specifications.** Generated from the live profile by pnpm proof:specs. The homepage hides measurements at 14 days.
 - **Automations (crons, workflows, lanes clocks).** One line per automation; CI fails on a cron with no live entry.
 - **Design tokens.** Machine-readable token source; the repo-root export and CSS are generated from it.
 - **Marketing copy, nav and footer.** Content records (marketing page specs; site-chrome for header and footer in #23595). The registry file declares the record kinds; the records themselves live in the content-records table.

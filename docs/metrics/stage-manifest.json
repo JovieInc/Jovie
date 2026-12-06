@@ -718,6 +718,27 @@
         }
       ]
     },
+    "homepage-spec-receipts": {
+      "entityId": "homepage-spec-receipts#<run id>@<run attempt>",
+      "description": "Production profile lab measurements for homepage proof. Receipt refresh PRs use the existing shipping stages.",
+      "endToEnd": [["setup", "measure"]],
+      "stages": [
+        {
+          "id": "setup",
+          "meaning": "Job start through installation of the measurement toolchain",
+          "producer": "homepage-spec-receipts.yml",
+          "status": "pushed",
+          "source": "homepage-spec-timings"
+        },
+        {
+          "id": "measure",
+          "meaning": "Production HTTP sampling and browser vitals collection through generator exit",
+          "producer": "homepage-spec-receipts.yml",
+          "status": "pushed",
+          "source": "homepage-spec-timings"
+        }
+      ]
+    },
     "claim-dogfood": {
       "entityId": "claim-checkout-dogfood#<run id>@<run attempt>",
       "description": "One browser dogfood of the $12 artist claim (Stripe test mode, fixture artists): from the staging deploy (or dispatch) that made it due to the journey verdict.",
@@ -1081,6 +1102,13 @@
       "url": "https://jov.ie/api/cron/stage-timings",
       "auth": "CRON_SECRET",
       "owner": "apps/web"
+    },
+    "homepage-spec-timings": {
+      "kind": "events",
+      "url": null,
+      "artifact": "homepage-spec-timings/spec-stage-events.ndjson",
+      "workflow": "homepage-spec-receipts.yml",
+      "owner": "jovie-ci"
     },
     "claim-dogfood-receipts": {
       "kind": "events",
