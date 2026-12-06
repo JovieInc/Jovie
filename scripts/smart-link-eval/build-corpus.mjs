@@ -1,0 +1,371 @@
+#!/usr/bin/env node
+/**
+ * Rebuilds the smart link eval corpus from live provider data (JOV-16519).
+ *
+ *   node scripts/smart-link-eval/build-corpus.mjs            # dry run, prints the plan
+ *   node scripts/smart-link-eval/build-corpus.mjs --write    # rewrites fixtures/tracks.json
+ *
+ * The first corpus was written on a network that blocked every provider, so 84
+ * of its 95 positive cases carry placeholder ids (zzEval…, 999…, ZZEVL26…).
+ * Scoring the engine against them measures it against answers we wrote
+ * ourselves. This script replaces each placeholder with a real catalog record:
+ *
+ * - Identity: a Deezer search for the recalled artist and title, kept only when
+ *   Deezer's own artist and title match the recall. Its ISRC, artist and title
+ *   become the expectation. A MusicBrainz ISRC lookup that credits the same
+ *   artist is recorded as a second source (`confirmedBy`).
+ * - Input: a real link for the case's bucket. Deezer and ISRC inputs come from
+ *   the Deezer record. Spotify, YouTube and Tidal inputs come from the
+ *   MusicBrainz recording's url-rels, or a recalled link that MusicBrainz's URL
+ *   lookup ties to the same recording. Apple inputs come from an iTunes search
+ *   whose artist and title match.
+ * - Providers: Deezer from its record; YouTube and Tidal from MusicBrainz
+ *   url-rels, else `unverified` (unscored), never guessed.
+ *
+ * A positive case with no real identity or input moves to `excluded` with the
+ * reason, so the score only counts real cases. Negatives are kept as written.
+ * Free endpoints only, at each provider's published rate, cached under .cache/.
+ */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { formatBiomeJson } from '../lib/format-biome-json.mjs';
+import { sameArtist, sameTitle } from './score.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const TRACKS = path.join(HERE, 'fixtures/tracks.json');
+const CACHE = path.join(ROOT, '.cache/smart-link-eval/corpus');
+const USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
+
+/** Minimum gap between requests to one host, from each provider's limits. */
+export const HOST_SPACING_MS = Object.freeze({
+  'musicbrainz.org': 1100,
+  'api.deezer.com': 150,
+  'itunes.apple.com': 3100,
+});
+
+const PLACEHOLDER = /zzEval|ZZEVL26|\/999\d{6}|[?&]i=999\d{6}/;
+
+export function isPlaceholder(value) {
+  return PLACEHOLDER.test(String(value ?? ''));
+}
+
+export function needsRebuild(testCase) {
+  if (testCase.negative) return false;
+  const identity = testCase.expected?.identity ?? {};
+  return (
+    isPlaceholder(testCase.input) ||
+    isPlaceholder(identity.isrc) ||
+    !/^live:/.test(identity.source ?? '')
+  );
+}
+
+/** Which link a MusicBrainz url-rel points at, by host. */
+export function classifyUrl(resource) {
+  let host;
+  try {
+    host = new URL(resource).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (host.endsWith('spotify.com')) return 'spotify';
+  if (host === 'youtu.be' || host.endsWith('youtube.com')) return 'youtube';
+  if (host.endsWith('tidal.com')) return 'tidal';
+  if (host.endsWith('deezer.com')) return 'deezer';
+  if (host.endsWith('music.apple.com') || host.endsWith('itunes.apple.com')) {
+    return 'apple_music';
+  }
+  return null;
+}
+
+/** Picks the first row whose own artist and title match the recall. */
+export function pickMatch(identity, rows, read) {
+  return (
+    rows.find(row => {
+      const { artist, title } = read(row);
+      return sameArtist(identity, artist) && sameTitle(identity.title, title);
+    }) ?? null
+  );
+}
+
+export function creditName(recording) {
+  return (recording?.['artist-credit'] ?? [])
+    .map(credit => `${credit?.name ?? ''}${credit?.joinphrase ?? ''}`)
+    .join('')
+    .trim();
+}
+
+const lastCall = new Map();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function getJson(rawUrl) {
+  const key = createHash('sha256').update(rawUrl).digest('hex');
+  const file = path.join(CACHE, `${key}.json`);
+  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const host = new URL(rawUrl).hostname;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const wait = (lastCall.get(host) ?? 0) + (HOST_SPACING_MS[host] ?? 500);
+    if (Date.now() < wait) await sleep(wait - Date.now());
+    lastCall.set(host, Date.now());
+    let response;
+    try {
+      response = await fetch(rawUrl, {
+        headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await sleep(1000 * attempt);
+      continue;
+    }
+    if (response.status === 503 || response.status === 429) {
+      await sleep(2000 * attempt);
+      continue;
+    }
+    const body =
+      response.status === 404 ? { notFound: true } : await response.json();
+    fs.mkdirSync(CACHE, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(body));
+    return body;
+  }
+  throw new Error(`${rawUrl}: provider kept refusing (429/503)`);
+}
+
+async function deezerRecord(identity) {
+  const q = `artist:"${identity.artist}" track:"${identity.title}"`;
+  const search = await getJson(
+    `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=10`
+  );
+  let rows = Array.isArray(search?.data) ? search.data : [];
+  const read = row => ({ artist: row?.artist?.name, title: row?.title });
+  let hit = pickMatch(identity, rows, read);
+  if (!hit) {
+    // Strict field search misses some non-Latin and featured titles.
+    const loose = await getJson(
+      `https://api.deezer.com/search?q=${encodeURIComponent(`${identity.artist} ${identity.title}`)}&limit=10`
+    );
+    rows = Array.isArray(loose?.data) ? loose.data : [];
+    hit = pickMatch(identity, rows, read);
+  }
+  if (!hit) return null;
+  const track = await getJson(`https://api.deezer.com/track/${hit.id}`);
+  if (!track?.isrc) return null;
+  return {
+    id: String(track.id),
+    isrc: String(track.isrc).toUpperCase(),
+    artist: track.artist?.name ?? hit.artist?.name,
+    title: track.title ?? hit.title,
+    readable: track.readable !== false,
+    url: `https://www.deezer.com/track/${track.id}`,
+  };
+}
+
+async function musicBrainzRecording(identity, isrc) {
+  const lookup = await getJson(
+    `https://musicbrainz.org/ws/2/isrc/${isrc}?inc=artist-credits&fmt=json`
+  );
+  const recording = (lookup?.recordings ?? []).find(item =>
+    sameArtist(identity, creditName(item))
+  );
+  if (!recording) return null;
+  const full = await getJson(
+    `https://musicbrainz.org/ws/2/recording/${recording.id}?inc=url-rels&fmt=json`
+  );
+  const links = {};
+  for (const relation of full?.relations ?? []) {
+    const resource = relation?.url?.resource;
+    const kind = classifyUrl(resource);
+    if (kind && !relation.ended && !links[kind]) links[kind] = resource;
+  }
+  return { id: recording.id, links };
+}
+
+/** True when MusicBrainz ties a link to the given recording. */
+async function linkIsRecording(resource, recordingId) {
+  if (!resource || !recordingId) return false;
+  const body = await getJson(
+    `https://musicbrainz.org/ws/2/url?resource=${encodeURIComponent(resource)}&inc=recording-rels&fmt=json`
+  );
+  return (body?.relations ?? []).some(
+    relation => relation?.recording?.id === recordingId
+  );
+}
+
+async function appleLink(identity) {
+  const term = `${identity.artist} ${identity.title}`;
+  const body = await getJson(
+    `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=US&limit=10`
+  );
+  const rows = Array.isArray(body?.results) ? body.results : [];
+  const hit = pickMatch(identity, rows, row => ({
+    artist: row?.artistName,
+    title: row?.trackName,
+  }));
+  if (!hit?.trackId || !hit?.collectionId) return null;
+  return `https://music.apple.com/us/album/${hit.collectionId}?i=${hit.trackId}`;
+}
+
+const SOURCE = date => `live: deezer search + track (${date})`;
+
+function present(url, source) {
+  return { status: 'present', url, source };
+}
+
+function unverified(source) {
+  return { status: 'unverified', url: null, source };
+}
+
+/** Rebuilds one positive case; returns { case } or { excluded: reason }. */
+export async function rebuildCase(testCase, date, fetchers) {
+  const recalled = testCase.expected.identity;
+  const deezer = await fetchers.deezer(recalled);
+  if (!deezer)
+    return {
+      excluded: 'no Deezer record matches the recalled artist and title',
+    };
+  const identity = {
+    isrc: deezer.isrc,
+    artist: deezer.artist,
+    ...(recalled.artistAliases?.length
+      ? { artistAliases: recalled.artistAliases }
+      : {}),
+    title: deezer.title,
+    source: SOURCE(date),
+  };
+  const mb = await fetchers.musicBrainz(recalled, deezer.isrc);
+  if (mb) identity.confirmedBy = `musicbrainz recording ${mb.id}`;
+  const links = mb?.links ?? {};
+
+  const isIsrcInput = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i.test(testCase.input);
+  let input = null;
+  let inputSource = null;
+  if (isIsrcInput) {
+    input = deezer.isrc;
+    inputSource = SOURCE(date);
+  } else if (testCase.bucket === 'deezer') {
+    input = deezer.url;
+    inputSource = SOURCE(date);
+  } else if (testCase.bucket === 'apple_music') {
+    input = await fetchers.apple(recalled);
+    inputSource = `live: itunes search, artist and title match (${date})`;
+  } else {
+    const kind = testCase.bucket;
+    if (links[kind]) {
+      input = links[kind];
+      inputSource = `live: musicbrainz url-rel (${date})`;
+    } else if (
+      !isPlaceholder(testCase.input) &&
+      (await fetchers.linkIsRecording(testCase.input, mb?.id))
+    ) {
+      input = testCase.input;
+      inputSource = `live: musicbrainz url lookup confirms recall (${date})`;
+    }
+  }
+  if (!input) {
+    return { excluded: `no real ${testCase.bucket} link for this recording` };
+  }
+
+  const providers = {
+    spotify: links.spotify
+      ? present(links.spotify, `live: musicbrainz url-rel (${date})`)
+      : testCase.bucket === 'spotify' && !isIsrcInput
+        ? present(input, inputSource)
+        : unverified(
+            'no live source; Spotify is unscored without Web API credentials'
+          ),
+    apple_music: unverified(
+      'skipped: Apple Music catalog verification needs a developer token'
+    ),
+    youtube: links.youtube
+      ? present(links.youtube, `live: musicbrainz url-rel (${date})`)
+      : testCase.bucket === 'youtube' && !isIsrcInput
+        ? present(input, inputSource)
+        : unverified('no MusicBrainz url-rel'),
+    tidal: links.tidal
+      ? present(links.tidal, `live: musicbrainz url-rel (${date})`)
+      : testCase.bucket === 'tidal' && !isIsrcInput
+        ? present(input, inputSource)
+        : unverified('no MusicBrainz url-rel'),
+    deezer: deezer.readable
+      ? present(deezer.url, SOURCE(date))
+      : {
+          status: 'absent',
+          url: null,
+          source: `live: Deezer reports readable: false in this region (${date})`,
+        },
+  };
+  return {
+    case: {
+      ...testCase,
+      input,
+      inputSource,
+      expected: { ...testCase.expected, identity, providers },
+    },
+  };
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  const write = argv.includes('--write');
+  const date = new Date().toISOString().slice(0, 10);
+  const corpus = JSON.parse(fs.readFileSync(TRACKS, 'utf8'));
+  const fetchers = {
+    deezer: deezerRecord,
+    musicBrainz: musicBrainzRecording,
+    apple: appleLink,
+    linkIsRecording,
+  };
+  const cases = [];
+  const excluded = [...(corpus.excluded ?? [])];
+  for (const testCase of corpus.cases) {
+    if (!needsRebuild(testCase)) {
+      cases.push(testCase);
+      continue;
+    }
+    let result;
+    try {
+      result = await rebuildCase(testCase, date, fetchers);
+    } catch (error) {
+      result = {
+        excluded: `provider error: ${String(error?.message ?? error).slice(0, 120)}`,
+      };
+    }
+    if (result.case) {
+      cases.push(result.case);
+      console.log(`ok       ${testCase.id}  ${result.case.input}`);
+    } else {
+      excluded.push({
+        id: testCase.id,
+        bucket: testCase.bucket,
+        reason: result.excluded,
+        recalled: testCase.expected.identity,
+      });
+      console.log(`excluded ${testCase.id}  ${result.excluded}`);
+    }
+  }
+  const positives = cases.filter(item => !item.negative).length;
+  console.log(
+    `\n${positives} real positive cases, ${excluded.length} excluded`
+  );
+  if (write) {
+    const next = {
+      ...corpus,
+      note: `Positive cases are real catalog records from free provider APIs (build-corpus.mjs, ${date}); each expectation names its source. Cases no provider could confirm are listed under excluded and are not scored. Negatives are synthetic by design.`,
+      cases,
+      excluded,
+    };
+    fs.writeFileSync(TRACKS, formatBiomeJson(next));
+  }
+  return { cases, excluded };
+}
+
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+) {
+  main().catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
+}

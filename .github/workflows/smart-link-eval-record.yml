@@ -1,0 +1,65 @@
+name: Smart Link Eval Record
+
+# Replaces the smart link eval's placeholder answers with real catalog records
+# (JOV-16519). Agent cloud sessions cannot reach musicbrainz.org, api.deezer.com
+# or itunes.apple.com; hosted runners can. Rebuilds fixtures/tracks.json from
+# free provider APIs (build-corpus.mjs), records the engine's own provider
+# calls (run.mjs --live --record), scores the full corpus and the hidden
+# holdout fifth offline, and uploads the refreshed fixtures as an artifact for
+# the committing agent. Writes nothing to the repository; never a required check.
+# api-budget: none - free public provider APIs only (MusicBrainz 1 req/s, Deezer 150 ms, iTunes 3.1 s spacing), about 500 calls per run, no GitHub API calls
+on:
+  # Only a change to the recorder itself runs on a PR; normal PRs never run it.
+  pull_request:
+    paths:
+      - scripts/smart-link-eval/build-corpus.mjs
+      - .github/workflows/smart-link-eval-record.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-link-eval-record-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: Record real smart link answers
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Rebuild the corpus from live provider data
+        run: node scripts/smart-link-eval/build-corpus.mjs --write
+      - name: Record the engine's provider calls
+        run: node scripts/smart-link-eval/run.mjs --live --record --no-fixture
+      - name: Score offline (full, dev, holdout)
+        run: |
+          set -uo pipefail
+          {
+            echo '### Smart link eval on real answers'
+            for split in all dev holdout; do
+              echo "#### ${split}"
+              echo '```'
+              node scripts/smart-link-eval/run.mjs --offline --no-fixture "--split=${split}" 2>&1 | head -30
+              echo '```'
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the refreshed fixtures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smart-link-eval-fixtures-${{ github.run_id }}
+          path: |
+            scripts/smart-link-eval/fixtures/tracks.json
+            scripts/smart-link-eval/fixtures/recordings.json
+          if-no-files-found: error
+          retention-days: 30
