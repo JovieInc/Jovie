@@ -908,7 +908,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -941,7 +941,7 @@ describe('TasksPageClient', () => {
       })
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -962,7 +962,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.getByTestId('task-document-pane')).toBeVisible();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.getByText('No task selected')).toBeInTheDocument();
     expect(screen.getByTestId('task-document-empty-state')).toHaveTextContent(
       'Choose a task from the list to view its details.'
     );
@@ -1000,7 +1000,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1024,7 +1024,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.getByText('No task selected')).toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     act(() => {
@@ -1062,14 +1062,14 @@ describe('TasksPageClient', () => {
     });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
     );
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.getByText('No task selected')).toBeInTheDocument();
     expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
       'task-jovie',
     ]);
@@ -1085,7 +1085,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Me', '2'),
       })
@@ -1095,7 +1095,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1104,7 +1104,7 @@ describe('TasksPageClient', () => {
       'task-jovie',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
     expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
@@ -1274,7 +1274,7 @@ describe('TasksPageClient', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Loading tasks')).toBeInTheDocument();
     expect(
-      screen.queryByText('Your Task List Is Empty')
+      screen.queryByText('Your task list is empty')
     ).not.toBeInTheDocument();
 
     const loadingRows = screen.getAllByTestId('task-loading-row');
@@ -2061,7 +2061,7 @@ describe('TasksPageClient', () => {
   it('supports j and k keyboard navigation across visible tasks', () => {
     renderPage();
 
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.getByText('No task selected')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
@@ -2256,7 +2256,7 @@ describe('TasksPageClient', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.getByText('No task selected')).toBeInTheDocument();
   });
 
   it('keeps task keyboard navigation out of text editors', () => {
@@ -2313,7 +2313,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
 
@@ -2343,7 +2343,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })

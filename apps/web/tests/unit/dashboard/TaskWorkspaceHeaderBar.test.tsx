@@ -12,7 +12,8 @@ function readSource(relativePath: string): string {
   return readFileSync(join(WEB_ROOT, relativePath), 'utf8');
 }
 
-vi.mock('@jovie/ui', () => ({
+vi.mock('@jovie/ui', async importOriginal => ({
+  ...(await importOriginal<typeof import('@jovie/ui')>()),
   Button: ({
     children,
     ...props
@@ -28,37 +29,6 @@ vi.mock('@jovie/ui', () => ({
 
 vi.mock('@/components/molecules/filters', () => ({
   TableFilterDropdown: () => <button type='button'>Filters</button>,
-}));
-
-vi.mock('@/components/molecules/tab-bar/TabBar', () => ({
-  TabBar: ({
-    value,
-    onValueChange,
-    options,
-    ariaLabel,
-  }: {
-    readonly value: string;
-    readonly onValueChange: (value: string) => void;
-    readonly options: ReadonlyArray<{
-      readonly value: string;
-      readonly label: ReactNode;
-    }>;
-    readonly ariaLabel: string;
-  }) => (
-    <div role='tablist' aria-label={ariaLabel}>
-      {options.map(option => (
-        <button
-          key={option.value}
-          type='button'
-          role='tab'
-          aria-selected={value === option.value}
-          onClick={() => onValueChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  ),
 }));
 
 vi.mock('@/components/organisms/table', () => ({
@@ -142,14 +112,8 @@ describe('TaskWorkspaceHeaderBar', () => {
     const headerSource = readSource(
       'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
     );
-    const tabBarSource = readSource('components/molecules/tab-bar/TabBar.tsx');
 
-    expect(headerSource).toContain('const TASK_FILTER_TAB_CLASSNAME = cn(');
-    expect(headerSource).toContain("'relative h-7 gap-1.5 px-2 text-xs'");
     expect(headerSource).toContain('sm:before:h-7 sm:before:min-w-0');
-    expect(headerSource).toContain(
-      'triggerClassName={TASK_FILTER_TAB_CLASSNAME}'
-    );
     expect(headerSource).toContain(
       'const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn('
     );
@@ -161,10 +125,6 @@ describe('TaskWorkspaceHeaderBar', () => {
     expect(headerSource).toContain(
       'buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}'
     );
-    expect(tabBarSource).toContain(
-      'const TAB_BAR_SEGMENT_OVERFLOW_TRIGGER_CLASSNAME'
-    );
-    expect(tabBarSource).toContain("'h-7 w-7 sm:before:h-7 sm:before:w-7'");
   });
 
   it('renders a flat default shell with task actions', () => {
@@ -173,7 +133,7 @@ describe('TaskWorkspaceHeaderBar', () => {
     const subheader = screen.getByTestId('tasks-workspace-subheader');
     expect(subheader).not.toHaveClass('border-b');
     expect(
-      screen.getByRole('tablist', { name: 'Task subviews' })
+      screen.getByRole('tablist', { name: 'Task Subviews' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '2') })
@@ -189,12 +149,33 @@ describe('TaskWorkspaceHeaderBar', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the empty assignment selected without showing the overall total', () => {
+    const props = createBaseProps();
+    render(
+      <TaskWorkspaceHeaderBar
+        {...props}
+        mode='default'
+        activeSubview='mine'
+        subviews={props.subviews.map(subview =>
+          subview.id === 'mine' ? { ...subview, count: 0 } : subview
+        )}
+      />
+    );
+
+    expect(screen.getByRole('tab', { name: 'All' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', {
+        name: segmentedAccessibleName('Assigned To Me', '0'),
+      })
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('emits subview changes from the compact tab strip', () => {
     const props = createBaseProps();
 
     render(<TaskWorkspaceHeaderBar {...props} mode='default' />);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })

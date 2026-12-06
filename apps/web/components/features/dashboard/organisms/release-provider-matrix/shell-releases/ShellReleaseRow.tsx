@@ -26,6 +26,11 @@ import {
   ShellListRowFrame,
   TableRowOverflowTrigger,
 } from '@/components/organisms/table';
+import {
+  alignment,
+  tableRowModeStyle,
+  typography,
+} from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
@@ -81,9 +86,8 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
   // row. EntityHoverLink centers the title within its hit area.
-  titleClassName:
-    'truncate text-app font-caption text-primary-token leading-[1.2] min-h-6',
-  subtitleClassName: 'truncate text-2xs text-tertiary-token leading-[1.3]',
+  titleClassName: cn(typography.cellPrimary, 'truncate min-h-6'),
+  subtitleClassName: cn(typography.cellSecondary, 'truncate'),
 } as const;
 
 // ── Subcomponents ─────────────────────────────────────────────────────────────
@@ -423,10 +427,14 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
       chrome='shell'
-      density='standard'
       isSelected={isSelected}
       interactive
-      className='group/row flex h-11 items-center gap-3 overflow-hidden px-3'
+      style={tableRowModeStyle('list')}
+      className={cn(
+        'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
+        alignment.rowHeight,
+        alignment.cellPadding
+      )}
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
