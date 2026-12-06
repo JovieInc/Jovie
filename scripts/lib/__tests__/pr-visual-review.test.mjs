@@ -92,6 +92,22 @@ describe('bounded PR visual review contract', () => {
     });
   });
 
+  it.each([
+    'OnboardingMessageRecoveryRow.tsx',
+    'OnboardingMessageRecoveryRow.stories.tsx',
+  ])('captures %s using the expired rate-limit story', file => {
+    expect(
+      routeChangedFiles([`apps/web/components/features/onboarding/${file}`])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-onboarding-message-recovery-row--retry-after-wait&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('does not treat App Router (shell) catalog pages as chat chrome', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
