@@ -106,6 +106,7 @@ describe('bounded PR visual review contract', () => {
         'apps/web/lib/auth/auth-session-cookies.ts',
         'apps/web/proxy.ts',
         'apps/web/app/app/layout.tsx',
+        'apps/web/app/app/loading.tsx',
         'apps/web/app/app/(shell)/layout.tsx',
       ])
     ).toEqual({
