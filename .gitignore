@@ -309,3 +309,19 @@ scripts/copy-inventory/inventory.gen.json
 
 # Focused native titlebar regression suite.
 !apps/desktop/scripts/desktop-titlebar-contract.cases.mjs
+
+# Private design and data never enter this public repo (Tim White, 2026-12-06).
+# Design sources live in JovieInc/Ops jovie-private/design/; the privacy lint
+# (scripts/privacy/) blocks them in CI too. CI checks Ops out into ops-private/.
+*.pen
+*.pen.bak
+.pencil/
+*.fig
+*.sketch
+*.psd
+*.xd
+*.blend
+*.blend1
+*.afdesign
+*.penpot
+/ops-private/
