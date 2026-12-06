@@ -122,6 +122,7 @@ const DASHBOARDS_CAPTURE_FILES = new Set([
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx',
@@ -132,6 +133,8 @@ const ACCOUNT_CAPTURE_FILES = new Set([
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
+  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
@@ -156,7 +159,6 @@ const LINKS_CAPTURE_FILES = new Set([
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
 ]);
 const RECORDING_HOST_CAPTURE_FILES = new Set([
