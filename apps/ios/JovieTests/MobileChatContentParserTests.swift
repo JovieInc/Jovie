@@ -665,7 +665,7 @@ struct MobileChatEntityTokenParsingTests {
 /// these races with themselves -- one test's `resetForTesting()` (or another
 /// test's `useProviderForTesting(spy)`) can fire in the middle of a sibling
 /// test's assertion window, making `spy.breadcrumbs` empty nondeterministically.
-@Suite(.serialized)
+@Suite(.serialized, .observabilityProviderIsolation)
 struct MobileChatEntityTokenBreadcrumbTests {
   @Test func reportsBreadcrumbForPatternMatchedButUnmappedEntityKind() {
     let spy = SpyObservabilityProvider()

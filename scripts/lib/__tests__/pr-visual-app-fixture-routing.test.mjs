@@ -138,6 +138,16 @@ describe('app render fixture routing', () => {
       '/renders/surfaces/library-catalog',
     ],
     [
+      'apps/web/components/features/library-asset-share/LibraryAssetShareUrlCell.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/lib/library/share-targets.ts',
+      '/renders/surfaces/library-catalog',
+    ],
+    ['apps/web/lib/utm/placement-tree.ts', '/renders/surfaces/library-work'],
+    ['apps/web/lib/utm/share-menu-items.ts', '/renders/surfaces/library-work'],
+    [
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
     ],

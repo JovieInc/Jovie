@@ -6,6 +6,21 @@ paths: ["scripts/backlog-orchestrator/**", "scripts/lanes/**", "docs/PR_FLOW.md"
 
 How agents claim, transition, and finish Linear-tracked work without colliding with each other.
 
+## Linear team creation
+
+Use the existing JOV, LYB, and SYM teams. For new product or repository
+categories, use `product:*` or `repo:*` labels on JOV. Keep existing issues on
+their teams.
+
+Before creating a team for a durable group of people, document its distinct
+workflow, cadence, or privacy need in a Linear issue. From the
+[shared registry checkout](https://github.com/JovieInc/ci/blob/main/guards/resources.mjs),
+run `node guards/resources.mjs can-create --kind linear-team` with `--name`,
+`--people-group-need` (`workflow`, `cadence`, or `privacy`), `--reason-issue`,
+and `--enroll-drift-guardrail` with the issue tracking enrollment. Stop if the
+check refuses the request or is unavailable. Confirm the team is enrolled in the
+[drift guardrail](https://linear.app/jovie/issue/JOV-13101) before writing to it.
+
 ## Issue Gating
 
 <!-- EVENT 2026-10-29: agent-ready retired -->

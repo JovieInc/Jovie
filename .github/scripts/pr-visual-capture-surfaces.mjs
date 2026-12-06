@@ -6,6 +6,10 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import {
+  BILLING_SUCCESS_CAPTURE_FILES,
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+} from './pr-visual-capture-billing-success.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -110,8 +114,9 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
 
 // Ordinary colocated tests are not a rendered surface. Stories and visual-QA
 // specs remain candidates; this does not remove their actual component source.
+// Web unit tests and native test targets (JovieTests, JovieUITests) never ship.
 const UNIT_TEST_FILE =
-  /^(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?$/;
+  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
@@ -233,11 +238,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
-  [
-    // The checkout success CTA label renders on the public success page.
-    new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
-    '/billing/success',
-  ],
+  [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [
     // Reads the product-shot manifest and sizes <ProductShot>; the shots render
     // on the artist-profiles marketing page (see each spec's placements).

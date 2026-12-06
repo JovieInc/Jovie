@@ -8,6 +8,10 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // iOS eyes-free readback processing and its unit test emit no rendered UI.
+  'apps/ios/Jovie/Core/ChatRepository.swift',
+  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
+  'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -22,10 +26,18 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
+  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
+  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  'apps/web/lib/approvals/contract.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
+  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
+  // route contract checks the response bytes and digest.
+  'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
+  'apps/web/app/.well-known/agent-skills/index.json/route.ts',
+  'apps/web/lib/agent-ready/discovery.ts',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
@@ -54,6 +66,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cohort promotion evidence is validated by cron and readiness tooling.
   'apps/web/lib/onboarding/promotion-gate.ts',
+  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
+  'apps/web/lib/ovie/mcp/oauth.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
@@ -293,6 +307,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
+  'apps/web/lib/stripe/customer-sync/queries.ts',
   'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
@@ -434,6 +449,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
+  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
+  // server-side identity/grant store. Nothing renders them until the releases
+  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
+  'apps/web/lib/db/schema/work-access.ts',
+  'apps/web/lib/works/collaboration-policy.ts',
+  'apps/web/lib/works/shared-works.server.ts',
+  'apps/web/lib/works/work-identity.server.ts',
   // Spotify outage resilience: the sign-up import retry and the claim reach
   // hold. Queue jobs, the drain cron and server actions whose only UI-facing
   // change is the message returned in the existing verification-pending state.

@@ -46,7 +46,7 @@ const UTM_PRESET_PLATFORM_ICONS: Record<string, string> = {
   viber: 'viber',
 };
 
-function resolvePresetIcon(preset: UTMPreset) {
+export function resolvePresetIcon(preset: UTMPreset) {
   const source = preset.params.utm_source?.trim().toLowerCase() ?? '';
   const iconKey =
     typeof preset.icon === 'string' ? preset.icon.trim().toLowerCase() : '';
