@@ -2,7 +2,8 @@ import {
   APP_FIXTURE_SHARED_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
-  LIBRARY_DOCUMENTS_CAPTURE_FILES,
+  LIBRARY_DOCUMENT_MENTIONS_CAPTURE_FILES,
+  LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
@@ -29,6 +30,7 @@ import {
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
@@ -79,8 +81,6 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
 export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
-export const LIBRARY_DOCUMENTS_CAPTURE_ROUTE =
-  '/renders/surfaces/library-documents';
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
@@ -109,7 +109,6 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
-
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 // Exact shipped components and their state dependencies; unknown neighbors
@@ -180,7 +179,6 @@ const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/RecordingTakesRenderFixture.tsx',
   'apps/web/lib/teleprompter/takes/client.ts',
 ]);
-
 const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx',
   'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx',
@@ -188,7 +186,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/release-tasks/types.ts',
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
-
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -223,7 +220,6 @@ function isAuthenticatedChatUiChange(file) {
   if (/\(shell\)/.test(file) && !/chat/i.test(file)) return false;
   return true;
 }
-
 const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/app/globals.css',
   'apps/web/lib/brand/tokens.ts',
@@ -308,6 +304,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
   ],
@@ -322,7 +319,6 @@ const EXACT_CAPTURE_ROUTES = [
     EXTERNAL_TASK_CAPTURE_ROUTE,
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
-  [LIBRARY_DOCUMENTS_CAPTURE_FILES, LIBRARY_DOCUMENTS_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
@@ -335,6 +331,7 @@ export function routeChangedFiles(files) {
       !UNIT_TEST_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
+        LIBRARY_DOCUMENT_MENTIONS_CAPTURE_FILES.has(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
         nativeVisualSurfaceForFile(file) ||
@@ -353,6 +350,8 @@ export function routeChangedFiles(files) {
   const nativeScreens = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const capturesMentions = LIBRARY_DOCUMENT_MENTIONS_CAPTURE_FILES.has(file);
+    if (capturesMentions) routes.add(LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE);
     const nativeScreen = nativeVisualSurfaceForFile(file);
     if (nativeScreen) {
       nativeScreens.add(nativeScreen);
@@ -361,8 +360,6 @@ export function routeChangedFiles(files) {
     const story = storyCaptureRoute(file);
     if (story) {
       routes.add(story);
-      if (LIBRARY_DOCUMENTS_CAPTURE_FILES.has(file))
-        routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);
@@ -403,6 +400,7 @@ export function routeChangedFiles(files) {
         });
       continue;
     }
+    if (capturesMentions) continue;
     // Global style sources paint every surface: the public home and the
     // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
@@ -434,6 +432,7 @@ export function routeChangedFiles(files) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
+      routes.add(LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
@@ -472,6 +471,7 @@ export function routeChangedFiles(files) {
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     // DSP image routing decides how profile art is sized and served.
     else if (
+      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
         file
       )

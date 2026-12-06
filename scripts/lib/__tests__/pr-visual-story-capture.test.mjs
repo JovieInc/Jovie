@@ -71,7 +71,7 @@ describe('rendered visual evidence', () => {
     const routing = routeChangedFiles([`apps/web/${file}`]);
     expect(routing.routes).toEqual([
       '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
-      '/renders/surfaces/library-documents',
+      '/renders/surfaces/library-document-mentions',
     ]);
     expect(routing.missingCoverage).toBeUndefined();
   });

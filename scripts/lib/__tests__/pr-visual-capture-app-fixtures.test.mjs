@@ -5,7 +5,7 @@ import {
 } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
 import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 
-const DOCUMENTS = '/renders/surfaces/library-documents';
+const DOCUMENTS = '/renders/surfaces/library-document-mentions';
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';

@@ -1,4 +1,9 @@
 import { fileURLToPath } from 'node:url';
+import { LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
+import {
+  hasLibraryDocumentMentions,
+  prepareLibraryDocumentMentions,
+} from './pr-visual-capture-document-mentions.mjs';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -7,7 +12,6 @@ import {
   FOUNDER_FUNNEL_CAPTURE_ROUTE,
   HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
-  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
@@ -15,40 +19,13 @@ import {
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   RELEASE_AUDIO_CAPTURE_ROUTE,
 } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
-const DOCUMENT_MENTION_RELEASE = 'Night Drive';
-const DOCUMENT_MENTION_DSP = 'Spotify';
-
-async function prepareLibraryDocuments(page, timeout) {
-  const fixture = visible(page.getByTestId('library-documents-render-fixture'));
-  await fixture.waitFor({ timeout });
-  // The mobile right drawer portals to the body.
-  const editor = page.getByLabel('Document Content', { exact: true });
-  await editor
-    .getByRole('button', { name: DOCUMENT_MENTION_RELEASE, exact: true })
-    .waitFor({ timeout });
-  await editor
-    .getByRole('button', { name: DOCUMENT_MENTION_DSP, exact: true })
-    .locator('[data-dsp-icon="spotify"]')
-    .waitFor({ timeout });
-
-  await editor.press('Control+End');
-  await page.keyboard.type(' @spot');
-  const picker = page.getByRole('listbox', { name: 'Mention an entity' });
-  await picker.getByRole('option', { name: /Spotify/ }).waitFor({ timeout });
-  return {
-    state: 'library-document-mentions',
-    release: DOCUMENT_MENTION_RELEASE,
-    dsp: DOCUMENT_MENTION_DSP,
-    presentationOnly: true,
-  };
-}
-
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
@@ -369,13 +346,32 @@ async function prepareSettingsConnectors(page, timeout) {
   };
 }
 
+async function prepareLibraryDocumentsCapture(page, timeout) {
+  const fixture = page.getByTestId('library-documents-render-fixture');
+  const pinned = fixture.getByRole('button', {
+    name: 'Voice and brand, pinned',
+  });
+  const draft = fixture.getByRole('button', { name: /Release notes/ });
+  await pinned.waitFor({ state: 'visible', timeout });
+  await draft.waitFor({ state: 'visible', timeout });
+  const [pinnedBounds, draftBounds] = await Promise.all([
+    pinned.boundingBox(),
+    draft.boundingBox(),
+  ]);
+  if (!pinnedBounds || !draftBounds || pinnedBounds.y >= draftBounds.y)
+    throw new Error('Voice and brand must precede ordinary documents');
+  return { state: 'library-voice-and-brand-pinned', presentationOnly: true };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return prepareLibraryDocumentsCapture(page, timeout);
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return prepareHomeSurveyCapture(page, timeout);
-  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
-    return prepareLibraryDocuments(page, timeout);
+  if (route === LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE)
+    return prepareLibraryDocumentMentions(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
   if (
@@ -409,6 +405,11 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-voice-and-brand-pinned' &&
+      observed.presentationOnly === true
+    );
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-approved-photos' &&
@@ -423,13 +424,8 @@ export function hasAppFixtureCaptureState(route, observed) {
     );
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return hasHomeSurveyCaptureState(observed);
-  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
-    return (
-      observed?.state === 'library-document-mentions' &&
-      observed.release === DOCUMENT_MENTION_RELEASE &&
-      observed.dsp === DOCUMENT_MENTION_DSP &&
-      observed.presentationOnly === true
-    );
+  if (route === LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE)
+    return hasLibraryDocumentMentions(observed);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-catalog-row-states' &&

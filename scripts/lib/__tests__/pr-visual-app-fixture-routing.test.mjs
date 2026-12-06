@@ -192,6 +192,7 @@ describe('app render fixture routing', () => {
 
   it('captures document mentions in the real Library document workspace', () => {
     const files = [
+      '.github/scripts/pr-visual-capture-document-mentions.mjs',
       'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
       'apps/web/app/app/(shell)/library/creator-documents-workspace-props.ts',
       'apps/web/app/app/(shell)/library/use-library-document-mentions.tsx',
@@ -200,11 +201,13 @@ describe('app render fixture routing', () => {
       'apps/web/lib/rich-text/extensions.ts',
       'apps/web/lib/rich-text/mention-editor.tsx',
       'apps/web/lib/rich-text/mention-node.ts',
-      'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+      'apps/web/lib/screen-cert/LibraryDocumentMentionsRenderFixture.tsx',
     ];
     for (const file of files) {
       const routing = routeChangedFiles([file]);
-      expect(routing.routes).toContain('/renders/surfaces/library-documents');
+      expect(routing.routes).toContain(
+        '/renders/surfaces/library-document-mentions'
+      );
       expect(routing.missingCoverage).toBeUndefined();
     }
   });
@@ -219,6 +222,7 @@ describe('app render fixture routing', () => {
       expect(routeChangedFiles([file]).routes).toEqual([
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-document-mentions',
         '/renders/surfaces/library-documents',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',

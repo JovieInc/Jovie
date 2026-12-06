@@ -15,6 +15,8 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  // JOV-16788: launch event mapping returns revision data without rendering.
+  'apps/web/lib/release-planning/plan-events.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
   // markup. The voice-gateway unit suite verifies their behavior.
   'apps/web/lib/voice-gateway/navigation-request.ts',
@@ -237,6 +239,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/client/schema-db.ts',
   'apps/web/lib/db/client/types.ts',
   'apps/web/lib/db/creator-documents/task-recording.ts',
+  // JOV-16787 maps selection positions and keeps quotes without rendering.
+  'apps/web/lib/creator-documents/comment-anchor.ts',
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
