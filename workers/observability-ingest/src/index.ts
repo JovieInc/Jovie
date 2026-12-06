@@ -4,9 +4,7 @@ import {
   type ObservabilityReport,
   parseObservabilityReport,
 } from './report.ts';
-import {
-  isSha256SignatureHeader,
-} from './request-body.ts';
+import { isSha256SignatureHeader } from './request-body.ts';
 
 export interface Env {
   readonly GH_DISPATCH_TOKEN: string;

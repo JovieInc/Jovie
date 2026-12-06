@@ -217,16 +217,12 @@ async function dispatch(
   if (path === '/oauth/authorize' && method === 'POST')
     return authorizePost(request, origin, h);
   if (method === 'POST' && path === '/oauth/token') {
-    const form = new URLSearchParams(
-      await readRequestText(request, MAX_FORM)
-    );
+    const form = new URLSearchParams(await readRequestText(request, MAX_FORM));
     const out = await h.api('token', form.toString());
     return json(200, out);
   }
   if (method === 'POST' && path === '/oauth/revoke') {
-    const form = new URLSearchParams(
-      await readRequestText(request, MAX_FORM)
-    );
+    const form = new URLSearchParams(await readRequestText(request, MAX_FORM));
     const token = form.get('token');
     if (token && token.length <= 512)
       await h.api('revoke', token, form.get('client_id'));

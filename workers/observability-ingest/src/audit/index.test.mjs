@@ -108,17 +108,14 @@ test('rejects malformed signatures without reading the request body', async () =
       { highWaterMark: 0 }
     );
     const response = await handle(
-      new Request(
-        'https://jovie-fleet-audit.tim-fd8.workers.dev/v1/events',
-        {
-          method: 'POST',
-          body,
-          duplex: 'half',
-          headers: signature
-            ? { 'x-fleet-audit-signature': signature }
-            : undefined,
-        }
-      ),
+      new Request('https://jovie-fleet-audit.tim-fd8.workers.dev/v1/events', {
+        method: 'POST',
+        body,
+        duplex: 'half',
+        headers: signature
+          ? { 'x-fleet-audit-signature': signature }
+          : undefined,
+      }),
       env()
     );
 

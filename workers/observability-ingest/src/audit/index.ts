@@ -14,9 +14,7 @@ import { readBoundedRequestText } from '../../../lib/bounded-request-text.ts';
  * rows older than RETENTION_DAYS are archived as gzip NDJSON to R2 and deleted. No log drains,
  * no paid ingestion.
  */
-import {
-  isSha256SignatureHeader,
-} from '../request-body.ts';
+import { isSha256SignatureHeader } from '../request-body.ts';
 
 export interface Env {
   readonly AUDIT_DB: D1Database;
@@ -627,9 +625,7 @@ async function readSigned(
     return json({ error: 'invalid signature' }, 401);
   const body = await readBoundedRequestText(request, MAX_AUDIT_BODY_BYTES);
   if (body === null) return json({ error: 'payload too large' }, 413);
-  if (
-    !(await verifySignature(body, signature, env.INGEST_HMAC_SECRET))
-  )
+  if (!(await verifySignature(body, signature, env.INGEST_HMAC_SECRET)))
     return json({ error: 'invalid signature' }, 401);
   try {
     return JSON.parse(body);
