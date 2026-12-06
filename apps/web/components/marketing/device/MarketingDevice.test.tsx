@@ -20,7 +20,6 @@ describe('MarketingDevice', () => {
 
     const device = screen.getByRole('figure', { name: 'Smart Link preview' });
     expect(device).toHaveStyle({ '--marketing-device-w': '320' });
-    expect(device).toHaveAttribute('data-crop', 'none');
     expect(
       screen.getByRole('button', { name: 'Open live Smart Link' })
     ).toBeInTheDocument();
@@ -29,7 +28,6 @@ describe('MarketingDevice', () => {
     expect(
       container.querySelector('.marketing-device__status')
     ).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelector('.marketing-device__falloff')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -37,7 +35,6 @@ describe('MarketingDevice', () => {
     const { container } = render(
       <MarketingDevice
         decorative
-        crop='bottom'
         width={280}
         label='Pay sheet on a Jovie profile'
         testId='device'
@@ -49,13 +46,9 @@ describe('MarketingDevice', () => {
     const device = screen.getByRole('img', {
       name: 'Pay sheet on a Jovie profile',
     });
-    expect(device).toHaveAttribute('data-crop', 'bottom');
     expect(device).toHaveStyle({ '--marketing-device-w': '280' });
     expect(screen.getByTestId('device-content')).toHaveAttribute('inert');
     expect(screen.queryByRole('button')).toBeNull();
-    expect(
-      container.querySelector('.marketing-device__falloff')
-    ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -70,14 +63,11 @@ describe('MarketingDevice', () => {
     // Concentric screen radius = body radius - inset.
     expect(css).toContain('inset: 11px;');
     expect(css).toContain('border-radius: 53px;');
-    expect(css).toContain('box-shadow: 0 40px 120px rgb(0 0 0 / 0.7);');
-    // Top edge light 256 x 1 at x 72, and the Pen crop at 580 / 840.
-    expect(css).toMatch(/left: 72px;[\s\S]*?width: 256px;\s*height: 1px;/);
-    expect(css).toContain('height: calc(var(--marketing-device-w) * 1.45px);');
-    expect(css).toContain('transparent 50%, rgb(0 0 0 / 0.66) 100%');
-    expect(css).toMatch(
-      /rgb\(255 255 255 \/ 0\.42\) 0%,\s*rgb\(255 255 255 \/ 0\.12\) 7%,\s*rgb\(255 255 255 \/ 0\.04\) 30%,\s*rgb\(255 255 255 \/ 0\.02\) 100%/
-    );
+    expect(css).toContain('0 40px 120px rgb(0 0 0 / 0.7)');
+    // One key light from above: a 42% white highlight on the top edge over a
+    // faint rim, drawn with inset shadows (no gradients).
+    expect(css).toContain('inset 0 1px 0 rgb(255 255 255 / 0.42)');
+    expect(css).toContain('inset 0 0 0 1px rgb(255 255 255 / 0.04)');
     // Island 122x36, radius 18, 11 from the top.
     expect(css).toMatch(
       /top: 11px;\s*left: 50%;\s*width: 122px;\s*height: 36px;\s*border-radius: 18px;/
@@ -88,5 +78,7 @@ describe('MarketingDevice', () => {
     const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(declarations).not.toMatch(/rotate|perspective|skew|backdrop-filter/);
     expect(declarations).not.toMatch(/side-button|sheen|reflection/i);
+    // Neutral light only: no gradients (accent-only gradient rule).
+    expect(declarations).not.toMatch(/gradient\(/);
   });
 });

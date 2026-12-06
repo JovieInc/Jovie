@@ -47,11 +47,6 @@ export const DecorativePaySheet: Story = {
   },
 };
 
-/** Bottom crop: the lower third falls off to the page. */
-export const CroppedBottom: Story = {
-  args: { crop: 'bottom' },
-};
-
 /** Narrow width for a 320px mobile viewport. */
 export const Narrow: Story = {
   args: { width: 260 },

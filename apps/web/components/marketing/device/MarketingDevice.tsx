@@ -21,8 +21,6 @@ export const MARKETING_DEVICE_GEOMETRY = {
   island: { width: 122, height: 36, radius: 18, top: 11 },
 } as const;
 
-export type MarketingDeviceCrop = 'none' | 'bottom';
-
 interface MarketingDeviceProps {
   /** The real app component, rendered with fixture data. */
   readonly children: ReactNode;
@@ -30,8 +28,6 @@ interface MarketingDeviceProps {
   readonly label: string;
   /** Rendered body width in CSS pixels. */
   readonly width?: number;
-  /** `bottom` fades the lower third to the page and trims the box. */
-  readonly crop?: MarketingDeviceCrop;
   /**
    * A decorative device exposes one image name and makes its content inert;
    * an interactive one keeps the live controls reachable.
@@ -61,7 +57,6 @@ export function MarketingDevice({
   children,
   label,
   width = 320,
-  crop = 'none',
   decorative = false,
   className,
   testId,
@@ -70,30 +65,24 @@ export function MarketingDevice({
   const frame = {
     className: cn('marketing-device', className),
     style,
-    'data-crop': crop,
     'data-testid': testId,
   };
   const device = (
-    <>
-      <div className='marketing-device__scale'>
-        <div className='marketing-device__body'>
-          <div className='marketing-device__screen'>
-            <StatusBar />
-            <div
-              className='marketing-device__content'
-              data-testid={testId ? `${testId}-content` : undefined}
-              inert={decorative || undefined}
-              aria-hidden={decorative || undefined}
-            >
-              {children}
-            </div>
+    <div className='marketing-device__scale'>
+      <div className='marketing-device__body'>
+        <div className='marketing-device__screen'>
+          <StatusBar />
+          <div
+            className='marketing-device__content'
+            data-testid={testId ? `${testId}-content` : undefined}
+            inert={decorative || undefined}
+            aria-hidden={decorative || undefined}
+          >
+            {children}
           </div>
         </div>
       </div>
-      {crop === 'bottom' ? (
-        <div className='marketing-device__falloff' aria-hidden='true' />
-      ) : null}
-    </>
+    </div>
   );
 
   return decorative ? (
