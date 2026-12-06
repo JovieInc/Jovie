@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import {
   buildCaptureArtifactPaths,
   readTrustedCapture,
@@ -70,14 +69,6 @@ describe('PR visual capture artifact paths', () => {
 });
 
 describe('PR visual shell geometry', () => {
-  it('routes dashboard header edits to the loaded chat shell', () => {
-    expect(
-      routeChangedFiles([
-        'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
-      ]).routes
-    ).toEqual(['/app/chat']);
-  });
-
   function screen(route, headerHeight = 48) {
     return {
       route,

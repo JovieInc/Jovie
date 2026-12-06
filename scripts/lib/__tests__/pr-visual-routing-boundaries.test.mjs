@@ -9,19 +9,23 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('raw profile readiness requires the authenticated shell capture', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/lib/db/server.ts',
-      'apps/web/lib/db/server.test.ts',
-    ]),
-    {
+test('profile readiness and shared header changes use the loaded chat shell', () => {
+  for (const files of [
+    ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
+    [
+      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+      'apps/web/app/api/chat/confirm-edit/route.ts',
+    ],
+    ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
+  ]) {
+    assert.deepEqual(routeChangedFiles(files), {
       shouldReview: true,
       routes: ['/app/chat'],
       reason: 'ui-change',
       review_status: 'advisory',
-    }
-  );
+    });
+  }
 });
 
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
@@ -179,22 +183,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       requiredState: 'chat-tool-result',
     },
   ]);
-});
-
-test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
 });
 
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
