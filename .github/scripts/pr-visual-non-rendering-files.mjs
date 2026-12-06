@@ -12,6 +12,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  // JOV-16584: telemetry dispatch has no rendered output.
+  'apps/ios/Jovie/Core/Observability/Observability.swift',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
