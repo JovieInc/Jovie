@@ -8,6 +8,7 @@ type Step = {
   run?: string;
   if?: string;
   env?: Record<string, string>;
+  with?: Record<string, string>;
   'continue-on-error'?: boolean;
 };
 type Workflow = { jobs: Record<string, { steps: Step[] }> };
@@ -47,6 +48,19 @@ describe('build-output performance ratchets are wired as blocking steps', () => 
       const budget = steps.find(step => step.name === BUDGET_STEP);
       const render = steps.find(step => step.name === RENDER_STEP);
       expect(budget?.run).toBe(BUDGET_RUN);
+      const retention = steps.find(
+        step => step.name === 'Retain route JS attribution'
+      );
+      expect(retention?.if).toBe(
+        "failure() && steps.route-js-budget.outcome == 'failure'"
+      );
+      expect(retention?.with?.path).toBe(
+        budget?.env?.ROUTE_JS_DIAGNOSTIC_ARTIFACT
+      );
+      expect(retention?.with?.path).toMatch(/route-js-attribution\.json$/);
+      expect(names.indexOf('Retain route JS attribution')).toBeGreaterThan(
+        names.indexOf(BUDGET_STEP)
+      );
       expect(render?.run).toBe(RENDER_RUN);
       expect(names.indexOf(BUDGET_STEP)).toBeGreaterThan(names.indexOf(build));
       expect(names.indexOf(RENDER_STEP)).toBeGreaterThan(

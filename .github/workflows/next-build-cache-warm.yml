@@ -189,8 +189,19 @@ jobs:
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         if: matrix.mode != 'warm'
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: ${{ runner.temp }}/route-js-attribution.json
+      - name: Retain route JS attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: route-js-attribution-${{ matrix.mode }}
+          path: ${{ runner.temp }}/route-js-attribution.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Enforce route render modes and HTML weight
         if: matrix.mode != 'warm'
         run: node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next
