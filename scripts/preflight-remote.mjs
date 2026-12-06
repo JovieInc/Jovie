@@ -130,6 +130,10 @@ export function buildRemoteScript({
   queueMaxSec = 0,
 }) {
   const fwd = forward.map(q).join(' ');
+  const configuredCloneUrl = originUrl.replace(
+    /^git@github\.com:([\w.-]+\/[\w.-]+)$/,
+    'https://github.com/$1'
+  );
   return `set -euo pipefail
 ${remoteStorage}
 if [ "$DEDICATED" = 1 ]; then
@@ -174,7 +178,10 @@ fi`
     : ''
 }
 if [ ! -d "$REPO/.git" ]; then
-  git clone --quiet --filter=blob:none ${q(originUrl)} "$REPO"
+  clone_url=${q(originUrl)}
+  # Configured Gem storage is bootstrapped with the host's existing HTTPS Git transport.
+  if [ "$DEDICATED" = 1 ]; then clone_url=${q(configuredCloneUrl)}; fi
+  git clone --quiet --filter=blob:none "$clone_url" "$REPO"
 fi
 ${
   bundle

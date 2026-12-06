@@ -72,6 +72,11 @@ test('resolves a host-owned remote preflight root before making a checkout', () 
   assert.match(script, /\.config\/jovie-lanes\/remote-preflight-root/);
   assert.ok(script.indexOf('df -Pk') < script.indexOf('git clone'));
   assert.ok(script.indexOf('flock -n 9') < script.indexOf('git clone'));
+  assert.match(script, /clone_url='git@github\.com:JovieInc\/Jovie\.git'/);
+  assert.match(
+    script,
+    /clone_url='https:\/\/github\.com\/JovieInc\/Jovie\.git'/
+  );
   assert.match(script, /verify_storage_headroom\n# 2\. worktree/);
 });
 
