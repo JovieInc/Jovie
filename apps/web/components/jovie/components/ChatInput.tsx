@@ -41,6 +41,7 @@ import {
   CHAT_COMPOSER_UPLOAD_AUDIO_LABEL,
 } from '../chat-composer-copy';
 import { CHAT_COMPOSER_MAX_WIDTH } from '../chat-layout';
+import { useHeroPillLayout } from '../hooks/useHeroPillLayout';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import {
   HIDDEN_DIV_STYLES,
@@ -410,13 +411,18 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
       };
     }, [notifyChange]);
 
-    const { measuredHeight, isAtMaxHeight, containerRef, hiddenDivRef } =
-      useTextareaAutosize({
-        value,
-        minHeight,
-        maxHeight,
-        textareaRef: internalTextareaRef,
-      });
+    const {
+      measuredHeight,
+      isAtMaxHeight,
+      containerRef,
+      hiddenDivRef,
+      remeasureAtCurrentWidth,
+    } = useTextareaAutosize({
+      value,
+      minHeight,
+      maxHeight,
+      textareaRef: internalTextareaRef,
+    });
 
     const dictationBaselineRef = useRef('');
     const picker = useChatPicker();
@@ -430,7 +436,6 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
     );
     const activeEntity = activeEntityFor(picker.state, pickerItems);
     const isPickerOpen = picker.state.status !== 'closed';
-    const isRootPickerOpen = picker.state.status === 'root';
     // Treat a lone leading "/" as picker bait, not a real message — the picker
     // is open above it and Enter is committing the active row, not sending.
     const sendBlockedByPicker = isPickerOpen && value.trim() === '/';
@@ -908,12 +913,14 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
     else if (picker.state.status === 'root') surfaceMode = 'root';
     else if (hasText || isPickerOpen || isListening) surfaceMode = 'typing';
 
-    const hasInlineContent = Boolean(value.trim()) || hasChips;
-    const hasOnlyRootSlashQuery =
-      picker.state.status === 'root' &&
-      value.trim().startsWith('/') &&
-      !hasChips;
-    const useHeroPill = isHero && (!hasInlineContent || hasOnlyRootSlashQuery);
+    const useHeroPill = useHeroPillLayout({
+      isHero,
+      value,
+      hasChips,
+      measuredHeight,
+      isRootPickerOpen: picker.state.status === 'root',
+      remeasure: remeasureAtCurrentWidth,
+    });
     const geometry = geometryFor(surfaceMode, isStacked, variant, useHeroPill);
     const showInlinePicker = picker.state.status === 'root';
     const showEntitySurface = picker.state.status === 'entity';
@@ -994,10 +1001,10 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
       chips,
       onRemoveChipAt,
       isPickerOpen,
-      isRootPickerOpen,
       pickerListId,
       pickerActiveRowId,
       isHero,
+      useHeroPill,
     } satisfies Omit<InputRowProps, 'hasBorderTop'>;
 
     return (
@@ -1249,13 +1256,13 @@ interface InputRowProps {
   readonly hasBorderTop?: boolean;
   /** True while slash picker is open — drives textarea combobox ARIA. */
   readonly isPickerOpen: boolean;
-  /** True while the root slash picker is floating above the composer. */
-  readonly isRootPickerOpen: boolean;
   /** id of the listbox the textarea controls (always set for stable ARIA). */
   readonly pickerListId: string;
   /** Active row id for `aria-activedescendant`; null when no row is active. */
   readonly pickerActiveRowId: string | null;
   readonly isHero: boolean;
+  /** The empty or one-line hero draft renders as the single-row pill. */
+  readonly useHeroPill: boolean;
 }
 
 function InputRow({
@@ -1300,19 +1307,13 @@ function InputRow({
   onRemoveChipAt,
   hasBorderTop = false,
   isPickerOpen,
-  isRootPickerOpen,
   pickerListId,
   pickerActiveRowId,
   isHero,
+  useHeroPill,
 }: InputRowProps) {
   // This component owns the textarea lifetime, including entity-picker swaps.
   useDesktopComposerReadiness(internalTextareaRef, desktopConversationReady);
-  const hasInlineContent = Boolean(value.trim()) || (chips?.length ?? 0) > 0;
-  const hasOnlyRootSlashQuery =
-    isRootPickerOpen &&
-    value.trim().startsWith('/') &&
-    (chips?.length ?? 0) === 0;
-  const useHeroPill = isHero && (!hasInlineContent || hasOnlyRootSlashQuery);
   const attachButton = hasAttachButton ? (
     <ComposerAttachButton
       isFileProcessing={isFileProcessing}
