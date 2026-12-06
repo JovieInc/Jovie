@@ -26,7 +26,7 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
  * record fills the open slots (`lib/content-records/marketing-page.ts`); the
  * headline is locked and has no slot. No prices, plan names or trial terms
  * here: those come from offer truth only. Spec numbers are not copy: they
- * derive from the DSP registry (`components/homepage/v3/home-spec.ts`).
+ * derive from the DSP registry (`data/homepageSpec.ts`).
  */
 
 export { HOMEPAGE_INVITE_ANCHOR };

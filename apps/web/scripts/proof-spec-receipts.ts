@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 import { chromium, devices } from '@playwright/test';
 import {
@@ -13,27 +14,12 @@ import {
 const url = 'https://jov.ie/tim';
 const sampleSize = 20;
 const browserSamples = 3;
-const vantage = process.env.GITHUB_ACTIONS
-  ? `GitHub Actions (${process.platform}, ${process.arch})`
-  : `Local runner (${process.platform}, ${process.arch})`;
-const receipts: SpecReceipts = {};
-const measuredAt = new Date().toISOString();
-
-function record(
+type RecordReceipt = (
   metric: SpecMetric,
   value: number,
   method: string,
   size: number
-) {
-  receipts[metric] = {
-    value,
-    unit: SPEC_METRICS[metric].unit,
-    method,
-    sampleSize: size,
-    vantage,
-    measuredAt,
-  };
-}
+) => void;
 
 function sampleHttp() {
   // curl counts the compressed representation and measures TTFB from the
@@ -89,7 +75,7 @@ function countTypes(value: unknown, counts: Map<string, number>) {
   for (const nested of Object.values(value)) countTypes(nested, counts);
 }
 
-function collectHttp() {
+function collectHttp(record: RecordReceipt) {
   const samples = Array.from({ length: sampleSize }, sampleHttp);
   const ttfb = samples.map(sample => sample.ttfb).sort((a, b) => a - b);
   const middle = ttfb.length / 2;
@@ -160,7 +146,7 @@ function collectHttp() {
   );
 }
 
-async function collectBrowser() {
+async function collectBrowser(record: RecordReceipt) {
   const require = createRequire(import.meta.url);
   const vitals = readFileSync(
     join(dirname(require.resolve('web-vitals')), 'web-vitals.iife.js'),
@@ -230,10 +216,25 @@ async function collectBrowser() {
   }
 }
 
-async function main() {
-  collectHttp();
+export async function writeSpecReceipts() {
+  const receipts: SpecReceipts = {};
+  const measuredAt = new Date().toISOString();
+  const runner = process.env.GITHUB_ACTIONS ? 'GitHub Actions' : 'Local runner';
+  const vantage = `${runner} (${process.platform}, ${process.arch})`;
+  const record: RecordReceipt = (metric, value, method, sampleSize) => {
+    receipts[metric] = {
+      value,
+      unit: SPEC_METRICS[metric].unit,
+      method,
+      sampleSize,
+      vantage,
+      measuredAt,
+    };
+  };
+
+  collectHttp(record);
   try {
-    await collectBrowser();
+    await collectBrowser(record);
   } catch (error) {
     console.error('Browser receipts unavailable:', error);
     process.exitCode = 1;
@@ -247,7 +248,12 @@ async function main() {
   );
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  writeSpecReceipts().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

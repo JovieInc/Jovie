@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HOME_SPEC } from '@/data/homepageSpec';
 import {
   SPEC_METRICS,
   SPEC_RECEIPT_MAX_AGE_MS,
@@ -7,7 +8,6 @@ import {
 import generatedReceipts from '@/data/product-truth/spec-receipts.gen.json';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomepageMeasuredSpecs } from './HomepageMeasuredSpecs';
-import { HOME_SPEC } from './home-spec';
 
 afterEach(() => {
   vi.useRealTimers();

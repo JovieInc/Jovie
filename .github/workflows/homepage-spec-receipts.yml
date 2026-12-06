@@ -41,7 +41,8 @@ jobs:
         run: pnpm --filter @jovie/web exec playwright install --with-deps chromium
       - name: Measure the live profile
         run: |
-          export SPEC_STARTED_AT="$(date -u +%FT%TZ)"
+          SPEC_STARTED_AT="$(date -u +%FT%TZ)"
+          export SPEC_STARTED_AT
           result=0
           pnpm proof:specs || result=$?
           export SPEC_RESULT="$result"

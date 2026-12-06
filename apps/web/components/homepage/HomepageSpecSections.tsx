@@ -9,9 +9,9 @@ import {
   homepageChapters,
 } from '@/components/homepage/HomepageEditorial';
 import { HomepageMeasuredSpecs } from '@/components/homepage/v3/HomepageMeasuredSpecs';
-import { HOME_SPEC } from '@/components/homepage/v3/home-spec';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { HOME_SPEC } from '@/data/homepageSpec';
 import type {
   MarketingPageSection,
   MarketingPageSections,

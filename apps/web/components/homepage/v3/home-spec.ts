@@ -1,18 +1,5 @@
-import { DSP_REGISTRY, STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
-
-/**
- * Homepage spec numbers, derived from the DSP registry (the single source).
- * Never hard-code them: when the registry grows, the specs sheet, the meter
- * and the captions follow.
- */
-export const HOME_SPEC = {
-  /** Streaming services shown on a release's listen page. */
-  listen: STREAMING_DSP_KEYS.length,
-  /** Every service the registry recognises (streaming, video, metadata). */
-  recognised: DSP_REGISTRY.length,
-  /** Services drawn on the release page mock. */
-  shownServices: 5,
-} as const;
+import { HOME_SPEC as registrySpec } from '@/data/homepageSpec';
+import { DSP_REGISTRY } from '@/lib/dsp-registry';
 
 export interface DspGlyphData {
   readonly key: string;
@@ -53,3 +40,9 @@ export const RELEASE_PAGE_SERVICES = [
   'soundcloud',
   'youtube',
 ].map(dspGlyph);
+
+/** The mock includes a count of its visible services alongside registry totals. */
+export const HOME_SPEC = {
+  ...registrySpec,
+  shownServices: RELEASE_PAGE_SERVICES.length,
+} as const;

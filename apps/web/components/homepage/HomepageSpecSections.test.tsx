@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { HOME_SPEC } from '@/components/homepage/v3/home-spec';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { HOME_SPEC } from '@/data/homepageSpec';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { DEFAULT_HOME_SPEC } from '@/lib/content-records/marketing-page';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';

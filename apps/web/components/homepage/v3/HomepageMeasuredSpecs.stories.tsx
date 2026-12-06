@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { HOME_SPEC } from '@/data/homepageSpec';
 import { HomepageMeasuredSpecs } from './HomepageMeasuredSpecs';
-import { HOME_SPEC } from './home-spec';
 import './stage.css';
 import './specs.css';
 
