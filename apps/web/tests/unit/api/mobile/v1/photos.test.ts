@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { sql as drizzleSql } from 'drizzle-orm';
+import { sql as drizzleSql, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { NextRequest } from 'next/server';
 import sharp from 'sharp';
@@ -13,6 +13,8 @@ const fake = vi.hoisted(() => ({
   del: vi.fn(),
   get: vi.fn(),
   session: vi.fn(),
+  webAuth: vi.fn(async () => ({ userId: null as string | null })),
+  ovie: vi.fn(),
   atomic: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
@@ -24,15 +26,28 @@ vi.mock('@vercel/blob', () => ({
 vi.mock('@/lib/env-server', () => ({
   env: { URL_ENCRYPTION_KEY: 'fixture-signing-key' },
 }));
+vi.mock('@/lib/auth/cached', () => ({
+  getCachedAuth: fake.webAuth,
+}));
+vi.mock('@/lib/auth/session', () => ({
+  getSessionContext: async ({ clerkUserId }: { clerkUserId: string }) => ({
+    profile: { id: clerkUserId },
+  }),
+}));
+vi.mock('@/lib/ovie/mcp/principal', () => ({
+  resolveOviePrincipal: fake.ovie,
+}));
 vi.mock('@/lib/mobile/session-auth', () => ({
   requireMobileProfileSession: fake.session,
 }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: fake.atomic,
 }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
-import { POST as approve } from '@/app/api/mobile/v1/photos/approved/route';
+import {
+  POST as approve,
+  GET as approved,
+} from '@/app/api/mobile/v1/photos/approved/route';
 import { POST as verdicts } from '@/app/api/mobile/v1/photos/verdicts/route';
 import { GET as media } from '@/app/api/mobile/v1/photos/versions/[versionId]/route';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
@@ -45,6 +60,10 @@ import {
   versionStacks,
 } from '@/lib/db/schema/library-version-stacks';
 import { PHOTO_MAX_BODY_BYTES } from '@/lib/mobile/photos/contract';
+import {
+  listApprovedPhotos,
+  revokeApprovedPhoto,
+} from '@/lib/mobile/photos/store';
 
 const owner = 'fbe964fa-cc01-4f8d-a5f4-e6d62e93e9f1';
 const other = '2280b81d-23db-41af-8d72-9a685ccbbaf5';
@@ -76,7 +95,7 @@ beforeAll(async () => {
   // version-stack and photo migrations, including their checks and policies.
   await client.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
-    CREATE TABLE creator_profiles (id uuid PRIMARY KEY);
+    CREATE TABLE creator_profiles (id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id));
     CREATE TABLE discog_releases (id uuid PRIMARY KEY, status text);
     CREATE TYPE library_entity_type AS ENUM ('release', 'recording', 'provider_placement');
     CREATE TABLE library_asset_approval_statuses (
@@ -93,7 +112,7 @@ beforeAll(async () => {
     CREATE FUNCTION is_rls_session_unset() RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
     CREATE FUNCTION is_rls_table_owner(text) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
     INSERT INTO users VALUES ('${owner}'), ('${other}');
-    INSERT INTO creator_profiles VALUES ('${owner}'), ('${other}');
+    INSERT INTO creator_profiles VALUES ('${owner}', '${owner}'), ('${other}', '${other}');
   `);
   for (const migration of [
     '0188_work_version_stacks',
@@ -104,7 +123,7 @@ beforeAll(async () => {
     );
   }
   await client.exec(
-    'GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO mobile_photo_test'
+    'GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO mobile_photo_test'
   );
 
   fake.atomic.mockImplementation((operation, { actorId }) =>
@@ -345,4 +364,102 @@ it('rolls back all new rows and releases uploaded blobs if approval persistence 
     );
   }
   expect((await approve(upload({}, jpeg, differentEdit))).status).toBe(200);
+});
+
+it('lists only owned approved photos and invalidates existing links on revoke', async () => {
+  const list = (query = '', token?: string) =>
+    approved(
+      new NextRequest(`${origin}${photoPath}/approved${query}`, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      })
+    );
+  const edit = await sharp(jpeg)
+    .modulate({ brightness: 0.6 })
+    .jpeg()
+    .toBuffer();
+  const { assetId, versionId } = await (
+    await approve(upload({}, jpeg, edit))
+  ).json();
+  const first = await (await list('', 'owner')).json();
+  expect(first.photos[0]).toEqual({
+    assetId,
+    versionId,
+    capturedAt: timestamp,
+    editSummary: { engine: 'coreimage-auto/v1', filters: ['CIExposureAdjust'] },
+  });
+  expect(first.addedToday).toBe(first.photos.length);
+  expect((await list()).status).toBe(401);
+  expect((await list('?cursor=bad', 'owner')).status).toBe(400);
+  expect(await (await list('', 'other')).json()).toMatchObject({ photos: [] });
+
+  const own = { userId: owner, profileId: owner };
+  const spoofed = { userId: other, profileId: owner };
+  await revokeApprovedPhoto(spoofed, assetId);
+  expect((await listApprovedPhotos(own)).photos[0]?.assetId).toBe(assetId);
+
+  const linked = await (await list('?includeLinks=true', 'owner')).json();
+  const { url } = linked.photos[0].link;
+  const context = { params: Promise.resolve({ versionId }) };
+  const getLinkedMedia = () =>
+    media(
+      new NextRequest(origin + url, {
+        headers: { authorization: 'Bearer owner' },
+      }),
+      context
+    );
+  expect((await getLinkedMedia()).status).toBe(200);
+  fake.webAuth.mockResolvedValueOnce({ userId: owner });
+  expect((await media(new NextRequest(origin + url), context)).status).toBe(
+    200
+  );
+  fake.webAuth.mockResolvedValueOnce({ userId: other });
+  expect((await media(new NextRequest(origin + url), context)).status).toBe(
+    404
+  );
+
+  const getAgentMedia = () => {
+    fake.session.mockResolvedValueOnce({
+      errorResponse: Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    });
+    return media(
+      new NextRequest(origin + url, {
+        headers: { authorization: 'Bearer ovie' },
+      }),
+      context
+    );
+  };
+  fake.ovie.mockResolvedValueOnce({
+    authenticated: true,
+    isAdmin: true,
+    scopes: ['ovie:read'],
+    subject: owner,
+  });
+  expect((await getAgentMedia()).status).toBe(200);
+  fake.ovie.mockResolvedValueOnce({
+    authenticated: true,
+    isAdmin: true,
+    scopes: ['ovie:write'],
+    subject: owner,
+  });
+  expect((await getAgentMedia()).status).toBe(401);
+
+  await revokeApprovedPhoto(own, assetId);
+  expect((await getLinkedMedia()).status).toBe(404);
+  expect((await (await list('', 'owner')).json()).photos).not.toEqual(
+    expect.arrayContaining([expect.objectContaining({ assetId })])
+  );
+  expect((await listApprovedPhotos(own, assetId)).photos).toHaveLength(
+    first.photos.length - 1
+  );
+
+  await db
+    .update(libraryAssetApprovalStatuses)
+    .set({ approvalStatus: 'draft' })
+    .where(eq(libraryAssetApprovalStatuses.assetId, assetId));
+  expect(
+    (await listApprovedPhotos(own)).photos.some(
+      photo => photo.assetId === assetId
+    )
+  ).toBe(false);
+  expect((await getLinkedMedia()).status).toBe(404);
 });

@@ -122,6 +122,8 @@ export function DecisionCard({
   view,
   status,
   approveLabel = 'Approve',
+  rejectLabel = 'Reject',
+  children,
   discussHref,
   onApprove,
   onReject,
@@ -130,6 +132,8 @@ export function DecisionCard({
   readonly view: DecisionCardView;
   readonly status: DecisionCardStatus;
   readonly approveLabel?: string;
+  readonly rejectLabel?: string;
+  readonly children?: React.ReactNode;
   /** Opens a Summer conversation about this decision. */
   readonly discussHref: string;
   readonly onApprove: () => void;
@@ -223,7 +227,7 @@ export function DecisionCard({
     >
       {view.images && view.images.length > 0 ? (
         <div
-          className='grid grid-cols-2 gap-2'
+          className={cn('grid gap-2', view.images.length > 1 && 'grid-cols-2')}
           data-testid='decision-card-images'
         >
           {view.images.map(image => (
@@ -294,6 +298,8 @@ export function DecisionCard({
         </ul>
       ) : null}
 
+      {children}
+
       <div className={cn(ACTION_SLOT, 'justify-between')}>
         <Button asChild variant='ghost' size='sm' className='-ml-2.5'>
           <Link href={discussHref} data-testid='decision-card-discuss'>
@@ -303,6 +309,7 @@ export function DecisionCard({
         <DecisionActions
           status={status}
           approveLabel={approveLabel}
+          rejectLabel={rejectLabel}
           onApprove={onApprove}
           onReject={onReject}
           onRetry={onRetry}
@@ -316,6 +323,7 @@ export function DecisionCard({
 function DecisionActions({
   status,
   approveLabel,
+  rejectLabel,
   onApprove,
   onReject,
   onRetry,
@@ -323,6 +331,7 @@ function DecisionActions({
 }: Readonly<{
   readonly status: DecisionCardStatus;
   readonly approveLabel: string;
+  readonly rejectLabel: string;
   readonly onApprove: () => void;
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
@@ -371,7 +380,7 @@ function DecisionActions({
           aria-keyshortcuts='ArrowRight ArrowLeft'
           data-testid='decision-card-reject'
         >
-          Reject
+          {rejectLabel}
         </Button>
       ) : null}
       <Button

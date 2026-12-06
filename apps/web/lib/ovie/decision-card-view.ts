@@ -144,6 +144,7 @@ export function decisionCardView(
   item: Pick<
     OvieInboxCase,
     | 'title'
+    | 'buyerScreenshot'
     | 'recommendation'
     | 'facts'
     | 'evidence'
@@ -190,11 +191,13 @@ export function decisionCardView(
     waiting: item.escalation
       ? { hours: item.escalation.waitingHours, level: item.escalation.level }
       : null,
-    facts,
-    images: decisionCardImages(item.evidence).map(href => ({
-      href,
-      label: evidenceLabel(href),
-    })),
+    facts: item.buyerScreenshot ? [] : facts,
+    images: item.buyerScreenshot
+      ? [item.buyerScreenshot]
+      : decisionCardImages(item.evidence).map(href => ({
+          href,
+          label: evidenceLabel(href),
+        })),
     evidence,
   };
 }

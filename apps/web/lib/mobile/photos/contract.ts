@@ -69,3 +69,8 @@ export const photoVerdictBatch = z.union([
 
 export type PhotoApprovalMeta = z.infer<typeof photoApprovalMeta>;
 export type PhotoVerdict = z.infer<typeof verdictItem>;
+
+export const approvedPhotoRead = z.strictObject({
+  cursor: z.uuid().optional(),
+  includeLinks: z.boolean().optional(),
+});

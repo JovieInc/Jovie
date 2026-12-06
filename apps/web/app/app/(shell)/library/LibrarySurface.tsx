@@ -1489,7 +1489,22 @@ function LibraryToolbar({
         </>
       }
       actions={
-        <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+        <>
+          <Button asChild variant='ghost' size='sm'>
+            <Link
+              href={`${APP_ROUTES.LIBRARY}?view=approved-photos`}
+              prefetch={false}
+              title='Approved Photos'
+            >
+              <ImageIcon
+                className={PAGE_TOOLBAR_ICON_CLASS}
+                aria-hidden='true'
+              />
+              <span className='sr-only lg:not-sr-only'>Approved Photos</span>
+            </Link>
+          </Button>
+          <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+        </>
       }
       primaryAction={
         <PageToolbarAddMenu

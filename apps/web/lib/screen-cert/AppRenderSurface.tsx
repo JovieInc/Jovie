@@ -15,6 +15,11 @@ const LibraryCatalogRenderFixture = dynamic(() =>
 const LibraryWorkRenderFixture = dynamic(() =>
   import('./LibraryWorkRenderFixture').then(mod => mod.LibraryWorkRenderFixture)
 );
+const ApprovedPhotosRenderFixture = dynamic(() =>
+  import('./ApprovedPhotosRenderFixture').then(
+    mod => mod.ApprovedPhotosRenderFixture
+  )
+);
 const MetadataAgentRenderFixture = dynamic(() =>
   import('./MetadataAgentRenderFixture').then(
     mod => mod.MetadataAgentRenderFixture
@@ -43,6 +48,8 @@ export function AppRenderSurface({
   if (surfaceId === 'home-survey') return <HomeSurveyRenderFixture />;
   if (surfaceId === 'presence-connections')
     return <PresenceProfilesRenderFixture />;
+  if (surfaceId === 'library-approved-photos')
+    return <ApprovedPhotosRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;

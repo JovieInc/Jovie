@@ -1216,8 +1216,15 @@
     {
       "idx": 173,
       "version": "7",
-      "when": 1796552486757,
-      "tag": "0194_creator_person_facts",
+      "when": 1796552636408,
+      "tag": "0194_creator_comp_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796556243569,
+      "tag": "0195_creator_person_facts",
       "breakpoints": true
     }
   ]

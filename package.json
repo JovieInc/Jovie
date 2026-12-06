@@ -255,6 +255,7 @@
     "preflight:changed": "node scripts/preflight-changed.mjs",
     "preflight:remote": "node scripts/preflight-remote.mjs",
     "pr:comment": "node scripts/pr-comment.mjs",
+    "media:score": "node scripts/vision/media-score.mjs",
     "pr:open": "node scripts/pr-open.mjs",
     "done:check": "node scripts/done-check.mjs",
     "copy-inventory": "node scripts/copy-inventory/extract.mjs",

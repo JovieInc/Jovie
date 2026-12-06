@@ -1,5 +1,5 @@
 {
-  "id": "f81b2f5d-23eb-4556-bcac-c35c92960e3c",
+  "id": "802d5acc-1f9a-45ca-8724-ebba4f257ef6",
   "prevId": "bb885130-933d-4148-a34c-11d621893f11",
   "version": "7",
   "dialect": "postgresql",
@@ -11364,6 +11364,93 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.creator_comp_cards": {
+      "name": "creator_comp_cards",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "creator_comp_card_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_url": {
+          "name": "file_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_ids": {
+          "name": "photo_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::uuid[]"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "creator_comp_cards_creator_profile_id_creator_profiles_id_fk": {
+          "name": "creator_comp_cards_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "creator_comp_cards",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "creator_comp_cards_profile_role_unique": {
+          "name": "creator_comp_cards_profile_role_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "creator_profile_id",
+            "role"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "creator_comp_cards_version_check": {
+          "name": "creator_comp_cards_version_check",
+          "value": "\"creator_comp_cards\".\"version\" > 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.creator_contact_assignments": {
       "name": "creator_contact_assignments",
       "schema": "",
@@ -12674,102 +12761,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.creator_person_facts": {
-      "name": "creator_person_facts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "field_key": {
-          "name": "field_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "visibility": {
-          "name": "visibility",
-          "type": "person_fact_visibility",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'private'"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "creator_person_facts_profile_field_idx": {
-          "name": "creator_person_facts_profile_field_idx",
-          "columns": [
-            {
-              "expression": "creator_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "field_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "creator_person_facts_creator_profile_id_creator_profiles_id_fk": {
-          "name": "creator_person_facts_creator_profile_id_creator_profiles_id_fk",
-          "tableFrom": "creator_person_facts",
-          "tableTo": "creator_profiles",
-          "columnsFrom": [
-            "creator_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.creator_pixels": {
       "name": "creator_pixels",
       "schema": "",
@@ -13166,14 +13157,6 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
-        },
-        "roles": {
-          "name": "roles",
-          "type": "creator_role[]",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
         },
         "username": {
           "name": "username",
@@ -46410,6 +46393,14 @@
         "anecdote"
       ]
     },
+    "public.creator_comp_card_source": {
+      "name": "creator_comp_card_source",
+      "schema": "public",
+      "values": [
+        "uploaded",
+        "generated"
+      ]
+    },
     "public.creator_distribution_event_type": {
       "name": "creator_distribution_event_type",
       "schema": "public",
@@ -46445,20 +46436,6 @@
         "evidence_review",
         "creator_approved",
         "capture_ready"
-      ]
-    },
-    "public.creator_role": {
-      "name": "creator_role",
-      "schema": "public",
-      "values": [
-        "artist",
-        "model",
-        "actor",
-        "athlete",
-        "author",
-        "founder",
-        "podcaster",
-        "creator"
       ]
     },
     "public.creator_type": {
@@ -47155,15 +47132,6 @@
         "dm_generated",
         "dm_sent",
         "responded"
-      ]
-    },
-    "public.person_fact_visibility": {
-      "name": "person_fact_visibility",
-      "schema": "public",
-      "values": [
-        "public",
-        "on_request",
-        "private"
       ]
     },
     "public.photo_status": {

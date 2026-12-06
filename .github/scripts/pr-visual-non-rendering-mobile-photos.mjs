@@ -11,5 +11,10 @@ export const MOBILE_PHOTO_BACKEND_FILES = [
   'apps/web/lib/mobile/photos/media-link.ts',
   'apps/web/lib/mobile/photos/route.ts',
   'apps/web/lib/mobile/photos/store.ts',
+  'apps/web/lib/mobile/photos/approved-read.ts',
+  'apps/web/lib/ovie/mcp/approved-photo-tool.ts',
+  'apps/web/lib/ovie/mcp/tools.ts',
+  'apps/web/lib/ovie/mcp/types.ts',
+  'apps/web/app/app/(shell)/library/approved-photos/actions.ts',
   'apps/web/lib/mobile/photos/upload.ts',
 ];

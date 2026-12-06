@@ -42,6 +42,21 @@ function mount(overrides: Partial<Parameters<typeof DecisionCard>[0]> = {}) {
 }
 
 describe('DecisionCard', () => {
+  it('offers custom answer labels with the same keyboard shortcuts', () => {
+    const { onApprove, onReject } = mount({
+      approveLabel: 'Yes',
+      rejectLabel: 'No',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'No' }), {
+      key: 'ArrowRight',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Yes' }), {
+      key: 'ArrowLeft',
+    });
+    expect(onApprove).toHaveBeenCalledOnce();
+    expect(onReject).toHaveBeenCalledOnce();
+  });
+
   it('shows a design candidate frame and the live page before the decision', () => {
     mount({
       view: {

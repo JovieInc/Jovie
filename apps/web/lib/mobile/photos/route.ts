@@ -50,3 +50,35 @@ export async function photoServiceUnavailable(
     }
   );
 }
+
+// The browser and Ovie can redeem a signed link with their own authenticated
+// session. Mobile also uses this endpoint to request a fresh proof.
+export const photoMediaAccess: typeof mobilePhotoAccess = {
+  name: 'private-photo-media',
+  async authorize(request) {
+    const mobile = await mobilePhotoAccess.authorize(request);
+    if (mobile.ok || !new URL(request.url).searchParams.has('proof'))
+      return mobile;
+
+    let userId: string | undefined | null;
+    if (request.headers.has('authorization')) {
+      const { resolveOviePrincipal } = await import('@/lib/ovie/mcp/principal');
+      const principal = await resolveOviePrincipal(request);
+      if (
+        principal.authenticated &&
+        principal.isAdmin &&
+        principal.scopes.includes('ovie:read')
+      ) {
+        userId = principal.subject;
+      }
+    } else {
+      const { getCachedAuth } = await import('@/lib/auth/cached');
+      ({ userId } = await getCachedAuth());
+    }
+    if (!userId) return mobile;
+
+    const { activePhotoOwner } = await import('./approved-read');
+    const owner = await activePhotoOwner(userId);
+    return owner ? { ok: true, auth: owner } : mobile;
+  },
+};
