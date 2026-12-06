@@ -342,7 +342,7 @@ function EditorPopup({
     <div
       ref={setFloating}
       data-editor-popup=''
-      className='z-50 max-w-full rounded-lg border border-subtle bg-surface-1 p-1 shadow-md'
+      className='z-popover max-w-full rounded-lg border border-subtle bg-surface-1 p-1 shadow-md'
       style={{
         ...floatingStyles,
         visibility: middlewareData.hide?.referenceHidden ? 'hidden' : undefined,

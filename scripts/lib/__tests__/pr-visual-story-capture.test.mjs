@@ -33,6 +33,21 @@ describe('rendered visual evidence', () => {
     expect(result.failures).toContain('missing capture /surface-0::desktop');
   });
 
+  it.each([
+    'components/organisms/RichTextEditor.module.css',
+    'components/organisms/RichTextEditor.stories.tsx',
+    'components/organisms/RichTextEditor.tsx',
+    'lib/rich-text/document.ts',
+    'lib/rich-text/editor-commands.ts',
+    'lib/rich-text/extensions.ts',
+  ])('captures %s through the shared editor story', file => {
+    const routing = routeChangedFiles([`apps/web/${file}`]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Operator Inbox and its data sources to the seven-case story', () => {
     const files = [
       'app/app/(shell)/admin/inbox/page.tsx',
