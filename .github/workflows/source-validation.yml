@@ -487,6 +487,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --run agent-context:check
           node --run agent-context:test
+      - name: Verify the UI reference pack
+        if: matrix.lane == 'components'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags origin "$BASE_SHA"
+          node --input-type=module <<'EOF'
+          import { runReferencePackGuard } from './scripts/lib/pr-reference-pack.mjs';
+          const result = runReferencePackGuard(process.env.PR_BODY ?? '', process.env.BASE_SHA);
+          process.stdout.write(result.output);
+          process.exitCode = result.code;
+          EOF
       - name: Validate UI interaction source from trusted base
         if: matrix.lane == 'components'
         shell: bash
