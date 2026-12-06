@@ -21,9 +21,14 @@ export function withValidationReleaseCaches(baseline) {
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
-  scanner.with.key =
-    "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  // Migrate only the legacy cache. A current baseline owns its scanner list.
+  const legacyScannerKey =
+    "scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  if (scanner.with.key === legacyScannerKey) {
+    scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+    scanner.with.key =
+      "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  }
 
   const consumers = [
     ['migration', 'Lint added or changed migration SQL', ''],
