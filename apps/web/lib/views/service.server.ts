@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
 import { BASE_URL } from '@/constants/domains';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
@@ -10,6 +11,7 @@ import {
 } from '@/lib/db/schema/dashboard-views';
 import { VIEW_SPEC_MAX_BYTES, type ViewSpec, viewSpecSchema } from './spec';
 import { generateViewShareToken, isViewShareToken } from './token';
+import type { SharedViewViewerState } from './viewer-state';
 
 export type PublishViewErrorCode =
   | 'invalid_spec'
@@ -75,7 +77,7 @@ export async function publishView(
   const spec = parseSpec(input.spec);
   const { ownerUserId, viewId, createdBy } = input;
 
-  return runAtomicDbOperation(
+  const result = await runAtomicDbOperation(
     async tx => {
       if (!viewId) {
         const token = generateViewShareToken();
@@ -116,6 +118,7 @@ export async function publishView(
             isNull(dashboardViews.revokedAt)
           )
         )
+        .for('update')
         .limit(1);
       if (!existing) {
         throw new PublishViewError('view_not_found', 'View not found');
@@ -137,6 +140,8 @@ export async function publishView(
     },
     { actorId: ownerUserId, retry: 'never' }
   );
+  revalidatePath(`/v/${result.token}`);
+  return result;
 }
 
 export async function getSharedView(token: string): Promise<SharedView | null> {
@@ -165,6 +170,62 @@ export async function getSharedView(token: string): Promise<SharedView | null> {
   return { ...row, spec: parsed.data };
 }
 
+export async function getSharedViewViewerState(
+  token: string,
+  userId: string
+): Promise<Exclude<SharedViewViewerState, 'anonymous'> | null> {
+  if (!isViewShareToken(token)) return null;
+  const [source] = await db
+    .select({ id: dashboardViews.id, ownerUserId: dashboardViews.ownerUserId })
+    .from(dashboardViews)
+    .where(
+      and(
+        eq(dashboardViews.shareToken, token),
+        isNull(dashboardViews.revokedAt)
+      )
+    )
+    .limit(1);
+  if (!source) return null;
+  if (source.ownerUserId === userId) return 'owner';
+
+  const [saved] = await db
+    .select({ id: dashboardViews.id })
+    .from(dashboardViews)
+    .where(
+      and(
+        eq(dashboardViews.forkedFromViewId, source.id),
+        eq(dashboardViews.ownerUserId, userId),
+        isNull(dashboardViews.revokedAt)
+      )
+    )
+    .limit(1);
+  return saved ? 'saved' : 'can-save';
+}
+
+export async function revokeView(token: string, ownerUserId: string) {
+  if (!isViewShareToken(token)) return false;
+  const revoked = await runAtomicDbOperation(
+    async tx => {
+      const [row] = await tx
+        .update(dashboardViews)
+        .set({
+          revokedAt: drizzleSql`coalesce(${dashboardViews.revokedAt}, now())`,
+        })
+        .where(
+          and(
+            eq(dashboardViews.shareToken, token),
+            eq(dashboardViews.ownerUserId, ownerUserId)
+          )
+        )
+        .returning({ id: dashboardViews.id });
+      return Boolean(row);
+    },
+    { actorId: ownerUserId, retry: 'never' }
+  );
+  if (revoked) revalidatePath(`/v/${token}`);
+  return revoked;
+}
+
 export interface SaveViewResult {
   readonly id: string;
   readonly token: string;
@@ -186,7 +247,7 @@ export async function saveViewAsDashboard(input: {
     throw new PublishViewError('view_not_found', 'View not found');
   }
 
-  return runAtomicDbOperation(
+  const result = await runAtomicDbOperation(
     async tx => {
       const [source] = await tx
         .select({
@@ -203,6 +264,7 @@ export async function saveViewAsDashboard(input: {
             isNull(dashboardViews.revokedAt)
           )
         )
+        .for('share')
         .limit(1);
       if (!source) {
         throw new PublishViewError('view_not_found', 'View not found');
@@ -267,6 +329,8 @@ export async function saveViewAsDashboard(input: {
     },
     { actorId: userId, retry: 'never' }
   );
+  if (result.created) revalidatePath(`/v/${result.token}`);
+  return result;
 }
 
 export interface OwnedDashboard {
