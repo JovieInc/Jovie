@@ -196,7 +196,7 @@ test('the dream calls the sanctioned relay route with a strict schema', async ()
   assert.equal(seen[0].schema.required[0], 'findings');
   // room for the model's reasoning plus the answer (JOV-16729)
   assert.ok((seen[0].maxTokens ?? 0) >= 32_000);
-  // GLM-5.3 reasons at max by default and overran 32k on main (JOV-16729)
+  // The route model reasons at max by default and overran 32k on main (JOV-16729)
   assert.equal(seen[0].reasoningEffort, 'high');
   assert.deepEqual(parseModelOutput(text), [{ title: 'x' }]);
 });

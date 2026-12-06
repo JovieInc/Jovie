@@ -6,7 +6,7 @@ import { callRelay } from '../output-quality/judge-core.mjs';
 
 const PROMPT_MAX_CHARS = 240_000;
 // GLM reasons before it answers and the reasoning counts against max_tokens.
-// GLM-5.3 reasons at `max` by default and overran both the relay default (12k)
+// The dev.evals route model reasons at `max` by default and overran both the relay default (12k)
 // and 32k on main (JOV-16729), so the dream asks for `high` and leaves headroom.
 export const DREAM_MAX_TOKENS = 64_000;
 export const DREAM_REASONING_EFFORT = 'high';
