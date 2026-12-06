@@ -1,12 +1,9 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Non-rendering source paths for the PR visual capture router (pr-visual-capture-
+// surfaces.mjs), split out to keep it under size-500; the router imports this set.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed paths from the JOV-15384/JOV-8731 failures; explicit, since a neighbor can render. HTTP/SQL/tool
+// operations still need functional source checks; a screenshot cannot certify them.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -226,11 +223,9 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
   'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
-  // Ovie Home story-first adapters and the revenue-blocker JSON route return
-  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
-  // admin/hud has no deterministic capture route (unsupported-surface), so the
-  // canvas wiring that only threads server-evaluated flags stays non-rendering;
-  // StoryFirstCanvas / stories still own painted pixels.
+  // Ovie Home story-first adapters and the revenue-blocker JSON route return data for OvieHomeCanvas;
+  // unit suites prove copy/joins (SSOO-61). admin/hud has no capture route, so canvas wiring that only
+  // threads server-evaluated flags stays non-rendering; StoryFirstCanvas / stories own painted pixels.
   'apps/web/app/api/ovie/home/blocker/route.ts',
   // HUD page: no deterministic capture route (see above). Removing the dev
   // toolbar dropped its Developer Controls disclosure; the page only threads
@@ -437,11 +432,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-state-funnel.ts',
   'apps/web/lib/ovie/company-state.server.ts',
   'apps/web/lib/ovie/company-state.ts',
-  // Signup keeps going when Spotify search fails (degrade, not die). The /start
-  // onboarding chat has no capture route yet. engine, the skip turn and the
-  // search route are server logic; widget-events and the artifact helper carry
-  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
-  // OnboardingToolArtifacts unit tests.
+  // Signup keeps going when Spotify search fails (degrade, not die); /start chat has no capture route yet.
+  // engine, the skip turn and the search route are server logic; widget-events and the artifact helper
+  // carry two copy strings, pinned by OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts tests.
   'apps/web/app/api/spotify/search/route.ts',
   'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
   'apps/web/lib/chat/onboarding-script/engine.ts',
