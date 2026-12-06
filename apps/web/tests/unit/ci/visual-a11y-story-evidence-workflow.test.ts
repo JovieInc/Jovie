@@ -215,7 +215,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
   it('writes the plan as job outputs and a summary line', () => {
     const run = String(step(plan, 'Plan shards').step.run);
     const json =
-      '{"shards":2,"matrix":[1,2],"capture":30,"reused":1249,"renders":600}';
+      '{"shards":3,"matrix":[1,2,3],"capture":30,"reused":1249,"renders":600}';
     const out = runStep(
       run,
       { node: `echo '${json}'` },
@@ -223,14 +223,14 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     );
     expect(out.status, out.stderr).toBe(0);
     expect(out.calls).toContain(
-      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/story-plan/prior --plan 20`
+      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/story-plan/prior --plan 32`
     );
     const outputs = readFileSync(join(out.root, 'outputs.txt'), 'utf8');
-    expect(outputs).toContain('matrix=[1,2]');
-    expect(outputs).toContain('shards=2');
+    expect(outputs).toContain('matrix=[1,2,3]');
+    expect(outputs).toContain('shards=3');
     expect(outputs).toContain('capture=30');
     expect(readFileSync(join(out.root, 'summary.md'), 'utf8')).toContain(
-      '30 components to capture (600 renders) on 2 shards, 1249 reused'
+      '30 components to capture (600 renders) on 3 shards, 1249 reused'
     );
   });
 

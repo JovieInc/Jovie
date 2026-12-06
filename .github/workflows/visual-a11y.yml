@@ -240,7 +240,7 @@ jobs:
           cp -R "$prior/." "$RUNNER_TEMP/story-plan/prior/"
           plan=$(node scripts/component-story-evidence.mjs \
             --index "$RUNNER_TEMP/story-plan/index.json" \
-            --reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
+            --reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 32)
           echo "$plan"
           {
             echo "matrix=$(jq -c .matrix <<<"$plan")"

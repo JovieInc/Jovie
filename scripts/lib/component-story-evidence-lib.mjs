@@ -18,8 +18,8 @@ export const STORY_THEMES = REQUIRED_THEMES;
 export const UI_PREFIX = 'packages/ui/';
 /** Story files the certificate can own: workspace packages and the web app. */
 export const STORY_PREFIXES = Object.freeze(['packages/', 'apps/web/']);
-/** Capture budget per shard: about 400 story x theme renders (~3 min). */
-export const RENDERS_PER_SHARD = 400;
+/** Target number of story × theme renders per capture shard. */
+export const RENDERS_PER_SHARD = 250;
 export const MAX_SHARDS = 20;
 /** The theme key the Storybook preview's ThemeProvider reads (preview.tsx). */
 export const THEME_STORAGE_KEY = 'jovie-theme-storybook';
