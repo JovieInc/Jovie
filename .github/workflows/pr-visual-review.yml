@@ -413,6 +413,7 @@ jobs:
           set -euo pipefail
           PR_VISUAL_ROUTES="$(node -p "JSON.stringify(require('./pr-visual-artifacts/routing.json').routes)")" node .github/scripts/pr-visual-review-capture.mjs
           test -f pr-visual-artifacts/manifest.json
+          test -f pr-visual-artifacts/shell-geometry.json
 
       # Marketing DOM invariants (nested surfaces, stranded copy, heading
       # hierarchy, clipped headings, misaligned stacks, placeholder copy)
