@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, NativeSelect } from '@jovie/ui';
 import type { Editor } from '@tiptap/core';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -98,7 +98,7 @@ function EditorToolbar({ editor }: Readonly<{ editor: Editor }>) {
       aria-label='Text Formatting'
       className='flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto p-1'
     >
-      <select
+      <NativeSelect
         aria-label='Text Style'
         value={
           editor.isActive('heading', { level: 1 })
@@ -107,25 +107,26 @@ function EditorToolbar({ editor }: Readonly<{ editor: Editor }>) {
               ? 'h2'
               : editor.isActive('heading', { level: 3 })
                 ? 'h3'
-                : 'paragraph'
+                : ''
         }
         disabled={!editor.isEditable}
         onChange={event => {
           const chain = editor.chain().focus();
-          if (event.target.value === 'paragraph') {
+          if (!event.target.value) {
             chain.setParagraph().run();
             return;
           }
           const level = Number(event.target.value.slice(1)) as 1 | 2 | 3;
           chain.toggleHeading({ level }).run();
         }}
-        className='h-9 shrink-0 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-secondary-token outline-none hover:bg-surface-2 hover:text-primary-token focus-ring-themed'
-      >
-        <option value='paragraph'>Text</option>
-        <option value='h1'>Heading 1</option>
-        <option value='h2'>Heading 2</option>
-        <option value='h3'>Heading 3</option>
-      </select>
+        className='w-auto shrink-0'
+        placeholder='Text'
+        options={[
+          { value: 'h1', label: 'Heading 1' },
+          { value: 'h2', label: 'Heading 2' },
+          { value: 'h3', label: 'Heading 3' },
+        ]}
+      />
       <span aria-hidden='true' className='mx-1 h-5 w-px shrink-0 bg-subtle' />
       <EditorToolbarButton
         editor={editor}
@@ -279,7 +280,7 @@ export const RichTextEditor = forwardRef<
       )}
       style={{ '--editor-min-height': minHeight } as CSSProperties}
     >
-      <div className='flex min-h-11 items-center border-b border-subtle bg-surface-0'>
+      <div className='flex min-h-11 items-center bg-surface-0'>
         {editor ? (
           <EditorToolbar editor={editor} />
         ) : (
@@ -287,7 +288,7 @@ export const RichTextEditor = forwardRef<
         )}
         <div
           aria-live='polite'
-          className='flex min-h-11 min-w-28 shrink-0 items-center justify-end gap-2 border-l border-subtle px-2 text-xs text-secondary-token'
+          className='flex min-h-11 min-w-28 shrink-0 items-center justify-end gap-2 px-2 text-xs text-secondary-token'
         >
           <span
             aria-hidden='true'

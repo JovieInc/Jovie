@@ -1,0 +1,63 @@
+.focus {
+  visibility: hidden;
+  opacity: 0;
+  background: color-mix(
+    in oklab,
+    var(--system-b-app-content-surface) 95%,
+    transparent
+  );
+  box-shadow: inset 0 0 6rem rgb(0 0 0 / 12%);
+  transition:
+    opacity 180ms var(--ease-out),
+    visibility 180ms;
+}
+
+.focus[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  transition-duration: 240ms, 0ms;
+}
+
+:global([data-app-shell-frame]):has(.focus)
+  :is(
+    :global([data-app-shell-sidebar-mount]),
+    :global([data-testid="app-shell-right-rail"])
+  ) {
+  transition:
+    opacity 180ms var(--ease-out),
+    translate 180ms var(--ease-out),
+    visibility 180ms;
+}
+
+:global([data-app-shell-frame]):has(.focus[data-open="true"])
+  :is(
+    :global([data-app-shell-sidebar-mount]),
+    :global([data-testid="app-shell-right-rail"])
+  ) {
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition-duration: 240ms;
+  translate: -1rem;
+}
+
+:global([data-app-shell-frame]):has(.focus[data-open="true"])
+  :global([data-testid="app-shell-right-rail"]) {
+  translate: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus,
+  .focus[data-open="true"],
+  :global([data-app-shell-frame]):has(.focus)
+    :is(
+      :global([data-app-shell-sidebar-mount]),
+      :global([data-testid="app-shell-right-rail"])
+    ) {
+    transition: none;
+  }
+}
+
+.readingColumn {
+  max-width: 47.5rem;
+}

@@ -936,3 +936,20 @@ describe('JovieChat styling regressions', () => {
     expect(mockRailPanel.value.clearContexts).toHaveBeenCalledTimes(1);
   });
 });
+
+it('keeps the existing composer dock mounted through document focus', async () => {
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(Response.json({ documents: [], nextCursor: null }));
+  try {
+    const view = renderWithQueryClient(<JovieChat enableDocumentFocus />);
+    const dock = view.getByTestId('chat-composer-dock');
+    fireEvent.click(view.getByRole('button', { name: /open document/i }));
+    await view.findByText('No documents yet.');
+    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
+    fireEvent.click(view.getByRole('button', { name: 'Exit' }));
+    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
+  } finally {
+    fetch.mockRestore();
+  }
+});

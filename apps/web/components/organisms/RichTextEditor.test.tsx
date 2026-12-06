@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RichTextEditor } from './RichTextEditor';
 
 Object.defineProperty(Range.prototype, 'getClientRects', {
@@ -20,8 +21,8 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
-  it('exposes direct formatting controls and the current save state', () => {
-    render(
+  it('exposes accessible formatting controls and the current save state', async () => {
+    const { container } = render(
       <RichTextEditor
         content={content}
         onChange={vi.fn()}
@@ -51,6 +52,7 @@ describe('RichTextEditor', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByText('Saved')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 
   it('keeps recovery visible and keyboard-operable', () => {
