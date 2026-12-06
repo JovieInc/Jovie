@@ -98,7 +98,15 @@ test('captures the Swift Mac handback while keeping the exchange API non-renderi
     'apps/web/app/api/auth/native/exchange/route.ts',
     'apps/web/lib/auth/routing-state.server.ts',
   ]);
-  assert.deepEqual(result.routes, ['/auth/macos/complete']);
+  assert.deepEqual(result.routes, [
+    '/auth/macos/complete',
+    '/auth/native-return',
+  ]);
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/app/(auth)/auth/native-return/page.tsx'])
+      .routes,
+    ['/auth/native-return']
+  );
   assert.equal(result.missingCoverage, undefined);
 });
 

@@ -7,10 +7,8 @@ export const ONBOARDING_CAPTURE_ROUTES = [
 export const ONBOARDING_CHECKOUT_CAPTURE_ROUTE = '/onboarding/checkout';
 const MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE = '/auth/macos/complete';
 const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
-const MAC_SIGNIN_HANDBACK_FILES = new Set([
-  'apps/web/app/(auth)/auth/macos/complete/page.tsx',
-  'apps/web/app/(auth)/auth/native-return/page.tsx',
-]);
+const MAC_SIGNIN_HANDBACK_FILE =
+  'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
 const CHECKOUT_CLIENT_FILE =
   'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
@@ -69,8 +67,10 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
-  if (MAC_SIGNIN_HANDBACK_FILES.has(file))
+  if (file === MAC_SIGNIN_HANDBACK_FILE)
     return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
+  if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
+    return ['/auth/native-return'];
   if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
