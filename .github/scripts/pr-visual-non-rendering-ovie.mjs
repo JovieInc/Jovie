@@ -1,6 +1,10 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // Backend paths for machine-only Summer runtime attestations.
+  'apps/web/lib/ovie/summer-eve-pin-check.ts',
+  'apps/web/lib/ovie/summer-production-identity.ts',
+  'apps/web/lib/ovie/summer-production-pin.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
