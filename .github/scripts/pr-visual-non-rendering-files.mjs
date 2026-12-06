@@ -1,12 +1,8 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Exact non-rendering paths for the PR visual capture router.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// JOV-15384/JOV-8731: use exact paths because nearby libraries can render UI.
+// Functional source checks cover these HTTP, SQL and tool operations.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -14,8 +10,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
-  // Metric definitions, calculations, queries and wire contracts return data.
-  // The operator components consuming it have separate routed capture evidence.
+  // Metric and wire contracts return data. Consumers have their own capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
   'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
@@ -28,12 +23,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
-  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
-  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  // JOV-16658: contract.test.ts covers inbox types, dedupe and APNs payloads.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
+  // JOV-16598: queue and clock logic. Ovie inbox and dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -47,8 +39,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
-  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
-  // route contract checks the response bytes and digest.
+  // JOV-16117: route tests check discovery response bytes and digest.
   'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
   'apps/web/app/.well-known/agent-skills/index.json/route.ts',
   'apps/web/lib/agent-ready/discovery.ts',
@@ -69,10 +60,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
+  // JOV-16549: provider policy is covered by the Retouch provider test.
+  'apps/web/lib/services/retouching/provider-gemini.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
-  // route and a content-record kind. They render no markup; the pages that
-  // show a published plate keep their own capture evidence.
+  // Marketing art ingestion and lint. Published plates have capture evidence.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
