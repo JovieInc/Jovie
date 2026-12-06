@@ -8,13 +8,15 @@ import {
 } from '@/components/molecules/ContentChartState';
 import { ContentMetricDelta } from '@/components/molecules/ContentMetricDelta';
 import { ContentMetricStat } from '@/components/molecules/ContentMetricStat';
+import { DataValue } from '@/components/molecules/DataValue';
 import type { AdminUsagePoint } from '@/lib/admin/types';
-import { DATA_SERIES } from '@/lib/design/metric-tone';
+import { DATA_SERIES, directionOf } from '@/lib/design/metric-tone';
+import { formatDataNumber } from '@/lib/utils/format-number';
 
 const LazyLineChart = dynamic(
   () =>
     import('recharts').then(mod => {
-      const { CartesianGrid, Line, LineChart, XAxis, YAxis } = mod;
+      const { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } = mod;
 
       function RechartsLineChart({
         data,
@@ -41,9 +43,18 @@ const LazyLineChart = dynamic(
               tick={{ fontSize: 11, fill: 'var(--linear-text-tertiary)' }}
             />
             <YAxis
+              tickFormatter={(value: number) =>
+                formatDataNumber(value, { notation: 'compact' })
+              }
               tickLine={false}
               axisLine={false}
               tick={{ fontSize: 11, fill: 'var(--linear-text-tertiary)' }}
+            />
+            <Tooltip
+              formatter={value => [
+                formatDataNumber(typeof value === 'number' ? value : null),
+                'Daily active users',
+              ]}
             />
             <Line
               type='monotone'
@@ -82,12 +93,6 @@ interface MetricsChartProps {
   readonly points: AdminUsagePoint[];
 }
 
-function usageDeltaDirection(deltaPct: number): 'up' | 'down' | 'flat' {
-  if (deltaPct > 0) return 'up';
-  if (deltaPct < 0) return 'down';
-  return 'flat';
-}
-
 export function MetricsChart({ points }: Readonly<MetricsChartProps>) {
   const chartData = useMemo(
     () =>
@@ -104,24 +109,30 @@ export function MetricsChart({ points }: Readonly<MetricsChartProps>) {
     if (!latest) return null;
     const start = chartData[0];
     const delta = latest.users - start.users;
-    const deltaPct = start.users > 0 ? (delta / start.users) * 100 : 0;
+    const deltaRatio = start.users > 0 ? delta / start.users : 0;
     const avgUsers = Math.round(
       chartData.reduce((acc, point) => acc + point.users, 0) / chartData.length
     );
     const maxUsers = Math.max(...chartData.map(point => point.users));
-    return { latest, deltaPct, avgUsers, maxUsers };
+    return { latest, deltaRatio, avgUsers, maxUsers };
   }, [chartData]);
+
+  const deltaValue = stats
+    ? formatDataNumber(stats.deltaRatio, { kind: 'percent', signed: true })
+    : null;
 
   return (
     <div className='space-y-4'>
       <div className='flex items-start justify-between'>
         <MetricsChartHeader />
-        {stats ? (
+        {stats && deltaValue ? (
           <ContentMetricDelta
-            direction={usageDeltaDirection(stats.deltaPct)}
-            polarity='higher-is-better'
-            value={`${stats.deltaPct >= 0 ? '+' : ''}${stats.deltaPct.toFixed(1)}%`}
-            aria-label={`Daily active users changed by ${stats.deltaPct.toFixed(1)}%`}
+            direction={
+              deltaValue === '0%' ? 'flat' : directionOf(stats.deltaRatio)
+            }
+            polarity='neutral'
+            value={deltaValue === '0%' ? '0' : deltaValue}
+            aria-label={`Daily active users changed by ${deltaValue}`}
           />
         ) : null}
       </div>
@@ -146,17 +157,32 @@ export function MetricsChart({ points }: Readonly<MetricsChartProps>) {
       >
         <ContentMetricStat
           label='Current DAU'
-          value={stats?.latest.users.toLocaleString() ?? '—'}
+          value={
+            <DataValue
+              value={stats?.latest.users}
+              format={{ notation: 'compact' }}
+            />
+          }
           valueClassName='text-2xl'
         />
         <ContentMetricStat
           label='Average DAU'
-          value={stats?.avgUsers.toLocaleString() ?? '—'}
+          value={
+            <DataValue
+              value={stats?.avgUsers}
+              format={{ notation: 'compact' }}
+            />
+          }
           valueClassName='text-2xl'
         />
         <ContentMetricStat
           label='Peak Day'
-          value={stats?.maxUsers.toLocaleString() ?? '—'}
+          value={
+            <DataValue
+              value={stats?.maxUsers}
+              format={{ notation: 'compact' }}
+            />
+          }
           valueClassName='text-2xl'
         />
       </div>

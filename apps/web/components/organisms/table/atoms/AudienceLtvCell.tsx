@@ -1,7 +1,9 @@
 'use client';
 
 import { SimpleTooltip } from '@jovie/ui';
+import { DataValue } from '@/components/molecules/DataValue';
 import { cn } from '@/lib/utils';
+import { formatDataNumber } from '@/lib/utils/format-number';
 import { calculateLtv, type LtvBreakdown } from '@/lib/utils/ltv';
 
 export interface AudienceLtvCellProps {
@@ -23,13 +25,10 @@ const TIER_STYLES = {
   high: 'text-success-text font-semibold',
 } as const;
 
-export function formatDollars(cents: number): string {
-  return (cents / 100).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
+const ltvFormat = { kind: 'currency', currency: 'USD' } as const;
+
+function formatDollars(cents: number): string {
+  return formatDataNumber(cents / 100, ltvFormat);
 }
 
 function LtvTooltipContent({
@@ -48,14 +47,15 @@ function LtvTooltipContent({
       <div className='flex justify-between gap-4'>
         <span className='text-tertiary-token'>Streaming clicks</span>
         <span className='text-secondary-token'>
-          {breakdown.streamingClicks} ·{' '}
+          {formatDataNumber(breakdown.streamingClicks)} ·{' '}
           {formatDollars(breakdown.streamingValueCents)}
         </span>
       </div>
       <div className='flex justify-between gap-4'>
         <span className='text-tertiary-token'>Tips</span>
         <span className='text-secondary-token'>
-          {breakdown.tipCount} · {formatDollars(breakdown.tipClickValueCents)}
+          {formatDataNumber(breakdown.tipCount)} ·{' '}
+          {formatDollars(breakdown.tipClickValueCents)}
         </span>
       </div>
       <div className='flex justify-between gap-4'>
@@ -96,17 +96,13 @@ export function AudienceLtvCell({
     ticketSalesCents: ticketSalesCents ?? 0,
   });
 
-  // Show dollar amount for non-zero, dash for none
-  const displayLabel =
-    breakdown.tier === 'none'
-      ? '---'
-      : formatDollars(breakdown.totalValueCents);
-
   const content = (
     <div className={cn('flex items-center text-app', className)}>
-      <span className={cn('tabular-nums', TIER_STYLES[breakdown.tier])}>
-        {displayLabel}
-      </span>
+      <DataValue
+        className={TIER_STYLES[breakdown.tier]}
+        value={breakdown.totalValueCents / 100}
+        format={ltvFormat}
+      />
     </div>
   );
 
