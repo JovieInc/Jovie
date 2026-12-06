@@ -82,8 +82,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
-  // Welcome chat returns the owned thread as JSON. Its route and onboarding
-  // journey check the return, while the chat components remain capture inputs.
+  // Welcome chat returns its thread as JSON; route and onboarding tests check it.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
