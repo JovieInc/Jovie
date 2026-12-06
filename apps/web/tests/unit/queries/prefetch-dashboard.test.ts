@@ -42,6 +42,15 @@ describe('prefetchForRoute', () => {
     mocks.loadReleaseMatrix.mockClear();
   });
 
+  it('skips audience hover prefetch', () => {
+    const queryClient = new QueryClient();
+    const prefetch = vi.spyOn(queryClient, 'prefetchQuery');
+
+    prefetchForRoute('audience', queryClient, 'profile-123');
+
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
   it('warms the canonical contacts workspace cache', async () => {
     const queryClient = new QueryClient();
 

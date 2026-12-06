@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   afterAll,
@@ -11,6 +11,10 @@ import {
 } from 'vitest';
 
 vi.mock('@/lib/queries', () => ({
+  pricingOptionsQueryOptions: {
+    queryKey: ['pricing-options'],
+    queryFn: async () => null,
+  },
   useBillingStatusQuery: vi.fn(),
   usePricingOptionsQuery: vi.fn(),
   useCheckoutMutation: vi.fn(),
@@ -19,23 +23,18 @@ vi.mock('@/lib/queries', () => ({
   useChatUsageQuery: vi.fn(),
   useUsageSummaryQuery: vi.fn(),
 }));
-
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(),
   usePathname: vi.fn(() => '/app'),
 }));
-
 vi.mock('@clerk/nextjs', () => ({
   useUser: vi.fn(),
   useClerk: vi.fn(),
 }));
-
 vi.mock('@/hooks/useClerkSafe', () => ({
   useUserSafe: vi.fn(),
   useAuthSafe: vi.fn(),
 }));
-
-// Mock Sonner toast
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -46,7 +45,6 @@ vi.mock('sonner', () => ({
     dismiss: vi.fn(),
   },
 }));
-
 vi.mock('@/lib/analytics', () => ({
   __esModule: true,
   track: vi.fn(),
@@ -88,6 +86,7 @@ import {
   usePricingOptionsQuery,
   useUsageSummaryQuery,
 } from '@/lib/queries';
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const flushMicrotasks = async () => {
   await act(async () => {
@@ -134,7 +133,6 @@ describe('UserButton billing actions', () => {
     fetchMock = vi.fn();
     vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
 
-    // Mock TanStack Query hooks
     mockUsePricingOptionsQuery.mockReturnValue({
       data: null,
       isLoading: false,

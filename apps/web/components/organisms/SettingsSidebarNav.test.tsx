@@ -92,6 +92,20 @@ function renderNav({
 }
 
 describe('SettingsNavigation', () => {
+  it('renders the server display name without fetching the dashboard profile', () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    try {
+      renderNav({ artistName: 'Server Artist' });
+      expect(screen.getByRole('link', { name: 'Server Artist' })).toBeVisible();
+      expect(fetch).not.toHaveBeenCalledWith(
+        expect.stringContaining('/api/dashboard/profile'),
+        expect.anything()
+      );
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it('preserves the standalone group import for existing navigation consumers', () => {
     render(
       <TooltipProvider>

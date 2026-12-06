@@ -1,8 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/queries', () => ({
+  pricingOptionsQueryOptions: {
+    queryKey: ['pricing-options'],
+    queryFn: async () => null,
+  },
   useBillingStatusQuery: vi.fn(),
   usePricingOptionsQuery: vi.fn(),
   useCheckoutMutation: vi.fn(),
@@ -77,6 +81,8 @@ import {
   usePricingOptionsQuery,
   useUsageSummaryQuery,
 } from '@/lib/queries';
+
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const mockUseBillingStatusQuery = vi.mocked(useBillingStatusQuery);
 const mockUseChatUsageQuery = vi.mocked(useChatUsageQuery);

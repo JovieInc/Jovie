@@ -170,6 +170,8 @@ web.settings-account|web|screen.settings.account|apps/web/app/app/(shell)/settin
 web.settings-analytics|web|screen.settings.analytics|apps/web/app/app/(shell)/settings/analytics/page.tsx|desktop,mobile
 web.settings-payments|web|screen.settings.payments|apps/web/app/app/(shell)/settings/payments/page.tsx|desktop,mobile
 web.settings-usage|web|screen.settings.usage|apps/web/app/app/(shell)/settings/usage/page.tsx|desktop,mobile
+web.settings-contacts|web|screen.settings.contacts|apps/web/app/app/(shell)/settings/contacts/page.tsx|desktop,mobile
+web.settings-touring|web|screen.settings.touring|apps/web/app/app/(shell)/settings/touring/page.tsx|desktop,mobile
 web.settings-billing|web|screen.settings.billing|apps/web/app/app/(shell)/settings/billing/page.tsx|desktop,mobile
 web.settings-data-privacy|web|screen.settings.data-privacy|apps/web/app/app/(shell)/settings/data-privacy/page.tsx|desktop,mobile
 web.settings-connectors|web|settings-connectors|apps/web/app/app/(shell)/settings/connectors/|desktop,mobile

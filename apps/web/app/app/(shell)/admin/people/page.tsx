@@ -41,6 +41,9 @@ import {
   adminReleasesSortFields,
   adminUsersSortFields,
 } from '@/lib/nuqs';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { queryKeys } from '@/lib/queries/keys';
+import { getDehydratedFirstPage } from '@/lib/queries/server';
 import {
   AdminAssetsPageWrapper,
   AdminCreatorsPageWrapper,
@@ -154,19 +157,27 @@ async function renderPeopleView(
         getWaitlistGateFunnel(),
       ]);
 
+      const state = getDehydratedFirstPage(
+        queryKeys.waitlist.list({ pageSize: resolvedPageSize }),
+        { rows: entries, total },
+        1
+      );
+
       return (
-        <div className='space-y-4'>
-          <WaitlistMetrics metrics={metrics} />
-          <WaitlistGateFunnel funnel={gateFunnel} />
-          <WaitlistSettingsPanel />
-          <AdminWaitlistTableWithViews
-            entries={entries}
-            page={1}
-            pageSize={resolvedPageSize}
-            total={total}
-            integrity={integrity}
-          />
-        </div>
+        <HydrateClient state={state}>
+          <div className='space-y-4'>
+            <WaitlistMetrics metrics={metrics} />
+            <WaitlistGateFunnel funnel={gateFunnel} />
+            <WaitlistSettingsPanel />
+            <AdminWaitlistTableWithViews
+              entries={entries}
+              page={1}
+              pageSize={resolvedPageSize}
+              total={total}
+              integrity={integrity}
+            />
+          </div>
+        </HydrateClient>
       );
     }
     case 'creators': {
@@ -182,16 +193,24 @@ async function renderPeopleView(
         sort,
       });
 
+      const state = getDehydratedFirstPage(
+        queryKeys.creators.list({ sort, search, pageSize: resolvedPageSize }),
+        { rows: profiles, total },
+        1
+      );
+
       return (
-        <AdminCreatorsPageWrapper
-          profiles={profiles}
-          page={page}
-          pageSize={resolvedPageSize}
-          total={total}
-          search={search}
-          sort={sort}
-          basePath={buildAdminPeopleHref('creators')}
-        />
+        <HydrateClient state={state}>
+          <AdminCreatorsPageWrapper
+            profiles={profiles}
+            page={page}
+            pageSize={resolvedPageSize}
+            total={total}
+            search={search}
+            sort={sort}
+            basePath={buildAdminPeopleHref('creators')}
+          />
+        </HydrateClient>
       );
     }
     case 'users': {
@@ -203,16 +222,24 @@ async function renderPeopleView(
         sort,
       });
 
+      const state = getDehydratedFirstPage(
+        queryKeys.adminUsers.list({ sort, search: '', pageSize }),
+        { rows: users, total },
+        1
+      );
+
       return (
-        <AdminUsersTableUnified
-          users={users}
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          search={search}
-          sort={sort}
-          basePath={buildAdminPeopleHref('users')}
-        />
+        <HydrateClient state={state}>
+          <AdminUsersTableUnified
+            users={users}
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            search={search}
+            sort={sort}
+            basePath={buildAdminPeopleHref('users')}
+          />
+        </HydrateClient>
       );
     }
     case 'releases': {
@@ -228,15 +255,27 @@ async function renderPeopleView(
         sort,
       });
 
+      const state = getDehydratedFirstPage(
+        queryKeys.adminReleases.list({
+          sort,
+          search,
+          pageSize: resolvedPageSize,
+        }),
+        { rows: releases, total },
+        1
+      );
+
       return (
-        <AdminReleasesPageWrapper
-          releases={releases}
-          pageSize={resolvedPageSize}
-          total={total}
-          search={search}
-          sort={sort}
-          basePath={buildAdminPeopleHref('releases')}
-        />
+        <HydrateClient state={state}>
+          <AdminReleasesPageWrapper
+            releases={releases}
+            pageSize={resolvedPageSize}
+            total={total}
+            search={search}
+            sort={sort}
+            basePath={buildAdminPeopleHref('releases')}
+          />
+        </HydrateClient>
       );
     }
     case 'assets': {
@@ -255,17 +294,32 @@ async function renderPeopleView(
         verified: params.verified,
       });
 
+      const state = getDehydratedFirstPage(
+        queryKeys.adminAssets.list({
+          sort,
+          search,
+          type: params.type,
+          issues: params.issues,
+          verified: params.verified,
+          pageSize: resolvedPageSize,
+        }),
+        { rows: assets, total },
+        1
+      );
+
       return (
-        <AdminAssetsPageWrapper
-          assets={assets}
-          pageSize={resolvedPageSize}
-          total={total}
-          search={search}
-          sort={sort}
-          type={params.type}
-          issues={params.issues}
-          verified={params.verified}
-        />
+        <HydrateClient state={state}>
+          <AdminAssetsPageWrapper
+            assets={assets}
+            pageSize={resolvedPageSize}
+            total={total}
+            search={search}
+            sort={sort}
+            type={params.type}
+            issues={params.issues}
+            verified={params.verified}
+          />
+        </HydrateClient>
       );
     }
     case 'recovery': {

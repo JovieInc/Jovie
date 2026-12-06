@@ -1,8 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/queries', () => ({
+  pricingOptionsQueryOptions: {
+    queryKey: ['pricing-options'],
+    queryFn: async () => null,
+  },
   useBillingStatusQuery: vi.fn(),
   usePricingOptionsQuery: vi.fn(),
   useCheckoutMutation: vi.fn(),
@@ -27,7 +31,6 @@ vi.mock('@/hooks/useClerkSafe', () => ({
   useAuthSafe: vi.fn(),
 }));
 
-// Mock Sonner toast
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -78,6 +81,7 @@ import {
   useUsageSummaryQuery,
 } from '@/lib/queries';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const mockUseBillingStatusQuery = vi.mocked(useBillingStatusQuery);
 const mockUseChatUsageQuery = vi.mocked(useChatUsageQuery);
@@ -111,7 +115,6 @@ function mockSignedInAccount(): void {
   const fetchMock = vi.fn();
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
 
-  // Mock TanStack Query hooks
   mockUsePricingOptionsQuery.mockReturnValue({
     data: null,
     isLoading: false,
@@ -275,10 +278,6 @@ describe('UserButton cookie settings access', () => {
   );
 });
 
-// State and accessibility coverage for the trigger states. axe runs on each
-// trigger; the open menu is not axe-clean yet because UsageMenuItem nests its
-// disclosure button directly in role=menu (aria-required-children), so the
-// open-menu test asserts behaviour only.
 describe('UserButton states', () => {
   const FREE_BILLING = {
     data: { isPro: false, plan: null, hasStripeCustomer: false },
@@ -315,6 +314,7 @@ describe('UserButton states', () => {
     } as any);
     const user = userEvent.setup();
     const { container } = render(<UserButton showUserInfo />);
+    expect(mockUsePricingOptionsQuery).toHaveBeenCalledWith({ enabled: false });
 
     const trigger = screen.getByRole('button', { name: /Adele Adkins/i });
     expect(trigger).toHaveAttribute('type', 'button');

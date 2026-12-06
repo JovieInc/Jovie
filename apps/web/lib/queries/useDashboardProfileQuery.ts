@@ -59,11 +59,12 @@ const updateDashboardProfile = createMutationFn<
  *   return <h1>{profile?.displayName ?? profile?.username}</h1>;
  * }
  */
-export function useDashboardProfileQuery() {
+export function useDashboardProfileQuery({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.user.profile(),
     queryFn: fetchDashboardProfile,
     ...STANDARD_NO_REMOUNT_CACHE,
+    enabled,
   });
 }
 

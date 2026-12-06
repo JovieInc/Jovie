@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { JovieSignOutOptions } from '@/hooks/useJovieAuth';
@@ -11,6 +12,7 @@ import {
 import { env } from '@/lib/env-client';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import {
+  pricingOptionsQueryOptions,
   useCheckoutMutation,
   usePortalMutation,
   usePricingOptionsQuery,
@@ -47,12 +49,12 @@ export function useUserMenuActions({
 }: UseUserMenuActionsParams) {
   const notifications = useNotifications();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [signOutLoading, setSignOutLoading] = useState(false);
   const isPassiveRuntime = env.IS_E2E;
 
-  // TanStack Query for pricing options (pre-fetched for faster checkout)
   const { data: pricingData, refetch: fetchPricing } = usePricingOptionsQuery({
-    enabled: !isPassiveRuntime,
+    enabled: false,
   });
 
   // TanStack Query mutations for Stripe operations
@@ -103,6 +105,12 @@ export function useUserMenuActions({
     }
   };
 
+  const prefetchPricing = () => {
+    if (!isPassiveRuntime && !billingStatus.loading && !billingStatus.isPro) {
+      void queryClient.prefetchQuery(pricingOptionsQueryOptions);
+    }
+  };
+
   const handleUpgrade = async () => {
     if (derivedLoading.upgrade) return;
 
@@ -119,7 +127,7 @@ export function useUserMenuActions({
       // Use cached data or fetch pricing options
       let pricing = pricingData;
       if (!pricing?.options?.length) {
-        const result = await fetchPricing();
+        const result = await fetchPricing({ cancelRefetch: false });
         pricing = result.data;
       }
 
@@ -230,6 +238,7 @@ export function useUserMenuActions({
     handleProfile,
     handleSettings,
     handleUsageStats,
+    prefetchPricing,
     // Wrap async handlers to prevent promise leakage in onClick handlers
     handleUpgrade: () => void handleUpgrade(),
     handleManageBilling: () => void handleManageBilling(),

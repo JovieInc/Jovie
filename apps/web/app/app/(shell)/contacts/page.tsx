@@ -10,6 +10,9 @@ import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/Lazy
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { captureError } from '@/lib/error-tracking';
 import { audienceFilters, audienceSearchParams } from '@/lib/nuqs';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { queryKeys } from '@/lib/queries/keys';
+import { getDehydratedFirstPage } from '@/lib/queries/server';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { throwIfRedirect } from '@/lib/utils/redirect-error';
 import {
@@ -166,28 +169,41 @@ async function ContactsAudienceWorkspaceContent({
       }
     );
 
+    const state = getDehydratedFirstPage(
+      queryKeys.audience.members(artist?.id ?? '', {
+        sort: audienceData.sort,
+        direction: audienceData.direction,
+        segments: validSegments,
+        view: audienceData.view,
+      }),
+      { rows: audienceData.rows, total: audienceData.total },
+      'first'
+    );
+
     return (
-      <LazyDashboardAudienceClient
-        mode={audienceData.mode}
-        view={audienceData.view}
-        initialRows={audienceData.rows}
-        total={audienceData.total}
-        page={audienceData.page}
-        pageSize={audienceData.pageSize}
-        sort={audienceData.sort}
-        direction={audienceData.direction}
-        profileUrl={profileUrl}
-        profileId={artist?.id ?? undefined}
-        subscriberCount={audienceData.subscriberCount}
-        totalAudienceCount={audienceData.totalAudienceCount}
-        filters={{ segments: validSegments }}
-        tourDates={tourDates.map(
-          (tourDate: { city: string; startDate: string }) => ({
-            city: tourDate.city,
-            startDate: tourDate.startDate,
-          })
-        )}
-      />
+      <HydrateClient state={state}>
+        <LazyDashboardAudienceClient
+          mode={audienceData.mode}
+          view={audienceData.view}
+          initialRows={audienceData.rows}
+          total={audienceData.total}
+          page={audienceData.page}
+          pageSize={audienceData.pageSize}
+          sort={audienceData.sort}
+          direction={audienceData.direction}
+          profileUrl={profileUrl}
+          profileId={artist?.id ?? undefined}
+          subscriberCount={audienceData.subscriberCount}
+          totalAudienceCount={audienceData.totalAudienceCount}
+          filters={{ segments: validSegments }}
+          tourDates={tourDates.map(
+            (tourDate: { city: string; startDate: string }) => ({
+              city: tourDate.city,
+              startDate: tourDate.startDate,
+            })
+          )}
+        />
+      </HydrateClient>
     );
   } catch (error) {
     throwIfRedirect(error);

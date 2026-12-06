@@ -1,6 +1,7 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { queryKeys } from '@/lib/queries';
-import { getQueryClient } from '@/lib/queries/server';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { queryKeys } from '@/lib/queries/keys';
+import { getDehydratedState, getQueryClient } from '@/lib/queries/server';
 import { loadAppShellRouteContext } from '../../app-shell-route-context';
 import { checkBandsintownConnection } from '../../dashboard/tour-dates/actions';
 import { TouringContent } from './TouringContent';
@@ -30,5 +31,9 @@ export default async function SettingsTouringPage() {
     });
   }
 
-  return <TouringContent />;
+  return (
+    <HydrateClient state={getDehydratedState()}>
+      <TouringContent />
+    </HydrateClient>
+  );
 }

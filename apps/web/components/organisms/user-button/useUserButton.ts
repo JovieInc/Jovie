@@ -93,7 +93,7 @@ export function useUserButton({
   const pathname = usePathname();
   const { isLoaded, user } = useUserSafe();
   const { signOut } = useAuthSafe();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuOpen, updateMenuOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const isPassiveRuntime = env.IS_E2E;
   const isDemoRoute = isDemoRoutePath(pathname);
@@ -227,7 +227,10 @@ export function useUserButton({
     isLoaded,
     user,
     isMenuOpen,
-    setIsMenuOpen,
+    setIsMenuOpen: open => {
+      updateMenuOpen(open);
+      if (open) menuActions.prefetchPricing();
+    },
     isFeedbackOpen,
     setIsFeedbackOpen,
     billingStatus,

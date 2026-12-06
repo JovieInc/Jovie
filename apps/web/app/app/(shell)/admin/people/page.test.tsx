@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { queryKeys } from '@/lib/queries/keys';
 import AdminPeoplePage from './page';
 
 const {
@@ -130,7 +132,27 @@ describe('AdminPeoplePage assets view', () => {
       verified: 'verified',
     });
     const provider = tree.props.children;
-    const assetsTable = provider.props.children;
+    const hydration = provider.props.children;
+    expect(hydration.type).toBe(HydrateClient);
+    expect(hydration.props.state.queries).toEqual([
+      expect.objectContaining({
+        queryKey: queryKeys.adminAssets.list({
+          search: 'first',
+          sort: 'title_asc',
+          type: 'release',
+          issues: 'issues',
+          verified: 'verified',
+          pageSize: 50,
+        }),
+        state: expect.objectContaining({
+          data: {
+            pages: [{ rows: [{ id: 'asset-1' }], total: 1 }],
+            pageParams: [1],
+          },
+        }),
+      }),
+    ]);
+    const assetsTable = hydration.props.children;
     expect(assetsTable.type).toBe(mockAdminAssetsPageWrapper);
     expect(assetsTable.props).toEqual({
       assets: [{ id: 'asset-1' }],

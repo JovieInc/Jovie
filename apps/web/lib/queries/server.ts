@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { dehydrate, QueryClient } from '@tanstack/react-query';
+import { dehydrate, QueryClient, type QueryKey } from '@tanstack/react-query';
 import { cache } from 'react';
 
 /**
@@ -159,3 +159,17 @@ export async function prefetchQueries(
 }
 
 export { dehydrate } from '@tanstack/react-query';
+
+/** Serialize the server-rendered first page with its cache timestamp. */
+export function getDehydratedFirstPage<TRow>(
+  queryKey: QueryKey,
+  page: { rows: TRow[]; total: number | null },
+  firstPageParam: number | string
+) {
+  const queryClient = createServerQueryClient();
+  queryClient.setQueryData(queryKey, {
+    pages: [page],
+    pageParams: [firstPageParam],
+  });
+  return dehydrate(queryClient);
+}

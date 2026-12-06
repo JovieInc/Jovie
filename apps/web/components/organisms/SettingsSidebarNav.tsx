@@ -45,7 +45,9 @@ function useArtistDisplayName(): string | undefined {
   const { selectedProfile } = useDashboardData();
   // Prefer the TanStack Query cache (updated by profile mutations) over
   // the server-rendered context so the sidebar reflects name edits immediately.
-  const { data: cachedProfileData } = useDashboardProfileQuery();
+  const { data: cachedProfileData } = useDashboardProfileQuery({
+    enabled: false,
+  });
   // Cache may hold either the unwrapped DashboardProfile (from optimistic updates)
   // or the { profile: DashboardProfile } envelope (from server refetch).
   const cachedDisplayName =

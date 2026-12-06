@@ -29,17 +29,16 @@ interface ConversationsResponse {
 }
 
 interface ConversationsOptions {
+  /** Consumers control display limits; the shared cache always fetches 50. */
   limit?: number;
   enabled?: boolean;
 }
 
 async function fetchConversations(
-  limit: number,
   signal?: AbortSignal
 ): Promise<ChatConversation[]> {
-  const params = new URLSearchParams({ limit: limit.toString() });
   const response = await fetchWithTimeout<ConversationsResponse>(
-    `/api/chat/conversations?${params.toString()}`,
+    '/api/chat/conversations?limit=50',
     { signal }
   );
   return response.conversations ?? [];
@@ -54,19 +53,12 @@ async function fetchConversations(
  * ```
  */
 export function useChatConversationsQuery({
-  limit = 20,
   enabled = true,
 }: ConversationsOptions = {}) {
   return useQuery({
-    // Stable key (limit omitted from key) unifies shell chrome callers
-    // (nav=10, palette=10, threads=50) behind one cache entry + preset
-    // (FREQUENT_BACKGROUND_CACHE has refetchOnMount:false to prevent
-    // duplicate /api/chat/conversations on inner dashboard route transitions).
+    // Shell consumers share one request and trim the canonical history for display.
     queryKey: queryKeys.chat.conversations(),
-    // Always fetch a canonical high limit (50) under the stable key so every
-    // shell consumer (regardless of requested limit) gets the full recent set
-    // from one network call; small-limit UIs just render a prefix.
-    queryFn: ({ signal }) => fetchConversations(Math.max(50, limit), signal),
+    queryFn: ({ signal }) => fetchConversations(signal),
     enabled,
     ...FREQUENT_BACKGROUND_CACHE,
   });
