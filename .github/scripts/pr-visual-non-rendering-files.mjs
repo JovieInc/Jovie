@@ -237,6 +237,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/client/schema-db.ts',
   'apps/web/lib/db/client/types.ts',
   'apps/web/lib/db/creator-documents/task-recording.ts',
+  // JOV-16787 maps selection positions and keeps quotes without rendering.
+  'apps/web/lib/creator-documents/comment-anchor.ts',
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
