@@ -62,8 +62,6 @@ export function summerCardsFromQueue(
   items: readonly QueuedApproval[]
 ): SummerCard[] {
   return items.flatMap(item =>
-    item.source === 'summer' && isSummerCard(item.payload)
-      ? [item.payload]
-      : []
+    item.source === 'summer' && isSummerCard(item.payload) ? [item.payload] : []
   );
 }
