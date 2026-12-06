@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import type { Page } from '@playwright/test';
+import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity';
 import {
   SHARED_E2E_ARTIST_POOL,
   selectUnclaimedCertArtist,
@@ -232,30 +233,56 @@ export async function revokeDogfoodJourney(
 }
 
 /**
- * Admin decisions need a passkey step-up on the exact session
- * (lib/admin/mfa.ts). The test-auth bypass admin cannot run a WebAuthn
- * ceremony, so the test grants a 10-minute step-up to the bypass session id
- * (`sess_test_bypass_<users.id>`, lib/auth/cached.ts) in the test database
- * only, and removes it afterwards. The bypass never runs on preview or
- * production deployments (lib/auth/test-mode.ts).
+ * The isolated dogfood database may inherit an expired admin grant on its
+ * seeded persona. Refresh a time-boxed grant and the matching session step-up
+ * together, then restore the inherited expiry during cleanup.
  */
 export async function grantDogfoodAdminStepUp(
   adminEmail: string
 ): Promise<() => Promise<void>> {
+  if (
+    process.env.NODE_ENV !== 'test' ||
+    process.env.E2E_USE_TEST_AUTH_BYPASS !== '1' ||
+    adminEmail !== DEFAULT_DEV_TEST_AUTH_EMAILS.admin
+  ) {
+    throw new Error('Admin fixture requires the dogfood test-auth persona');
+  }
   const sql = dogfoodSql();
-  const [user] =
-    await sql`SELECT id FROM users WHERE email = ${adminEmail} LIMIT 1`;
-  if (!user) throw new Error('No admin test user for step-up');
-  const sessionId = `sess_test_bypass_${user.id as string}`;
-  const id = `dogfood-step-up-${user.id as string}`;
-  await sql`
-    INSERT INTO ba_verifications (id, identifier, value, expires_at)
-    VALUES (${id}, ${`admin-step-up:${sessionId}`}, 'dogfood',
-            now() + interval '10 minutes')
-    ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+  const [grant] = await sql`
+    WITH actor AS (
+      SELECT id, admin_expires_at FROM users
+      WHERE email = ${adminEmail} AND is_admin
+      FOR UPDATE
+    ), refreshed AS (
+      UPDATE users
+      SET admin_expires_at = CASE
+        WHEN actor.admin_expires_at IS NULL THEN NULL
+        ELSE greatest(actor.admin_expires_at, (now() AT TIME ZONE 'UTC') + interval '10 minutes')
+      END
+      FROM actor WHERE users.id = actor.id
+      RETURNING users.id, actor.admin_expires_at::text AS previous_expiry,
+                users.admin_expires_at::text AS granted_expiry
+    ), step_up AS (
+      INSERT INTO ba_verifications (id, identifier, value, expires_at)
+      SELECT 'dogfood-step-up-' || id, 'admin-step-up:sess_test_bypass_' || id,
+             'dogfood', now() + interval '10 minutes'
+      FROM refreshed
+      ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+    )
+    SELECT id, previous_expiry, granted_expiry FROM refreshed
   `;
+  if (!grant) throw new Error('No seeded admin test user for step-up');
   return async () => {
-    await sql`DELETE FROM ba_verifications WHERE id = ${id}`;
+    await sql`
+      WITH revoked AS (
+        DELETE FROM ba_verifications WHERE id = ${'dogfood-step-up-' + grant.id}
+      )
+      UPDATE users
+      SET admin_expires_at = ${grant.previous_expiry}::timestamp
+      WHERE id = ${grant.id}
+        AND ${grant.previous_expiry}::timestamp IS NOT NULL
+        AND admin_expires_at = ${grant.granted_expiry}::timestamp
+    `;
   };
 }
 
