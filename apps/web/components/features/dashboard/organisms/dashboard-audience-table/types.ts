@@ -71,8 +71,10 @@ export interface BulkAction {
 
 export interface AudienceActionAdapter {
   readonly onExportMember?: (member: AudienceMember) => void;
+  /** Legacy callback name for the Remove Member action. */
   readonly onBlockMember?: (member: AudienceMember) => void;
   readonly onViewProfile?: (member: AudienceMember) => void;
+  /** Legacy callback name for the Copy Contact action; never sends a message. */
   readonly onSendNotification?: (member: AudienceMember) => void;
   readonly onSourceLinkAction?: (
     action: 'copy' | 'open' | 'download'

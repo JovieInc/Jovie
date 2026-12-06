@@ -276,11 +276,11 @@ class Sentry:
     def issue(self, iid: str) -> dict:
         return self._call("GET", f"{SENTRY_API}/organizations/{self.org}/issues/{iid}/")
 
-    def latest_trace(self, iid: str) -> str:
+    def latest_trace(self, iid: str) -> str | None:
         try:
             ev = self._call("GET", f"{SENTRY_API}/organizations/{self.org}/issues/{iid}/events/latest/")
         except Exception:
-            return ""
+            return None
         lines = []
         for entry in ev.get("entries") or []:
             if entry.get("type") != "exception":
@@ -392,8 +392,10 @@ def gh_json(args: list[str]):
     return json.loads(res["stdout"] or "null")
 
 
-def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = None, state: Path = STATE) -> None:
-    """Every alert is journaled; Linear (label tim-alert) + optional webhook relay to Tim's phone."""
+def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = None, state: Path = STATE,
+          about: str | None = None) -> None:
+    """Every alert is journaled; Linear (label tim-alert) + optional webhook relay to Tim's phone.
+    An alert `about` an existing Linear issue files no second issue (dup meta issues, Dec 5 triage)."""
     msg = ("🚨 " if siren else "") + text
     with (state / "alerts.jsonl").open("a") as f:
         f.write(json.dumps({"at": iso(now()), "kind": kind, "siren": siren, "text": msg}) + "\n")
@@ -403,7 +405,7 @@ def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = Non
             Http().call("POST", url, {}, {"text": msg, "siren": siren, "kind": kind, "owner": OWNER})
         except Exception:
             pass
-    if linear is not None and kind not in ("sentry-issue",):
+    if linear is not None and not about and kind not in ("sentry-issue",):
         try:
             key = f"alert:{hashlib.sha1((kind + text[:80]).encode()).hexdigest()[:10]}"
             if not linear.find_by_label(key, open_only=True):
@@ -412,14 +414,15 @@ def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = Non
             pass
 
 
-def issue_body(issue: dict, flow: str | None, trace: str, suspects: list[dict], gate: str | None) -> str:
-    sid = issue["id"]
+def issue_body(issue: dict, flow: str | None, trace: str | None, suspects: list[dict], gate: str | None) -> str:
+    missing_trace = ("Latest Sentry event could not be retrieved." if trace is None
+                     else "Latest Sentry event has no exception data. For metric alerts, inspect the underlying errors.")
     lines = [
         f"**Owner:** {OWNER}. Symphony lanes execute the fix only.",
-        f"**Sentry:** {issue.get('permalink', '')} (issue {sid}, {issue.get('userCount')} users, "
+        f"**Sentry:** {issue.get('permalink', '')} (issue {issue['id']}, {issue.get('userCount')} users, "
         f"{issue.get('count')} events, last seen {issue.get('lastSeen')})",
         f"**Golden path:** {flow or 'no'}",
-        "", "```", f"{issue.get('title')}\n{issue.get('culprit') or ''}", trace or "(no stack trace)", "```", "",
+        "", "```", f"{issue.get('title')}\n{issue.get('culprit') or ''}", trace or missing_trace, "```", "",
     ]
     if suspects:
         lines.append("**Suspect merges (6h before first seen):** " + ", ".join(f"#{p['number']}" for p in suspects))
@@ -429,8 +432,7 @@ def issue_body(issue: dict, flow: str | None, trace: str, suspects: list[dict], 
     else:
         lines += ["**Definition of done (all required):**",
                   "1. Root cause in the PR body.", "2. A regression test that fails before the fix.",
-                  "3. CI green.", "4. Preview smoke of the affected route on the PR's Vercel preview.",
-                  "5. Auto-merge armed.",
+                  "3. CI green.", "4. Preview smoke of the affected route on the PR's Vercel preview.", "5. Auto-merge armed.",
                   "Closing is done ONLY by the gem post-deploy verifier after 24h with zero new events. "
                   "Do not mark duplicate/intentional/non-actionable to close it."]
     return "\n".join(lines)
@@ -463,7 +465,7 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
     flow = golden_flow(issue)
     if entry is None:
         trace = sentry.latest_trace(sid)
-        gate = human_gate(issue, trace)
+        gate = human_gate(issue, trace or "")
         first = parse_ts(issue.get("firstSeen")) or at
         suspects = [p for p in merges if 0 <= first - (parse_ts(p.get("mergedAt")) or 0) <= SUSPECT_WINDOW_S]
         labels = [f"sentry:{sid}", "prod-error"] + (["golden-path"] if flow else [])
@@ -496,9 +498,11 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
         elif gate:
             siren = gate == "stripe-config" or flow == "checkout"
             alert("human-gate", f"{gate} on {flow or 'prod'}: {issue.get('title')} ({ident}). "
-                  "Root-cause is in the Linear issue; apply the exact config change there.", siren, linear, state)
+                  "Root-cause is in the Linear issue; apply the exact config change there.", siren, linear, state,
+                  about=ident)
         elif flow == "checkout":
-            alert("checkout", f"Checkout error {issue.get('title')} ({ident}), lane dispatched.", True, linear, state)
+            alert("checkout", f"Checkout error {issue.get('title')} ({ident}), lane dispatched.", True, linear, state,
+                  about=ident)
         return "relinked" if relink else "opened"
     entry.update(users=issue.get("userCount"), lastSeen=last_seen)
     if entry["status"] in ("closed", "deployed") and last_seen > (entry.get("closedAt") or entry.get("deployedAt") or at):
@@ -519,7 +523,8 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
                                + (["human-gate", "hold"] if entry.get("gate") else ["agent-ready"]),
                                1 if flow else 2, str(exc))
                 relink = True
-        alert("reopened", f"Sentry {sid} regressed after fix ({entry.get('linear')}).", flow == "checkout", linear, state)
+        alert("reopened", f"Sentry {sid} regressed after fix ({entry.get('linear')}).", flow == "checkout", linear, state,
+              about=entry.get("linear"))
         return "relinked" if relink else "reopened"
     return "tracked"
 

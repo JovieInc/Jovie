@@ -38,10 +38,14 @@ This file keeps only the rules that touch the product and the page.
    focus ICP, DJs who vlog and make tour and YouTube content. General page
    headlines stay ICP-agnostic.
 9. **Editorial cards:** an editorial card on a marketing page is 2.40:1 with
-   fully rounded corners, and the photo or video runs full bleed inside it,
-   Apple style. The image is the card: no border, stroke, padding, mat or
-   inner frame (Tim, 2026-12-05: "full bleed cards ... no borders, really,
-   just frame"). Stills first; video later. ASR-059.
+   the one canonical media radius, `--radius-lg` (12 px), and the photo or
+   video runs full bleed inside it, Apple style. The image is the card: no
+   border, stroke, padding, mat or inner frame (Tim, 2026-12-05: "full bleed
+   cards ... no borders, really, just frame"). Never round an image fully or
+   into a pill; it reads as a button (Tim, 2026-12-05: "I wouldn't go rounded
+   full on the image like that because it's confusing"). Every frame, card
+   and screenshot uses the same radius; phones keep their device corners.
+   Stills first; video later. ASR-059.
 10. **Shot like a DP:** judge every rendered viewport as one shot, the way
     a Fincher DP would. Type sits on a plane you could planar-track into the
     background, in focus with that plane; secondary elements sit in the soft
@@ -53,5 +57,26 @@ This file keeps only the rules that touch the product and the page.
     spherical by default; anamorphic traits (oval bokeh, subtle flares) are
     an explored look on a frame or two and a taste call for Tim, never a
     default (ASR-060).
+
+11. **Product shots are composed mock-ups:** the precision language shows the
+    product the way Linear and Raycast do: a real capture (ASR-052), cropped
+    to the part that tells the story, set on one plane in a composed frame and
+    lit on purpose (a key light, a rim, a falloff). Never a full-screen
+    screenshot, and never an empty or unpolished view (Tim, 2026-12-05:
+    "should look more like a linear like product mock-up or like a raycast
+    mock-up with like well art directed light effects"). ASR-061.
+12. **Accents are moments:** colour draws the eye to the one meaningful thing
+    in the frame: the plan we recommend, the line in a benchmark that matters.
+    Everything else stays grey. One treatment per element: a border, a line
+    or a light, never a dot plus a glow. Text never changes colour; only
+    entity chips keep their set colour (Tim, 2026-12-05: "the colors drawing
+    your eye to something ... meaningful"; "don't stop changing text color").
+    ASR-062.
+13. **Cable management:** in every photo, render and generated image (studios,
+    DJ booths, desks, sets), no cables strung around and no visible plugs,
+    power strips or adapters. Gear reads as powered; the wiring is hidden or
+    routed out of frame (Tim, 2026-12-05: "I don't want to see like cables
+    strung around the place, but I also don't want to see shit like on
+    fucking plugs"). Same review bar as freshly steamed clothes. ASR-063.
 
 Product shots, plates and stages follow [IMAGERY.md](IMAGERY.md).

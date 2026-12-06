@@ -2,7 +2,7 @@
 
 // @coverage-via apps/web/components/features/library-asset-share/LibraryAssetShareSurface.test.tsx
 
-import { ExternalLink, Lock, Unlock } from 'lucide-react';
+import { ExternalLink, Link2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -10,8 +10,6 @@ import {
   ArtworkFrame,
 } from '@/components/atoms/ArtworkFrame';
 import type { LibraryAssetSharePublicView } from '@/lib/library/asset-share';
-import { formatLibraryAssetVisibility } from '@/lib/library/asset-share';
-import { cn } from '@/lib/utils';
 
 export function LibraryAssetShareSurface({
   view,
@@ -48,20 +46,9 @@ export function LibraryAssetShareSurface({
         </ArtworkFrame>
       ) : null}
 
-      <div
-        className={cn(
-          'inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs',
-          view.visibility === 'public'
-            ? 'border-success/30 text-success'
-            : 'border-warning/30 text-warning'
-        )}
-      >
-        {view.visibility === 'public' ? (
-          <Unlock className='h-3 w-3' strokeWidth={2.25} />
-        ) : (
-          <Lock className='h-3 w-3' strokeWidth={2.25} />
-        )}
-        {formatLibraryAssetVisibility(view.visibility)} link
+      <div className='inline-flex w-fit items-center gap-1.5 rounded-full border border-subtle px-2.5 py-1 text-2xs text-secondary-token'>
+        <Link2 className='h-3 w-3' strokeWidth={2.25} aria-hidden='true' />
+        {view.visibility === 'public' ? 'Public Link' : 'Anyone with the link'}
       </div>
 
       <div className='flex flex-wrap gap-2'>

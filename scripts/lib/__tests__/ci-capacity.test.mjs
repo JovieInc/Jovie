@@ -30,6 +30,15 @@ describe('summarizeCapacity', () => {
     expect(s.selfHostedQueueSeconds.n).toBe(1);
     expect(s.alarm.firing).toBe(true);
   });
+  it('reports nearest-rank percentiles at exact ranks', () => {
+    const jobs = Array.from({ length: 19 }, (_, i) => job('CI', i + 1, 60));
+    jobs.push(job('CI', 200, 60));
+
+    const s = summarizeCapacity(jobs, { now });
+
+    expect(s.hostedQueueSeconds).toEqual({ n: 20, p50: 10, p95: 19, max: 200 });
+    expect(s.alarm.firing).toBe(false);
+  });
   it('counts still-queued jobs as lower-bound waits', () => {
     const s = summarizeCapacity(
       [

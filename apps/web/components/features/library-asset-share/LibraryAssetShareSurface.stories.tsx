@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import type { LibraryAssetSharePublicView } from '@/lib/library/asset-share';
 import { LibraryAssetShareSurface } from './LibraryAssetShareSurface';
@@ -49,5 +50,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Web194PrivateRelease: Story = {
-  name: 'web-194 /p/[token] — private release',
+  name: 'web-194 /p/[token] — link access',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Anyone with the link')).toBeVisible();
+    await expect(canvas.queryByText('Private link')).toBeNull();
+  },
 };

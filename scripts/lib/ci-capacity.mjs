@@ -4,6 +4,8 @@
 // ~53% of job-minutes), not by control-plane workflows (~6%), so this feed
 // exists to keep that split visible and alarm when hosted wait p95 > 120s.
 
+import { summarize } from './stats.mjs';
+
 export const HOSTED_QUEUE_P95_ALARM_SECONDS = 120;
 
 // Workflows that coordinate, label, enroll or relay rather than gate a merge.
@@ -20,11 +22,6 @@ export const CONTROL_PLANE_WORKFLOWS = [
   'PR Size Guard Label Override',
   'Linear Sync on Merge',
 ];
-
-export function percentile(sorted, q) {
-  if (!sorted.length) return null;
-  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
-}
 
 export function isSelfHosted(job) {
   return (job.labels ?? []).includes('self-hosted');
@@ -73,15 +70,12 @@ export function summarizeCapacity(
       if (job.noop) row.noopJobs += 1;
     }
   }
-  const stat = list => {
-    const s = [...list].sort((a, b) => a - b);
-    return {
-      n: s.length,
-      p50: percentile(s, 0.5),
-      p95: percentile(s, 0.95),
-      max: s.length ? s[s.length - 1] : null,
-    };
-  };
+  const stat = values => ({
+    ...summarize(values),
+    max: values.length
+      ? values.reduce((max, wait) => Math.max(max, wait), 0)
+      : null,
+  });
   const hostedQueue = stat(waits.hosted);
   const controlPlane = {};
   let controlPlaneJobMinutes = 0;

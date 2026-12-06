@@ -31,6 +31,21 @@ export function getArtistPresenceMonthlyPrice(
   return matches.size === 1 ? [...matches][0] : undefined;
 }
 
+const CHAT_THREAD_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function checkoutChatThreadHref(id: unknown): string | null {
+  return typeof id === 'string' && CHAT_THREAD_ID_PATTERN.test(id)
+    ? `${APP_ROUTES.CHAT}/${id}`
+    : null;
+}
+
+export function checkoutChatThreadId(returnTo: string): string | null {
+  const pathname = returnTo.split('?')[0];
+  const id = pathname.slice(APP_ROUTES.CHAT.length + 1);
+  return pathname === checkoutChatThreadHref(id) ? id : null;
+}
+
 /** A checkout return only navigates; normal server entitlements still gate access. */
 export function normalizeUpgradeReturnTo(raw: unknown): string {
   const safe = typeof raw === 'string' ? sanitizeRedirectUrl(raw) : null;
