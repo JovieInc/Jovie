@@ -76,7 +76,6 @@ const NON_RENDERING_REGRESSION = [
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
-  'apps/web/lib/ovie/mcp/oauth.ts', // JOV-13165
   'apps/web/lib/tasks/errors.ts',
   'apps/web/lib/tasks/mutation-validation.server.ts',
   'apps/web/lib/tasks/mutations.server.ts',

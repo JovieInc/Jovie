@@ -15,3 +15,14 @@ test('claim payment state is non-rendering without exempting neighboring UI', ()
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+// JOV-13165: the Ovie OAuth issuer is server-only token code (moved here so the
+// routing-boundaries file stays under the 500-line size limit).
+test('the Ovie OAuth issuer is non-rendering', () => {
+  assert.deepEqual(routeChangedFiles(['apps/web/lib/ovie/mcp/oauth.ts']), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
