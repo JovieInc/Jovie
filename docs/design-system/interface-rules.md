@@ -90,6 +90,8 @@ Sources
 
 ## Static enforcement
 
+The checks use the [interface-rules baseline](../../apps/web/ui-feel-interface-rules.baseline.json) in the existing UI-feel ratchet.
+
 The JSX checks inspect literal classes, inline styles and visible literal text. Typography checks look at explicit sizes and weights, and the paragraph check looks at literal prose. Responsive style overrides, inherited typography, gesture lifetime and computed layout still need design review. Motion duration and easing already have dedicated owners in [Motion]. Use `--gradient-accent-blue`, `--gradient-accent-purple` or `--gradient-accent-pink` for a centered accent fading out against the surface.
 
 [Design]: ../../DESIGN.md

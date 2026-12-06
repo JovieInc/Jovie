@@ -173,7 +173,7 @@ unless linked below.
 | `spacing-scale (conservative)` | `error` | S + G | Yes | 587; armed=true; marketing=46; packages/ui=11; web-other=289; web-shell=241 |
 | `spacing-scale (strict)` | `warn` | S + G | No | 2190; armed=false; marketing=143; packages/ui=60; web-other=1126; web-shell=837 |
 | `touch-target` | `error` | D | Yes | 153 |
-| `ui-feel ratchet` | `error` | D | Yes | headingNeedsBalance=253; missingTabularNums=70; nonConcentricRadius=0; undersizedHitArea=71 |
+| `ui-feel ratchet` | `error` | D | Yes | headingNeedsBalance=201; missingTabularNums=56; nonConcentricRadius=0; undersizedHitArea=37 |
 
 The [raw-color baseline](apps/web/contrast-ratchet.baseline.json) and
 [computed pair config](apps/web/contrast-pairs.config.json) cover separate
@@ -197,6 +197,8 @@ have scoped rule exemptions in the ESLint config. The separate
 [touch-target](apps/web/touch-target-ratchet.baseline.json) and
 [UI-feel](apps/web/ui-feel-ratchet.baseline.json) baselines remain blocking even
 though the author-time `@jovie/ui-feel` rule is off.
+The [interface rule table](docs/design-system/interface-rules.md) names the new
+checks and links their measured enrollment baseline.
 
 [enforcement-documentation.test.ts](apps/web/tests/unit/design-system/enforcement-documentation.test.ts)
 checks this table against effective ESLint severities, committed counts and spacing
