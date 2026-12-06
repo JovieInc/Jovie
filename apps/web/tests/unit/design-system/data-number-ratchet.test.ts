@@ -12,6 +12,10 @@ const components = join(
 const methods = new Set(['toFixed', 'toLocaleString']);
 
 function countRawFormatting(source: string): number {
+  // Only parse files containing a candidate spelling. Escapes can hide the
+  // spelling from this prefilter, so they always fall through to the parser.
+  if (!/toFixed|toLocaleString|[}"'`][KM]\b|\\/u.test(source)) return 0;
+
   const file = ts.createSourceFile(
     'component.tsx',
     source,
@@ -85,6 +89,11 @@ describe('number formatting lint ratchet', () => {
         ].join('\n')
       )
     ).toBe(5);
+  });
+
+  it('still parses escaped spellings', () => {
+    expect(countRawFormatting(String.raw`value.to\u0046ixed(1)`)).toBe(1);
+    expect(countRawFormatting(String.raw`value + '\x4d'`)).toBe(1);
   });
 
   it('rejects new raw formatting and requires baseline reductions', () => {
