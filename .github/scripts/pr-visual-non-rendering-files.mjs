@@ -385,6 +385,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
+  // Server-only generation, receipt logging, and Printful persistence.
+  // Merch cards that display the results retain their own visual routing.
+  'apps/web/lib/merch/design-generation.ts',
+  'apps/web/lib/merch/generation-receipts.ts',
+  'apps/web/lib/merch/mockup-enrichment.ts',
   // Today email HTML and signed review links have no browser route.
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
