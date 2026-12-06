@@ -175,6 +175,19 @@ storyRoutes.set(
   storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
+const richTextEditorRoute =
+  '/iframe.html?id=organisms-richtexteditor--document&viewMode=story';
+for (const file of [
+  'components/organisms/RichTextEditor.module.css',
+  'components/organisms/RichTextEditor.stories.tsx',
+  'components/organisms/RichTextEditor.tsx',
+  'lib/rich-text/document.ts',
+  'lib/rich-text/editor-commands.ts',
+  'lib/rich-text/extensions.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, richTextEditorRoute);
+}
+
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
 for (const file of [
@@ -276,6 +289,35 @@ for (const file of [
   'packages/ui/charts/line-chart.tsx',
 ]) {
   storyRoutes.set(file, chartConsumersRoute);
+}
+
+// The company Growth Board uses an operator-only route. Render its populated
+// read-only state at both capture viewports using the same table component.
+const growthBoardRoute =
+  '/iframe.html?id=admin-growth-board--desktop&viewMode=story';
+for (const file of [
+  'apps/web/app/app/(shell)/admin/growth/page.tsx',
+  'apps/web/components/features/admin/growth-board/GrowthBoard.tsx',
+  'apps/web/components/features/admin/growth-board/GrowthBoard.stories.tsx',
+  'apps/web/lib/growth/company-board.server.ts',
+]) {
+  storyRoutes.set(file, growthBoardRoute);
+}
+
+// Capture the shortcut catalog and the dock control that consumes its hint.
+storyRoutes.set(
+  'apps/web/lib/keyboard-shortcuts.ts',
+  '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story'
+);
+for (const file of [
+  'apps/web/lib/shortcuts.ts',
+  'apps/web/components/shell/AudioBar.tsx',
+  'apps/web/components/shell/AudioBar.stories.tsx',
+]) {
+  storyRoutes.set(
+    file,
+    '/iframe.html?id=shell-audiobar--volume&viewMode=story'
+  );
 }
 
 export function storyCaptureRoute(file) {

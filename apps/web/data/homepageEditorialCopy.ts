@@ -10,7 +10,6 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
  * Homepage copy for `/`. ICP agnostic like every general page (MKT-D16;
  * Tim, 2026-11-29: "repeatedly i have insisted the homepage be icp
  * agnoistic"). Headline picked by Tim 2026-11-29 01:16Z on the hero pick page
- * (project message cmsg_01AgKv1abQyxVAdD8PvqKyxsHFUqkLX4tDCMxVECJYfibU),
  * replacing the 2026-11-03 music line. The ICP language check covers this
  * file; there is no homepage exemption.
  *

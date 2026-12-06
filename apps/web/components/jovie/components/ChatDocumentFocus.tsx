@@ -62,8 +62,6 @@ function DocumentStage({
   const [active, setActive] = useState<CreatorDocumentListItem | null>(null);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
-  const [selection, setSelection] = useState('');
-  const editorRegion = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -125,23 +123,6 @@ function DocumentStage({
     networkMode: 'always',
   });
   const busy = revision.isPending || list.isFetching;
-
-  useEffect(() => {
-    if (!active?.id) return;
-    function readSelection() {
-      const current = document.getSelection();
-      const editor = editorRegion.current;
-      setSelection(
-        current &&
-          editor?.contains(current.anchorNode) &&
-          editor.contains(current.focusNode)
-          ? current.toString().trim()
-          : ''
-      );
-    }
-    document.addEventListener('selectionchange', readSelection);
-    return () => document.removeEventListener('selectionchange', readSelection);
-  }, [active?.id]);
 
   async function save(exitAfterSave: boolean) {
     if (!active || busy) return;
@@ -211,29 +192,17 @@ function DocumentStage({
       </p>
       {active ? (
         <>
-          <div ref={editorRegion}>
-            <RichTextEditor
-              ariaLabel={`Edit ${active.title}`}
-              content={active.content}
-              readOnly={busy}
-              onChange={({ content }) => {
-                setActive({ ...active, content });
-                setDirty(true);
-                setStatus('');
-              }}
-            />
-          </div>
-          {selection ? (
-            <Button
-              type='button'
-              size='sm'
-              variant='ghost'
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => onAsk(active.title, selection)}
-            >
-              Ask Jovie
-            </Button>
-          ) : null}
+          <RichTextEditor
+            ariaLabel={`Edit ${active.title}`}
+            content={active.content}
+            readOnly={busy}
+            onChange={({ content }) => {
+              setActive({ ...active, content });
+              setDirty(true);
+              setStatus('');
+            }}
+            onAskJovie={({ text }) => onAsk(active.title, text)}
+          />
           {dirty && status && !busy ? (
             <Button type='button' size='sm' variant='ghost' onClick={onExit}>
               Discard Changes And Exit

@@ -6,6 +6,24 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the shortcut catalog and the audio volume control', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/keyboard-shortcuts.ts',
+        'apps/web/lib/shortcuts.ts',
+        'apps/web/components/shell/AudioBar.tsx',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story',
+        '/iframe.html?id=shell-audiobar--volume&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('accepts more than seven fully captured surfaces and rejects unplanned evidence', () => {
     const routes = Array.from(
       { length: 11 },
@@ -31,6 +49,21 @@ describe('rendered visual evidence', () => {
     });
     expect(result.failures).toContain('unexpected capture /unplanned::desktop');
     expect(result.failures).toContain('missing capture /surface-0::desktop');
+  });
+
+  it.each([
+    'components/organisms/RichTextEditor.module.css',
+    'components/organisms/RichTextEditor.stories.tsx',
+    'components/organisms/RichTextEditor.tsx',
+    'lib/rich-text/document.ts',
+    'lib/rich-text/editor-commands.ts',
+    'lib/rich-text/extensions.ts',
+  ])('captures %s through the shared editor story', file => {
+    const routing = routeChangedFiles([`apps/web/${file}`]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
   });
 
   it('routes the Operator Inbox and its data sources to the seven-case story', () => {

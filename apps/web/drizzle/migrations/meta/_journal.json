@@ -1226,6 +1226,13 @@
       "when": 1796556243569,
       "tag": "0195_creator_person_facts",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796560949450,
+      "tag": "0196_growth_cost_ledger",
+      "breakpoints": true
     }
   ]
 }

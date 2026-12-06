@@ -1,4 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Editor } from '@tiptap/core';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RichTextEditor } from './RichTextEditor';
@@ -21,38 +29,63 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
-  it('exposes accessible formatting controls and the current save state', async () => {
+  it('reveals formatting for a selection and quotes the selected range to Jovie', async () => {
+    const onAskJovie = vi.fn();
     const { container } = render(
       <RichTextEditor
         content={content}
         onChange={vi.fn()}
+        onAskJovie={onAskJovie}
         ariaLabel='Document Body'
         statusLabel='Saved'
         statusTone='success'
       />
     );
 
-    expect(screen.getByLabelText('Document Body')).toHaveTextContent(
-      'Opening beat'
-    );
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    expect(body).toHaveTextContent('Opening beat');
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+
+    const editor = focusEditor(body);
+    act(() => editor.commands.setTextSelection({ from: 1, to: 8 }));
     expect(
       screen.getByRole('toolbar', { name: 'Text Formatting' })
     ).toBeVisible();
-    for (const name of [
-      'Bold',
-      'Italic',
-      'Strikethrough',
-      'Inline Code',
-      'Bulleted List',
-      'Numbered List',
-      'Quote',
-      'Undo',
-      'Redo',
-    ]) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    }
-    expect(screen.getByText('Saved')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    expect(body.querySelector('strong')).toHaveTextContent('Opening');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Jovie' }));
+    expect(onAskJovie).toHaveBeenCalledWith({
+      from: 1,
+      to: 8,
+      text: 'Opening',
+    });
+    fireEvent.blur(body);
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('preserves an in-progress link across a save-status rerender', async () => {
+    const props = { content, onChange: vi.fn(), ariaLabel: 'Document Body' };
+    const view = render(<RichTextEditor {...props} statusLabel='Saving' />);
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    const editor = focusEditor(body);
+    act(() => editor.commands.setTextSelection({ from: 1, to: 8 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    const link = screen.getByLabelText('Link URL');
+    await userEvent.type(link, 'https://jov.ie/release');
+
+    // jsdom has no layout for Floating UI to position the selection popup.
+    view.rerender(<RichTextEditor {...props} statusLabel='Saved' />);
+    expect(screen.getByLabelText('Link URL')).toHaveValue(
+      'https://jov.ie/release'
+    );
+    expect(link).toHaveFocus();
+
+    fireEvent.keyDown(link, { key: 'Escape' });
+    expect(screen.queryByLabelText('Link URL')).toBeNull();
+    await waitFor(() => expect(body).toHaveFocus());
   });
 
   it('keeps recovery visible and keyboard-operable', () => {
@@ -72,45 +105,76 @@ describe('RichTextEditor', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it('applies direct formatting commands and disables them in read-only mode', async () => {
-    const view = render(
+  it('inserts a block from the slash menu with the keyboard', () => {
+    render(
       <RichTextEditor
-        content={content}
+        content={{ type: 'doc', content: [] }}
         onChange={vi.fn()}
         ariaLabel='Document Body'
       />
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Text Style' }), {
-      target: { value: 'h2' },
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    const editor = focusEditor(body);
+    act(() => editor.commands.insertContent('/'));
+    expect(screen.getByRole('listbox', { name: 'Insert Block' })).toBeVisible();
+    fireEvent.keyDown(body, { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: 'Heading 2' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    fireEvent.keyDown(body, { key: 'Enter' });
+
+    expect(body.querySelector('h2')).toBeInTheDocument();
+    expect(body).not.toHaveTextContent('/');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('dismisses the slash menu with Escape and leaves ordinary slashes alone', () => {
+    render(
+      <RichTextEditor
+        content={{ type: 'doc', content: [] }}
+        onChange={vi.fn()}
+        ariaLabel='Document Body'
+      />
+    );
+
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    const editor = focusEditor(body);
+    act(() => editor.commands.insertContent('/'));
+    fireEvent.keyDown(body, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(body).toHaveTextContent('/');
+    act(() => editor.commands.insertContent('path/'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(body).toHaveTextContent('/path/');
+  });
+
+  it('pastes Markdown blocks and marks into the shared rich-text document', () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={{ type: 'doc', content: [] }}
+        onChange={onChange}
+        ariaLabel='Document Body'
+      />
+    );
+
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    focusEditor(body);
+    fireEvent.paste(body, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? '# Launch\n\n**Announce**\n\n[] Follow up'
+            : '',
+      },
     });
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'Text Style' })).toHaveValue(
-        'h2'
-      )
-    );
-    for (const name of [
-      'Bold',
-      'Italic',
-      'Strikethrough',
-      'Inline Code',
-      'Bulleted List',
-      'Numbered List',
-      'Quote',
-    ]) {
-      fireEvent.click(screen.getByRole('button', { name }));
-    }
 
-    view.rerender(
-      <RichTextEditor
-        content={content}
-        onChange={vi.fn()}
-        ariaLabel='Document Body'
-        readOnly
-      />
-    );
-    expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: 'Text Style' })).toBeDisabled();
+    expect(body.querySelector('h1')).toHaveTextContent('Launch');
+    expect(body.querySelector('strong')).toHaveTextContent('Announce');
+    expect(screen.getByRole('checkbox')).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalled();
   });
 
   it('synchronizes external document changes without emitting a local edit', async () => {
@@ -168,3 +232,8 @@ describe('RichTextEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+function focusEditor(body: HTMLElement): Editor {
+  fireEvent.focus(body);
+  return (body as HTMLElement & { editor: Editor }).editor;
+}

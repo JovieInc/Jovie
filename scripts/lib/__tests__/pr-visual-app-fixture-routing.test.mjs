@@ -19,7 +19,7 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
-    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/costs/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
         routes: [FOUNDER_FUNNEL_ROUTE],
@@ -32,6 +32,15 @@ describe('app render fixture routing', () => {
       missingCoverage: [
         { file: otherOperatorFile, reason: 'unsupported-surface' },
       ],
+    });
+  });
+
+  it('routes the Growth Board to its populated story', () => {
+    expect(
+      routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])
+    ).toMatchObject({
+      routes: ['/iframe.html?id=admin-growth-board--desktop&viewMode=story'],
+      review_status: 'advisory',
     });
   });
 
@@ -250,6 +259,17 @@ describe('app render fixture routing', () => {
     expect(routing.review_status).toBe('advisory');
   });
 
+  it('routes the release audio panel to both audio detail and active upload captures', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
+  });
+
   it('captures the PR #27157 change set with no missing coverage', () => {
     const routing = routeChangedFiles([
       'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
@@ -275,6 +295,7 @@ describe('app render fixture routing', () => {
     expect(routing.missingCoverage).toBeUndefined();
     expect(routing.routes).toEqual([
       '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
     ]);
   });
 

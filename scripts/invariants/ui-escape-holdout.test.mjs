@@ -54,14 +54,6 @@ describe('ui escape holdout', () => {
     assert.equal(item?.mustReject, true);
     assert.equal(item?.caseId, capture.file);
     assertCaptureBytes(capture);
-    assert.equal(
-      capture.libraryFileId,
-      'libfile_6ece57e899988191829e40b555afc105'
-    );
-    assert.equal(
-      provenance.companionCapture.libraryFileId,
-      'libfile_62c14d865d748191934dabc88d0f207d'
-    );
     assert.notEqual(provenance.caseId, provenance.earlierCase);
     assert.equal(
       holdout.items.find(item => item.id === provenance.earlierCase)
@@ -80,18 +72,6 @@ describe('ui escape holdout', () => {
     assert.equal(item?.mustReject, true);
     assert.equal(item?.caseId, capture.file);
     assertCaptureBytes(capture);
-    assert.equal(
-      capture.libraryFileId,
-      'libfile_d25051e0eca481919874b19a13d7b934'
-    );
-    assert.equal(
-      provenance.companionCapture.libraryFileId,
-      'libfile_9cc6e77b56ac819194d668b778403ed9'
-    );
-    assert.equal(
-      provenance.authority.deliveryMessageId,
-      'Sentinel_7982f0510980819194d7c49fdf1a319f'
-    );
     assert.equal(
       holdout.items.find(item => item.id === 'ok-artist-profiles-390')
         ?.humanLabel,

@@ -11,8 +11,10 @@ import { ChatDocumentFocus } from './ChatDocumentFocus';
 vi.mock('@/components/organisms/RichTextEditor', () => ({
   RichTextEditor: ({
     onChange,
+    onAskJovie,
   }: {
     onChange: (change: { content: unknown }) => void;
+    onAskJovie: (selection: { from: number; to: number; text: string }) => void;
   }) => (
     <>
       <button
@@ -21,7 +23,12 @@ vi.mock('@/components/organisms/RichTextEditor', () => ({
       >
         Edit
       </button>
-      <p>A new release.</p>
+      <button
+        type='button'
+        onClick={() => onAskJovie({ from: 1, to: 15, text: 'A new release.' })}
+      >
+        Ask Jovie
+      </button>
     </>
   ),
 }));
@@ -56,12 +63,7 @@ it('loads a private Library document, quotes selection and saves the current rev
   fireEvent.click(
     await screen.findByRole('button', { name: 'Release announcement' })
   );
-  expect(screen.queryByRole('button', { name: 'Ask Jovie' })).toBeNull();
   await expectNoA11yViolations(container);
-  document
-    .getSelection()
-    ?.selectAllChildren(screen.getByText('A new release.'));
-  fireEvent(document, new Event('selectionchange'));
   fireEvent.click(screen.getByRole('button', { name: 'Ask Jovie' }));
   expect(onAsk).toHaveBeenCalledWith('Release announcement', 'A new release.');
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
