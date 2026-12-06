@@ -479,8 +479,7 @@ test('runtime database proof modules do not exempt nearby presentation', () => {
   ]) {
     const result = routeChangedFiles([...files, file]);
     assert.equal(result.shouldReview, true);
-    assert.deepEqual(result.missingCoverage, [
-      { file, reason: 'unsupported-surface' },
-    ]);
+    const expected = [{ file, reason: 'unsupported-surface' }];
+    assert.deepEqual(result.missingCoverage, expected);
   }
 });

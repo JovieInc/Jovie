@@ -46,6 +46,39 @@ candidate against the taste rules (`TASTE_LIBRARY.md`, `anti-slop-rules.json`,
 the art-direction invariants). A failing candidate is redrawn, not graded:
 "reshoot, don't grade". Tim only sees candidates that passed.
 
+#### Request and candidate folders
+
+The cloud and the Mac driver meet only through files. The loop folder is
+`DESIGN_LOOP_DIR`, default `~/Documents/Jovie/Design Loop` on the Mac.
+
+```text
+<loop dir>/requests/<surface>-<sha8>/
+  request.json        jovie.design-loop-request/v1, cloud writes once
+  render-*.png        current production render, cloud writes once
+  lease.json          pen-writer-lease/v1, driver writes when it takes the request
+  candidates/<n>/
+    candidate.json    jovie.design-loop-candidate/v1, driver writes
+    frame.png         the drawn frame, driver writes
+```
+
+- **Request.** `pnpm design:loop-request write --queue <queue.json>` turns
+  the top redesign-lane surface (a drifting surface with no locked Pen frame)
+  into a request, plus any surface named with `--surface x --why
+  taste|conversion`. It carries the score, the failing sections with their
+  routes and Pen node ids, the taste rules and earlier verdicts. A folder that
+  already has `request.json` is never rewritten.
+- **Candidate.** The driver writes `{ schema, requestId, penNodeIds, image }`,
+  where `image` names the PNG in the same folder. One writer per canvas: the
+  driver takes the request under `pen-writer-lease/v1`
+  (`scripts/design-write-swarm/contract.mjs`) before it draws.
+- **Collect.** `pnpm design:loop-request collect --out <json>` returns every
+  valid candidate as critique input (`jovie.design-loop-critique-input/v1`)
+  and lists malformed ones with their problems, never dropping them.
+- **Transport.** Each production certification writes the request folders
+  into the `prod-cert-receipts-<run>` artifact under `design-loop/`. How they
+  reach the Mac folder is the driver session's choice; the folder layout is
+  the contract.
+
 ### 3. Review
 
 Candidates land in Ovie's queue as `jovie.approval/v1` items with source
