@@ -171,7 +171,7 @@ function NativeReturnContent() {
           className='mt-6 border-t border-subtle pt-5'
           data-testid='desktop-return-code'
         >
-          <p className='text-xs leading-5 text-secondary-token'>
+          <p className='text-pretty text-xs leading-5 text-secondary-token'>
             Jovie did not open? Enter this code in the app.
           </p>
           <p className='mt-2 select-all font-mono text-lg font-semibold tracking-widest text-primary-token'>
