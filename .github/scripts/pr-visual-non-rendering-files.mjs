@@ -368,6 +368,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
+  // Today email HTML and signed review links have no browser route.
+  'apps/web/lib/content-universe/review-token.ts',
+  'apps/web/lib/content-universe/today-email.ts',
   // Release emails to fans: cron scheduling and sending, the monthly cap and
   // its counter table, the test sink, and server-event and privacy registries.
   // Only the crons and the email template consume them; no page renders them.
