@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { AuthHandoffSurface } from '@/components/features/auth/AuthHandoffSurface';
 import { sanitizeDesktopReturnRoute } from '@/lib/desktop/auth-return';
 import {
   consumeDesktopAuthCompletion,
@@ -231,61 +232,53 @@ function NativeCompleteContent() {
 
   if (state === 'touch-id-offer') {
     return (
-      <main className='grid min-h-dvh place-items-center bg-base px-6 text-white dark:text-white [color-scheme:dark]'>
-        <section className='w-full max-w-sm px-6 py-7 text-center'>
-          <h1 className='text-xl font-semibold leading-7'>
-            Sign In With Touch ID Next Time?
-          </h1>
-          <p
-            className='mt-3 min-h-10 text-sm leading-5 text-white/64'
-            aria-live='polite'
+      <AuthHandoffSurface
+        heading='Sign In With Touch ID Next Time?'
+        description={
+          enrollState === 'error'
+            ? 'Touch ID was not turned on. You can keep signing in with the browser.'
+            : 'Skip the browser on this Mac. Your fingerprint stays on this Mac.'
+        }
+        announce
+      >
+        <div className='mt-6 flex flex-col gap-2'>
+          <Button
+            type='button'
+            variant='primary'
+            size='lg'
+            className='w-full'
+            disabled={enrollState === 'working'}
+            onClick={turnOnTouchId}
           >
-            {enrollState === 'error'
-              ? 'Touch ID was not turned on. You can keep signing in with the browser.'
-              : 'Skip the browser on this Mac. Your fingerprint stays on this Mac.'}
-          </p>
-          <div className='mt-6 flex flex-col gap-2'>
-            <Button
-              type='button'
-              variant='primary'
-              size='lg'
-              className='w-full'
-              disabled={enrollState === 'working'}
-              onClick={turnOnTouchId}
-            >
-              Turn On Touch ID
-            </Button>
-            <Button
-              type='button'
-              variant='secondary'
-              size='lg'
-              className='w-full'
-              disabled={enrollState === 'working'}
-              onClick={skipTouchId}
-            >
-              Not Now
-            </Button>
-          </div>
-        </section>
-      </main>
+            Turn On Touch ID
+          </Button>
+          <Button
+            type='button'
+            variant='secondary'
+            size='lg'
+            className='w-full'
+            disabled={enrollState === 'working'}
+            onClick={skipTouchId}
+          >
+            Not Now
+          </Button>
+        </div>
+      </AuthHandoffSurface>
     );
   }
 
   return (
-    <main className='grid min-h-dvh place-items-center bg-base px-6 text-white dark:text-white [color-scheme:dark]'>
-      <section className='w-full max-w-sm px-6 py-7 text-center'>
-        <h1 className='text-xl font-semibold leading-7'>
-          {state === 'error'
-            ? 'Sign-in did not complete'
-            : 'Completing sign-in'}
-        </h1>
-        <p className='mt-3 text-sm leading-5 text-white/64' aria-live='polite'>
-          {state === 'error'
-            ? ERROR_COPY[errorClass]
-            : 'Jovie will open your workspace in a moment.'}
-        </p>
-      </section>
-    </main>
+    <AuthHandoffSurface
+      heading={
+        state === 'error' ? 'Sign-in did not complete' : 'Completing sign-in'
+      }
+      description={
+        state === 'error'
+          ? ERROR_COPY[errorClass]
+          : 'Jovie will open your workspace in a moment.'
+      }
+      announce
+    />
   );
 }
 

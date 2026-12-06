@@ -202,11 +202,22 @@ jobs:
             unzip -p liveness/prior.zip state.json > liveness/state.json 2>/dev/null || true
           fi
 
+      # The repository is public. Only its run-list responses are persisted.
+      - name: Restore liveness run-list validators
+        id: restore-run-lists
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/automation-liveness-api/api-cache/github
+          key: automation-liveness-run-lists-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: automation-liveness-run-lists-v1-
+
       - name: Compare receipts to max staleness
         id: compare-receipts
         if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
+          JOVIE_API_STATE_DIR: ${{ steps.restore-run-lists.outcome == 'success' && format('{0}/automation-liveness-api', runner.temp) || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
           FILE_ISSUES: ${{ (github.event_name != 'workflow_dispatch' || inputs.file) && 'true' || 'false' }}
@@ -219,6 +230,15 @@ jobs:
           )
           if [ "$FILE_ISSUES" = "true" ]; then args+=(--file); fi
           node scripts/automation-liveness.mjs "${args[@]}"
+
+      # Keep successful reads even when another receipt causes a quota deferral.
+      - name: Save liveness run-list validators
+        if: ${{ !cancelled() && steps.restore-run-lists.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/automation-liveness-api/api-cache/github
+          key: ${{ steps.restore-run-lists.outputs.cache-primary-key }}
+
       # The --file run above also sweeps the busy unattended workflows listed under `swept` in
       # canon/outcome-coverage-baseline.json (JOV-14467): up to 5 run-list reads per bucket, then one
       # repair issue per red workflow, resolved by its next green.

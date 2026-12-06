@@ -7,6 +7,7 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
@@ -229,6 +230,7 @@ const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [
     // Shot specs and their re-rendered manifest render on /artist-profiles.
@@ -399,8 +401,6 @@ export function routeChangedFiles(files) {
         });
       continue;
     }
-    // Global style sources paint every surface: the public home and the
-    // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
       routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -439,7 +439,6 @@ export function routeChangedFiles(files) {
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
-    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
