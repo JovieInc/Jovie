@@ -81,13 +81,19 @@ class ReconcileTest(unittest.TestCase):
         receipt = er.reconcile(self.state, [pr(1), pr(2), pr(3), pr(4)], PROVIDERS, update_attempts=update,
                                remove_label=lambda n: removed.append(n) or True, now=NOW, slots=slots)
         self.assertEqual(removed, [1])
-        self.assertEqual((receipt["orphan"], receipt["stale"], receipt["live"], receipt["surfaced"]), ([1], [2], 1, 1))
+        # 2026-11-19 (JOV-13078): a fresh pendingEscalation is PROGRESS, so PR 3 is skipped by the
+        # progress gate before disposition() runs — untouched, exactly as "live" meant, never journaled.
+        self.assertEqual((receipt["orphan"], receipt["stale"], receipt["live"], receipt["surfaced"]), ([1], [2], 0, 1))
+        self.assertEqual(receipt["skipped"], [3])
         data = json.loads((self.state / "fix-attempts.json").read_text())
         self.assertNotIn("pendingEscalation", data["2"])
         self.assertEqual(data["2"]["escalations"][-1]["rung"], "stale-escalation")
         self.assertIn("pendingEscalation", data["3"])
         rows = [json.loads(l) for l in (self.state / "runs/escalation-reconcile.jsonl").read_text().splitlines()]
         self.assertEqual(sorted(r["disposition"] for r in rows), ["orphan", "stale"])
+        stale = next(row for row in rows if row["disposition"] == "stale")
+        self.assertEqual(stale["progressAgeS"], er.STALE_S + 1)
+        self.assertEqual(stale["updatedAt"], pr(2)["updatedAt"])
 
     def test_owned_held_or_recently_touched_prs_are_skipped(self):
         removed = []
@@ -113,6 +119,66 @@ class ReconcileTest(unittest.TestCase):
         er.stamp(self.state, {"at": NOW})
         self.assertFalse(er.due(self.state, NOW + 60))
         self.assertTrue(er.due(self.state, NOW + er.RECONCILE_S))
+
+
+BURST_NOW = 1_795_110_000.0  # 2026-11-19T17:40Z
+HEAD = "454a8f99ea65ae18e48798e1af2b8bd5394de423"
+
+
+def burst_pr(updated_at, committed, number=24765):
+    return {"number": number, "title": "feat(lanes): x", "headRefOid": HEAD, "updatedAt": updated_at,
+            "labels": [{"name": "lane-fix-escalating"}], "files": [],
+            "commits": [{"oid": HEAD, "committedDate": committed}]}
+
+
+class ProgressNotUpdatedAt(unittest.TestCase):
+    def run_reconcile(self, prs, attempts):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            (state / "fix-attempts.json").write_text(json.dumps(attempts))
+            removed = []
+            receipt = er.reconcile(state, prs, {}, update_attempts=lambda change: None,
+                                   remove_label=lambda n: removed.append(n) or True, now=BURST_NOW)
+            return receipt, removed
+
+    def test_bot_touch_does_not_hide_a_stalled_head(self):
+        # updatedAt 30 min ago (label burst), head untouched for 54h, no escalation rung: orphan label.
+        receipt, removed = self.run_reconcile([burst_pr("2026-11-19T17:08:00Z", "2026-11-17T11:00:00Z")], {})
+        self.assertEqual(receipt["orphan"], [24765])
+        self.assertEqual(removed, [24765])
+        self.assertEqual(receipt["skipped"], [])
+
+    def test_real_push_inside_window_is_still_skipped(self):
+        receipt, removed = self.run_reconcile([burst_pr("2026-11-19T17:08:00Z", "2026-11-19T16:00:00Z")], {})
+        self.assertEqual(receipt["skipped"], [24765])
+        self.assertEqual(removed, [])
+
+    def test_commit_selection_uses_head_oid(self):
+        row = burst_pr("2026-11-19T17:08:00Z", "2026-11-17T11:00:00Z")
+        row["commits"].append({"oid": "another-head", "committedDate": "2026-11-19T16:00:00Z"})
+        receipt, removed = self.run_reconcile([row], {})
+        self.assertEqual(receipt["orphan"], [24765])
+        self.assertEqual(removed, [24765])
+
+    def test_pending_and_rungs_for_another_head_do_not_keep_label_alive(self):
+        attempts = {"24765": {
+            "pendingEscalation": {"head": "previous-head", "at": BURST_NOW - 60, "lane": "codex"},
+            "escalations": [{"head": "previous-head", "at": BURST_NOW - 60, "lane": "codex"}],
+        }}
+        receipt, removed = self.run_reconcile([burst_pr("2026-11-19T17:08:00Z", "2026-11-17T11:00:00Z")], attempts)
+        self.assertEqual(receipt["orphan"], [24765])
+        self.assertEqual(removed, [24765])
+
+    def test_recent_rung_counts_as_progress(self):
+        attempts = {"24765": {"escalations": [{"head": HEAD, "at": BURST_NOW - 600, "lane": "codex"}]}}
+        receipt, _ = self.run_reconcile([burst_pr("2026-11-19T17:08:00Z", "2026-11-17T11:00:00Z")], attempts)
+        self.assertEqual(receipt["skipped"], [24765])
+
+    def test_no_commit_data_falls_back_to_updated_at(self):
+        row = burst_pr("2026-11-19T17:08:00Z", None)
+        row["commits"] = [{"oid": "another-head", "committedDate": "2026-11-17T11:00:00Z"}]
+        receipt, _ = self.run_reconcile([row], {})
+        self.assertEqual(receipt["skipped"], [24765])
 
 
 if __name__ == "__main__":
