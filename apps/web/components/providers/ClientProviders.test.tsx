@@ -38,11 +38,17 @@ vi.mock('./CoreProviders', () => ({
   CoreProviders: ({
     children,
     initialThemeMode,
+    themeNonce,
   }: {
     readonly children: ReactNode;
     readonly initialThemeMode?: string;
+    readonly themeNonce?: string;
   }) => (
-    <div data-testid='core-providers' data-theme-mode={initialThemeMode}>
+    <div
+      data-testid='core-providers'
+      data-theme-mode={initialThemeMode}
+      data-theme-nonce={themeNonce}
+    >
       {children}
     </div>
   ),
@@ -89,6 +95,18 @@ describe('ClientProviders', () => {
     );
     expect(screen.getByRole('main')).toHaveTextContent('Signed-in app shell');
     await expectNoA11yViolations(container);
+  });
+
+  it('forwards the CSP nonce to the core providers', () => {
+    render(
+      <ClientProviders themeNonce='fixture-nonce'>
+        <main>Billing</main>
+      </ClientProviders>
+    );
+    expect(screen.getByTestId('core-providers')).toHaveAttribute(
+      'data-theme-nonce',
+      'fixture-nonce'
+    );
   });
 
   it('keeps a live bootstrap session even when signed-out defaults are forced', () => {

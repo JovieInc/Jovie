@@ -4,6 +4,9 @@ This directory is the root of Jovie's decision-making hierarchy.
 
 Read in this order:
 
+0. [`TRUTH.md`](./TRUTH.md) — everything true about Jovie in one place: what we are, will and
+   won't do, how we look and operate, where we go in seven years and now. Generated from
+   `truth.jsonl`; each line rests on Tim's dated words and links the doc that holds its detail.
 1. [`OPERATING_SYSTEM.md`](./OPERATING_SYSTEM.md) — company constitution; highest authority.
 2. [`FLEET.md`](./FLEET.md) — closed-loop agent org, admission, founder day, default-alive scoreboard.
 3. [`PRODUCT.md`](./PRODUCT.md) — customer value and product bottlenecks.

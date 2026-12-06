@@ -156,6 +156,7 @@
     "test-account-grants.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "test-coverage-audit.yml": {"runsPerMergedPr":0.1,"triggers":["repository_dispatch:clock_test_coverage_audit","workflow_dispatch"]},
     "test-flakiness-report.yml": {"runsPerMergedPr":3.6,"triggers":["workflow_dispatch","workflow_run:CI","workflow_run:Changed-Evidence Test Suites","workflow_run:E2E Full Browser Matrix"]},
+    "truth-dream.yml": {"runsPerMergedPr":0.05,"triggers":["push","workflow_dispatch"]},
     "tsc-cache-warm.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},
     "typecheck-native-qualification.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "ui-story-coverage-audit.yml": {"runsPerMergedPr":1.9,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","push","workflow_dispatch"]},

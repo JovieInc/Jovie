@@ -12,6 +12,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  // JOV-16584: telemetry dispatch has no rendered output.
+  'apps/ios/Jovie/Core/Observability/Observability.swift',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -67,6 +69,8 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
+  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
+  'apps/web/lib/ovie/mcp/oauth.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
@@ -448,4 +452,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
+  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
+  // server-side identity/grant store. Nothing renders them until the releases
+  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
+  'apps/web/lib/db/schema/work-access.ts',
+  'apps/web/lib/works/collaboration-policy.ts',
+  'apps/web/lib/works/shared-works.server.ts',
+  'apps/web/lib/works/work-identity.server.ts',
 ]);
