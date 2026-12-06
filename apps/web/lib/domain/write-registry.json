@@ -67,6 +67,20 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "claim.reach-recheck",
+      "entity": "profile",
+      "module": "apps/web/lib/claim/reach-recheck.server.ts",
+      "exports": ["processClaimReachRecheckJob"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.spotify-import-status",
+      "entity": "profile",
+      "module": "apps/web/lib/onboarding/spotify-import-retry.ts",
+      "exports": ["setSpotifyImportStatus"],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "profile.catalog-sync",
       "entity": "profile",
       "module": "apps/web/lib/discography/post-import-profile-sync.ts",

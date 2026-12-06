@@ -4,6 +4,7 @@ import { desc, eq } from 'drizzle-orm';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { generateProofCode } from '@/lib/claim/proof-code';
 import { db } from '@/lib/db';
+import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
@@ -18,6 +19,13 @@ import {
   requiresClaimVerification,
   withClaimVerification,
 } from './claim-verification';
+import {
+  buildReachHold,
+  isReachHold,
+  isUnknownClaimReach,
+  UNKNOWN_CLAIM_REACH,
+} from './reach-hold';
+import { queueClaimReachRecheck } from './reach-recheck-queue.server';
 
 /**
  * Lazy: the review module pulls in Stripe, release import and the Ovie card
@@ -36,13 +44,15 @@ export interface ArtistReach {
   /** Spotify followers; null when unknown. */
   readonly followers: number | null;
   readonly name: string | null;
+  /** Spotify was configured but did not answer; the reach is unconfirmed. */
+  readonly unavailable?: boolean;
 }
 
 /**
  * Current reach for a Spotify artist: a stored count on any Jovie profile for
  * that artist when present, otherwise one Spotify lookup. Returns
- * `followers: null` when neither source answers; callers decide whether that
- * fails closed.
+ * `followers: null` when neither source answers, with `unavailable` when
+ * Spotify was asked and failed; callers decide whether that fails closed.
  */
 export async function lookupArtistReach(
   spotifyArtistId: string
@@ -73,18 +83,22 @@ export async function lookupArtistReach(
     logger.warn('Claim reach lookup failed', {
       error: error instanceof Error ? error.message : 'unknown',
     });
-    return { followers: null, name: stored?.name ?? null };
+    return { followers: null, name: stored?.name ?? null, unavailable: true };
   }
 }
 
 /**
  * Decide whether attaching this Spotify identity must wait for verification.
  * Returns the reach when it does, null when the self-serve flow may continue.
+ * Fails closed: when Spotify was asked and failed, returns
+ * `UNKNOWN_CLAIM_REACH`, which `requestClaimVerification` stores as a reach
+ * hold that finishes once Spotify answers (`reach-hold.ts`).
  */
 export async function getClaimVerificationReach(
   spotifyArtistId: string
 ): Promise<number | null> {
-  const { followers } = await lookupArtistReach(spotifyArtistId);
+  const { followers, unavailable } = await lookupArtistReach(spotifyArtistId);
+  if (unavailable) return UNKNOWN_CLAIM_REACH;
   return requiresClaimVerification(followers) ? followers : null;
 }
 
@@ -135,6 +149,59 @@ export function scheduleClaimVerificationCard(input: {
   });
 }
 
+/** Serialize payment with reach resolution, retaining the current proof and settings. */
+async function persistClaimPayment(input: {
+  profileId: string;
+  expected: ClaimVerificationRecord;
+  expectedUserId?: string | null;
+  paidAt: Date;
+  acquisitionId?: string | null;
+}) {
+  return runAtomicDbOperation(
+    async tx => {
+      const [row] = await tx
+        .select({
+          settings: creatorProfiles.settings,
+          handle: creatorProfiles.usernameNormalized,
+          userId: creatorProfiles.userId,
+        })
+        .from(creatorProfiles)
+        .where(eq(creatorProfiles.id, input.profileId))
+        .for('update')
+        .limit(1);
+      const current = row ? readClaimVerification(row.settings) : null;
+      if (
+        !row ||
+        !current ||
+        current.spotifyArtistId !== input.expected.spotifyArtistId ||
+        current.requestedAt !== input.expected.requestedAt ||
+        (input.expectedUserId !== undefined &&
+          row.userId !== input.expectedUserId)
+      )
+        return null;
+      const paid = markClaimVerificationPaid(
+        current,
+        input.paidAt,
+        input.acquisitionId
+      );
+      if (paid)
+        await tx
+          .update(creatorProfiles)
+          .set({
+            settings: withClaimVerification(row.settings, paid),
+            updatedAt: new Date(),
+          })
+          .where(eq(creatorProfiles.id, input.profileId));
+      return {
+        record: paid ?? current,
+        transitioned: Boolean(paid),
+        handle: row.handle,
+      };
+    },
+    { actorId: 'claim-payment', system: true, retry: 'never' }
+  );
+}
+
 /**
  * Store a verification request on the requester's own profile instead of
  * attaching the artist identity. Idempotent for the same artist: an existing
@@ -157,6 +224,7 @@ export async function requestClaimVerification(input: {
     .select({
       settings: creatorProfiles.settings,
       handle: creatorProfiles.usernameNormalized,
+      userId: creatorProfiles.userId,
     })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.id, input.profileId))
@@ -206,54 +274,60 @@ export async function requestClaimVerification(input: {
     return merged;
   }
   if (existing && existing.spotifyArtistId === input.spotifyArtistId) {
-    const paid = input.paid
-      ? markClaimVerificationPaid(existing, now, input.acquisitionId)
-      : null;
-    if (!paid) {
-      // A card that failed to file on the first pass must not leave an
-      // invisible request: filing is idempotent, so retry it while pending.
-      if (existing.status === 'pending_verification') {
-        await fileClaimVerificationCard({
+    const receipt = input.paid
+      ? await persistClaimPayment({
           profileId: input.profileId,
-          handle: row.handle,
-          record: existing,
-          requesterEmail: await readRequesterEmail(input.profileId),
-        });
-      }
-      return existing;
+          expected: existing,
+          expectedUserId: row.userId,
+          paidAt: now,
+          acquisitionId: input.acquisitionId,
+        })
+      : { record: existing, transitioned: false, handle: row.handle };
+    if (!receipt)
+      throw new Error('Claim verification changed while recording payment');
+    if (receipt.transitioned) {
+      await recordArtistOfferStage(
+        input.acquisitionId,
+        'pending-verification',
+        now
+      );
     }
-    await db
-      .update(creatorProfiles)
-      .set({
-        settings: withClaimVerification(row.settings, paid),
-        updatedAt: new Date(),
-      })
-      .where(eq(creatorProfiles.id, input.profileId));
-    await recordArtistOfferStage(
-      input.acquisitionId,
-      'pending-verification',
-      now
-    );
-    await fileClaimVerificationCard({
-      profileId: input.profileId,
-      handle: row.handle,
-      record: paid,
-    });
-    return paid;
+    if (isReachHold(receipt.record)) {
+      await queueClaimReachRecheck(input.profileId, input.spotifyArtistId);
+    } else if (receipt.record.status === 'pending_verification') {
+      // Filing is idempotent; a retry can recover a failed card after payment.
+      await fileClaimVerificationCard({
+        profileId: input.profileId,
+        handle: receipt.handle,
+        record: receipt.record,
+        requesterEmail: await readRequesterEmail(input.profileId),
+      });
+    }
+    return receipt.record;
   }
 
-  const record: ClaimVerificationRecord = {
-    ...buildClaimVerificationRequest({
-      spotifyArtistId: input.spotifyArtistId,
-      artistName: input.artistName,
-      reach: input.reach,
-      paid: input.paid,
-      proofOnly: input.proofOnly,
-      proofCode: input.proofOnly ? generateProofCode() : undefined,
-      now,
-    }),
-    acquisitionId: input.acquisitionId ?? null,
-  };
+  const record: ClaimVerificationRecord = isUnknownClaimReach(input.reach)
+    ? buildReachHold({
+        spotifyArtistId: input.spotifyArtistId,
+        artistName: input.artistName,
+        paid: input.paid,
+        proofOnly: input.proofOnly,
+        proofCode: input.proofOnly ? generateProofCode() : undefined,
+        acquisitionId: input.acquisitionId,
+        now,
+      })
+    : {
+        ...buildClaimVerificationRequest({
+          spotifyArtistId: input.spotifyArtistId,
+          artistName: input.artistName,
+          reach: input.reach,
+          paid: input.paid,
+          proofOnly: input.proofOnly,
+          proofCode: input.proofOnly ? generateProofCode() : undefined,
+          now,
+        }),
+        acquisitionId: input.acquisitionId ?? null,
+      };
   await db
     .update(creatorProfiles)
     .set({
@@ -261,6 +335,10 @@ export async function requestClaimVerification(input: {
       updatedAt: new Date(),
     })
     .where(eq(creatorProfiles.id, input.profileId));
+  if (isReachHold(record)) {
+    await queueClaimReachRecheck(input.profileId, input.spotifyArtistId);
+    return record;
+  }
   if (record.status === 'pending_verification') {
     await recordArtistOfferStage(
       input.acquisitionId,
@@ -278,9 +356,9 @@ export async function requestClaimVerification(input: {
 }
 
 /**
- * Stripe checkout webhook transition: every `awaiting_payment` request on the
- * paying user's profiles becomes `pending_verification`, and the funnel
- * records the `pending-verification` stage. Retries are no-ops.
+ * Stripe checkout records payment on awaiting requests and unpaid reach holds
+ * on the paying user's profiles. Reach holds remain held without review cards;
+ * the funnel records `pending-verification` once. Retries preserve payment.
  *
  * The status write is part of the paid outcome and throws on failure so
  * Stripe retries; the stage record is measurement only.
@@ -302,32 +380,29 @@ export async function markClaimVerificationsPaid(input: {
   let transitioned = 0;
   for (const row of rows) {
     const current = readClaimVerification(row.settings);
-    const next = markClaimVerificationPaid(
-      current,
-      input.paidAt,
-      input.acquisitionId
-    );
-    if (next) {
-      await db
-        .update(creatorProfiles)
-        .set({
-          settings: withClaimVerification(row.settings, next),
-          updatedAt: new Date(),
-        })
-        .where(eq(creatorProfiles.id, row.id));
+    if (!current) continue;
+    const receipt = await persistClaimPayment({
+      profileId: row.id,
+      expected: current,
+      expectedUserId: input.appUserId,
+      paidAt: input.paidAt,
+      acquisitionId: input.acquisitionId,
+    });
+    if (!receipt) continue;
+    const { record: pending } = receipt;
+    if (receipt.transitioned) {
       transitioned += 1;
       logger.info('Claim verification pending after payment', {
         profileId: row.id,
-        spotifyArtistId: next.spotifyArtistId,
-        reach: next.reach.value,
+        spotifyArtistId: pending.spotifyArtistId,
+        reach: pending.reach.value,
       });
     }
     // File (or, on a webhook retry, replay) the review card in Tim's queue.
-    const pending = next ?? current;
-    if (pending?.status === 'pending_verification') {
+    if (pending?.status === 'pending_verification' && !isReachHold(pending)) {
       await fileClaimVerificationCard({
         profileId: row.id,
-        handle: row.handle,
+        handle: receipt.handle,
         record: pending,
       });
     }

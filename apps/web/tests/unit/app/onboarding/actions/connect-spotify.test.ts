@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => {
@@ -75,7 +77,9 @@ const hoisted = vi.hoisted(() => {
     set: vi.fn((args: Record<string, unknown>) => {
       updateSetArgs.push(args);
       return {
-        where: vi.fn().mockResolvedValue(undefined),
+        where: vi.fn(() => ({
+          returning: vi.fn().mockResolvedValue([{ id: 'profile_123' }]),
+        })),
       };
     }),
   }));
@@ -128,11 +132,11 @@ vi.mock('next/headers', () => ({
   cookies: hoisted.cookiesMock,
 }));
 
-vi.mock('drizzle-orm', () => ({
+vi.mock('drizzle-orm', async importOriginal => ({
+  ...(await importOriginal<typeof import('drizzle-orm')>()),
   and: vi.fn(),
   eq: hoisted.eqMock,
   ne: vi.fn(),
-  sql: vi.fn(),
 }));
 
 vi.mock('@/lib/leads/funnel-events', () => ({
@@ -687,7 +691,6 @@ describe('connectOnboardingSpotifyArtist', () => {
   it('marks the profile failed when Spotify import throws', async () => {
     queueOwnedProfile({ existing: 'value' });
     queueNoExistingClaim();
-    queueLatestSettings({ existing: 'value' });
 
     hoisted.syncReleasesFromSpotifyMock.mockRejectedValue(new Error('boom'));
 
@@ -708,12 +711,14 @@ describe('connectOnboardingSpotifyArtist', () => {
       message: 'Spotify import failed.',
       success: false,
     });
-    expect(hoisted.updateSetArgs[1]).toMatchObject({
-      settings: expect.objectContaining({
-        existing: 'value',
-        spotifyImportStatus: 'failed',
-      }),
-    });
+    const patch = new PgDialect().sqlToQuery(
+      hoisted.updateSetArgs[1].settings as SQL
+    );
+    expect(patch.sql).toMatch(/COALESCE\(.+\) \|\| .+::jsonb/);
+    expect(patch.params).toEqual([
+      'settings',
+      JSON.stringify({ spotifyImportStatus: 'failed' }),
+    ]);
     expect(hoisted.captureErrorMock).toHaveBeenCalledWith(
       'Spotify import failed during onboarding connect',
       expect.any(Error),
@@ -830,7 +835,6 @@ describe('connectOnboardingSpotifyArtist', () => {
   it('does not report direct claim success when activation receipt persistence fails', async () => {
     queueOwnedProfile();
     queueNoExistingClaim();
-    queueLatestSettings({ spotifyImportStatus: 'importing' });
     hoisted.readPendingClaimContextMock.mockResolvedValueOnce({
       mode: 'direct_profile',
       creatorProfileId: 'profile_123',
@@ -838,12 +842,6 @@ describe('connectOnboardingSpotifyArtist', () => {
       expectedSpotifyArtistId: 'artist_spotify_id',
       issuedAt: Date.now(),
       expiresAt: Date.now() + 60_000,
-    });
-    hoisted.syncReleasesFromSpotifyMock.mockResolvedValue({
-      imported: 1,
-      releases: [{ id: 'release_1' }],
-      success: true,
-      total: 1,
     });
 
     const { connectOnboardingSpotifyArtist } = await import(
