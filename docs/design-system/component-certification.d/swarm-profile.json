@@ -1,0 +1,9 @@
+{
+  "gates": {
+    "apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx": [
+      "tests",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  }
+}

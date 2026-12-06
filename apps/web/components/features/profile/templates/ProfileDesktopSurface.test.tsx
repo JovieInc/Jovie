@@ -898,17 +898,7 @@ describe('ProfileDesktopSurface', () => {
         socialLinks={[]}
         contacts={contacts}
         photoDownloadSizes={[]}
-        releases={[
-          {
-            id: 'release-1',
-            title: 'Training Season',
-            slug: 'training-season',
-            releaseType: 'single',
-            releaseDate: '2026-04-24',
-            artworkUrl: null,
-            artistNames: ['Tim White'],
-          },
-        ]}
+        releases={[...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES]}
         drawerOpen={false}
         drawerView='menu'
         activeMode='profile'
@@ -921,8 +911,11 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    const releaseLink = screen.getByRole('link', { name: /Training Season/ });
-    expect(releaseLink).toHaveAttribute('href', '/timwhite/training-season');
+    const releaseLink = screen.getByRole('link', { name: /Holding On/ });
+    expect(releaseLink).toHaveAttribute('href', '/timwhite/holding-on');
+    const title = within(releaseLink).getByText('Holding On');
+    expect(title).toHaveClass('wrap-anywhere');
+    expect(title).not.toHaveClass('truncate');
     expect(within(releaseLink).queryByRole('button')).not.toBeInTheDocument();
   });
 
