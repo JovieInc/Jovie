@@ -40,9 +40,6 @@ const meta = {
   component: RichTextEditor,
   parameters: {
     layout: 'padded',
-    jovie: {
-      uncoveredProps: ['editor', 'onPress', 'disabled'],
-    },
   },
   tags: ['autodocs'],
   args: {
