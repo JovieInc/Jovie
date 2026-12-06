@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -266,7 +267,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireContractParallelism: true,
     requireAffTipPack: true,
   });
-  baseline = normalizeParallelMigration(baseline);
+  baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
   const deterministicSteps = new Set([
     linear,
