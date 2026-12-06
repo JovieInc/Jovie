@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -16,7 +16,10 @@ import { load } from 'js-yaml';
 import { deriveSteps } from '../../preflight.mjs';
 import { requiredContexts } from '../queue-parity.mjs';
 import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
-import { withValidationReleaseCaches } from './source-validation-release-cache.test-support.mjs';
+import {
+  readSourceValidationBaseline,
+  withValidationReleaseCaches,
+} from './source-validation-release-cache.test-support.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const read = file => readFileSync(join(root, file), 'utf8');
@@ -38,18 +41,8 @@ const read = file => readFileSync(join(root, file), 'utf8');
 const workflow = /** @type {Workflow} */ (
   load(read('.github/workflows/source-validation.yml'))
 );
-// Compare the original jobs with the actual base, including complete step objects.
 const baseline = /** @type {Workflow} */ (
-  load(
-    execFileSync(
-      'git',
-      ['show', 'origin/main:.github/workflows/source-validation.yml'],
-      {
-        cwd: root,
-        encoding: 'utf8',
-      }
-    )
-  )
+  load(readSourceValidationBaseline(root))
 );
 const cleanup = workflow.jobs['cancel-superseded'];
 const cancelStep = cleanup.steps.find(
