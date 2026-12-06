@@ -1,8 +1,9 @@
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ComponentProps, useEffect, useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { ElectronAPI } from '@/lib/desktop/electron-bridge';
+import { MAX_MESSAGE_LENGTH } from '../types';
 import { ChatEmptyStateComposerRegion } from './ChatEmptyStateComposerRegion';
 import { ChatEmptyStateGreeting } from './ChatEmptyStateGreeting';
 import { ChatEmptyStateOpportunityCards } from './ChatEmptyStateOpportunityCards';
@@ -220,4 +221,109 @@ export const DesktopGuidanceCentered: Story = {
 export const DesktopGuidanceLight: Story = {
   ...DesktopGuidanceDocked,
   parameters: { layout: 'fullscreen', themes: { themeOverride: 'light' } },
+};
+
+export const Loading: Story = {
+  args: {
+    ...Drafting.args,
+    isLoading: true,
+    onInterruptAndSend: undefined,
+  },
+};
+
+export const ErrorOverLimit: Story = {
+  args: {
+    ...Drafting.args,
+    value: 'Release notes. '.repeat(Math.ceil(MAX_MESSAGE_LENGTH / 15) + 1),
+  },
+};
+
+export const PartialAudioOnly: Story = {
+  args: { ...Drafting.args, onFileAttach: undefined },
+};
+
+export const LongContent: Story = {
+  args: {
+    ...Drafting.args,
+    value: 'Review the cover art, credits and release timing.\n'.repeat(20),
+  },
+};
+
+export const Rtl: Story = {
+  args: {
+    ...Drafting.args,
+    value: 'راجع مواعيد إصدار الألبوم وضَع خطة لإعلان الأغنية الجديدة. '.repeat(
+      8
+    ),
+  },
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar'>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+function DictationFailureFixture({
+  args,
+  error,
+}: {
+  readonly args: ChatInputStoryProps;
+  readonly error: 'network' | 'not-allowed';
+}) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const previous = Object.getOwnPropertyDescriptor(
+      window,
+      'SpeechRecognition'
+    );
+    class FailingRecognition {
+      onerror: ((event: { error: string }) => void) | null = null;
+
+      start() {
+        queueMicrotask(() => this.onerror?.({ error }));
+      }
+
+      stop() {}
+      abort() {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', {
+      configurable: true,
+      value: FailingRecognition,
+    });
+    setReady(true);
+    return () => {
+      if (previous)
+        Object.defineProperty(window, 'SpeechRecognition', previous);
+      else Reflect.deleteProperty(window, 'SpeechRecognition');
+    };
+  }, [error]);
+
+  return ready ? <ControlledChatInput {...args} /> : null;
+}
+
+export const OfflineDictation: Story = {
+  args: { ...Drafting.args, dictationEnabled: true },
+  render: args => <DictationFailureFixture args={args} error='network' />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('dictation-toggle'));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      /dictation needs a network connection/i
+    );
+  },
+};
+
+export const PermissionDeniedDictation: Story = {
+  args: OfflineDictation.args,
+  render: args => <DictationFailureFixture args={args} error='not-allowed' />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('dictation-toggle'));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      /microphone access was denied/i
+    );
+  },
 };

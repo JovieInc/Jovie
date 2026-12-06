@@ -8,19 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
 import { useChipTray } from '@/components/jovie/hooks/useChipTray';
 
-/**
- * ARIA combobox contract for the chat composer textarea.
- *
- * When the slash picker is open, the textarea must expose:
- *   - role='combobox'
- *   - aria-expanded='true'
- *   - aria-controls={pickerListId}
- *   - aria-activedescendant={activeRowId}
- *   - aria-autocomplete='list'
- * When closed, only the existing aria-label remains. `aria-expanded` is
- * omitted because it is invalid on a plain textarea without combobox role.
- */
-
+// The native multiline textbox links to the slash listbox and its active
+// option only while the picker is open.
 vi.mock('@/lib/queries/useReleasesQuery', () => ({
   useReleasesQuery: () => ({ data: [], isLoading: false }),
 }));
@@ -141,13 +130,13 @@ function getTextarea(): HTMLTextAreaElement {
   }) as HTMLTextAreaElement;
 }
 
-describe('ChatInput combobox ARIA wiring', () => {
+describe('ChatInput slash picker ARIA wiring', () => {
   it('keeps the canonical case-sensitive accessible name', () => {
     render(withProviders(<Harness />));
     expect(getTextarea()).toHaveAttribute('aria-label', 'Chat Message Input');
   });
 
-  it('starts with no combobox-only attrs when picker closed', () => {
+  it('starts with no listbox attributes when picker closed', () => {
     render(withProviders(<Harness />));
     const textarea = getTextarea();
     expect(textarea).not.toHaveAttribute('aria-expanded');
@@ -156,15 +145,15 @@ describe('ChatInput combobox ARIA wiring', () => {
     expect(textarea).not.toHaveAttribute('aria-activedescendant');
   });
 
-  it('typing "/" opens the picker and wires combobox attrs on the textarea', () => {
+  it('typing "/" opens the picker and links the listbox on the textarea', () => {
     render(withProviders(<Harness />));
     const textarea = getTextarea();
     textarea.focus();
     // Simulate user typing "/" — slash trigger is detected at index 0.
     fireEvent.change(textarea, { target: { value: '/' } });
 
-    expect(textarea).toHaveAttribute('role', 'combobox');
-    expect(textarea).toHaveAttribute('aria-expanded', 'true');
+    expect(textarea).toHaveRole('textbox');
+    expect(textarea).toHaveAttribute('aria-controls');
     expect(textarea).toHaveAttribute('aria-autocomplete', 'list');
     const controls = textarea.getAttribute('aria-controls');
     expect(controls).toBeTruthy();
@@ -180,12 +169,12 @@ describe('ChatInput combobox ARIA wiring', () => {
     expect(activeRow).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('Escape closes the picker, clears combobox attrs, returns focus to textarea', async () => {
+  it('Escape closes the picker, clears listbox attributes, returns focus to textarea', async () => {
     render(withProviders(<Harness />));
     const textarea = getTextarea();
     textarea.focus();
     fireEvent.change(textarea, { target: { value: '/' } });
-    expect(textarea).toHaveAttribute('aria-expanded', 'true');
+    expect(textarea).toHaveAttribute('aria-controls');
 
     // SlashCommandMenu owns the global keydown listener while open.
     fireEvent.keyDown(window, { key: 'Escape' });

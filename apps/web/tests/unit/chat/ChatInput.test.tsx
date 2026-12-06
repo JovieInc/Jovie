@@ -276,7 +276,7 @@ describe('ChatInput', () => {
       fireEvent.change(input, {
         target: { value: '/release ', selectionStart: 9 },
       });
-      const replacement = screen.getByRole('combobox', {
+      const replacement = screen.getByRole('textbox', {
         name: /chat message input/i,
       });
       expect(replacement).not.toBe(input);
