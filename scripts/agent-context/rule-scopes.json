@@ -137,7 +137,7 @@
       "apps/ios/Packages/JovieKit/**",
       "docs/macos/**"
     ],
-    "bodySha256": "9bd27ae5162d6df5852d8dce19c30d2d5ae7baa0ca663089f25b87c377cc8c83"
+    "bodySha256": "fec7d52ac002d921e789889037e5cfe5fff23da9b70a44d45b028efe663fce5a"
   },
   {
     "file": ".claude/rules/motion.md",
