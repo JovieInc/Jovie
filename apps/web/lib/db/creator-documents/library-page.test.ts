@@ -19,15 +19,15 @@ const target = '20000000-0000-4000-8000-000000000001';
 
 beforeAll(async () => {
   await database.open!.exec(`
-    create table creator_documents (id uuid primary key, creator_profile_id uuid, title text, kind text, stage text, current_revision int, created_at timestamptz, updated_at timestamptz);
+    create table creator_documents (id uuid primary key, creator_profile_id uuid, title text, kind text, stage text, current_revision int, created_at timestamptz, updated_at timestamptz, release_id uuid);
     create table creator_document_revisions (document_id uuid, revision int, content jsonb, plain_text text);
   `);
   await database.open!.query(
-    "insert into creator_documents values ($1,$2,'Target','idea','private_draft',2,'2025-01-01',now())",
+    "insert into creator_documents values ($1,$2,'Target','idea','private_draft',2,'2025-01-01',now(),null)",
     [target, owner]
   );
   await database.open!.query(
-    "insert into creator_documents select gen_random_uuid(),$1,'Other','idea','private_draft',1,now(),now() from generate_series(1,51)",
+    "insert into creator_documents select gen_random_uuid(),$1,'Other','idea','private_draft',1,now(),now(),null from generate_series(1,51)",
     [owner]
   );
   await database.open!.exec(

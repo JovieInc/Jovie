@@ -1,15 +1,11 @@
-import { and, desc, sql as drizzleSql, eq, lt, or } from 'drizzle-orm';
-import { isCanonicalUuid } from '@/lib/auth/profile-access';
+import { sql as drizzleSql } from 'drizzle-orm';
 import {
   hashRevision,
   ideaContent,
   nextRevision,
 } from '@/lib/creator-documents/domain';
-import type {
-  CreatorDocumentListItem,
-  CreatorDocumentPage,
-} from '@/lib/creator-documents/types';
 import { db } from '@/lib/db';
+import { discogReleases } from '@/lib/db/schema/content';
 import {
   type CreatorDocumentContent,
   creatorDocumentRevisions,
@@ -20,6 +16,13 @@ import {
   findCapturedPromotion,
   promotionCaptureSql,
 } from './catalog-promotion';
+
+export {
+  listCreatorDocumentReleases,
+  listCreatorDocuments,
+  listReleaseDocuments,
+  setCreatorDocumentRelease,
+} from './document-queries';
 
 export class CreatorDocumentConflictError extends Error {
   constructor(
@@ -48,104 +51,11 @@ export class CreatorDocumentConflictError extends Error {
   }
 }
 
-const CREATOR_DOCUMENT_PAGE_SIZE = 50;
-
-function encodeDocumentCursor(input: {
-  readonly createdAtCursor: string;
-  readonly id: string;
-}) {
-  return Buffer.from(
-    JSON.stringify({ createdAt: input.createdAtCursor, id: input.id })
-  ).toString('base64url');
-}
-
-function decodeDocumentCursor(cursor: string | null | undefined) {
-  if (!cursor) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as {
-      createdAt?: unknown;
-      id?: unknown;
-    };
-    const createdAt = String(parsed.createdAt);
-    if (
-      Number.isNaN(new Date(createdAt).getTime()) ||
-      typeof parsed.id !== 'string' ||
-      !isCanonicalUuid(parsed.id)
-    ) {
-      return null;
-    }
-    return { createdAt, id: parsed.id };
-  } catch {
-    return null;
+export class CreatorDocumentReleaseUnavailableError extends Error {
+  constructor() {
+    super('Release is unavailable');
+    this.name = 'CreatorDocumentReleaseUnavailableError';
   }
-}
-
-export async function listCreatorDocuments(
-  creatorProfileId: string,
-  options: {
-    readonly cursor?: string | null;
-    readonly documentId?: string;
-  } = {}
-): Promise<CreatorDocumentPage> {
-  const cursor = decodeDocumentCursor(options.cursor);
-  if (options.cursor && !cursor) {
-    throw new Error('Invalid creator document cursor');
-  }
-  const rows = await db
-    .select({
-      id: creatorDocuments.id,
-      title: creatorDocuments.title,
-      kind: creatorDocuments.kind,
-      stage: creatorDocuments.stage,
-      currentRevision: creatorDocuments.currentRevision,
-      content: creatorDocumentRevisions.content,
-      plainText: creatorDocumentRevisions.plainText,
-      updatedAt: creatorDocuments.updatedAt,
-      createdAtCursor: drizzleSql<string>`${creatorDocuments.createdAt}::text`,
-    })
-    .from(creatorDocuments)
-    .innerJoin(
-      creatorDocumentRevisions,
-      and(
-        eq(creatorDocumentRevisions.documentId, creatorDocuments.id),
-        eq(creatorDocumentRevisions.revision, creatorDocuments.currentRevision)
-      )
-    )
-    .where(
-      and(
-        eq(creatorDocuments.creatorProfileId, creatorProfileId),
-        options.documentId
-          ? eq(creatorDocuments.id, options.documentId)
-          : undefined,
-        cursor
-          ? or(
-              drizzleSql`${creatorDocuments.createdAt} < ${cursor.createdAt}::timestamptz`,
-              and(
-                drizzleSql`${creatorDocuments.createdAt} = ${cursor.createdAt}::timestamptz`,
-                lt(creatorDocuments.id, cursor.id)
-              )
-            )
-          : undefined
-      )
-    )
-    .orderBy(desc(creatorDocuments.createdAt), desc(creatorDocuments.id))
-    .limit(CREATOR_DOCUMENT_PAGE_SIZE + 1);
-
-  const pageRows = rows.slice(0, CREATOR_DOCUMENT_PAGE_SIZE);
-  const documents: CreatorDocumentListItem[] = pageRows.map(
-    ({ createdAtCursor: _createdAtCursor, ...row }) => ({
-      ...row,
-      updatedAt: row.updatedAt.toISOString(),
-    })
-  );
-  const last = pageRows.at(-1);
-  return {
-    documents,
-    nextCursor:
-      rows.length > CREATOR_DOCUMENT_PAGE_SIZE && last
-        ? encodeDocumentCursor(last)
-        : null,
-  };
 }
 
 export async function captureCreatorIdea(input: {
@@ -154,12 +64,14 @@ export async function captureCreatorIdea(input: {
   readonly title: string;
   readonly body: string;
   readonly idempotencyKey: string;
+  readonly releaseId?: string;
   readonly catalogSelection?: {
     readonly releaseId: string;
     readonly profileId: string;
   };
 }): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
   const selected = input.catalogSelection;
+  const releaseId = selected?.releaseId ?? input.releaseId ?? null;
   if (selected && selected.profileId !== input.creatorProfileId)
     throw new CatalogSelectionUnavailable();
   const source =
@@ -179,10 +91,15 @@ export async function captureCreatorIdea(input: {
   }>(drizzleSql`
     with inserted_document as (
       insert into ${creatorDocuments} (
-        "creator_profile_id", "title", "kind", "capture_idempotency_key"
+        "creator_profile_id", "title", "kind", "capture_idempotency_key", "release_id"
       )
-      select ${input.creatorProfileId}, ${input.title}, 'idea', ${key}
+      select ${input.creatorProfileId}, ${input.title}, 'idea', ${key}, ${releaseId}::uuid
       where ${source?.eligible ?? drizzleSql`true`}
+        and (${releaseId}::uuid is null or exists (
+          select 1 from ${discogReleases}
+          where ${discogReleases.id} = ${releaseId}
+            and ${discogReleases.creatorProfileId} = ${input.creatorProfileId}
+        ))
       on conflict ("creator_profile_id", "capture_idempotency_key")
         where "capture_idempotency_key" is not null
       do update set
@@ -221,6 +138,9 @@ export async function captureCreatorIdea(input: {
     );
     if (!documentId) throw new CatalogSelectionUnavailable();
     return { documentId, deduplicated: true };
+  }
+  if (!result?.documentId && releaseId) {
+    throw new CreatorDocumentReleaseUnavailableError();
   }
   if (!result?.documentId) throw new Error('Idea capture did not persist');
   return { documentId: result.documentId, deduplicated: !result.created };

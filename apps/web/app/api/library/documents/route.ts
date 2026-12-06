@@ -7,6 +7,7 @@ import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
 import { CatalogSelectionUnavailable } from '@/lib/db/creator-documents/catalog-promotion';
 import {
+  CreatorDocumentReleaseUnavailableError,
   captureCreatorIdea,
   listCreatorDocuments,
 } from '@/lib/db/creator-documents/store';
@@ -85,6 +86,12 @@ export async function POST(request: Request) {
     if (error instanceof CatalogSelectionUnavailable) {
       return NextResponse.json(
         { error: 'Selected work is unavailable' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+    if (error instanceof CreatorDocumentReleaseUnavailableError) {
+      return NextResponse.json(
+        { error: error.message },
         { status: 404, headers: NO_STORE_HEADERS }
       );
     }

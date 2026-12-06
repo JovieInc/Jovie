@@ -255,7 +255,8 @@ import {
   LIBRARY_SEARCH_PARAM,
   normalizeLibrarySearchQuery,
 } from './library-text-search';
-import { PostReleasePanel, RightsholdersList } from './PostReleasePanel';
+import { RightsholdersList } from './PostReleasePanel';
+import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
   YouTubeOptimizationPanel,
@@ -2774,18 +2775,15 @@ function AssetDrawer({
                   </InspectorSection>
                 ) : null}
 
-                {!isMerch && hasPostReleaseActivity ? (
-                  <InspectorSection title='Activity'>
-                    <PostReleasePanel
-                      key={current.id}
-                      asset={current}
-                      creatorProfileId={profileId}
-                      bundle={inspectorBundle}
-                      onFindingChange={handleFindingChange}
-                      disabled={!open}
-                    />
-                  </InspectorSection>
-                ) : null}
+                <WorkInspectorDocumentsAndActivity
+                  asset={current}
+                  documentsVisible={open && workKind === 'release'}
+                  activityVisible={!isMerch && hasPostReleaseActivity}
+                  open={open}
+                  profileId={profileId}
+                  bundle={inspectorBundle}
+                  onFindingChange={handleFindingChange}
+                />
               </>
             ) : isMerch || isTake ? (
               <InspectorEmpty message={`No files for this ${noFilesFor}.`} />

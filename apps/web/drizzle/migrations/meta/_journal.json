@@ -1233,6 +1233,13 @@
       "when": 1796560949450,
       "tag": "0196_growth_cost_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796565628102,
+      "tag": "0197_creator_document_release",
+      "breakpoints": true
     }
   ]
 }
