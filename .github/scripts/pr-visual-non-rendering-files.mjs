@@ -1,9 +1,15 @@
-// Reviewed non-rendering source paths for pr-visual-capture-surfaces.mjs.
+// Non-rendering source paths for the PR visual capture router
+// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
+// the size-500 guard; the router imports this set unchanged.
+import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// JOV-15384/JOV-8731 require explicit paths and functional checks.
-// Neighboring files may render UI; generic captures cannot certify these paths.
+// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
+// Keep this explicit: a library neighbor can contain presentation logic.
+// These HTTP/SQL/tool operations still require their functional source checks;
+// a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  ...AI_BACKEND_FILES,
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -152,13 +158,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
-  'apps/web/lib/ai/routing.json',
-  'apps/web/lib/ai/workers-ai.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
@@ -186,18 +185,6 @@ export const NON_RENDERING_FILES = new Set([
   // capture the painted mount/upgrade surface on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
-  'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
-  'apps/web/lib/chat/attachment-policy.ts',
-  'apps/web/lib/constants/ai-models.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
@@ -466,7 +453,10 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
-  // JOV-7663/JOV-16517: JSON and store contracts; the link and claim pages render UI.
+  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
+  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
+  // and claim pages own paint; their route suites + create-read-reuse proof
+  // certify behavior.
   'apps/web/app/api/links/route.ts',
   'apps/web/lib/db/schema/smart-links.ts',
   'apps/web/lib/smart-link-mvp/contract.ts',
@@ -474,7 +464,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
-  // JOV-16690: shared-work storage and access policy covered by the lib/works PGlite evals.
+  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
+  // server-side identity/grant store. Nothing renders them until the releases
+  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
   'apps/web/lib/db/schema/work-access.ts',
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
