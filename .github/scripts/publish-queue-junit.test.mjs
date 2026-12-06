@@ -340,6 +340,16 @@ test('the existing report publishes trusted queue evidence and keeps secrets off
   );
   assert.equal(checkout.with['persist-credentials'], false);
   assert.equal(checkout.with.ref, undefined); // Trusted workflow revision, never artifact source.
+  const readToken = publisher.steps.find(step => step.id === 'read-token');
+  const reports = publisher.steps.find(step => step.id === 'reports');
+  assert.match(readToken.uses, /^actions\/create-github-app-token@/);
+  assert.equal(readToken.with['permission-actions'], 'read');
+  assert.equal(readToken.with['permission-contents'], 'read');
+  assert.ok(!readToken['continue-on-error']);
+  assert.ok(
+    publisher.steps.indexOf(readToken) < publisher.steps.indexOf(reports)
+  );
+  assert.equal(reports.env.GH_TOKEN, '${{ steps.read-token.outputs.token }}');
   const upload = publisher.steps.find(step =>
     step.uses?.startsWith('codecov/test-results-action@')
   );
