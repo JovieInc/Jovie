@@ -14,6 +14,7 @@ import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.m
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
+  RELEASE_AUDIO_CAPTURE_ROUTE,
 } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
@@ -94,13 +95,17 @@ const LIBRARY_WORK_TITLES = [
   'Night Drive (Official Video)',
 ];
 const LIBRARY_WORK_SELECTED = 'Take Me Over';
+const LIBRARY_WORK_AUDIO_DRAFT = 'Night Drive';
 
 /**
  * Actual Work page over fixture assets: toolbar, every row kind, then the
  * real inspector's Files tab for one release. Opening a row and a tab is
  * presentation only; with no profile the surface makes no request or write.
  */
-async function prepareLibraryWork(page, timeout) {
+async function prepareLibraryWork(page, timeout, captureAudioUpload) {
+  const selectedWork = captureAudioUpload
+    ? LIBRARY_WORK_AUDIO_DRAFT
+    : LIBRARY_WORK_SELECTED;
   const fixture = visible(page.getByTestId('library-work-render-fixture'));
   await fixture.waitFor({ state: 'visible', timeout });
   const surface = visible(fixture.getByTestId('library-surface'));
@@ -114,16 +119,16 @@ async function prepareLibraryWork(page, timeout) {
       state: 'visible',
       timeout,
     });
-  await visible(
-    surface.getByText(LIBRARY_WORK_SELECTED, { exact: true })
-  ).click({ timeout });
+  await visible(surface.getByText(selectedWork, { exact: true })).click({
+    timeout,
+  });
   // Desktop paints the inspector in the shell's rail slot; below lg the same
   // drawer is a full-screen sheet portaled to <body>, outside the fixture.
   const inspector = visible(page.getByTestId('library-asset-drawer'));
   await visible(
     inspector
       .getByTestId('library-asset-entity-header')
-      .filter({ hasText: LIBRARY_WORK_SELECTED })
+      .filter({ hasText: selectedWork })
   ).waitFor({ state: 'visible', timeout });
   await visible(
     inspector.getByRole('tab', { name: 'Files', exact: true })
@@ -137,10 +142,41 @@ async function prepareLibraryWork(page, timeout) {
     (await inspector.getByText(DEAD_END_COPY).count())
   )
     throw new Error('Work page rendered dead-end copy');
+  if (captureAudioUpload) {
+    // Hold the token request in the browser so no upload leaves the fixture.
+    const tokenUrl = '**/api/library/audio/upload-token';
+    await page.route(tokenUrl, () => {});
+    const tokenRequest = page.waitForRequest(tokenUrl, { timeout });
+    await Promise.all([
+      tokenRequest,
+      inspector.getByTestId('library-attach-file-input').setInputFiles(
+        {
+          name: 'capture.mp3',
+          mimeType: 'audio/mpeg',
+          buffer: Buffer.from('fixture audio'),
+        },
+        { timeout }
+      ),
+    ]);
+    const progress = visible(
+      inspector.getByRole('progressbar', { name: 'Uploading Audio' })
+    );
+    await progress.waitFor({ state: 'visible', timeout });
+    await progress.scrollIntoViewIfNeeded({ timeout });
+    const percent = await progress.getAttribute('aria-valuenow');
+    if (percent !== '0') throw new Error('Expected a pending audio transfer');
+    return {
+      state: 'library-work-audio-upload',
+      selectedWork,
+      progressPercent: 0,
+      presentationOnly: true,
+    };
+  }
+
   return {
     state: 'library-work-files-inspector',
     rows: LIBRARY_WORK_TITLES,
-    selectedWork: LIBRARY_WORK_SELECTED,
+    selectedWork,
     presentationOnly: true,
   };
 }
@@ -261,8 +297,15 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
-  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
-    return prepareLibraryWork(page, timeout);
+  if (
+    route === LIBRARY_WORK_CAPTURE_ROUTE ||
+    route === RELEASE_AUDIO_CAPTURE_ROUTE
+  )
+    return prepareLibraryWork(
+      page,
+      timeout,
+      route === RELEASE_AUDIO_CAPTURE_ROUTE
+    );
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE) {
     await page
       .getByRole('heading', { name: 'Approved Photos' })
@@ -306,6 +349,13 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'library-catalog-row-states' &&
       LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.presentationOnly === true
+    );
+  if (route === RELEASE_AUDIO_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-work-audio-upload' &&
+      observed.selectedWork === LIBRARY_WORK_AUDIO_DRAFT &&
+      observed.progressPercent === 0 &&
       observed.presentationOnly === true
     );
   if (route === LIBRARY_WORK_CAPTURE_ROUTE)

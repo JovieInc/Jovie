@@ -250,6 +250,16 @@ describe('app render fixture routing', () => {
     expect(routing.review_status).toBe('advisory');
   });
 
+  it('routes the release audio panel to the active upload capture', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
+  });
+
   it('captures the PR #27157 change set with no missing coverage', () => {
     const routing = routeChangedFiles([
       'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',

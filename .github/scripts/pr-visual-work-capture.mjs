@@ -9,6 +9,7 @@
 export const APPROVED_PHOTOS_CAPTURE_ROUTE =
   '/renders/surfaces/library-approved-photos';
 export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
+export const RELEASE_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio-upload`;
 
 // Direct children of the Work route folder. Stories keep their own story
 // surface; library-catalog-columns keeps the catalog fixture (exact routes
@@ -98,6 +99,10 @@ export function workCaptureRouting(file, changedFiles = []) {
     )
   )
     return { route: APPROVED_PHOTOS_CAPTURE_ROUTE };
+  if (
+    file === 'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx'
+  )
+    return { route: RELEASE_AUDIO_CAPTURE_ROUTE };
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };
