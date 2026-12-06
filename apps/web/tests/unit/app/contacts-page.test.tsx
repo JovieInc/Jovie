@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { queryKeys } from '@/lib/queries/keys';
 
 const {
   loadRouteContextMock,
@@ -157,9 +159,31 @@ describe('canonical contacts page', () => {
       totalAudienceCount: 0,
     });
 
-    render(await resolveAudienceWorkspace());
+    const client = new QueryClient();
+    const key = queryKeys.audience.members(profile.id, {
+      sort: 'lastSeen',
+      direction: 'desc',
+      segments: [],
+      view: 'all',
+    });
+    client.setQueryData(
+      key,
+      {
+        pages: [{ rows: [{ id: 'old-row' }], total: 1 }],
+        pageParams: ['first'],
+      },
+      { updatedAt: 1 }
+    );
+    const workspace = await resolveAudienceWorkspace();
+    render(
+      <QueryClientProvider client={client}>{workspace}</QueryClientProvider>
+    );
 
     expect(screen.getByText('Audience client')).toBeInTheDocument();
+    expect(client.getQueryData(key)).toEqual({
+      pages: [{ rows: [], total: 0 }],
+      pageParams: ['first'],
+    });
     expect(audienceServerDataMock).toHaveBeenCalledOnce();
     expect(audienceServerDataMock).toHaveBeenCalledWith(
       expect.objectContaining({
