@@ -251,6 +251,7 @@
     "postmortem:linkage:check": "node scripts/postmortem-linkage-check.mjs",
     "postmortem:review": "node scripts/postmortem-review.mjs",
     "preflight": "node scripts/preflight.mjs",
+    "ai:usage-report": "node scripts/ai-gateway-report.mjs --usage",
     "preflight:changed": "node scripts/preflight-changed.mjs",
     "preflight:remote": "node scripts/preflight-remote.mjs",
     "pr:comment": "node scripts/pr-comment.mjs",

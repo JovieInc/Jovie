@@ -7,7 +7,10 @@ import { getWorktreeAttributes } from '@/lib/observability/worktree-runtime';
  * Clerk user ids and conversation/thread ids wherever available.
  */
 
+export type AiAccountClass = 'real' | 'test' | 'dogfood' | 'system';
+
 export type AiTelemetryIdentity = {
+  readonly accountClass?: AiAccountClass;
   readonly userId?: string | null;
   readonly sessionId?: string | null;
 };
@@ -35,6 +38,8 @@ export function buildAiTelemetry(options: AiTelemetryOptions) {
   }
 
   Object.assign(metadata, getWorktreeAttributes());
+  metadata.accountClass =
+    options.identity?.accountClass ?? (userId ? 'real' : 'system');
 
   return {
     isEnabled: true,
