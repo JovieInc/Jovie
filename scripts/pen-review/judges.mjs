@@ -116,6 +116,7 @@ export async function callVision({
   auth,
   prompt,
   png,
+  references = /** @type {Buffer[]} */ ([]),
   model = JUDGE_MODEL,
   timeoutMs = 45_000,
   fetchImpl = fetch,
@@ -138,12 +139,12 @@ export async function callVision({
           role: 'user',
           content: [
             { type: 'text', text: prompt },
-            {
+            ...[png, ...references].map(image => ({
               type: 'image_url',
               image_url: {
-                url: `data:image/png;base64,${png.toString('base64')}`,
+                url: `data:image/png;base64,${image.toString('base64')}`,
               },
-            },
+            })),
           ],
         },
       ],
