@@ -2,7 +2,7 @@
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
-
+import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -14,6 +14,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...AUTH_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
   // The Library editor and release panel have dedicated rendered stories.
@@ -142,11 +143,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
