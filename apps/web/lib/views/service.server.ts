@@ -9,6 +9,7 @@ import {
   dashboardViews,
   dashboardViewVersions,
 } from '@/lib/db/schema/dashboard-views';
+import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { VIEW_SPEC_MAX_BYTES, type ViewSpec, viewSpecSchema } from './spec';
 import { generateViewShareToken, isViewShareToken } from './token';
 import type { SharedViewViewerState } from './viewer-state';
@@ -145,6 +146,25 @@ export async function publishView(
 }
 
 export async function getSharedView(token: string): Promise<SharedView | null> {
+  if (token === 'screen-cert' && isRenderFixtureEnabled()) {
+    const title = 'Weekly streaming snapshot';
+    return {
+      id: 'screen-cert',
+      title,
+      version: 1,
+      updatedAt: new Date('2026-11-22T00:00:00Z'),
+      ownerUserId: 'screen-cert',
+      spec: {
+        schema: 'jovie.view.v1',
+        title,
+        description: 'A shared dashboard for this week’s music performance.',
+        blocks: [
+          { type: 'stat', label: 'Streams', value: '12,240' },
+          { type: 'stat', label: 'Listeners', value: '3,850' },
+        ],
+      },
+    };
+  }
   if (!isViewShareToken(token)) return null;
   const [row] = await db
     .select({

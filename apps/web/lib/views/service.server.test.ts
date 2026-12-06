@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
   inserts: [] as { table: string; values: Record<string, unknown> }[],
@@ -160,6 +160,28 @@ describe('publishView', () => {
     ).rejects.toMatchObject({ code: 'spec_too_large' });
     expect(hoisted.atomicOptions).toHaveLength(0);
   });
+});
+
+describe('shared view render fixture', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['development', 'production'])(
+    'only serves the reserved token outside the production deployment (%s)',
+    async deployment => {
+      vi.stubEnv('CI', 'true');
+      vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+      vi.stubEnv('VERCEL_ENV', deployment);
+      const result = await getSharedView('screen-cert');
+      if (deployment === 'production') {
+        expect(result).toBeNull();
+      } else {
+        expect(result).toMatchObject({
+          title: 'Weekly streaming snapshot',
+          spec: { schema: 'jovie.view.v1' },
+        });
+      }
+    }
+  );
 });
 
 describe('getSharedView', () => {
