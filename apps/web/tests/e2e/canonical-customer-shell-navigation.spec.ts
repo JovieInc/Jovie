@@ -152,6 +152,7 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     // Utility rows: Public Profile (any creator with a handle, since #16320)
     // then Settings.
     await expect(expandedLinks).toHaveCount(6);
+    await expect(expandedLinks.first()).toBeFocused();
     const expandedContract = await linkContract(expandedLinks);
     expect(expandedContract.slice(0, 4)).toEqual(
       CANONICAL_LABELS.map((label, index) => ({
@@ -170,7 +171,10 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     }
 
     await page.keyboard.press('Escape');
+    await expect(expanded).toHaveCount(0);
     await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(more).toBeFocused();
+    await expect(tabs).toBeVisible();
     const tabsAfterCollapse = await tabs.boundingBox();
     // Receipt for the exact-box stability contract: both snapshots travel
     // with the run so a mismatch names the axis and the delta directly.
