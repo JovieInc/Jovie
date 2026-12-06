@@ -1,8 +1,9 @@
 'use client';
 
-import { HostDrawnInput } from '@jovie/ui';
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { Search } from 'lucide-react';
 import {
+  type ComponentPropsWithRef,
   type KeyboardEvent as ReactKeyboardEvent,
   useLayoutEffect,
   useRef,
@@ -59,41 +60,59 @@ export function CmdKMainPlaneSearchInput({
   }, [open]);
 
   return (
-    <div className='flex h-full min-w-0 flex-1 items-center gap-2 text-sm text-primary-token'>
-      <Search
-        className='size-4 shrink-0 text-tertiary-token'
-        aria-hidden='true'
-      />
-      <HostDrawnInput
-        ref={inputRef}
-        id={`${listId}-input`}
-        type='search'
-        value={draft}
-        onChange={event => {
-          const next = event.target.value;
-          inboundEchoesRef.current.add(next);
-          draftRef.current = next;
-          setDraft(next);
-          onQueryChange(next);
-        }}
-        onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
-          event.stopPropagation();
-          onKeyDown(event.nativeEvent);
-        }}
-        placeholder='Search Jovie or run a command…'
-        className='min-w-0 flex-1 appearance-none'
-        aria-label='Command Palette Search'
-        role='combobox'
-        aria-autocomplete='list'
-        aria-controls={listId}
-        aria-activedescendant={activeRowId ?? undefined}
-        aria-describedby={descriptionId}
-        aria-expanded={open}
-        data-testid='command-palette-header-input'
-      />
-      <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
-        Esc
-      </span>
+    <CmdKSearchField
+      ref={inputRef}
+      id={`${listId}-input`}
+      value={draft}
+      onChange={event => {
+        const next = event.target.value;
+        inboundEchoesRef.current.add(next);
+        draftRef.current = next;
+        setDraft(next);
+        onQueryChange(next);
+      }}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
+        event.stopPropagation();
+        onKeyDown(event.nativeEvent);
+      }}
+      aria-controls={listId}
+      aria-activedescendant={activeRowId ?? undefined}
+      aria-describedby={descriptionId}
+      aria-expanded={open}
+    />
+  );
+}
+
+type CmdKSearchFieldProps = Omit<
+  ComponentPropsWithRef<'input'>,
+  'type' | 'role' | 'className'
+>;
+
+/**
+ * The command palette search, shared by the dialog and the main-plane header:
+ * the icon, the combobox input and the Esc hint sit in one CompositeField, so
+ * keyboard focus rings the whole field and follows its radius instead of a
+ * square ring on the bare input. The host draws the surface.
+ */
+export function CmdKSearchField(props: CmdKSearchFieldProps) {
+  return (
+    <div className='flex h-full min-w-0 flex-1 items-center text-sm text-primary-token'>
+      <CompositeField shape='md' size='sm' surface='none' className='w-full'>
+        <Search className='size-4 shrink-0 text-tertiary-token' />
+        <HostDrawnInput
+          type='search'
+          placeholder='Search Jovie or run a command…'
+          className='min-w-0 flex-1 appearance-none'
+          aria-label='Command Palette Search'
+          role='combobox'
+          aria-autocomplete='list'
+          data-testid='command-palette-header-input'
+          {...props}
+        />
+        <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
+          Esc
+        </span>
+      </CompositeField>
     </div>
   );
 }

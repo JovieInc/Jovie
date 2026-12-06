@@ -6,14 +6,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_SHOTS } from '@/lib/screenshots/product-shots';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
-import {
-  isShotStale,
-  type ShotManifestEntry,
-} from '../../../scripts/product-shots/plan';
 import {
   type CatalogEntry,
   provenanceProblems,
@@ -33,7 +29,6 @@ import { scanMarketingVisuals } from './truthful-visuals/scan';
 const SRC = 'components';
 const GETTER = ['getMarketingExport', 'Image'].join('');
 const root = process.cwd();
-const repoRoot = resolve(root, '../..');
 
 interface BaselineEntry {
   readonly route: string;
@@ -132,21 +127,11 @@ describe('marketing product visuals are truthful', () => {
     }
   });
 
-  it('has no product shot whose source files changed since it was rendered', () => {
-    const manifest = JSON.parse(
-      readFileSync(
-        join(root, 'lib/screenshots/product-shots.manifest.json'),
-        'utf8'
-      )
-    ) as { shots: Record<string, ShotManifestEntry> };
-    const stale = PRODUCT_SHOTS.filter(spec =>
-      isShotStale(repoRoot, spec, manifest.shots)
-    ).map(spec => spec.id);
-    expect(
-      stale,
-      'Re-render: pnpm --filter @jovie/web shots:render --stale'
-    ).toEqual([]);
-  });
+  // Freshness (a shot's sources changed since it was rendered) is not checked
+  // here: this suite runs in the merge queue, and a stale image bounced every
+  // PR queued behind the one that changed a screen. The Product Screenshots
+  // workflow reports stale shots after merge (product-shots-freshness job,
+  // scripts/product-shots/report-stale.ts) and files one repair.
 });
 
 describe('scanner (seeded visuals)', () => {

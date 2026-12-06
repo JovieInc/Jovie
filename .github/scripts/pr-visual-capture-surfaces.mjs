@@ -104,7 +104,7 @@ const SIGNIN_CAPTURE_FILE =
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
-  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
+  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
 
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
@@ -226,14 +226,14 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/lib/brand/tokens.ts',
 ]);
 
+const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [
-    // Reads the product-shot manifest and sizes <ProductShot>; the shots render
-    // on the artist-profiles marketing page (see each spec's placements).
-    new Set(['apps/web/lib/screenshots/product-shots.ts']),
+    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
   [

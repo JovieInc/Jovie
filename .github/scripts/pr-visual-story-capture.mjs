@@ -44,6 +44,10 @@ const stories = [
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
   [
+    'dashboard/atoms/CopyLinkInput.tsx',
+    'dashboard-atoms-copylinkinput--default',
+  ],
+  [
     'dashboard/molecules/MatchConfidenceBreakdown.tsx',
     'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
   ],
@@ -58,6 +62,10 @@ const stories = [
   [
     'dashboard/organisms/releases/cells/AvailabilityCell.stories.tsx',
     'features-dashboard-organisms-releases-cells-availabilitycell--offline',
+  ],
+  [
+    'dashboard/organisms/onboarding/OnboardingHandleStep.tsx',
+    'features-dashboard-organisms-onboarding-onboardinghandlestep--default',
   ],
   [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
