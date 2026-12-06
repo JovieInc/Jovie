@@ -1,4 +1,22 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+
+/** @param {string} root */
+export function readSourceValidationBaseline(root) {
+  const options = { cwd: root, encoding: /** @type {const} */ ('utf8') };
+  // Compare with the base of the tree under test. On the queue's synthetic
+  // commit this is the queued base, even if origin/main has advanced.
+  const base = execFileSync(
+    'git',
+    ['merge-base', 'HEAD', 'origin/main'],
+    options
+  ).trim();
+  return execFileSync(
+    'git',
+    ['show', `${base}:.github/workflows/source-validation.yml`],
+    options
+  );
+}
 
 const restoreName = 'Restore pinned validation tool releases';
 const cachePath = '/tmp/jovie-validation-releases';
@@ -21,9 +39,12 @@ export function withValidationReleaseCaches(baseline) {
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
-  scanner.with.key =
+  const scannerKey =
     "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  if (scanner.with.key !== scannerKey) {
+    scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+    scanner.with.key = scannerKey;
+  }
 
   const consumers = [
     ['migration', 'Lint added or changed migration SQL', ''],
