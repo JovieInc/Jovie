@@ -161,6 +161,7 @@ export async function callRelay({
   schemaName = 'audience_judgement',
   timeoutMs = 300_000,
   maxTokens = MAX_OUTPUT_TOKENS,
+  reasoningEffort = undefined,
   baseUrl = undefined,
   env = process.env,
   createClient = createApiClient,
@@ -186,6 +187,8 @@ export async function callRelay({
     body: {
       model,
       max_tokens: maxTokens,
+      // Only when asked: other judges keep each model's default reasoning.
+      ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
       response_format: {
         type: 'json_schema',
         json_schema: { name: schemaName, strict: true, schema },
