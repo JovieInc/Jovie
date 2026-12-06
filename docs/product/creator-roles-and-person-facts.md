@@ -56,14 +56,18 @@ people care, consider birthdays, and make the desktop profile an SEO entity page
 8. **Comp cards** are either generated from the owner's approved press photos
    (`profile_photos.photo_type='press'`) plus public stats, or an uploaded agency
    card (PDF or image). Stored as `creator_comp_cards` (profile, role, source
-   `generated|uploaded`, photo ids, file url, version). Share URL:
-   `/[username]/comp-card`. Print format 5.5 × 8.5 in, two sides.
+   `generated|uploaded`, photo ids, file url, version).
+   Print format 5.5 × 8.5 in, two sides.
+   The comp card is never shown on the profile (Tim, 2026-12-06: "for the models dont put their comp cards on their profile. it should be a request one sheet action, we capture their email then share it. same gating technque can be used for assets. in the about apge like epk or press photos.").
+   It sits behind a "Request one sheet" action: the requester gives name and email, the request lands in `profile_inquiries` (`category='asset_request'`, asset kind `comp_card`), and Jovie emails them an expiring link to `/[username]/comp-card`.
+   The same email gate covers the About page's EPK and full press photo set (asset kinds `epk`, `press_photos`).
+   The requester list is the owner's to see in Jovie.
 9. **Seed data is test-only.** Five realistic fixture people (model, actor,
    athlete, author, founder, plus one multi-role model-DJ) go into the test and
    staging seed (`apps/web/tests/seed-test-data.ts`, `scripts/drizzle-seed.ts`).
    Agents never write prod data.
 10. **Design is in Pen.** Frames: `profile-about-model`, `comp-card`,
-    `settings-creator-stats`, `profile-desktop-entity`
+    `identity-rail-person-facts`, `profile-desktop-entity`
     (`docs/design-system/pen-briefs/`). Figma boards are a stopgap only.
 
 Ship now / Re-evaluate when / Then: visibility defaults above. Re-evaluate when
@@ -93,12 +97,12 @@ owner's choice.
 1. **Data layer** (no UI): roles column, `creator_person_facts` table, registry,
    units, visibility, `getPublicPersonFacts`, JSON-LD `Person` properties from
    public facts, leak eval, seed fixtures.
-2. **Owner editor**: roles chips and per-role facts section in
-   `/app/settings/profile` (frame `settings-creator-stats`), plus a Jovie chat
-   tool so "set my height to 5'10"" works.
-3. **About section + requests**: model stats and comp card on
-   `/[username]/about` (frame `profile-about-model`), Request sheet into
-   `profile_inquiries`, upload of an existing agency comp card.
+2. **Owner editor**: inline editing where the facts show, in the right rail of
+   the owner's own Jovie profile row, pinned to the top of Identity
+   (`/app/presence`, frame `identity-rail-person-facts`). Roles chips, one section
+   per role, a visibility glyph per row, plus a Jovie chat tool so
+   "set my height to 5'10\"" works. No separate settings form.
+3. **About section + requests**: model stats on `/[username]/about` (frame `profile-about-model`), the email-gated request sheet for on-request facts, the one sheet, the EPK and press photos into `profile_inquiries`, the emailed expiring link, and upload of an existing agency comp card.
 4. **Generated comp card**: `/[username]/comp-card` page and PDF from press
    photos (frame `comp-card`); `comp_card` chat entity on the JOV-16601 kind map.
 5. **Other roles**: actor, athlete, author, founder sections, pressure-tested
