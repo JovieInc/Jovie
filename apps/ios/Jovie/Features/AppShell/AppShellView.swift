@@ -715,11 +715,7 @@ struct AppShellView<
     }
 
     if state.selectedTab != previousTab {
-      withAnimation(JovieMotion.easeOut(duration: JovieMotion.slowDuration)) {
-        selectedTab = state.selectedTab
-      }
-    } else {
-      selectedTab = state.selectedTab
+      selectTab(state.selectedTab)
     }
   }
 
