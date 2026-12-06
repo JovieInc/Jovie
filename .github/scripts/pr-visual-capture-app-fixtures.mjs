@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -340,6 +341,53 @@ async function prepareSettingsConnectors(page, timeout) {
   };
 }
 
+async function prepareDocumentHistory(page, timeout) {
+  const fixture = visible(
+    page.getByTestId('library-document-history-render-fixture')
+  );
+  await fixture.waitFor({ timeout });
+  await page.route(
+    '**/api/library/documents/11111111-1111-4111-8111-111111111111/history',
+    request => {
+      if (request.request().method() !== 'GET') return request.abort();
+      return request.fulfill({
+        json: {
+          revisions: [
+            {
+              revision: 2,
+              title: 'Release announcement',
+              authorKind: 'jovie',
+              createdAt: '2026-11-30T14:00:00.000Z',
+            },
+            {
+              revision: 1,
+              title: 'Single announcement draft',
+              authorKind: 'creator',
+              createdAt: '2026-11-29T14:00:00.000Z',
+            },
+          ],
+          nextBefore: null,
+        },
+      });
+    }
+  );
+  await visible(page.getByRole('button', { name: 'More actions' })).click({
+    timeout,
+  });
+  await visible(page.getByRole('menuitem', { name: 'Version History' })).click({
+    timeout,
+  });
+  const history = visible(
+    page.getByRole('region', { name: 'Version History' })
+  );
+  await history.getByText(/R2 · Jovie/).waitFor({ timeout });
+  await history.getByText(/R1 · Creator/).waitFor({ timeout });
+  await history
+    .getByRole('button', { name: 'Restore version 1' })
+    .click({ trial: true, timeout });
+  return { state: 'library-document-history', presentationOnly: true };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
@@ -347,6 +395,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
+  if (route === LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE)
+    return prepareDocumentHistory(page, timeout);
   if (
     route === LIBRARY_WORK_CAPTURE_ROUTE ||
     route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE ||
@@ -378,6 +428,11 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-document-history' &&
+      observed.presentationOnly === true
+    );
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-approved-photos' &&

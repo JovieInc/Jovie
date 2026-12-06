@@ -181,6 +181,19 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual([route]);
   });
 
+  it('routes the document history editor and its persistence paths to the history fixture', () => {
+    const files = [
+      'apps/web/app/api/library/documents/[id]/history/route.ts',
+      'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      'apps/web/lib/db/creator-documents/store.ts',
+      'apps/web/lib/db/schema/creator-documents.ts',
+    ];
+    expect(routeChangedFiles(files)).toMatchObject({
+      routes: ['/renders/surfaces/library-document-history'],
+    });
+    expect(routeChangedFiles(files).missingCoverage).toBeUndefined();
+  });
+
   it.each([
     'apps/web/lib/screen-cert/app-render-surfaces.ts',
     'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
@@ -191,6 +204,7 @@ describe('app render fixture routing', () => {
       expect(routeChangedFiles([file]).routes).toEqual([
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-document-history',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
@@ -303,7 +317,6 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({

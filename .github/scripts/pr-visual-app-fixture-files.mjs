@@ -43,3 +43,23 @@ export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);
+
+export const LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE =
+  '/renders/surfaces/library-document-history';
+const LIBRARY_DOCUMENT_HISTORY_CAPTURE_FILES = new Set([
+  'apps/web/app/api/library/documents/[id]/history/route.ts',
+  'apps/web/app/app/(shell)/library/CreatorDocumentEvidenceFields.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentHistory.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+  'apps/web/components/organisms/RichTextEditor.tsx',
+  'apps/web/lib/creator-documents/types.ts',
+  'apps/web/lib/db/creator-documents/history.ts',
+  'apps/web/lib/db/creator-documents/store.ts',
+  'apps/web/lib/db/schema/creator-documents.ts',
+  'apps/web/lib/screen-cert/LibraryDocumentHistoryRenderFixture.tsx',
+]);
+
+export const LIBRARY_DOCUMENT_HISTORY_CAPTURE = [
+  LIBRARY_DOCUMENT_HISTORY_CAPTURE_FILES,
+  LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE,
+];

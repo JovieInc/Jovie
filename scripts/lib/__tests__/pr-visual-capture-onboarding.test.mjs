@@ -149,6 +149,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     assert.deepEqual(routeChangedFiles([file]).routes, [
       '/renders/surfaces/home-survey',
       '/renders/surfaces/library-catalog',
+      '/renders/surfaces/library-document-history',
       '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',
       '/renders/surfaces/presence-connections',

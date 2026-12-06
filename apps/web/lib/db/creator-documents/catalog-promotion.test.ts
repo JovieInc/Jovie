@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFile } from 'node:fs/promises';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ideaContent } from '@/lib/creator-documents/domain';
@@ -14,6 +15,10 @@ vi.mock('@/lib/db', async () => {
 });
 
 import { selectedPromotionWork } from './catalog-promotion';
+import {
+  listCreatorDocumentHistory,
+  restoreCreatorDocumentRevision,
+} from './history';
 import {
   captureCreatorIdea,
   listCreatorDocuments,
@@ -35,15 +40,24 @@ describe('private promotion capture with an isolated PostgreSQL catalog', () => 
         created_at timestamptz default now(), updated_at timestamptz default now());
       create unique index capture_key on creator_documents(creator_profile_id,capture_idempotency_key) where capture_idempotency_key is not null;
       create table creator_document_revisions (document_id uuid, revision int, title text, kind text, content jsonb, plain_text text,
-        schema_version int, content_hash text, created_by_user_id text, primary key(document_id,revision));
+        schema_version int, content_hash text, created_by_user_id text, created_at timestamptz default now(), primary key(document_id,revision));
       create table library_relationships (creator_profile_id uuid, kind text, subject_type text, subject_id text, object_type text,
         object_id text, status text, evidence jsonb);
     `);
+    await database.open!.exec(
+      await readFile(
+        new URL(
+          '../../../drizzle/migrations/0197_creator_document_revision_authorship.sql',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    );
     await database.open!.query(
       "insert into discog_releases (id, creator_profile_id,title,slug,deleted_at,status) values ($1,$2,'Same title','one',null,'released'),($3,$4,'Same title','two',null,'released'),($5,$2,'Same title','alternate',null,'released')",
       [work, owner, namesake, other, alternateRecording]
     );
-  });
+  }, 20_000);
   afterAll(async () => {
     await database.open?.close();
   });
@@ -109,6 +123,52 @@ describe('private promotion capture with an isolated PostgreSQL catalog', () => 
     );
     expect(relationships.rows).toEqual([
       { subject_id: saved.documentId, object_id: work },
+    ]);
+  });
+
+  it('reads attributed revisions and appends a restore in PostgreSQL', async () => {
+    const { documentId } = await captureCreatorIdea({
+      creatorProfileId: other,
+      userId: 'fixture',
+      title: 'Original release notes',
+      body: 'Original copy',
+      idempotencyKey: 'history-fixture-key',
+    });
+    const scope = { creatorProfileId: other, documentId };
+    await saveCreatorDocumentRevision({
+      ...scope,
+      userId: 'fixture',
+      expectedRevision: 1,
+      authorKind: 'jovie',
+      title: 'New release notes',
+      kind: 'idea',
+      content: ideaContent('Edited copy'),
+      plainText: 'Edited copy',
+    });
+    const older = await listCreatorDocumentHistory({
+      ...scope,
+      beforeRevision: 2,
+    });
+    expect(older.revisions).toMatchObject([
+      { revision: 1, authorKind: 'creator' },
+    ]);
+    expect(
+      (await listCreatorDocumentHistory({ ...scope, creatorProfileId: owner }))
+        .revisions
+    ).toEqual([]);
+
+    await expect(
+      restoreCreatorDocumentRevision({
+        ...scope,
+        userId: 'fixture',
+        expectedRevision: 2,
+        restoreRevision: 1,
+      })
+    ).resolves.toMatchObject({ revision: 3, plainText: 'Original copy' });
+    expect((await listCreatorDocumentHistory(scope)).revisions).toMatchObject([
+      { revision: 3, title: 'Original release notes', authorKind: 'creator' },
+      { revision: 2, title: 'New release notes', authorKind: 'jovie' },
+      { revision: 1, title: 'Original release notes', authorKind: 'creator' },
     ]);
   });
 });

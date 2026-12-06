@@ -253,7 +253,9 @@ export const RichTextEditor = forwardRef<
   });
 
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    if (!editor || editor.isEditable === !readOnly) return;
+    editor.setEditable(!readOnly, false);
+    refreshToolbar();
   }, [editor, readOnly]);
 
   useEffect(() => {
