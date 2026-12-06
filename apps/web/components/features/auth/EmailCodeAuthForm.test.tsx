@@ -178,9 +178,8 @@ describe('EmailCodeAuthForm', () => {
     fireEvent.change(input, { target: { value: '<script>@example.com' } });
     fireEvent.submit(form);
     expect(sendVerificationOtp).not.toHaveBeenCalled();
-    expect(form.querySelector('.min-h-8')).toContainElement(
-      screen.getByRole('alert')
-    );
+    const alert = screen.getByRole('alert');
+    expect(form.querySelector('.min-h-8')).toContainElement(alert);
     fireEvent.change(input, { target: { value: 'e2e+jov8342@example.com' } });
     fireEvent.submit(form);
     await waitFor(() => expect(sendVerificationOtp).toHaveBeenCalledTimes(1));
