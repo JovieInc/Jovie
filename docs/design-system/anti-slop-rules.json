@@ -1883,6 +1883,27 @@
     },
     {
       "id": "ASR-064",
+      "title": "Editorial media follows the scene palette",
+      "statement": "Rank media by measured pixels. A frame must be at least 90% grayscale, blue, purple or pink. A set uses one scene accent. Red and green details require semantic intent and a blue, purple or pink accent in the set.",
+      "rationale": "Album covers, demos and other editorial media share the palette of the page and the pieces shown beside them.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16666",
+        "quote": "Never show two pieces that clash side by side."
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "planned",
+        "check": "scripts/invariants/art-direction/media-color-fit.mjs",
+        "evidence": []
+      }
+    },
+    {
+      "id": "ASR-065",
       "title": "Flat button surfaces",
       "statement": "Button faces use flat fills. Shadows may separate a control from its surroundings.",
       "rationale": "Gradients, highlights, bevels and depth stacks make controls look three-dimensional.",

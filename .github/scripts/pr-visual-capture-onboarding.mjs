@@ -12,6 +12,12 @@ const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
   /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
 
+const WAITLIST_RECEIPT_ROUTE = '/renders/onboarding/waitlist-reserved';
+const WAITLIST_RECEIPT_FILES = new Set([
+  'apps/web/lib/auth/provision.ts',
+  'apps/web/lib/auth/waitlist-access.ts',
+]);
+
 function isOnboardingCaptureRoute(route) {
   return (
     route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE ||
@@ -58,6 +64,7 @@ const DEPENDENCIES = new Set([
 export function onboardingCaptureRoutes(file) {
   if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
+  if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
       file

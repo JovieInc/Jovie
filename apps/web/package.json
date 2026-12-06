@@ -162,6 +162,7 @@
     "screenshots": "pnpm run screenshots:seed && pnpm run screenshots:capture",
     "screenshots:capture": "playwright test --config=playwright.config.screenshots.ts",
     "shots:render": "tsx scripts/product-shots/render.ts",
+    "shots:bake-ui": "tsx scripts/marketing-media/baked-ui/render.ts",
     "docs-guide-shots": "playwright test --config=playwright.config.docs-guides.ts",
     "screenshots:seed": "tsx tests/product-screenshots/seed.ts",
     "visual-qa:capture": "playwright test tests/visual-qa/capture.spec.ts --config=playwright.config.visual-qa.ts",
