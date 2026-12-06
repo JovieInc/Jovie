@@ -466,12 +466,17 @@ export async function inspectRouteDom(
             outer = outer.parentElement
           ) {
             if (!decorated.has(outer) || nestedPairs.has(outer)) continue;
+            // A phone's own screen inside its body is device anatomy, not
+            // nested carding: the official bezel and the code-built
+            // MarketingDevice (components/marketing/device/).
             if (
               outer === inner.parentElement &&
-              outer.matches(
+              ((outer.matches(
                 'figure.official-iphone-frame[data-device="official-iphone"]'
               ) &&
-              inner.matches('.official-iphone-frame__screen')
+                inner.matches('.official-iphone-frame__screen')) ||
+                (outer.matches('.marketing-device__body') &&
+                  inner.matches('.marketing-device__screen')))
             ) {
               continue;
             }

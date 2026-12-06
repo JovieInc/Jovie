@@ -23,7 +23,7 @@ describe('PayHeroDevice', () => {
     const device = screen.getByRole('img', {
       name: 'Pay sheet on a Jovie profile: pick an amount and pay Tim White with Venmo',
     });
-    const sheet = within(device).getByTestId('pay-hero-sheet');
+    const sheet = await within(device).findByTestId('pay-hero-sheet');
     expect(sheet).toHaveTextContent('Pay Tim White');
     expect(sheet).toHaveTextContent('$10');
     expect(sheet).toHaveTextContent('Venmo');
@@ -38,8 +38,9 @@ describe('PayHeroDevice', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders only marketing-safe release titles from the profile fixture', () => {
+  it('renders only marketing-safe release titles from the profile fixture', async () => {
     const { container } = render(<PayHeroDevice />);
+    await screen.findByTestId('pay-hero-sheet');
     const text = container.textContent ?? '';
     const fixtureTitles = new Set<string>([
       ...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.map(release => release.title),

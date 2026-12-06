@@ -34,7 +34,7 @@
     width: 400px;
     height: 840px;
     padding: 1px;
-    border-radius: 64px;
+    border-radius: 64px; /* frontend-skill-allow FS-009: body radius 0.16W device hardware spec */
     /* 1px rim lit from above, over the near-black body. */
     background:
       linear-gradient(
@@ -72,7 +72,7 @@
     content: "";
     position: absolute;
     inset: 1px;
-    border-radius: 63px;
+    border-radius: 63px; /* frontend-skill-allow FS-009: body radius minus the 1px rim (device hardware) */
     background: var(--color-bg-surface-0);
   }
 
@@ -82,7 +82,7 @@
     overflow: hidden;
     border: 1px solid rgb(0 0 0);
     /* Concentric: body radius minus the inset. */
-    border-radius: 53px;
+    border-radius: 53px; /* frontend-skill-allow FS-009: concentric screen radius, body minus inset (device hardware) */
     background: var(--color-bg-base);
     isolation: isolate;
   }
@@ -112,7 +112,7 @@
     left: 50%;
     width: 122px;
     height: 36px;
-    border-radius: 18px;
+    border-radius: 18px; /* frontend-skill-allow FS-009: Dynamic Island radius (device hardware) */
     background: rgb(0 0 0);
     transform: translateX(-50%);
   }

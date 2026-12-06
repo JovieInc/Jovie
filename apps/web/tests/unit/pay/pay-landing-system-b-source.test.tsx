@@ -59,7 +59,7 @@ describe('pay landing System B source contract', () => {
     expect(source).not.toMatch(/homepage-section-stack mt-0/);
   });
 
-  it('shows the real pay sheet in the hero, not an empty field', () => {
+  it('shows the real pay sheet in the hero, not an empty field', async () => {
     render(<PayLanding />);
 
     const hero = screen.getByTestId('pay-hero');
@@ -69,7 +69,7 @@ describe('pay landing System B source contract', () => {
     expect(shot).toHaveAttribute('role', 'img');
     expect(shot.getAttribute('aria-label')).toBeTruthy();
     expect(shot.querySelector('img[src*="product-screenshots"]')).toBeNull();
-    const sheet = within(shot).getByTestId('pay-hero-sheet');
+    const sheet = await within(shot).findByTestId('pay-hero-sheet');
     expect(sheet).toHaveTextContent('Pay Tim White');
     for (const amount of ['$5', '$10', '$20']) {
       expect(sheet).toHaveTextContent(amount);

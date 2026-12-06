@@ -26,6 +26,7 @@ import {
   presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
+import { publicRouteCaptures } from './pr-visual-public-routes.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -59,8 +60,6 @@ const VALUES_CAPTURE_FILES = new Set([
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
-const BOOK_FILE =
-  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
@@ -458,7 +457,8 @@ export function routeChangedFiles(files) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
+    else if (publicRouteCaptures(file).length)
+      for (const route of publicRouteCaptures(file)) routes.add(route);
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
