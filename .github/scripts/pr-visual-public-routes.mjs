@@ -1,6 +1,7 @@
 /**
  * Public pages captured at their own route when their source changes. Each
  * entry is [file pattern, routes]; a file may paint more than one page.
+ * @type {ReadonlyArray<readonly [RegExp, readonly string[]]>}
  */
 const PUBLIC_ROUTE_FILES = [
   [
@@ -18,7 +19,11 @@ const PUBLIC_ROUTE_FILES = [
   ],
 ];
 
-/** Routes a changed public-page file paints, or [] when none is declared. */
+/**
+ * Routes a changed public-page file paints, or [] when none is declared.
+ * @param {string} file
+ * @returns {string[]}
+ */
 export function publicRouteCaptures(file) {
   return PUBLIC_ROUTE_FILES.flatMap(([pattern, routes]) =>
     pattern.test(file) ? routes : []

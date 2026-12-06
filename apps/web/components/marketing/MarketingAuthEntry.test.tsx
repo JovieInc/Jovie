@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import LaunchPage from '@/app/(marketing)/launch/page';
 import { SmartLinksLanding } from '@/app/(marketing)/smart-links/SmartLinksLanding';
+import { SMART_LINKS_DEMO_RELEASES } from '@/app/(marketing)/smart-links/smartLinksDemoReleases';
 import { LandingCTAButton } from '@/components/features/landing/LandingCTAButton';
 import { ArtistNotificationsHero } from '@/components/marketing/artist-notifications/ArtistNotificationsHero';
 import { HomepageV2Route } from '@/components/marketing/homepage-v2/HomepageV2Route';
@@ -80,7 +81,7 @@ describe('marketing auth entry waits for intent', () => {
     }
     expectIntentOnly(
       screen.getByRole('link', { name: 'Open the live example' }),
-      '/tim/never-say-a-word?noredirect=1'
+      SMART_LINKS_DEMO_RELEASES[0]!.href
     );
   });
 

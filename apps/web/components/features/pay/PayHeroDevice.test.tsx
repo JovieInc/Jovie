@@ -8,6 +8,10 @@ import {
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PayHeroDevice } from './PayHeroDevice';
 
+// The hero screen is a lazy chunk; parallel workers can take over the 1s
+// default to resolve it.
+const LAZY_SCREEN = { timeout: 5000 };
+
 describe('PayHeroDevice', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -23,7 +27,11 @@ describe('PayHeroDevice', () => {
     const device = screen.getByRole('img', {
       name: 'Pay sheet on a Jovie profile: pick an amount and pay Tim White with Venmo',
     });
-    const sheet = await within(device).findByTestId('pay-hero-sheet');
+    const sheet = await within(device).findByTestId(
+      'pay-hero-sheet',
+      {},
+      LAZY_SCREEN
+    );
     expect(sheet).toHaveTextContent('Pay Tim White');
     expect(sheet).toHaveTextContent('$10');
     expect(sheet).toHaveTextContent('Venmo');
@@ -40,7 +48,7 @@ describe('PayHeroDevice', () => {
 
   it('renders only marketing-safe release titles from the profile fixture', async () => {
     const { container } = render(<PayHeroDevice />);
-    await screen.findByTestId('pay-hero-sheet');
+    await screen.findByTestId('pay-hero-sheet', {}, LAZY_SCREEN);
     const text = container.textContent ?? '';
     const fixtureTitles = new Set<string>([
       ...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.map(release => release.title),

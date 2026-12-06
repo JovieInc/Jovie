@@ -7,6 +7,10 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PayLanding } from '@/components/features/pay/PayLanding';
 
+// The hero screen is a lazy chunk; parallel workers can take over the 1s
+// default to resolve it.
+const LAZY_SCREEN = { timeout: 5000 };
+
 vi.mock('@/features/home/claim-handle', () => ({
   ClaimHandleForm: () => (
     <form aria-label='Claim handle'>
@@ -69,7 +73,11 @@ describe('pay landing System B source contract', () => {
     expect(shot).toHaveAttribute('role', 'img');
     expect(shot.getAttribute('aria-label')).toBeTruthy();
     expect(shot.querySelector('img[src*="product-screenshots"]')).toBeNull();
-    const sheet = await within(shot).findByTestId('pay-hero-sheet');
+    const sheet = await within(shot).findByTestId(
+      'pay-hero-sheet',
+      {},
+      LAZY_SCREEN
+    );
     expect(sheet).toHaveTextContent('Pay Tim White');
     for (const amount of ['$5', '$10', '$20']) {
       expect(sheet).toHaveTextContent(amount);
