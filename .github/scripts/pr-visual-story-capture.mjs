@@ -18,6 +18,12 @@ const stories = [
     'admin/hud/FounderConversionHud.stories.tsx',
     'admin-hud-founderconversionhud--default',
   ],
+  ['admin/MetricsChart.tsx', 'features-admin-metricschart--populated'],
+  ['admin/WeeklyTrendChart.tsx', 'features-admin-weeklytrendchart--default'],
+  [
+    'opportunity-inbox/OpportunityInboxReportCard.tsx',
+    'features-opportunityinbox-opportunityinboxreportcard--up',
+  ],
   ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
   [
     'admin/hud/HudKpiSubgrid.stories.tsx',
@@ -113,6 +119,12 @@ const storyRoutes = new Map(
     `apps/web/components/features/${file}`,
     `/iframe.html?id=${id}&viewMode=story`,
   ])
+);
+
+// The populated usage chart renders the shared neutral delta.
+storyRoutes.set(
+  'apps/web/lib/design/metric-tone.ts',
+  storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
 const companyOverviewRoute =

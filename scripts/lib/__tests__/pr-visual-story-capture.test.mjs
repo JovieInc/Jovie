@@ -120,6 +120,29 @@ describe('rendered visual evidence', () => {
     }
   });
 
+  it.each([
+    [
+      'apps/web/components/features/admin/MetricsChart.tsx',
+      'features-admin-metricschart--populated',
+    ],
+    [
+      'apps/web/components/features/admin/WeeklyTrendChart.tsx',
+      'features-admin-weeklytrendchart--default',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxReportCard.tsx',
+      'features-opportunityinbox-opportunityinboxreportcard--up',
+    ],
+    [
+      'apps/web/lib/design/metric-tone.ts',
+      'features-admin-metricschart--populated',
+    ],
+  ])('captures the metric marks or delta rendered by %s', (file, story) => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.routes).toEqual([`/iframe.html?id=${story}&viewMode=story`]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('requires observed Storybook identity for changed components without an app route', () => {
     const routing = routeChangedFiles([
       'apps/web/components/features/home/HeroSpotifyResults.tsx',
