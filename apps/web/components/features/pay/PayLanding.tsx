@@ -219,7 +219,7 @@ function BenefitsSection() {
             </div>
             <div className='homepage-section-copy'>
               <p className='marketing-lead-linear text-secondary-token'>
-                Every dollar someone drops in your jar is a signal. Jovie helps
+                Every dollar someone puts in your jar is a signal. Jovie helps
                 you act on it while the moment is still warm.
               </p>
             </div>

@@ -35,6 +35,9 @@ describe('PayLanding', () => {
       screen.getAllByRole('textbox', { name: 'Choose your handle' })
     ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2);
+    expect(
+      screen.getByText(/Every dollar someone puts in your jar/)
+    ).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAttribute('alt');
     await expectNoA11yViolations(container);
   });

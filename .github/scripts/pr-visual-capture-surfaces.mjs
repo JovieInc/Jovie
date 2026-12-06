@@ -10,6 +10,7 @@ import {
   BILLING_SUCCESS_CAPTURE_FILES,
   BILLING_SUCCESS_CAPTURE_ROUTE,
 } from './pr-visual-capture-billing-success.mjs';
+import { COPY_CAPTURE_ROUTES } from './pr-visual-capture-copy.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -226,16 +227,11 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/lib/brand/tokens.ts',
 ]);
 
-const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
-  [
-    // Shot specs and their re-rendered manifest render on /artist-profiles.
-    new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
-    '/artist-profiles',
-  ],
+  ...COPY_CAPTURE_ROUTES,
   [
     // The demo Work list renders in the releases showcase surface (the same
     // shell the hero capture route uses; /dev/hero-shell is development-only).

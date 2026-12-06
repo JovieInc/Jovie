@@ -101,7 +101,7 @@ describe('InstantMerchLanding', () => {
       'py-16',
       'sm:py-20'
     );
-    expect(screen.getByText('Describe the drop').closest('div')).toBeTruthy();
+    expect(screen.getByText('Describe the merch').closest('div')).toBeTruthy();
     expect(screen.getByText('Choose a direction').closest('div')).toBeTruthy();
     expect(
       screen.getByText('Approve the next step').closest('div')
