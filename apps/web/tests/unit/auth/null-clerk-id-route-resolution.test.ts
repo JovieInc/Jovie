@@ -27,14 +27,9 @@ import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
 import { encodeSpotifyPreSaveState } from '@/lib/pre-save/state';
 import { hashWaitlistInviteToken } from '@/lib/waitlist/tokens';
 
-/**
- * JOV-8790 standing ratchet.
- *
- * Production and preview disable `/api/dev/test-auth`, and that bypass writes
- * a clerk_id. This fixture is a Better Auth app user whose clerk_id is NULL.
- * The converted handlers must return data for `users.id`, which is what
- * getCachedAuth returns. A clerk_id equality match returns no row.
- */
+// JOV-8790: the dev-auth bypass seeds clerk_id and is disabled in production and preview.
+// A Better Auth user can have a NULL clerk_id. Handlers must resolve the users.id
+// returned by getCachedAuth.
 
 const USER_ID = '7b4b948f-9720-4c5f-98da-8a7335015da9';
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
