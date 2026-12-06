@@ -50,6 +50,9 @@ SPEC.loader.exec_module(lane)
 # Positive flow fixtures declare healthy capacity. Real low/critical admission
 # remains exercised by the explicit free_pct overrides and test_disk_guard.py;
 # these unit tests must neither depend on host capacity nor sweep host caches.
+# These mocked git commands need no physical destination inode. The real
+# destination leases and capacity boundary run in test_lane_cold_install.py.
+_install_lease_fixture = patch.object(lane, "install_lease", side_effect=lambda *_: contextlib.nullcontext())
 _disk_capacity_fixture = patch.object(lane.disk_guard, "free_pct", return_value=50.0)
 _devin_free_fixture = patch.object(lane.devin_free_policy, "admission_open", return_value=True)
 # These lifecycle fixtures have synthetic heads/trees. Real checkout safety and
@@ -61,6 +64,7 @@ _qualification_prepare_fixture = patch.object(lane.qualification_guard, "prepare
 def setUpModule():
     _qualification_prepare_fixture.start()
     _disk_capacity_fixture.start()
+    _install_lease_fixture.start()
     _devin_free_fixture.start()
     _qualification_fixture.start()
 def tearDownModule():
@@ -68,6 +72,7 @@ def tearDownModule():
     _qualification_fixture.stop()
     _devin_free_fixture.stop()
     _disk_capacity_fixture.stop()
+    _install_lease_fixture.stop()
 
 
 def issue(identifier="JOV-1", priority=2, created="2026-09-01T00:00:00Z", labels=()):
@@ -3025,9 +3030,6 @@ class HostHandoffAdmissionTest(unittest.TestCase):
 
 class RunIssueTest(unittest.TestCase):
     def setUp(self):
-        disk = patch.object(lane.disk_guard, "free_pct", return_value=50.0)
-        disk.start()
-        self.addCleanup(disk.stop)
         self.real_sh, self.real_verify, self.real_pack = lane.sh, lane.verify_and_land, lane.context_pack
         self.real_next = lane.next_provider
         lane.next_provider = lambda *a, **k: None  # no live provider health checks in unit tests
@@ -4363,9 +4365,6 @@ class WorkerTest(unittest.TestCase):
                     ("LANES_", "SYMPHONY_", "LINEAR_", "DESIGN_GATE_")):
                 os.environ.pop(key)
         os.environ["SYMPHONY_AUTOSCALE"] = "off"
-        disk = patch.object(lane.disk_guard, "free_pct", return_value=50.0)
-        disk.start()
-        self.addCleanup(disk.stop)
         real_summary = lane.open_prs_summary
         default_summary = lane._SUMMARY
         summary = copy.deepcopy(lane._SUMMARY)

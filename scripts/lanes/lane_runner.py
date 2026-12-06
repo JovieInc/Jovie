@@ -54,6 +54,7 @@ import capacity_limit  # noqa: E402
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status  # noqa: E402
+from cold_install import DiskAdmissionError, install_lease
 import disk_guard  # noqa: E402  (sibling module of the release)
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import fleet_gate_emitter  # noqa: E402
@@ -168,7 +169,7 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_fix_red_size_split.py",
               "scripts/tests/test_continuity_clock.py",
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
-              "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
+              "scripts/tests/test_lane_cold_install.py", "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
@@ -3238,19 +3239,16 @@ def retry_held_cleanup() -> bool:
 PROVIDER_HANDOFFS = 2
 
 
-class DiskAdmissionError(RuntimeError):
-    pass
-
-
 def require_disk(host: Host, stage: str) -> None:
     report = disk_guard.check(host)
     if not report.get("admitted"):
         raise DiskAdmissionError(f"{stage}:{report.get('reason', 'disk-unobservable')}")
 
 
-def install_dependencies(host: Host, worktree: Path, log) -> None:
+def install_dependencies(host: Host, worktree: Path, log, *, source: str = "fresh") -> None:
     require_disk(host, "dependency-install")
-    sh(WORKTREE_INSTALL, cwd=worktree, timeout=1800, log=log)
+    with install_lease(host.state, worktree, source):
+        sh(WORKTREE_INSTALL, cwd=worktree, timeout=1800, log=log)
 
 
 HANDOFF_NOTE = ("A previous agent (lane `{prev}`) stopped before finishing (exit {code}), most likely an "
@@ -3590,7 +3588,7 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
             receipt["worktreeSource"] = worktree_pool.take(host.repo, worktree, branch, "origin/main",
                                                            log=log, sh=sh)
             # Always installed: the gate's checks need it even when the provider works remotely.
-            install_dependencies(host, worktree, log)
+            install_dependencies(host, worktree, log, source=receipt["worktreeSource"])
             worktree_pool.refill_in_background(host.repo)
             brain_context = context_pack(issue)
             prior_attempts = prior_attempts_context(host, linear, issue)
@@ -8363,6 +8361,8 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
             install_dependencies(host, worktree, log)
             labels = {label["name"].lower() for label in pr.get("labels", [])}
             receipt.update(gate_pr(host, pr, worktree, log, sensitive=sensitive or SENSITIVE_PR_LABEL in labels, claim=claim))
+        except DiskAdmissionError as error:
+            receipt.update(verdict="disk-held", reasons=[str(error)])
         except RepairStopped as error:
             receipt.update(verdict="gate-deferred", reasons=[str(error)], stage=error.stage)
         except WorktreeUnavailable as error:
