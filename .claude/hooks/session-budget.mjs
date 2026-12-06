@@ -10,6 +10,7 @@
 // It never kills a turn: it blocks one stop, which makes the session continue
 // just long enough to write the handoff (canon/HANDOFF.md), then end.
 // A hook error never blocks the session, but it is reported, never swallowed.
+// api-budget: linear-requests 10/hr - at most two alert comments per session (one per tier), event-driven, never polled.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
