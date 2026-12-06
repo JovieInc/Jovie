@@ -36,7 +36,7 @@ import {
   lanesCoverageRun,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
+import { overlappedTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 
 export {
   LANES_COVERAGE_FLOORS,
@@ -3369,14 +3369,12 @@ async function main() {
     selectedLanes = selectCiFastLaneShard(selectedLanes, selection.shard);
 
     const started = new Map();
-    if (shouldOverlapTypecheckLanes()) {
-      for (const lane of selectedLanes.filter(l =>
-        LANE_GROUPS.typecheck.includes(l.id)
-      )) {
-        const run = Promise.resolve().then(() => lane.run());
-        run.catch(() => {});
-        started.set(lane.id, [Date.now(), run]);
-      }
+    for (const lane of overlappedTypecheckLanes(
+      selectedLanes.filter(l => LANE_GROUPS.typecheck.includes(l.id))
+    )) {
+      const run = Promise.resolve().then(() => lane.run());
+      run.catch(() => {});
+      started.set(lane.id, [Date.now(), run]);
     }
     let failedFast = false;
     for (const lane of selectedLanes) {
