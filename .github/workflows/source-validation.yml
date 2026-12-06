@@ -786,10 +786,6 @@ jobs:
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
-      - name: Report sample-label copy findings
-        if: (matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true') && hashFiles('apps/web/scripts/lint-sample-labels.mjs') != ''
-        continue-on-error: true
-        run: node apps/web/scripts/lint-sample-labels.mjs
       - name: Verify changed CLI publication behavior
         if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
