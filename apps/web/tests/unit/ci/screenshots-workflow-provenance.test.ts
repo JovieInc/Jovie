@@ -420,6 +420,60 @@ fi
     expect(dirty.stdout).toContain('still dirty');
   });
 
+  it('repairs a stale product shot before enabling publication', () => {
+    const root = tempRoot('product-shot-repair-');
+    const stale = join(root, 'shot-is-stale');
+    writeFileSync(stale, 'setup-claim-handle');
+    const detector = workflow.jobs['product-shots-freshness'];
+    expect(detector?.outputs?.stale_ids).toBe(
+      '${{ steps.stale.outputs.stale_ids }}'
+    );
+    expect(publish.if).toContain(
+      "needs.product-shots-freshness.outputs.stale_ids != ''"
+    );
+    const repair = step(publish, 'Repair stale product shots');
+    expect(repair.step.env?.BASE_URL).toBe('http://localhost:3000');
+    expect(repair.index).toBeLessThan(
+      step(publish, 'Generate Jovie Bot token').index
+    );
+    const publishScript = step(publish, 'Create or update screenshot PR').step
+      .run;
+    expect(publishScript).toContain('apps/web/public/product-shots/');
+    expect(publishScript).toContain(
+      'apps/web/lib/screenshots/product-shots.manifest.json'
+    );
+    writeFileSync(
+      join(root, 'pnpm'),
+      [
+        '#!/bin/bash',
+        'case "$*" in',
+        '  "run shots:render --stale")',
+        '    if [[ "$RENDER_NO_OP" != 1 ]]; then rm "$STALE_SHOT"; fi ;;',
+        '  "exec tsx scripts/product-shots/report-stale.ts --check")',
+        '    if [[ -f "$STALE_SHOT" ]]; then cat "$STALE_SHOT" >&2; exit 1; fi ;;',
+        '  *) exit 2 ;;',
+        'esac',
+      ].join('\n'),
+      { mode: 0o755 }
+    );
+    const run = (noOp: boolean) =>
+      spawnSync('bash', ['-e', '-c', String(repair.step.run)], {
+        encoding: 'utf8',
+        env: {
+          ...fixtureEnv(),
+          PATH: root + delimiter + process.env.PATH,
+          STALE_SHOT: stale,
+          RENDER_NO_OP: noOp ? '1' : '0',
+        },
+      });
+    const unrepaired = run(true);
+    expect(unrepaired.status).toBe(1);
+    expect(unrepaired.stderr).toContain('setup-claim-handle');
+    const repaired = run(false);
+    expect(repaired.status, repaired.stderr).toBe(0);
+    expect(existsSync(stale)).toBe(false);
+  });
+
   it('keeps proof production free of publication credentials', () => {
     expect(generate.name).toBe('Generate Screenshots');
     expect(JSON.stringify(generate)).not.toContain('JOVIE_BOT_PRIVATE_KEY');
@@ -433,7 +487,7 @@ fi
       '.artifacts/screenshot-catalog-transfer/'
     );
     expect(publish.name).toBe('Publish Screenshot Catalog');
-    expect(publish.needs).toBe('generate');
+    expect(publish.needs).toEqual(['generate', 'product-shots-freshness']);
     expect(publish['continue-on-error']).toBe(true);
     const download = step(publish, 'Download generated screenshot catalog');
     const pr = step(publish, 'Create or update screenshot PR');

@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const PLACEHOLDER_SERIES = [
-  { id: 'primary', values: [7, 8, 7, 9, 8] },
-  { id: 'secondary', values: [4, 5, 4, 6, 5] },
-  { id: 'tertiary', values: [1, 2, 1, 3, 2] },
+  { id: 'primary', values: [7, 8, 7, 9, 8], metric: 'other' as const },
+  { id: 'secondary', values: [4, 5, 4, 6, 5], metric: 'other' as const },
+  { id: 'tertiary', values: [1, 2, 1, 3, 2], metric: 'other' as const },
 ];
 
 export interface ContentChartFrameProps {

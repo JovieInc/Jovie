@@ -25,6 +25,8 @@ export interface StackableBadgeItem {
   /** Tiny brand or semantic mark. Without one the entry shows a dot. */
   readonly icon?: React.ReactNode;
   readonly tone?: StackableBadgeTone;
+  /** Trailing note in the full list, such as a status. Never in the stack. */
+  readonly description?: string;
   readonly selected?: boolean;
   readonly disabled?: boolean;
 }
@@ -203,6 +205,7 @@ function OverflowDisclosure({
   density,
 }: OverflowDisclosureProps) {
   const disclosure = useHoverDisclosure();
+  const listRef = React.useRef<HTMLUListElement>(null);
 
   return (
     <Popover open={disclosure.open} onOpenChange={disclosure.onOpenChange}>
@@ -223,32 +226,49 @@ function OverflowDisclosure({
       <PopoverContent
         align='start'
         aria-label='All items'
-        className='flex max-h-64 w-56 flex-col p-0'
+        className='flex w-56 flex-col p-0'
         side='bottom'
         onOpenAutoFocus={event => {
-          if (disclosure.openedByHover.current) event.preventDefault();
+          // Hover peeks keep focus put; a press moves focus into the list so
+          // PageDown, End and arrow keys scroll it natively.
+          event.preventDefault();
+          if (!disclosure.openedByHover.current) listRef.current?.focus();
         }}
         {...disclosure.contentHandlers}
       >
-        <MenuScrollBody>
-          <ul aria-label='All items' className='grid gap-0.5'>
-            {items.map(item => (
-              <li
-                key={item.id}
-                aria-current={item.selected ? 'true' : undefined}
-                aria-disabled={item.disabled || undefined}
-                className={cn(
-                  'flex min-h-8 items-center gap-2 rounded-lg px-2 text-xs text-secondary-token',
-                  item.selected && 'bg-surface-1 text-primary-token',
-                  item.disabled && 'text-tertiary-token'
-                )}
-              >
-                <BadgeMark item={item} />
-                <span className='min-w-0 truncate'>{item.label}</span>
-              </li>
-            ))}
-          </ul>
-        </MenuScrollBody>
+        {/* The popover caps itself at the space the viewport leaves; this
+            caps the list at 16rem inside that, so long lists scroll. */}
+        <div className='flex max-h-64 min-h-0 flex-col'>
+          <MenuScrollBody>
+            <ul
+              ref={listRef}
+              aria-label='All items'
+              className='grid gap-0.5'
+              tabIndex={-1}
+            >
+              {items.map(item => (
+                <li
+                  key={item.id}
+                  aria-current={item.selected ? 'true' : undefined}
+                  aria-disabled={item.disabled || undefined}
+                  className={cn(
+                    'flex min-h-8 items-center gap-2 rounded-lg px-2 text-xs text-secondary-token',
+                    item.selected && 'bg-surface-1 text-primary-token',
+                    item.disabled && 'text-tertiary-token'
+                  )}
+                >
+                  <BadgeMark item={item} />
+                  <span className='min-w-0 truncate'>{item.label}</span>
+                  {item.description && (
+                    <span className='ms-auto shrink-0 text-tertiary-token'>
+                      {item.description}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </MenuScrollBody>
+        </div>
       </PopoverContent>
     </Popover>
   );

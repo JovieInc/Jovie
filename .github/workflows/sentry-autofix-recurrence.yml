@@ -54,21 +54,21 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - uses: ./.github/actions/setup-doppler
-
       - name: Run registered Sentry validation observations
         env:
           GH_TOKEN: ${{ github.token }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
         run: |
           set -euo pipefail
           git rev-parse HEAD > "$RUNNER_TEMP/sentry-recurrence-source-revision.txt"
-          doppler run --project jovie-web --config prd \
-            --only-secrets=LINEAR_API_KEY --no-fallback -- \
-            env -u DOPPLER_TOKEN node scripts/sentry-autofix-recurrence.mjs | tee "$RUNNER_TEMP/sentry-recurrence-observation.json"
+          if [[ -z "$LINEAR_API_KEY" ]]; then
+            echo "::error::LINEAR_API_KEY is required for Sentry recurrence observations"
+            exit 1
+          fi
+          node scripts/sentry-autofix-recurrence.mjs | tee "$RUNNER_TEMP/sentry-recurrence-observation.json"
 
       - name: Preserve the bounded observation receipt
         if: ${{ always() }}

@@ -602,9 +602,11 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
   });
 
   it('shows one full profile inventory and a focused add action without category controls', () => {
-    renderWorkspace(dataWithConnector);
+    const rows = dataWithConnector.rows.toReversed();
+    renderWorkspace({ ...dataWithConnector, rows });
     expect(screen.getByText('Spotify')).toBeInTheDocument();
-    expect(screen.getByText('Jovie Profile')).toBeInTheDocument();
+    const firstProfile = screen.getAllByRole('row')[1];
+    expect(firstProfile).toHaveTextContent(/Jovie Profile\s*You/);
     expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('presence-outcomes')).not.toBeInTheDocument();
     for (const name of [

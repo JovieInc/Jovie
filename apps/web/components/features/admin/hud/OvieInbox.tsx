@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
-import { useEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
@@ -18,6 +18,7 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { useNowMinute } from './useNowMinute';
 import {
   isSwipeDecision,
   type OvieInboxFailure,
@@ -32,16 +33,6 @@ const FOUNDER_NOTE_TARGET = {
   category: 'note',
 } as const;
 
-/** Minute-resolution clock for deadline countdowns. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 export function OvieInbox({
   caseId,
   showHeading = true,
@@ -54,12 +45,14 @@ export function OvieInbox({
   const [selection, setSelection] = useState<string | null>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const decisionNoteId = useId();
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
-    useOvieInboxDecisions({ includeLinear: showQueue });
-  // Only a refresh the operator asked for disables controls. Background polls
-  // must not toggle disabled ink every interval: axe samples buttons mid-fade
-  // (JOV-8068) and the HUD screenshot gate failed on Refresh at 2.92:1.
+    useOvieInboxDecisions({ includeOperatorAsks: showQueue });
+  // Only a refresh the operator asked for disables controls. Background
+  // refetches (window focus) must not toggle disabled ink: axe samples
+  // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
+  // Refresh at 2.92:1.
   const [refreshing, setRefreshing] = useState(false);
   const busy = submitting || refreshing;
   function refresh() {
@@ -76,6 +69,7 @@ export function OvieInbox({
     const nextIndex = (selectedIndex + 1) % cases.length;
     setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
   }
+  const designDecision = item?.decisionTarget?.kind === 'design';
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
@@ -192,14 +186,39 @@ export function OvieInbox({
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
-                  onApprove={() => void decideNow(item, 'approve')}
-                  onReject={() => void decideNow(item, 'reject')}
+                  approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
+                  rejectLabel={item.buyerScreenshot ? 'No' : undefined}
+                  onApprove={() => void decideNow(item, 'approve', notes)}
+                  onReject={
+                    designDecision && !notes.trim()
+                      ? undefined
+                      : () => void decideNow(item, 'reject', notes)
+                  }
                   onRetry={
                     failure?.item.id === item.id
-                      ? () => void decideNow(item, failure.decision)
+                      ? () => void decideNow(item, failure.decision, notes)
                       : undefined
                   }
-                />
+                >
+                  {item.buyerScreenshot || designDecision ? (
+                    <label
+                      htmlFor={decisionNoteId}
+                      className='flex flex-col gap-1 text-xs text-secondary-token'
+                    >
+                      {designDecision
+                        ? 'Review notes (required to reject)'
+                        : 'Note (optional)'}
+                      <Textarea
+                        id={decisionNoteId}
+                        textareaSize='sm'
+                        rows={2}
+                        maxLength={designDecision ? 4000 : 2000}
+                        value={notes}
+                        onChange={event => setNotes(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                </DecisionCard>
               </div>
             ) : item ? (
               <article data-testid='ovie-inbox-decision' key={item.id}>
@@ -255,7 +274,7 @@ export function OvieInbox({
                         value={notes}
                         onChange={event => setNotes(event.target.value)}
                         rows={3}
-                        maxLength={2000}
+                        maxLength={designDecision ? 4000 : 2000}
                         disabled={submitting}
                       />
                     </label>
@@ -314,9 +333,13 @@ export function OvieInbox({
               <EmptyState
                 presentation='quiet'
                 heading={
-                  query.data?.issues.length
-                    ? 'No asks from Summer could be loaded.'
-                    : 'Summer has nothing for you right now.'
+                  showQueue
+                    ? query.data?.issues.length
+                      ? 'Some sources could not be checked.'
+                      : 'Nothing is waiting on you.'
+                    : query.data?.issues.length
+                      ? 'No asks from Summer could be loaded.'
+                      : 'Summer has nothing for you right now.'
                 }
               />
             ) : null}
@@ -327,7 +350,13 @@ export function OvieInbox({
                 data-testid='ovie-inbox-receipt'
               >
                 <span className='text-secondary-token'>
-                  {receipt.decision === 'approve' ? 'Approved' : 'Rejected'}
+                  {receipt.item.buyerScreenshot
+                    ? receipt.decision === 'approve'
+                      ? 'Yes'
+                      : 'No'
+                    : receipt.decision === 'approve'
+                      ? 'Approved'
+                      : 'Rejected'}
                 </span>{' '}
                 {receipt.item.title}
               </p>

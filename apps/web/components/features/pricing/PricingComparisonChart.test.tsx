@@ -82,7 +82,7 @@ describe('PricingComparisonChart', () => {
         expect(header).not.toHaveAttribute('data-wrap', 'feature-label');
       }
       const longFeature = within(table).getByRole('rowheader', {
-        name: 'Release notifications (email to your audience)',
+        name: 'Release emails to subscribers who opted in',
       });
       expect(longFeature).toHaveAttribute('scope', 'row');
       expect(longFeature).toHaveAttribute('data-wrap', 'feature-label');

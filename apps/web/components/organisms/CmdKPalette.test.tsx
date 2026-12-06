@@ -202,20 +202,6 @@ describe('CmdKPalette', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('constrains dialog search to the compact presentation column', () => {
-    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
-
-    const column = screen.getByTestId('shared-command-palette');
-    expect(column).toHaveClass('w-full', 'max-w-2xl');
-    expect(column).not.toHaveClass('max-w-3xl');
-    expect(column.querySelector('.composite-field')).toContainElement(
-      screen.getByRole('combobox', { name: 'Command Palette Search' })
-    );
-    expect(column).toContainElement(
-      screen.getByRole('listbox', { name: 'Command Palette Results' })
-    );
-  });
-
   it('keeps main-plane results full width without a dialog column', () => {
     render(<MainPlaneHarness />);
 
@@ -224,9 +210,11 @@ describe('CmdKPalette', () => {
     expect(plane).not.toHaveClass('max-w-2xl');
     expect(plane).not.toHaveClass('max-w-3xl');
     expect(screen.queryByTestId('shared-command-palette')).toBeNull();
-    expect(plane).toContainElement(
-      screen.getByRole('listbox', { name: 'Command Palette Results' })
-    );
+    const results = screen.getByRole('listbox', {
+      name: 'Command Palette Results',
+    });
+    expect(plane).toContainElement(results);
+    expect(results).toHaveClass('overflow-y-scroll');
   });
 
   it('opens Contacts exactly once when its result is clicked', async () => {

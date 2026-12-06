@@ -6,7 +6,37 @@
  * inspector's Files tab on a release, so the toolbar, every row state and the
  * Files panel are all in the screenshot.
  */
+export const APPROVED_PHOTOS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-approved-photos';
 export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
+export const LIBRARY_DOCUMENTS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-documents';
+
+const LIBRARY_DOCUMENTS_FILES = new Set([
+  'apps/web/app/api/library/documents/route.ts',
+  'apps/web/app/app/(shell)/library/CreatorDocumentList.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.stories.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+  'apps/web/lib/creator-documents/types.ts',
+  'apps/web/lib/db/creator-documents/document-cursor.ts',
+  'apps/web/lib/db/creator-documents/library-page.ts',
+  'apps/web/lib/db/creator-documents/store.ts',
+  'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+]);
+
+export const RELEASE_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio-upload`;
+
+export const LIBRARY_WORK_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio`;
+
+// These paths contribute to the audio detail shown by the Work inspector.
+const WORK_AUDIO_FILES = new Set([
+  'apps/web/app/api/library/audio/confirm/route.ts',
+  'apps/web/app/api/library/audio/snippet/route.ts',
+  'apps/web/components/features/release/ReleaseAudioAssetPanel.stories.tsx',
+  'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+  'apps/web/lib/audio/match-release-audio.ts',
+  'apps/web/lib/audio/resolve-release-recording.ts',
+]);
 
 // Direct children of the Work route folder. Stories keep their own story
 // surface; library-catalog-columns keeps the catalog fixture (exact routes
@@ -82,7 +112,36 @@ const WORK_INSPECTOR_STATES = new Map([
  * The Work capture for a changed file, or null when the file is not Work
  * source. `requiredState` names an inspector state the capture cannot show.
  */
-export function workCaptureRouting(file) {
+export function workCaptureRouting(file, changedFiles = []) {
+  if (
+    file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
+    // The shared loader is covered here when it ships together with the
+    // Approved Photos view. Work loader changes alone still require proof.
+    (file === 'apps/web/app/app/(shell)/library/page.tsx' &&
+      changedFiles.includes(
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx'
+      )) ||
+    /^apps\/web\/app\/app\/\(shell\)\/library\/approved-photos\/(?:ApprovedPhotosView|ApprovedPhotoCard|ApprovedPhotoGrid)\.tsx$/.test(
+      file
+    )
+  )
+    return { route: APPROVED_PHOTOS_CAPTURE_ROUTE };
+  if (
+    LIBRARY_DOCUMENTS_FILES.has(file) ||
+    (file === 'apps/web/app/app/(shell)/library/page.tsx' &&
+      changedFiles.some(path => LIBRARY_DOCUMENTS_FILES.has(path)))
+  )
+    return { route: LIBRARY_DOCUMENTS_CAPTURE_ROUTE };
+  if (WORK_AUDIO_FILES.has(file)) {
+    if (
+      file === 'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx'
+    )
+      return {
+        route: LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
+        additionalRoute: RELEASE_AUDIO_CAPTURE_ROUTE,
+      };
+    return { route: LIBRARY_WORK_AUDIO_CAPTURE_ROUTE };
+  }
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };

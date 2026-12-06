@@ -343,6 +343,37 @@ jobs:
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
+      - name: Set up Python for brand safety
+        if: matrix.lane == 'workflows'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run deterministic brand safety scan
+        if: matrix.lane == 'workflows'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          trusted_base="$(git rev-parse "origin/$BASE_REF^{commit}")"
+          scan_dir="$(mktemp -d "$RUNNER_TEMP/brand-scrub.XXXXXX")"
+          trap 'rm -rf "$scan_dir"' EXIT
+          git show "$trusted_base:scripts/brand-scrub.py" > "$scan_dir/brand-scrub.py"
+          # Use the PR diff even when the base has advanced. Materialize it
+          # first so a Git failure cannot look like an empty candidate list.
+          git diff --name-only --diff-filter=d -z "$trusted_base...HEAD" > "$scan_dir/paths"
+          brand_files=()
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              node_modules*|.cache*|drizzle/migrations*) ;;
+              *.md|*.mdx|*.txt|docs/*) brand_files+=("$path") ;;
+            esac
+          done < "$scan_dir/paths"
+          if (( ${#brand_files[@]} > 0 )); then
+            python3 "$scan_dir/brand-scrub.py" -- "${brand_files[@]}"
+          else
+            echo "No brand-scrub paths changed."
+          fi
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime
@@ -487,6 +518,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --run agent-context:check
           node --run agent-context:test
+      - name: Verify the UI reference pack
+        if: matrix.lane == 'components'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags origin "$BASE_SHA"
+          node --input-type=module <<'EOF'
+          import { runReferencePackGuard } from './scripts/lib/pr-reference-pack.mjs';
+          const result = runReferencePackGuard(process.env.PR_BODY ?? '', process.env.BASE_SHA);
+          process.stdout.write(result.output);
+          process.exitCode = result.code;
+          EOF
       - name: Validate UI interaction source from trusted base
         if: matrix.lane == 'components'
         shell: bash
@@ -843,6 +890,7 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
+            /tmp/betterleaks-1.10.1
           key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Scan the exact source diff
         if: steps.reuse.outputs.reuse != 'true'
@@ -864,6 +912,42 @@ jobs:
           node scripts/golden-path-lock.mjs merge-gate
           git diff --name-only "$base_sha" HEAD > "$RUNNER_TEMP/security-gate-files.txt"
           node scripts/security/security-gate.mjs --changed-files "$RUNNER_TEMP/security-gate-files.txt"
+      # Privacy lint (Tim White, 2026-12-06: keep Pen files, private designs,
+      # private thoughts and chat conversations out of this public repo). The
+      # offensive-word and private-term lists live in JovieInc/Ops
+      # jovie-private/privacy/, read with a contents:read Jovie Bot token.
+      # Fork PRs get no secrets, so they run the public rules only.
+      - name: Mint private privacy-list read token
+        id: privacy-lists-token
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          owner: JovieInc
+          repositories: Ops
+          permission-contents: read
+      - name: Checkout private privacy lists
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JovieInc/Ops
+          token: ${{ steps.privacy-lists-token.outputs.token }}
+          path: ops-private
+          sparse-checkout: jovie-private/privacy
+          persist-credentials: false
+      - name: Privacy lint (added lines)
+        if: steps.reuse.outputs.reuse != 'true'
+        env:
+          TARGET_BASE_REF: ${{ github.base_ref }}
+          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
+          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "origin/$TARGET_BASE_REF" HEAD)"
+          pnpm run test:privacy
+          node scripts/privacy/privacy-lint.mjs --eval
+          node scripts/privacy/privacy-lint.mjs --base "$base_sha"
       # Hosted GITHUB_TOKEN compare returns 403 on this public repository.
       # A contents:read Jovie Bot installation token returns 200. Severity
       # and the GPL/AGPL denylist stay blocking. The minted token is
@@ -1100,8 +1184,19 @@ jobs:
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: ${{ runner.temp }}/route-js-attribution.json
+      - name: Retain route JS attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: route-js-attribution
+          path: ${{ runner.temp }}/route-js-attribution.json
+          if-no-files-found: ignore
+          retention-days: 14
       # Reads the same build's prerender manifest: fails when a route loses
       # cacheability (static -> ISR -> dynamic) or its prerendered HTML grows
       # past the allowance. No server, no network, under a second.

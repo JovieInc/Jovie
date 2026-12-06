@@ -571,7 +571,7 @@ function buildContentDescription(
     : '';
 
   if (isUnreleased) {
-    return `"${content.title}"${releaseYear} by ${artistName} is coming soon. Get notified when it drops on Jovie.`;
+    return `"${content.title}"${releaseYear} by ${artistName} isn't out yet. Get notified on Jovie when it launches.`;
   }
 
   const streamingPlatforms =

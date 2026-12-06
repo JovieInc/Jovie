@@ -53,6 +53,20 @@ snapshot. Inspect older JSONL entries for earlier lock states. To export Markdow
 pnpm --silent jovie script show ./my-episode > ./my-episode/package.md
 ```
 
+To export the original history for a private Library import without another
+model call:
+
+```sh
+pnpm --silent jovie script export ./my-episode > ./episode-history.jsonl
+```
+
+Export checks the entire history before writing any output. The
+`prepareContentImport` helper rechecks the history at the receiving boundary and
+returns the original JSONL, verified head revision digest and full snapshot.
+The snapshot retains the canon digest, stable spoken IDs, claim references and
+lock state. Use the head digest as part of the document-scoped deduplication
+key when persisting a Library revision.
+
 Existing projects are never overwritten. Concurrent generation detects a changed
 head before appending. Invalid model output gets one bounded correction attempt;
 provider failures or repeated validation failures leave the prior revision intact.

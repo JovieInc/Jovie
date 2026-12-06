@@ -64,6 +64,7 @@ import {
 } from './lib/green-enqueue-admission.mjs';
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
+import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
 import * as redGate from './lib/red-monitor-owner-gate.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -896,7 +897,7 @@ export async function main({
   }
   const { report, events, startedAt } = await runLiveness({
     registry,
-    fetchImpl,
+    fetchImpl: cacheLivenessRunLists(fetchImpl, env, GITHUB_API),
     token: env.GH_TOKEN ?? env.GITHUB_TOKEN ?? '',
     linear: env.LINEAR_API_KEY
       ? createLinearClient({

@@ -10,6 +10,7 @@
   },
   "coreTables": {
     "creatorProfiles": "creator_profiles",
+    "creatorPersonFacts": "creator_person_facts",
     "discogReleases": "discog_releases",
     "discogTracks": "discog_tracks",
     "discogRecordings": "discog_recordings",
@@ -106,6 +107,13 @@
       "module": "apps/web/lib/domain/profile.ts",
       "exports": ["applyProfileUpdate"],
       "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.person-facts",
+      "entity": "profile",
+      "module": "apps/web/lib/profile/person-facts/person-facts.server.ts",
+      "exports": ["setPersonFact", "setProfileRoles"],
+      "tables": ["creatorProfiles", "creatorPersonFacts"]
     },
     {
       "id": "profile.test-cleanup",

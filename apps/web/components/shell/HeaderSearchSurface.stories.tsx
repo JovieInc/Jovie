@@ -8,7 +8,7 @@ const catalog: HeaderSearchCatalog = {
   conversations: [
     {
       id: 'story-thread-midnight',
-      title: 'Midnight rollout plan',
+      title: 'Midnight launch plan',
       createdAt: '2026-08-18T00:00:00.000Z',
       updatedAt: '2026-08-19T00:00:00.000Z',
     },

@@ -11,6 +11,7 @@ import {
   digest,
   generateProject,
   type Project,
+  prepareContentImport,
   preserveLocks,
   type Research,
   readHistory,
@@ -349,6 +350,57 @@ test('history versions lock state, rejects stale writers and detects modified by
   assert.throws(() => readHistory(dir), /integrity/);
   writeFileSync(log, before);
   assert.equal(readHistory(dir)[1].parentDigest, digest(first));
+});
+
+test('exports the verified history and prepares a lossless import keyed by the head digest', async () => {
+  const dir = directory();
+  const first = await project();
+  const locked = setLock(first, 'B2', true);
+  saveRevision(dir, first);
+  saveRevision(dir, locked);
+  const artifact = readFileSync(join(dir, 'project.jsonl'), 'utf8');
+  const output: string[] = [];
+  const argv = ['script', 'export', dir];
+  const io = {
+    stdout: (value: string) => output.push(value),
+    stderr: (value: string) => assert.fail(value),
+  };
+
+  assert.equal(await runContentCli(argv, io), 0);
+  assert.deepEqual(output, [artifact]);
+  const imported = prepareContentImport(output[0]);
+  assert.equal(imported.history, artifact);
+  assert.equal(imported.revisionDigest, digest(locked));
+  assert.equal(
+    imported.revisionDigest,
+    prepareContentImport(artifact).revisionDigest
+  );
+  assert.deepEqual(imported.project, locked);
+  assert.deepEqual(
+    Buffer.from(JSON.stringify(imported.project.locks)),
+    Buffer.from(JSON.stringify(locked.locks))
+  );
+
+  const [initialRow, headRow] = artifact.trimEnd().split('\n');
+  const unrelatedHead = { ...locked, parentDigest: '0'.repeat(64) };
+  const detached = JSON.stringify({
+    digest: digest(unrelatedHead),
+    project: unrelatedHead,
+  });
+  assert.throws(() => prepareContentImport(headRow), /integrity/);
+  assert.throws(
+    () =>
+      prepareContentImport(initialRow.replace('Café', 'Cafe') + '\n' + headRow),
+    /integrity/
+  );
+  assert.throws(
+    () => prepareContentImport(initialRow + '\n' + detached),
+    /integrity/
+  );
+  writeFileSync(join(dir, 'project.jsonl'), initialRow + '\n' + detached);
+  output.length = 0;
+  assert.equal(await runContentCli(argv, { ...io, stderr: () => {} }), 1);
+  assert.deepEqual(output, []);
 });
 
 test('one CLI command consumes a transcript, shows IDs, locks and regenerates without losing the anchor', async () => {

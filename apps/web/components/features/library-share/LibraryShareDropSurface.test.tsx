@@ -33,6 +33,22 @@ describe('web-171 library share drop source contract', () => {
     ]);
   });
 
+  it('names an expired share a link, never a drop', () => {
+    render(
+      <LibraryShareDropSurface
+        view={{ ...WEB171_DROP_VIEW, isExpired: true }}
+        initialUnlocked
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'This Link Has Expired' })
+    ).toBeVisible();
+    expect(screen.getByTestId('library-share-expired')).not.toHaveTextContent(
+      /\bdrop\b/i
+    );
+  });
+
   it('renders the exact production unlocked body', () => {
     render(<LibraryShareDropSurface view={WEB171_DROP_VIEW} initialUnlocked />);
 

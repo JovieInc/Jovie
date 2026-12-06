@@ -19,7 +19,10 @@ import {
 } from '@/lib/agent-room/store.server';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
-import { linearGraphql } from '@/lib/ovie/linear-coordination-live';
+import {
+  LinearRateLimitError,
+  linearGraphql,
+} from '@/lib/ovie/linear-coordination-live';
 import { getRedis } from '@/lib/redis';
 import {
   OVIE_FLEET_HOME_THREADS,
@@ -271,7 +274,10 @@ export type FleetRoomSyncReceipt =
     }
   | {
       readonly status: 'unavailable';
-      readonly reason: 'redis-unavailable' | 'linear-unconfigured';
+      readonly reason:
+        | 'redis-unavailable'
+        | 'linear-unconfigured'
+        | 'linear-rate-limited';
     };
 
 type SyncIssues = {
@@ -310,7 +316,11 @@ async function readSyncIssues(
       ),
     };
   } catch (error) {
-    if (OVIE_FLEET_HOME_THREADS.length === 0) throw error;
+    if (
+      error instanceof LinearRateLimitError ||
+      OVIE_FLEET_HOME_THREADS.length === 0
+    )
+      throw error;
   }
   const fleet = await linear<SyncResponse>(fleetRoomSyncQuery([]), { since });
   const homes = await Promise.all(
@@ -321,7 +331,8 @@ async function readSyncIssues(
           home0: ref,
         });
         return data.home0 as SyncIssueNode | null | undefined;
-      } catch {
+      } catch (error) {
+        if (error instanceof LinearRateLimitError) throw error;
         return null;
       }
     })
@@ -340,7 +351,14 @@ export async function syncOvieFleetRoom(
   const since = new Date(
     now.getTime() - SYNC_WINDOW_DAYS * 24 * 60 * 60_000
   ).toISOString();
-  const data = await readSyncIssues(deps.linear, since);
+  let data: SyncIssues;
+  try {
+    data = await readSyncIssues(deps.linear, since);
+  } catch (error) {
+    if (error instanceof LinearRateLimitError)
+      return { status: 'unavailable', reason: 'linear-rate-limited' };
+    throw error;
+  }
 
   // A home thread can also carry the `fleet` label; merge its comments.
   const issues = new Map<string, SyncIssueNode>();

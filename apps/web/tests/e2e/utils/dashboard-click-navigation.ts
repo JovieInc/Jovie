@@ -183,18 +183,15 @@ export async function assertSidebarClickNavigation(
     // creator opens it, so the client runtime (router, monitoring SDK) boots
     // on a dashboard route rather than on the sign-in page.
     await page.reload({ waitUntil: 'domcontentloaded' });
+    // Playwright visibility includes fixed-position links with no offset parent.
+    const visibleLinks = page.locator(`${SIDEBAR_LINK}:visible`);
     await expect(
-      page.locator(SIDEBAR_LINK).first(),
+      visibleLinks.first(),
       'Dashboard sidebar links should render'
     ).toBeVisible({ timeout: 30_000 });
-
-    const hrefs = await page
-      .locator(SIDEBAR_LINK)
-      .evaluateAll(nodes =>
-        nodes
-          .filter(node => (node as HTMLElement).offsetParent !== null)
-          .map(node => node.getAttribute('href') ?? '')
-      );
+    const hrefs = await visibleLinks.evaluateAll(nodes =>
+      nodes.map(node => node.getAttribute('href') ?? '')
+    );
     const startPath = new URL(page.url()).pathname;
     const seen = new Set<string>([startPath]);
     const targets: string[] = [];
@@ -227,7 +224,7 @@ export async function assertSidebarClickNavigation(
       let clickError: string | undefined;
       const clickAndWait = async () => {
         await page
-          .locator(selector)
+          .locator(`${selector}:visible`)
           .first()
           .click({ timeout: CLICK_TIMEOUT_MS })
           .catch(() => {

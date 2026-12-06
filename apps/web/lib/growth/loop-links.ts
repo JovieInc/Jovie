@@ -23,7 +23,8 @@ export function viaJovieQuery(medium: ViaJovieMedium): string {
 }
 
 export function viaJovieHref(medium: ViaJovieMedium, path = '/'): string {
-  return `${path}${viaJovieQuery(medium)}`;
+  const query = viaJovieQuery(medium);
+  return path.includes('?') ? `${path}&${query.slice(1)}` : `${path}${query}`;
 }
 
 /** App-safe counterpart of scripts/lib/growth-registry.mjs trackedLink. */

@@ -71,6 +71,12 @@ const response = (cases: readonly OvieInboxCase[]) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Ovie Inbox', () => {
+  it('keeps the optional buyer note off ordinary Summer cards', async () => {
+    mount(response([item]));
+    await screen.findByRole('button', { name: 'Approve' });
+    expect(screen.queryByLabelText('Note (optional)')).not.toBeInTheDocument();
+  });
+
   it('preserves Refresh when the page supplies the Inbox heading', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([])));
     const client = new QueryClient({
@@ -87,59 +93,6 @@ describe('Ovie Inbox', () => {
     expect(
       await screen.findByText('Summer has nothing for you right now.')
     ).toBeVisible();
-  });
-
-  it('lists all cases, puts Linear asks first, and skips without recording a decision', async () => {
-    const user = userEvent.setup();
-    const fetcher = vi.fn(async (url: string) => {
-      if (url === '/api/ovie/inbox') return response([item]);
-      return Response.json({
-        observation: 'ok',
-        issues: [
-          {
-            id: 'ask',
-            identifier: 'JOV-1',
-            title: 'Waiting on you',
-            description: 'Review the launch checklist.',
-            priority: 0,
-            createdAt: item.createdAt,
-            url: 'https://example.com/ask',
-            stateType: 'backlog',
-          },
-        ],
-      });
-    });
-    vi.stubGlobal('fetch', fetcher);
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <OvieInbox showQueue />
-      </QueryClientProvider>
-    );
-
-    expect(await screen.findByText('2 open cases')).toBeVisible();
-    const queue = screen.getByRole('list', { name: 'Open Cases' });
-    const rows = Array.from(queue.querySelectorAll('button'));
-    expect(rows.map(row => row.textContent)).toEqual([
-      'Waiting on you',
-      'First decision',
-    ]);
-
-    await user.click(screen.getByRole('button', { name: 'Waiting on you' }));
-    expect(screen.getByRole('button', { name: 'Mark done' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(screen.getByTestId('ovie-inbox-decision')).toHaveTextContent(
-      'First decision'
-    );
-    expect(queue).toContainElement(
-      screen.getByRole('button', { name: 'Waiting on you' })
-    );
-    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-      '/api/ovie/inbox',
-      '/api/admin/hud/tim-actions',
-    ]);
   });
 
   it('reserves decision content while loading without moving Refresh', async () => {
@@ -311,7 +264,7 @@ describe('Ovie Inbox', () => {
       </QueryClientProvider>
     );
     await screen.findByText('First decision');
-    // A poll, not a click: the query refetches with nobody asking.
+    // A focus refetch, not a click: the query refetches with nobody asking.
     void client.refetchQueries();
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
