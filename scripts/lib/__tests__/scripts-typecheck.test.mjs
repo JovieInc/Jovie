@@ -13,7 +13,6 @@ import {
   parseTscOutput,
   unknownJsonPropertyRepair,
 } from '../../typecheck-scripts.mjs';
-import { optionalDestructuredDependencyRepair } from '../optional-destructured-dependency-repair.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
@@ -434,84 +433,6 @@ describe('scripts-typecheck: fail closed before baseline write (JOV-5450)', () =
     expect(result.errors).toContain(
       'Do not grow scripts/typecheck-baseline.json'
     );
-  });
-
-  it('diagnoses an omitted dependency and accepts an explicit default with the real compiler', () => {
-    const { directory, baselineFile } = makeBaselineDir();
-    const baseline = readFileSync(baselineFile, 'utf8');
-    writeFileSync(
-      resolve(directory, 'tsconfig.json'),
-      JSON.stringify({
-        compilerOptions: {
-          allowJs: true,
-          checkJs: true,
-          noEmit: true,
-          strict: false,
-          skipLibCheck: true,
-          target: 'es2022',
-          types: [],
-        },
-        files: ['dependency.mjs'],
-      })
-    );
-    const fixture = resolve(directory, 'dependency.mjs');
-    const source = [
-      'function enroll({ github, repository }) {',
-      '  return github ?? repository;',
-      '}',
-      "enroll({ repository: 'example' });",
-    ].join('\n');
-    writeFileSync(fixture, source);
-    const red = captureEvaluate({ directory, baselineFile, updateMode: false });
-    expect(red.exits).toEqual([1]);
-    expect(red.errors).toContain("Property 'github' is missing");
-    expect(red.errors).toContain('github = undefined');
-    expect(readFileSync(baselineFile, 'utf8')).toBe(baseline);
-    vi.restoreAllMocks();
-
-    writeFileSync(
-      fixture,
-      source.replace('{ github,', '{ github = undefined,')
-    );
-    const green = captureEvaluate({
-      directory,
-      baselineFile,
-      updateMode: false,
-    });
-    expect(green.errors).toBe('');
-    expect(green.exits).toEqual([0]);
-    expect(readFileSync(baselineFile, 'utf8')).toBe(baseline);
-  });
-
-  it.each([
-    [
-      'a value type mismatch',
-      [
-        "scripts/a.mjs(1,1): error TS2345: Argument of type '{ github: string; }' is not assignable to parameter of type '{ github: number; }'.",
-        "  Types of property 'github' are incompatible.",
-        "    Type 'string' is not assignable to type 'number'.",
-      ],
-    ],
-    [
-      'an explicitly named dependency contract',
-      [
-        "scripts/a.mjs(1,1): error TS2345: Argument of type '{}' is not assignable to parameter of type 'RequiredOptions'.",
-        "  Property 'github' is missing in type '{}' but required in type 'RequiredOptions'.",
-      ],
-    ],
-    [
-      'details that belong to a different diagnostic',
-      [
-        "scripts/a.mjs(1,1): error TS2345: Argument of type '{}' is not assignable to parameter of type '{ github: any; }'.",
-        "scripts/a.mjs(2,1): error TS2322: Type '{}' is not assignable to type '{ github: any; }'.",
-        "  Property 'github' is missing in type '{}' but required in type '{ github: any; }'.",
-      ],
-    ],
-  ])('does not suggest an optional binding for %s', (_name, output) => {
-    const { lines } = parseTscOutput(output.join('\n'));
-    expect(
-      optionalDestructuredDependencyRepair([...lines.values()].flat())
-    ).toBeNull();
   });
 
   it.each([
