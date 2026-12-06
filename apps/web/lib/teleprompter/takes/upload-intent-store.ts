@@ -326,7 +326,7 @@ export class RedisTeleprompterUploadIntentStore
   constructor(private readonly redis: Redis) {}
 
   async reserve(intent: TeleprompterUploadIntent, limits: UploadIntentLimits) {
-    const result = await this.redis.eval<number>(
+    const result = await this.redis.eval(
       RESERVE_UPLOAD_INTENT_SCRIPT,
       [
         intentKey(intent.id),
@@ -361,7 +361,7 @@ export class RedisTeleprompterUploadIntentStore
     readonly now: number;
   }) {
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         ISSUE_UPLOAD_INTENT_SCRIPT,
         [intentKey(input.id)],
         [input.ownerId, input.pathname, String(input.now)]
@@ -379,7 +379,7 @@ export class RedisTeleprompterUploadIntentStore
     const intent = await this.read(input.id);
     if (!intent) return false;
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         MARK_UPLOAD_STORED_SCRIPT,
         [intentKey(input.id), ownerCountersKey(intent.ownerKey)],
         [input.ownerId, input.takeId, String(input.byteSize), String(input.now)]
@@ -396,7 +396,7 @@ export class RedisTeleprompterUploadIntentStore
     const intent = await this.read(input.id);
     if (!intent) return false;
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT,
         [
           intentKey(input.id),
@@ -416,7 +416,7 @@ export class RedisTeleprompterUploadIntentStore
     const intent = await this.read(input.id);
     if (!intent) return false;
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         FINALIZE_UPLOAD_INTENT_SCRIPT,
         [
           intentKey(input.id),
@@ -437,7 +437,7 @@ export class RedisTeleprompterUploadIntentStore
     const intent = await this.read(input.id);
     if (!intent) return true;
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         RELEASE_UPLOAD_INTENT_SCRIPT,
         [
           intentKey(input.id),
@@ -456,7 +456,7 @@ export class RedisTeleprompterUploadIntentStore
     readonly limit: number;
     readonly ownerKey?: string;
   }) {
-    const rows = await this.redis.eval<readonly string[]>(
+    const rows = await this.redis.eval(
       CLAIM_EXPIRED_UPLOAD_INTENTS_SCRIPT,
       [
         input.ownerKey
@@ -470,7 +470,10 @@ export class RedisTeleprompterUploadIntentStore
         `${PREFIX}:intent:`,
       ]
     );
-    return rows.flatMap(row => {
+    if (!Array.isArray(rows)) {
+      throw new TypeError('Invalid expired upload intent response');
+    }
+    return rows.flatMap((row: unknown) => {
       const intent = parseIntent(row);
       return intent ? [intent] : [];
     });
@@ -478,7 +481,7 @@ export class RedisTeleprompterUploadIntentStore
 
   async finalizeExpired(intent: TeleprompterUploadIntent) {
     return (
-      (await this.redis.eval<number>(
+      (await this.redis.eval(
         FINALIZE_EXPIRED_UPLOAD_INTENT_SCRIPT,
         [
           intentKey(intent.id),
