@@ -3,13 +3,13 @@
  * UI-feel ratchet guard (JOV-8197, epic JOV-3371).
  *
  * Runs the `@jovie/ui-feel` ESLint rule (eslint-rules/ui-feel.js, JOV-8196)
- * over every web JSX source file and ratchets the per-check counts against
+ * over web JSX sources and checks interface values in stylesheets and ratchets the per-check counts against
  * ui-feel-ratchet.baseline.json. The rule is off in the shared eslint config
  * (legacy debt would fail every touched file); this guard is the repo-wide
  * gate that fails when any check's count grows past its recorded baseline,
  * so pre-existing violations are captured exactly once and new ones block.
  *
- * Checks ratcheted (see eslint-rules/ui-feel.js for heuristics):
+ * Original checks (see docs/design-system/interface-rules.md for new rules):
  *   headingNeedsBalance — <h1>-<h6> without text-wrap balance
  *   missingTabularNums  — leaf numeral displays without `tabular-nums`
  *   nonConcentricRadius — child radius larger than its parent's
@@ -45,7 +45,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -62,6 +62,9 @@ export const SCAN_GLOBS = [
   'components/**/*.tsx',
   'hooks/**/*.tsx',
   'lib/**/*.tsx',
+  'app/**/*.css',
+  'components/**/*.css',
+  'styles/**/*.css',
 ];
 
 export const BASELINE_KEYS = [
@@ -69,6 +72,18 @@ export const BASELINE_KEYS = [
   'missingTabularNums',
   'nonConcentricRadius',
   'undersizedHitArea',
+  'transitionAll',
+  'rawStylesheetEasing',
+  'fixedViewportHeight',
+  'arbitraryZIndex',
+  'persistentWillChange',
+  'componentFontSmoothing',
+  'nonDragSelection',
+  'paragraphNeedsPretty',
+  'straightPunctuation',
+  'lightSmallText',
+  'smallMobileInput',
+  'nonAccentGradient',
 ];
 
 const RULE_ID = '@jovie/ui-feel';
@@ -128,9 +143,12 @@ export async function collectViolations({
   cwd = projectRoot,
 } = {}) {
   if (!rule || patterns.length === 0) return [];
-  const eslint = await createEslint(rule, cwd);
-  const results = await eslint.lintFiles(patterns);
-  const violations = [];
+  const stylesheets = patterns.filter(pattern => pattern.endsWith('.css'));
+  const jsx = patterns.filter(pattern => !pattern.endsWith('.css'));
+  const results = jsx.length
+    ? await (await createEslint(rule, cwd)).lintFiles(jsx)
+    : [];
+  const violations = await collectStylesheetViolations(stylesheets, cwd);
   for (const result of results) {
     for (const message of result.messages ?? []) {
       if (message.ruleId !== RULE_ID) continue;
@@ -150,6 +168,41 @@ export async function collectViolations({
   return violations;
 }
 
+async function collectStylesheetViolations(patterns, cwd) {
+  if (!patterns.length) return [];
+  const { default: postcss } = await import('postcss');
+  const { hasInvalidGradient } = require('../eslint-rules/interface-rules.js');
+  const files = new Set(
+    patterns.flatMap(pattern =>
+      existsSync(join(cwd, pattern)) ? [pattern] : globSync(pattern, { cwd })
+    )
+  );
+  const violations = [];
+  for (const file of files) {
+    if (/^(?:app\/exp|styles\/generated)\//.test(file)) continue;
+    const path = join(cwd, file);
+    const root = postcss.parse(readFileSync(path, 'utf8'), { from: path });
+    root.walkDecls(declaration => {
+      const location = {
+        file: file.replaceAll('\\', '/'),
+        line: declaration.source.start.line,
+      };
+      if (hasInvalidGradient(declaration.value)) {
+        violations.push({ ...location, messageId: 'nonAccentGradient' });
+      }
+      if (
+        /^(?:-webkit-)?(?:transition|animation)(?:-timing-function)?$/.test(
+          declaration.prop
+        ) &&
+        /\bcubic-bezier\s*\(/i.test(declaration.value)
+      ) {
+        violations.push({ ...location, messageId: 'rawStylesheetEasing' });
+      }
+    });
+  }
+  return violations;
+}
+
 export function countByCheck(violations) {
   const counts = Object.fromEntries(BASELINE_KEYS.map(key => [key, 0]));
   for (const violation of violations) {
@@ -164,7 +217,8 @@ export function countByCheck(violations) {
 
 // ── added lines (PR-time gate) ─────────────────────────────────────────────
 
-const SCANNED_FILE = /^(app|components|hooks|lib)\/.+\.tsx$/;
+const SCANNED_FILE =
+  /^(?:(?:app|components|hooks|lib)\/.+\.tsx|(?:app|components|styles)\/.+\.css)$/;
 
 /**
  * Parse `git diff -U0` output into web-root-relative file -> added line

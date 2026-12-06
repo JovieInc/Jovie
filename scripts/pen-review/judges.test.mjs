@@ -45,3 +45,13 @@ test('settled product decisions reach every judge prompt; none means no line', a
     /Settled product decisions/
   );
 });
+
+test('premium review applies the interface table and excludes skipped rules', () => {
+  const prompt = personaPrompt(
+    'premium-critic',
+    { surface: 'Library', mission: 'Find work' },
+    ''
+  );
+  assert.match(prompt, /jovie-gradient/);
+  assert.doesNotMatch(prompt, /baseline-palette/);
+});

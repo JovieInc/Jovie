@@ -22,6 +22,22 @@
    THEME INPUTS - The only 3 variables needed
    ============================================ */
 :root {
+  --gradient-accent-blue: radial-gradient(
+    circle,
+    var(--color-accent-blue),
+    transparent
+  );
+  --gradient-accent-purple: radial-gradient(
+    circle,
+    var(--color-accent-purple),
+    transparent
+  );
+  --gradient-accent-pink: radial-gradient(
+    circle,
+    var(--color-accent-pink),
+    transparent
+  );
+
   /* Public shell semantic aliases — preserve current public surface values while
      centralizing the contract used by marketing and legal layouts. */
   --public-shell-header-offset: var(--linear-header-height);

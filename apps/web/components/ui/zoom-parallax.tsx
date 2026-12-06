@@ -125,7 +125,7 @@ export function ZoomParallax({
 
   return (
     <div ref={containerRef} className={cn('relative h-[300vh]', className)}>
-      <div className='sticky top-0 h-screen overflow-hidden'>
+      <div className='sticky top-0 h-dvh overflow-hidden'>
         {visibleImages.map(({ src, alt }, index) => (
           <div
             key={alt ? `${src}-${alt}` : src}
