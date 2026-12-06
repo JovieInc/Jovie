@@ -820,7 +820,8 @@ struct AppStateTests {
     #expect(await actionLoopCache.loadCalendar(for: userID) == nil)
   }
 
-  @Test(NativeSessionStoreScope()) func signedInUserSetsObservabilityUserID() async throws {
+  @Test(NativeSessionStoreScope())
+  func signedInUserSetsObservabilityUserID() async throws {
     let observability = RecordingObservabilityProvider()
     await Observability.withAsyncTestingProvider(observability) {
       let userID = "observability_user_123"

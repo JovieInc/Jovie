@@ -3,9 +3,7 @@ import JovieKit
 import Testing
 @testable import Jovie
 
-/// `.serialized`: these tests swap process-global state (`Observability` provider and the
-/// `FirstValueLandingPolicy` / `PostIdentityChatMeasurement` defaults overrides). Swift Testing
-/// runs tests in a suite concurrently, so unserialized they clobber each other's overrides.
+/// The landing policy and chat measurement defaults overrides are process-global.
 @Suite(.serialized)
 struct PostIdentityChatMeasurementTests {
   @Test func postIdentityChatEventsUseDistinctStableNames() {

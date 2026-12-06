@@ -9,8 +9,12 @@ export const HOME_SURVEY_CAPTURE_FILES = new Set([
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
 ]);
+// The catalog's Link column paints the share cell, and share-targets picks
+// the link it shows (the fixture's released row shows its smart link).
 export const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
+  'apps/web/components/features/library-asset-share/LibraryAssetShareUrlCell.tsx',
   'apps/web/components/features/library/library-catalog-columns.tsx',
+  'apps/web/lib/library/share-targets.ts',
   'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
 ]);
 export const METADATA_AGENT_CAPTURE_FILES = new Set([

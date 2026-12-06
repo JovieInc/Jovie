@@ -8,12 +8,12 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
-  // JOV-16584: telemetry dispatch and iOS unit suites have no rendered output.
+  // iOS eyes-free readback processing and its unit test emit no rendered UI.
+  'apps/ios/Jovie/Core/ChatRepository.swift',
+  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
+  'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
-  'apps/ios/JovieTests/AppStateTests.swift',
-  'apps/ios/JovieTests/MobileChatContentParserTests.swift',
-  'apps/ios/JovieTests/ObservabilityTests.swift',
-  'apps/ios/JovieTests/PostIdentityChatMeasurementTests.swift',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -28,10 +28,18 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
+  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
+  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  'apps/web/lib/approvals/contract.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
+  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
+  // route contract checks the response bytes and digest.
+  'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
+  'apps/web/app/.well-known/agent-skills/index.json/route.ts',
+  'apps/web/lib/agent-ready/discovery.ts',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
