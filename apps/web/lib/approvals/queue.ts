@@ -11,8 +11,8 @@
  * pending action event for the queue, and a request that arrives while a run
  * is in flight joins it and gets one more run. N actions in a burst cause
  * between 1 and N producer runs, never 0, and a duplicate delivery of the
- * same event inserts nothing and causes none. The daily maintenance cron runs
- * the same refill (forced) as the backstop for a missed event.
+ * same event inserts nothing and causes none. Every Inbox read runs the same
+ * refill (forced), which is the backstop for a missed event.
  *
  * Storage is behind `ApprovalQueueStore` (Postgres in `queue-store.server.ts`)
  * so this module stays pure and the evals run without a database.
@@ -187,7 +187,7 @@ export function createApprovalQueue(options: {
    * Coalesced on the queue identity: a call while a run is in flight joins it
    * and the run repeats once more, so the caller sees a refill that started
    * after its own event. `force` runs the producers even with no pending
-   * action (reads and the daily backstop).
+   * action (Inbox reads, the backstop for a missed event).
    */
   function refill(
     identity: ApprovalQueueIdentity,

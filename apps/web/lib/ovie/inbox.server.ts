@@ -90,20 +90,3 @@ export async function recordOvieInboxDecision(input: {
     return null;
   }
 }
-
-/**
- * Daily backstop for a missed action event (`.claude/rules/event-driven.md`):
- * the same refill path the events take, forced.
- */
-export async function refillOvieQueueBackstop() {
-  const result = await approvalQueue.refill(OVIE_FOUNDER_QUEUE, {
-    force: true,
-  });
-  if (result.failedSources.length > 0) {
-    throw new Error(
-      `Approval queue sources unavailable: ${result.failedSources.join(', ')}`
-    );
-  }
-  const open = await approvalQueue.listOpen(OVIE_FOUNDER_QUEUE);
-  return { opened: result.opened, closed: result.closed, open: open.length };
-}

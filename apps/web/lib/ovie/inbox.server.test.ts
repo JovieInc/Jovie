@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryApprovalQueueStore } from '@/lib/approvals/__tests__/queue.test-utils';
 import { createApprovalQueue } from '@/lib/approvals/queue';
 import { projectSummerInbox } from './inbox';
-import {
-  readOvieInbox,
-  recordOvieInboxDecision,
-  refillOvieQueueBackstop,
-} from './inbox.server';
+import { readOvieInbox, recordOvieInboxDecision } from './inbox.server';
 import {
   SUMMER_UNAVAILABLE_ISSUE,
   summerCardApproval,
@@ -207,23 +203,5 @@ describe('a Summer decision on the queue', () => {
     });
     expect(inbox).toBeNull();
     expect(mocks.captureError).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('daily backstop', () => {
-  it('runs the same refill forced and reports what it found', async () => {
-    mocks.cards.mockResolvedValue([card('missed')]);
-    expect(await refillOvieQueueBackstop()).toEqual({
-      opened: 1,
-      closed: 0,
-      open: 1,
-    });
-  });
-
-  it('fails visibly when a source cannot be read', async () => {
-    mocks.cards.mockRejectedValue(new Error('down'));
-    await expect(refillOvieQueueBackstop()).rejects.toThrow(
-      'Approval queue sources unavailable: summer'
-    );
   });
 });

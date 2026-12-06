@@ -926,7 +926,7 @@
     },
     "approval-queue": {
       "entityId": "approval_queue_items.id (UUID); one open item per jovie.approval/v1 dedupeKey",
-      "description": "Durable Ovie approval queue (JOV-16598). An item opens when a producer (Summer on day one) reports a pending ask and closes on a decision, a newer revision or the source dropping it. Opened/closed events persist in approval_queue_events; no jovie-stage-event/v1 export is wired, so no live timings are claimed. Event path: ovie.queue.action -> coalesced refill; backstop: /api/cron/daily-maintenance (same refill).",
+      "description": "Durable Ovie approval queue (JOV-16598). An item opens when a producer (Summer on day one) reports a pending ask and closes on a decision, a newer revision or the source dropping it. Opened/closed events persist in approval_queue_events; no jovie-stage-event/v1 export is wired, so no live timings are claimed. Event path: ovie.queue.action -> coalesced refill; backstop: every Inbox read (focus, Refresh) runs the same refill, forced.",
       "endToEnd": [["opened", "closed"]],
       "stages": [
         {
