@@ -112,7 +112,6 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
 
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
-
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
 const DASHBOARDS_CAPTURE_FILES = new Set([
@@ -362,6 +361,8 @@ export function routeChangedFiles(files) {
     const story = storyCaptureRoute(file);
     if (story) {
       routes.add(story);
+      if (LIBRARY_DOCUMENTS_CAPTURE_FILES.has(file))
+        routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);

@@ -6,6 +6,21 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
+  const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
+  const homepage = 'apps/web/data/homepageEditorialCopy.ts';
+  const routing = routeChangedFiles([homepage, fixture]);
+  assert.deepEqual(routing, routeChangedFiles([homepage]));
+  assert.deepEqual(routing.routes, ['/']);
+  assert.equal(routing.missingCoverage, undefined);
+
+  const neighbor = 'apps/web/lib/dsp-coverage/presentation.ts';
+  assert.deepEqual(
+    routeChangedFiles([homepage, fixture, neighbor]).missingCoverage,
+    [{ file: neighbor, reason: 'unsupported-surface' }]
+  );
+});
+
 test('public agent discovery captures the rendered API guides only', () => {
   const machineOnly = [
     'apps/web/app/llms-full.txt/route.ts',

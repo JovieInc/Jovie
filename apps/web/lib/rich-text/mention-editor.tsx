@@ -3,6 +3,7 @@
 import type { Editor } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 import {
+  EditorContent,
   type NodeViewProps,
   NodeViewWrapper,
   ReactNodeViewRenderer,
@@ -24,7 +25,7 @@ export interface MentionCatalog {
   readonly onOpen: (entity: MentionAttributes) => void;
 }
 
-export const MentionCatalogContext = createContext<MentionCatalog | undefined>(
+const MentionCatalogContext = createContext<MentionCatalog | undefined>(
   undefined
 );
 
@@ -114,10 +115,7 @@ function findMention(state: EditorState) {
   };
 }
 
-export function useMentionMenu(
-  editor: Editor | null,
-  catalog?: MentionCatalog
-) {
+function useMentionMenu(editor: Editor | null, catalog?: MentionCatalog) {
   const [dismissedFrom, setDismissedFrom] = useState<number | null>(null);
   const [highlight, setHighlight] = useState({ query: '', index: 0 });
   const listId = useId();
@@ -221,4 +219,19 @@ export function useMentionMenu(
       </div>
     ) : null,
   };
+}
+
+export function MentionEditorContent({
+  editor,
+  catalog,
+}: Readonly<{ editor: Editor | null; catalog?: MentionCatalog }>) {
+  const { menu, ...events } = useMentionMenu(editor, catalog);
+  return (
+    <MentionCatalogContext.Provider value={catalog}>
+      <div {...events}>
+        <EditorContent editor={editor} />
+        {menu}
+      </div>
+    </MentionCatalogContext.Provider>
+  );
 }
