@@ -17,7 +17,7 @@ import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import {
   NATIVE_UI_FILE,
-  nativeVisualSurfaceForFile,
+  nativeVisualSurfacesForFile,
 } from './pr-visual-native-surfaces.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
@@ -337,7 +337,7 @@ export function routeChangedFiles(files) {
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
-        nativeVisualSurfaceForFile(file) ||
+        nativeVisualSurfacesForFile(file).length > 0 ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
         /(^|\/)DESIGN\.md$/.test(file))
@@ -353,9 +353,9 @@ export function routeChangedFiles(files) {
   const nativeScreens = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    const nativeScreen = nativeVisualSurfaceForFile(file);
-    if (nativeScreen) {
-      nativeScreens.add(nativeScreen);
+    const fileNativeScreens = nativeVisualSurfacesForFile(file);
+    if (fileNativeScreens.length) {
+      for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
     const story = storyCaptureRoute(file);
