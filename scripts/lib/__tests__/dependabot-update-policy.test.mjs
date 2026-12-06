@@ -10,6 +10,7 @@ import {
   formatGithubOutput,
   runDependabotUpdatePolicy,
 } from '../../dependabot-update-policy.mjs';
+import { registerCompatCheckTests } from './dependabot-compat-check.test-support.mjs';
 import './dependabot-lockfiles.suite.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -76,22 +77,7 @@ describe('Dependabot event policy', () => {
     }
   );
 
-  it('holds pre-1.0 minor updates for package-specific review', () => {
-    expect(
-      classify({
-        updatedDependenciesJson: JSON.stringify([
-          {
-            updateType: 'version-update:semver-minor',
-            prevVersion: '0.5.5',
-            newVersion: '0.7.2',
-          },
-        ]),
-      })
-    ).toMatchObject({
-      decision: 'noop',
-      reason: 'pre-1x-minor-requires-review',
-    });
-  });
+  describe('compat-check intake', registerCompatCheckTests);
 
   it.each([
     ['missing metadata', undefined],
