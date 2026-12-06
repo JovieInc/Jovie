@@ -101,7 +101,7 @@ describe('PublicSurfaceShell', () => {
   it('fills its host frame instead of the viewport when embedded', () => {
     const { container } = render(
       <PublicSurfaceShell embedded ambientMediaUrl='/art.jpg'>
-        <h1>Never Say A Word</h1>
+        <h1>Take Me Over</h1>
       </PublicSurfaceShell>
     );
 

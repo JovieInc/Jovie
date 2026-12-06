@@ -6,6 +6,7 @@ import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { SmartLinksDemo } from './SmartLinksDemo';
+import { SMART_LINKS_DEMO_RELEASES } from './smartLinksDemoReleases';
 
 const STEP_BODIES = [
   'Artwork and artist come first. Every available music app lives in one dial.',
@@ -54,7 +55,7 @@ export function SmartLinksLanding() {
                   </Link>
                 </Button>
                 <Link
-                  href='/tim/never-say-a-word?noredirect=1'
+                  href={SMART_LINKS_DEMO_RELEASES[0]!.href}
                   prefetch={false}
                   className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
                 >

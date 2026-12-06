@@ -71,6 +71,10 @@ describe('MarketingDevice', () => {
     expect(css).toContain('inset: 11px;');
     expect(css).toContain('border-radius: 53px;');
     expect(css).toContain('box-shadow: 0 40px 120px rgb(0 0 0 / 0.7);');
+    // Top edge light 256 x 1 at x 72, and the Pen crop at 580 / 840.
+    expect(css).toMatch(/left: 72px;[\s\S]*?width: 256px;\s*height: 1px;/);
+    expect(css).toContain('height: calc(var(--marketing-device-w) * 1.45px);');
+    expect(css).toContain('transparent 50%, rgb(0 0 0 / 0.66) 100%');
     expect(css).toMatch(
       /rgb\(255 255 255 \/ 0\.42\) 0%,\s*rgb\(255 255 255 \/ 0\.12\) 7%,\s*rgb\(255 255 255 \/ 0\.04\) 30%,\s*rgb\(255 255 255 \/ 0\.02\) 100%/
     );

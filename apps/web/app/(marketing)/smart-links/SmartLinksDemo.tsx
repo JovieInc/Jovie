@@ -11,19 +11,7 @@ import {
   SMART_LINK_HERO_TITLE_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
-
-const RELEASES = [
-  {
-    title: 'Never Say A Word',
-    art: '/img/releases/never-say-a-word.jpg',
-    href: '/tim/never-say-a-word?noredirect=1',
-  },
-  {
-    title: 'The Deep End',
-    art: '/img/releases/the-deep-end.jpg',
-    href: '/tim/the-deep-end?noredirect=1',
-  },
-] as const;
+import { SMART_LINKS_DEMO_RELEASES } from './smartLinksDemoReleases';
 
 const SERVICES = [
   { id: 'spotify', label: 'Spotify' },
@@ -35,7 +23,7 @@ export function SmartLinksDemo() {
   const [releaseIndex, setReleaseIndex] = useState(0);
   const [selectedId, setSelectedId] = useState('spotify');
   const [preferredId, setPreferredId] = useState<string | null>(null);
-  const release = RELEASES[releaseIndex]!;
+  const release = SMART_LINKS_DEMO_RELEASES[releaseIndex]!;
   const options = useMemo<ActionDialOption[]>(
     () =>
       SERVICES.map(service => {

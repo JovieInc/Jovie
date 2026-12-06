@@ -15,10 +15,10 @@
     margin-inline: auto;
   }
 
-  /* Crop: keep the top two thirds. Clip only the bottom edge so the body
-     shadow still falls to the sides. */
+  /* Crop (Pen gdPFP Crop=bottom): keep the top 580 of 840 reference px.
+     Clip only the bottom edge so the body shadow still falls to the sides. */
   .marketing-device[data-crop="bottom"] {
-    height: calc(var(--marketing-device-w) * 1.4px);
+    height: calc(var(--marketing-device-w) * 1.45px);
     clip-path: inset(-50% -50% 0 -50%);
   }
 
@@ -47,6 +47,25 @@
       border-box,
       var(--color-bg-surface-0);
     box-shadow: 0 40px 120px rgb(0 0 0 / 0.7);
+  }
+
+  /* Top edge light: the key light catching the top of the frame, fading out
+     at both ends (Pen gdPFP "Top edge light", 256 x 1 at x 72). */
+  .marketing-device__body::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 72px;
+    z-index: 1;
+    width: 256px;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0) 0%,
+      rgb(255 255 255 / 0.55) 50%,
+      rgb(255 255 255 / 0) 100%
+    );
+    pointer-events: none;
   }
 
   .marketing-device__body::before {
@@ -121,14 +140,18 @@
     overflow: hidden;
   }
 
+  /* Pen "Key light falloff" (transparent at 50% to 66% black at the crop
+     edge) over "Bottom fade to page" (the last 240 of 580 to the page). */
   .marketing-device__falloff {
     position: absolute;
     inset: 0 -1px;
     pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      transparent calc(var(--marketing-device-w) * 1.05px),
-      var(--color-bg-page) calc(var(--marketing-device-w) * 1.386px)
-    );
+    background:
+      linear-gradient(
+        180deg,
+        transparent calc(var(--marketing-device-w) * 0.85px),
+        var(--color-bg-page) 100%
+      ),
+      linear-gradient(180deg, transparent 50%, rgb(0 0 0 / 0.66) 100%);
   }
 }

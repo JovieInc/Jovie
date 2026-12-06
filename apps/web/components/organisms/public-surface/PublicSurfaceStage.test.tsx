@@ -68,7 +68,7 @@ describe('PublicSurfaceStage', () => {
     const { container } = render(
       <main>
         <PublicSurfaceStage embedded panelClassName='panel-x'>
-          <h1>Never Say A Word</h1>
+          <h1>Take Me Over</h1>
         </PublicSurfaceStage>
       </main>
     );

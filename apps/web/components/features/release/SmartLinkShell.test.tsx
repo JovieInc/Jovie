@@ -24,7 +24,7 @@ describe('SmartLinkShell', () => {
     const { container } = render(
       <SmartLinkShell
         embedded
-        artworkUrl='/img/releases/never-say-a-word.jpg'
+        artworkUrl='/img/releases/take-me-over.jpg'
         showMenuButton={false}
       >
         <p>Choose a service</p>
