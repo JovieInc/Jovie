@@ -190,6 +190,53 @@ describe('MediaCanvasViewer', () => {
   });
 });
 
+describe('MediaCanvasViewer undecodable media', () => {
+  const originalShowModal = HTMLDialogElement.prototype.showModal;
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (
+      this: HTMLDialogElement
+    ) {
+      this.setAttribute('open', '');
+    });
+  });
+
+  afterEach(() => {
+    HTMLDialogElement.prototype.showModal = originalShowModal;
+    resetAudioChromeSnapshot();
+  });
+
+  it('replaces a video the browser cannot decode with a message and the original', () => {
+    render(<Harness start={1} />);
+    const dialog = screen.getByTestId('media-canvas-viewer');
+    fireEvent.error(dialog.querySelector('video') as HTMLVideoElement);
+
+    expect(dialog.querySelector('video')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This video can’t play in this browser.'
+    );
+    expect(
+      screen.getByRole('link', { name: 'Download original' })
+    ).toHaveAttribute('href', '/b.mp4');
+
+    // Other items still render normally.
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    expect(dialog.querySelector('img[src="/c.png"]')).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says so when an image fails to load', () => {
+    render(<Harness start={0} />);
+    const dialog = screen.getByTestId('media-canvas-viewer');
+    fireEvent.error(
+      dialog.querySelector('img[src="/a.png"]') as HTMLImageElement
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This image can’t be shown here.'
+    );
+  });
+});
+
 describe('MediaCanvasViewer play glyph', () => {
   it('draws the play triangle through PlayIcon (JOV-12568)', () => {
     const source = readFileSync(

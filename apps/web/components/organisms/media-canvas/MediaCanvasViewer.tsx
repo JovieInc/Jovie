@@ -3,6 +3,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Pause,
   Play,
   SkipBack,
@@ -72,6 +73,10 @@ export function MediaCanvasViewer({
   const audioHoldRef = useRef(false);
   const [videoState, setVideoState] =
     useState<VideoPlaybackState>(IDLE_VIDEO_STATE);
+  // A file the browser can't decode (HEVC .mov on Chrome, .avi) would
+  // otherwise sit as a silent black frame. Remember which src failed so the
+  // canvas says so and offers the original instead.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const open = index !== null && items.length > 0;
   const current = open ? items[Math.min(index, items.length - 1)] : undefined;
   const at = open ? Math.min(index, items.length - 1) : 0;
@@ -248,7 +253,9 @@ export function MediaCanvasViewer({
           </div>
 
           <div className='relative flex min-h-0 flex-1 items-center justify-center px-14'>
-            {current.kind === 'video' ? (
+            {failedSrc === current.src ? (
+              <MediaUnavailable item={current} />
+            ) : current.kind === 'video' ? (
               // biome-ignore lint/a11y/useMediaCaption: evidence recordings have no caption track.
               <video
                 key={current.src}
@@ -257,14 +264,16 @@ export function MediaCanvasViewer({
                 poster={current.poster}
                 autoPlay
                 playsInline
+                onError={() => setFailedSrc(current.src)}
                 className='max-h-full max-w-full rounded-md'
               />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element -- full-resolution evidence; next/image would resample it
-              <img
+              // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction.
+              <img // eslint-disable-line @next/next/no-img-element -- full-resolution evidence; next/image would resample it
                 key={current.src}
                 src={current.src}
                 alt={current.alt}
+                onError={() => setFailedSrc(current.src)}
                 className='max-h-full max-w-full rounded-md object-contain'
               />
             )}
@@ -280,7 +289,9 @@ export function MediaCanvasViewer({
             />
           </div>
 
-          {current.kind === 'video' ? <CanvasTransportBar /> : null}
+          {current.kind === 'video' && failedSrc !== current.src ? (
+            <CanvasTransportBar />
+          ) : null}
 
           {items.length > 1 ? (
             <div className='flex h-20 shrink-0 items-center justify-center gap-2 overflow-x-auto px-4'>
@@ -316,6 +327,36 @@ export function MediaCanvasViewer({
         </div>
       ) : null}
     </dialog>
+  );
+}
+
+/**
+ * Shown in place of a file the browser couldn't decode, so a failure is
+ * never a silent black frame: say what happened and hand over the original.
+ */
+function MediaUnavailable({ item }: { readonly item: MediaCanvasItem }) {
+  const message =
+    item.kind === 'video'
+      ? 'This video can\u2019t play in this browser.'
+      : 'This image can\u2019t be shown here.';
+  return (
+    <div
+      role='alert'
+      data-testid='media-canvas-unavailable'
+      className='flex max-w-sm flex-col items-center gap-3 text-center'
+    >
+      <p className='text-sm text-white/80'>{message}</p>
+      <a
+        href={item.src}
+        download
+        target='_blank'
+        rel='noreferrer'
+        className='inline-flex h-9 items-center gap-2 rounded-full bg-white/10 px-4 text-xs text-white hover:bg-white/15 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+      >
+        <Download className='size-3.5' aria-hidden='true' />
+        Download original
+      </a>
+    </div>
   );
 }
 
