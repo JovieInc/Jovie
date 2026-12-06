@@ -4297,6 +4297,22 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/ovie/design-candidates/[requestId]/[candidate]/[image]/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates/[requestId]/[candidate]/[image]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/ovie/dogfooders/route.ts",
       "kind": "handler",
       "route": "/api/ovie/dogfooders",

@@ -2,7 +2,10 @@
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+
+import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -33,18 +36,6 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
-  'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
-  'apps/web/components/features/admin/hud/useNowMinute.ts',
-  'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
-  'apps/web/lib/approvals/queue-store.server.ts',
-  'apps/web/lib/approvals/queue-types.ts',
-  'apps/web/lib/approvals/queue.server.ts',
-  'apps/web/lib/approvals/queue.ts',
-  'apps/web/lib/db/schema/approval-queue.ts',
-  'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
@@ -96,37 +87,6 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
-  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
-  'apps/web/lib/ovie/mcp/oauth.ts',
-  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
-  // scripts/connector-outcome-probe.ts proves them against production.
-  'apps/web/app/api/connectors/google/authorize/route.ts',
-  'apps/web/app/api/connectors/spotify/authorize/route.ts',
-  'apps/web/app/api/connectors/youtube/authorize/route.ts',
-  // Settings Connections loaders/availability/token vault/types: server-only
-  // data. ConnectorsClient + ConnectorCard capture the painted surface.
-  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
-  'apps/web/lib/connectors/availability.server.ts',
-  'apps/web/lib/connectors/token-vault.ts',
-  'apps/web/lib/utils/pii-encryption.ts',
-  'apps/web/lib/connectors/types.ts',
-  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
-  // Daily billing receipts and payment follow-through affect the ledger.
-  'apps/web/app/api/cron/daily-maintenance/route.ts',
-  'apps/web/lib/billing/subscription-conversion.server.ts',
-  'apps/web/lib/billing/trial-analytics.server.ts',
-  'apps/web/lib/stripe/webhooks/post-activation.ts',
-  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
-  'apps/web/app/api/cron/process-workflow-runs/route.ts',
-  'apps/web/app/api/dashboard/first-ready/route.ts',
-  'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
-  'apps/web/app/api/stripe/cancel/route.ts',
-  'apps/web/app/api/stripe/checkout/route.ts',
-  'apps/web/lib/stripe/checkout-return-origin.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -257,6 +217,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-turn-admission.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
+  ...CONNECTOR_BILLING_FILES,
+  ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
@@ -294,6 +256,8 @@ export const NON_RENDERING_FILES = new Set([
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
+  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
@@ -396,6 +360,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
+  // Today email HTML and signed review links have no browser route.
+  'apps/web/lib/content-universe/review-token.ts',
+  'apps/web/lib/content-universe/today-email.ts',
+  // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-sources.ts',
   // Release emails to fans: cron scheduling and sending, the monthly cap and
   // its counter table, the test sink, and server-event and privacy registries.
   // Only the crons and the email template consume them; no page renders them.

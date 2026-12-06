@@ -33,6 +33,7 @@ import {
 } from './pr-visual-work-capture.mjs';
 import {
   DEMO_RELEASES_CAPTURE_FILES,
+  RELEASE_TABLE_CAPTURE_FILES,
   WORK_IA_NAV_CAPTURE_FILES,
 } from './pr-visual-work-ia-capture.mjs';
 
@@ -322,13 +323,7 @@ const EXACT_CAPTURE_ROUTES = [
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
-  [
-    new Set([
-      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
-      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
-    ]),
-    RELEASES_CAPTURE_ROUTE,
-  ],
+  [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 

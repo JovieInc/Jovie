@@ -343,6 +343,37 @@ jobs:
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
+      - name: Set up Python for brand safety
+        if: matrix.lane == 'workflows'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run deterministic brand safety scan
+        if: matrix.lane == 'workflows'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          trusted_base="$(git rev-parse "origin/$BASE_REF^{commit}")"
+          scan_dir="$(mktemp -d "$RUNNER_TEMP/brand-scrub.XXXXXX")"
+          trap 'rm -rf "$scan_dir"' EXIT
+          git show "$trusted_base:scripts/brand-scrub.py" > "$scan_dir/brand-scrub.py"
+          # Use the PR diff even when the base has advanced. Materialize it
+          # first so a Git failure cannot look like an empty candidate list.
+          git diff --name-only --diff-filter=d -z "$trusted_base...HEAD" > "$scan_dir/paths"
+          brand_files=()
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              node_modules*|.cache*|drizzle/migrations*) ;;
+              *.md|*.mdx|*.txt|docs/*) brand_files+=("$path") ;;
+            esac
+          done < "$scan_dir/paths"
+          if (( ${#brand_files[@]} > 0 )); then
+            python3 "$scan_dir/brand-scrub.py" -- "${brand_files[@]}"
+          else
+            echo "No brand-scrub paths changed."
+          fi
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime
@@ -487,6 +518,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --run agent-context:check
           node --run agent-context:test
+      - name: Verify the UI reference pack
+        if: matrix.lane == 'components'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags origin "$BASE_SHA"
+          node --input-type=module <<'EOF'
+          import { runReferencePackGuard } from './scripts/lib/pr-reference-pack.mjs';
+          const result = runReferencePackGuard(process.env.PR_BODY ?? '', process.env.BASE_SHA);
+          process.stdout.write(result.output);
+          process.exitCode = result.code;
+          EOF
       - name: Validate UI interaction source from trusted base
         if: matrix.lane == 'components'
         shell: bash
