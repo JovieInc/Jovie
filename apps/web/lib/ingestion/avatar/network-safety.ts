@@ -4,70 +4,126 @@
  * SSRF protection utilities for validating network destinations.
  */
 
+import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 
-/**
- * Check if an IPv4 address is in a private range.
- */
-function isPrivateIPv4(ip: string): boolean {
-  const parts = ip.split('.').map(Number);
-  const [a, b] = parts;
+const NON_PUBLIC_IPV4_SUBNETS = [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.88.99.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+] as const;
 
-  // 10.0.0.0/8
-  if (a === 10) return true;
-  // 127.0.0.0/8 (loopback)
-  if (a === 127) return true;
-  // 0.0.0.0/8 (current network)
-  if (a === 0) return true;
-  // 169.254.0.0/16 (link-local)
-  if (a === 169 && b === 254) return true;
-  // 192.168.0.0/16
-  if (a === 192 && b === 168) return true;
-  // 172.16.0.0/12
-  if (a === 172 && b >= 16 && b <= 31) return true;
+const NON_PUBLIC_IPV6_SUBNETS = [
+  ['::', 3],
+  ['::ffff:0:0', 96],
+  ['64:ff9b::', 96],
+  ['64:ff9b:1::', 48],
+  ['100::', 64],
+  ['2001::', 23],
+  ['2001:db8::', 32],
+  ['2002::', 16],
+  ['3fff::', 20],
+  ['4000::', 2],
+  ['8000::', 1],
+] as const;
 
-  return false;
+const nonPublicIpv4Addresses = new BlockList();
+const nonPublicIpv6Addresses = new BlockList();
+for (const [address, prefix] of NON_PUBLIC_IPV4_SUBNETS) {
+  nonPublicIpv4Addresses.addSubnet(address, prefix, 'ipv4');
+}
+for (const [address, prefix] of NON_PUBLIC_IPV6_SUBNETS) {
+  nonPublicIpv6Addresses.addSubnet(address, prefix, 'ipv6');
+}
+
+export class UnsafeNetworkAddressError extends TypeError {
+  constructor(message = 'Network destination is not globally routable') {
+    super(message);
+    this.name = 'UnsafeNetworkAddressError';
+  }
+}
+
+function normalizeIpLiteral(hostname: string): string {
+  const trimmed = hostname.trim().toLowerCase();
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
 }
 
 /**
- * Check if an IPv6 address is in a private range.
- */
-function isPrivateIPv6(ip: string): boolean {
-  const normalized = ip.toLowerCase();
-
-  // ::1 (loopback)
-  if (normalized === '::1') return true;
-  // fc00::/7 (unique local)
-  if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true;
-  // fe80::/10 (link-local)
-  if (normalized.startsWith('fe80')) return true;
-
-  return false;
-}
-
-/**
- * Check if an IP address is in a private range.
+ * Check if an IP address is private, reserved, or non-routable.
+ * The historical name is retained for existing callers.
  */
 export function isPrivateIpAddress(ip: string): boolean {
-  const version = isIP(ip);
-  if (!version) return false;
+  const normalized = normalizeIpLiteral(ip);
+  const version = isIP(normalized);
+  if (version === 4) return nonPublicIpv4Addresses.check(normalized, 'ipv4');
+  return version === 6 && nonPublicIpv6Addresses.check(normalized, 'ipv6');
+}
 
-  return version === 4 ? isPrivateIPv4(ip) : isPrivateIPv6(ip);
+/**
+ * Resolve a hostname once and fail closed unless every answer is globally
+ * routable. Callers must use the returned addresses to establish the socket;
+ * resolving again would reintroduce a DNS-rebinding window.
+ */
+export async function resolvePublicAddresses(
+  hostname: string
+): Promise<LookupAddress[]> {
+  const normalized = normalizeIpLiteral(hostname);
+  if (
+    !normalized ||
+    normalized === 'localhost' ||
+    normalized.endsWith('.localhost') ||
+    normalized.endsWith('.') ||
+    normalized.includes('%')
+  ) {
+    throw new UnsafeNetworkAddressError();
+  }
+
+  const literalFamily = isIP(normalized);
+  if (literalFamily) {
+    if (isPrivateIpAddress(normalized)) {
+      throw new UnsafeNetworkAddressError();
+    }
+    return [{ address: normalized, family: literalFamily }];
+  }
+
+  const results = await lookup(normalized, { all: true, verbatim: true });
+  if (
+    results.length === 0 ||
+    results.some(
+      result =>
+        (result.family !== 4 && result.family !== 6) ||
+        isPrivateIpAddress(result.address)
+    )
+  ) {
+    throw new UnsafeNetworkAddressError();
+  }
+
+  return results;
 }
 
 /**
  * Check if a hostname resolves to a private IP address.
  */
 export async function isPrivateHostname(hostname: string): Promise<boolean> {
-  const lower = hostname.toLowerCase();
-  if (lower === 'localhost' || lower.endsWith('.localhost')) return true;
-
-  if (isPrivateIpAddress(lower)) return true;
-
   try {
-    const results = await lookup(lower, { all: true });
-    return results.some(result => isPrivateIpAddress(result.address));
+    await resolvePublicAddresses(hostname);
+    return false;
   } catch {
     return true;
   }

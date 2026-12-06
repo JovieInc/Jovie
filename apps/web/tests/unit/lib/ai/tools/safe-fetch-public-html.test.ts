@@ -10,6 +10,16 @@ vi.mock('node:dns/promises', () => ({
   lookup: mockLookup,
 }));
 
+vi.mock('@/lib/ingestion/safe-fetch', () => ({
+  fetchPinnedHttps: (
+    url: string,
+    options: {
+      headers?: Readonly<Record<string, string>>;
+      signal?: AbortSignal;
+    }
+  ) => globalThis.fetch(url, { ...options, redirect: 'manual' }),
+}));
+
 // Mock the logger to keep test output clean.
 vi.mock('@/lib/utils/logger', () => ({
   logger: {

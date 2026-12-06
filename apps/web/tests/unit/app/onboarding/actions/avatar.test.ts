@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   buildThemeWithProfileAccent: vi.fn(),
+  downloadImage: vi.fn(),
   withDbSessionTx: vi.fn(),
 }));
 
@@ -23,6 +24,10 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/db/schema/profiles', () => ({
   creatorProfiles: {},
   profilePhotos: {},
+}));
+
+vi.mock('@/lib/ingestion/avatar/http-client', () => ({
+  downloadImage: mocks.downloadImage,
 }));
 
 vi.mock('@/lib/profile/profile-theme.server', () => ({
@@ -76,22 +81,21 @@ describe('handleBackgroundAvatarUpload', () => {
     }));
 
     const events: string[] = [];
-    const fetchMock = vi
-      .fn()
-      .mockImplementationOnce(async () => {
-        events.push('download');
-        return new Response(new Uint8Array([1, 2, 3]), {
-          status: 200,
-          headers: { 'content-type': 'image/png' },
-        });
-      })
-      .mockImplementationOnce(async () => {
-        events.push('upload');
-        return Response.json({
-          blobUrl: 'https://example.public.blob.vercel-storage.com/avatar.png',
-          photoId: 'photo-1',
-        });
+    mocks.downloadImage.mockImplementationOnce(async () => {
+      events.push('download');
+      return {
+        buffer: Buffer.from([1, 2, 3]),
+        contentType: 'image/png',
+        filename: 'avatar.png',
+      };
+    });
+    const fetchMock = vi.fn().mockImplementationOnce(async () => {
+      events.push('upload');
+      return Response.json({
+        blobUrl: 'https://example.public.blob.vercel-storage.com/avatar.png',
+        photoId: 'photo-1',
       });
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const tx = {

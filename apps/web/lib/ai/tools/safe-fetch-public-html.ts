@@ -6,12 +6,13 @@
  * literal-host gate AND the DNS-resolved-host gate. This is the only place in
  * the chat tool surface that touches the network for user-named URLs.
  *
- * Existing ingestion callers continue to use fetchDocument() with their
- * per-platform allowlists. They are unaffected.
+ * Ingestion fetchers use the same pinned HTTPS boundary with their own
+ * per-platform allowlists and response policies.
  */
 
 import { isPrivateHostname } from '@/lib/ingestion/avatar/network-safety';
 import { isSafeExternalHttpsUrl } from '@/lib/ingestion/flows/avatar-hosting';
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 import { isCoreSocialHtmlHost } from '@/lib/ingestion/social-html-policy';
 import { logger } from '@/lib/utils/logger';
 import { sanitizeText } from './extract-bio-candidate';
@@ -92,10 +93,10 @@ async function validateUrlForFetch(
     return { ok: false, error: 'blocked_host' };
   }
 
-  // DNS-resolved gate. Also catches a public-looking hostname that resolves
-  // to a private IP (e.g., 127.0.0.1.nip.io style tricks) at validation time.
-  // Re-checked on every redirect hop to mitigate rebinding within the small
-  // TOCTOU window before fetch.
+  // DNS-resolved preflight gate. The network sink independently resolves the
+  // same hop and connects directly to that validated address, so a DNS change
+  // between this user-facing classification and the request cannot escape the
+  // globally-routable-address policy.
   if (await isPrivateHostname(parsed.hostname)) {
     return { ok: false, error: 'blocked_host' };
   }
@@ -112,6 +113,14 @@ function isAuthWallResponse(response: Response): boolean {
 function isAuthWallRedirectTarget(targetUrl: URL): boolean {
   const host = targetUrl.hostname.toLowerCase();
   return AUTH_WALL_HOST_FRAGMENTS.some(fragment => host.includes(fragment));
+}
+
+async function discardResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Preserve the typed fetch outcome if transport cancellation also fails.
+  }
 }
 
 function extractTitle(html: string): string | undefined {
@@ -173,6 +182,7 @@ async function readBodyWithCap(response: Response): Promise<string | null> {
   if (contentLength) {
     const length = Number(contentLength);
     if (Number.isFinite(length) && length > MAX_BYTES) {
+      await discardResponseBody(response);
       return null;
     }
   }
@@ -234,9 +244,7 @@ export async function safeFetchPublicHtml(
     while (true) {
       let response: Response;
       try {
-        response = await fetch(currentUrl.toString(), {
-          method: 'GET',
-          redirect: 'manual',
+        response = await fetchPinnedHttps(currentUrl.toString(), {
           signal: controller.signal,
           headers: {
             'user-agent': 'Jovie-BioImport/1.0',
@@ -256,6 +264,7 @@ export async function safeFetchPublicHtml(
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
+        await discardResponseBody(response);
         if (!location) {
           return { ok: false, error: 'fetch_failed' };
         }
@@ -287,15 +296,18 @@ export async function safeFetchPublicHtml(
       }
 
       if (isAuthWallResponse(response)) {
+        await discardResponseBody(response);
         return { ok: false, error: 'auth_walled' };
       }
 
       if (!response.ok) {
+        await discardResponseBody(response);
         return { ok: false, error: 'fetch_failed' };
       }
 
       const contentTypeError = classifyContentType(response);
       if (contentTypeError) {
+        await discardResponseBody(response);
         return { ok: false, error: contentTypeError };
       }
 

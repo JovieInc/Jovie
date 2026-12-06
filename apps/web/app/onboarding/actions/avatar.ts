@@ -2,7 +2,7 @@
  * Avatar upload and processing for onboarding
  */
 
-'use server';
+import 'server-only';
 
 import * as Sentry from '@sentry/nextjs';
 import { eq } from 'drizzle-orm';
@@ -10,6 +10,7 @@ import { withDbSessionTx } from '@/lib/auth/session';
 import { creatorProfiles, profilePhotos } from '@/lib/db/schema/profiles';
 import { publicEnv } from '@/lib/env-public';
 import { isAllowedAvatarHostname } from '@/lib/images/avatar-hosts';
+import { downloadImage } from '@/lib/ingestion/avatar/http-client';
 import { applyProfileEnrichment } from '@/lib/ingestion/profile';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
 import type { AvatarFetchResult, AvatarUploadResult } from './types';
@@ -56,7 +57,7 @@ function buildAllowedHostnames(): Set<string> {
 
 /**
  * Validates and normalizes the remote avatar image URL to prevent SSRF.
- * Only allows HTTP(S) URLs whose hostnames are in the allowed set.
+ * Only allows HTTPS URLs whose hostnames are in the allowed set.
  */
 function getSafeImageUrl(imageUrl: string): string {
   let url: URL;
@@ -66,8 +67,7 @@ function getSafeImageUrl(imageUrl: string): string {
     throw new TypeError('Invalid avatar image URL');
   }
 
-  // Only allow HTTP(S) schemes
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+  if (url.protocol !== 'https:' || url.username || url.password) {
     throw new TypeError('Invalid avatar image URL protocol');
   }
 
@@ -126,40 +126,11 @@ export async function getSafeUploadUrl(): Promise<string> {
  */
 async function fetchAvatarImage(imageUrl: string): Promise<AvatarFetchResult> {
   const safeImageUrl = getSafeImageUrl(imageUrl);
-  const source = await fetch(safeImageUrl, {
-    redirect: 'follow', // OAuth providers (Google, GitHub) commonly redirect avatar URLs
-    signal: AbortSignal.timeout(15_000), // 15s timeout — cold starts + OAuth CDNs can be slow
-  });
-
-  if (!source.ok) {
-    throw new Error(`Failed to fetch avatar: ${source.status}`);
-  }
-
-  const contentType =
-    source.headers.get('content-type')?.split(';')[0]?.toLowerCase() ?? null;
-
-  if (!contentType?.startsWith('image/')) {
-    throw new TypeError(`Invalid content type: ${contentType}`);
-  }
-
-  if (source.bodyUsed) {
-    throw new Error('Response body has already been consumed');
-  }
-
-  let buffer: ArrayBuffer;
-  try {
-    buffer = await source.arrayBuffer();
-  } catch (error) {
-    if (
-      error instanceof TypeError &&
-      error.message.includes('detached ArrayBuffer')
-    ) {
-      throw new Error('Response body was detached before reading');
-    }
-    throw error;
-  }
-
-  return { buffer, contentType };
+  const downloaded = await downloadImage(safeImageUrl, { timeoutMs: 15_000 });
+  return {
+    buffer: Uint8Array.from(downloaded.buffer).buffer,
+    contentType: downloaded.contentType,
+  };
 }
 
 /**

@@ -8,6 +8,16 @@ import {
   isCoreSocialHtmlHost,
 } from './social-html-policy';
 
+vi.mock('@/lib/ingestion/safe-fetch', () => ({
+  fetchPinnedHttps: (
+    url: string,
+    options: {
+      headers?: Readonly<Record<string, string>>;
+      signal?: AbortSignal;
+    }
+  ) => globalThis.fetch(url, { ...options, redirect: 'manual' }),
+}));
+
 const RETIRED_PROFILE_URLS = [
   'https://beacons.ai/artist',
   'https://beacons.page/artist',
