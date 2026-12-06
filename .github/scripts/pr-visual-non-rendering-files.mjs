@@ -3,10 +3,9 @@
 // the size-500 guard; the router imports this set unchanged.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed non-rendering paths (JOV-15384/JOV-8731). Keep it explicit: a
+// library neighbor can contain presentation logic. These HTTP/SQL/tool paths
+// still need functional checks; a screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -14,8 +13,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
-  // Metric definitions, calculations, queries and wire contracts return data.
-  // The operator components consuming it have separate routed capture evidence.
+  // Metric definitions, queries and contracts return data; their UIs capture separately.
   'apps/web/lib/activation/admitted-activation.ts',
   'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
@@ -28,12 +26,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
-  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
-  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  // JOV-16658: approval inbox contract, no markup; contract.test.ts proves it.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: the durable approval queue, its store, schema, producer and
-  // the decision route return data; a minute clock hook has no markup. The
-  // Ovie inbox and composer dock capture separately.
+  // JOV-16598: durable approval queue, store, producer and decision route return
+  // data; the minute clock hook has no markup. Ovie inbox UIs capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -193,8 +189,7 @@ export const NON_RENDERING_FILES = new Set([
   // Server turn execution and model constants; the assistant-bar A/B
   // eval proves reply quality, a chat screenshot cannot.
   'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
+  // Server-only model input; attachment-policy.test.ts proves it.
   'apps/web/lib/chat/attachment-policy.ts',
   'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
@@ -480,16 +475,14 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
-  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
-  // server-side identity/grant store. Nothing renders them until the releases
-  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
+  // Shared works (JOV-16690): tables, access policy and grant store; nothing
+  // renders them until JOV-16691. The lib/works PGlite evals prove them.
   'apps/web/lib/db/schema/work-access.ts',
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
+  // Spotify outage resilience: retry jobs, drain cron and server actions; the only
+  // UI change is a message in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
