@@ -291,3 +291,57 @@ ruleTester.run('ui-feel', rule, {
     },
   ],
 });
+
+ruleTester.run('interface rules', rule, {
+  valid: [
+    {
+      filename,
+      code: `const el = <p className='text-pretty'>This paragraph wraps without an orphan at the end.</p>;`,
+    },
+    {
+      filename,
+      code: `const el = <div className='h-dvh active:will-change-transform' draggable style={{ userSelect: 'none' }} />;`,
+    },
+    {
+      filename,
+      code: `const el = <div className='bg-radial from-(--color-accent-blue) to-transparent' />;`,
+    },
+    {
+      filename,
+      code: `const el = <input className='text-base sm:text-sm' placeholder="Searching…" />;`,
+    },
+  ],
+  invalid: [
+    {
+      filename,
+      code: `const el = <div className='md:h-screen transition-all z-[111] will-change-transform select-none antialiased' />;`,
+      errors: [
+        'transitionAll',
+        'fixedViewportHeight',
+        'arbitraryZIndex',
+        'persistentWillChange',
+        'componentFontSmoothing',
+        'nonDragSelection',
+      ].map(messageId => ({ messageId })),
+    },
+    {
+      filename,
+      code: `const el = <input className='text-sm font-light' placeholder="Searching..." />;`,
+      errors: [
+        { messageId: 'lightSmallText' },
+        { messageId: 'smallMobileInput' },
+        { messageId: 'straightPunctuation' },
+      ],
+    },
+    {
+      filename,
+      code: `const el = <p>This paragraph wraps without an orphan at the end.</p>;`,
+      errors: [{ messageId: 'paragraphNeedsPretty' }],
+    },
+    {
+      filename,
+      code: `const el = <div className='bg-linear-to-b from-(--color-accent-blue) via-purple-500 to-transparent' />;`,
+      errors: [{ messageId: 'nonAccentGradient' }],
+    },
+  ],
+});

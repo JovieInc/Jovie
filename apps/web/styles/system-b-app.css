@@ -4824,6 +4824,13 @@
   background: var(--color-text-tertiary-token);
 }
 
+/* Media canvas seek track: the canvas is always dark, so the track is a
+   faint white line whatever the app theme. */
+:where(.system-b-media-canvas-seek > input) {
+  height: 0.25rem;
+  background: color-mix(in oklab, white 15%, transparent);
+}
+
 :where(.system-b-image-attachment-trigger) {
   display: inline-flex;
   align-items: baseline;
