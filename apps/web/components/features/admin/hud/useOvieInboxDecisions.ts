@@ -4,10 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
-import {
-  fetchOvieInbox,
-  ovieInboxQueryOptions,
-} from '@/lib/queries/ovie-inbox';
+import { ovieInboxQueryOptions } from '@/lib/queries/ovie-inbox';
 
 export const OVIE_INBOX_QUERY_KEY = ovieInboxQueryOptions.queryKey;
 export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
@@ -88,7 +85,7 @@ export function useOvieInboxDecisions({
             issues: [...summer.issues, ...operatorAsks.issues],
           };
         }
-      : fetchOvieInbox,
+      : ovieInboxQueryOptions.queryFn,
     refetchOnWindowFocus: includeOperatorAsks ? 'always' : true,
     refetchOnMount: includeOperatorAsks ? 'always' : true,
   });

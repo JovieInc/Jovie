@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ShippingCockpitProjection } from '@/lib/ovie/shipping-state/client';
+import { parseShippingCockpitProjection } from '@/lib/ovie/shipping-state/client';
 import type { DeliveryLanes } from '@/lib/ovie/shipping-state/contract';
 import { measuredCount } from '@/lib/ovie/shipping-state/contract';
+import { unknownProjection } from '@/lib/ovie/shipping-state/project';
 import { createEmptyShippingStateView } from '@/lib/ovie/shipping-state-client';
 import { shippingStateQueryOptions } from '@/lib/queries/shipping-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -64,10 +65,17 @@ describe('FleetVerdictPanel certificate', () => {
     vi.stubGlobal('fetch', fetchMock);
     const view = createEmptyShippingStateView();
     const client = new QueryClient();
-    // The panel reads only delivery.lanes, so the rest of the projection is
-    // left as the empty view's.
-    const seeded = {
-      ...view,
+    const timestamp = new Date().toISOString();
+    const receipt = unknownProjection({
+      sequence: 1,
+      observationTimestamp: timestamp,
+      emissionTimestamp: timestamp,
+      latencyMs: 1,
+      publishing: true,
+      lastError: null,
+    });
+    const seeded = parseShippingCockpitProjection({
+      ...receipt,
       delivery: {
         ...view.delivery,
         lanes: {
@@ -77,15 +85,16 @@ describe('FleetVerdictPanel certificate', () => {
           heldByReason: { 'needs-human-decision': 2 },
         },
       },
-    } as unknown as ShippingCockpitProjection;
-    client.setQueryData(shippingStateQueryOptions.queryKey, {
+    });
+    if (!seeded) throw new Error('Invalid shipping test receipt');
+    client.setQueryData(shippingStateQueryOptions.queryKey, () => ({
       projection: seeded,
       hud: {
         view,
         operationalTasks: seeded.operationalTasks,
         operationalRequestState: 'idle' as const,
       },
-    });
+    }));
     const { container } = renderPanel(client);
     expect(screen.getByText('3 of 3 lanes running')).toBeInTheDocument();
     expect(screen.getByText('needs-human-decision')).toBeInTheDocument();
