@@ -7,6 +7,7 @@ import {
 import { captureError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { authorizeSummerControl } from '@/lib/ovie/control';
+import { recordOvieInboxDecision } from '@/lib/ovie/inbox.server';
 import { extractBearer } from '@/lib/ovie/mcp/oauth';
 import { resolveOviePrincipal } from '@/lib/ovie/mcp/principal';
 import { requireOvieApiAccess } from '@/lib/ovie/privacy-lock/access';
@@ -117,7 +118,16 @@ export async function POST(
     if (result.outcome === 'already_decided') {
       return json({ error: 'already_decided', card: result.card }, 409);
     }
-    return json({ card: result.card }, 200);
+    // The queue closes this card's item and refills once; the response
+    // carries the new Inbox so the client needs no poll (JOV-16598).
+    const bearer = extractBearer(request.headers.get('authorization'));
+    const inbox = await recordOvieInboxDecision({
+      cardId: id,
+      decision: parsed.data.decision,
+      via: bearer ? 'app' : 'web',
+    });
+    const body = inbox ? { card: result.card, inbox } : { card: result.card };
+    return json(body, 200);
   } catch (error) {
     await captureError('Summer card decision failed', error, { route: ROUTE });
     return json({ error: 'summer_cards_unavailable' }, 503);

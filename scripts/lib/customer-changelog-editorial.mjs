@@ -111,3 +111,44 @@ export function publicationEditorialFindings({ content, overlay, migrations }) {
   return checkEditorialOverlay({ markdown: content, overlay, migrations })
     .errors;
 }
+
+const AREA_LABEL_MAX_WORDS = 3;
+
+/**
+ * Headline and lead as /changelog renders one approved sentence: the same
+ * split, area-label rule and overlay precedence as resolveEntryCopy in
+ * apps/web/lib/customer-changelog-copy.ts.
+ */
+export function renderEntryCopy(summary, edit) {
+  const text = String(summary ?? '').trim();
+  const split = splitHeadline(text);
+  const valid = split && split.headline.length <= 140;
+  const explanation = valid
+    ? split.explanation.charAt(0).toUpperCase() + split.explanation.slice(1)
+    : '';
+  if (edit?.headline)
+    return {
+      headline: edit.headline,
+      lead: edit.lead ?? (explanation || text),
+    };
+  if (!valid) return { headline: text, lead: '' };
+  const areaLabel =
+    split.headline.split(/\s+/).length <= AREA_LABEL_MAX_WORDS &&
+    /^\p{Ll}/u.test(split.explanation);
+  return areaLabel
+    ? { headline: text, lead: '' }
+    : { headline: split.headline, lead: explanation };
+}
+
+/** Every customer entry the page shows today, newest first; hidden ones left out. */
+export function renderedCustomerEntries({ markdown, overlay, migrations }) {
+  const edits = overlay?.entries ?? {};
+  return publishedEntries(markdown, migrations)
+    .filter(entry => edits[entry.entryId]?.hide !== true)
+    .map(entry => ({
+      id: entry.entryId,
+      date: entry.date,
+      ...renderEntryCopy(entry.summary, edits[entry.entryId]),
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}

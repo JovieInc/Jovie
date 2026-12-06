@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
@@ -18,6 +18,7 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { useNowMinute } from './useNowMinute';
 import {
   isSwipeDecision,
   type OvieInboxFailure,
@@ -31,16 +32,6 @@ const FOUNDER_NOTE_TARGET = {
   sourceKind: 'founder.brain_dump',
   category: 'note',
 } as const;
-
-/** Minute-resolution clock for deadline countdowns. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 export function OvieInbox({
   caseId,
@@ -57,9 +48,10 @@ export function OvieInbox({
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
     useOvieInboxDecisions({ includeLinear: showQueue });
-  // Only a refresh the operator asked for disables controls. Background polls
-  // must not toggle disabled ink every interval: axe samples buttons mid-fade
-  // (JOV-8068) and the HUD screenshot gate failed on Refresh at 2.92:1.
+  // Only a refresh the operator asked for disables controls. Background
+  // refetches (window focus) must not toggle disabled ink: axe samples
+  // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
+  // Refresh at 2.92:1.
   const [refreshing, setRefreshing] = useState(false);
   const busy = submitting || refreshing;
   function refresh() {
