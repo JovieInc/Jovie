@@ -1,5 +1,9 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
   REQUIRED_CAPTURE_VIEWPORTS,
   validateCaptureManifest,
@@ -218,6 +222,7 @@ describe('app render fixture routing', () => {
     'captures every fixture when the shared route or registry changes: %s',
     file => {
       expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/chat-tool-result',
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
         '/renders/surfaces/library-documents',
@@ -389,5 +394,40 @@ describe('Shared dashboard view capture', () => {
       shouldReview: true,
       review_status: 'advisory',
     });
+  });
+});
+
+describe('Missing surface coverage', () => {
+  it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
+    const files = [
+      'apps/ios/Jovie/ContactsView.swift',
+      'apps/macos/Jovie/ContactsView.swift',
+      'apps/web/app/(admin)/page.tsx',
+      'apps/web/app/(home)/page.tsx',
+    ];
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual(['/']);
+    expect(routing.missingCoverage.map(item => item.file)).toEqual(
+      files.slice(0, 3)
+    );
+    const dir = await mkdtemp(join(tmpdir(), 'visual-missing-surface-'));
+    try {
+      await writeFile(join(dir, 'routing.json'), JSON.stringify(routing));
+      await writeFile(
+        join(dir, 'manifest.json'),
+        JSON.stringify({ captures: [{ route: '/', status: 'captured' }] })
+      );
+      const result = evaluateVisualEvidence({
+        artifactDir: dir,
+        stages: { capture: 'success' },
+      });
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe('unavailable');
+      expect(result.missingEvidence).toContain(
+        `unsupported-surface:${files[0]}`
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
