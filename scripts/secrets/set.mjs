@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// api-budget: github-user-core 10/hr - manual only, never scheduled: one secret write per GitHub target per run, a run names one to three GitHub targets
 /**
  * Write one secret to its native stores (JOV-16777, docs/SECRETS.md).
  *
