@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 import { del, put } from '@vercel/blob';
-import { and, eq } from 'drizzle-orm';
+import { and, count, desc, sql as drizzleSql, eq, exists } from 'drizzle-orm';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import {
@@ -13,10 +13,11 @@ import {
   assetVersions,
   versionStacks,
 } from '@/lib/db/schema/library-version-stacks';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import type { PhotoApprovalMeta, PhotoVerdict } from './contract';
 
-interface PhotoOwner {
+export interface PhotoOwner {
   userId: string;
   profileId: string;
 }
@@ -221,6 +222,131 @@ export async function recordPhotoVerdicts(
   return inserted.length;
 }
 
+function approvedPhoto(profileId: string) {
+  return and(
+    eq(libraryAssetApprovalStatuses.creatorProfileId, profileId),
+    eq(
+      libraryAssetApprovalStatuses.assetId,
+      drizzleSql`${libraryPhotos.id}::text`
+    ),
+    eq(libraryAssetApprovalStatuses.itemKind, 'photo'),
+    eq(libraryAssetApprovalStatuses.approvalStatus, 'approved')
+  );
+}
+
+function ownedProfile(tx: PhotoTx, owner: PhotoOwner) {
+  return exists(
+    tx
+      .select({ id: creatorProfiles.id })
+      .from(creatorProfiles)
+      .where(
+        and(
+          eq(creatorProfiles.id, owner.profileId),
+          eq(creatorProfiles.userId, owner.userId)
+        )
+      )
+  );
+}
+
+const PHOTO_PAGE_SIZE = 24;
+
+export async function listApprovedPhotos(owner: PhotoOwner, cursor?: string) {
+  return withOwner(owner, async tx => {
+    const scope = and(
+      eq(libraryPhotos.creatorProfileId, owner.profileId),
+      ownedProfile(tx, owner)
+    );
+    // Retain pagination if the anchor is revoked between page requests.
+    const [anchor] = cursor
+      ? await tx
+          .select({
+            createdAt: drizzleSql<string>`${libraryPhotos.createdAt}::text`,
+          })
+          .from(libraryPhotos)
+          .where(and(scope, eq(libraryPhotos.id, cursor)))
+      : [];
+    const rows =
+      cursor && !anchor
+        ? []
+        : await tx
+            .select({
+              assetId: libraryPhotos.id,
+              versionId: assetVersions.id,
+              originalVersionId: assetVersions.parentVersionId,
+              metadata: libraryPhotos.metadata,
+            })
+            .from(libraryPhotos)
+            .innerJoin(
+              libraryAssetApprovalStatuses,
+              approvedPhoto(owner.profileId)
+            )
+            .innerJoin(
+              assetVersions,
+              and(
+                eq(assetVersions.stackId, libraryPhotos.id),
+                eq(assetVersions.creatorProfileId, owner.profileId),
+                eq(assetVersions.versionNumber, 2)
+              )
+            )
+            .where(
+              and(
+                scope,
+                anchor
+                  ? drizzleSql`(${libraryPhotos.createdAt}, ${libraryPhotos.id}) < (${anchor.createdAt}::timestamptz, ${cursor}::uuid)`
+                  : undefined
+              )
+            )
+            .orderBy(desc(libraryPhotos.createdAt), desc(libraryPhotos.id))
+            .limit(PHOTO_PAGE_SIZE + 1);
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const [addedToday] = await tx
+      .select({ total: count() })
+      .from(libraryPhotos)
+      .innerJoin(libraryAssetApprovalStatuses, approvedPhoto(owner.profileId))
+      .where(
+        and(
+          scope,
+          drizzleSql`${libraryPhotos.createdAt} >= ${today.toISOString()}::timestamptz`
+        )
+      );
+
+    const photos = rows.slice(0, PHOTO_PAGE_SIZE).map(row => ({
+      assetId: row.assetId,
+      versionId: row.versionId,
+      originalVersionId: row.originalVersionId,
+      capturedAt: row.metadata.capturedAt,
+      editSummary: {
+        engine: row.metadata.edit.engine,
+        filters: row.metadata.edit.filters.map(filter => filter.name),
+      },
+    }));
+    return {
+      photos,
+      addedToday: addedToday?.total ?? 0,
+      nextCursor:
+        rows.length > PHOTO_PAGE_SIZE ? (photos.at(-1)?.assetId ?? null) : null,
+    };
+  });
+}
+
+export async function revokeApprovedPhoto(owner: PhotoOwner, assetId: string) {
+  await withOwner(owner, async tx => {
+    await tx
+      .update(libraryAssetApprovalStatuses)
+      .set({ approvalStatus: 'archived', updatedAt: new Date() })
+      .where(
+        and(
+          eq(libraryAssetApprovalStatuses.creatorProfileId, owner.profileId),
+          eq(libraryAssetApprovalStatuses.assetId, assetId),
+          eq(libraryAssetApprovalStatuses.itemKind, 'photo'),
+          eq(libraryAssetApprovalStatuses.approvalStatus, 'approved'),
+          ownedProfile(tx, owner)
+        )
+      );
+  });
+}
 export async function findOwnedPhotoVersion(
   owner: PhotoOwner,
   versionId: string
@@ -236,8 +362,10 @@ export async function findOwnedPhotoVersion(
           eq(assetVersions.creatorProfileId, libraryPhotos.creatorProfileId)
         )
       )
+      .innerJoin(libraryAssetApprovalStatuses, approvedPhoto(owner.profileId))
       .where(
         and(
+          ownedProfile(tx, owner),
           eq(assetVersions.id, versionId),
           eq(libraryPhotos.creatorProfileId, owner.profileId)
         )

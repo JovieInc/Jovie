@@ -113,6 +113,19 @@ describe('render surface shell composition', () => {
     expect(document.querySelector('[data-public-page-shell]')).toBeNull();
   });
 
+  it('renders the actual Approved Photos grid for desktop and phone captures', async () => {
+    await renderSurface('library-approved-photos');
+    expect(
+      await screen.findByRole('heading', { name: 'Approved Photos' })
+    ).toBeInTheDocument();
+    const images = screen.getAllByRole('img', { name: /Edited photo from/ });
+    expect(images).toHaveLength(4);
+    expect(images[0]).toHaveAttribute(
+      'src',
+      '/img/demo-artists/ivo-lindqvist/first-frost.webp'
+    );
+  });
+
   it('preserves the actual public header and footer for a marketing surface', async () => {
     await renderSurface('notification');
     expect(screen.getByTestId('marketing-surface-render')).toBeInTheDocument();

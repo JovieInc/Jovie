@@ -39,3 +39,11 @@ export function verifyPhotoMediaProof(
     )
   );
 }
+
+export function signedPhotoLink(profileId: string, versionId: string) {
+  const { expiresAt, proof } = createPhotoMediaProof(profileId, versionId);
+  return {
+    url: `/api/mobile/v1/photos/versions/${versionId}?proof=${proof}`,
+    expiresAt,
+  };
+}

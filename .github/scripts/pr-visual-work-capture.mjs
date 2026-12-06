@@ -6,6 +6,8 @@
  * inspector's Files tab on a release, so the toolbar, every row state and the
  * Files panel are all in the screenshot.
  */
+export const APPROVED_PHOTOS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-approved-photos';
 export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
 
 // Direct children of the Work route folder. Stories keep their own story
@@ -83,6 +85,14 @@ const WORK_INSPECTOR_STATES = new Map([
  * source. `requiredState` names an inspector state the capture cannot show.
  */
 export function workCaptureRouting(file) {
+  if (
+    file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
+    file === 'apps/web/app/app/(shell)/library/page.tsx' ||
+    /^apps\/web\/app\/app\/\(shell\)\/library\/approved-photos\/(?:ApprovedPhotosView|ApprovedPhotoCard|ApprovedPhotoGrid)\.tsx$/.test(
+      file
+    )
+  )
+    return { route: APPROVED_PHOTOS_CAPTURE_ROUTE };
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };
