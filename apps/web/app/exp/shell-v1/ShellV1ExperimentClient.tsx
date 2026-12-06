@@ -5417,6 +5417,7 @@ function DrawerOverviewTab({ release }: { release: Release }) {
       <PerformanceCard
         title='Smart Link'
         metricLabel='clicks'
+        metric='clicks'
         pointsByRange={pointsByRange}
         trend={trend}
         delta={release.weeklyDelta}

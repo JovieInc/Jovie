@@ -1,11 +1,11 @@
 'use client';
 
 import { PlainButton } from '@jovie/ui';
+import type { MetricType } from '@jovie/ui/charts/line-chart';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   DELTA_TEXT_CLASS,
-  deltaSentiment,
   type MetricPolarity,
 } from '@/lib/design/metric-tone';
 import { cn } from '@/lib/utils';
@@ -37,6 +37,7 @@ export interface PerformanceCardProps {
    * flips to "on day".
    */
   readonly metricLabel: string;
+  readonly metric?: MetricType;
   /**
    * Pre-computed points for each surfaced range. Callers fetch / cache
    * their own data; the card never synthesises numbers. Ranges absent
@@ -45,9 +46,9 @@ export interface PerformanceCardProps {
   readonly pointsByRange: Partial<
     Record<PerformanceRangeKey, readonly number[]>
   >;
-  /** Tone palette for the line + fill (forwarded to Sparkline). */
+  /** Direction of the delta. */
   readonly trend: SparklineTrend;
-  /** Whether a rise is good news; colors the delta and line (ASR-041). */
+  /** Whether a rise is good news. */
   readonly polarity?: MetricPolarity;
   /** Percent change over the trailing window. Positive = up, negative = down. */
   readonly delta: number;
@@ -93,6 +94,7 @@ function formatDayOffset(offset: number): string {
 export function PerformanceCard({
   title,
   metricLabel,
+  metric,
   pointsByRange,
   trend,
   polarity = 'higher-is-better',
@@ -181,7 +183,7 @@ export function PerformanceCard({
           <span
             className={cn(
               'ml-auto inline-flex items-center gap-0.5 text-2xs tabular-nums',
-              DELTA_TEXT_CLASS[deltaSentiment(trend, polarity)]
+              DELTA_TEXT_CLASS
             )}
           >
             {trendUp ? (
@@ -196,6 +198,7 @@ export function PerformanceCard({
 
       <Sparkline
         points={points}
+        metric={metric}
         trend={trend}
         polarity={polarity}
         hoverIdx={hoverIdx}

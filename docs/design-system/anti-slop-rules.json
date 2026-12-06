@@ -1030,8 +1030,8 @@
     {
       "id": "ASR-041",
       "title": "Dashboard color semantics",
-      "statement": "In dashboards, accent marks only the primary action, selection, focus and links; status colors mark only status; a delta is colored by sentiment (its direction combined with the metric's polarity) through apps/web/lib/design/metric-tone.ts; data series stay neutral.",
-      "rationale": "An up arrow is good news only when higher is better. A green drop or a red flat line teaches people to distrust the screen, and accent on data competes with the one action that matters.",
+      "statement": "In dashboards, accent marks actions, selection, focus and links. Status colours mark status. Series use the shared metric tokens for data marks. Metric text, including deltas and their direction indicators, stays neutral.",
+      "rationale": "A series keeps its colour across surfaces and directions. Signed deltas show movement in neutral text.",
       "source": {
         "by": "Tim White",
         "date": "2026-11-21",

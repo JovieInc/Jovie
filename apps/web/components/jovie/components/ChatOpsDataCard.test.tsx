@@ -200,7 +200,7 @@ describe('ChatOpsDataCard editorial layout', () => {
     expect(hero).toHaveTextContent('Was $1,250');
     const delta = screen.getByTestId('chat-ops-data-card-hero-delta');
     expect(delta).toHaveTextContent('+100%');
-    expect(delta.className).toContain('text-success-text');
+    expect(delta.className).toContain('text-tertiary-token');
   });
 
   it('never shows the hero number twice', () => {
@@ -220,7 +220,7 @@ describe('ChatOpsDataCard editorial layout', () => {
       'chat-ops-data-card-fact-delta'
     );
     expect(churn).toHaveTextContent('+2');
-    expect(churn.className).toContain('text-error-text');
+    expect(churn.className).toContain('text-tertiary-token');
     expect(within(facts).getByText('Was 1')).toBeInTheDocument();
     expect(
       within(facts).getByRole('img', { name: 'Needs attention' })
