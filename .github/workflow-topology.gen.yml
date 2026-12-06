@@ -880,10 +880,8 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
       - repository_dispatch
       - workflow_dispatch
-      - workflow_run
     terminalReceipt: job:sync_done
     jobCount: 1
   - name: M2 Revenue-Path Canary
@@ -1399,7 +1397,6 @@ nodes:
       - desktop-release
       - iOS TestFlight
       - Lane Fix Relay
-      - Linear Sync on Merge
       - Post-Deploy Probes
       - Production Continuity Guard
       - Production Release
@@ -1622,8 +1619,7 @@ nodes:
     category: remediation-dispatch
     authoritativeProducer: Lane Fix Relay
     authoritativeFor: []
-    allowedConsumers:
-      - Linear Sync on Merge
+    allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
       - schedule
@@ -2119,12 +2115,6 @@ edges:
   - from: Lane Fix Relay
     to: Security Suppression Audit
     type: workflow_call
-  - from: Production Controller
-    to: Linear Sync on Merge
-    type: workflow_run
-  - from: Sentry Autofix Recurrence
-    to: Linear Sync on Merge
-    type: workflow_run
   - from: Mac Lane
     to: iOS CI
     type: workflow_call

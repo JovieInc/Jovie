@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// api-budget: github-actions-token 200/hr - one nightly run on CI Duration Ratchet's existing cron: 84 two-hour total_count reads, ~30 skipped-run reads for a 6-hour sample, ~40 per-workflow confirmations (measured 196 with four always-skipped workflows still live)
+// api-budget: github-actions-token 300/hr - one nightly run on CI Duration Ratchet; up to 168 two-hour total_count reads across all branches and main, plus skipped-run samples and confirmations
 // api-budget: github-search 1/hr - one merged-PR count per nightly run
 //
 // CI fan-out budget (audit finding 4). Read-only. Counts the last 7 days of
@@ -25,12 +25,16 @@ const DAY = 24 * HOUR;
 const iso = date => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 const window = (from, to) => `created=${iso(from)}..${iso(to)}`;
 const half = (from, to) =>
-  new Date(from.getTime() + Math.floor((to - from) / 2));
+  new Date(from.getTime() + Math.floor((to - from) / 2000) * 1000);
 
 /** Total runs, halving the window while the count sits at the API cap. */
 export function countRuns(api, base, from, to, extra = '') {
   const n = api(`${base}?${window(from, to)}&per_page=1${extra}`).total_count;
-  if (n < COUNT_CAP || to - from <= 30 * 60_000) return n;
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new Error(`Invalid Actions count for ${base}`);
+  if (n < COUNT_CAP) return n;
+  if (to - from < 1000)
+    throw new Error(`Actions count cap reached for ${base} at ${iso(from)}`);
   const mid = half(from, to);
   return (
     countRuns(api, base, from, mid, extra) +
@@ -64,13 +68,21 @@ export function skippedByWorkflow(api, repo, from, to) {
 }
 
 /**
- * @param {{ runs: number, merged: number, budget: { runsPerMergedPr: number, ceiling: number },
- *   skipping: Array<{ file: string, day: number[], week: number[] }> }} input
+ * @param {{ runs: number, merged: number, budget: { runsPerMergedPr: number, ceiling: number, mainRunsPerHourCeiling?: number },
+ *   mainRuns?: number, skipping: Array<{ file: string, day: number[], week: number[] }> }} input
  */
-export function evaluateBudget({ runs, merged, budget, skipping }) {
+export function evaluateBudget({ runs, mainRuns, merged, budget, skipping }) {
   const runsPerMergedPr =
     merged > 0 ? Math.round((runs / merged) * 10) / 10 : null;
   const errors = [];
+  const mainRunsPerHour = mainRuns === undefined ? null : mainRuns / (7 * 24);
+  if (
+    mainRunsPerHour !== null &&
+    mainRunsPerHour > (budget.mainRunsPerHourCeiling ?? -1)
+  )
+    errors.push(
+      `${mainRunsPerHour.toFixed(2)} runs per hour on main exceeds the ceiling ${budget.mainRunsPerHourCeiling}`
+    );
   if (runsPerMergedPr === null)
     errors.push('no merged PRs in the window; runs per merge is unknown');
   else if (runsPerMergedPr > budget.ceiling)
@@ -85,7 +97,7 @@ export function evaluateBudget({ runs, merged, budget, skipping }) {
       errors.push(
         `${row.file}: ${row.week[0]} of ${row.week[1]} runs in 7 days skipped every job; move its job-level if: into the trigger`
       );
-  return { runsPerMergedPr, errors };
+  return { runsPerMergedPr, mainRunsPerHour, errors };
 }
 
 export function summary({ runs, merged, budget, skipping, result }) {
@@ -94,6 +106,12 @@ export function summary({ runs, merged, budget, skipping, result }) {
     '',
     `${runs} workflow runs for ${merged} merged PRs: **${result.runsPerMergedPr ?? '?'} runs per merged PR** (ceiling ${budget.ceiling}, target ${budget.runsPerMergedPr}).`,
     '',
+    ...(result.mainRunsPerHour === null
+      ? []
+      : [
+          `Main: **${result.mainRunsPerHour.toFixed(2)} runs per hour** (ceiling ${budget.mainRunsPerHourCeiling}).`,
+          '',
+        ]),
     '| busiest skipping workflow | skipped / runs, last 6 hours | skipped / runs, 7 days |',
     '|---|---|---|',
     ...skipping.map(
@@ -106,6 +124,20 @@ export function summary({ runs, merged, budget, skipping, result }) {
       : ['Within budget.']),
     '',
   ].join('\n');
+}
+
+export function measureMainRuns({ api, repo, from, to }) {
+  let runs = 0;
+  for (let t = from.getTime(); t < to.getTime(); t += 2 * HOUR) {
+    runs += countRuns(
+      api,
+      `repos/${repo}/actions/runs`,
+      new Date(t),
+      new Date(Math.min(t + 2 * HOUR, to.getTime()) - 1000),
+      '&branch=main'
+    );
+  }
+  return runs;
 }
 
 export function measure({ api, repo, now = Date.now() }) {
@@ -153,7 +185,7 @@ const API_CLIENT_CLI = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../packages/api-client/cli.ts'
 );
-const clientApi = endpoint =>
+export const clientApi = endpoint =>
   JSON.parse(
     execFileSync(
       process.execPath,
@@ -174,9 +206,16 @@ export function main(env = process.env, api = clientApi) {
     'ci-trigger-registry.json'
   );
   const { budget } = JSON.parse(readFileSync(registryPath, 'utf8'));
+  assertMainCeiling(budget.mainRunsPerHourCeiling);
   let measured;
   try {
-    measured = measure({ api, repo });
+    const now = Date.now();
+    const to = new Date(Math.floor(now / HOUR) * HOUR);
+    const from = new Date(to.getTime() - 7 * DAY);
+    measured = {
+      ...measure({ api, repo, now }),
+      mainRuns: measureMainRuns({ api, repo, from, to }),
+    };
   } catch (error) {
     // Exit 75 is the shared client shedding report-priority reads under quota
     // pressure: infrastructure, not a budget verdict (tomorrow's run measures).
@@ -195,5 +234,29 @@ export function main(env = process.env, api = clientApi) {
   return result.errors.length ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  process.exitCode = main();
+export function assertMainCeiling(current, base) {
+  if (!Number.isSafeInteger(current) || current < 0)
+    throw new Error('mainRunsPerHourCeiling must be a nonnegative integer');
+  if (base !== undefined && current > base)
+    throw new Error(
+      `mainRunsPerHourCeiling may only decrease (${base} → ${current})`
+    );
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  if (process.argv[2] === '--no-raise') {
+    const file = 'scripts/ci-trigger-registry.json';
+    const args = ['show', `${process.argv[3]}:${file}`];
+    const base = JSON.parse(execFileSync('git', args, { encoding: 'utf8' }));
+    const current = JSON.parse(readFileSync(file, 'utf8'));
+    assertMainCeiling(
+      current.budget.mainRunsPerHourCeiling,
+      base.budget.mainRunsPerHourCeiling
+    );
+  } else {
+    process.exitCode = main();
+  }
+}

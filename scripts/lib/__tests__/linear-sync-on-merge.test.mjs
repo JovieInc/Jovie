@@ -2143,43 +2143,6 @@ describe('linear sync on merge', () => {
     expect(requested).toBe(false);
   });
 
-  it('wakes the existing writer on both maintained producer completions', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/linear-sync-on-merge.yml'
-      ),
-      'utf8'
-    );
-    const completion = workflow.match(
-      /^  workflow_run:\n {4}workflows: \[(.+)\]\n {4}types: \[(.+)\]/m
-    );
-    expect(completion?.[1].split(',').map(name => name.trim())).toEqual([
-      'Production Controller',
-      'Sentry Autofix Recurrence',
-    ]);
-    expect(completion?.[2]).toBe('completed');
-    const recurrence = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/sentry-autofix-recurrence.yml'
-      ),
-      'utf8'
-    );
-    expect(recurrence.match(/^name: (.+)$/m)?.[1]).toBe(
-      'Sentry Autofix Recurrence'
-    );
-    // Completion wakes a fresh read; it never asserts an outcome or creates a clock.
-    expect(workflow).not.toMatch(/^\s+schedule:/m);
-    expect(workflow).toContain(
-      "LIFECYCLE_MODE: ${{ github.event_name == 'pull_request' && 'merge' || 'sweep' }}"
-    );
-    expect(workflow).toContain(
-      'run: node scripts/lib/linear-sync-on-merge.mjs'
-    );
-    expect(workflow).not.toContain('github.event.workflow_run.conclusion');
-  });
-
   it('keeps targeted receipt jobs from restoring or replacing the full-sweep cursor', () => {
     const workflow = readFileSync(
       resolve(
@@ -2280,7 +2243,7 @@ describe('linear sync on merge', () => {
     expect(workflow).toMatch(/cancel-in-progress: false/);
   });
 
-  it('delegates every lifecycle event to the script with its dependencies', () => {
+  it('delegates explicit lifecycle replay to the script with its dependencies', () => {
     const workflow = readFileSync(
       resolve(
         import.meta.dirname,
@@ -2292,10 +2255,9 @@ describe('linear sync on merge', () => {
     expect(workflow).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(workflow).not.toContain('issueUpdate');
     // Receipts arrive through the Linear webhook bridge; no clock.
-    expect(workflow).not.toMatch(/^\s+schedule:/m);
+    expect(workflow).not.toMatch(/^  (?:schedule|pull_request|workflow_run):/m);
+    expect(workflow).toContain("if: vars.LINEAR_GITHUB_SYNC_ENABLED == 'true'");
     for (const trigger of [
-      'pull_request:',
-      'workflow_run:',
       'repository_dispatch:',
       'linear_validation_receipt',
       'workflow_dispatch:',

@@ -73,6 +73,11 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
+      - name: Actions run-rate budget never rises
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          test -n "$SIZE_BASE_SHA"
+          node scripts/ci-trigger-budget.mjs --no-raise "$SIZE_BASE_SHA"
       - name: Run guards
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
