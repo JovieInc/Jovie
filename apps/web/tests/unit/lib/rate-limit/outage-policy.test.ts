@@ -33,6 +33,8 @@ describe('RATE_LIMIT_OUTAGE_POLICY', () => {
       'merchCheckout',
       'aiChatWeeklyPro',
       'onboarding',
+      'acquisitionCaptureIp',
+      'acquisitionCaptureGlobal',
       'adminImpersonate',
       'accountDelete',
       'handleCheck',

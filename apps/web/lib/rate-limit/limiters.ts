@@ -10,6 +10,8 @@ import { env } from '@/lib/env-server';
 import { RATE_LIMITERS } from './config';
 import { createPlanAwareRateLimiter } from './plan-aware-limiter';
 import {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
   handleCheckLimiter,
   publicProfileCaptureDismissalLimiter,
   publicProfilePacEventLimiter,
@@ -1307,9 +1309,6 @@ export async function checkWrapLinkRateLimit(
   return result;
 }
 
-/**
- * Get a map of all limiters for monitoring/debugging
- */
 export function getAllLimiters(): Record<string, RateLimiter> {
   return {
     avatarUpload: avatarUploadLimiter,
@@ -1319,6 +1318,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
     api: apiLimiter,
     navigationTelemetry: navigationTelemetryLimiter,
     onboarding: onboardingLimiter,
+    acquisitionCaptureIp: acquisitionCaptureIpLimiter,
+    acquisitionCaptureGlobal: acquisitionCaptureGlobalLimiter,
     handleCheck: handleCheckLimiter,
     anonymousOnboardingChatIp: anonymousOnboardingChatIpLimiter,
     anonymousOnboardingChatAsn: anonymousOnboardingChatAsnLimiter,

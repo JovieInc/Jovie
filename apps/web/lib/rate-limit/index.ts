@@ -160,6 +160,10 @@ export {
 } from './outage-policy';
 // Plan-Aware Rate Limiter Factory
 export { createPlanAwareRateLimiter } from './plan-aware-limiter';
+export {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
+} from './public-anonymous-limiters';
 export type { RateLimiterBackend, RateLimiterOptions } from './rate-limiter';
 // Rate Limiter Classes
 export {
