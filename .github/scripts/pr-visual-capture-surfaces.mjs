@@ -316,7 +316,19 @@ const EXACT_CAPTURE_ROUTES = [
     ]),
     '/jovie-screen-fixture/screen-cert-release',
   ],
-  [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
+    ]),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
+  [
+    new Set([
+      ...ACCOUNT_CAPTURE_FILES,
+      'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
+    ]),
+    ACCOUNT_CAPTURE_ROUTE,
+  ],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
   [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],

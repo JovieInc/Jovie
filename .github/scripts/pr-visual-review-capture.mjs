@@ -44,6 +44,10 @@ import {
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
 import {
+  compareShellGeometry,
+  measureShellGeometry,
+} from './pr-visual-shell-geometry.mjs';
+import {
   assertCapturedStory,
   captureStoryId,
   startCaptureStorybook,
@@ -381,6 +385,9 @@ try {
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
         );
+      if (route.startsWith('/app/')) {
+        result.shellGeometry = await measureShellGeometry(page);
+      }
       actions.push('capture-screenshot');
       await page.screenshot({ path: outputPath, fullPage: true });
       result.status = 'captured';
@@ -421,6 +428,32 @@ try {
   storybook?.stop();
   await browser.close();
 }
+const shellScreens = captures
+  .filter(capture => capture.status === 'captured' && capture.shellGeometry)
+  .map(({ route, viewport, shellGeometry }) => ({
+    route,
+    viewport,
+    ...shellGeometry,
+    // The checked-in Pen references contain frame IDs, viewports, and still
+    // paths. They do not export shell landmark geometry.
+    pen: { status: 'no Pen measurement' },
+  }));
+await writeFile(
+  join(outDir, 'shell-geometry.json'),
+  JSON.stringify(
+    {
+      schema: 'jovie.shell-geometry/v1',
+      enforcement: 'report-only',
+      sourceSha: exactHead,
+      browser: { name: 'chromium', version: browserVersion },
+      viewports,
+      screens: shellScreens,
+      ...compareShellGeometry(shellScreens),
+    },
+    null,
+    2
+  )
+);
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

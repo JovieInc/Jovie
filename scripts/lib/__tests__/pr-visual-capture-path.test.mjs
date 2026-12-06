@@ -2,10 +2,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import {
   buildCaptureArtifactPaths,
   readTrustedCapture,
 } from '../../../.github/scripts/pr-visual-review.mjs';
+
+import { compareShellGeometry } from '../../../.github/scripts/pr-visual-shell-geometry.mjs';
 
 describe('PR visual capture artifact paths', () => {
   it('writes beneath the output directory but records an artifact-relative path', () => {
@@ -63,5 +66,76 @@ describe('PR visual capture artifact paths', () => {
     } finally {
       await rm(artifactDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('PR visual shell geometry', () => {
+  it('routes shared header edits to their live shell variants', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
+        'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
+      ]).routes
+    ).toEqual(['/app/chat', '/app/settings/account']);
+  });
+
+  function screen(route, headerHeight = 48) {
+    return {
+      route,
+      viewport: 'desktop',
+      boxes: {
+        sidebar: { x: 0, y: 0, width: 240, height: 900 },
+        header: { x: 248, y: 0, width: 1192, height: headerHeight },
+        title: { x: 260, y: 12, width: 48, height: 20 },
+        content: { x: 248, y: headerHeight, width: 1192, height: 852 },
+        primaryAction: null,
+      },
+      titleBaseline: 28,
+    };
+  }
+
+  it('passes matching screens and accepts at most one pixel of cross-screen drift', () => {
+    expect(
+      compareShellGeometry([screen('/app/chat'), screen('/app/tasks')])
+    ).toEqual({ ok: true, drift: [] });
+    expect(
+      compareShellGeometry([screen('/app/chat'), screen('/app/tasks', 49)]).ok
+    ).toBe(true);
+  });
+
+  it('fails a fixture screen with a header four pixels taller', () => {
+    expect(
+      compareShellGeometry([screen('/app/tasks', 52), screen('/app/chat')])
+    ).toEqual({
+      ok: false,
+      drift: [
+        {
+          viewport: 'desktop',
+          routes: ['/app/chat', '/app/tasks'],
+          metric: 'headerHeight',
+          values: [48, 52],
+          delta: 4,
+        },
+      ],
+    });
+  });
+
+  it('keeps viewports independent and checks the grid on single-screen captures', () => {
+    const desktop = screen('/app/chat');
+    const mobile = { ...screen('/app/chat', 56), viewport: 'mobile' };
+    mobile.boxes.sidebar = null;
+    mobile.boxes.title.x = 17;
+    expect(compareShellGeometry([mobile, desktop])).toEqual({
+      ok: false,
+      drift: [
+        {
+          viewport: 'mobile',
+          routes: ['/app/chat'],
+          metric: 'title.leftGrid',
+          values: [17],
+          delta: 1,
+        },
+      ],
+    });
   });
 });
