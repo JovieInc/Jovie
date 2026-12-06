@@ -81,6 +81,10 @@ function fixture(
       );
     }
   }
+  // The router reads each directory's visual-capture.json from the checkout.
+  const declared = git(repoRoot, 'ls-files', ':(glob)**/visual-capture.json');
+  for (const file of declared.split('\n'))
+    write(source, file, readFileSync(join(repoRoot, file), 'utf8'));
   write(source, uiPath, 'export const Hero = "original";\n');
   git(source, 'add', '.');
   git(source, 'commit', '-m', 'base fixture');
