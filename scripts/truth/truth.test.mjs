@@ -108,6 +108,62 @@ test('quotes are harvested from founder lines with their date', () => {
   assert.equal(quotes[0].date, '2026-10-29');
 });
 
+test("a quote takes its own line's date, not a header date above it", () => {
+  const files = {
+    'c.md':
+      'Last updated: 2026-10-31\nSource: Tim White, 2026-10-28 ("I can\'t afford a lawsuit")',
+  };
+  const quotes = harvestQuotes(Object.keys(files), f => files[f]);
+  assert.equal(quotes[0].date, '2026-10-28');
+});
+
+test('Tim sees the source words, never a quote the model spliced', () => {
+  const words = [
+    {
+      text: 'one source of truth... shipping them everywhere',
+      date: '2026-12-05',
+      where: 'x',
+    },
+  ];
+  const { ranked } = validateFindings(
+    [
+      {
+        kind: 'ignored-constraint',
+        title: 'Drift',
+        change: 'Merge the pages.',
+        route: 'taste',
+        quote:
+          "one source of truth... shipping them everywhere ... can't be allowed to drift",
+      },
+    ],
+    words
+  );
+  assert.equal(
+    ranked[0].quote,
+    'one source of truth... shipping them everywhere'
+  );
+});
+
+test('redirect and alias pages are marked so they never read as duplicates', async () => {
+  const { pageKind } = await import('./dream-model.mjs');
+  assert.equal(
+    pageKind("export { default } from '../../tipping/page';"),
+    'alias'
+  );
+  assert.equal(
+    pageKind(
+      'export default async function P({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {\n  redirect(APP_ROUTES.CHAT);\n}'
+    ),
+    'redirect'
+  );
+  assert.equal(
+    pageKind(
+      'export default function P() {\n  if (!ok) redirect("/");\n  return (\n    <Page />\n  );\n}'
+    ),
+    'page'
+  );
+});
+
 test('model output parses from the schema object, a bare array or chatty text', () => {
   assert.deepEqual(parseModelOutput('{"findings":[{"a":1}]}'), [{ a: 1 }]);
   assert.deepEqual(parseModelOutput('[{"a":1}]'), [{ a: 1 }]);

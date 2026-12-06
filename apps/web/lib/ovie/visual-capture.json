@@ -8,6 +8,9 @@
   "company-state.ts": {
     "none": "Billing funnel → company-state: durable 7d counts only. No markup. The page change is a side-effect call (recordOnboardingCheckoutShown); pixels stay owned by product-screenshots/onboarding-checkout-screen-proof + the checkout Storybook surface."
   },
+  "summer-approval-producer.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
   "summer-company.server.ts": {
     "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
   },

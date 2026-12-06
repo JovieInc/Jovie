@@ -1,9 +1,14 @@
 {
   "FounderFunnelBand.tsx": {
-    "routes": ["/renders/surfaces/founder-funnel"],
+    "routes": [
+      "/renders/surfaces/founder-funnel"
+    ],
     "why": "Renders in the founder funnel fixture surface."
   },
   "OvieHomeCanvas.tsx": {
     "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "useNowMinute.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
   }
 }

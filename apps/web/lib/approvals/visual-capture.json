@@ -1,5 +1,17 @@
 {
   "contract.ts": {
     "none": "JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads; no markup. contract.test.ts proves it; inbox UIs capture separately."
+  },
+  "queue-store.server.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
+  "queue-types.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
+  "queue.server.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
+  "queue.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
   }
 }

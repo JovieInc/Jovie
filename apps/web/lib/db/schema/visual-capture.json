@@ -5,6 +5,9 @@
   "api-keys.ts": {
     "none": "Lead intake and batch qualification parse and score data on the server."
   },
+  "approval-queue.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
   "auth.ts": {
     "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
   },
