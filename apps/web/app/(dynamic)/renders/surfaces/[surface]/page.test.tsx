@@ -113,6 +113,56 @@ describe('render surface shell composition', () => {
     expect(document.querySelector('[data-public-page-shell]')).toBeNull();
   });
 
+  it('opens the real document history and restores a revision through the editor', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          revisions: [
+            {
+              revision: 1,
+              title: 'First announcement',
+              authorKind: 'creator',
+              createdAt: '2026-11-29T14:00:00.000Z',
+            },
+          ],
+          nextBefore: null,
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          revision: 3,
+          title: 'First announcement',
+          kind: 'idea',
+          content: { type: 'doc', content: [{ type: 'paragraph' }] },
+          plainText: '',
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({ revisions: [], nextBefore: null })
+      );
+    vi.stubGlobal('fetch', fetch);
+    await renderSurface('library-document-history');
+    fireEvent.pointerDown(
+      await screen.findByRole('button', { name: 'More actions' }),
+      { button: 0, ctrlKey: false }
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Version History' })
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Restore version 1' })
+    );
+    await screen.findByText('Saved as a new revision');
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/library/documents/11111111-1111-4111-8111-111111111111/history',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ expectedRevision: 2, restoreRevision: 1 }),
+      })
+    );
+  });
+
   it('renders the actual Approved Photos grid for desktop and phone captures', async () => {
     await renderSurface('library-approved-photos');
     expect(
