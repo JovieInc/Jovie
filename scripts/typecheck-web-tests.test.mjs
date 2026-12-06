@@ -206,7 +206,7 @@ for (const scenario of [
       '--extendedDiagnostics',
     ]);
     assert.equal(on.compiler.nodeOptions, off.compiler.nodeOptions);
-    assert.match(on.compiler.nodeOptions, /--max-old-space-size=8192/);
+    assert.match(on.compiler.nodeOptions, /--max-old-space-size=10240/);
     assert.deepEqual(off.receipts, []);
     assert.equal(on.receipts.length, 2);
     assert.deepEqual(on.receipts[0], {
