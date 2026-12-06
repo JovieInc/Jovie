@@ -863,6 +863,20 @@
           "owner": "pen-diff gate"
         },
         {
+          "id": "delivery-verification",
+          "meaning": "Matching running preview until independent verification of the intended destination and served build.",
+          "producer": "existing design WorkOrder/WorkResult lifecycle",
+          "status": "gap",
+          "owner": "JOV-16435 (Chloe)"
+        },
+        {
+          "id": "correction",
+          "meaning": "First requested correction until independent verification of the corrected delivery, when rework was required.",
+          "producer": "existing design WorkOrder/WorkResult lifecycle",
+          "status": "gap",
+          "owner": "JOV-16435 (Chloe)"
+        },
+        {
           "id": "review",
           "meaning": "gate result until the taste round trip is closed: Tim judged the preview, or the default shipped",
           "producer": "design-loop-ledger",

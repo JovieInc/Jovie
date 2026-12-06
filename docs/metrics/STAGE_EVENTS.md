@@ -103,6 +103,29 @@ neither registered under `producers.workflows` nor exempted with a reason.
 
 ## Emitter specs for other owners
 
+### Design workflow comparison (JOV-16435)
+
+Use timestamps from the existing design-loop ledger when the source receipt
+proves the benchmark boundary. Take intent from `brief.enteredAt`. Use
+`approved.enteredAt` for first design only when the finalists receipt proves
+that this was the first reviewable revision. Use `export.enteredAt` for
+selection when the approval names the exact revision. Use `preview.exitedAt`
+when the preview receipt identifies the running build tied to that revision.
+Otherwise use the actual milestone time from the existing WorkOrder or
+WorkResult evidence.
+
+The manifest marks two gaps in the design loop. Delivery verification runs
+from that preview to the independent verdict on the intended destination and
+served build. Correction runs from the first requested correction to
+verification of the corrected delivery, when applicable. Record active
+founder correction minutes in the evidence receipt since elapsed rework time
+includes waiting. Calculate intent-to-verified time using the verification
+stage’s successful exit.
+
+Pair attempts by change class and scope, keeping the workflow and attempt
+identity in the evidence. Preserve failed and abandoned attempts in the
+reported counts. Report unavailable timestamps as missing evidence.
+
 ### Lanes worker (`scripts/lanes/**`)
 
 Append contract rows to a rolling NDJSON file and publish it as
