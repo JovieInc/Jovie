@@ -202,7 +202,25 @@ updates:
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    directories:
+      - '/'
+      - '/.github/actions/check-path-changes'
+      - '/.github/actions/evaluate-fleet-gate'
+      - '/.github/actions/lfs-pull'
+      - '/.github/actions/neon-branch-cleanup'
+      - '/.github/actions/neon-create-branch-with-retry'
+      - '/.github/actions/prime-node-toolcache'
+      - '/.github/actions/report-outcome'
+      - '/.github/actions/resolve-neon-database-url'
+      - '/.github/actions/sentry-error-gate'
+      - '/.github/actions/setup-doppler'
+      - '/.github/actions/setup-node-pnpm'
+      - '/.github/actions/setup-playwright'
+      - '/.github/actions/skip-if-unchanged'
+      - '/.github/actions/upload-safe-playwright-artifact'
+      - '/.github/actions/vendor/actions-cache/restore'
+      - '/.github/actions/vendor/actions-cache/save'
+      - '/.github/actions/vendor/pnpm-action-setup'
     schedule:
       interval: 'weekly'
       day: 'monday'
@@ -231,6 +249,30 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+
+  # Enable version updates for checked-in Python requirements.
+  - package-ecosystem: 'pip'
+    directories:
+      - '/packages/brand/font'
+      - '/scripts/telegram-archive'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Etc/UTC'
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+      semver-minor-days: 3
+      semver-patch-days: 1
+    assignees:
+      - 'itstimwhite'
+    commit-message:
+      prefix: 'deps'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'automated'
 
   # Enable version updates for Docker (if needed)
   - package-ecosystem: 'docker'
