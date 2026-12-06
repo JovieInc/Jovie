@@ -400,8 +400,6 @@ export function routeChangedFiles(files) {
         });
       continue;
     }
-    // Global style sources paint every surface: the public home and the
-    // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
       routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -439,7 +437,6 @@ export function routeChangedFiles(files) {
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
-    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
