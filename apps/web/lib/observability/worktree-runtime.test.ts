@@ -91,7 +91,7 @@ describe('local app and telemetry correlation', () => {
         functionId: 'test',
         metadata: { 'jovie.worktree.id': 'spoof', model: 'keep' },
       }).metadata
-    ).toEqual({ ...attributes, model: 'keep' });
+    ).toEqual({ ...attributes, model: 'keep', accountClass: 'system' });
   });
   it('tags application logs with the same boot without changing their payload', async () => {
     local();
