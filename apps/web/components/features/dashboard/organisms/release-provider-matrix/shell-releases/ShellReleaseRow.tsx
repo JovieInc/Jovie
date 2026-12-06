@@ -311,13 +311,9 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
  * + type badge + artists (+ inline sync status) + status + drop date +
  * DSP avatar stack + smart link + more menu.
  *
- * The outer row is a `role="listitem"` inside the parent `role="list"`
- * (ShellReleasesView). It deliberately is NOT a `role="option"`: an
- * option's children must be presentational (axe nested-interactive), but
- * this row legitimately owns per-cell controls (play preview, title hover
- * link, smart link, actions menu). The row stays the click + keyboard
- * target; inner interactive elements stop propagation so they don't
- * double-fire selection — the standard pattern across shell-v1.
+ * The native list item keeps nested row controls valid and focusable.
+ * Child activation must reach the control without reaching the ambient
+ * list handler, which otherwise opens the selected release.
  */
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
@@ -398,10 +394,13 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   };
 
   function handleKeyDown(e: KeyboardEvent<HTMLLIElement>) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect();
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target !== e.currentTarget) {
+      e.stopPropagation();
+      return;
     }
+    e.preventDefault();
+    onSelect();
   }
 
   return (

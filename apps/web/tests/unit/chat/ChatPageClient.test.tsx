@@ -10,6 +10,7 @@ import {
   useFounderDoor,
 } from '@/contexts/FounderDoorContext';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { env } from '@/lib/env-client';
 import { fastRender } from '@/tests/utils/fast-render';
 import { baseDashboardData } from './chat-page.test-fixtures';
 
@@ -181,9 +182,10 @@ vi.mock('@/hooks/useRegisterRightPanel', () => ({
     mockUseRegisterRightPanel(...args),
 }));
 
-vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => ({
-  useDashboardSocialLinksQuery: () => ({ data: [], isLoading: false }),
-}));
+vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
+  const socialLinks = { data: [], isLoading: false };
+  return { useDashboardSocialLinksQuery: () => socialLinks };
+});
 
 vi.mock('@/lib/queries/useChatMutations', () => ({
   useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
@@ -485,6 +487,34 @@ describe('ChatPageClient', () => {
 
     const headerActions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
     expect(headerActions).toBeNull();
+  });
+
+  it('hydrates the synthetic profile once and switches to the real profile when available', () => {
+    const mode = vi.spyOn(env, 'IS_E2E', 'get').mockReturnValue(true);
+    mockSearchParams = new URLSearchParams('panel=profile');
+    const missingProfile = {
+      ...baseDashboardData,
+      selectedProfile: null,
+      creatorProfiles: [],
+    };
+    const chat = (data: DashboardData) => (
+      <DashboardDataProvider value={data}>
+        <ChatPageClient />
+      </DashboardDataProvider>
+    );
+    try {
+      const { rerender } = fastRender(chat(missingProfile));
+      const hydrate = mockSetPreviewData.mock.calls.at(-1)?.[0];
+      expect(hydrate(null)).toMatchObject({ username: 'e2e-chat-smoke' });
+      mockSetPreviewData.mockClear();
+      rerender(chat(missingProfile));
+      expect(mockSetPreviewData).not.toHaveBeenCalled();
+      rerender(chat(baseDashboardData));
+      const update = mockSetPreviewData.mock.calls.at(-1)?.[0];
+      expect(update(null)).toMatchObject({ username: 'testartist' });
+    } finally {
+      mode.mockRestore();
+    }
   });
 
   it('hydrates preview data on chat and registers the live profile panel when preview is open', () => {
