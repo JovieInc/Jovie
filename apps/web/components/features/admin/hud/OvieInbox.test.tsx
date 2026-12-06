@@ -311,7 +311,7 @@ describe('Ovie Inbox', () => {
       </QueryClientProvider>
     );
     await screen.findByText('First decision');
-    // A poll, not a click: the query refetches with nobody asking.
+    // A focus refetch, not a click: the query refetches with nobody asking.
     void client.refetchQueries();
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
@@ -482,6 +482,28 @@ describe('Ovie Inbox', () => {
     );
   });
 
+  it('takes the refilled queue from the decision response without reading again', async () => {
+    const second = {
+      ...item,
+      id: 'summer:two',
+      title: 'Second decision',
+      decisionTarget: { kind: 'summer' as const, id: 'two' },
+    };
+    const fetcher = mount(
+      response([item, second]),
+      new Response(
+        JSON.stringify({ ok: true, inbox: { cases: [second], issues: [] } }),
+        { status: 200 }
+      )
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText('Second decision')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+    );
+    // One read and one decision: the response carried the queue.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it('shows the swipe card Discuss link for the current decision', async () => {
     mount(response([item]));
     expect(await screen.findByTestId('decision-card-discuss')).toHaveAttribute(
