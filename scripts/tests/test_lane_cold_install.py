@@ -1,6 +1,9 @@
 """Exercise cold lane admission with real directory locks and synthetic disk capacity."""
 from contextlib import ExitStack
+import json
 import multiprocessing
+import os
+import subprocess
 import tempfile
 import unittest
 import sys
@@ -12,6 +15,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import lane_runner as lane
 import worktree_pool
+from worktree_pool_bootstrap import POOL_RUNTIME_RECEIPT, install_pool_dependencies
 
 GIB = 2**30
 
@@ -107,10 +111,54 @@ class ColdInstallTest(unittest.TestCase):
                 lane.install_dependencies(host, tree, None, source="pool")
             lock.write_text("new lock")
             with self.assertRaises(lane.DiskAdmissionError):
-                lane.install_dependencies(host, tree, None)
-            lane.install_dependencies(host, tree, None, source="pool")
+                lane.install_dependencies(host, tree, None, source="pool")
+            (tree / ".nvmrc").write_text("24.22.3")
+            (tree / "package.json").write_text(json.dumps({"packageManager": "pnpm@9.15.9"}))
+            bins = tree.parent / "bin"
+            bins.mkdir()
+            for binary, version in (("node", "v24.22.3"), ("pnpm", "9.15.9")):
+                shim = bins / binary
+                shim.write_text(f"#!/bin/sh\nprintf '%s\\n' '{version}'\n")
+                shim.chmod(0o700)
+            subprocess.check_call(["git", "init", "-q", tree])
+            with patch.dict(os.environ, {"PATH": f"{bins}:{os.environ['PATH']}"}):
+                install_pool_dependencies(tree, tree, ["true"], lambda _: os.environ, worktree_pool.run)
+                with self.assertRaises(lane.DiskAdmissionError):
+                    lane.install_dependencies(host, tree, None)
+                (tree / ".nvmrc").write_text("24.22.4")
+                with self.assertRaises(lane.DiskAdmissionError):
+                    lane.install_dependencies(host, tree, None, source="pool")
+                (tree / ".nvmrc").write_text("24.22.3")
+                (tree / "package.json").write_text(json.dumps({"packageManager": "pnpm@10.0.0"}))
+                with self.assertRaises(lane.DiskAdmissionError):
+                    lane.install_dependencies(host, tree, None, source="pool")
+                (tree / "package.json").write_text(json.dumps({"packageManager": "pnpm@9.15.9"}))
+                lane.install_dependencies(host, tree, None, source="pool")
+                (bins / "node").write_text("#!/bin/sh\necho v22.23.1\n")
+                with self.assertRaises(lane.DiskAdmissionError):
+                    lane.install_dependencies(host, tree, None, source="pool")
         lane.sh.assert_called_once_with(lane.WORKTREE_INSTALL, cwd=tree, timeout=1800, log=None)
-        assert lane.require_disk.call_count == 5
+
+    def test_shared_modules_link_never_uses_or_invalidates_another_install_receipt(self):
+        host, tree, _ = self.fixture
+        shared = tree.parent / "shared"
+        shared.mkdir()
+        receipt = shared / POOL_RUNTIME_RECEIPT
+        receipt.write_text("shared receipt")
+        (tree / "node_modules").symlink_to(shared, target_is_directory=True)
+        with patch("shutil.disk_usage", return_value=usage(20 * GIB)):
+            lane.install_dependencies(host, tree, None, source="pool")
+        self.assertEqual(receipt.read_text(), "shared receipt")
+
+    def test_cold_overrun_is_held_and_lease_released(self):
+        host, tree, _ = self.fixture
+        with patch("shutil.disk_usage", side_effect=[usage(15 * GIB), usage(5 * GIB)]):
+            with self.assertRaisesRegex(lane.DiskAdmissionError, "after-install"):
+                lane.install_dependencies(host, tree, None)
+        lane.sh.assert_called_once()
+        with patch("shutil.disk_usage", return_value=usage(20 * GIB)):
+            lane.install_dependencies(host, tree, None)
+        self.assertEqual(lane.sh.call_count, 2)
 
     def test_two_worktrees_same_destination_device_and_unobservable_space(self):
         host, tree, _ = self.fixture

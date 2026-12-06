@@ -5,8 +5,13 @@ import json
 import re
 from pathlib import Path
 
+from atomic_state import atomic_write_text
 
-def strict_dependency_env(slot, node_env, run):
+
+POOL_RUNTIME_RECEIPT = ".jovie-pool-runtime.json"
+
+
+def dependency_pins(slot):
     try:
         node = (slot / ".nvmrc").read_text().strip().removeprefix("v")
         metadata = json.loads((slot / "package.json").read_text())
@@ -17,6 +22,11 @@ def strict_dependency_env(slot, node_env, run):
         r"pnpm@\d+\.\d+\.\d+", manager
     ):
         raise RuntimeError("pool runtime pins invalid")
+    return node, manager
+
+
+def strict_dependency_env(slot, node_env, run, *, pins=None):
+    node, manager = pins or dependency_pins(slot)
     env = node_env(slot)
 
     def version(binary):
@@ -48,4 +58,11 @@ def install_pool_dependencies(repo, slot, install, node_env, run, log=None):
     top = Path(git(slot, "rev-parse", "--show-toplevel")).resolve()
     if top != slot.resolve() or git(slot, "rev-parse", "--is-inside-work-tree") != "true":
         raise RuntimeError("new pool slot does not resolve to its own checkout")
-    run(install, cwd=slot, log=log, env=strict_dependency_env(slot, node_env, run))
+    pins = dependency_pins(slot)
+    run(install, cwd=slot, log=log, env=strict_dependency_env(slot, node_env, run, pins=pins))
+    modules = slot / "node_modules"
+    receipt = modules / POOL_RUNTIME_RECEIPT
+    if not modules.is_symlink() and not receipt.is_symlink() and (modules / ".modules.yaml").is_file():
+        # Record only successful, version-verified installations. Recycling keeps
+        # node_modules while checking out a new base and its potentially different pins.
+        atomic_write_text(receipt, json.dumps(pins))
