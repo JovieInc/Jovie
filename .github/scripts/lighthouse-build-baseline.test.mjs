@@ -151,3 +151,28 @@ test('retains a failed pull as a lost baseline without compiling unhydrated asse
   );
   assert.ok(!result.calls.includes('build'));
 });
+
+test("hydrates the same LFS include the build's public-asset assert requires", t => {
+  const script = readFileSync(
+    new URL('./lighthouse-build-baseline.sh', import.meta.url),
+    'utf8'
+  );
+  const assertion = readFileSync(
+    new URL(
+      '../../apps/web/scripts/assert-public-lfs-files.mjs',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const baselineInclude = script.match(/^\s*lfs_include='([^']+)'$/m)?.[1];
+  const requiredInclude = assertion.match(/--include "([^"]+)"/)?.[1];
+  assert.ok(requiredInclude, 'the build assert names its LFS include');
+  assert.equal(baselineInclude, requiredInclude);
+  const result = runBaseline(t, 'large');
+  for (const sub of ['ls-files', 'pull']) {
+    const call = result.calls.find(
+      c => Array.isArray(c) && c[0] === 'lfs' && c[1] === sub
+    );
+    assert.deepEqual(call.slice(-2), ['--include', requiredInclude]);
+  }
+});

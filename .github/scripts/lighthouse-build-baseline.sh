@@ -123,11 +123,16 @@ case "$mode" in
     # postbuild refuses pointers and the gate lost its baseline (2026-11-29).
     # Consume the complete listing: grep -q closes the pipe early and can
     # SIGPIPE git-lfs, silently skipping hydration under pipefail.
-    base_lfs_files="$(git lfs ls-files --include 'apps/web/public/**')" ||
+    # The same include the build's LFS assert names
+    # (apps/web/scripts/assert-public-lfs-files.mjs): served art under public/
+    # symlinks into the screenshot catalog, so public/** alone leaves pointers
+    # and the base build fails (JOV-16613).
+    lfs_include='apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+    base_lfs_files="$(git lfs ls-files --include "$lfs_include")" ||
       lost "could not list the base's Git LFS files"
     if [ -n "$base_lfs_files" ]; then
       git lfs install --local --skip-smudge --skip-repo >/dev/null &&
-        GIT_TERMINAL_PROMPT=0 git lfs pull --include 'apps/web/public/**' ||
+        GIT_TERMINAL_PROMPT=0 git lfs pull --include "$lfs_include" ||
         lost "could not pull the base's Git LFS files"
     fi
     echo "Building base $base_sha for the Lighthouse baseline."
