@@ -15,6 +15,11 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  // JOV-16684: intent resolution, tool results and router dispatch emit no
+  // markup. The voice-gateway unit suite verifies their behavior.
+  'apps/web/lib/voice-gateway/navigation-request.ts',
+  'apps/web/lib/voice-gateway/navigation-tool.ts',
+  'apps/web/lib/voice-gateway/use-voice-navigation.ts',
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
