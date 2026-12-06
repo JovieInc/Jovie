@@ -60,7 +60,7 @@ async function gotoHomepage(page: PlaywrightPage) {
 
 // Editorial homepage (Tim, 2026-11-03): the music-line hero, the profile and
 // releases chapters, then the claim-your-profile close into /start (Tim,
-// 2026-11-12: "Switch it"). Prices only in the offer line, from offer truth.
+// 2026-11-12: "Switch it"). No prices; the offer line says free and no card.
 test.describe('Homepage', () => {
   test.beforeEach(async ({ page }) => {
     await interceptAnalytics(page);
@@ -89,7 +89,7 @@ test.describe('Homepage', () => {
     await expect(page.getByPlaceholder('Search your name')).toHaveCount(0);
   });
 
-  test('sends every claim action to /start and prices only in the offer line', async ({
+  test('sends every claim action to /start, says free and no card, shows no prices', async ({
     page,
   }) => {
     await expect(
@@ -108,16 +108,7 @@ test.describe('Homepage', () => {
     const offers = page.getByTestId('homepage-offer-line');
     await expect(offers).toHaveCount(2);
     await expect(offers.first()).toHaveText(getHomepageOfferLine());
-    const unpriced = await page.locator('main').evaluate(main => {
-      const copy = main.cloneNode(true) as HTMLElement;
-      for (const offer of copy.querySelectorAll(
-        '[data-testid="homepage-offer-line"]'
-      )) {
-        offer.remove();
-      }
-      return copy.textContent ?? '';
-    });
-    expect(unpriced).not.toMatch(/\$\d/);
+    await expect(page.locator('main')).not.toContainText(/\$\d/);
   });
 
   test('closes on the claim action into /start', async ({ page }) => {

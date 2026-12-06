@@ -228,7 +228,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('shows prices only in the offer line, from offer truth', async () => {
+  it('shows the offer line from offer truth and no prices', async () => {
     const { getHomepageOfferLine } = await import('@/lib/billing/offer-truth');
     const { container } = await renderHomePage();
     const offers = [
@@ -238,7 +238,6 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(offers).toHaveLength(2);
     for (const offer of offers) {
       expect(offer.textContent).toBe(getHomepageOfferLine());
-      offer.remove();
     }
     const main = [...container.querySelectorAll('section')]
       .map(section => section.textContent ?? '')
