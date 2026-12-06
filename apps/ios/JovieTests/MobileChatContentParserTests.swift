@@ -659,49 +659,40 @@ struct MobileChatEntityTokenParsingTests {
 
 // MARK: - Contract-drift breadcrumb (expansion #1)
 
-/// `.serialized`: these tests swap the process-global `Observability`
-/// provider (`useProviderForTesting`/`resetForTesting`). Swift Testing runs
-/// tests within a suite concurrently by default, so without serialization
-/// these races with themselves -- one test's `resetForTesting()` (or another
-/// test's `useProviderForTesting(spy)`) can fire in the middle of a sibling
-/// test's assertion window, making `spy.breadcrumbs` empty nondeterministically.
-@Suite(.serialized, .observabilityProviderIsolation)
+@Suite
 struct MobileChatEntityTokenBreadcrumbTests {
   @Test func reportsBreadcrumbForPatternMatchedButUnmappedEntityKind() {
     let spy = SpyObservabilityProvider()
-    Observability.useProviderForTesting(spy)
-    defer { Observability.resetForTesting() }
+    Observability.withTestingProvider(spy) {
+      let content = "@merch:tee_1[Tour Tee] stays as text"
+      let segments = MobileChatContentParser.segments(from: content, isStreaming: false)
 
-    let content = "@merch:tee_1[Tour Tee] stays as text"
-    let segments = MobileChatContentParser.segments(from: content, isStreaming: false)
+      // Rendering is unaffected -- still verbatim text (web parity).
+      #expect(segments == [.text(runs: [.text(content)])])
 
-    // Rendering is unaffected -- still verbatim text (web parity).
-    #expect(segments == [.text(runs: [.text(content)])])
-
-    #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind })
-    #expect(spy.breadcrumbs.first { $0.event == .chatEntityTokenUnmappedKind }?.context["kind"] as? String == "merch")
+      #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind })
+      #expect(spy.breadcrumbs.first { $0.event == .chatEntityTokenUnmappedKind }?.context["kind"] as? String == "merch")
+    }
   }
 
   @Test func doesNotReportBreadcrumbForOrdinaryAtMentions() {
     let spy = SpyObservabilityProvider()
-    Observability.useProviderForTesting(spy)
-    defer { Observability.resetForTesting() }
+    Observability.withTestingProvider(spy) {
+      let content = "DM @timwhite about the show, no token here"
+      _ = MobileChatContentParser.segments(from: content, isStreaming: false)
 
-    let content = "DM @timwhite about the show, no token here"
-    _ = MobileChatContentParser.segments(from: content, isStreaming: false)
-
-    #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind } == false)
+      #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind } == false)
+    }
   }
 
   @Test func doesNotReportBreadcrumbForKnownEntityKinds() {
     let spy = SpyObservabilityProvider()
-    Observability.useProviderForTesting(spy)
-    defer { Observability.resetForTesting() }
+    Observability.withTestingProvider(spy) {
+      let content = "@release:rel_1[Midnight Drive] is out"
+      _ = MobileChatContentParser.segments(from: content, isStreaming: false)
 
-    let content = "@release:rel_1[Midnight Drive] is out"
-    _ = MobileChatContentParser.segments(from: content, isStreaming: false)
-
-    #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind } == false)
+      #expect(spy.breadcrumbs.contains { $0.event == .chatEntityTokenUnmappedKind } == false)
+    }
   }
 }
 
