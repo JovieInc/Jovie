@@ -11,7 +11,12 @@ import { env, isTestEnv } from '@/lib/env-server';
 import { captureError, captureWarning } from '@/lib/error-tracking';
 
 const ALGORITHM = 'aes-256-gcm';
-const IV_LENGTH = 16;
+const PREFIX = '~pii';
+const VERSION = 'v1';
+const KEY_ID = /^[a-zA-Z0-9_-]{1,64}$/;
+const LEGACY_IV_LENGTH = 16;
+const NONCE_LENGTH = 12;
+const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
 const SCRYPT_WORK_FACTOR = Object.freeze({
   N: 2 ** 17,
@@ -20,177 +25,248 @@ const SCRYPT_WORK_FACTOR = Object.freeze({
   maxmem: 256 * 1024 * 1024,
 });
 
-/**
- * Get the PII encryption key from environment (read at runtime, not cached)
- */
-function getPIIEncryptionKey(): string | undefined {
-  return env.PII_ENCRYPTION_KEY;
-}
+/** Stable identifiers supplied by the caller, never taken from the envelope. */
+export type PIIEncryptionContext = readonly [
+  scope: string,
+  recordId: string,
+  field: string,
+];
 
-/**
- * Derive a consistent encryption key from the environment variable
- */
-function getEncryptionKey(): Buffer {
-  const key = getPIIEncryptionKey();
-  if (!key) {
-    throw new Error(
-      'PII_ENCRYPTION_KEY environment variable is required for PII encryption'
-    );
+function legacyKey(): Buffer {
+  if (!env.PII_ENCRYPTION_KEY) {
+    throw new Error('Legacy PII encryption key is unavailable');
   }
-
-  // Use scrypt to derive a 256-bit key from the provided key
   return crypto.scryptSync(
-    key,
+    env.PII_ENCRYPTION_KEY,
     'jovie-pii-salt',
     KEY_LENGTH,
     SCRYPT_WORK_FACTOR
   );
 }
 
-export interface EncryptedPII {
-  ciphertext: string;
-  iv: string;
-  authTag: string;
+function decodeBase64(value: string, expectedLength?: number): Buffer {
+  const bytes = Buffer.from(value, 'base64');
+  if (
+    bytes.toString('base64') !== value ||
+    (expectedLength !== undefined && bytes.length !== expectedLength)
+  ) {
+    throw new Error('Invalid PII encryption encoding');
+  }
+  return bytes;
 }
 
-/**
- * Check if PII encryption is enabled (key is configured)
- */
-export function isPIIEncryptionEnabled(): boolean {
-  return Boolean(getPIIEncryptionKey());
-}
-
-/**
- * Encrypts a PII value using AES-256-GCM
- * Returns null if the value is null/undefined
- *
- * SECURITY: In production/preview, throws if encryption key is not configured.
- * In development/test, returns value unencrypted with a warning.
- */
-export function encryptPII(value: string | null | undefined): string | null {
-  if (value === null || value === undefined || value === '') {
-    return null;
+function versionedKey(keyId: string): Buffer {
+  let keys: unknown;
+  try {
+    keys = JSON.parse(env.PII_ENCRYPTION_KEYRING ?? '{}');
+  } catch {
+    throw new Error('Invalid PII encryption keyring');
   }
 
-  if (!isPIIEncryptionEnabled()) {
-    const vercelEnvValue = env.VERCEL_ENV || env.NODE_ENV || 'development';
+  if (
+    !KEY_ID.test(keyId) ||
+    !keys ||
+    typeof keys !== 'object' ||
+    Array.isArray(keys)
+  ) {
+    throw new Error('Invalid PII encryption key configuration');
+  }
+  const material = Object.getOwnPropertyDescriptor(keys, keyId)?.value;
+  if (typeof material !== 'string') {
+    throw new Error('PII encryption key is unavailable');
+  }
+  return decodeBase64(material, KEY_LENGTH);
+}
 
-    // Fail-fast in production and preview environments
-    if (vercelEnvValue === 'production' || vercelEnvValue === 'preview') {
-      throw new Error(
-        '[PII Encryption] PII_ENCRYPTION_KEY must be set in production/preview environments. ' +
-          'Generate a key with: openssl rand -base64 32'
-      );
+function additionalData(keyId: string, context?: PIIEncryptionContext): Buffer {
+  return Buffer.from(
+    JSON.stringify([PREFIX, VERSION, ALGORITHM, keyId, context ?? null])
+  );
+}
+
+function isVersioned(value: string): boolean {
+  return value.startsWith(PREFIX);
+}
+
+function isLegacyEncrypted(value: string): boolean {
+  const parts = value.split(':');
+  // Preserve the historical three-component interpretation. Also reserve a
+  // canonical legacy IV followed by a separator if the rest was truncated.
+  return (
+    parts.length === 3 ||
+    (parts.length > 1 && /^[A-Za-z0-9+/]{22}==$/.test(parts[0]))
+  );
+}
+
+function decryptEncrypted(
+  value: string,
+  context?: PIIEncryptionContext
+): string {
+  if (isVersioned(value)) {
+    const parts = value.split(':');
+    const [prefix, version, algorithm, keyId, nonce, tag, ciphertext] = parts;
+    if (
+      parts.length !== 7 ||
+      prefix !== PREFIX ||
+      version !== VERSION ||
+      algorithm !== ALGORITHM
+    ) {
+      throw new Error('Unsupported PII encryption envelope');
     }
+    const decipher = crypto.createDecipheriv(
+      ALGORITHM,
+      versionedKey(keyId),
+      decodeBase64(nonce, NONCE_LENGTH),
+      { authTagLength: TAG_LENGTH }
+    );
+    decipher.setAAD(additionalData(keyId, context));
+    decipher.setAuthTag(decodeBase64(tag, TAG_LENGTH));
+    return Buffer.concat([
+      decipher.update(decodeBase64(ciphertext)),
+      decipher.final(),
+    ]).toString('utf8');
+  }
 
-    // In development/test without key, return value as-is with warning
-    if (env.NODE_ENV === 'development' || isTestEnv()) {
-      captureWarning(
-        '[PII Encryption] WARNING: PII_ENCRYPTION_KEY not set - storing value unencrypted. ' +
-          'This is only acceptable in development.'
-      );
-      return value;
-    }
+  if (!isLegacyEncrypted(value)) {
+    throw new Error('Expected encrypted PII');
+  }
+  const parts = value.split(':');
+  if (parts.length !== 3) {
+    throw new Error('Invalid legacy PII encryption envelope');
+  }
+  const [iv, tag, ciphertext] = parts;
+  const decipher = crypto.createDecipheriv(
+    ALGORITHM,
+    legacyKey(),
+    Buffer.from(iv, 'base64'),
+    { authTagLength: TAG_LENGTH }
+  );
+  decipher.setAuthTag(Buffer.from(tag, 'base64'));
+  return Buffer.concat([
+    decipher.update(ciphertext, 'base64'),
+    decipher.final(),
+  ]).toString('utf8');
+}
 
+function encryptVersioned(
+  value: string,
+  keyId: string,
+  context?: PIIEncryptionContext
+): string {
+  const nonce = crypto.randomBytes(NONCE_LENGTH);
+  const cipher = crypto.createCipheriv(ALGORITHM, versionedKey(keyId), nonce);
+  cipher.setAAD(additionalData(keyId, context));
+  const ciphertext = Buffer.concat([
+    cipher.update(value, 'utf8'),
+    cipher.final(),
+  ]);
+  return [
+    PREFIX,
+    VERSION,
+    ALGORITHM,
+    keyId,
+    nonce.toString('base64'),
+    cipher.getAuthTag().toString('base64'),
+    ciphertext.toString('base64'),
+  ].join(':');
+}
+
+export function isPIIEncryptionEnabled(): boolean {
+  return Boolean(
+    env.PII_ENCRYPTION_KEY || env.PII_ENCRYPTION_ACTIVE_KEY_ID !== undefined
+  );
+}
+
+function assertPlaintextAllowedWithoutKey(): void {
+  const deployment = env.VERCEL_ENV || env.NODE_ENV || 'development';
+  if (deployment === 'production' || deployment === 'preview') {
+    throw new Error('No PII encryption key configured for this deployment');
+  }
+  if (env.NODE_ENV !== 'development' && !isTestEnv()) {
     throw new TypeError('PII encryption key not configured');
+  }
+}
+
+export function encryptPII(
+  value: string | null | undefined,
+  context?: PIIEncryptionContext
+): string | null {
+  if (!value) return null;
+
+  if (!isPIIEncryptionEnabled()) {
+    assertPlaintextAllowedWithoutKey();
+    captureWarning(
+      '[PII Encryption] Key unavailable; storing development plaintext'
+    );
+    return value;
   }
 
   try {
-    const key = getEncryptionKey();
-    const iv = crypto.randomBytes(IV_LENGTH);
-    const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+    const keyId = env.PII_ENCRYPTION_ACTIVE_KEY_ID;
+    if (keyId !== undefined) return encryptVersioned(value, keyId, context);
 
-    let encrypted = cipher.update(value, 'utf8', 'base64');
-    encrypted += cipher.final('base64');
-    const authTag = cipher.getAuthTag();
-
-    // Combine iv:authTag:ciphertext for storage
-    const combined = `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted}`;
-    return combined;
-  } catch (error) {
-    captureError('[PII Encryption] Failed to encrypt', error);
+    // Readers can be deployed ahead of activation. Keep v0 writes until then.
+    const iv = crypto.randomBytes(LEGACY_IV_LENGTH);
+    const cipher = crypto.createCipheriv(ALGORITHM, legacyKey(), iv);
+    const ciphertext = Buffer.concat([
+      cipher.update(value, 'utf8'),
+      cipher.final(),
+    ]);
+    return [
+      iv.toString('base64'),
+      cipher.getAuthTag().toString('base64'),
+      ciphertext.toString('base64'),
+    ].join(':');
+  } catch {
+    captureError(
+      '[PII Encryption] Failed to encrypt',
+      new Error('PII encryption failed')
+    );
     throw new SyntaxError('Failed to encrypt PII data');
   }
 }
 
-/**
- * Decrypts a PII value encrypted with encryptPII
- * Returns null if the value is null/undefined
- *
- * SECURITY: Logs warnings for legacy unencrypted data to aid migration tracking.
- */
 export function decryptPII(
-  encryptedValue: string | null | undefined
+  value: string | null | undefined,
+  context?: PIIEncryptionContext
 ): string | null {
-  if (
-    encryptedValue === null ||
-    encryptedValue === undefined ||
-    encryptedValue === ''
-  ) {
-    return null;
-  }
+  if (!value) return null;
 
-  if (!isPIIEncryptionEnabled()) {
-    const vercelEnvValue = env.VERCEL_ENV || env.NODE_ENV || 'development';
-
-    // Fail-fast in production and preview environments
-    if (vercelEnvValue === 'production' || vercelEnvValue === 'preview') {
-      throw new Error(
-        '[PII Encryption] PII_ENCRYPTION_KEY must be set in production/preview environments'
+  if (isVersioned(value) || isLegacyEncrypted(value)) {
+    try {
+      return decryptEncrypted(value, context);
+    } catch {
+      captureError(
+        '[PII Encryption] Decryption failed',
+        new Error('PII authentication failed')
       );
+      return null;
     }
-
-    // In development without key, return value as-is
-    if (env.NODE_ENV === 'development' || isTestEnv()) {
-      return encryptedValue;
-    }
-    throw new TypeError('PII encryption key not configured');
   }
 
-  // Check if value is encrypted (contains our separator pattern)
-  if (!encryptedValue.includes(':')) {
-    // Value is not encrypted (legacy data) - log warning for migration tracking
-    captureWarning(
-      '[PII Encryption] Detected legacy unencrypted PII data. ' +
-        'This data should be migrated to encrypted format.',
-      { dataLength: encryptedValue.length }
-    );
-    return encryptedValue;
-  }
+  if (!isPIIEncryptionEnabled()) assertPlaintextAllowedWithoutKey();
+  captureWarning('[PII Encryption] Detected legacy unencrypted PII data');
+  return value;
+}
 
+/**
+ * Re-encrypt one authenticated record for a caller-owned compare-and-swap.
+ * An already current record is authenticated before being returned unchanged.
+ */
+export function reencryptPII(
+  value: string,
+  context?: PIIEncryptionContext
+): string {
   try {
-    const parts = encryptedValue.split(':');
-    if (parts.length !== 3) {
-      // Not our encryption format - log warning for migration tracking
-      captureWarning(
-        '[PII Encryption] Detected data with unexpected format (not iv:authTag:ciphertext). ' +
-          'This may be legacy data that needs migration.'
-      );
-      return encryptedValue;
+    const keyId = env.PII_ENCRYPTION_ACTIVE_KEY_ID;
+    if (!keyId) throw new Error('No active PII encryption key');
+    const plaintext = decryptEncrypted(value, context);
+    if (value.startsWith(`${PREFIX}:${VERSION}:${ALGORITHM}:${keyId}:`)) {
+      return value;
     }
-
-    const [ivBase64, authTagBase64, ciphertext] = parts;
-    const key = getEncryptionKey();
-    const iv = Buffer.from(ivBase64, 'base64');
-    const authTag = Buffer.from(authTagBase64, 'base64');
-
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, {
-      authTagLength: 16,
-    });
-    decipher.setAuthTag(authTag);
-
-    let decrypted = decipher.update(ciphertext, 'base64', 'utf8');
-    decrypted += decipher.final('utf8');
-
-    return decrypted;
-  } catch (error) {
-    // Log detailed error for debugging and security monitoring
-    captureError('[PII Encryption] Decryption failed', error, {
-      dataLength: encryptedValue.length,
-      hasExpectedFormat: encryptedValue.split(':').length === 3,
-    });
-    // Return null on decryption failure to prevent exposing corrupt data
-    return null;
+    return encryptVersioned(plaintext, keyId, context);
+  } catch {
+    throw new Error('Failed to rotate PII data');
   }
 }
 
