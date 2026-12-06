@@ -201,6 +201,34 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     vi.restoreAllMocks();
   });
 
+  it('pins the owner profile above other identities through both sort directions', async () => {
+    const user = userEvent.setup();
+    renderWorkspace({ ...data, rows: [...data.rows].reverse() });
+
+    const table = within(screen.getByRole('table'));
+    const ownRow = table.getByRole('row', { name: /\bYou\b/ });
+    const spotify = table.getByRole('row', { name: /Spotify/ });
+    const instagram = table.getByRole('row', { name: /Instagram/ });
+    const sort = table.getByRole('button', { name: /^Profile:/ });
+
+    expect(table.getAllByRole('row')[1]).toBe(ownRow);
+    await user.click(sort);
+    expect(table.getAllByRole('row').slice(1)).toEqual([
+      ownRow,
+      instagram,
+      spotify,
+    ]);
+    await user.click(sort);
+    expect(table.getAllByRole('row').slice(1)).toEqual([
+      ownRow,
+      spotify,
+      instagram,
+    ]);
+
+    await user.click(ownRow);
+    expect(ownRow).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('hydrates the exact source name and photo without removing the inventory, and retries failures', async () => {
     const user = userEvent.setup();
     const base = data.rows[1];
