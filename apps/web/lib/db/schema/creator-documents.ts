@@ -22,6 +22,11 @@ export const creatorDocumentKindEnum = pgEnum('creator_document_kind', [
   'script',
 ]);
 
+export const creatorDocumentAuthorKindEnum = pgEnum(
+  'creator_document_author_kind',
+  ['creator', 'jovie', 'automation']
+);
+
 export const creatorDocumentStageEnum = pgEnum('creator_document_stage', [
   'private_draft',
   'evidence_review',
@@ -94,6 +99,9 @@ export const creatorDocumentRevisions = pgTable(
     plainText: text('plain_text').notNull(),
     schemaVersion: integer('schema_version').notNull().default(1),
     contentHash: text('content_hash').notNull(),
+    authorKind: creatorDocumentAuthorKindEnum('author_kind')
+      .notNull()
+      .default('creator'),
     createdByUserId: text('created_by_user_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()

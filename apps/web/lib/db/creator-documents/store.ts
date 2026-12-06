@@ -12,6 +12,7 @@ import type {
 import { db } from '@/lib/db';
 import {
   type CreatorDocumentContent,
+  type CreatorDocumentRevision,
   creatorDocumentRevisions,
   creatorDocuments,
 } from '@/lib/db/schema/creator-documents';
@@ -235,6 +236,8 @@ export async function saveCreatorDocumentRevision(input: {
   readonly kind: 'idea' | 'research' | 'script';
   readonly content: CreatorDocumentContent;
   readonly plainText: string;
+  // Set by trusted server callers. The browser save schema strips this field.
+  readonly authorKind?: CreatorDocumentRevision['authorKind'];
 }): Promise<number> {
   const revision = nextRevision(input.expectedRevision);
   const contentHash = hashRevision({
@@ -265,6 +268,7 @@ export async function saveCreatorDocumentRevision(input: {
       "plain_text",
       "schema_version",
       "content_hash",
+      "author_kind",
       "created_by_user_id"
     )
     select
@@ -276,6 +280,7 @@ export async function saveCreatorDocumentRevision(input: {
       ${input.plainText},
       1,
       ${contentHash},
+      ${input.authorKind ?? 'creator'},
       ${input.userId}
     from advanced
     returning "revision"

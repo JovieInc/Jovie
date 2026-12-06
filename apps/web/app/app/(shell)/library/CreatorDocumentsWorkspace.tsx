@@ -1,10 +1,11 @@
 'use client';
 
 import { Button, ConfirmDialog } from '@jovie/ui';
-import { FileText, Plus } from 'lucide-react';
+import { FileText, History, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
+import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import {
   RichTextEditor,
   type RichTextEditorChange,
@@ -13,6 +14,11 @@ import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import {
+  CreatorDocumentEvidenceFields,
+  CreatorDocumentStage,
+} from './CreatorDocumentEvidenceFields';
+import { CreatorDocumentHistory } from './CreatorDocumentHistory';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
@@ -52,6 +58,8 @@ function DocumentEditor({
   const [title, setTitle] = useState(document.title);
   const [kind, setKind] = useState(document.kind);
   const [status, setStatus] = useState<EditorStatus>('idle');
+  const [showHistory, setShowHistory] = useState(false);
+  const restorePending = useRef(false);
   const [isDirty, setIsDirty] = useState(false);
   const [editorContent, setEditorContent] = useState(document.content);
   const [editorPlainText, setEditorPlainText] = useState(document.plainText);
@@ -305,18 +313,59 @@ function DocumentEditor({
     }
   }, [document, isDirty, onStageChanged, post, router, status]);
 
-  const claimNeedsSource = evidenceState === 'supported';
+  const editClaim = (edit: () => void) => {
+    claimVersionRef.current += 1;
+    claimIdempotencyKeyRef.current = null;
+    edit();
+  };
+
   const hasClaimDraft =
     claimText.trim().length > 0 ||
     sourceRecordId.trim().length > 0 ||
     claimKind !== 'fact' ||
     evidenceState !== 'supported';
-  const canAddClaim =
-    document.stage === 'private_draft' &&
-    !isDirty &&
-    claimText.trim().length > 0 &&
-    (!claimNeedsSource || sourceRecordId.trim().length > 0) &&
-    status !== 'saving';
+  const restore = async (restoreRevision: number) => {
+    if (
+      restorePending.current ||
+      status === 'saving' ||
+      isDirty ||
+      hasClaimDraft
+    )
+      return;
+    restorePending.current = true;
+    setStatus('saving');
+    try {
+      const response = await post(
+        `/api/library/documents/${document.id}/history`,
+        {
+          expectedRevision: baseRevisionRef.current,
+          restoreRevision,
+        }
+      );
+      if (!response) return;
+      const restored: Pick<
+        CreatorDocumentListItem,
+        'title' | 'kind' | 'content' | 'plainText'
+      > & { revision: number } = await response.json();
+      baseRevisionRef.current = restored.revision;
+      setTitle(restored.title);
+      setKind(restored.kind);
+      setEditorContent(restored.content);
+      setEditorPlainText(restored.plainText);
+      onSaved(
+        restored.revision,
+        restored.title,
+        restored.kind,
+        restored.content,
+        restored.plainText
+      );
+      setStatus('saved');
+    } catch {
+      setStatus('error');
+    } finally {
+      restorePending.current = false;
+    }
+  };
 
   useEffect(() => {
     if (!draftRestoredRef.current) return;
@@ -370,6 +419,21 @@ function DocumentEditor({
       ariaLabel='Private creator document'
       title='Document'
       onClose={onClose}
+      headerActions={
+        <DrawerHeaderActions
+          primaryActions={[]}
+          overflowActions={[
+            {
+              id: 'version-history',
+              icon: History,
+              label: 'Version History',
+              disabled: status === 'saving',
+              onClick: () => setShowHistory(true),
+            },
+          ]}
+          onClose={onClose}
+        />
+      }
       scrollStrategy='shell'
       footer={
         <div className='flex min-h-9 flex-wrap items-center justify-between gap-2'>
@@ -399,14 +463,16 @@ function DocumentEditor({
                                 ? 'Unsaved changes'
                                 : 'Private document'}
           </span>
-          <Button
-            size='sm'
-            onClick={save}
-            disabled={status === 'saving' || !isDirty}
-          >
-            Save Revision
-          </Button>
-          {document.stage === 'evidence_review' ? (
+          {!showHistory ? (
+            <Button
+              size='sm'
+              onClick={save}
+              disabled={status === 'saving' || !isDirty}
+            >
+              Save Revision
+            </Button>
+          ) : null}
+          {!showHistory && document.stage === 'evidence_review' ? (
             <Button
               size='sm'
               variant='secondary'
@@ -419,7 +485,28 @@ function DocumentEditor({
         </div>
       }
     >
-      <div className='flex min-w-0 flex-col gap-3 px-3 py-3'>
+      {showHistory ? (
+        <CreatorDocumentHistory
+          key={document.currentRevision}
+          documentId={document.id}
+          currentRevision={document.currentRevision}
+          restoreDisabled={
+            status === 'saving' ||
+            status === 'conflict' ||
+            isDirty ||
+            hasClaimDraft
+          }
+          onRestore={restore}
+          onBack={() => {
+            if (!restorePending.current) setShowHistory(false);
+          }}
+        />
+      ) : null}
+      <div
+        className={
+          showHistory ? 'hidden' : 'flex min-w-0 flex-col gap-3 px-3 py-3'
+        }
+      >
         <input
           aria-label='Document Title'
           value={title}
@@ -449,26 +536,7 @@ function DocumentEditor({
             <option value='script'>Script</option>
           </select>
         </label>
-        <div className='grid grid-cols-2 gap-x-3 gap-y-1 border-y border-subtle py-2 text-xs text-secondary-token'>
-          <span>Stage</span>
-          <span className='text-right'>
-            {capitalizeFirst(document.stage.replaceAll('_', ' '))}
-          </span>
-          <span>Revision</span>
-          <span className='text-right'>R{document.currentRevision}</span>
-          <span>Evidence</span>
-          <span className='text-right'>
-            {document.stage === 'private_draft'
-              ? 'Open for review'
-              : 'Ledger frozen'}
-          </span>
-          <span>Capture</span>
-          <span className='text-right'>
-            {document.stage === 'capture_ready'
-              ? `R${document.currentRevision} handed to capture`
-              : 'Not handed off'}
-          </span>
-        </div>
+        <CreatorDocumentStage document={document} />
         <RichTextEditor
           content={editorContent}
           onChange={handleEditorChange}
@@ -512,97 +580,30 @@ function DocumentEditor({
           minHeight='22rem'
         />
         {kind === 'script' && document.stage === 'private_draft' ? (
-          <fieldset
-            className='flex flex-col gap-2 border-t border-subtle pt-3'
-            disabled={isDirty}
-          >
-            <legend className='text-sm font-medium text-primary-token'>
-              Evidence Claim
-            </legend>
-            <textarea
-              aria-label='Claim Text'
-              value={claimText}
-              onChange={event => {
-                claimVersionRef.current += 1;
-                claimIdempotencyKeyRef.current = null;
-                setClaimText(event.target.value);
-              }}
-              placeholder='One factual statement from this exact script revision'
-              className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-sm'
-            />
-            <div className='grid grid-cols-2 gap-2'>
-              <select
-                aria-label='Claim Type'
-                value={claimKind}
-                onChange={event => {
-                  claimVersionRef.current += 1;
-                  claimIdempotencyKeyRef.current = null;
-                  const nextKind = event.target.value as typeof claimKind;
-                  setClaimKind(nextKind);
-                  if (nextKind === 'fact') setEvidenceState('supported');
-                }}
-                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-              >
-                <option value='fact'>Fact</option>
-                <option value='inference'>Inference</option>
-                <option value='opinion'>Opinion</option>
-                <option value='anecdote'>Anecdote</option>
-              </select>
-              <select
-                aria-label='Evidence State'
-                value={evidenceState}
-                onChange={event => {
-                  claimVersionRef.current += 1;
-                  claimIdempotencyKeyRef.current = null;
-                  setEvidenceState(event.target.value as typeof evidenceState);
-                }}
-                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-              >
-                <option value='supported'>Supported</option>
-                {claimKind === 'fact' ? null : (
-                  <>
-                    <option value='contested'>Contested</option>
-                    <option value='unresolved'>Unresolved</option>
-                  </>
-                )}
-              </select>
-            </div>
-            <input
-              aria-label='Memory Source Record ID'
-              value={sourceRecordId}
-              onChange={event => {
-                claimVersionRef.current += 1;
-                claimIdempotencyKeyRef.current = null;
-                setSourceRecordId(event.target.value);
-              }}
-              placeholder='Private memory source record ID'
-              className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-            />
-            <div className='flex flex-wrap gap-2'>
-              <Button
-                size='sm'
-                variant='secondary'
-                onClick={addClaim}
-                disabled={!canAddClaim}
-              >
-                Add Claim
-              </Button>
-              <Button
-                size='sm'
-                variant='secondary'
-                onClick={completeEvidenceReview}
-                disabled={status === 'saving' || isDirty || hasClaimDraft}
-              >
-                Complete Evidence Review
-              </Button>
-            </div>
-            <p
-              aria-hidden={!isDirty}
-              className={`min-h-4 text-xs text-secondary-token ${isDirty ? '' : 'invisible'}`}
-            >
-              Save this revision before reviewing its claims.
-            </p>
-          </fieldset>
+          <CreatorDocumentEvidenceFields
+            {...{
+              claimText,
+              claimKind,
+              evidenceState,
+              sourceRecordId,
+              isDirty,
+            }}
+            isSaving={status === 'saving'}
+            canReview={status !== 'saving' && !isDirty && !hasClaimDraft}
+            onClaimText={value => editClaim(() => setClaimText(value))}
+            onClaimKind={value =>
+              editClaim(() => {
+                setClaimKind(value);
+                if (value === 'fact') setEvidenceState('supported');
+              })
+            }
+            onEvidenceState={value => editClaim(() => setEvidenceState(value))}
+            onSourceRecordId={value =>
+              editClaim(() => setSourceRecordId(value))
+            }
+            onAddClaim={addClaim}
+            onCompleteReview={completeEvidenceReview}
+          />
         ) : null}
       </div>
     </EntitySidebarShell>

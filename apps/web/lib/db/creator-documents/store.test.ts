@@ -1,17 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { execute } = vi.hoisted(() => ({
+const { execute, select } = vi.hoisted(() => ({
   execute: vi.fn(),
+  select: vi.fn(),
 }));
 
 vi.mock('@/lib/db', () => ({
   db: {
     execute,
+    select,
   },
 }));
 
+import { restoreCreatorDocumentRevision } from './history';
 import {
   addCreatorRevisionClaim,
   approveCreatorRevisionForCapture,
@@ -24,6 +28,81 @@ import {
 describe('creator document persistence boundaries', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  const documentScope = {
+    creatorProfileId: '22222222-2222-4222-8222-222222222222',
+    documentId: '11111111-1111-4111-8111-111111111111',
+    userId: 'user_1',
+    expectedRevision: 4,
+  };
+  const snapshot = {
+    title: 'Earlier title',
+    kind: 'idea' as const,
+    content: { type: 'doc' as const, content: [] },
+    plainText: '',
+  };
+
+  it.each(['creator', 'jovie', 'automation'] as const)(
+    'appends an attributed %s revision and returns to private draft',
+    async authorKind => {
+      execute.mockResolvedValueOnce({ rows: [{ revision: 5 }] });
+      await expect(
+        saveCreatorDocumentRevision({
+          ...documentScope,
+          ...snapshot,
+          authorKind,
+        })
+      ).resolves.toBe(5);
+      const statement = new PgDialect().sqlToQuery(execute.mock.calls[0][0]);
+      expect(statement.sql).toContain('"author_kind"');
+      expect(statement.sql).toContain(`"stage" = 'private_draft'`);
+      expect(statement.params.slice(-2)).toEqual([authorKind, 'user_1']);
+    }
+  );
+
+  function restoreQuery(rows: (typeof snapshot)[]) {
+    const query = {
+      from: vi.fn().mockReturnThis(),
+      innerJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue(rows),
+    };
+    select.mockReturnValueOnce(query);
+    return query;
+  }
+
+  it('restores a scoped snapshot as a new creator revision', async () => {
+    const query = restoreQuery([snapshot]);
+    execute.mockResolvedValueOnce({ rows: [{ revision: 5 }] });
+    await expect(
+      restoreCreatorDocumentRevision({ ...documentScope, restoreRevision: 2 })
+    ).resolves.toEqual({ ...snapshot, revision: 5 });
+    const dialect = new PgDialect();
+    expect(dialect.sqlToQuery(query.where.mock.calls[0][0]).params).toEqual([
+      documentScope.creatorProfileId,
+      documentScope.documentId,
+      2,
+    ]);
+    const statement = dialect.sqlToQuery(execute.mock.calls[0][0]);
+    expect(statement.params).toContain(snapshot.title);
+    expect(statement.params).toContain(documentScope.expectedRevision);
+    expect(statement.params.slice(-2)).toEqual(['creator', 'user_1']);
+    expect(statement.sql).not.toMatch(/delete from/i);
+  });
+
+  it('does not write for an inaccessible revision and rejects a stale restore', async () => {
+    restoreQuery([]);
+    await expect(
+      restoreCreatorDocumentRevision({ ...documentScope, restoreRevision: 2 })
+    ).resolves.toBeNull();
+    expect(execute).not.toHaveBeenCalled();
+
+    restoreQuery([snapshot]);
+    execute.mockResolvedValueOnce({ rows: [] });
+    await expect(
+      restoreCreatorDocumentRevision({ ...documentScope, restoreRevision: 2 })
+    ).rejects.toMatchObject({ code: 'revision_conflict' });
   });
 
   it('deduplicates capture while repairing a missing first revision', async () => {
