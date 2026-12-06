@@ -43,13 +43,16 @@ function hook(s, extra = {}, env = {}) {
   return res.stdout.trim() ? JSON.parse(res.stdout) : null;
 }
 
-test('prices by longest model prefix; unknown models price high, never zero', () => {
-  assert.equal(priceFor('claude-opus-5-5', config).key, 'claude-opus-5-5');
+test('prices from the repo model map; unknown models price high, never zero', () => {
+  const opus = priceFor('claude-opus-5-5', config);
+  assert.deepEqual(opus, { key: 'claude-opus-5.5', rates: { input: 4, output: 20, cacheRead: 0.2 }, known: true });
   assert.equal(priceFor('claude-opus-5-20260101', config).key, 'claude-opus-5');
-  assert.equal(priceFor('claude-opus-5-5[1m]', config).key, 'claude-opus-5-5');
+  assert.deepEqual(priceFor('claude-opus-5-5[1m]', config), opus);
+  assert.equal(priceFor('claude-opus-5', config).rates.cacheRead, 0.5);
   const unknown = priceFor('claude-new-9', config);
   assert.equal(unknown.known, false);
-  assert.ok(unknown.rates.input >= priceFor('claude-opus-5-5', config).rates.input);
+  assert.ok(unknown.rates.input >= opus.rates.input);
+  assert.ok(unknown.rates.cacheRead > 0);
 });
 
 test('counts each API message once and takes context from the latest main-thread turn', () => {

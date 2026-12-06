@@ -1,23 +1,24 @@
 {
-  "doc": "Session cost ceiling for Claude Code sessions. Policy: JovieInc/ci canon/AGENT-BUDGET.md. Hook: .claude/hooks/session-budget.mjs. Tim approved 300K context or $20 per session on 2026-12-06 (JOV-16737).",
-  "ceiling": { "contextTokens": 300000, "costUsd": 20 },
-  "escalateMultiple": 2,
-  "alertIssue": { "identifier": "JOV-16737", "id": "461b6150-4656-4070-97d4-88ac342bd7a0" },
-  "pricingPerMTok": {
-    "claude-fable-5-2": { "input": 8, "output": 40, "cacheRead": 0.2 },
-    "claude-mythos-5-2": { "input": 8, "output": 40, "cacheRead": 0.2 },
-    "claude-fable-5-1": { "input": 10, "output": 50, "cacheRead": 1 },
-    "claude-fable-5": { "input": 10, "output": 50, "cacheRead": 1 },
-    "claude-opus-5-5": { "input": 4, "output": 20, "cacheRead": 0.2 },
-    "claude-opus-5": { "input": 5, "output": 25, "cacheRead": 0.5 },
-    "claude-opus-4": { "input": 5, "output": 25, "cacheRead": 0.5 },
-    "claude-sonnet-5-5": { "input": 2, "output": 10, "cacheRead": 0.1 },
-    "claude-sonnet-5": { "input": 2, "output": 10, "cacheRead": 0.2 },
-    "claude-sonnet-4": { "input": 3, "output": 15, "cacheRead": 0.3 },
-    "claude-haiku-5-5": { "input": 0.1, "output": 0.5, "cacheRead": 0.01 },
-    "claude-haiku-4": { "input": 1, "output": 5, "cacheRead": 0.1 }
+  "doc": "Session cost ceiling for Claude Code sessions. Policy: JovieInc/ci canon/AGENT-BUDGET.md. Hook: .claude/hooks/session-budget.mjs. Tim approved 300K context or $20 per session on 2026-12-06 (JOV-16737). List prices come from the repo model map (ops/registry/capacity.json modelFamilies); only the cache multipliers live here.",
+  "ceiling": {
+    "contextTokens": 300000,
+    "costUsd": 20
   },
-  "unknownModelPricing": "claude-fable-5-1",
-  "cacheWriteMultiplier": { "5m": 1.25, "1h": 2 },
-  "pricingAsOf": "2026-11-03"
+  "escalateMultiple": 2,
+  "alertIssue": {
+    "identifier": "JOV-16737",
+    "id": "461b6150-4656-4070-97d4-88ac342bd7a0"
+  },
+  "cacheWriteMultiplier": {
+    "5m": 1.25,
+    "1h": 2
+  },
+  "cacheReadMultiplier": {
+    "default": 0.1,
+    "opus@5.5": 0.05,
+    "sonnet@5.5": 0.05,
+    "fable@5.1": 0.025,
+    "fable@5.2": 0.025
+  },
+  "cacheMultipliersAsOf": "2026-12-06, Claude API prompt-caching economics"
 }

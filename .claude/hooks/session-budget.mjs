@@ -17,22 +17,53 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CONFIG = new URL('./session-budget.json', import.meta.url);
+const MODEL_MAP = new URL('../../ops/registry/capacity.json', import.meta.url);
 
-export function loadConfig(path = CONFIG) {
-  return JSON.parse(readFileSync(path, 'utf8'));
+// List prices come from the repo model map, never a copy (canon/MODELS.md).
+export function loadFamilies(path = MODEL_MAP) {
+  const families = JSON.parse(readFileSync(path, 'utf8')).modelFamilies?.families ?? {};
+  return Object.entries(families)
+    .filter(([name]) => name.startsWith('anthropic:'))
+    .map(([name, f]) => ({
+      family: name.slice('anthropic:'.length),
+      pattern: new RegExp(f.idPattern),
+      prices: new Map(f.members.filter((m) => m.listPrice).map((m) => [m.id, m.listPrice])),
+    }));
+}
+
+export function loadConfig(path = CONFIG, mapPath = MODEL_MAP) {
+  return { ...JSON.parse(readFileSync(path, 'utf8')), families: loadFamilies(mapPath) };
 }
 
 const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
+// Transcripts carry API ids (hyphen versions, optional date, [1m] tag); the
+// map names members with dot versions. Unknown models price at the dearest
+// map member and are flagged, never zero.
 export function priceFor(model, config) {
-  const id = String(model || '').toLowerCase().replace(/\[.*\]$/, '');
-  let best = null;
-  for (const key of Object.keys(config.pricingPerMTok)) {
-    if (id.startsWith(key) && (!best || key.length > best.length)) best = key;
+  const id = String(model || '')
+    .toLowerCase()
+    .replace(/\[.*\]$/, '')
+    .replace(/-\d{8}$/, '')
+    .replace(/^(claude-[a-z]+-\d+)-(\d+)$/, '$1.$2');
+  const rates = (family, price) => {
+    const version = id.match(family.pattern)?.[1];
+    const mult = config.cacheReadMultiplier;
+    const cacheRead = mult[`${family.family}@${version}`] ?? mult.default;
+    return { input: price.in, output: price.out, cacheRead: price.in * cacheRead };
+  };
+  for (const family of config.families) {
+    if (family.pattern.test(id) && family.prices.has(id)) {
+      return { key: id, rates: rates(family, family.prices.get(id)), known: true };
+    }
   }
-  if (best) return { key: best, rates: config.pricingPerMTok[best], known: true };
-  const fallback = config.unknownModelPricing;
-  return { key: fallback, rates: config.pricingPerMTok[fallback], known: false };
+  let dearest = null;
+  for (const family of config.families) {
+    for (const [key, price] of family.prices) {
+      if (!dearest || price.in > dearest.price.in) dearest = { family, key, price };
+    }
+  }
+  return { key: dearest.key, rates: rates(dearest.family, dearest.price), known: false };
 }
 
 export function messageCost(usage, model, config) {
