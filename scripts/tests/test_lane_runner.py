@@ -17740,7 +17740,7 @@ class FixNowTest(unittest.TestCase):
     def test_fix_now_ignores_missing_wake_dir(self):
         self.assertEqual(lane.fix_now(self.host), 0)
 
-    def test_post_claim_appends_stamps_and_claim_row(self):
+    def test_post_claim_records_only_acknowledged_claim(self):
         self.state.mkdir(parents=True, exist_ok=True)
         ledger = self.state / "runs/red-dispatch.jsonl"
         ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -17748,21 +17748,18 @@ class FixNowTest(unittest.TestCase):
                                       "pr": 22868, "sha": "a" * 40, "runId": 987654, "runAttempt": 2,
                                       "redAt": "2026-10-23T18:27:30Z", "dispatchedAt": "2026-10-23T18:28:00Z",
                                       "claimAt": None}) + "\n")
-        calls = []
-
-        def fake_sh(args, **kwargs):
-            calls.append(args)
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-
+        outcomes = [SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)]
         with patch.dict(os.environ, {"LANES_STATE": str(self.state)}), \
-                patch.object(lane, "sh", fake_sh), \
+                patch.object(lane, "sh", side_effect=outcomes) as sh, \
                 patch.object(lane, "now_iso", return_value="2026-10-23T18:30:00Z"):
             lane.post_claim(22868, "a" * 40, "fix")
-        body = calls[0][-1]
+            self.assertEqual([row["status"] for row in self.rows()], ["dispatched"])
+            lane.post_claim(22868, "a" * 40, "fix")
+        body = sh.call_args.args[0][-1]
         self.assertIn("red_at=2026-10-23T18:27:30Z", body)
         self.assertIn("dispatched_at=2026-10-23T18:28:00Z", body)
         self.assertIn("claim_at=2026-10-23T18:30:00Z", body)
-        rows = [json.loads(line) for line in ledger.read_text().splitlines() if line.strip()]
+        rows = self.rows()
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["status"], "claimed")
         # Collector join survives the claim row.

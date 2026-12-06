@@ -4527,8 +4527,8 @@ def post_claim(number: int, sha: str, kind: str) -> None:
                            "redAtEpoch": row.get("redAtEpoch"), "dispatchedAt": row.get("dispatchedAt"),
                            "dispatchedEpoch": row.get("dispatchedEpoch"), "claimAt": claim_at,
                            "provider": row.get("provider"), "reason": None}
-    sh(["gh", "pr", "comment", str(number), "--repo", REPO_SLUG, "--body", body])
-    if claimed_row is not None:
+    comment = sh(["gh", "pr", "comment", str(number), "--repo", REPO_SLUG, "--body", body])
+    if claimed_row is not None and comment.returncode == 0:
         try:
             append_red_dispatch_row(lane_state_dir(), claimed_row)
         except OSError:
