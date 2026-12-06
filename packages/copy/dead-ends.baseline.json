@@ -1,7 +1,7 @@
 {
   "schema": "jovie.dead-ends/v1",
   "invariant": "JOV-INV-046",
-  "totalFindings": 120,
+  "totalFindings": 119,
   "files": {
     "apps/desktop/src/build-identity.ts": {
       "copy:dead-end-not-available:development (build time unavailable)": 1
@@ -10,7 +10,6 @@
       "copy:dead-end-not-available:Development build — build time unavailable": 1
     },
     "apps/web/app/[username]/[slug]/page.tsx": {
-      "copy:dead-end-coming-soon:\"${content.title}\"${releaseYear} by ${artistName} is coming soon. Get notified when it dro": 1,
       "copy:dead-end-coming-soon:New music from ${artistName} - Coming Soon": 1,
       "copy:dead-end-coming-soon:${contentTitle} by ${artistName} - Coming Soon": 1,
       "copy:dead-end-coming-soon:coming soon": 1,

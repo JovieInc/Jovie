@@ -10,6 +10,7 @@
   },
   "coreTables": {
     "creatorProfiles": "creator_profiles",
+    "creatorPersonFacts": "creator_person_facts",
     "discogReleases": "discog_releases",
     "discogTracks": "discog_tracks",
     "discogRecordings": "discog_recordings",
@@ -67,6 +68,20 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "claim.reach-recheck",
+      "entity": "profile",
+      "module": "apps/web/lib/claim/reach-recheck.server.ts",
+      "exports": ["processClaimReachRecheckJob"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.spotify-import-status",
+      "entity": "profile",
+      "module": "apps/web/lib/onboarding/spotify-import-retry.ts",
+      "exports": ["setSpotifyImportStatus"],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "profile.catalog-sync",
       "entity": "profile",
       "module": "apps/web/lib/discography/post-import-profile-sync.ts",
@@ -92,6 +107,13 @@
       "module": "apps/web/lib/domain/profile.ts",
       "exports": ["applyProfileUpdate"],
       "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.person-facts",
+      "entity": "profile",
+      "module": "apps/web/lib/profile/person-facts/person-facts.server.ts",
+      "exports": ["setPersonFact", "setProfileRoles"],
+      "tables": ["creatorProfiles", "creatorPersonFacts"]
     },
     {
       "id": "profile.test-cleanup",

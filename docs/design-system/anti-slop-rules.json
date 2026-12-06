@@ -1030,8 +1030,8 @@
     {
       "id": "ASR-041",
       "title": "Dashboard color semantics",
-      "statement": "In dashboards, accent marks only the primary action, selection, focus and links; status colors mark only status; a delta is colored by sentiment (its direction combined with the metric's polarity) through apps/web/lib/design/metric-tone.ts; data series stay neutral.",
-      "rationale": "An up arrow is good news only when higher is better. A green drop or a red flat line teaches people to distrust the screen, and accent on data competes with the one action that matters.",
+      "statement": "In dashboards, accent marks actions, selection, focus and links. Status colours mark status. Series use the shared metric tokens for data marks. Metric text, including deltas and their direction indicators, stays neutral.",
+      "rationale": "A series keeps its colour across surfaces and directions. Signed deltas show movement in neutral text.",
       "source": {
         "by": "Tim White",
         "date": "2026-11-21",
@@ -1462,7 +1462,7 @@
     {
       "id": "ASR-052",
       "title": "Truthful product screenshots on marketing",
-      "statement": "Marketing shows real captures of the product from the screenshot catalog, never a drawn or generated replica of the interface.",
+      "statement": "Marketing shows the real product, never a drawn or generated replica of the interface: live code built from the real app components with fixture data (ASR-061), or a catalog capture only where a shot truly cannot be code and is labelled CONCEPT.",
       "rationale": "A made-up interface on a marketing page is a false claim about the product.",
       "source": {
         "by": "Tim White",
@@ -1573,7 +1573,7 @@
     {
       "id": "ASR-054",
       "title": "Marketing colour is light on one focal point",
-      "statement": "Marketing colour is light only (edge, dot, glow, never a large fill), with one focal point per section; a set of like items may each carry an accent, and sibling cards must not take different hues from a per-item accent map.",
+      "statement": "Marketing colour is light only (an edge, a line or a glow, one treatment per element and never a large fill), with one focal point per section; a set of like items may each carry an accent, and sibling cards must not take different hues from a per-item accent map.",
       "rationale": "Restraint is the brand; colour that appears everywhere stops meaning anything.",
       "source": {
         "by": "Tim White",
@@ -1728,7 +1728,7 @@
     {
       "id": "ASR-059",
       "title": "Editorial cards are full-bleed 2.40:1 frames",
-      "statement": "An editorial card on a marketing page is 2.40:1 with fully rounded corners, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "statement": "An editorial card on a marketing page is 2.40:1 with the one canonical media radius (--radius-lg, 12px), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
       "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
       "source": {
         "by": "Tim White",
@@ -1737,9 +1737,9 @@
         "quote": "full bleed cards, you know? There's no no borders, really, just frame",
         "quotes": [
           {
-            "quote": "make it a 240 to 1 editorial card, round the corners full",
+            "quote": "I wouldn't go rounded full on the image like that because it's confusing",
             "date": "2026-12-05",
-            "ref": "Tim, call 2026-12-05",
+            "ref": "Tim, call 2026-12-05; replaces his earlier 'round the corners full'",
             "by": "Tim White"
           },
           {
@@ -1756,7 +1756,7 @@
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
-        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, all corners rounded, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius equals --radius-lg and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
       }
     },
     {
@@ -1797,6 +1797,200 @@
         "kind": "human+vision",
         "status": "planned",
         "check": "planned: viewport-frame check (JOV-16592) adds a DP judge on the rendered frame and measurable cases (type blur matches its plane's blur within tolerance, one grain and blur radius family per frame, rack focus lands on the plane that holds the focal copy); taste rubric for the rest"
+      }
+    },
+    {
+      "id": "ASR-061",
+      "title": "Product shots are live code, composed and lit",
+      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
+      "rationale": "Linear and Raycast sell precision by showing a small, lit, perfect slice of the product, not the whole window.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "the product one is just a full screen screenshot of a of a not polished product design ... that should look more like a linear like product mock-up or like a raycast mock-up with like well art directed light effects"
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: static check that marketing product UI renders from app components with fixture data (no raster product screenshots outside a CONCEPT label), the taste lint at file-storage upload for photos and art, plus a vision judge for one plane, one light source and no empty UI over a quarter of the frame; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-062",
+      "title": "Accents mark the one meaningful thing",
+      "statement": "Colour draws the eye to the one meaningful thing in a frame: in a set of like items (plans, benchmark lines, cards) only the one to focus on takes the accent and the rest stay neutral. Each accented element gets one treatment, a border, a line or a light, never two (no dot plus glow). Text never changes colour; only entity chips keep their set colour. This tightens ASR-010 and ASR-054 and applies to examples, comps and Pen frames as well as shipped pages.",
+      "rationale": "An accent is a moment; colour everywhere, or stacked treatments, stops meaning anything.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "it's got a colored dot and then a colored glow line, you wouldn't want to do both ... it should be used to draw your eye to something meaningful",
+        "quotes": [
+          {
+            "quote": "if you had three pricing cards and you wanted me to pick one, you could put you know a color border accent on that one card ... if you've got a benchmark and you've got three colored lines ... we want you to focus on one",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "don't stop changing text color. You do it in the examples, and I've already banned that",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen", "app"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: computed-style pass on the rendered frame flags any text node whose colour is outside the neutral ramp (entity chips exempt by data-entity), any element carrying two accent treatments (accent border or background plus accent box-shadow or pseudo-element glow), and more than one accented element among siblings of the same component; runs on examples and comps in scratch and Pen exports too"
+      }
+    },
+    {
+      "id": "ASR-063",
+      "title": "No visible cables or plugs in images",
+      "statement": "In every photo, render and generated image (studios, DJ booths, desks, sets), no cables are strung around and no plugs, power strips or adapters show. Gear reads as powered; wiring is hidden or routed out of frame. Reviewed with the same bar as freshly steamed clothes.",
+      "rationale": "Loose cables and plugs make a set look unstyled and break the premium frame.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "I don't want to see like cables strung around the place, but I also don't want to see shit like on fucking plugs",
+        "quotes": [
+          {
+            "quote": "Make cable management something that we give a shit about in photos. Always, please.",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "planned: image review judge asks whether any cable, plug, power strip or adapter is visible, beside the wardrobe check; generation prompts carry the rule as a negative; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-064",
+      "title": "Editorial media follows the scene palette",
+      "statement": "Rank media by measured pixels. A frame must be at least 90% grayscale, blue, purple or pink. A set uses one scene accent. Red and green details require semantic intent and a blue, purple or pink accent in the set.",
+      "rationale": "Album covers, demos and other editorial media share the palette of the page and the pieces shown beside them.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16666",
+        "quote": "Never show two pieces that clash side by side."
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "planned",
+        "check": "scripts/invariants/art-direction/media-color-fit.mjs",
+        "evidence": []
+      }
+    },
+    {
+      "id": "ASR-065",
+      "title": "Use the canonical table for web data grids",
+      "statement": "Render web data tables through the shared table system in components/organisms/table. Use named row modes and remove a baseline exception when its table migrates.",
+      "rationale": "A shared renderer keeps table density, navigation, and states consistent across workspaces.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16678, One DataGrid",
+        "quote": "build a data grid so that every table we ever build looks amazing... don't just build a one-off table."
+      },
+      "scope": ["app", "admin", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
+          "apps/web/tests/unit/design-system/table-system.baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "tests/unit/design-system tests/unit/analytics-metrics-layer-guard.test.ts"
+          }
+        ],
+        "coverageNote": "The existing design-system test lane checks web source files for native JSX tables, direct TanStack table usage, explicit ARIA grids, and literal row heights. Existing exceptions are recorded per file."
+      }
+    },
+    {
+      "id": "ASR-066",
+      "title": "Freshly steamed wardrobe",
+      "statement": "Clothes look freshly steamed, with natural drape, rolls and soft folds. Exclude sharp storage fold lines, closet creases and unironed wrinkle patterns.",
+      "rationale": "Wardrobe should look prepared for the shoot.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "clothes should always look like they were freshly steamed."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Identify storage creases and unironed wrinkles in visible clothing."
+      }
+    },
+    {
+      "id": "ASR-067",
+      "title": "Distinct people in generated media",
+      "statement": "Compare people within the shot and across the character set. Give each distinct adult character their own build, proportions, posture, clothing fit and standout feature. Preserve returning identities.",
+      "rationale": "Repeated silhouettes and poses make people look cloned.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "Both have the same build, the same pose and the same clothing fit, so it reads as fake."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Compare people in each image and against character references for near-duplicates."
+      }
+    },
+    {
+      "id": "ASR-068",
+      "title": "No foreground bare soles toward the lens",
+      "statement": "When a bare foot is clearly nearer the camera than the head, elongate the pose so the top leads and the flat sole faces away. Allow shoes and heels or curled toes at roughly head depth.",
+      "rationale": "Lens-facing soles dominate feet-first compositions.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "show the sleek hood, not the back of the car."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Flag a visible lens-facing bare sole only when it is clearly in front of the head."
       }
     }
   ],

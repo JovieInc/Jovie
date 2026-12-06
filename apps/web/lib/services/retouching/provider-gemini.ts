@@ -1,7 +1,9 @@
 import 'server-only';
 
 import { GatewayAuthenticationError } from '@ai-sdk/gateway';
+import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import { gateway, generateText } from '@/lib/ai/sdk';
+import { assertGatewayModelAllowed } from '@/lib/constants/ai-models';
 import { env } from '@/lib/env-server';
 
 /**
@@ -20,14 +22,13 @@ import { env } from '@/lib/env-server';
 export const RETOUCH_MODEL_ID = 'google/gemini-2.5-flash-image';
 
 /**
- * Thrown when AI Gateway auth is not configured or rejected. This is an
- * *expected operational state* (gateway auth not provisioned in an env), not
- * an application error. Callers should treat it as provider-unavailable and
+ * Thrown when the retouch model is blocked or Gateway authentication is
+ * missing or rejected. This is an expected operational state. Callers should treat it as provider-unavailable and
  * skip Sentry capture.
  */
 export class RetouchGatewayUnconfiguredError extends Error {
   readonly code = 'RETOUCH_GATEWAY_UNCONFIGURED' as const;
-  constructor(message = 'AI Gateway authentication is not configured') {
+  constructor(message = 'Retouch is unavailable through AI Gateway') {
     super(message);
     this.name = 'RetouchGatewayUnconfiguredError';
   }
@@ -50,9 +51,15 @@ export class RetouchNoImageReturnedError extends Error {
 }
 
 export function isRetouchConfigured(): boolean {
-  // The AI Gateway SDK resolves Vercel OIDC through @vercel/oidc at request
-  // time; do not probe VERCEL_OIDC_TOKEN directly here.
-  return Boolean(env.AI_GATEWAY_API_KEY?.trim()) || process.env.VERCEL === '1';
+  try {
+    // Gemini editing uses the language-model endpoint and its allowlist.
+    // Share the SDK selector's policy so credentials alone cannot enable it.
+    assertGatewayModelAllowed(RETOUCH_MODEL_ID);
+  } catch {
+    return false;
+  }
+
+  return isAiGatewayAvailable({ apiKey: env.AI_GATEWAY_API_KEY });
 }
 
 export interface RetouchModelResult {

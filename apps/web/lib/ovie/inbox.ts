@@ -12,13 +12,18 @@ import {
   rankInteractionCases,
 } from './interaction-case';
 import { parseLinearAsk } from './linear-ask';
-import { SUMMER_CARD_ESCALATION_HOURS, type SummerCard } from './summer-cards';
+import {
+  pendingSummerInboxCards,
+  SUMMER_CARD_ESCALATION_HOURS,
+  type SummerCard,
+  summerBuyerScreenshotHref,
+} from './summer-cards';
 
 export type InboxDecisionTarget =
   | { readonly kind: 'visual'; readonly id: string; readonly surfaceId: string }
   | { readonly kind: 'linear'; readonly id: string }
   | { readonly kind: 'design'; readonly id: string; readonly dayBucket: string }
-  | { readonly kind: 'summer'; readonly id: string }
+  | { readonly kind: 'summer'; readonly id: string; readonly buyerCheck?: true }
   | {
       readonly kind: 'certification';
       readonly id: string;
@@ -51,6 +56,7 @@ export interface OvieInboxCase extends InteractionCase {
   /** Present on no-default cards; Home badges and ranks levels 1 and 2 first. */
   readonly escalation?: InboxEscalation | null;
   readonly body: string;
+  readonly buyerScreenshot?: { readonly href: string; readonly label: string };
   /** The 1-3 facts the decision turns on (`jovie.decision-card-copy/v1`). */
   readonly facts?: readonly string[];
   /** One-click answers offered by the asker (Linear `Options:` line). */
@@ -81,10 +87,10 @@ const pending = {
  * from 48h (`SUMMER_CARD_ESCALATION_HOURS`). Level 0 means not yet.
  */
 export function summerCardEscalation(
-  card: Pick<SummerCard, 'defaultDecision' | 'createdAt'>,
+  card: Pick<SummerCard, 'defaultDecision' | 'createdAt' | 'buyerScreenshot'>,
   now: Date
 ): InboxEscalation | null {
-  if (card.defaultDecision !== 'none') return null;
+  if (card.buyerScreenshot || card.defaultDecision !== 'none') return null;
   const created = Date.parse(card.createdAt);
   if (!Number.isFinite(created)) return null;
   const hours = Math.max(0, (now.getTime() - created) / 3_600_000);
@@ -95,7 +101,9 @@ export function summerCardEscalation(
   };
 }
 
-function summerCardDefault(card: SummerCard): InboxDecisionDefault | null {
+export function summerCardDefault(
+  card: SummerCard
+): InboxDecisionDefault | null {
   if (card.defaultDecision === 'none') return null;
   return {
     contract: 'jovie.decision-default/v1',
@@ -165,20 +173,23 @@ export function projectOvieInbox(
         : null,
     });
   }
-  for (const card of cards.filter(item => item.status === 'pending')) {
+  for (const card of pendingSummerInboxCards(cards, now)) {
+    const screenshot = card.buyerScreenshot;
     cases.push({
       ...pending,
       id: `summer-card:${card.id}`,
       kind: card.kind === 'spend' ? 'spend' : 'autonomous_action',
       source: { system: 'summer', id: card.id, revision: null },
-      title: card.title,
+      title: screenshot ? 'Would you buy this?' : card.title,
       body: [
         card.body,
         card.recipient ? `Recipient: ${card.recipient}` : null,
         card.amountUsd !== null ? `Amount: USD ${card.amountUsd}` : null,
-        card.defaultDecision === 'none'
-          ? 'No automatic default: this stays pending and escalates at 24 and 48 hours.'
-          : `If silent by ${card.decideBy}: ${summerCardDefault(card)?.summary}`,
+        screenshot
+          ? null
+          : card.defaultDecision === 'none'
+            ? 'No automatic default: this stays pending and escalates at 24 and 48 hours.'
+            : `If silent by ${card.decideBy}: ${summerCardDefault(card)?.summary}`,
       ]
         .filter(Boolean)
         .join('\n\n'),
@@ -195,7 +206,19 @@ export function projectOvieInbox(
       waitingUntil: card.defaultDecision === 'none' ? null : card.decideBy,
       decisionDefault: summerCardDefault(card),
       escalation: escalationOf(card),
-      decisionTarget: { kind: 'summer', id: card.id },
+      ...(screenshot
+        ? {
+            buyerScreenshot: {
+              href: summerBuyerScreenshotHref(screenshot),
+              label: screenshot.screenName,
+            },
+          }
+        : {}),
+      decisionTarget: {
+        kind: 'summer',
+        id: card.id,
+        ...(screenshot ? { buyerCheck: true } : {}),
+      },
     });
   }
   for (const row of inventory?.rows ?? []) {

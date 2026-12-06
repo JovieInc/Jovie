@@ -21,9 +21,14 @@ export function withValidationReleaseCaches(baseline) {
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
-  scanner.with.key =
+  const scannerCacheKey =
     "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  // Only normalize the older cache shape. Once main uses the new cache key,
+  // compare the full path list so newer scanner entries stay under contract.
+  if (scanner.with.key !== scannerCacheKey) {
+    scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+    scanner.with.key = scannerCacheKey;
+  }
 
   const consumers = [
     ['migration', 'Lint added or changed migration SQL', ''],

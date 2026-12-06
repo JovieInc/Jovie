@@ -54,3 +54,8 @@ export const Rtl: Story = {
     },
   ],
 };
+
+/** Expired: the share link has passed its end date. */
+export const Expired: Story = {
+  args: { view: { ...WEB171_DROP_VIEW, isExpired: true } },
+};

@@ -27,6 +27,7 @@ const DEFAULT_DEMO_PROFILE: CreatorProfile = {
   userId: 'demo-user-001',
   waitlistEntryId: null,
   creatorType: DEFAULT_PERSONA.creatorType,
+  roles: [DEFAULT_PERSONA.creatorType],
   username: DEFAULT_PERSONA.handle,
   usernameNormalized: DEFAULT_PERSONA.handle,
   displayName: DEFAULT_PERSONA.displayName,

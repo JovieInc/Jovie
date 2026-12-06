@@ -39,6 +39,10 @@ import {
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 
 export {
+  escapeAnnotationMessage,
+  escapeAnnotationProperty,
+} from './lib/ci-fast-annotations.mjs';
+export {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_FILES,
@@ -48,16 +52,6 @@ export {
   lanesReceiptRanSuite,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-
-import {
-  escapeAnnotationMessage,
-  escapeAnnotationProperty,
-} from './lib/ci-fast-annotations.mjs';
-
-export {
-  escapeAnnotationMessage,
-  escapeAnnotationProperty,
-} from './lib/ci-fast-annotations.mjs';
 
 export { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 
@@ -97,9 +91,10 @@ export {
 import { selectDesignConformanceChecks } from './design-conformance-paths.mjs';
 import { isInvariantScannedPath } from './invariants/scanned-paths.mjs';
 import {
+  annotateLaneFailure,
   commandLabel,
   excerpt,
-  failureAnnotationMessage,
+  isLaneInfrastructureFailure,
   laneFailureExcerpt,
   structuralFailureExcerpt,
 } from './lib/ci-failure-excerpts.mjs';
@@ -1013,7 +1008,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
   // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
-  'scripts/lib/__tests__/pr-visual-people-capture.test.mjs',
+  'scripts/lib/__tests__/pr-visual-people-capture.test.mjs scripts/invariants/marketing-critic/viewport-frame.test.mjs',
   'scripts/ios-certification-config.test.mjs',
   'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
   'scripts/resolve-main-sha.test.mjs', // JOV-12497 SIGPIPE regression.
@@ -1024,9 +1019,9 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
-  'scripts/design/pen-draft-publish.test.mjs',
+  'scripts/design/pen-draft-publish.test.mjs scripts/design/ref-boards.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
-  'scripts/design/pen-draft-picture.test.mjs',
+  'scripts/design/pen-draft-picture.test.mjs scripts/design/pen-draft-lint.test.mjs',
   'scripts/design/pen-draft-frames.test.mjs',
   'scripts/design/pen-data-backed-ship.test.mjs',
   'scripts/design/bind-golden-path-nodes.test.mjs',
@@ -1036,8 +1031,8 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
-  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
-  'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs',
+  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
+  'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs',
   'scripts/lib/__tests__/spend-guard.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
   'scripts/lib/__tests__/wins-measure.test.mjs',
@@ -1080,7 +1075,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   ...TEST_PLANNER_CONTRACT_TESTS,
   'scripts/lib/__tests__/web-source-read-tests.test.mjs',
   '.claude/hooks/post-task-validate.test.mjs',
-  '.claude/hooks/prod-db-session-guard.test.mjs',
+  '.claude/hooks/prod-db-session-guard.test.mjs .claude/hooks/session-budget.test.mjs scripts/agent/codex-context-event.test.mjs',
   'scripts/agent-context/check.test.mjs',
   'scripts/agent-context/memory.test.mjs',
   'scripts/agent/fix-claim.test.mjs',
@@ -1114,12 +1109,12 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/company-assets/company-assets.test.mjs',
   'scripts/deprecation-intake.test.mjs',
   'scripts/deprecation-clearance.test.mjs',
-  'scripts/security-advisory-intake.test.mjs',
+  'scripts/security-advisory-intake.test.mjs scripts/security-advisory-intake.renewal.test.mjs',
   'scripts/security-advisory-intake.close-scan.test.mjs',
   'scripts/sonar-token-validation.test.mjs',
   'scripts/design-authority-guard.test.mjs',
   'scripts/evals/artist-identity.test.mjs',
-  'scripts/evals/gtm-lead-copy.test.mjs',
+  'scripts/evals/gtm-lead-copy.test.mjs scripts/evals/photo-swipe.test.mjs',
   'scripts/evals/release-task-cluster.test.mjs',
   'scripts/evals/summer-ops-card-copy.test.mjs scripts/smart-link-eval/run.test.mjs',
   'scripts/buyer-eval/buyer-eval.test.mjs',
@@ -1139,7 +1134,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/product-crawl/shard.test.mjs',
   'scripts/product-crawl/throttle.test.mjs',
   'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs scripts/prod-review/checks.test.mjs scripts/prod-review/intake.test.mjs',
-  'scripts/positioning/positioning.test.mjs',
+  'scripts/positioning/positioning.test.mjs scripts/truth/truth.test.mjs',
   'scripts/funnel-judge/preview-gate.test.mjs',
   'scripts/funnel-judge/proof-gate.test.mjs',
   'scripts/funnel-judge/rubric.test.mjs',
@@ -1190,8 +1185,9 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/merge-queue-green-enroll.test.mjs',
   'scripts/merge-queue-guard-hold.test.mjs',
   'scripts/lib/__tests__/merge-group-victim-rearm.test.mjs',
-  'scripts/lib/__tests__/pr-unacquired-runner-rerun.test.mjs',
+  'scripts/lib/__tests__/pr-unacquired-runner-rerun.test.mjs scripts/lib/__tests__/main-release-runner-rerun.test.mjs',
   'scripts/automation-liveness-gate.test.mjs',
+  'scripts/liveness-run-list-cache.test.mjs',
   'scripts/dequeue-held-reason.test.mjs',
   'scripts/lib/__tests__/self-hosted-jobs.test.mjs',
   'scripts/release-lag-check.test.mjs',
@@ -1212,7 +1208,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/source-validation-migration.test.mjs scripts/lib/__tests__/source-validation-residual-lanes.test.mjs',
   'scripts/ci/mq-parity-scope.test.mjs',
   'scripts/linear-team-drift.test.mjs',
-  'scripts/lib/__tests__/source-validation-lane-classification.test.mjs',
+  'scripts/lib/__tests__/source-validation-brand-safety.test.mjs scripts/lib/__tests__/source-validation-lane-classification.test.mjs',
   'scripts/lib/__tests__/security-evidence-history-checkout.test.mjs',
   '.github/scripts/security-source-history.test.mjs',
   '.github/scripts/source-base.test.mjs',
@@ -1241,7 +1237,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/quality-gap-finder.test.mjs',
   'scripts/screenshot-loop/screenshot-bug-loop.test.mjs',
   'scripts/security/audit-workflow-execution.test.mjs',
-  'scripts/security/findings.test.mjs',
+  'scripts/security/findings.test.mjs scripts/security/legacy-pii-format-counts.test.mjs',
   'scripts/security/sarif-upload-gate.test.mjs',
   'scripts/summer-commissioning/canonical-registry.test.mjs',
   'scripts/summer-commissioning/commissioning.test.mjs',
@@ -1255,7 +1251,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/docs-proof-materialize.test.mjs',
   'scripts/vercel-source-contract.test.mjs',
   'scripts/verify-workflow-references.test.mjs',
-  'scripts/vision/art-evaluator.test.mjs',
+  'scripts/vision/art-evaluator.test.mjs scripts/vision/media-score.test.mjs',
   'scripts/screenshot-publish-cadence.test.mjs',
   'scripts/visual-baseline-adopt.test.mjs',
   'scripts/gbrain-compounding/gbrain-compounding.test.mjs',
@@ -1367,6 +1363,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/brand-construction.test.mjs',
   'scripts/lib/__tests__/changelog-parser.test.mjs',
   'scripts/lib/__tests__/changelog-publication-recovery.test.mjs',
+  'scripts/lib/__tests__/ci-worker-revert.test.mjs',
   'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
   'scripts/lib/__tests__/no-wall-clock-assertions.test.mjs',
   'scripts/lib/__tests__/run-actionlint.test.mjs',
@@ -1385,7 +1382,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/daily-changelog-editorial-publication.test.mjs',
   'scripts/lib/__tests__/source-guard-scheduler.test.mjs',
   'scripts/lib/__tests__/changelog-staleness.test.mjs',
-  'scripts/lib/__tests__/changelog-source-guard.test.mjs',
+  'scripts/lib/__tests__/changelog-source-guard.test.mjs scripts/lib/__tests__/changelog-writing-eval.test.mjs',
   'scripts/lib/__tests__/attach-changelog-writer-proof.test.mjs',
   'scripts/lib/__tests__/attach-changelog-writer-proof-head-guard.test.mjs',
   'scripts/lib/__tests__/delivery-control-receipts-workflow.test.mjs',
@@ -1395,6 +1392,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/main-red-eject-failing-head.test.mjs',
   'scripts/lib/__tests__/main-red-eject-unattributed.test.mjs',
   'scripts/lib/__tests__/main-health.test.mjs',
+  'scripts/lib/__tests__/main-tracked-byte-headroom.test.mjs',
   'scripts/lib/__tests__/surface-recertify.test.mjs',
   'scripts/lib/__tests__/shrink-only-baseline.test.mjs',
   'scripts/lib/__tests__/queue-drift-guards.test.mjs',
@@ -1484,6 +1482,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/dependabot-pin-sync.test.mjs',
   'scripts/lib/__tests__/merge-to-live.test.mjs',
   'scripts/lib/__tests__/scope-governor.test.mjs',
+  'scripts/lib/__tests__/optional-destructured-dependency-repair.test.mjs',
   'scripts/lib/__tests__/scripts-typecheck-default-options.test.mjs',
   'scripts/lib/__tests__/scripts-typecheck.test.mjs',
   'scripts/lib/__tests__/seo-certify-workflow-contract.test.mjs',
@@ -1525,7 +1524,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/ci-unit-selection.test.mjs',
   'scripts/lib/__tests__/merge-group-fail-fast.test.mjs',
   'scripts/lib/__tests__/merge-group-local-evidence.test.mjs',
-  'scripts/lib/__tests__/merge-group-token-budget.test.mjs scripts/lib/__tests__/merge-group-typecheck-lint-reuse.test.mjs',
+  'scripts/lib/__tests__/merge-group-token-budget.test.mjs scripts/lib/__tests__/merge-group-typecheck-lint-reuse.test.mjs scripts/lib/__tests__/merge-group-proof-shadow.test.mjs',
   'scripts/lib/__tests__/merge-group-dead-run-sweep.test.mjs',
   'scripts/lib/__tests__/workflow-triggers.test.mjs',
   'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
@@ -1579,7 +1578,7 @@ const selectedProductLanes = () =>
   );
 
 /** @typedef {{ catalogId: string | null, rows: object[], wallMs?: number, state?: string }} StructuralCommandReceipt */
-/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, structuralCommands?: StructuralCommandReceipt }} LaneResult */
+/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, failureKind?: 'infrastructure', structuralCommands?: StructuralCommandReceipt }} LaneResult */
 
 const LANES = [
   {
@@ -3257,17 +3256,6 @@ export async function runStructural(opts = {}) {
   const combined = results.map(result => result.output).join('');
   return { code: 0, output: combined, timings, wallMs, commandReceipt };
 }
-function annotateFailure(lane, logExcerpt) {
-  // GitHub Actions annotation — visible on the PR Checks UI.
-  const msg = `${lane.name} failed. Fix: ${lane.nextLocalCommand}`;
-  console.error(
-    `::error title=${escapeAnnotationProperty(lane.name)}::${escapeAnnotationMessage(msg)}`
-  );
-  // Keep annotation body short; full log is in the step output.
-  const short = failureAnnotationMessage(lane, logExcerpt);
-  if (short) console.error(`::error::${short}`);
-}
-
 /** @param {number} ms */
 export function formatLaneDuration(ms) {
   return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
@@ -3284,8 +3272,12 @@ function writeSummary(results, groupId, timingTables = []) {
     '| --- | --- | --- | --- |',
   ];
   for (const r of results) {
+    const status = r.failureKind ? 'infrastructure failure' : r.status;
+    const action = r.failureKind
+      ? 'Re-run the job'
+      : `\`${r.nextLocalCommand}\``;
     lines.push(
-      `| ${r.name} | **${r.status}** | ${formatLaneDuration(r.durationMs)} | \`${r.nextLocalCommand}\` |`
+      `| ${r.name} | **${status}** | ${formatLaneDuration(r.durationMs)} | ${action} |`
     );
   }
   lines.push('');
@@ -3429,8 +3421,11 @@ async function main() {
           ? laneFailureExcerpt(lane.id, outcome.output)
           : excerpt(outcome.output);
 
+      const infrastructureFailure =
+        status === 'failure' &&
+        isLaneInfrastructureFailure(lane.id, outcome.output);
       if (status === 'failure') {
-        annotateFailure(lane, logExcerpt);
+        annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
         if (failFast) failedFast = true;
       }
 
@@ -3438,7 +3433,7 @@ async function main() {
       // lanes' timings surface without downloading the results artifact.
       const durationMs = Math.max(0, Date.now() - laneStartedAt);
       console.log(
-        `[ci-fast] ${lane.id}: ${status} (${formatLaneDuration(durationMs)})`
+        `[ci-fast] ${lane.id}: ${infrastructureFailure ? 'infrastructure failure' : status} (${formatLaneDuration(durationMs)})`
       );
       if (lane.id === 'structural' && status === 'success') {
         // Keep exact suite/coverage receipts available in GitHub's job log.
@@ -3462,6 +3457,7 @@ async function main() {
         status,
         logExcerpt,
         durationMs,
+        ...(infrastructureFailure ? { failureKind: 'infrastructure' } : {}),
         ...(lane.id === 'structural'
           ? {
               structuralCommands: outcome.commandReceipt ?? {
@@ -3487,7 +3483,9 @@ async function main() {
     console.error(
       `[ci-fast] ${failed.length} lane(s) failed: ${failed.map(f => f.id).join(', ')}`
     );
-    process.exit(1);
+    process.exit(
+      failed.every(lane => lane.failureKind === 'infrastructure') ? 75 : 1
+    );
   }
   console.log('[ci-fast] all lanes passed');
   process.exitCode = 0;

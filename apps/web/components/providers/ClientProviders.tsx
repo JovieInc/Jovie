@@ -25,18 +25,21 @@ interface ClientProvidersProps {
   readonly authBootstrap?: ClientAuthBootstrap | null;
   readonly forceSignedOutDefaults?: boolean;
   readonly initialThemeMode?: ThemeMode;
+  readonly themeNonce?: string;
   readonly skipCoreProviders?: boolean;
 }
 
 interface WrappedProvidersOptions {
   children: React.ReactNode;
   initialThemeMode: ThemeMode;
+  themeNonce?: string;
   skipCoreProviders: boolean;
 }
 
 function wrapWithCoreProviders({
   children,
   initialThemeMode,
+  themeNonce,
   skipCoreProviders,
 }: WrappedProvidersOptions) {
   const content = skipCoreProviders ? (
@@ -44,7 +47,7 @@ function wrapWithCoreProviders({
       <TooltipProvider>{children}</TooltipProvider>
     </QueryProvider>
   ) : (
-    <CoreProviders initialThemeMode={initialThemeMode}>
+    <CoreProviders initialThemeMode={initialThemeMode} themeNonce={themeNonce}>
       {children}
     </CoreProviders>
   );
@@ -66,11 +69,13 @@ export function ClientProviders({
   authBootstrap = null,
   forceSignedOutDefaults = false,
   initialThemeMode = 'dark',
+  themeNonce,
   skipCoreProviders = false,
 }: ClientProvidersProps) {
   const wrappedChildren = wrapWithCoreProviders({
     children,
     initialThemeMode,
+    themeNonce,
     skipCoreProviders,
   });
   const initialUser = useMemo(

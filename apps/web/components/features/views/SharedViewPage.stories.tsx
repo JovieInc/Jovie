@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SharedViewPage } from './SharedViewPage';
+import { ViewRenderer } from './ViewRenderer';
 import { SAMPLE_VIEW_SPEC } from './ViewRenderer.stories';
 
 const meta = {
@@ -9,12 +10,10 @@ const meta = {
   tags: ['autodocs'],
   args: {
     token: 'a'.repeat(32),
-    signedIn: false,
-    view: {
-      title: SAMPLE_VIEW_SPEC.title,
-      spec: SAMPLE_VIEW_SPEC,
-      updatedAt: new Date('2026-11-22T00:00:00Z'),
-    },
+    initialViewerState: 'anonymous',
+    title: SAMPLE_VIEW_SPEC.title,
+    updatedAt: '2026-11-22T00:00:00.000Z',
+    children: <ViewRenderer spec={SAMPLE_VIEW_SPEC} />,
   },
 } satisfies Meta<typeof SharedViewPage>;
 
@@ -23,8 +22,10 @@ type Story = StoryObj<typeof meta>;
 
 export const SignedOut: Story = {};
 
-export const SignedIn: Story = { args: { signedIn: true } };
+export const SignedIn: Story = { args: { initialViewerState: 'can-save' } };
 
 export const OwnsView: Story = {
-  args: { signedIn: true, viewerOwnsView: true },
+  args: { initialViewerState: 'owner' },
 };
+
+export const AlreadySaved: Story = { args: { initialViewerState: 'saved' } };

@@ -7,7 +7,6 @@ import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
-import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('Contacts surface route', () => {
@@ -101,6 +100,7 @@ describe('Contacts surface route', () => {
         'apps/web/app/api/stripe/webhooks/route.ts',
         'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/stripe/customer-sync/queries.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
         'apps/web/lib/stripe/webhooks/base-handler.ts',
@@ -134,38 +134,38 @@ describe('Contacts surface route', () => {
   });
 });
 
-describe('Missing surface coverage', () => {
-  it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
-    const files = [
-      'apps/ios/Jovie/ContactsView.swift',
-      'apps/macos/Jovie/ContactsView.swift',
-      'apps/web/app/(admin)/page.tsx',
-      'apps/web/app/(home)/page.tsx',
+describe('Chat tool result capture', () => {
+  const route = '/renders/surfaces/chat-tool-result';
+  const card = 'apps/web/components/jovie/components/ChatOpsDataCard.tsx';
+
+  it.each([
+    card,
+    'apps/web/components/jovie/tool-ui.tsx',
+    'apps/web/lib/chat/tool-ui-registry.ts',
+    'apps/web/lib/chat/tool-events.ts',
+    'apps/web/lib/ovie/ops-card.ts',
+    'apps/web/lib/ovie/summer-chart-cards.ts',
+    'apps/web/lib/ovie/summer-chart-cards.server.ts',
+  ])('captures a populated conversation for %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [route],
+      review_status: 'advisory',
+    });
+  });
+
+  it('keeps unknown chat data and operator surfaces fail-closed', () => {
+    const gaps = [
+      'apps/web/lib/chat/unknown-card.ts',
+      'apps/web/app/app/(shell)/admin/ExampleOpsPanel.tsx',
     ];
-    const routing = routeChangedFiles(files);
-    expect(routing.routes).toEqual(['/']);
-    expect(routing.missingCoverage.map(item => item.file)).toEqual(
-      files.slice(0, 3)
-    );
-    const dir = await mkdtemp(join(tmpdir(), 'visual-missing-surface-'));
-    try {
-      await writeFile(join(dir, 'routing.json'), JSON.stringify(routing));
-      await writeFile(
-        join(dir, 'manifest.json'),
-        JSON.stringify({ captures: [{ route: '/', status: 'captured' }] })
-      );
-      const result = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { capture: 'success' },
-      });
-      expect(result.ok).toBe(false);
-      expect(result.status).toBe('unavailable');
-      expect(result.missingEvidence).toContain(
-        `unsupported-surface:${files[0]}`
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    expect(routeChangedFiles([card, ...gaps])).toMatchObject({
+      routes: [route],
+      review_status: 'unavailable',
+      missingCoverage: gaps.map(file => ({
+        file,
+        reason: 'unsupported-surface',
+      })),
+    });
   });
 });
 
@@ -174,13 +174,15 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     loadYaml(readFileSync('.github/workflows/pr-visual-review.yml', 'utf8'))
   );
   const steps = workflow.jobs.capture.steps;
-  const route = steps.find(step => step.id === 'route');
+  const route = workflow.jobs.route.steps.find(step => step.id === 'route');
   const chromium = steps.find(
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
     expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
-    expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
+    expect(
+      steps.findIndex(step => step.name === 'Restore changed files')
+    ).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');
     const head = 'a'.repeat(40);
@@ -223,7 +225,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
           ['build', 'server', 'routed_capture'].includes(step.id)
         ),
       ]) {
-        expect(step.if).toContain("steps.route.outputs.has_routes == 'true'");
+        expect(step.if).toContain("needs.route.outputs.has_routes == 'true'");
       }
       const gate = steps.find(
         step => step.name === 'Enforce visual evidence (fail-closed)'

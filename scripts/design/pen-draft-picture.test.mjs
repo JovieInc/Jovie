@@ -239,6 +239,7 @@ test('each draft with a .pen gets a picture of its frame alone', async () => {
     frame: 'claim',
     ok: true,
     nodes: [{ id: 'claim-node', name: 'claim', width: 1440, height: 2200 }],
+    lintUnavailable: true,
     scale: 1,
   });
   assert.equal(

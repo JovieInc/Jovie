@@ -66,6 +66,21 @@ paid/prod gen from the brief alone):
 - Figma MCP shaders/plugins = scratch/export only (Pen remains SoT).
 - Hero-light WebGL is a documented runtime exception, not a gen pipeline.
 
+## People and wardrobe
+
+Apply ASR-066 through ASR-068 whenever a brief can put people or clothing in a
+frame. Clothes should look freshly steamed, with natural drape, rolls and soft
+folds. Exclude closet creases, storage fold lines and unironed wrinkle patterns.
+
+Include the people already cast in the shot and the existing character set in
+the brief. Keep returning identities consistent. Give each clearly adult
+person a distinct build, proportions, posture, clothing fit and standout
+feature. Give each person equal styling attention and follow platform rules.
+
+For foreground bare feet clearly closer to the lens than the head, pose the
+foot elongated so the top leads and the flat sole turns away. Shoes are fine.
+A heel or curled toes seen from behind at roughly head depth are fine.
+
 ## Storage
 
 Prefer Cloudflare R2 for Project-owned object storage (Project preference).

@@ -4,7 +4,6 @@ import {
   type EnqueueResult,
   type Envelope,
   LIMITS,
-  MailboxStore,
   project,
   sha256Hex,
 } from './core.ts';
@@ -19,6 +18,12 @@ import {
   validateReply,
 } from './executor.ts';
 import { type Liveness, mailboxLiveness } from './mailbox-liveness.ts';
+import {
+  flushDeadLetters,
+  MailboxSweepStore,
+  noticeTtlMs,
+  recordDeadLetter,
+} from './mailbox-sweep.ts';
 import { backoffFor, isOpen, Outbox, type RecipientStatus } from './outbox.ts';
 
 export type { Liveness } from './mailbox-liveness.ts';
@@ -43,13 +48,13 @@ export type MailboxConfig = {
  * is an optimisation that a restart may drop without losing any message.
  */
 export class Mailbox extends DurableObject<Env> {
-  private readonly store: MailboxStore;
+  private readonly store: MailboxSweepStore;
   private readonly outbox: Outbox;
   private readonly waiters = new Set<() => void>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.store = new MailboxStore(ctx.storage.sql);
+    this.store = new MailboxSweepStore(ctx.storage.sql);
     this.outbox = new Outbox(ctx.storage.sql);
     // App-level "ping" text frames are answered without waking the DO; the
     // per-socket auto-response timestamp is the liveness signal.
@@ -188,6 +193,10 @@ export class Mailbox extends DurableObject<Env> {
       messages: rows.map(project),
       nextAfter: full ? (rows[rows.length - 1] as Delivered).seq : null,
     };
+  }
+
+  async unacked(): Promise<number> {
+    return this.store.unackedCount();
   }
 
   async ack(ids: string[]) {
@@ -416,11 +425,13 @@ export class Mailbox extends DurableObject<Env> {
 
   private async sweep(now: number) {
     const config = this.config();
+    this.store.expireNotices(now, noticeTtlMs(this.env.AUTO_NOTICE_TTL_MS));
     this.store.purge(now);
     if (config) {
+      await flushDeadLetters(this.env, this.store, config, now);
       for (const dead of this.store.sweepDead(now, config.deadAfterMs)) {
         try {
-          await this.notifyDead(config, dead);
+          await recordDeadLetter(this.env, this.store, config, dead, now);
         } catch (error) {
           // Un-flag so the next sweep retries instead of losing the DLQ wrapper.
           this.store.clearDead(dead.seq);
@@ -436,7 +447,11 @@ export class Mailbox extends DurableObject<Env> {
       }
     }
     await this.alarmStale(config, now);
-    if (this.store.unackedCount() > 0 || this.outbox.open(1).length)
+    if (
+      this.store.hasUnhandled() ||
+      this.outbox.open(1).length ||
+      (config && this.store.deadLetters(config.fallback))
+    )
       this.outbox.schedule('sweep', now + SWEEP_MS);
   }
 
@@ -462,50 +477,6 @@ export class Mailbox extends DurableObject<Env> {
       ageMin: Math.round(age / 60_000),
       unhandled: this.store.unackedCount(),
     });
-  }
-
-  /** DLQ: one deterministic wrapper per dead message to the fallback owner. */
-  private async notifyDead(config: MailboxConfig, dead: Delivered) {
-    const fallback =
-      config.fallback && config.fallback !== config.kind
-        ? config.fallback
-        : null;
-    const body = JSON.stringify({
-      schema: 'jovie.mesh-undeliverable/v1',
-      originalId: dead.id,
-      originalTo: config.kind,
-      from: dead.from,
-      acceptedAt: new Date(dead.acceptedAt).toISOString(),
-      note: `Unhandled by ${config.kind} after ${Math.round(config.deadAfterMs / 3_600_000)}h. The original stays queued for ${config.kind}; reply on the mesh if you take it over.`,
-      quotedBody: JSON.stringify(dead.body.slice(0, 2500)),
-    });
-    const wrapper: Envelope = {
-      id: `mesh-hub:dlq:${config.kind}:${dead.seq}`,
-      from: 'mesh-hub',
-      to: fallback ?? config.kind,
-      correlationId: `dlq:${config.kind}:${dead.seq}`,
-      sha256: await sha256Hex(body),
-      body,
-      refs: [],
-      inReplyTo: dead.id,
-      sentAt: null,
-      acceptedAt: Date.now(),
-      kind: 'undeliverable',
-    };
-    const registry = this.env.REGISTRY.get(
-      this.env.REGISTRY.idFromName('registry')
-    );
-    await registry.recordEvent('message.dead', config.kind, {
-      id: dead.id,
-      from: dead.from,
-      fallback,
-    });
-    if (fallback) {
-      const stub = this.env.MAILBOX.get(this.env.MAILBOX.idFromName(fallback));
-      const result = await stub.enqueue(wrapper);
-      if (!result.ok)
-        throw new Error(`dead-letter enqueue failed: ${result.code}`);
-    }
   }
 
   /** Push to Summer's webhook; 2xx = durable handoff to Summer's receiver. Only bad-message 4xx is terminal. */

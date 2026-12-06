@@ -37,7 +37,6 @@ export type AgentEntry = {
 const ALERTING = new Set([
   'agent.silent',
   'agent.unreachable',
-  'message.dead',
   'webhook.rejected',
   'hub.suspect',
   'mail.stale',
