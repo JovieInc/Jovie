@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Re-run a pull_request workflow run whose jobs GitHub never handed to a
+// Recover workflow jobs GitHub never handed to a
 // hosted runner ("The job was not acquired by Runner of type hosted even after
 // multiple attempts"). GitHub cancels such a job after ~15 minutes. When the
 // job is a required context (PR Ready, PR Size Guard, ...) or feeds one, the
@@ -13,6 +13,8 @@
 // run still belongs to an open PR's current head, and the run has not already
 // been re-attempted RERUN_ATTEMPT_CAP times. The caller skips the lane repair
 // label when a rerun was requested; the rerun's own completion relays again.
+// On a CI push to the current main head, only Main Release Ready is retried
+// so that an unrelated failing job does not get another attempt.
 //
 // This hop is an optimization, never the signal carrier: the relay job in the
 // same workflow run still labels the PR for the lanes. So an API failure here
@@ -22,7 +24,7 @@
 // exit crashed this job through execFileSync and reddened the whole Lane Fix
 // Relay run on main while Queue lane repair had succeeded (JOV-7922, runs
 // 41102970392 and 41121866631, both 2026-10-30).
-// api-budget: github-actions-token 120/hr - pull_request-failure wakes: one jobs read, up to five annotation reads, one PR read and one rerun request each
+// api-budget: github-actions-token 120/hr - failed PR and main CI wakes: jobs and annotation evidence, one current-head read and one rerun request
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -44,6 +46,29 @@ export const UNACQUIRED_MESSAGE =
 const SHA = /^[0-9a-f]{40}$/;
 const RERUNNABLE_CONCLUSIONS = new Set(['failure']);
 const MAX_ANNOTATION_READS = 5;
+const MAIN_RELEASE_JOB = 'Main Release Ready';
+
+function isMainCiPush(run) {
+  return (
+    run?.event === 'push' &&
+    run.head_branch === 'main' &&
+    run.path === '.github/workflows/ci.yml'
+  );
+}
+
+function ineligibleReason(run) {
+  if (run?.event !== 'pull_request' && !isMainCiPush(run))
+    return 'not a pull_request or main CI push run';
+  if (!RERUNNABLE_CONCLUSIONS.has(run.conclusion))
+    return `run conclusion ${run.conclusion ?? 'unknown'}`;
+  if (!SHA.test(String(run.head_sha ?? ''))) return 'run head unknown';
+  const attempt = Number(run.run_attempt);
+  if (!Number.isSafeInteger(attempt) || attempt < 1)
+    return 'run attempt unknown';
+  if (attempt > RERUN_ATTEMPT_CAP)
+    return `attempt ${attempt} exceeds rerun cap ${RERUN_ATTEMPT_CAP}`;
+  return null;
+}
 // The job's timeout-minutes is 3 and setup plus checkout cost ~15 s, so the
 // evidence reads may wait out at most 60 s of retries and still leave the
 // relay job (needs: rerun-unacquired) its own budget in the same run.
@@ -88,19 +113,27 @@ export function neverStarted(job) {
 
 /**
  * Pure decision over already-fetched evidence.
- * @param {{ run: any, pulls: any[], unacquiredJobIds: number[] }} input
+ * @param {{ run: any, pulls: any[], unacquiredJobIds: number[], mainHead?: string }} input
  */
-export function planUnacquiredRerun({ run, pulls, unacquiredJobIds }) {
+export function planUnacquiredRerun({
+  run,
+  pulls,
+  unacquiredJobIds,
+  mainHead,
+}) {
   const skip = reason => ({ rerun: false, reason });
-  if (run?.event !== 'pull_request') return skip('not a pull_request run');
-  if (!RERUNNABLE_CONCLUSIONS.has(run.conclusion))
-    return skip(`run conclusion ${run.conclusion ?? 'unknown'}`);
-  if (!SHA.test(String(run.head_sha ?? ''))) return skip('run head unknown');
-  const attempt = Number(run.run_attempt);
-  if (!Number.isSafeInteger(attempt) || attempt < 1)
-    return skip('run attempt unknown');
-  if (attempt > RERUN_ATTEMPT_CAP)
-    return skip(`attempt ${attempt} exceeds rerun cap ${RERUN_ATTEMPT_CAP}`);
+  const ineligible = ineligibleReason(run);
+  if (ineligible) return skip(ineligible);
+  if (isMainCiPush(run)) {
+    if (!unacquiredJobIds?.length) return skip('no hosted-acquisition failure');
+    if (run.head_sha !== mainHead)
+      return skip('main is no longer at this head');
+    return {
+      rerun: true,
+      reason: 'Main Release Ready never acquired a hosted runner',
+      job: unacquiredJobIds[0],
+    };
+  }
   const pr = (pulls ?? []).find(
     pull => pull?.state === 'open' && pull?.head?.sha === run.head_sha
   );
@@ -121,17 +154,22 @@ export function planUnacquiredRerun({ run, pulls, unacquiredJobIds }) {
  * @param {(path: string) => any} api
  */
 export function collectEvidence(api, repository, run) {
-  const attempt = Number(run?.run_attempt);
-  const runLevel = planUnacquiredRerun({
-    run,
-    pulls: [{ state: 'open', head: { sha: run?.head_sha } }],
-    unacquiredJobIds: [0],
-  });
-  if (!runLevel.rerun) return { run, pulls: [], unacquiredJobIds: [] };
-  const jobs =
-    api(
-      `repos/${repository}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`
-    )?.jobs ?? [];
+  if (ineligibleReason(run)) return { run, pulls: [], unacquiredJobIds: [] };
+  const jobsPath = `repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`;
+  const mainPush = isMainCiPush(run);
+  let jobs = api(jobsPath)?.jobs ?? [];
+  if (mainPush) {
+    // The release gate is late in the job graph and can appear on a later page.
+    let page = 1;
+    while (
+      jobs.length === 100 &&
+      !jobs.some(job => job.name === MAIN_RELEASE_JOB)
+    ) {
+      page += 1;
+      jobs = api(`${jobsPath}&page=${page}`)?.jobs ?? [];
+    }
+    jobs = jobs.filter(job => job.name === MAIN_RELEASE_JOB);
+  }
   const unacquiredJobIds = [];
   for (const job of jobs.filter(neverStarted).slice(0, MAX_ANNOTATION_READS)) {
     const annotations = api(
@@ -143,6 +181,12 @@ export function collectEvidence(api, repository, run) {
       )
     )
       unacquiredJobIds.push(job.id);
+  }
+  if (mainPush) {
+    const mainHead = unacquiredJobIds.length
+      ? api(`repos/${repository}/git/ref/heads/main`)?.object?.sha
+      : undefined;
+    return { run, pulls: [], unacquiredJobIds, mainHead };
   }
   const pulls =
     unacquiredJobIds.length && SHA.test(String(run?.head_sha ?? ''))
@@ -257,7 +301,7 @@ const defaultWarn = message =>
 /**
  * @param {NodeJS.ProcessEnv} [env]
  * @param {(path: string) => any} [api]
- * @param {(id: string) => unknown} [rerun]
+ * @param {(id: string, job?: number) => unknown} [rerun]
  * @param {{ warn?: (message: string) => unknown }} [reporting]
  */
 export function main(
@@ -277,10 +321,17 @@ export function main(
     throw new Error('event must carry a workflow_run with a positive id');
   const doRerun =
     rerun ??
-    (id =>
+    ((id, job) =>
       execFileSync(
         'gh',
-        ['run', 'rerun', id, '--failed', '--repo', repository],
+        [
+          'run',
+          'rerun',
+          id,
+          ...(job ? ['--job', String(job)] : ['--failed']),
+          '--repo',
+          repository,
+        ],
         {
           stdio: 'inherit',
         }
@@ -290,14 +341,14 @@ export function main(
     plan = planUnacquiredRerun(collectEvidence(api, repository, run));
     if (plan.rerun) {
       try {
-        doRerun(runId);
+        doRerun(runId, plan.job);
       } catch (error) {
         plan = {
           rerun: false,
           reason: `rerun request failed: ${firstLine(error?.message ?? error)}`,
         };
         warn(
-          `the rerun request for run ${runId} failed; the relay still labels the PR for the lanes: ${firstLine(error?.message ?? error)}`
+          `the rerun request for run ${runId} failed; ${isMainCiPush(run) ? 'the relay can still report the original failure' : 'the relay still labels the PR for the lanes'}: ${firstLine(error?.message ?? error)}`
         );
       }
     }

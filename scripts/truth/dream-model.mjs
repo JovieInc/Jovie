@@ -2,6 +2,7 @@
 // calls on the sanctioned Workers AI relay (routing.json dev.evals,
 // JOV-10091: never a subscription CLI).
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   callRelay,
   RelayTruncationError,
@@ -42,6 +43,7 @@ export function buildPrompt(truth, corpus, repoMap = []) {
     ...corpus.map(c => `- "${c.text}" (${c.date ?? 'undated'}, ${c.where})`),
     '',
     '## Product pages',
+    'A page marked "(redirect only)" or "(alias only)" renders nothing of its own: it sends visitors to another page, so it is not a second surface.',
     ...repoMap.map(p => `- ${p}`),
   ].join('\n');
   return prompt.slice(0, PROMPT_MAX_CHARS);
@@ -102,18 +104,35 @@ export function parseModelOutput(text) {
   }
 }
 
+/**
+ * How a page renders: its own UI, or only a redirect or re-export to another
+ * page. Aliases are not duplicate surfaces, so the model must see the difference.
+ * @param {string} src
+ */
+export function pageKind(src) {
+  if (/export\s*\{\s*default\s*\}\s*from/u.test(src)) return 'alias';
+  if (/\bredirect\w*\(/u.test(src) && !/(?:return|=>)\s*\(?\s*</u.test(src))
+    return 'redirect';
+  return 'page';
+}
+
 /** Page routes the product ships, so the model can judge what exists. */
-export function repoMap() {
+export function repoMap(read = p => readFileSync(p, 'utf8')) {
   try {
     return execFileSync('git', ['ls-files', 'apps/web/app/**/page.tsx'], {
       encoding: 'utf8',
     })
       .split('\n')
       .filter(Boolean)
-      .map(
-        p =>
-          p.replace(/^apps\/web\/app/u, '').replace(/\/page\.tsx$/u, '') || '/'
-      );
+      .map(p => {
+        const route =
+          p.replace(/^apps\/web\/app/u, '').replace(/\/page\.tsx$/u, '') || '/';
+        let kind = 'page';
+        try {
+          kind = pageKind(read(p));
+        } catch {}
+        return kind === 'page' ? route : `${route} (${kind} only)`;
+      });
   } catch {
     return [];
   }

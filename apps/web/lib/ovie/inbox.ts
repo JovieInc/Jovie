@@ -95,7 +95,9 @@ export function summerCardEscalation(
   };
 }
 
-function summerCardDefault(card: SummerCard): InboxDecisionDefault | null {
+export function summerCardDefault(
+  card: SummerCard
+): InboxDecisionDefault | null {
   if (card.defaultDecision === 'none') return null;
   return {
     contract: 'jovie.decision-default/v1',
