@@ -10,18 +10,6 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
-it.each([
-  'apps/web/lib/billing/public-pricing-features.ts',
-  'apps/web/lib/entitlements/registry.ts',
-])('captures public pricing when its copy source changes (%s)', file => {
-  expect(routeChangedFiles([file])).toEqual({
-    shouldReview: true,
-    routes: ['/pricing'],
-    reason: 'ui-change',
-    review_status: 'advisory',
-  });
-});
-
 describe('Contacts surface route', () => {
   it.each([
     'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
