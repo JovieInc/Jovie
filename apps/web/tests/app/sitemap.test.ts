@@ -4,20 +4,39 @@ import {
   type SitemapManifestRoute,
 } from '@/lib/seo/sitemap-publication';
 
-vi.mock('next/cache', () => ({
-  unstable_cache: (callback: () => Promise<unknown>) => callback,
+const { simulateDataCache, env, connection } = vi.hoisted(() => ({
+  simulateDataCache: {
+    enabled: false,
+    value: undefined as unknown,
+    options: undefined as unknown,
+  },
+  env: { DATABASE_URL: 'postgres://test' as string | undefined },
+  connection: vi.fn(async () => {}),
 }));
+
+vi.mock('next/cache', () => ({
+  unstable_cache: (
+    callback: () => Promise<unknown>,
+    _key: string[],
+    options: unknown
+  ) => {
+    simulateDataCache.options = options;
+    return async () => {
+      if (!simulateDataCache.enabled) return callback();
+      simulateDataCache.value ??= JSON.parse(JSON.stringify(await callback()));
+      return simulateDataCache.value;
+    };
+  },
+}));
+
+vi.mock('next/server', () => ({ connection }));
 
 vi.mock('@/constants/app', () => ({
   APP_NAME: 'Jovie',
   BASE_URL: 'https://jov.ie',
 }));
 
-vi.mock('@/lib/env-server', () => ({
-  env: {
-    DATABASE_URL: 'postgres://test',
-  },
-}));
+vi.mock('@/lib/env-server', () => ({ env }));
 
 const getBlogPosts = vi.fn();
 vi.mock('@/lib/blog/getBlogPosts', async importOriginal => {
@@ -137,6 +156,12 @@ vi.mock('@sentry/nextjs', () => ({
 
 describe('sitemap', () => {
   beforeEach(() => {
+    env.DATABASE_URL = 'postgres://test';
+    simulateDataCache.enabled = false;
+    simulateDataCache.value = undefined;
+    whereMock.mockReset().mockResolvedValue([]);
+    selectMock.mockClear();
+    connection.mockClear();
     getChangelogReleases.mockResolvedValue([
       {
         version: '26.8.0',
@@ -404,8 +429,8 @@ describe('sitemap', () => {
       dynamic,
       revalidate,
     } = await import('../../app/sitemap');
-    expect(dynamic).toBe('force-dynamic');
-    expect(revalidate).toBe(0);
+    expect(dynamic).toBe('auto');
+    expect(revalidate).toBe(3600);
     expect(JSON.stringify(await sitemap())).not.toContain('hidden-choice');
   });
 
@@ -737,6 +762,44 @@ describe('sitemap', () => {
       }
     }
   });
+
+  it.each(['missing database URL', 'failed database query'])(
+    'retries after %s and caches the recovered public catalog',
+    async failure => {
+      simulateDataCache.enabled = true;
+      const { default: sitemap } = await import('../../app/sitemap');
+      if (failure === 'missing database URL') {
+        env.DATABASE_URL = undefined;
+      } else {
+        whereMock.mockRejectedValueOnce(new Error('database unavailable'));
+      }
+
+      const playlistUrl = 'https://jov.ie/playlists/public-mix';
+      const fallback = await sitemap();
+      expect(fallback.map(entry => entry.url)).not.toContain(playlistUrl);
+      expect(connection).toHaveBeenCalledOnce();
+
+      env.DATABASE_URL = 'postgres://test';
+      whereMock
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { slug: 'public-mix', updatedAt: new Date('2026-01-01') },
+        ]);
+      selectMock.mockClear();
+      const recovered = await sitemap();
+      expect(
+        recovered.find(entry => entry.url === playlistUrl)?.lastModified
+      ).toEqual(new Date('2026-01-01'));
+      expect(await sitemap()).toEqual(recovered);
+      expect(selectMock).toHaveBeenCalledTimes(4);
+      expect(simulateDataCache.options).toEqual({
+        tags: ['sitemap-catalog'],
+        revalidate: 3600,
+      });
+    }
+  );
 
   it('does not resurrect unpublished or QA identities when the catalog is unavailable', async () => {
     getBlogPosts.mockResolvedValue([]);
