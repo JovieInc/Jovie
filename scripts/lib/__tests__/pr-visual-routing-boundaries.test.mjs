@@ -79,6 +79,7 @@ const NON_RENDERING_REGRESSION = [
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
   'apps/web/lib/utils/pii-encryption.ts',
+  'apps/web/lib/services/retouching/provider-gemini.ts',
 ];
 test('non-rendering server and iOS readback changes do not request screenshots', () => {
   assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
