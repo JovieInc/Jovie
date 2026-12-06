@@ -42,3 +42,10 @@ export const RtlChildren: Story = {
     ),
   },
 };
+
+export const PartialThemeConfiguration: Story = {
+  args: {
+    initialThemeMode: 'dark',
+    children: <main>Theme preference without a request nonce</main>,
+  },
+};

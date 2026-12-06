@@ -4,6 +4,27 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
+test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
+  const files = [
+    'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/JovieTests/AppStateTests.swift',
+    'apps/ios/JovieTests/MobileChatContentParserTests.swift',
+    'apps/ios/JovieTests/ObservabilityTests.swift',
+    'apps/ios/JovieTests/PostIdentityChatMeasurementTests.swift',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
+    { file: view, reason: 'unsupported-surface' },
+  ]);
+});
+
 // Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
 const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/actions/fleet/dispatcher.ts',
@@ -192,7 +213,8 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   ];
   assert.equal(routeChangedFiles(tests).shouldReview, false);
   for (const file of [
-    'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
+    'apps/ios/Jovie/Features/AppShell/UnmappedView.swift',
+    'apps/macos/JovieMac/RootView.swift',
     'apps/ios/JovieTests/../Jovie/RootView.swift',
   ]) {
     assert.deepEqual(routeChangedFiles([...tests, file]).missingCoverage, [
@@ -201,28 +223,34 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
-test('routes iOS shell changes to the simulator and preserves mixed web coverage', () => {
-  const files = [
-    'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
+test('iOS app Swift selects native screenshots without starting browser capture', () => {
+  const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-library',
+    'ios-library-photos',
+    'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('shell controls route to their native scene alongside web and Work coverage', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
     'apps/ios/Jovie/Features/Chat/MobileChatMerchOptionsView.swift',
     'apps/ios/Jovie/Features/Inbox/InboxSurfaceView.swift',
     'apps/ios/Jovie/Features/Library/LibraryModels.swift',
-    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
-  ];
-  for (const file of files) {
-    const route = routeChangedFiles([file]);
-    assert.equal(route.shouldReview, true);
-    assert.equal(route.iosShell, true);
-    assert.deepEqual(route.routes, []);
-    assert.equal(route.missingCoverage, undefined);
-  }
-  const mixed = routeChangedFiles([
-    ...files,
     'apps/web/app/[username]/page.tsx',
   ]);
-  assert.equal(mixed.iosShell, true);
-  assert.deepEqual(mixed.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.nativeScreens, ['ios-library', 'ios-shell']);
+  assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.missingCoverage, undefined);
 });
 
 test('runtime database proof modules do not exempt nearby presentation', () => {

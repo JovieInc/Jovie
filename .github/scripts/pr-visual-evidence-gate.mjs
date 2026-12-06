@@ -3,6 +3,23 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+function hasScreenshot(path) {
+  try {
+    const image = readFileSync(path);
+    return (
+      image.length > 33 &&
+      image.subarray(0, 8).equals(PNG_SIGNATURE) &&
+      image.toString('ascii', 12, 16) === 'IHDR' &&
+      image.readUInt32BE(16) > 0 &&
+      image.readUInt32BE(20) > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 const EXACT_SHA = /^[0-9a-f]{40}$/;
 
 /**
@@ -39,17 +56,57 @@ export function evaluateVisualEvidence({
   }
 
   let shouldReview = false;
-  let nativeOnly = false;
+  let requiresWebManifest = false;
+  let nativeCaptures;
+  let nativeSourceSha;
   if (!existsSync(routingPath)) {
     missingEvidence.push('routing.json');
   } else {
     try {
       const routing = JSON.parse(readFileSync(routingPath, 'utf8'));
       shouldReview = Boolean(routing.shouldReview);
-      nativeOnly =
-        routing.iosShell === true &&
-        Array.isArray(routing.routes) &&
-        routing.routes.length === 0;
+      const nativeScreens = routing.nativeScreens ?? [];
+      requiresWebManifest =
+        shouldReview && (!nativeScreens.length || routing.routes?.length > 0);
+      if (nativeScreens.length) {
+        const directory = join(artifactDir, 'ios');
+        try {
+          const manifest = JSON.parse(
+            readFileSync(join(directory, 'manifest.json'), 'utf8')
+          );
+          if (
+            !EXACT_SHA.test(manifest.sourceSha) ||
+            manifest.sourceSha !== routing.head_sha ||
+            (bindHead && manifest.sourceSha !== expectedHeadSha)
+          ) {
+            missingEvidence.push('ios/manifest.json#sourceSha');
+          }
+          nativeSourceSha = manifest.sourceSha;
+          nativeCaptures = [];
+          for (const screen of nativeScreens) {
+            const rows = manifest.nativeCaptures.filter(
+              row => row.screen === screen
+            );
+            const screenshot = `${screen}.png`;
+            const row = rows[0];
+            if (
+              rows.length !== 1 ||
+              !/^ios-[a-z0-9-]+$/.test(screen) ||
+              typeof row.device !== 'string' ||
+              !row.device.startsWith('iPhone ') ||
+              row.appearance !== 'dark' ||
+              row.screenshot !== screenshot ||
+              !hasScreenshot(join(directory, screenshot))
+            ) {
+              missingEvidence.push(`ios/manifest.json#${screen}`);
+            } else {
+              nativeCaptures.push({ ...row, screenshot: `ios/${screenshot}` });
+            }
+          }
+        } catch {
+          missingEvidence.push('ios/manifest.json');
+        }
+      }
       for (const missing of Array.isArray(routing.missingCoverage)
         ? routing.missingCoverage
         : []) {
@@ -67,8 +124,7 @@ export function evaluateVisualEvidence({
     }
   }
 
-  // The reusable workflow requires the simulator capture job for this route.
-  if (shouldReview && !nativeOnly && !existsSync(manifestPath)) {
+  if (requiresWebManifest && !existsSync(manifestPath)) {
     missingEvidence.push('manifest.json');
   }
 
@@ -85,6 +141,7 @@ export function evaluateVisualEvidence({
     failedStages,
     missingEvidence,
     shouldReview,
+    ...(nativeCaptures ? { nativeCaptures, nativeSourceSha } : {}),
   };
 }
 
@@ -95,6 +152,8 @@ function main() {
     build: process.env.BUILD_OUTCOME || 'skipped',
     server: process.env.SERVER_OUTCOME || 'skipped',
     capture: process.env.CAPTURE_OUTCOME || 'skipped',
+    native: process.env.NATIVE_OUTCOME || 'skipped',
+    nativeDownload: process.env.NATIVE_DOWNLOAD_OUTCOME || 'skipped',
   };
   // The CLI always binds evidence to the exact PR head; an unset expectation
   // is malformed evidence (fail closed), never an unbound pass.
@@ -125,6 +184,24 @@ function main() {
       )}. Visual ENOENT is FAIL, not advisory (JOV-5459).`
     );
     process.exit(1);
+  }
+  if (result.nativeCaptures) {
+    const path = join(artifactDir, 'manifest.json');
+    const manifest = existsSync(path)
+      ? JSON.parse(readFileSync(path, 'utf8'))
+      : {};
+    writeFileSync(
+      path,
+      JSON.stringify(
+        {
+          ...manifest,
+          sourceSha: result.nativeSourceSha,
+          nativeCaptures: result.nativeCaptures,
+        },
+        null,
+        2
+      )
+    );
   }
   console.log(`Visual evidence gate passed (status: ${result.status}).`);
 }

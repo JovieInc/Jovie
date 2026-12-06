@@ -1297,8 +1297,8 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - workflow_call
-    terminalReceipt: job:ios-shell
-    jobCount: 3
+    terminalReceipt: job:capture
+    jobCount: 4
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1858,6 +1858,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:publish-queue-results
     jobCount: 2
+  - name: Truth Dream Pass
+    path: .github/workflows/truth-dream.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: TSC Cache Warm
     path: .github/workflows/tsc-cache-warm.yml
     active: true

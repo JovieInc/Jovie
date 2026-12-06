@@ -95,12 +95,16 @@ The ~1000 teardown issues are a liability. Gem pulls only from Summer's admitted
 
 ### Reconcile a stalled portfolio delegation
 
-When a portfolio delegation alert reports Backlog past its 15-minute pickup
-SLO, read the linked Linear issue and its state history before acting. Use the
-delegation timestamp and the first subsequent transition to In Progress to
-measure pickup latency. Confirm the owner from the pickup receipt when
-available, and record the current state and assignee separately.
+When an `improvement-portfolio-slo` alert reports Backlog past its 15-minute
+pickup SLO (for example, `gem-backlog-state-unobserved`), read the linked Linear
+issue and its state history before acting. Measure pickup latency from the
+delegation timestamp to the first subsequent transition to In Progress. Confirm
+the owner from the pickup receipt when available, and record the current state
+and assignee separately.
 
+- If the issue is now in Todo with an assignee, preserve the assignment and
+  leave pickup to that owner. Use the history and pickup receipt to verify
+  whether an earlier pickup met the SLO. Todo alone does not prove acceptance.
 - If the issue still needs pickup, route it through Gem admission or an
   authorized direct owner. Confirm the handoff in Linear when the issue reaches
   In Progress with an owner. Summer leaves the Todo transition to Gem admission.

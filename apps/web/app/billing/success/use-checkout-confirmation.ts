@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
 import {
   normalizeOpenCheckoutUrl,
   type PaidPlanId,
@@ -22,6 +23,7 @@ export type CheckoutReceipt = {
   shareUrl: string | null;
   sessionStatus: string | null;
   checkoutUrl: string | null;
+  returnChatHref: string | null;
 };
 
 const UNCONFIRMED: CheckoutReceipt = {
@@ -34,6 +36,7 @@ const UNCONFIRMED: CheckoutReceipt = {
   shareUrl: null,
   sessionStatus: null,
   checkoutUrl: null,
+  returnChatHref: null,
 };
 
 async function readReceipt(
@@ -52,6 +55,7 @@ async function readReceipt(
   }
   const body = (await response.json()) as Partial<CheckoutReceipt> & {
     profileShareUrl?: string | null;
+    returnChatThreadId?: string;
     profileLive?: boolean;
   };
   const plan = resolvePaidPlan(body.plan);
@@ -88,6 +92,9 @@ async function readReceipt(
     sessionStatus:
       typeof body.sessionStatus === 'string' ? body.sessionStatus : null,
     checkoutUrl: normalizeOpenCheckoutUrl(body.checkoutUrl),
+    returnChatHref: confirmed
+      ? checkoutChatThreadHref(body.returnChatThreadId)
+      : null,
   };
 }
 

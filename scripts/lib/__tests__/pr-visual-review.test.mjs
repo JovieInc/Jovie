@@ -439,8 +439,9 @@ describe('bounded PR visual review contract', () => {
     expect(workflow.match(/^  [a-z][a-z_-]*:$/gm)).toEqual([
       '  workflow_call:',
       '  reuse:',
+      '  route:',
+      '  native:',
       '  capture:',
-      '  ios-shell:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');
