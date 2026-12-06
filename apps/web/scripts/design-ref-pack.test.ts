@@ -1,7 +1,17 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  referencePackRequirement,
+  verifyReferencePack,
+} from '../../../scripts/lib/pr-reference-pack.mjs';
 import { buildRefPack, runRefPack } from './design-ref-pack';
 
 const root = join(import.meta.dirname, '../../..');
@@ -40,6 +50,50 @@ describe('design reference packs', () => {
       ).toThrow('usage:');
     } finally {
       rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects an absent or stale homepage reference pack on a rendering diff', () => {
+    const files = ['apps/web/components/homepage/HomepageHero.tsx'];
+    const fixture = mkdtempSync(join(tmpdir(), 'jovie-ref-pack-tokens-'));
+    try {
+      symlinkSync(join(root, 'canon'), join(fixture, 'canon'), 'junction');
+      symlinkSync(join(root, 'docs'), join(fixture, 'docs'), 'junction');
+      const tokens = readFileSync(join(root, 'design.tokens.json'), 'utf8');
+      const fixtureTokens = join(fixture, 'design.tokens.json');
+      writeFileSync(fixtureTokens, tokens);
+
+      const before = buildRefPack(fixture, 'homepage', '/');
+      expect(referencePackRequirement(files, '')).toMatchObject({
+        error: expect.stringContaining('## Reference pack'),
+      });
+      const body = `## Reference pack\n- homepage: ${before.packId}`;
+      expect(
+        referencePackRequirement(
+          ['apps/web/components/homepage/HomepageHero.test.tsx'],
+          ''
+        )
+      ).toEqual({ required: false });
+      expect(
+        referencePackRequirement(['packages/ui/package.json'], '')
+      ).toEqual({ required: false });
+      expect(referencePackRequirement(files, body)).toEqual({
+        required: true,
+        id: before.packId,
+      });
+      expect(
+        verifyReferencePack(before.packId, JSON.stringify(before))
+      ).toBeNull();
+
+      const changedTokens = tokens.replace(/#[a-fA-F0-9]{6}/, '#112233');
+      expect(changedTokens).not.toBe(tokens);
+      writeFileSync(fixtureTokens, changedTokens);
+      const after = buildRefPack(fixture, 'homepage', '/');
+      expect(verifyReferencePack(before.packId, JSON.stringify(after))).toMatch(
+        /regenerate the pack/
+      );
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
     }
   });
 

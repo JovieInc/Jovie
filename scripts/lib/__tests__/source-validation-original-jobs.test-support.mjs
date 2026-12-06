@@ -33,6 +33,10 @@ import {
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 import {
+  assertReferencePackStep,
+  REFERENCE_PACK_STEP,
+} from './source-validation-reference-pack.test-support.mjs';
+import {
   assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
   normalizeAffLeanSetupNodeWith,
@@ -265,9 +269,11 @@ export function assertOriginalJobsRetained(current, baseline) {
   baseline = normalizeParallelMigration(baseline);
   const linear = 'Require a Linear issue reference from trusted base';
   const brand = BRAND_STEP;
+  assertReferencePackStep(current.jobs.deterministic);
   const owned = new Set([
     linear,
     brand,
+    REFERENCE_PACK_STEP,
     DOCS_FIRST,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
@@ -315,7 +321,10 @@ export function assertOriginalJobsRetained(current, baseline) {
       const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
         ((id === 'deterministic' &&
-          (name === linear || name === brand || name === DOCS_FIRST)) ||
+          (name === linear ||
+            name === brand ||
+            name === DOCS_FIRST ||
+            name === REFERENCE_PACK_STEP)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
