@@ -126,18 +126,23 @@ test('cost alone trips the ceiling (the $520 Pen session shape)', () => {
   assert.ok(ledger(s.dir)[0].contextTokens < 300_000);
 });
 
-test('a direct Linear post drops the post-it-yourself step', async () => {
+test('a direct Linear post goes through the shared client and drops the post-it-yourself step', async () => {
   const s = session(turn('t', 400_000));
+  process.env.JOVIE_API_STATE_DIR = join(s.dir, 'api-state');
   const calls = [];
   const fetchImpl = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
-    return { ok: true, status: 200, json: async () => ({ data: { commentCreate: { success: true } } }) };
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ data: { commentCreate: { success: true } } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
   };
   const out = await runHook(
     { session_id: 'direct-1', transcript_path: s.transcript, stop_hook_active: false },
     { env: { LINEAR_API_KEY: 'test', SESSION_BUDGET_DIR: join(s.dir, 'state') }, fetchImpl },
   );
   assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.linear.app/graphql');
   assert.equal(calls[0].body.variables.input.issueId, config.alertIssue.id);
   assert.doesNotMatch(out.reason, /Post this one comment/);
   assert.equal(ledger(s.dir)[0].alertPosted, 'hook');
@@ -145,12 +150,13 @@ test('a direct Linear post drops the post-it-yourself step', async () => {
 
 test('a failed Linear post falls back to the session, never silently', async () => {
   const s = session(turn('t', 400_000));
+  process.env.JOVIE_API_STATE_DIR = join(s.dir, 'api-state');
   const out = await runHook(
     { session_id: 'down-1', transcript_path: s.transcript, stop_hook_active: false },
     { env: { LINEAR_API_KEY: 'test', SESSION_BUDGET_DIR: join(s.dir, 'state') }, fetchImpl: async () => { throw new Error('down'); } },
   );
   assert.match(out.reason, /Post this one comment on JOV-16737/);
-  assert.match(ledger(s.dir)[0].alertPosted, /^session \(linear Error\)/);
+  assert.match(ledger(s.dir)[0].alertPosted, /^session \(linear /);
 });
 
 test('bad input never blocks the session', () => {

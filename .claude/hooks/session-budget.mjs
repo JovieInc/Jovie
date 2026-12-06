@@ -115,24 +115,37 @@ export function blockReason(d, alert, posted, config) {
   return steps.join('\n');
 }
 
-export async function postLinearComment(body, config, env = process.env, fetchImpl = globalThis.fetch) {
+// Through the shared client (.claude/rules/external-apis.md): host-wide Linear
+// budget, breaker and retries. Loaded lazily so a load failure degrades to the
+// session posting the alert itself instead of breaking the hook.
+export async function postLinearComment(body, config, env = process.env, fetchImpl) {
   const key = env.LINEAR_API_KEY;
-  if (!key || !fetchImpl) return { posted: false, why: 'no LINEAR_API_KEY in hook env' };
+  if (!key) return { posted: false, why: 'no LINEAR_API_KEY in hook env' };
   try {
-    const res = await fetchImpl('https://api.linear.app/graphql', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: key },
-      body: JSON.stringify({
-        query: 'mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success } }',
-        variables: { input: { issueId: config.alertIssue.id, body } },
-      }),
-      signal: AbortSignal.timeout(5000),
+    const { createLinearClient } = await import('../../packages/api-client/index.ts');
+    const linear = createLinearClient({
+      identity: key,
+      authorization: () => key,
+      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      log: (event) => process.stderr.write(`${JSON.stringify(event)}\n`),
     });
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.data?.commentCreate?.success) return { posted: true };
-    return { posted: false, why: `linear ${res.status}` };
+    // The hook has 15s; a budget wait past 8s falls back to the session.
+    let timer;
+    const data = await Promise.race([
+      linear.graphql(
+        'mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success } }',
+        { input: { issueId: config.alertIssue.id, body } },
+        { priority: 'repair', timeoutMs: 5000 },
+      ),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('budget wait'), { name: 'TimeoutError' })), 8000);
+        timer.unref?.();
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (data?.commentCreate?.success) return { posted: true };
+    return { posted: false, why: 'linear not created' };
   } catch (error) {
-    return { posted: false, why: `linear ${error.name}` };
+    return { posted: false, why: `linear ${error?.name ?? 'Error'}` };
   }
 }
 
