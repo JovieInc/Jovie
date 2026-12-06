@@ -958,6 +958,7 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:land
@@ -1003,8 +1004,7 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers:
-      - Main Red Eject
+    allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
       - push
@@ -2175,9 +2175,6 @@ edges:
     to: Main Red Eject
     type: workflow_run
   - from: Main Health
-    to: Main Red Eject
-    type: workflow_run
-  - from: Merge Queue Green Enroll
     to: Main Red Eject
     type: workflow_run
   - from: Source Validation
