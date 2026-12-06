@@ -13,6 +13,11 @@
  *   reflections, tilt, cropping, animation, cases, or recoloring; at least
  *   200px tall on screen.
  *
+ * - Founder decision 2026-12-05: marketing product UI is built in code from
+ *   the real app components, never screenshots. MarketingDevice.tsx is the
+ *   one code-built phone for that live UI (mobile web included); simulated
+ *   hardware stays confined to this module.
+ *
  * When Apple ships a new generation, replace the asset and geometry here —
  * this is the only file that knows the device.
  */

@@ -1,12 +1,16 @@
 'use client';
 
-import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
+import { MarketingDevice } from '@/components/marketing/device/MarketingDevice';
 import {
   ActionDial,
   type ActionDialOption,
 } from '@/features/release/ActionDial';
+import {
+  SMART_LINK_HERO_TITLE_CLASS,
+  SmartLinkShell,
+} from '@/features/release/SmartLinkShell';
 
 const RELEASES = [
   {
@@ -50,49 +54,53 @@ export function SmartLinksDemo() {
 
   return (
     <div
-      className='mx-auto w-full max-w-sm rounded-4xl border border-white/10 bg-surface-0 p-4 shadow-card-elevated sm:p-6'
+      className='mx-auto flex w-full flex-col items-center gap-5'
       data-testid='smart-links-demo'
     >
-      <div className='relative mx-auto aspect-square w-full max-w-62 overflow-hidden rounded-xl bg-surface-2'>
-        <Image
-          src={release.art}
-          alt={`${release.title} cover art`}
-          fill
-          className='object-contain'
-          sizes='248px'
-        />
-      </div>
-      <div className='mt-4 text-center'>
-        <h3 className='text-lg font-semibold text-primary-token'>
-          {release.title}
-        </h3>
-        <p className='text-sm text-tertiary-token'>Tim White</p>
-      </div>
-      <div className='mt-3'>
-        <ActionDial
-          options={options}
-          selectedId={selectedId}
-          preferredId={preferredId}
-          onSelect={id => {
-            setSelectedId(id);
-            setPreferredId(id);
-          }}
-          actionLabel='Open live Smart Link'
-          groupLabel='Try the streaming service dial'
-          hint='Pick a service. Your choice carries to the next release.'
-        />
-      </div>
-      <div className='mt-2 flex items-center justify-center border-t border-white/10 pt-4'>
-        <button
-          type='button'
-          onClick={() => setReleaseIndex(index => (index === 0 ? 1 : 0))}
-          className='text-sm font-medium text-primary-token underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+      {/* The real Smart Link page, in code, with the real catalog. */}
+      <MarketingDevice
+        label={`Smart Link for ${release.title} by Tim White`}
+        testId='smart-links-device'
+      >
+        <SmartLinkShell
+          embedded
+          artworkUrl={release.art}
+          artworkAlt={`${release.title} cover art`}
+          showMenuButton={false}
+          heroMeta={
+            <div className='min-w-0'>
+              <h3 className={SMART_LINK_HERO_TITLE_CLASS}>{release.title}</h3>
+              <p className='mt-1 text-sm leading-5 text-muted-foreground'>
+                Tim White
+              </p>
+            </div>
+          }
         >
-          {releaseIndex === 0
-            ? 'See the next release →'
-            : 'Back to first release'}
-        </button>
-      </div>
+          <div className='relative z-10 px-5 pt-3'>
+            <ActionDial
+              options={options}
+              selectedId={selectedId}
+              preferredId={preferredId}
+              onSelect={id => {
+                setSelectedId(id);
+                setPreferredId(id);
+              }}
+              actionLabel='Open live Smart Link'
+              groupLabel='Try the streaming service dial'
+              hint='Pick a service. Your choice carries to the next release.'
+            />
+          </div>
+        </SmartLinkShell>
+      </MarketingDevice>
+      <button
+        type='button'
+        onClick={() => setReleaseIndex(index => (index === 0 ? 1 : 0))}
+        className='press text-sm font-medium text-primary-token underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+      >
+        {releaseIndex === 0
+          ? 'See the next release →'
+          : 'Back to first release'}
+      </button>
     </div>
   );
 }

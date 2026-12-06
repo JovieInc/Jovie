@@ -8,6 +8,11 @@ export interface PublicSurfaceStageProps {
   readonly panelClassName?: string;
   /** Optional content rendered below the stage card (desktop growth footer). */
   readonly afterPanel?: React.ReactNode;
+  /**
+   * Fills a host frame: no viewport height, no desktop card framing, and a
+   * plain container instead of the page's `main` landmark.
+   */
+  readonly embedded?: boolean;
 }
 
 export function PublicSurfaceStage({
@@ -15,7 +20,25 @@ export function PublicSurfaceStage({
   className,
   panelClassName,
   afterPanel,
+  embedded = false,
 }: Readonly<PublicSurfaceStageProps>) {
+  if (embedded) {
+    return (
+      <div className={cn('relative flex h-full w-full', className)}>
+        <div
+          className={cn(
+            'relative flex h-full w-full flex-col overflow-clip bg-(--profile-content-bg)',
+            panelClassName
+          )}
+        >
+          <div className='pointer-events-none absolute inset-0 bg-(--profile-panel-gradient)' />
+          {children}
+        </div>
+        {afterPanel}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

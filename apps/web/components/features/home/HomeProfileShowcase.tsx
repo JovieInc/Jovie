@@ -245,7 +245,8 @@ function getPreviewActiveMode(
   }
 }
 
-function ShowcaseSurface({
+/** The real profile surface for one fixture state, filling its host frame. */
+export function HomeProfileShowcaseSurface({
   stateId,
   hideJovieBranding,
   hideMoreMenu,
@@ -369,7 +370,7 @@ export function HomeProfileShowcase({
         className={cn('homepage-showcase-phone-frame', phoneClassName)}
       >
         {shouldRenderSurface ? (
-          <ShowcaseSurface
+          <HomeProfileShowcaseSurface
             stateId={stateId}
             hideJovieBranding={hideJovieBranding}
             hideMoreMenu={hideMoreMenu}
@@ -384,7 +385,7 @@ export function HomeProfileShowcase({
     content = (
       <div className='homepage-showcase-crop-viewport'>
         <div className='homepage-showcase-crop-surface'>
-          <ShowcaseSurface
+          <HomeProfileShowcaseSurface
             stateId={stateId}
             hideJovieBranding={hideJovieBranding}
             hideMoreMenu={hideMoreMenu}

@@ -41,13 +41,17 @@ describe('SmartLinksLanding', () => {
     // over dead space (Tim, 2026-10-29). The demo's height is fixed (square
     // art + min-h dial), so centring cannot shift on release switches.
     expect(demo.parentElement).toHaveClass('items-center');
-    const art = screen.getByRole('img', { name: 'Never Say A Word cover art' });
-    expect(art.parentElement).toHaveClass(
-      'relative',
-      'aspect-square',
-      'max-w-62',
-      'overflow-hidden'
+    // The real SmartLinkShell renders inside a code-built device (no capture),
+    // embedded so it neither owns the viewport nor adds a second main landmark.
+    const device = screen.getByRole('figure', {
+      name: 'Smart Link for Never Say A Word by Tim White',
+    });
+    expect(device).toContainElement(
+      screen.getByRole('img', { name: 'Never Say A Word cover art' })
     );
+    expect(device).toContainElement(screen.getByTestId('smart-link-artwork'));
+    expect(device.querySelector('.profile-viewport--embedded')).not.toBeNull();
+    expect(device.querySelector('main')).toBeNull();
     expect(screen.getByTestId('action-dial').querySelector('div')).toHaveClass(
       'min-h-53'
     );

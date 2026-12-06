@@ -76,6 +76,11 @@ type SmartLinkShellBaseProps = {
    * narrower width so the hero keeps the square layout's height.
    */
   readonly artworkShape?: 'square' | 'book';
+  /**
+   * Renders inside a host frame (the marketing device) rather than owning
+   * the viewport. The host supplies the status bar, so no safe-area inset.
+   */
+  readonly embedded?: boolean;
 };
 
 type SmartLinkShellProps =
@@ -150,6 +155,7 @@ export function SmartLinkShell({
   artworkWrapper,
   artworkViewTransitionName,
   artworkShape = 'square',
+  embedded = false,
 }: SmartLinkShellProps) {
   const isBook = artworkShape === 'book';
   const artworkImage = artworkUrl ? (
@@ -202,14 +208,19 @@ export function SmartLinkShell({
     <PublicSurfaceShell
       ambientMediaUrl={artworkUrl}
       className='overflow-y-auto'
+      embedded={embedded}
     >
       {/* Short screens scroll the full card so the hero cannot collapse the service reel. */}
-      <PublicSurfaceStage panelClassName='md:max-h-none'>
+      <PublicSurfaceStage panelClassName='md:max-h-none' embedded={embedded}>
         {/* Hero: clean square art, then title and artist in flow. No text,
             gradient or scrim ever sits on the art (DETAILS.md, no text on text). */}
         <header className='relative w-full shrink-0 pb-1'>
           <PublicSurfaceHeader
-            className='px-5 pt-[max(env(safe-area-inset-top),20px)]'
+            className={
+              embedded
+                ? 'px-5 pt-2'
+                : 'px-5 pt-[max(env(safe-area-inset-top),20px)]'
+            }
             leftSlot={
               returnHref ? (
                 <IconButton

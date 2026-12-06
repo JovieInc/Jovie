@@ -54,6 +54,12 @@ interface ProfileDrawerShellProps {
    * sheet. Resolved lazily (`current` is read when the popover opens).
    */
   readonly anchorRef?: React.RefObject<HTMLElement | null>;
+  /**
+   * A still render of the open embedded sheet (marketing devices): the scrim
+   * only dims (no dismiss target), with no focus boundary and no page scroll
+   * lock, because the host page stays live around it. Only meaningful with `presentation='embedded'`.
+   */
+  readonly still?: boolean;
 }
 
 export function ProfileDrawerShell({
@@ -71,6 +77,7 @@ export function ProfileDrawerShell({
   centerTitle = false,
   floating = false,
   anchorRef,
+  still = false,
 }: ProfileDrawerShellProps) {
   const titleId = useId();
   const [modalNode, attachModalRef] = useState<HTMLElement | null>(null);
@@ -114,7 +121,7 @@ export function ProfileDrawerShell({
   const isSecondaryHeader = navigationLevel === 'secondary' && Boolean(onBack);
   const isDirectHeader = navigationLevel === 'direct';
   const handleDismiss = useCallback(() => onOpenChange(false), [onOpenChange]);
-  useModalFocusBoundary(modalRef, open, {
+  useModalFocusBoundary(modalRef, open && !still, {
     restoreFocus: true,
     onDismiss: handleDismiss,
     lockScroll: presentation === 'embedded' || presentation === 'modal',
@@ -348,16 +355,26 @@ export function ProfileDrawerShell({
 
     return (
       <>
-        <PlainButton
-          aria-label='Close Drawer Overlay'
-          data-modal-backdrop
-          tabIndex={-1}
-          className={cn(
-            'profile-drawer-shell-scrim-light fixed inset-0',
-            PROFILE_Z.LOCAL_CONTENT
-          )}
-          onClick={handleDismiss}
-        />
+        {still ? (
+          <div
+            aria-hidden='true'
+            className={cn(
+              'profile-drawer-shell-scrim-light pointer-events-none absolute inset-0',
+              PROFILE_Z.LOCAL_CONTENT
+            )}
+          />
+        ) : (
+          <PlainButton
+            aria-label='Close Drawer Overlay'
+            data-modal-backdrop
+            tabIndex={-1}
+            className={cn(
+              'profile-drawer-shell-scrim-light fixed inset-0',
+              PROFILE_Z.LOCAL_CONTENT
+            )}
+            onClick={handleDismiss}
+          />
+        )}
         {/* Tablet and embedded widths: a detached card floating above the
             bottom edge, capped at 384px, not an edge-to-edge sheet
             (Tim, jov.ie/tim at 768-1179px: the menu filled ~90% of the
@@ -373,7 +390,7 @@ export function ProfileDrawerShell({
             className='relative m-0 w-full border-0 bg-transparent p-0'
             data-testid={dataTestId}
             role='dialog'
-            aria-modal='true'
+            aria-modal={still ? undefined : 'true'}
             aria-describedby={accessibleDescriptionId}
             aria-labelledby={titleId}
             style={drawerHeightStyle}

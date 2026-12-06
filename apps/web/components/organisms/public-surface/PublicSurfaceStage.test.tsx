@@ -63,4 +63,25 @@ describe('PublicSurfaceStage', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1);
     await expectNoA11yViolations(container);
   });
+
+  it('fills a host frame without a main landmark or viewport height when embedded', async () => {
+    const { container } = render(
+      <main>
+        <PublicSurfaceStage embedded panelClassName='panel-x'>
+          <h1>Never Say A Word</h1>
+        </PublicSurfaceStage>
+      </main>
+    );
+
+    // Only the host page's main landmark exists.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const stage = container.querySelector('main')
+      ?.firstElementChild as HTMLElement;
+    expect(stage).toHaveClass('h-full');
+    expect(stage.className).not.toMatch(/dvh|md:/);
+    const panel = stage.firstElementChild as HTMLElement;
+    expect(panel).toHaveClass('panel-x', 'overflow-clip', 'h-full');
+    expect(panel).toContainElement(screen.getByRole('heading'));
+    await expectNoA11yViolations(container);
+  });
 });

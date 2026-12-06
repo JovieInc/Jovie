@@ -154,4 +154,54 @@ describe('ProfileDrawerShell', () => {
     );
     expect(container.querySelector('dialog')).toBeNull();
   });
+
+  it('renders a still embedded sheet without locking, trapping or a dismiss target', async () => {
+    document.body.style.overflow = '';
+    const onOpenChange = vi.fn();
+    const { container } = render(
+      <ProfileDrawerShell
+        open
+        still
+        onOpenChange={onOpenChange}
+        title='Pay Tim White'
+        presentation='embedded'
+        navigationLevel='direct'
+        dataTestId='still-drawer'
+      >
+        <p>Choose an amount</p>
+      </ProfileDrawerShell>
+    );
+
+    const sheet = screen.getByTestId('still-drawer');
+    expect(sheet).toHaveAttribute('role', 'dialog');
+    expect(sheet).not.toHaveAttribute('aria-modal');
+    expect(screen.getByText('Choose an amount')).toBeInTheDocument();
+    // The host marketing page keeps scrolling: no body scroll lock.
+    expect(document.body.style.overflow).toBe('');
+    // The scrim only dims; there is no full-screen dismiss button.
+    expect(
+      screen.queryByRole('button', { name: 'Close Drawer Overlay' })
+    ).toBeNull();
+    expect(
+      container.querySelector('.profile-drawer-shell-scrim-light')
+    ).toHaveAttribute('aria-hidden', 'true');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('still locks page scroll for the live embedded sheet', () => {
+    document.body.style.overflow = '';
+    render(
+      <ProfileDrawerShell
+        open
+        onOpenChange={vi.fn()}
+        title='Menu'
+        presentation='embedded'
+        dataTestId='live-drawer'
+      >
+        <p>Share</p>
+      </ProfileDrawerShell>
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+  });
 });
