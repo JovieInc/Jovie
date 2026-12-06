@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 const SELECTORS = {
   sidebar: ['[data-sidebar="sidebar"]'],
   header: [
@@ -150,4 +153,39 @@ export function compareShellGeometry(screens) {
     }
   }
   return { ok: drift.length === 0, drift };
+}
+
+export async function writeShellGeometry({
+  outDir,
+  exactHead,
+  browserVersion,
+  viewports,
+  captures,
+}) {
+  const screens = captures
+    .filter(capture => capture.status === 'captured' && capture.shellGeometry)
+    .map(({ route, viewport, shellGeometry }) => ({
+      route,
+      viewport,
+      ...shellGeometry,
+      // The checked-in Pen references contain frame IDs, viewports, and still
+      // paths. They do not export shell landmark geometry.
+      pen: { status: 'no Pen measurement' },
+    }));
+  await writeFile(
+    join(outDir, 'shell-geometry.json'),
+    JSON.stringify(
+      {
+        schema: 'jovie.shell-geometry/v1',
+        enforcement: 'report-only',
+        sourceSha: exactHead,
+        browser: { name: 'chromium', version: browserVersion },
+        viewports,
+        screens,
+        ...compareShellGeometry(screens),
+      },
+      null,
+      2
+    )
+  );
 }

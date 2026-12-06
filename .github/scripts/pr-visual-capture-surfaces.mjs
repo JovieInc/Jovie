@@ -256,8 +256,8 @@ const EXACT_CAPTURE_ROUTES = [
     NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ],
   [
-    // These modules build and project the profile payload used by the loaded shell.
     new Set([
+      'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
@@ -315,12 +315,6 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
-  ],
-  [
-    new Set([
-      'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
-    ]),
-    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
