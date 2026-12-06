@@ -24,21 +24,24 @@ final class PRVisualUITests: XCTestCase {
   }
 
   func testEntityRail() {
-    let app = launch("-ui-testing-library")
-    let release = app.descendants(matching: .any)["library-asset-lib-release-midnight"].firstMatch
+    let app = launch("-ui-testing-chat-entity-fixture")
+    let release = app.buttons["entity-chip-release-rel_1"].firstMatch
     XCTAssertTrue(release.waitForExistence(timeout: 8))
     release.tap()
 
-    let detail = app.buttons["library-item-back"]
-    XCTAssertTrue(detail.waitForExistence(timeout: 5))
-    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.42))
-    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.42))
-    start.press(forDuration: 0.05, thenDragTo: end)
-
     let rail = app.descendants(matching: .any)["shell-right-rail"].firstMatch
-    let title = rail.staticTexts["Midnight Drive"]
-    XCTAssertTrue(title.waitForExistence(timeout: 5))
-    XCTAssertTrue(title.isHittable)
+    let done = rail.buttons["shell-rail-done"]
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "exists == true AND hittable == true"),
+      object: done
+    )
+    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed)
+
+    let title = rail.staticTexts["entity-sheet-title"]
+    XCTAssertTrue(title.exists)
+    XCTAssertEqual(title.label, "Midnight Drive")
+    XCTAssertFalse(title.frame.isEmpty)
+    XCTAssertTrue(app.frame.contains(title.frame))
     XCTAssertFalse(rail.descendants(matching: .any)["entity-sheet-stats"].exists)
     capture("pr-visual-entity-rail", app: app)
   }
