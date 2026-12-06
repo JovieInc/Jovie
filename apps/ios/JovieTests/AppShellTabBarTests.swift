@@ -74,223 +74,57 @@ struct AppShellTabBarTests {
     )
   }
 
-  @Test func leftEdgeOpenRecognizesLeadingEdgeDrag() {
-    #expect(
-      AppShellGesturePolicy.isLeftEdgeOpen(startX: 12, translationX: 90, predictedX: 100)
-    )
-    #expect(
-      AppShellGesturePolicy.isLeftEdgeOpen(startX: 80, translationX: 90, predictedX: 100)
-        == false
-    )
+  @Test func rootDragsOpenBothPanes() {
+    #expect(destination(x: 90, y: 8) == .sidebar)
+    #expect(destination(x: -90, y: 8) == .rail)
   }
 
-  @Test func chatHomeLeadingPanOpensSidebarFromTheCenter() {
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .chat))
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .inbox) == false)
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 8
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .inbox,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 8
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 90,
-        predictedX: 130,
-        translationY: 140
-      ) == false
-    )
+  @Test func pushedNavigationReservesRightwardDragsForBack() {
+    #expect(destination(x: 90, y: 8, pushed: true) == nil)
+    #expect(destination(x: -90, y: 8, pushed: true) == .rail)
   }
 
-  @Test func chatHomeTrailingPanOpensRightRailFromTheCenter() {
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130,
-        translationY: 6
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .library,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130,
-        translationY: 6
-      ) == false
-    )
+  @Test func openPanesCloseTowardMainContent() {
+    #expect(destination(x: -90, y: 8, from: .sidebar) == AppShellOpenPane.none)
+    #expect(destination(x: 90, y: 8, from: .rail) == AppShellOpenPane.none)
+    #expect(destination(x: 90, y: 8, from: .sidebar) == nil)
+    #expect(destination(x: -90, y: 8, from: .rail) == nil)
   }
 
-  @Test func inboxKeepsEdgeOnlyRailDrags() {
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .inbox,
-        startX: 12,
-        translationX: 40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .inbox,
-        startX: 80,
-        translationX: 40,
-        translationY: 4
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .inbox,
-        startX: 320,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .inbox,
-        startX: 380,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      )
-    )
+  @Test(arguments: [AppShellOpenPane.none, .sidebar, .rail])
+  func verticalDragsLeaveThePaneUnchanged(pane: AppShellOpenPane) {
+    #expect(destination(x: 80, y: 90, from: pane) == nil)
+    #expect(destination(x: -80, y: 90, from: pane) == nil)
   }
 
-  @Test func chatHomeFollowsFullWidthHorizontalDrags() {
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowLeadingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        translationY: 35
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: 40,
-        predictedX: 40,
-        translationY: 35
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -40,
-        translationY: 4
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.shouldFollowTrailingDrag(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: -18,
-        translationY: 40
-      ) == false
-    )
+  @Test func paneCommitRequiresDistanceOrSameDirectionMomentum() {
+    #expect(AppShellGesturePolicy.reachesPane(translationX: 73, predictedX: 73))
+    #expect(AppShellGesturePolicy.reachesPane(translationX: -40, predictedX: -121))
+    #expect(!AppShellGesturePolicy.reachesPane(translationX: 40, predictedX: -150))
+    #expect(!AppShellGesturePolicy.reachesPane(translationX: -40, predictedX: 150))
+    #expect(!AppShellGesturePolicy.reachesPane(translationX: 72, predictedX: 120))
   }
 
-  @Test func directionReversalCannotCommitTheOppositeRail() {
-    #expect(
-      AppShellGesturePolicy.isLeadingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        translationX: -12,
-        predictedX: 180,
-        translationY: 2
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.isTrailingSwipeOpen(
-        selectedTab: .chat,
-        startX: 200,
-        containerWidth: 400,
-        translationX: 12,
-        predictedX: -180,
-        translationY: 2
-      ) == false
-    )
+  @Test func horizontalSubviewOwnsGesturesStartedWithinItsFrame() {
+    let frames = [CGRect(x: 20, y: 40, width: 100, height: 40)]
+    let inside = CGPoint(x: 42, y: 50)
+    let outside = CGPoint(x: 42, y: 90)
+    #expect(AppShellGesturePolicy.isExcluded(startLocation: inside, frames: frames, pane: .none))
+    #expect(!AppShellGesturePolicy.isExcluded(startLocation: outside, frames: frames, pane: .none))
+    #expect(!AppShellGesturePolicy.isExcluded(startLocation: inside, frames: frames, pane: .sidebar))
+    #expect(!AppShellGesturePolicy.isExcluded(startLocation: inside, frames: frames, pane: .rail))
   }
 
-  @Test func subviewExclusionOnlyAppliesToClosedChatHome() {
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: false,
-        isShowingRightRail: false
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .library,
-        isShowingDrawer: false,
-        isShowingRightRail: false
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: true,
-        isShowingRightRail: false
-      ) == false
-    )
-    #expect(
-      AppShellGesturePolicy.appliesSubviewExclusion(
-        selectedTab: .chat,
-        isShowingDrawer: false,
-        isShowingRightRail: true
-      ) == false
-    )
-  }
-
-  @Test func rightEdgeOpenRecognizesTrailingEdgeDrag() {
-    #expect(
-      AppShellGesturePolicy.isRightEdgeOpen(
-        startX: 390,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130
-      )
-    )
-    #expect(
-      AppShellGesturePolicy.isRightEdgeOpen(
-        startX: 200,
-        containerWidth: 400,
-        translationX: -90,
-        predictedX: -130
-      ) == false
+  private func destination(
+    x: CGFloat,
+    y: CGFloat,
+    from pane: AppShellOpenPane = .none,
+    pushed: Bool = false
+  ) -> AppShellOpenPane? {
+    AppShellGesturePolicy.destination(
+      from: pane,
+      hasPushedDestination: pushed,
+      translation: CGSize(width: x, height: y)
     )
   }
 

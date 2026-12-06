@@ -171,7 +171,9 @@ struct AppShellView<
   @State private var drawerDragOffset: CGFloat = 0
   @State private var isShowingRightRail = false
   @State private var railDragOffset: CGFloat = 0
+  @State private var navigationPath = NavigationPath()
   @State private var railSwipeExclusionStore = AppShellRailSwipeExclusionStore()
+  @State private var didCheckRailSwipeExclusions = false
   @State private var isRailGestureBlockedForCurrentDrag = false
   @GestureState private var isRailGestureActive = false
   @State private var isKeyboardVisible = false
@@ -284,7 +286,7 @@ struct AppShellView<
   }
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $navigationPath) {
       GeometryReader { proxy in
         let openOffset = drawerOpenOffset(safeAreaLeading: proxy.safeAreaInsets.leading)
         let isDrawerPresented = appShellDrawerIsPresented(
@@ -364,13 +366,14 @@ struct AppShellView<
           .frame(width: railWidth)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
           .offset(x: rightRailOffset(railOpenOffset: railWidth))
+          .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
           .opacity(
             appShellRightRailOpacity(
               isShowing: isShowingRightRail,
               dragOffset: isReduceMotionEnabled ? 0 : railDragOffset
             )
           )
-          .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
+          .animation(drawerAnimation, value: isShowingRightRail)
           .accessibilityHidden(!isShowingRightRail && railDragOffset == 0)
           .allowsHitTesting(isShowingRightRail)
 
@@ -442,10 +445,7 @@ struct AppShellView<
 #endif
         }
         .simultaneousGesture(
-          edgeRailGesture(
-            openOffset: openOffset,
-            containerWidth: proxy.size.width
-          )
+          railGesture(openOffset: openOffset)
         )
         .coordinateSpace(name: "app-shell")
         .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
@@ -457,6 +457,7 @@ struct AppShellView<
           // cleanup so onEnded can still inspect the latched eligibility bit.
           DispatchQueue.main.async {
             guard !isRailGestureActive else { return }
+            didCheckRailSwipeExclusions = false
             isRailGestureBlockedForCurrentDrag = false
             resetRailDragOffsets()
           }
@@ -867,7 +868,7 @@ struct AppShellView<
       return min(0, -railOpenOffset + railDragOffset)
     }
     if railDragOffset != 0 {
-      return min(0, railDragOffset)
+      return min(railOpenOffset, railDragOffset)
     }
     return max(0, drawerDragOffset)
   }
@@ -940,6 +941,9 @@ struct AppShellView<
         appShellChatUnderlayChrome(isChatSelected: isChatSelected) {
           chatContent($chatDraft, $voiceCaptureTrigger, presentEntity, presentVideoProposal)
         }
+        .transformPreference(AppShellRailSwipeExclusionFramesKey.self) { frames in
+          if !isChatSelected { frames.removeAll() }
+        }
       }
 
       if !isChatSelected || !chatEnabled {
@@ -973,6 +977,9 @@ struct AppShellView<
         .opacity(selectedLibraryAsset == nil ? 1 : 0)
         .allowsHitTesting(selectedLibraryAsset == nil)
         .accessibilityHidden(selectedLibraryAsset != nil)
+        .transformPreference(AppShellRailSwipeExclusionFramesKey.self) { frames in
+          if selectedLibraryAsset != nil { frames.removeAll() }
+        }
 
       if let asset = selectedLibraryAsset {
         LibraryItemScreen(
@@ -1017,148 +1024,94 @@ struct AppShellView<
     }
   }
 
-  private func isRailSwipeExcluded(at startLocation: CGPoint) -> Bool {
-    guard AppShellGesturePolicy.appliesSubviewExclusion(
-      selectedTab: selectedTab,
-      isShowingDrawer: isShowingDrawer,
-      isShowingRightRail: isShowingRightRail
-    ) else { return false }
-    return railSwipeExclusionStore.frames.contains(where: { $0.contains(startLocation) })
+  private var openPane: AppShellOpenPane {
+    if isShowingDrawer { return .sidebar }
+    if isShowingRightRail { return .rail }
+    return .none
   }
 
-  /// Chat-home pans open rails (JOV-5201). Other surfaces keep edge drags.
-  /// Horizontal pans never page between tabs.
-  private func edgeRailGesture(openOffset: CGFloat, containerWidth: CGFloat) -> some Gesture {
+  private func isRailSwipeExcluded(at startLocation: CGPoint) -> Bool {
+    AppShellGesturePolicy.isExcluded(
+      startLocation: startLocation,
+      frames: railSwipeExclusionStore.frames,
+      pane: openPane
+    )
+  }
+
+  private var allowsRailDrag: Bool {
+    AppShellGesturePolicy.allowsEdgeRailDrag(
+      reduceMotion: isReduceMotionEnabled,
+      isKeyboardVisible: isKeyboardVisible,
+      isShowingTalkOverlay: isShowingTalkOverlay,
+      hasTeleprompterProposal: teleprompterProposal != nil
+    )
+  }
+
+  private func railGesture(openOffset: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 8, coordinateSpace: .named("app-shell"))
       .updating($isRailGestureActive) { _, isActive, _ in
         isActive = true
       }
       .onChanged { value in
-        guard !isRailGestureBlockedForCurrentDrag else {
-          resetRailDragOffsets()
-          return
+        guard !isRailGestureBlockedForCurrentDrag else { return }
+        // Read the original hit region before the pane moves the subview frames.
+        if !didCheckRailSwipeExclusions {
+          didCheckRailSwipeExclusions = true
+          if isRailSwipeExcluded(at: value.startLocation) {
+            isRailGestureBlockedForCurrentDrag = true
+            return
+          }
         }
-
-        guard AppShellGesturePolicy.allowsEdgeRailDrag(
-          reduceMotion: isReduceMotionEnabled,
-          isKeyboardVisible: isKeyboardVisible,
-          isShowingTalkOverlay: isShowingTalkOverlay,
-          hasTeleprompterProposal: teleprompterProposal != nil
-        ) else {
+        guard allowsRailDrag,
+              let destination = AppShellGesturePolicy.destination(
+                from: openPane,
+                hasPushedDestination: !navigationPath.isEmpty,
+                translation: value.translation
+              )
+        else {
           isRailGestureBlockedForCurrentDrag = true
-          resetRailDragOffsets()
+          settleRailDragOffsets()
           return
         }
 
         guard AppShellGesturePolicy.showsInteractiveRailProgress(
           reduceMotion: isReduceMotionEnabled
-        ) else {
-          resetRailDragOffsets()
-          return
-        }
+        ) else { return }
 
-        guard !isRailSwipeExcluded(at: value.startLocation) else {
-          isRailGestureBlockedForCurrentDrag = true
-          resetRailDragOffsets()
-          return
-        }
-
-        if isShowingDrawer {
-          drawerDragOffset = min(0, value.translation.width)
-          railDragOffset = 0
-        } else if isShowingRightRail {
-          drawerDragOffset = 0
-          railDragOffset = max(0, value.translation.width)
-        } else if AppShellGesturePolicy.shouldFollowLeadingDrag(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          translationX: value.translation.width,
-          translationY: value.translation.height
-        ) {
+        switch destination {
+        case .sidebar:
           followLeadingRailDrag(translationX: value.translation.width, openOffset: openOffset)
-        } else if AppShellGesturePolicy.shouldFollowTrailingDrag(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          containerWidth: containerWidth,
-          translationX: value.translation.width,
-          translationY: value.translation.height
-        ) {
+        case .rail:
           followTrailingRailDrag(translationX: value.translation.width)
-        } else {
-          resetRailDragOffsets()
+        case .none:
+          drawerDragOffset = isShowingDrawer ? value.translation.width : 0
+          railDragOffset = isShowingRightRail ? value.translation.width : 0
         }
       }
       .onEnded { value in
-        defer { isRailGestureBlockedForCurrentDrag = false }
+        defer {
+          didCheckRailSwipeExclusions = false
+          isRailGestureBlockedForCurrentDrag = false
+        }
 
-        guard !isRailGestureBlockedForCurrentDrag else {
+        guard !isRailGestureBlockedForCurrentDrag,
+              allowsRailDrag,
+              didCheckRailSwipeExclusions || !isRailSwipeExcluded(at: value.startLocation),
+              let destination = AppShellGesturePolicy.destination(
+                from: openPane,
+                hasPushedDestination: !navigationPath.isEmpty,
+                translation: value.translation
+              ),
+              AppShellGesturePolicy.reachesPane(
+                translationX: value.translation.width,
+                predictedX: value.predictedEndTranslation.width
+              )
+        else {
           settleRailDragOffsets()
           return
         }
 
-        guard AppShellGesturePolicy.allowsEdgeRailDrag(
-          reduceMotion: isReduceMotionEnabled,
-          isKeyboardVisible: isKeyboardVisible,
-          isShowingTalkOverlay: isShowingTalkOverlay,
-          hasTeleprompterProposal: teleprompterProposal != nil
-        ) else {
-          settleRailDragOffsets()
-          return
-        }
-
-        guard !isRailSwipeExcluded(at: value.startLocation) else {
-          settleRailDragOffsets()
-          return
-        }
-
-        let predicted = value.predictedEndTranslation.width
-        if isShowingDrawer {
-          if value.translation.width < -AppShellGesturePolicy.openDistance
-            || predicted < -AppShellGesturePolicy.openPredicted
-          {
-            applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
-          } else {
-            settleRailDragOffsets()
-          }
-          return
-        }
-
-        if isShowingRightRail {
-          if AppShellGesturePolicy.isRightEdgeClose(
-            isRailOpen: true,
-            translationX: value.translation.width,
-            predictedX: predicted
-          ) {
-            applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
-          } else {
-            settleRailDragOffsets()
-          }
-          return
-        }
-
-        if AppShellGesturePolicy.isLeadingSwipeOpen(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          translationX: value.translation.width,
-          predictedX: predicted,
-          translationY: value.translation.height
-        ) {
-          applyOpenPane(AppShellPanePolicy.paneAfterLeadingSwipe(current: .none))
-          return
-        }
-
-        if AppShellGesturePolicy.isTrailingSwipeOpen(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          containerWidth: containerWidth,
-          translationX: value.translation.width,
-          predictedX: predicted,
-          translationY: value.translation.height
-        ) {
-          applyOpenPane(AppShellPanePolicy.paneAfterTrailingSwipe(current: .none))
-          return
-        }
-        settleRailDragOffsets()
+        applyOpenPane(destination)
       }
   }
 

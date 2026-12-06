@@ -278,7 +278,6 @@ struct AppShellChatFirstTests {
   @Test func chatFirstHomeDoesNotUseBottomTabs() {
     #expect(appShellHomeSurface(chatEnabled: true) == .chat)
     #expect(AppShellGesturePolicy.shouldSwitchTabFromHorizontalSwipe() == false)
-    #expect(AppShellGesturePolicy.allowsFullWidthRailSwipe(selectedTab: .chat))
   }
 
   // Regression: the empty right rail must expose a resolvable Talk button to
@@ -333,7 +332,7 @@ struct AppShellChatFirstTests {
     #expect(source.contains(".onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self)"))
     #expect(source.contains(".onChange(of: isRailGestureActive)"))
     #expect(source.contains(".updating($isRailGestureActive)"))
-    #expect(source.contains("guard !isRailSwipeExcluded(at: value.startLocation)"))
+    #expect(source.contains("if isRailSwipeExcluded(at: value.startLocation)"))
     #expect(source.contains("railSwipeExclusionStore.frames = frames"))
     #expect(source.contains("private func settleRailDragOffsets()"))
     #expect(!source.contains("value: drawerDragOffset"))
@@ -391,8 +390,7 @@ struct AppShellChatFirstTests {
       .deletingLastPathComponent()
       .appendingPathComponent("Jovie/Features/Chat/MobileChatMerchOptionsView.swift")
     let source = try String(contentsOf: sourceURL, encoding: .utf8)
-    #expect(source.contains("key: AppShellRailSwipeExclusionFramesKey.self"))
-    #expect(source.contains(#"value: [proxy.frame(in: .named("app-shell"))]"#))
+    #expect(source.contains(".excludesAppShellRailSwipe()"))
     #expect(source.contains(".accessibilityIdentifier(\"mobile-chat-merch-scroll\")"))
   }
 
