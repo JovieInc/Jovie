@@ -1,12 +1,8 @@
-// Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+// Non-rendering paths for pr-visual-capture-surfaces.mjs, split out for size-500.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed from the JOV-15384/JOV-8731 failures; explicit because a neighbor can
+// render. Functional source checks still cover them; a screenshot cannot.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -108,8 +104,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/connectors/token-vault.ts',
   'apps/web/lib/utils/pii-encryption.ts',
   'apps/web/lib/connectors/types.ts',
-  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
   // Daily billing receipts and payment follow-through affect the ledger.
   'apps/web/app/api/cron/daily-maintenance/route.ts',
   'apps/web/lib/billing/subscription-conversion.server.ts',
@@ -340,7 +334,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
@@ -493,7 +486,6 @@ export const NON_RENDERING_FILES = new Set([
   // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
   'apps/web/lib/claim/claim-verification.server.ts',
   // Pure claim/payment/proof records; their transition tests prove behavior.
   'apps/web/lib/claim/claim-verification.ts',
