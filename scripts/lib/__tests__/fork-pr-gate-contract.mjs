@@ -41,10 +41,10 @@ export function registerForkPrGateSecurityTests() {
   it('limits the fork gate token to required metadata access', () => {
     const token = steps.find(step => step.name === 'Generate Jovie Bot token');
     expect(token?.with).toMatchObject({
-      'permission-issues': 'write',
-      'permission-pull-requests': 'read',
+      'permission-pull-requests': 'write',
       'permission-statuses': 'write',
     });
+    expect(token?.with).not.toHaveProperty('permission-issues');
     expect(token?.with).not.toHaveProperty('permission-contents');
   });
 }
