@@ -7,7 +7,10 @@ import { prepareExternalCapture } from '../../../.github/scripts/pr-visual-captu
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
-import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
+import {
+  CHAT_REGRESSION,
+  NON_RENDERING_REGRESSION,
+} from './pr-visual-routing-boundaries.fixtures.mjs';
 
 test('raw profile readiness requires the authenticated shell capture', () => {
   assert.deepEqual(
@@ -60,28 +63,6 @@ test('signup entry changes require the actual /start surface', () => {
     );
   }
 });
-
-// Exact unsupported inputs from PR26973, run45972255704. These implement
-// SQL/authorization/tool calls and data contracts, not rendered components.
-const NON_RENDERING_REGRESSION = [
-  'apps/ios/Jovie/Core/ChatRepository.swift',
-  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
-  'apps/ios/JovieTests/ChatRepositoryTests.swift',
-  'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
-  'apps/web/lib/youtube-library/classify.ts', // PR27328
-  'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.test.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/db/client/connection.ts',
-  'apps/web/lib/db/client/schema-db.ts',
-  'apps/web/lib/tasks/errors.ts',
-  'apps/web/lib/tasks/mutation-validation.server.ts',
-  'apps/web/lib/tasks/mutations.server.ts',
-  'apps/web/lib/tasks/task-view.ts',
-  'apps/web/lib/tasks/types.ts',
-];
 
 test('non-rendering server and iOS readback changes do not request screenshots', () => {
   assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
