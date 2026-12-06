@@ -534,7 +534,8 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
   // the one authoritative claim without racing the start-route auth gate.
   try {
     const automaticStartNavigationPromise = page.waitForURL(
-      url => url.pathname === '/start',
+      url =>
+        url.pathname === APP_ROUTES.START && !url.searchParams.has('intent_id'),
       { waitUntil: 'domcontentloaded', timeout: 30_000 }
     );
     void automaticStartNavigationPromise.catch(() => undefined);
