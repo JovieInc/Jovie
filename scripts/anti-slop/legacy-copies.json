@@ -11,5 +11,8 @@
   "titleCaseHeadings": [
     "apps/web/app/app/(shell)/admin/investors/settings/page.tsx: title='Investor Settings'"
   ],
-  "dashboardColor": []
+  "dashboardColor": [
+    "series-paint apps/web/components/features/admin/MetricsChart.tsx: stroke='var(--linear-border-subtle)'",
+    "series-paint apps/web/components/features/admin/WeeklyTrendChart.tsx: stroke='var(--linear-border-subtle)'"
+  ]
 }

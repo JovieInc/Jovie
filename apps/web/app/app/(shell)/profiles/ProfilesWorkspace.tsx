@@ -1,6 +1,11 @@
 'use client';
 
-import { Button, type CommonDropdownItem, SimpleTooltip } from '@jovie/ui';
+import {
+  Badge,
+  Button,
+  type CommonDropdownItem,
+  SimpleTooltip,
+} from '@jovie/ui';
 import {
   type UseQueryResult,
   useQueries,
@@ -339,6 +344,8 @@ function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
   return <span className='tabular-nums'>{row.rank}</span>;
 }
 
+type ObservedIdentityField = 'display name' | 'profile photo';
+
 function ConnectionRail({
   data,
   row,
@@ -364,7 +371,7 @@ function ConnectionRail({
   onRetrySource?: () => void;
   contextMenuItems: CommonDropdownItem[];
   editableArtist?: Artist;
-  onFix?: () => void;
+  onFix?: (field?: ObservedIdentityField) => void;
   onProfileRefresh: () => void;
 }>) {
   const inspector = row
@@ -498,7 +505,7 @@ function ConnectionRail({
             />
           ) : null}
           {onFix ? (
-            <Button className='w-full' size='sm' onClick={onFix}>
+            <Button className='w-full' size='sm' onClick={() => onFix()}>
               Fix With Jovie
             </Button>
           ) : null}
@@ -564,6 +571,42 @@ function ConnectionRail({
                               : 'Public page metadata is available; no profile portrait was identified.'
                             : "Couldn't read this source. Open the profile to compare; your profile link and identity decisions are unchanged."}
                     </p>
+                    {onFix && sourceIdentity?.status === 'available' ? (
+                      <div className='space-y-2'>
+                        {sourceIdentity.displayName ? (
+                          <div>
+                            <DrawerPropertyRow
+                              label='Observed Display Name'
+                              value={sourceIdentity.displayName}
+                            />
+                            <Button
+                              variant='ghost'
+                              size='sm'
+                              aria-label='Fix Display Name With Jovie'
+                              onClick={() => onFix('display name')}
+                            >
+                              Fix With Jovie
+                            </Button>
+                          </div>
+                        ) : null}
+                        {sourceIdentity.photo.kind === 'profile' &&
+                        sourceIdentity.photo.url ? (
+                          <div>
+                            <p className='text-xs text-secondary-token'>
+                              Observed Profile Photo
+                            </p>
+                            <Button
+                              variant='ghost'
+                              size='sm'
+                              aria-label='Fix Profile Photo With Jovie'
+                              onClick={() => onFix('profile photo')}
+                            >
+                              Fix With Jovie
+                            </Button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {sourceIdentity?.pageTitle ? (
                       <p className='truncate text-xs text-secondary-token'>
                         {sourceIdentity.pageTitle}
@@ -1342,10 +1385,11 @@ function ProfilesWorkspaceContent({
     [data?.profileId, editableArtist, router, setSelected]
   );
   const fixExternalProfile = useCallback(
-    (row: ProfileWorkspaceRow) => {
-      const task =
-        fixForRow(row, 'personal')?.agentTask ??
-        'Check what can be corrected on this public profile and draft the changes for my approval.';
+    (row: ProfileWorkspaceRow, field?: ObservedIdentityField) => {
+      const task = field
+        ? `Review the observed ${field}. Draft a fix for my approval without publishing any changes.`
+        : (fixForRow(row, 'personal')?.agentTask ??
+          'Check what can be corrected on this public profile and draft the changes for my approval.');
       if (
         !data ||
         getCacheScope().profileId !== data.profileId ||
@@ -1450,6 +1494,9 @@ function ProfilesWorkspaceContent({
       row.rowType !== 'connector' &&
       formatProfileRankChange(row.rank, row.previousRank) !== '—'
   );
+  const ownRowId = rows.find(
+    row => row.rowType === 'surface' && row.kind === 'jovie'
+  )?.id;
   const artistName = data?.artist.name;
   const providerAvailable = data?.providerAvailable ?? false;
   const columns = useMemo(
@@ -1487,8 +1534,15 @@ function ProfilesWorkspaceContent({
                   styles.identityLabel
                 )}
               >
-                <div className='truncate text-sm font-medium text-primary-token max-sm:w-full'>
-                  {rowTitle}
+                <div className='flex min-w-0 items-center gap-2 max-sm:w-full'>
+                  <div className='truncate text-sm font-medium text-primary-token'>
+                    {rowTitle}
+                  </div>
+                  {row.id === ownRowId ? (
+                    <Badge size='sm' variant='secondary' className='shrink-0'>
+                      You
+                    </Badge>
+                  ) : null}
                 </div>
                 <ConnectionSecondaryIdentity row={row} title={rowTitle} />
                 <div className={styles.mobileStatus}>
@@ -1628,6 +1682,7 @@ function ProfilesWorkspaceContent({
     ],
     [
       artistName,
+      ownRowId,
       providerAvailable,
       editJovieProfile,
       getContextMenuItems,
@@ -1723,7 +1778,7 @@ function ProfilesWorkspaceContent({
         }
         onFix={
           selected.rowType === 'surface' && selected.kind !== 'jovie'
-            ? () => fixExternalProfile(selected)
+            ? field => fixExternalProfile(selected, field)
             : undefined
         }
         onProfileRefresh={router.refresh}
@@ -1859,6 +1914,7 @@ function ProfilesWorkspaceContent({
       </div>
       <UnifiedTable
         data={rows}
+        pinnedRowId={ownRowId}
         columns={columns as ColumnDef<ProfileWorkspaceRow, unknown>[]}
         getRowId={row => row.id}
         onRowClick={row => {

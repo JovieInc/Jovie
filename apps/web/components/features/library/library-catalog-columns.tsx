@@ -12,6 +12,10 @@ import {
 } from '@/app/app/(shell)/library/library-data';
 import { libraryWaveformPeaks } from '@/app/app/(shell)/library/library-waveform-peaks';
 import {
+  DspStatusBadgeStack,
+  type DspStatusEntry,
+} from '@/components/atoms/DspBadge';
+import {
   formatLibraryStatus,
   formatReleaseStatus,
   type LibraryStatusGlyphSpec,
@@ -19,10 +23,6 @@ import {
 } from '@/components/features/library/resolve-library-status-glyph';
 import { LibraryAssetShareUrlCell } from '@/components/features/library-asset-share/LibraryAssetShareUrlCell';
 import { alignment } from '@/components/organisms/table/table.styles';
-import {
-  type DspAvatarItem,
-  DspAvatarStack,
-} from '@/components/shell/DspAvatarStack';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
@@ -130,30 +130,18 @@ export const LibraryCatalogArtworkCell = memo(
 );
 
 /**
- * Neutral fallback avatar color for provider keys missing from
- * `PROVIDER_CONFIG`. Points at a System B text token — no raw hex here.
- */
-const LIBRARY_DSP_FALLBACK_COLOR = 'var(--linear-text-quaternary)';
-
-/**
- * Map a library asset's provider links -> `DspAvatarItem[]` for the stacked
- * provider-logo affordance. Every link present on the asset renders `live`;
- * brand color + label come from the canonical `PROVIDER_CONFIG`.
+ * Map a library asset's provider links -> entries for the canonical DSP
+ * stack. Every link present on the asset is `live`; labels come from the
+ * canonical `PROVIDER_CONFIG`.
  */
 export function libraryProvidersToDspItems(
   providers: LibraryReleaseAsset['providers']
-): DspAvatarItem[] {
-  return providers.map(provider => {
-    const config = PROVIDER_CONFIG[provider.key];
-    const label = config?.label ?? provider.label;
-    return {
-      id: provider.key,
-      label,
-      glyph: label.charAt(0).toUpperCase(),
-      color: config?.accent ?? LIBRARY_DSP_FALLBACK_COLOR,
-      status: 'live' as const,
-    };
-  });
+): DspStatusEntry[] {
+  return providers.map(provider => ({
+    id: provider.key,
+    label: PROVIDER_CONFIG[provider.key]?.label ?? provider.label,
+    status: 'live' as const,
+  }));
 }
 
 export const LibraryCatalogProvidersCell = memo(
@@ -176,7 +164,7 @@ export const LibraryCatalogProvidersCell = memo(
       );
     }
 
-    return <DspAvatarStack dsps={items} maxVisible={3} />;
+    return <DspStatusBadgeStack entries={items} />;
   }
 );
 

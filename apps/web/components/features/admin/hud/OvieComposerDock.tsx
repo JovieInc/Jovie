@@ -53,7 +53,7 @@ export function OvieComposerDock() {
   const [collapsed, setCollapsed] = useState(false);
   const { query, failure, decideNow } = useOvieInboxDecisions();
   const pending: readonly OvieInboxCase[] = (query.data?.cases ?? []).filter(
-    isSwipeDecision
+    item => isSwipeDecision(item) && !item.buyerScreenshot
   );
   const item = pending[0];
   if (!item) return null;

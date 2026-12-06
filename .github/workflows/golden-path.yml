@@ -133,11 +133,29 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
+      # Read the compiler cache warmed on main by next-build-cache-warm.yml.
+      # Turbopack revalidates it against this checkout and the real-auth build inputs.
+      - name: Resolve Next build cache hour
+        id: next-build-cache-hour
+        run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Next build cache (read-only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          restore-keys: |
+            ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+            ${{ runner.os }}-next-build-web-v1-
+
       - name: Build real-Clerk golden-path artifact
         # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
         # bypass artifact consumed by smoke/mobile jobs.
         run: pnpm turbo build --filter=@jovie/web --force
         env:
+          # The standalone output is consumed only by this job.
+          TURBO_CACHE: local:r
+          TURBO_ENGINE_READ_ONLY: '1'
           NEXT_PUBLIC_APP_URL: http://localhost:3250
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA

@@ -59,6 +59,19 @@ every other route.
   against that group's own `groups.<group>.baselineKb`, never the max across
   groups. Raising a group baseline or a group target needs the same override.
 
+When the budget step reports an overrun, download its route JS attribution
+artifact. It contains the measured initial chunks, their gzip sizes, source
+identifiers from available maps, and the build identity. Missing maps are
+recorded as null. To compare with a known-good build, save a report for the
+same route and use it as the baseline.
+
+```sh
+node apps/web/scripts/route-js-explain.mjs --next-dir /path/to/baseline/.next \
+  --route /app/admin/room > baseline.json
+node apps/web/scripts/route-js-explain.mjs --current route-js-attribution.json \
+  --baseline baseline.json --route /app/admin/room
+```
+
 Generate baselines only from the build CI measures: `pnpm turbo build
 --filter=@jovie/web` with the mock environment of `source-validation.yml`'s
 "Build exact PR head" step (`CI=true`, `NEXT_PUBLIC_APP_URL` and

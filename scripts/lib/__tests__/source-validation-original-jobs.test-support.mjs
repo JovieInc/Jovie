@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -32,6 +33,10 @@ import {
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
+import {
+  assertReferencePackStep,
+  REFERENCE_PACK_STEP,
+} from './source-validation-reference-pack.test-support.mjs';
 import {
   assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
@@ -262,13 +267,19 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireContractParallelism: true,
     requireAffTipPack: true,
   });
-  baseline = normalizeParallelMigration(baseline);
+  baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = BRAND_STEP;
-  const owned = new Set([
+  const deterministicSteps = new Set([
     linear,
-    brand,
+    BRAND_STEP,
+    'Run deterministic brand safety scan',
+    'Set up Python for brand safety',
+    REFERENCE_PACK_STEP,
     DOCS_FIRST,
+  ]);
+  assertReferencePackStep(current.jobs.deterministic);
+  const owned = new Set([
+    ...deterministicSteps,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
@@ -314,8 +325,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
       const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' &&
-          (name === linear || name === brand || name === DOCS_FIRST)) ||
+        ((id === 'deterministic' && deterministicSteps.has(name)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||

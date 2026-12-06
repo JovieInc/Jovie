@@ -46,23 +46,22 @@ async function returnedInbox(response: Response): Promise<Inbox | null> {
 /**
  * One implementation of the Ovie inbox read and decide path, shared by the
  * Inbox panel and the composer dock. The operator queue has its own cache
- * because it also includes Linear requests. Swipe-binary cards advance
+ * because it also includes Linear and design requests. Swipe-binary cards advance
  * optimistically (`decideNow`): the
  * next card shows at once, the last decision stays as a receipt, and a failed
  * write restores the card with Retry. A 409 means the decision was already
  * recorded elsewhere and the refetched inbox is the truth.
  *
- * No polling (JOV-16598): the inbox is one durable queue that refills on
- * every action. It refreshes from its own decisions (the response carries the
- * new queue), on window focus, and on an explicit Refresh.
+ * Both views refresh on decisions, focus and explicit Refresh. The operator
+ * queue rechecks sources on every mount and focus (JOV-16598).
  */
 export function useOvieInboxDecisions({
-  includeLinear = false,
+  includeOperatorAsks = false,
 }: {
-  readonly includeLinear?: boolean;
+  readonly includeOperatorAsks?: boolean;
 } = {}) {
   const queryClient = useQueryClient();
-  const queryKey = includeLinear
+  const queryKey = includeOperatorAsks
     ? OVIE_OPERATOR_INBOX_QUERY_KEY
     : OVIE_INBOX_QUERY_KEY;
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +74,7 @@ export function useOvieInboxDecisions({
     queryFn: async ({ signal }) => {
       const [response, operatorAsks] = await Promise.all([
         fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
-        includeLinear
+        includeOperatorAsks
           ? import('@/lib/ovie/read-operator-asks').then(module =>
               module.readOperatorAsks(signal)
             )
@@ -94,15 +93,16 @@ export function useOvieInboxDecisions({
         : summer;
     },
     ...FREQUENT_CACHE,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: includeOperatorAsks ? 'always' : true,
+    refetchOnMount: includeOperatorAsks ? 'always' : true,
   });
 
   /**
    * After a recorded decision: take the queue the server returned, or read
-   * it again. The operator view also merges Linear asks, so it always reads.
+   * it again. The operator view also merges Linear and design asks, so it always reads.
    */
   async function refreshFrom(response: Response) {
-    const inbox = includeLinear ? null : await returnedInbox(response);
+    const inbox = includeOperatorAsks ? null : await returnedInbox(response);
     if (inbox) queryClient.setQueryData<Inbox>(queryKey, inbox);
     else await query.refetch();
   }
@@ -179,7 +179,8 @@ export function useOvieInboxDecisions({
   /** Optimistic: the next card shows at once; a failure restores this one. */
   async function decideNow(
     target: OvieInboxCase,
-    decision: 'approve' | 'reject'
+    decision: 'approve' | 'reject',
+    notes = ''
   ) {
     if (!target.decisionTarget || submittingRef.current) return;
     submittingRef.current = true;
@@ -193,7 +194,7 @@ export function useOvieInboxDecisions({
       const request = inboxDecisionRequest(
         target.decisionTarget,
         decision,
-        '',
+        notes,
         crypto.randomUUID()
       );
       const response = await fetch(request.url, {

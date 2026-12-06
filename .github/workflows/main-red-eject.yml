@@ -19,12 +19,12 @@ name: Main Red Eject
 # Kill switch: repository variable MAIN_RED_EJECT_MODE = off | dry | apply (default apply).
 
 on:
-  # Event-driven only (no cron: admission/landing workflows may not run from a schedule).
-  # Merge Queue Green Enroll completes about once a minute, which is the clock the
-  # stuck-head dwell needs.
   workflow_run:
-    workflows: ['CI', 'Main Health', 'Merge Queue Green Enroll']
+    workflows: ['CI', 'Main Health']
     types: [completed]
+  # Queue-head dwell is time-based and can expire without a workflow completion.
+  repository_dispatch:
+    types: [clock_main_red_eject]
   pull_request_target:
     types: [closed]
   workflow_dispatch:
@@ -41,19 +41,19 @@ on:
 permissions: {}
 
 concurrency:
-  group: main-red-eject
+  # Skipped CI wakes must not replace a pending recovery run in the shared group.
+  group: >-
+    ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' &&
+        (github.event.workflow_run.event != 'merge_group' || github.event.workflow_run.conclusion != 'failure') &&
+        format('main-red-eject-skipped-{0}', github.run_id) || 'main-red-eject' }}
   cancel-in-progress: false
 
 env:
   MAIN_RED_EJECT_MODE: ${{ vars.MAIN_RED_EJECT_MODE || 'apply' }}
 
 jobs:
-  # No-op wakes stop here, before checkout, Node and the Jovie Bot token mint. The gate
-  # reads the queue with the job GITHUB_TOKEN (its own budget, not installation
-  # 112037986). Wakes that can never matter (cancelled/skipped completions, CI on any
-  # event but merge_group/push) are dropped by the `if`; the rest need a queue head that
-  # is UNMERGEABLE, past the stuck alert, or has a failed required check, unless the wake
-  # itself is red evidence (Main Health, merge-group CI failure) or a manual dispatch.
+  # Only merge-group failures and Main Health verdicts need immediate CI evidence.
+  # The lanes clock checks the queue head even when CI and Main Health are quiet.
   # An empty queue is not a healthy main: on 2026-11-10 every group failed for 8 h, the
   # entries were all ejected, and this gate logged "empty-queue" (job 130218635506). So a
   # Main Health wake (every push, and the lanes doctor's hourly dispatch when nothing is
@@ -65,10 +65,12 @@ jobs:
     if: >-
       github.repository == 'JovieInc/Jovie' &&
       (github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'repository_dispatch' ||
        (github.event_name == 'workflow_run' &&
-        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion) &&
-        (github.event.workflow_run.name != 'CI' ||
-         contains(fromJSON('["merge_group","push"]'), github.event.workflow_run.event))))
+        ((github.event.workflow_run.name == 'Main Health' &&
+          contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
+         (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'merge_group' &&
+          github.event.workflow_run.conclusion == 'failure'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -125,9 +127,11 @@ jobs:
             --jq '.data.repository.mergeQueue.entries.nodes[0] // empty') || emit true queue-read-failed
           [[ -z "$head" ]] && emit false empty-queue
           state=$(jq -r .state <<<"$head")
-          age=$(( $(date +%s) - $(date -d "$(jq -r .enqueuedAt <<<"$head")" +%s) ))
           [[ "$state" == UNMERGEABLE ]] && emit true unmergeable-head
-          (( age > 2700 )) && emit true head-past-stuck-alert
+          if [[ "$EVENT" == repository_dispatch ]]; then
+            age=$(( $(date +%s) - $(date -d "$(jq -r .enqueuedAt <<<"$head")" +%s) ))
+            (( age > 2700 )) && emit true head-past-stuck-alert
+          fi
           sha=$(jq -r '.headCommit.oid // empty' <<<"$head")
           [[ -z "$sha" ]] && emit false head-not-yet-in-checks
           failed=$(node packages/api-client/cli.ts gh --priority poll -- api "repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" --paginate \
@@ -180,7 +184,7 @@ jobs:
           git config user.email 'jovie-bot[bot]@users.noreply.github.com'
           git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
       - name: Free a stuck queue head
-        if: ${{ github.event_name == 'workflow_run' || inputs.command == 'stuck-head' }}
+        if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_run' || inputs.command == 'stuck-head' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: node scripts/main-red-eject.mjs stuck-head --apply

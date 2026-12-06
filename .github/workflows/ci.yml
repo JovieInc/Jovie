@@ -491,6 +491,8 @@ jobs:
       # (MAC_NODE_ONLY_RULES): the lane then runs on ubuntu. Absent from an older
       # trusted classifier, so it defaults to the macOS lane.
       run_macos_native: ${{ steps.detect.outputs.run_macos_native || 'true' }}
+      # Keep the desktop size gate on Linux when the native Mac lane is deferred.
+      run_desktop_bundle_budget: ${{ steps.detect.outputs.run_macos || 'false' }}
       # 'mac' when a self-hosted Mac runner heartbeat is fresh, else 'hosted'.
       # Hosted macOS is one small org-wide pool; LogYourBody's queue filled it
       # on 2026-10-10 and Jovie's Mac job waited the full 60-minute budget.
@@ -1992,6 +1994,9 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_FETCH_DIR: ${{ runner.temp }}/base-branch-fetch
         run: &base-fetch-await exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/await-base-history-fetch.sh"
+      - name: Check desktop bundle budget before merge
+        if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
+        run: pnpm --filter @jovie/desktop run test:bundle-size
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -2089,7 +2094,7 @@ jobs:
           KBD_STORYBOOK_PATTERN='^(packages/ui/atoms/kbd(\.stories)?\.tsx|apps/web/\.storybook/(motion-fixtures\.ts|preview\.tsx|preview-head\.html|main\.ts)|apps/web/tests/e2e/storybook-kbd-motion\.spec\.ts)$'
           TASKS_STORYBOOK_PATTERN='^apps/web/(components/features/dashboard/tasks/(Task(DataTable|ListRow)(\.stories)?\.tsx|TasksPageClient\.tsx)|components/organisms/table/(atoms/TableCell\.tsx|table\.types\.ts|organisms/VirtualizedTableRow\.tsx|molecules/TaskProjectionListRow\.tsx)|tests/e2e/storybook-task-row-geometry\.spec\.ts)$'
           DESKTOP_UPDATE_STORYBOOK_PATTERN='^apps/web/(components/organisms/desktop-update/DesktopUpdate(Modal|Control)(\.stories)?\.tsx|lib/desktop/desktop-update-control-state\.ts|tests/e2e/storybook-desktop-update-(modal|control)\.spec\.ts)$'
-          DSP_STORYBOOK_PATTERN='^apps/web/(components/shell/DspAvatarStack(\.mobile-drawer)?(\.stories|\.test)?\.tsx|components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow(\.stories)?\.tsx|components/organisms/release-sidebar/ReleaseSidebarSections\.tsx|components/molecules/drawer/RightDrawer\.tsx|lib/a11y/modal-focus-boundary\.ts|tests/e2e/storybook-dsp-details\.spec\.ts)$'
+          DSP_STORYBOOK_PATTERN='^apps/web/(components/atoms/DspBadge(\.states)?(\.stories|\.test)?\.tsx|components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow(\.stories)?\.tsx|components/organisms/release-sidebar/ReleaseSidebarSections\.tsx|components/molecules/drawer/RightDrawer\.tsx|lib/a11y/modal-focus-boundary\.ts|tests/e2e/storybook-dsp-details\.spec\.ts)$'
           SMART_LINK_STORYBOOK_PATTERN='^apps/web/(components/features/release/(SmartLinkShell|MusicServiceDial|ActionDial)(\.stories|\.test)?\.tsx|components/organisms/public-surface/PublicSurface(Shell|Stage)(\.stories|\.test)?\.tsx|components/organisms/ReleaseLandingPage\.stories\.tsx|app/r/\[slug\]/ReleaseLandingPage\.tsx|app/globals\.css|styles/design-system\.css|tests/e2e/storybook-smart-link-reachability\.spec\.ts)$'
           # Account menu, What's new banner and sidebar footer: light/dark,
           # desktop/mobile captures land in the browser evidence.
@@ -2450,6 +2455,12 @@ jobs:
       - name: Setup Playwright (Chromium)
         if: steps.sweep.outputs.run == 'true'
         uses: ./.github/actions/setup-playwright
+      - name: Restore viewport sweep public assets (Git LFS)
+        if: steps.sweep.outputs.run == 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
       - name: Run viewport sweep (public profile and golden-path pages)
         if: steps.sweep.outputs.run == 'true'
         env:
@@ -2457,17 +2468,39 @@ jobs:
           DATABASE_URL: postgresql://jovie:jovie@127.0.0.1:1/jovie?sslmode=disable
           E2E_SKIP_SEED: '1'
           E2E_SKIP_WARMUP: '1'
-          E2E_WEB_SERVER_COMMAND: pnpm run dev:fast
+          BASE_URL: http://127.0.0.1:3100
+          HOSTNAME: 127.0.0.1
+          PORT: 3100
+          VERCEL_ENV: development
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
           NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_DISABLE_TOOLBAR: '1'
+          E2E_FAST_ONBOARDING: '1'
           PUBLIC_NOAUTH_SMOKE: '1'
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-        run: >-
-          node .github/scripts/guard-playwright-artifacts.mjs --run --
-          pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts
-          --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
+        run: |
+          set -euo pipefail
+          # Keep the viewport sweep off the on-demand compiler that crashed mid-run.
+          DATABASE_URL=postgresql://localhost/noop pnpm --filter @jovie/web run build
+          (cd apps/web && exec node .next/standalone/apps/web/server.js) &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl --fail --silent "$BASE_URL/api/health/build-info" > "$RUNNER_TEMP/viewport-build-info.json"; then
+              break
+            fi
+            kill -0 "$server_pid"
+            sleep 1
+          done
+          jq --exit-status --arg sha "$(git rev-parse HEAD)" \
+            '.commitSha == $sha and (.buildId | length > 0)' "$RUNNER_TEMP/viewport-build-info.json"
+
+          node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+            pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts \
+            --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
       - name: Upload viewport sweep screenshots and evidence
         if: ${{ always() && steps.sweep.outputs.run == 'true' && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
@@ -3315,9 +3348,26 @@ jobs:
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         # Deterministic gzip sizes from the build manifests; a few seconds.
         # Ratchet lives in apps/web/scripts/route-js-budgets.json.
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: route-js-attribution.json
+      - name: Stage route JS attribution
+        id: stage-route-js-attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''
+        env:
+          PLAYWRIGHT_ARTIFACT_PATHS: route-js-attribution.json
+        run: node .github/scripts/guard-playwright-artifacts.mjs --run -- true
+      - name: Retain route JS attribution
+        if: failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: route-js-attribution
+          path: route-js-attribution.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Enforce route render modes and HTML weight
         # Reads prerender-manifest.json from the build above (no server, no
         # network): fails when a route loses cacheability (static -> ISR ->

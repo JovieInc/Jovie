@@ -42,11 +42,23 @@ try {
     const coveragePaths = readArguments('--coverage').map(path =>
       resolve(path)
     );
-    const result = runChangedLineCoverageCheck({
-      base,
-      head,
-      ...(coveragePaths.length > 0 ? { coveragePaths } : {}),
-    });
+    const shardReportPaths = readArguments('--shard-report').map(path =>
+      resolve(path)
+    );
+    if (coveragePaths.length && shardReportPaths.length) {
+      throw new Error('Use either --coverage or --shard-report.');
+    }
+    // Only the strict input mode needs the shard validator. Some legacy
+    // workflows sparsely check out this CLI and its original coverage library.
+    const result = shardReportPaths.length
+      ? (
+          await import('./lib/changed-test-coverage-shards.mjs')
+        ).runSourceCoverageShardCheck({ base, head, shardReportPaths })
+      : runChangedLineCoverageCheck({
+          base,
+          head,
+          ...(coveragePaths.length > 0 ? { coveragePaths } : {}),
+        });
     console.log(formatChangedLineCoverage(result));
     if (!result.ok) process.exitCode = 1;
   }

@@ -48,6 +48,11 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      WARDEN_CI_BEFORE: ${{ github.event.before }}
+      WARDEN_CI_AFTER: ${{ github.sha }}
+      WARDEN_CI_MAX_LINES: '300'
+      WARDEN_CI_DAILY_RUNS: '25'
     steps:
       - name: Checkout pushed head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,7 +105,31 @@ jobs:
           fi
           echo "count=${count}" >> "$GITHUB_OUTPUT"
 
+      - name: Check whether review needs a credential
+        id: eligibility
+        env:
+          WARDEN_CI_RUNS_TODAY: ${{ steps.today.outputs.count }}
+        run: |
+          if ! node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const { budgetCheck, reviewRange } = await import(
+            join(process.env.RUNNER_TEMP, 'warden-trusted/scripts/hooks/warden-ci-review.mjs')
+          );
+          const root = process.cwd();
+          const range = reviewRange(root, process.env.WARDEN_CI_BEFORE, process.env.WARDEN_CI_AFTER);
+          if (!range || !budgetCheck(root, range, process.env).review) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'skip_sign_in=true\n');
+          }
+          JS
+          then
+            echo "::warning::Could not determine review eligibility; proceeding with sign-in."
+          fi
+
       - name: Vercel OIDC sign-in
+        # The review step still runs to publish its normal summary and annotations.
+        if: steps.eligibility.outputs.skip_sign_in != 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_bpNDbti6srVLYPKdmQLu4UgT
@@ -124,13 +153,9 @@ jobs:
 
       - name: Review pushed commits
         env:
-          WARDEN_CI_BEFORE: ${{ github.event.before }}
-          WARDEN_CI_AFTER: ${{ github.sha }}
           WARDEN_VERCEL_ENV_FILE: ${{ runner.temp }}/warden-oidc.env
           WARDEN_CI_CONFIG: ${{ runner.temp }}/warden-trusted/warden.toml
           WARDEN_CI_RUNS_TODAY: ${{ steps.today.outputs.count }}
-          WARDEN_CI_MAX_LINES: '300'
-          WARDEN_CI_DAILY_RUNS: '25'
           WARDEN_AI_GATEWAY_API_KEY: ''
           VERCEL_OIDC_TOKEN: ''
         run: |

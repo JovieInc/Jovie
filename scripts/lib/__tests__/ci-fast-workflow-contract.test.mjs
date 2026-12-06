@@ -850,11 +850,10 @@ describe('ci-fast bounded parallel workflow', () => {
     const pattern = remaining.match(/DSP_STORYBOOK_PATTERN='([^']+)'/)?.[1];
     expect(pattern).toBeTruthy();
     const affected = [
-      'apps/web/components/shell/DspAvatarStack.tsx',
-      'apps/web/components/shell/DspAvatarStack.test.tsx',
-      'apps/web/components/shell/DspAvatarStack.stories.tsx',
-      'apps/web/components/shell/DspAvatarStack.mobile-drawer.test.tsx',
-      'apps/web/components/shell/DspAvatarStack.mobile-drawer.stories.tsx',
+      'apps/web/components/atoms/DspBadge.tsx',
+      'apps/web/components/atoms/DspBadge.test.tsx',
+      'apps/web/components/atoms/DspBadge.stories.tsx',
+      'apps/web/components/atoms/DspBadge.states.stories.tsx',
       'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
       'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.stories.tsx',
       'apps/web/components/organisms/release-sidebar/ReleaseSidebarSections.tsx',

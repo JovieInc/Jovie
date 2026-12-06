@@ -53,7 +53,7 @@ export const ChartStates: Story = {
                 {
                   id: 'clicks',
                   values: [14, 21, null, 34, 29],
-                  emphasis: true,
+                  metric: 'clicks',
                 },
               ]}
             />

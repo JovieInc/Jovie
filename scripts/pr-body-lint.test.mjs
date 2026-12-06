@@ -61,6 +61,40 @@ test('a valid body passes the gate', () => {
   );
 });
 
+test('homepage changes require a pack entry in the reference pack section', () => {
+  const id = 'a'.repeat(64);
+  const entry = `- homepage: ${id}`;
+  const error = (body, files) =>
+    gate({ title: 'chore: update', body, files }).errors.find(message =>
+      message.startsWith('reference-pack:')
+    );
+  const homepage = 'apps/web/components/homepage/HomepageHero.tsx';
+  assert.match(error(VALID_BODY, [file(homepage)]), /## Reference pack/);
+  assert.ok(error(`${VALID_BODY}\n${entry}`, [file(homepage)]));
+  assert.ok(
+    error(`${VALID_BODY}\n### Reference pack\n${entry}`, [file(homepage)])
+  );
+  assert.ok(
+    error(`${VALID_BODY}\n## Reference pack\n\`\`\`\n${entry}\n\`\`\``, [
+      file(homepage),
+    ])
+  );
+  assert.equal(
+    error(`${VALID_BODY}\n## Reference pack\n${entry}`, [file(homepage)]),
+    undefined
+  );
+  assert.equal(
+    error(VALID_BODY, [file('apps/web/lib/agent/homepage-markdown.ts')]),
+    undefined
+  );
+  assert.match(
+    error(VALID_BODY, [
+      { ...file('archive.txt', 'renamed'), previous_filename: homepage },
+    ]),
+    /## Reference pack/
+  );
+});
+
 test('each missing section fails with its rule id', () => {
   assert.ok(
     gate({

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { assertAuthCapture } from './pr-visual-auth-capture.mjs';
 import {
   assertBillingSuccessCapture,
   BILLING_SUCCESS_CAPTURE_ROUTE,
@@ -20,6 +21,7 @@ import {
   installOnboardingCapture,
   ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
 } from './pr-visual-capture-onboarding.mjs';
+import { assertSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
@@ -329,7 +331,9 @@ try {
         result.assertion.expectedOutcome =
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
+      await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
+      await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
         actions.push('await-populated-contacts-and-select-detail');

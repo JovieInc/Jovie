@@ -88,6 +88,55 @@ function stored(overrides: Record<string, unknown> = {}) {
 describe('summer card store', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('persists a buyer answer and its screenshot together, including the original note', async () => {
+    const buyerScreenshot = {
+      screenId: 'landing/homepage',
+      screenName: 'Homepage',
+      capturedAt: NOW.toISOString(),
+      runId: 'production-run',
+      surfaceId: 'homepage',
+    };
+    hoisted.selectLimit.mockResolvedValueOnce([
+      {
+        value: stored({
+          kind: 'taste',
+          buyerScreenshot,
+          defaultDecision: 'none',
+        }),
+      },
+    ]);
+    hoisted.updateReturning.mockResolvedValueOnce([{ key: 'buyer-card' }]);
+    const note = '  Show the price.\n';
+    await expect(
+      decideSummerCard(
+        {
+          id: summerCardId(input.idempotencyKey),
+          decision: 'reject',
+          comment: note,
+          decidedBy: 'founder',
+        },
+        NOW
+      )
+    ).resolves.toMatchObject({
+      outcome: 'decided',
+      card: {
+        status: 'rejected',
+        buyerScreenshot,
+        comment: note,
+        decidedAt: NOW.toISOString(),
+      },
+    });
+    expect(hoisted.updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        value: expect.objectContaining({
+          status: 'rejected',
+          buyerScreenshot,
+          comment: note,
+        }),
+      })
+    );
+  });
+
   it('returns the full pending set when the caller omits the limit', async () => {
     const rows = Array.from({ length: 101 }, () => ({ value: stored() }));
     hoisted.selectOrderBy.mockReturnValue(

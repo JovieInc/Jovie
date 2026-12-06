@@ -1,16 +1,20 @@
+/** Semantic paint for data marks. Metric labels and deltas use neutral text. */
+export const METRIC_COLOR = {
+  followers: 'var(--metric-followers)',
+  streams: 'var(--metric-streams)',
+  revenue: 'var(--metric-revenue)',
+  clicks: 'var(--metric-clicks)',
+  other: 'var(--metric-other)',
+} as const;
+
+export type MetricType = keyof typeof METRIC_COLOR;
+
 export const chartTokens = {
   stroke: 1.5,
   compactStroke: 1,
   cap: 'round',
   join: 'round',
   baseline: 'var(--color-text-tertiary-token)',
-  accent: 'var(--color-accent)',
-  series: [
-    'var(--color-text-primary-token)',
-    'var(--color-text-secondary-token)',
-    'var(--color-text-tertiary-token)',
-    'var(--color-text-quaternary-token)',
-  ],
 } as const;
 
 const WIDTH = 400;
@@ -20,8 +24,8 @@ const INSET = 4;
 export interface ChartSeries {
   readonly id: string;
   readonly values: readonly (number | null)[];
-  readonly emphasis?: boolean;
-  readonly slot?: number;
+  readonly metric: MetricType;
+  readonly dash?: string;
 }
 
 interface Point {
@@ -49,12 +53,6 @@ function monotonePath(points: readonly Point[]) {
       return `C${previous.x + step},${previous.y + start / 3} ${point.x - step},${point.y - end / 3} ${point.x},${point.y}`;
     })
     .join(' ');
-}
-
-export function chartSeriesColor(slot: number, emphasis?: boolean) {
-  return emphasis
-    ? chartTokens.accent
-    : chartTokens.series[slot % chartTokens.series.length];
 }
 
 interface LineChartProps {
@@ -126,8 +124,8 @@ export function LineChart({
         opacity={0.2}
         vectorEffect='non-scaling-stroke'
       />
-      {series.map(({ id, values, emphasis, slot }, index) => {
-        const color = chartSeriesColor(slot ?? index, emphasis);
+      {series.map(({ id, values, metric, dash }) => {
+        const color = METRIC_COLOR[metric];
         const segments: Point[][] = [];
         let segment: Point[] = [];
         values.forEach((value, valueIndex) => {
@@ -164,6 +162,7 @@ export function LineChart({
                         fill='none'
                         stroke={color}
                         strokeWidth={stroke}
+                        strokeDasharray={dash}
                         strokeLinecap={chartTokens.cap}
                         strokeLinejoin={chartTokens.join}
                         vectorEffect='non-scaling-stroke'

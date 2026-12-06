@@ -75,6 +75,28 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 - **Canvas.** `AppShellContentPanel` (or the `PageShell` adapter). The shell owns
   the canvas tone; cards sit on it as `bg-surface-1`; wells are `bg-surface-0`.
 
+## Three-screen app shell contract
+
+Every app launches into the main canvas. The sidebar holds destinations and
+the right rail holds context for the current work. On touch surfaces, swipe
+toward the sidebar or right rail to reveal it, then swipe back toward the
+center to dismiss it. The shell owns these gestures across root surfaces.
+Desktop surfaces expose pane controls and use the shell's keyboard bindings
+where available.
+
+The registry's `appShells` section declares the launch pane, source owner and
+opening model for iOS, Mac Jovie, Ovie, Electron desktop and mobile web.
+Electron and Ovie host the shared web shell. The Mac Jovie development target
+is currently under `apps/ios/JovieMac`; `apps/macos` also has standalone
+utilities such as Menu Monitor.
+
+Check 6 of JOV-INV-047 verifies the pane owners, center launch declaration,
+iOS tab-independent gesture policy and named UI test, and mobile web shell
+touch-handler wiring. A new app directory requires a registry entry. Existing
+gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
+passes, run `pnpm design:shell-ia:update` to remove its entry. The command
+rejects growth.
+
 ## Media deck and playback
 
 Tim White, 2026-12-05 (voice): media is a big part of Jovie, so it looks

@@ -14,6 +14,15 @@
 @import "./linear-tokens.css";
 /* Generated from design/tokens.json (JOV #12009) — pnpm tokens:build */
 @import "./generated/design-tokens.css";
+
+/* ASR-041: apply metric colour to data marks only. */
+:root {
+  --metric-followers: var(--color-accent-blue-text);
+  --metric-streams: var(--color-success-text);
+  --metric-revenue: var(--color-accent-purple-text);
+  --metric-clicks: var(--color-accent-pink-text);
+  --metric-other: var(--color-accent-purple-text);
+}
 /* DESIGN AGENT: Carbon palette synced to shell-v1 */
 /* Tokens updated: bg-page #06070a, surface0 #0a0b0e, surface1 #101216, 
    surface2 #161a20, contentSurface #0a0c0f, border #171a20 */

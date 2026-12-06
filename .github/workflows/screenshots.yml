@@ -114,7 +114,8 @@ jobs:
     defaults:
       run:
         working-directory: apps/web
-    env:
+    env: &production-capture-env
+      HOSTNAME: localhost
       DATABASE_URL: postgresql://localhost/noop
       NEXT_DISABLE_TOOLBAR: '1'
       NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
@@ -171,7 +172,7 @@ jobs:
           # rather than a synthetic admin session. The Next CLI fallback
           # binds explicitly below; it does not read HOSTNAME.
           HOSTNAME: localhost
-        run: |
+        run: &start-production-server |
           if [ -f .next/standalone/apps/web/server.js ]; then
             SERVER_COMMAND=(node .next/standalone/apps/web/server.js)
           else
@@ -979,7 +980,7 @@ jobs:
 
       - name: Stop production server
         if: always()
-        run: |
+        run: &stop-production-server |
           if [ -z "${SCREENSHOT_SERVER_PGID:-}" ]; then
             echo "::error::Screenshot server process group was not recorded."
             exit 1
@@ -1034,15 +1035,18 @@ jobs:
 
   publish:
     name: Publish Screenshot Catalog
-    needs: generate
+    needs: [generate, product-shots-freshness]
     # Captures from a dispatch on any other ref describe unmerged source.
-    if: ${{ github.ref == 'refs/heads/main' && needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true' }}
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      ((needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true') ||
+      (needs.product-shots-freshness.result == 'success' && needs.product-shots-freshness.outputs.stale_ids != '')) }}
     # Publishing generated assets is deliberately non-authoritative. The
     # repository's normal commit/push gates still block unsafe publication,
     # while a publication failure cannot retroactively invalidate the trusted
     # exact-head browser artifacts produced by `generate`.
     continue-on-error: true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 110
     permissions:
       actions: read
@@ -1055,13 +1059,51 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
+      # This job owns the generated-files PR. Build only when the detector
+      # found stale shots, and capture before acquiring the publication token.
+      - name: Setup Playwright for product shots
+        if: needs.product-shots-freshness.outputs.stale_ids != ''
+        uses: ./.github/actions/setup-playwright
+        with:
+          system_deps: 'true'
+          visual_baselines: 'false'
+          product_screenshots: 'false'
+
+      - name: Build production app for product shots
+        if: needs.product-shots-freshness.outputs.stale_ids != ''
+        working-directory: apps/web
+        env: *production-capture-env
+        run: pnpm run build
+
+      - name: Start production server for product shots
+        if: needs.product-shots-freshness.outputs.stale_ids != ''
+        working-directory: apps/web
+        env: *production-capture-env
+        run: *start-production-server
+
+      - name: Repair stale product shots
+        id: product-shot-repair
+        if: needs.product-shots-freshness.outputs.stale_ids != ''
+        working-directory: apps/web
+        env:
+          BASE_URL: http://localhost:3000
+        run: |
+          pnpm run shots:render --stale
+          pnpm exec tsx scripts/product-shots/report-stale.ts --check
+
+      - name: Stop production server for product shots
+        if: always() && env.SCREENSHOT_SERVER_PGID != ''
+        run: *stop-production-server
+
       - name: Download generated screenshot catalog
+        if: needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: screenshot-catalog-${{ github.sha }}
           path: .
 
       - name: Verify downloaded screenshot catalog
+        if: needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true'
         working-directory: apps/web
         run: pnpm exec tsx scripts/check-screenshot-catalog.ts
 
@@ -1078,6 +1120,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_ACTIONS_TOKEN: ${{ github.token }}
+          REPAIRED_PRODUCT_SHOTS: ${{ steps.product-shot-repair.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -1090,14 +1133,16 @@ jobs:
             -q '.[0].number' 2>/dev/null || true)
 
           # Batch refreshes: a new PR costs a merge-queue slot plus a full CI run,
-          # so open one at most per day. Updating an open PR is always allowed.
+          # so open one at most per day for catalog-only refreshes. A stale
+          # product shot needs a publication PR even if no further push occurs.
           LAST_MERGED=$(node packages/api-client/cli.ts gh --priority default -- pr list --head "$BRANCH" --state merged --limit 1 \
             --json mergedAt -q '.[0].mergedAt' 2>/dev/null || true)
           CADENCE=$(node .github/scripts/screenshot-publish-cadence.mjs \
             "$EXISTING_PR" "$LAST_MERGED")
           echo "screenshot-cadence: $CADENCE"
           echo "screenshot-cadence: $CADENCE" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$(printf '%s' "$CADENCE" | jq -r .publish)" != true ]; then
+          if [ "$REPAIRED_PRODUCT_SHOTS" != true ] &&
+             [ "$(printf '%s' "$CADENCE" | jq -r .publish)" != true ]; then
             echo "::notice::Screenshot refresh batched into the next daily PR (queue slot saved)."
             exit 0
           fi
@@ -1107,7 +1152,8 @@ jobs:
           # stores pointers, and the objects go up before the branch does,
           # since GitHub refuses a pointer whose object it lacks.
           git lfs install --local --skip-smudge --skip-repo >/dev/null
-          git add apps/web/public/product-screenshots/ apps/web/screenshot-catalog/current/
+          git add apps/web/public/product-screenshots/ apps/web/screenshot-catalog/current/ \
+            apps/web/public/product-shots/ apps/web/lib/screenshots/product-shots.manifest.json
           git commit -m "chore: update product screenshots [auto]
 
           Triggered by ${GITHUB_SHA::8} (run ${GITHUB_RUN_ID})"
@@ -1314,14 +1360,16 @@ jobs:
     # A marketing product shot whose sources changed since it was rendered is
     # a repair, never a merge gate: in the merge queue it bounced every PR
     # queued behind the one that changed a screen. This job runs after merge,
-    # stays green, and turns stale shots into one remediation issue (fingerprint
-    # product-shots-stale) that the next fresh run resolves.
+    # reports stale shots until the publisher's PR lands and a fresh run
+    # verifies the committed images against their sources.
     name: Product shot freshness
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      stale_ids: ${{ steps.stale.outputs.stale_ids }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
