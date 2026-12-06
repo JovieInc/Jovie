@@ -52,6 +52,7 @@ import {
   zIndex,
 } from '../table.styles';
 import { useEffectiveColumnVisibility } from '../utils/empty-columns';
+import { usePinnedTableRows } from '../utils/usePinnedTableRows';
 import { useTableGrouping } from '../utils/useTableGrouping';
 import { UnifiedTableHeader } from './UnifiedTableHeader';
 import { useTableKeyboardNav } from './useTableKeyboardNav';
@@ -635,16 +636,7 @@ function UnifiedTableContent<TData extends RowData>({
   });
 
   const { rows: sortedRows } = table.getRowModel();
-  const rows = useMemo(() => {
-    if (!pinnedRowId) return sortedRows;
-    const index = sortedRows.findIndex(row => row.id === pinnedRowId);
-    if (index <= 0) return sortedRows;
-    return [
-      sortedRows[index],
-      ...sortedRows.slice(0, index),
-      ...sortedRows.slice(index + 1),
-    ];
-  }, [pinnedRowId, sortedRows]);
+  const rows = usePinnedTableRows(sortedRows, pinnedRowId);
   // Resolve the row in display order, so a sorted table returns the focused row.
   const setFocusedIndex = useCallback(
     (index: number) => {
