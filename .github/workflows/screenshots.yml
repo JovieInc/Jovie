@@ -1061,10 +1061,13 @@ jobs:
 
       # This job owns the generated-files PR. Build only when the detector
       # found stale shots, and capture before acquiring the publication token.
-      - name: Install Chromium for product shots
+      - name: Setup Playwright for product shots
         if: needs.product-shots-freshness.outputs.stale_ids != ''
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chromium
+        uses: ./.github/actions/setup-playwright
+        with:
+          system_deps: 'true'
+          visual_baselines: 'false'
+          product_screenshots: 'false'
 
       - name: Build production app for product shots
         if: needs.product-shots-freshness.outputs.stale_ids != ''
