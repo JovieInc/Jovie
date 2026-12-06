@@ -368,7 +368,6 @@ function externalPage({
 
 const externalRoute = '/app/tasks?capture=external-agent';
 const releaseAssigneeRoute = '/renders/surfaces/external-task-assignee';
-
 test('external-assignee routing keeps the task and release renderers distinct', () => {
   assert.deepEqual(
     routeChangedFiles([
