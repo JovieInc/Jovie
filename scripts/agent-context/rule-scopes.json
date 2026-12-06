@@ -2,7 +2,7 @@
   {
     "file": ".claude/rules/anti-slop.md",
     "paths": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"],
-    "bodySha256": "17ed298ea129cb191c56f2d3ff1ebccf036817325b44c1c524230fb0b511a844"
+    "bodySha256": "c4f1de3563f282cd74b776c2929658354f8dc3a53a8a9e45725e4330dbe5ee2c"
   },
   {
     "file": ".claude/rules/auth.md",
@@ -17,7 +17,7 @@
   {
     "file": ".claude/rules/code-style.md",
     "paths": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"],
-    "bodySha256": "ddc6fa20c94cee33cee2dc0715b93c74b3e4402e3dfaba5ac75937090b901ffd"
+    "bodySha256": "65efb826e6021c16171ca9a2052de1847f7cb12c1ba88b528ee7866a52fcadbc"
   },
   {
     "file": ".claude/rules/db.md",
