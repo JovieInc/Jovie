@@ -409,11 +409,9 @@ export function ReleaseLandingPage({
     >
       {/* Content — streaming buttons (scrollable) */}
       <div className='relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3'>
-        <p className='sr-only'>
-          {parentRelease
-            ? `${release.title} by ${artistByline}, from ${parentRelease.title}. Choose a streaming service.`
-            : `${release.title} by ${artistByline}. Choose a streaming service.`}
-        </p>
+        {parentRelease ? (
+          <p className='sr-only'>From {parentRelease.title}.</p>
+        ) : null}
         <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
           {claimBanner && <SmartLinkClaimBanner {...claimBanner} />}
 
@@ -452,6 +450,7 @@ export function ReleaseLandingPage({
                 ) : null}
                 <PlainButton
                   onClick={() => setShareOpen(true)}
+                  aria-haspopup='dialog'
                   className='release-landing-text-action text-secondary-token underline-offset-2 focus-ring-themed'
                 >
                   Share release

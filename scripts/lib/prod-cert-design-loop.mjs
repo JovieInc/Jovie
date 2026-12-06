@@ -2,6 +2,11 @@
  * The Pen match loop issue filer (docs/design-system/PEN_MATCH_LOOP.md),
  * split out of scripts/prod-cert.mjs, which re-exports it.
  */
+import { writeFileSync } from 'node:fs';
+import {
+  rankDesignQueue,
+  readJsonOrNull,
+} from '../design/design-loop-rank.mjs';
 import {
   closeLinearIssueByFingerprint,
   upsertLinearIssueByTitleFingerprint,
@@ -16,12 +21,25 @@ export const DESIGN_FIX_FINGERPRINT = 'prod-looks';
  * upserted on every run with a drifting surface and closed by the first run
  * where every judged surface matches. It never changes certification or the
  * exit code; it follows a green ship up.
+ *
+ * Design loop stage 1 (docs/design-system/DESIGN_LOOP.md): the drifting
+ * surfaces are ranked worst first by scripts/design/design-loop-rank.mjs from
+ * the same pen-still-diff receipt, and the ranked queue is written to
+ * PROD_CERT_DESIGN_QUEUE_OUT for the next stages. Without a receipt the order
+ * and text are as before.
  * @param {any[]} receipts
- * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
+ * @param {{ runUrl?: string | null, penReceipt?: any, weights?: Record<string, number>, queueOut?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
  */
 export async function fileDesignFixIssues(
   receipts,
-  { runUrl, deps = {} } = {}
+  {
+    runUrl,
+    penReceipt = readJsonOrNull(process.env.PROD_CERT_PEN_DIFF_RECEIPT),
+    weights = readJsonOrNull(process.env.PROD_CERT_DESIGN_WEIGHTS)?.weights ??
+      {},
+    queueOut = process.env.PROD_CERT_DESIGN_QUEUE_OUT ?? null,
+    deps = {},
+  } = {}
 ) {
   const upsert = deps.upsert ?? upsertLinearIssueByTitleFingerprint;
   const close = deps.close ?? closeLinearIssueByFingerprint;
@@ -29,8 +47,27 @@ export async function fileDesignFixIssues(
     r => r.looks?.status === 'failed' || r.looks?.status === 'passed'
   );
   if (judged.length === 0) return [];
-  const drifting = judged.filter(r => r.looks.status === 'failed');
   const sha = judged[0].sha;
+  const queue = penReceipt
+    ? rankDesignQueue(penReceipt, { weights, sha, runUrl: runUrl ?? null })
+    : null;
+  if (queue && queueOut) {
+    try {
+      writeFileSync(queueOut, `${JSON.stringify(queue, null, 2)}\n`);
+    } catch (error) {
+      console.error(`design-loop queue not written: ${error.message}`);
+    }
+  }
+  const rankOf = new Map(
+    (queue?.items ?? []).map(item => [item.surface, item])
+  );
+  const drifting = judged
+    .filter(r => r.looks.status === 'failed')
+    .sort(
+      (a, b) =>
+        (rankOf.get(b.surface)?.score ?? -1) -
+        (rankOf.get(a.surface)?.score ?? -1)
+    );
   if (drifting.length === 0) {
     const result = await close({
       fingerprint: DESIGN_FIX_FINGERPRINT,
@@ -49,7 +86,9 @@ export async function fileDesignFixIssues(
   }
   const rows = drifting.map(r => {
     const off = r.looks.checks.filter(c => c.status === 'failed');
-    return `- **${r.surface}**: ${off.map(c => `\`${c.id}\` ${c.summary}`).join('; ')}. References: \`pnpm design:pen-refs --surface ${r.surface}\``;
+    const item = rankOf.get(r.surface);
+    const score = item ? ` (drift score ${item.score})` : '';
+    return `- **${r.surface}**${score}: ${off.map(c => `\`${c.id}\` ${c.summary}`).join('; ')}. References: \`pnpm design:pen-refs --surface ${r.surface}\``;
   });
   const matching = judged
     .filter(r => r.looks.status === 'passed')
