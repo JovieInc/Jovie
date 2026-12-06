@@ -1,35 +1,50 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { HttpResponse, http } from 'msw';
 import { within } from 'storybook/test';
 import { plainTextToRichTextDocument } from '@/lib/rich-text/document';
 import { ChatDocumentFocus } from './ChatDocumentFocus';
 
+type ApiMock = (request: {
+  url: URL;
+  init?: RequestInit;
+}) => Response | Promise<Response> | undefined;
+
+function mockDocuments(respond: (url: URL) => Response | Promise<Response>) {
+  return () => {
+    const mockWindow = window as Window & { __jovieApiMock?: ApiMock };
+    const previous = mockWindow.__jovieApiMock;
+    mockWindow.__jovieApiMock = request =>
+      request.url.pathname === '/api/library/documents'
+        ? respond(request.url)
+        : previous?.(request);
+    return () => {
+      mockWindow.__jovieApiMock = previous;
+    };
+  };
+}
+
+function documentResponse(
+  title: string,
+  text: string,
+  nextCursor: string | null = null
+) {
+  return Response.json({
+    documents: [
+      {
+        id: 'release-announcement',
+        title,
+        kind: 'idea',
+        currentRevision: 1,
+        content: plainTextToRichTextDocument(text),
+      },
+    ],
+    nextCursor,
+  });
+}
+
 const meta = {
   title: 'Product/Chat/Document Focus',
   component: ChatDocumentFocus,
-  parameters: {
-    layout: 'fullscreen',
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () =>
-          HttpResponse.json({
-            documents: [
-              {
-                id: 'release-announcement',
-                title: 'Release announcement',
-                kind: 'idea',
-                currentRevision: 1,
-                content: plainTextToRichTextDocument(
-                  'My new single is out this Friday.'
-                ),
-              },
-            ],
-            nextCursor: null,
-          })
-        ),
-      ],
-    },
-  },
+  parameters: { layout: 'fullscreen' },
   args: { open: true, onExit: () => {}, onAsk: () => {} },
   decorators: [
     Story => (
@@ -43,55 +58,69 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const LibraryDocuments: Story = {};
+export const LibraryDocuments: Story = {
+  beforeEach: mockDocuments(() =>
+    documentResponse(
+      'Release announcement',
+      'My new single is out this Friday.'
+    )
+  ),
+};
+
+export const Loading: Story = {
+  beforeEach: mockDocuments(() => new Promise<Response>(() => undefined)),
+};
+
+export const PartialPagination: Story = {
+  beforeEach: mockDocuments(url =>
+    url.searchParams.has('cursor')
+      ? new Promise<Response>(() => undefined)
+      : documentResponse(
+          'Release announcement',
+          'My new single is out this Friday.',
+          'page-2'
+        )
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Load More' })
+    );
+    await canvas.findByText('Loading documents…');
+  },
+};
 
 export const Empty: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () =>
-          HttpResponse.json({ documents: [], nextCursor: null })
-        ),
-      ],
-    },
-  },
+  beforeEach: mockDocuments(() =>
+    Response.json({ documents: [], nextCursor: null })
+  ),
 };
 
 export const ErrorLoading: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () =>
-          HttpResponse.json({}, { status: 500 })
-        ),
-      ],
-    },
-  },
+  beforeEach: mockDocuments(() => Response.json({}, { status: 500 })),
 };
 
 export const PermissionDenied: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () =>
-          HttpResponse.json({}, { status: 403 })
-        ),
-      ],
-    },
-  },
+  beforeEach: mockDocuments(() => Response.json({}, { status: 403 })),
 };
 
 export const Offline: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () => HttpResponse.error()),
-      ],
-    },
-  },
+  beforeEach: mockDocuments(() =>
+    Promise.reject(new TypeError('Failed to fetch'))
+  ),
 };
 
 export const LongContent: Story = {
+  beforeEach: mockDocuments(() =>
+    documentResponse(
+      'Release announcement and campaign plan for the upcoming independent single',
+      Array.from(
+        { length: 20 },
+        (_, week) =>
+          `Week ${week + 1}: Share a studio clip and update the press kit.`
+      ).join('\n\n')
+    )
+  ),
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -99,33 +128,6 @@ export const LongContent: Story = {
         name: /release announcement and campaign plan/i,
       })
     );
-  },
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('/api/library/documents', () =>
-          HttpResponse.json({
-            documents: [
-              {
-                id: 'release-plan',
-                title:
-                  'Release announcement and campaign plan for the upcoming independent single',
-                kind: 'idea',
-                currentRevision: 1,
-                content: plainTextToRichTextDocument(
-                  Array.from(
-                    { length: 20 },
-                    (_, week) =>
-                      `Week ${week + 1}: Share a studio clip and update the press kit.`
-                  ).join('\n\n')
-                ),
-              },
-            ],
-            nextCursor: null,
-          })
-        ),
-      ],
-    },
   },
 };
 

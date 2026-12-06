@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { plainTextToRichTextDocument } from '@/lib/rich-text/document';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ChatDocumentFocus, quoteDocumentSelection } from './ChatDocumentFocus';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
+import { quoteDocumentSelection } from '../utils';
+import { ChatDocumentFocus } from './ChatDocumentFocus';
 
 vi.mock('@/components/organisms/RichTextEditor', () => ({
   RichTextEditor: ({
@@ -48,7 +50,7 @@ it('loads a private Library document, quotes selection and saves the current rev
   const onExit = vi.fn();
   const onAsk = vi.fn();
 
-  const { container } = render(
+  const { container } = renderWithQueryClient(
     <ChatDocumentFocus open onExit={onExit} onAsk={onAsk} />
   );
   fireEvent.click(
@@ -88,4 +90,27 @@ it('keeps an existing composer draft after a multiline quote', () => {
       'Make this punchier.'
     )
   ).toBe('From “Release”:\n> First line\n> Second line\n\nMake this punchier.');
+});
+
+it('offers a retry when the session cannot load documents', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({}, { status: 403 }))
+      .mockResolvedValueOnce(Response.json({ documents: [], nextCursor: null }))
+  );
+  renderWithQueryClient(
+    <ChatDocumentFocus open onExit={vi.fn()} onAsk={vi.fn()} />
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Retry Loading Documents' })
+  ).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Your session cannot access documents.'
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Retry Loading Documents' })
+  );
+  expect(await screen.findByText('No documents yet.')).toBeVisible();
 });

@@ -1,36 +1,33 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import {
+  type InfiniteData,
+  type QueryKey,
+  useInfiniteQuery,
+  useMutation,
+} from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { RichTextEditor } from '@/components/organisms/RichTextEditor';
 import type {
   CreatorDocumentListItem,
   CreatorDocumentPage,
 } from '@/lib/creator-documents/types';
+import { FetchError, fetchWithTimeout } from '@/lib/queries/fetch';
 import { cn } from '@/lib/utils';
 import { CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME } from '../chat-layout';
 import styles from './ChatDocumentFocus.module.css';
 
 const DOCUMENTS_URL = '/api/library/documents';
 
-export function quoteDocumentSelection(
-  title: string,
-  text: string,
-  draft: string
-) {
-  const quote = text
-    .split(/\r?\n/)
-    .map(line => `> ${line}`)
-    .join('\n');
-  return `From “${title}”:\n${quote}\n\n${draft}`;
-}
-
 export function ChatDocumentFocus({
   open,
+  profileId,
   onExit,
   onAsk,
 }: Readonly<{
   open: boolean;
+  profileId?: string;
   onExit: () => void;
   onAsk: (title: string, selectedText: string) => void;
 }>) {
@@ -46,27 +43,25 @@ export function ChatDocumentFocus({
         CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME
       )}
     >
-      {open ? <DocumentStage onExit={onExit} onAsk={onAsk} /> : null}
+      {open ? (
+        <DocumentStage profileId={profileId} onExit={onExit} onAsk={onAsk} />
+      ) : null}
     </section>
   );
 }
 
 function DocumentStage({
+  profileId,
   onExit,
   onAsk,
 }: Readonly<{
+  profileId?: string;
   onExit: () => void;
   onAsk: (title: string, selectedText: string) => void;
 }>) {
-  const [documents, setDocuments] = useState<
-    readonly CreatorDocumentListItem[]
-  >([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [active, setActive] = useState<CreatorDocumentListItem | null>(null);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [selection, setSelection] = useState('');
   const editorRegion = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
@@ -75,38 +70,61 @@ function DocumentStage({
     exitRef.current?.focus();
   }, [active?.id]);
 
-  useEffect(() => {
-    if (loadError) return;
-    const controller = new AbortController();
-    setBusy(true);
-    fetch(DOCUMENTS_URL, { signal: controller.signal })
-      .then(async response => {
-        if (response.status === 401 || response.status === 403) {
-          setLoadError('Your session cannot access documents.');
-          setBusy(false);
-          return;
+  const list = useInfiniteQuery<
+    CreatorDocumentPage,
+    Error,
+    InfiniteData<CreatorDocumentPage>,
+    QueryKey,
+    string | null
+  >({
+    queryKey: ['chat', 'document-focus', profileId],
+    initialPageParam: null,
+    getNextPageParam: page => page.nextCursor ?? undefined,
+    queryFn: async ({ pageParam, signal }): Promise<CreatorDocumentPage> => {
+      const url = pageParam
+        ? `${DOCUMENTS_URL}?cursor=${encodeURIComponent(pageParam)}`
+        : DOCUMENTS_URL;
+      return fetchWithTimeout<CreatorDocumentPage>(url, { signal });
+    },
+    gcTime: 0,
+    retry: false,
+    networkMode: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const documents = list.data?.pages.flatMap(page => page.documents) ?? [];
+  const loadError = !list.isError
+    ? ''
+    : list.isFetchNextPageError
+      ? 'Unable to load more documents. Try again.'
+      : list.error instanceof FetchError &&
+          (list.error.status === 401 || list.error.status === 403)
+        ? 'Your session cannot access documents.'
+        : navigator.onLine
+          ? 'Unable to load documents.'
+          : 'You are offline. Reconnect to load documents.';
+
+  const revision = useMutation({
+    mutationFn: async (
+      document: CreatorDocumentListItem
+    ): Promise<{ revision: number }> => {
+      return fetchWithTimeout<{ revision: number }>(
+        `${DOCUMENTS_URL}/${document.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            expectedRevision: document.currentRevision,
+            title: document.title,
+            kind: document.kind,
+            content: document.content,
+          }),
         }
-        if (!response.ok) throw new Error('Load failed');
-        const page: CreatorDocumentPage = await response.json();
-        if (controller.signal.aborted) return;
-        setDocuments(page.documents);
-        setNextCursor(page.nextCursor);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setLoadError(
-            navigator.onLine
-              ? 'Unable to load documents.'
-              : 'You are offline. Reconnect to load documents.'
-          );
-          setBusy(false);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
-  }, [loadError]);
+      );
+    },
+    networkMode: 'always',
+  });
+  const busy = revision.isPending || list.isFetching;
 
   useEffect(() => {
     if (!active?.id) return;
@@ -125,55 +143,21 @@ function DocumentStage({
     return () => document.removeEventListener('selectionchange', readSelection);
   }, [active?.id]);
 
-  async function loadMore(cursor: string) {
-    setBusy(true);
-    setStatus('');
-    try {
-      const response = await fetch(
-        `${DOCUMENTS_URL}?cursor=${encodeURIComponent(cursor)}`
-      );
-      if (!response.ok) throw new Error('Load failed');
-      const page: CreatorDocumentPage = await response.json();
-      setDocuments(previous => [...previous, ...page.documents]);
-      setNextCursor(page.nextCursor);
-    } catch {
-      setStatus('Unable to load more documents. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function save(exitAfterSave: boolean) {
     if (!active || busy) return;
-    setBusy(true);
     setStatus('Saving…');
     try {
-      const response = await fetch(`${DOCUMENTS_URL}/${active.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          expectedRevision: active.currentRevision,
-          title: active.title,
-          kind: active.kind,
-          content: active.content,
-        }),
-      });
-      if (response.status === 409) {
-        setStatus(
-          'This document changed elsewhere. Copy your edits before reopening it.'
-        );
-        return;
-      }
-      if (!response.ok) throw new Error('Save failed');
-      const { revision }: { revision: number } = await response.json();
-      setActive({ ...active, currentRevision: revision });
+      const saved = await revision.mutateAsync(active);
+      setActive({ ...active, currentRevision: saved.revision });
       setDirty(false);
       setStatus('Saved');
       if (exitAfterSave) onExit();
-    } catch {
-      setStatus('Document could not be saved. Try again.');
-    } finally {
-      setBusy(false);
+    } catch (error) {
+      setStatus(
+        error instanceof FetchError && error.status === 409
+          ? 'This document changed elsewhere. Copy your edits before reopening it.'
+          : 'Document could not be saved. Try again.'
+      );
     }
   }
 
@@ -221,7 +205,9 @@ function DocumentStage({
         </Button>
       </header>
       <p role='status' className='min-h-5 text-sm text-secondary-token'>
-        {status || loadError || (busy && !active ? 'Loading documents…' : '')}
+        {status ||
+          loadError ||
+          (list.isFetching && !active ? 'Loading documents…' : '')}
       </p>
       {active ? (
         <>
@@ -254,12 +240,12 @@ function DocumentStage({
             </Button>
           ) : null}
         </>
-      ) : loadError ? (
+      ) : list.isLoadingError ? (
         <Button
           type='button'
           variant='secondary'
           size='sm'
-          onClick={() => setLoadError('')}
+          onClick={() => void list.refetch()}
         >
           Retry Loading Documents
         </Button>
@@ -283,13 +269,13 @@ function DocumentStage({
               </li>
             ))}
           </ul>
-          {nextCursor ? (
+          {list.hasNextPage ? (
             <Button
               type='button'
               variant='ghost'
               size='sm'
               disabled={busy}
-              onClick={() => void loadMore(nextCursor)}
+              onClick={() => void list.fetchNextPage()}
             >
               Load More
             </Button>

@@ -6,6 +6,7 @@
 
 import { Button } from '@jovie/ui';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -32,10 +33,6 @@ import { ChatComposerDockSlot } from './ChatComposerDockSlot';
 import { getChatEmptyStateFirstName } from './chat-empty-greeting';
 import { DESKTOP_CONTENT_GRID_ANCHOR } from './chat-empty-starters';
 import { CHAT_CONTENT_SHELL_CLASSNAME } from './chat-layout';
-import {
-  ChatDocumentFocus,
-  quoteDocumentSelection,
-} from './components/ChatDocumentFocus';
 import { ChatDropZoneOverlay } from './components/ChatDropZoneOverlay';
 import { ChatEmptyStateGreeting } from './components/ChatEmptyStateGreeting';
 import { ChatPinnedOpportunityHeader } from './components/ChatPinnedOpportunityHeader';
@@ -64,11 +61,23 @@ import {
   ChatThreadMessages,
 } from './JovieChatSections';
 import type { JovieChatProps } from './types';
-import { findLastAssistantIndex, isWeeklyPlanLimitError } from './utils';
+import {
+  findLastAssistantIndex,
+  isWeeklyPlanLimitError,
+  quoteDocumentSelection,
+} from './utils';
 
 const VIRTUALIZATION_THRESHOLD =
   CHAT_TRANSCRIPT_WINDOW.virtualizeAfterMessageCount;
 const CHAT_PICKER_THREAD_CLEARANCE = 'min(620px, calc(100vh - 8rem))';
+
+const ChatDocumentFocus = dynamic(
+  () =>
+    import('./components/ChatDocumentFocus').then(
+      module => module.ChatDocumentFocus
+    ),
+  { ssr: false }
+);
 
 export function JovieChat({
   profileId,
@@ -97,11 +106,9 @@ export function JovieChat({
   const initialSkillApplied = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
-  const [documentFocusScope, setDocumentFocusScope] = useState<string | null>(
-    null
-  );
+  const [focusScope, setFocusScope] = useState<string>();
   const documentScope = JSON.stringify([profileId, conversationId]);
-  const documentFocus = documentFocusScope === documentScope;
+  const documentFocus = focusScope === documentScope;
   const documentTriggerRef = useRef<HTMLButtonElement>(null);
   const [composerPickerOpen, setComposerPickerOpen] = useState(false);
   /**
@@ -993,7 +1000,7 @@ export function JovieChat({
                       type='button'
                       size='sm'
                       variant='ghost'
-                      onClick={() => setDocumentFocusScope(documentScope)}
+                      onClick={() => setFocusScope(documentScope)}
                     >
                       Open Document
                     </Button>
@@ -1039,12 +1046,15 @@ export function JovieChat({
             )}
           </div>
 
-          {enableDocumentFocus && showBottomComposer ? (
+          {enableDocumentFocus &&
+          showBottomComposer &&
+          focusScope !== undefined ? (
             <ChatDocumentFocus
               key={documentScope}
               open={documentFocus}
+              profileId={profileId}
               onExit={() => {
-                setDocumentFocusScope(null);
+                setFocusScope('');
                 requestAnimationFrame(() =>
                   documentTriggerRef.current?.focus()
                 );
@@ -1057,7 +1067,6 @@ export function JovieChat({
               }}
             />
           ) : null}
-
           <ChatDropZoneOverlay
             isDragOver={isDragOver}
             pendingFiles={pendingFiles}

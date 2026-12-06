@@ -938,9 +938,9 @@ describe('JovieChat styling regressions', () => {
 });
 
 it('keeps the existing composer dock mounted through document focus', async () => {
-  const fetch = vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(Response.json({ documents: [], nextCursor: null }));
+  const page = { documents: [], nextCursor: null };
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  fetch.mockImplementation(async () => Response.json(page));
   try {
     const view = renderWithQueryClient(<JovieChat enableDocumentFocus />);
     const dock = view.getByTestId('chat-composer-dock');
