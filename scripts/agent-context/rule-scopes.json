@@ -17,7 +17,7 @@
   {
     "file": ".claude/rules/code-style.md",
     "paths": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"],
-    "bodySha256": "ddc6fa20c94cee33cee2dc0715b93c74b3e4402e3dfaba5ac75937090b901ffd"
+    "bodySha256": "7ecd61c1c13bc4fa29604ecdd7fc9561219d3505287fe298404ca37d05ecbfb3"
   },
   {
     "file": ".claude/rules/db.md",
@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f0601db128861684e7e5defaaaa541e9d7e0a34d9ea119ccdbeb7cc025bffeae"
+    "bodySha256": "e21b2cbb019eed6f3eefd0574b22f232ebe5ea8032a2b255cb274c7aca82fc3b"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -192,7 +192,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "4509b7d4d9a9d8510773d769e4991dee6049d0da0d5221c50fcf0895a5184522"
+    "bodySha256": "c0d2e6f9f4bfed054391776c4235a99c7c2d62a32c0f2410dc8afec030b0f285"
   },
   {
     "file": ".claude/rules/source-of-truth.md",

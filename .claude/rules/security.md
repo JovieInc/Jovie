@@ -115,7 +115,7 @@ Required variables are defined in `lib/env.ts` with Zod validation.
 
 ## Secrets Hygiene
 
-- Use Doppler or the existing secret-management path (see `.claude/rules/environment.md`).
+- New or rotated secrets go to their native store with `pnpm secret:set` ([docs/SECRETS.md](../../docs/SECRETS.md)); never add one to Doppler.
 - Do not commit `.env`, local settings, tokens, credentials, screenshots with secrets, or generated secret dumps.
 - Do not add secrets to `CLAUDE.md`, `AGENTS.md`, `CODEX.md`, `.claude/`, `.cursor/`, `.codex/`, docs, tests, or fixtures.
 - If a secret appears in the repo, stop and report it.

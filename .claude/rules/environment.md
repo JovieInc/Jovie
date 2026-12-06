@@ -69,9 +69,13 @@ corepack enable && corepack prepare pnpm@9.15.9 --activate
 | `cd apps/web && pnpm dev` | `pnpm run dev:web:fast` |
 | `node script.js` with Node < 24 | Verify `node --version` first |
 
-## Doppler (Secrets)
+## Secrets: native stores (Doppler is frozen)
 
-ALL commands that need secrets MUST be prefixed with Doppler. Local/dev commands should pin the repo's default scope explicitly as `doppler run --project jovie-web --config dev --`.
+Doppler is being retired ([docs/SECRETS.md](../../docs/SECRETS.md), JOV-16777). Add or rotate a secret only in its native store with `pnpm secret:set NAME --to <target>...` (value on stdin, never as an argument): Vercel env for the app, GitHub environment secrets for CI, Worker secrets for Cloudflare. Never add a secret to Doppler or a new `doppler` call; `scripts/invariants/doppler-ratchet.mjs` fails the PR. Existing wrapped commands below keep working until the paydown moves them.
+
+## Doppler (Secrets, legacy)
+
+Existing commands that need secrets are prefixed with Doppler. Local/dev commands should pin the repo's default scope explicitly as `doppler run --project jovie-web --config dev --`.
 
 Already wrapped (use these directly):
 - `pnpm run test:web`
