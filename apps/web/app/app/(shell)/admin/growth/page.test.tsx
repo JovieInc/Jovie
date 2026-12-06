@@ -84,6 +84,13 @@ vi.mock('@/lib/admin/page-access', () => ({
   requireCurrentAdminPageAccess: mocks.requireAccess,
 }));
 describe('AdminGrowthPage', () => {
+  it('defaults to the Board at the unqualified Growth route', async () => {
+    const { default: AdminGrowthPage } = await import('./page');
+    const board = await AdminGrowthPage({ searchParams: Promise.resolve({}) });
+
+    expect(board.props.viewTestId).toBe('admin-growth-view-board');
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requireAccess.mockResolvedValue('user_admin');
@@ -100,26 +107,38 @@ describe('AdminGrowthPage', () => {
   it('shows the PMF metric, and an honest error when it cannot be read', async () => {
     const { default: AdminGrowthPage } = await import('./page');
     const ok = render(
-      await AdminGrowthPage({ searchParams: Promise.resolve({}) })
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
     );
     expect(screen.getByText('PMF metric ready')).toBeInTheDocument();
     ok.unmount();
 
     mocks.getPmfMetrics.mockResolvedValue(null);
-    render(await AdminGrowthPage({ searchParams: Promise.resolve({}) }));
+    render(
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
+    );
     expect(screen.getByText('PMF metric unavailable')).toBeInTheDocument();
   });
 
   it('shows the golden path funnel, and an honest error when it cannot be read', async () => {
     const { default: AdminGrowthPage } = await import('./page');
     const ok = render(
-      await AdminGrowthPage({ searchParams: Promise.resolve({}) })
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
     );
     expect(screen.getByText('Golden path ready')).toBeInTheDocument();
     ok.unmount();
 
     mocks.getArtistOfferFunnelReport.mockRejectedValue(new Error('db down'));
-    render(await AdminGrowthPage({ searchParams: Promise.resolve({}) }));
+    render(
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
+    );
     expect(screen.getByText('Golden path unavailable')).toBeInTheDocument();
   });
 
@@ -128,7 +147,7 @@ describe('AdminGrowthPage', () => {
 
     render(
       await AdminGrowthPage({
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve({ view: 'leads' }),
       })
     );
 
