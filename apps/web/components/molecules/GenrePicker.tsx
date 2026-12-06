@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CompositeField,
   HostDrawnInput,
   PlainButton,
   Popover,
@@ -113,17 +114,19 @@ export function GenrePicker({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent align='start' sideOffset={4} size='bare' className='w-56'>
-        <div className='genre-picker-search flex items-center gap-2 border-b border-subtle px-3 py-2'>
-          <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-          <HostDrawnInput
-            ref={searchRef}
-            type='text'
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder='Search genres...'
-            aria-label='Search Genres'
-            className='min-w-0 flex-1'
-          />
+        <div className='genre-picker-search border-b border-subtle p-1.5'>
+          <CompositeField shape='md' size='sm' surface='none'>
+            <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+            <HostDrawnInput
+              ref={searchRef}
+              type='text'
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder='Search genres…'
+              aria-label='Search Genres'
+              className='min-w-0 flex-1'
+            />
+          </CompositeField>
         </div>
 
         {atCap ? (
