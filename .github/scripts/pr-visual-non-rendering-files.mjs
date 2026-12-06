@@ -479,9 +479,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
@@ -496,4 +493,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  'apps/web/app/api/extension/flags/route.ts',
+  'apps/web/app/api/extension/summary/route.ts',
+  'apps/web/lib/extensions/flags.ts',
+  'apps/web/lib/extensions/summary.ts',
 ]);
