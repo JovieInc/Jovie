@@ -12,6 +12,7 @@ const ALLOWED_NODE_TYPES = new Set([
   'codeBlock',
   'hardBreak',
   'horizontalRule',
+  'entityMention',
 ]);
 const ALLOWED_MARK_TYPES = new Set([
   'bold',
@@ -24,6 +25,16 @@ const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 const MAX_DOCUMENT_JSON_BYTES = 250_000;
 const MAX_DOCUMENT_NODES = 5_000;
 const MAX_DOCUMENT_DEPTH = 24;
+
+export const mentionAttributesSchema = z
+  .object({
+    kind: z.enum(['release', 'dsp']),
+    id: z.string().min(1).max(128),
+    label: z.string().min(1).max(500),
+  })
+  .strict();
+
+export type MentionAttributes = z.infer<typeof mentionAttributesSchema>;
 
 export type RichTextDocument = {
   readonly type: 'doc';
@@ -79,6 +90,13 @@ export const richTextDocumentSchema = z
           code: 'custom',
           message: 'Text nodes require text',
         });
+      }
+      if (
+        node.type === 'entityMention' &&
+        (!mentionAttributesSchema.safeParse(node.attrs).success ||
+          node.content !== undefined)
+      ) {
+        context.addIssue({ code: 'custom', message: 'Invalid entity mention' });
       }
       if (node.marks !== undefined) {
         if (!Array.isArray(node.marks)) {

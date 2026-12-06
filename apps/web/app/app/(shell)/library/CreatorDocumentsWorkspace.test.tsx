@@ -29,11 +29,12 @@ function CreatorDocumentsWorkspace({
 vi.mock('@/hooks/useRegisterRightPanel', () => ({
   useRegisterRightPanel: vi.fn(),
 }));
-
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
-
+vi.mock('@/lib/queries/useReleasesQuery', () => ({
+  useReleasesQuery: () => ({ data: undefined }),
+}));
 vi.mock('@/components/organisms/RichTextEditor', () => ({
   RichTextEditor: ({
     ariaLabel,

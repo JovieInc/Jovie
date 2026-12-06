@@ -25,6 +25,12 @@ import {
 } from 'react';
 import type { RichTextDocument } from '@/lib/rich-text/document';
 import { createRichTextStarterKit } from '@/lib/rich-text/extensions';
+import {
+  InteractiveEntityMention,
+  type MentionCatalog,
+  MentionCatalogContext,
+  useMentionMenu,
+} from '@/lib/rich-text/mention-editor';
 import { cn } from '@/lib/utils';
 import styles from './RichTextEditor.module.css';
 
@@ -52,6 +58,7 @@ export interface RichTextEditorProps {
   readonly minHeight?: string;
   readonly className?: string;
   readonly onFocus?: () => void;
+  readonly mentions?: MentionCatalog;
 }
 
 interface EditorToolbarButtonProps {
@@ -221,6 +228,7 @@ export const RichTextEditor = forwardRef<
     minHeight = '16rem',
     className,
     onFocus,
+    mentions,
   },
   ref
 ) {
@@ -228,6 +236,7 @@ export const RichTextEditor = forwardRef<
   const editor = useEditor({
     extensions: [
       createRichTextStarterKit(),
+      InteractiveEntityMention,
       Placeholder.configure({ placeholder }),
     ],
     content,
@@ -252,8 +261,13 @@ export const RichTextEditor = forwardRef<
     },
   });
 
+  const { menu, ...mentionEvents } = useMentionMenu(editor, mentions);
+
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    if (editor && editor.isEditable === readOnly) {
+      editor.setEditable(!readOnly, false);
+      refreshToolbar();
+    }
   }, [editor, readOnly]);
 
   useEffect(() => {
@@ -312,7 +326,12 @@ export const RichTextEditor = forwardRef<
           ) : null}
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <MentionCatalogContext.Provider value={mentions}>
+        <div {...mentionEvents}>
+          <EditorContent editor={editor} />
+          {menu}
+        </div>
+      </MentionCatalogContext.Provider>
     </div>
   );
 });

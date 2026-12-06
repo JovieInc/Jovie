@@ -13,7 +13,11 @@ import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
-import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+import type {
+  CreatorDocumentsWorkspaceProps,
+  DocumentEditorProps,
+} from './creator-documents-workspace-props';
+import { useLibraryDocumentMentions } from './use-library-document-mentions';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
@@ -31,24 +35,17 @@ type EditorStatus =
   | 'error';
 
 function DocumentEditor({
+  creatorProfileId,
   document,
   onClose,
   onSaved,
   onStageChanged,
   onDraftStateChange,
-}: Readonly<{
-  document: CreatorDocumentListItem;
-  onClose: () => void;
-  onSaved: (
-    revision: number,
-    title: string,
-    kind: CreatorDocumentListItem['kind'],
-    content: CreatorDocumentListItem['content'],
-    plainText: string
-  ) => void;
-  onStageChanged: (stage: CreatorDocumentListItem['stage']) => void;
-  onDraftStateChange: (hasDraft: boolean) => void;
-}>) {
+}: DocumentEditorProps) {
+  const { mentions, panel } = useLibraryDocumentMentions(
+    creatorProfileId,
+    document.title
+  );
   const [title, setTitle] = useState(document.title);
   const [kind, setKind] = useState(document.kind);
   const [status, setStatus] = useState<EditorStatus>('idle');
@@ -363,6 +360,8 @@ function DocumentEditor({
     return () => onDraftStateChange(false);
   }, [hasClaimDraft, isDirty, onDraftStateChange, status]);
 
+  if (panel) return panel;
+
   return (
     <EntitySidebarShell
       isOpen
@@ -470,6 +469,7 @@ function DocumentEditor({
           </span>
         </div>
         <RichTextEditor
+          mentions={mentions}
           content={editorContent}
           onChange={handleEditorChange}
           ariaLabel='Document Content'
@@ -758,6 +758,7 @@ export function CreatorDocumentsWorkspace({
       selected ? (
         <DocumentEditor
           key={selected.id}
+          creatorProfileId={creatorProfileId}
           document={selected}
           onClose={() => selectDocument(null)}
           onSaved={(revision, savedTitle, savedKind, content, plainText) =>
@@ -774,7 +775,7 @@ export function CreatorDocumentsWorkspace({
           onDraftStateChange={setHasDocumentDraft}
         />
       ) : null,
-    [selectDocument, selected, updateSelected]
+    [creatorProfileId, selectDocument, selected, updateSelected]
   );
   useRegisterRightPanel(panel);
 

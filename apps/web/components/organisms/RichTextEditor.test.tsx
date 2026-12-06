@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -164,5 +171,47 @@ describe('RichTextEditor', () => {
     });
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+  it('inserts the selected mention with arrow keys and Enter', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={{ type: 'doc' }}
+        onChange={onChange}
+        ariaLabel='Document content'
+        mentions={{
+          entities: [
+            { kind: 'release', id: 'release-1', label: 'Night Drive' },
+            { kind: 'dsp', id: 'apple_music', label: 'Apple Music' },
+          ],
+          onOpen: vi.fn(),
+        }}
+      />
+    );
+    const editor = await screen.findByLabelText('Document content');
+    act(() => editor.focus());
+    await user.paste('@');
+    const picker = await screen.findByRole('listbox');
+    expect(picker).toBeVisible();
+    fireEvent.keyDown(editor, { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: /Apple Music/ })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(
+      await screen.findByRole('button', { name: 'Apple Music' })
+    ).toBeVisible();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        plainText: 'Apple Music ',
+      })
+    );
+    await user.paste('@');
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });
