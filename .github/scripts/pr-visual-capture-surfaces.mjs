@@ -306,6 +306,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
   ],
@@ -466,6 +467,7 @@ export function routeChangedFiles(files) {
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     // DSP image routing decides how profile art is sized and served.
     else if (
+      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
         file
       )

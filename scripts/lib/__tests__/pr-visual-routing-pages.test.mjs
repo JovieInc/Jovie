@@ -215,6 +215,7 @@ test('released smartlink components capture the reserved release fixture', () =>
     'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
     'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
     'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+    'apps/web/lib/growth/loop-links.ts',
   ];
   for (const input of [...files.map(file => [file]), files]) {
     assert.deepEqual(routeChangedFiles(input), {
@@ -224,6 +225,25 @@ test('released smartlink components capture the reserved release fixture', () =>
       review_status: 'advisory',
     });
   }
+});
+
+test('claim footer changes capture the public profile and smart link fixtures', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/molecules/FooterBranding.tsx',
+      'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: [
+        '/demo/showcase/public-profile',
+        '/jovie-screen-fixture/screen-cert-release',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
 });
 
 test('background catalog reads require the loaded authenticated chat capture', () => {
