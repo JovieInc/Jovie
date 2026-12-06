@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
   BILLING_SUCCESS_CAPTURE_ROUTE,
@@ -206,6 +207,7 @@ try {
       });
       tracingStarted = true;
       page = await context.newPage();
+      await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {

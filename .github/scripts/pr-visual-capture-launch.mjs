@@ -34,7 +34,8 @@ async function prepareAccount(page, timeout) {
     .filter({ hasText: /^[^\s@]+@[^\s@]+$/ })
     .waitFor({ state: 'visible', timeout });
   await account
-    .getByTestId('session-management-frame')
+    .getByTestId('session-row')
+    .first()
     .waitFor({ state: 'visible', timeout });
   return { state: 'account-signed-in', presentationOnly: true };
 }

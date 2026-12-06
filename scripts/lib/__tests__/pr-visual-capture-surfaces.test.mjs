@@ -300,7 +300,7 @@ describe('launch presentation producers', () => {
       presentationOnly: true,
     });
     expect(events).toEqual([]);
-    const required = ['account-identity-email', 'session-management-frame'];
+    const required = ['account-identity-email', 'session-row'];
     for (const missing of required) {
       const pending = prepareLaunchCapture(
         pageFixture({ missing }).page,
