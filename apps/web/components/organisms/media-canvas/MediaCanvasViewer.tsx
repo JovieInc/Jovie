@@ -59,10 +59,10 @@ const IDLE_VIDEO_STATE: VideoPlaybackState = {
 };
 
 /**
- * Full-canvas photo and video viewer. The design system's full-screen Dialog
- * gives focus containment, Escape and the top layer; ←/→ step through items and the
- * filmstrip jumps. While open, the viewer registers as the media transport
- * owner on `audio-chrome-state` (JOV-7240): the shell audio dock renders
+ * Full-canvas photo and video viewer. The full-screen Dialog gives focus
+ * containment, Escape and the top layer; ←/→ step and the filmstrip jumps.
+ * While open it registers as the media transport owner on
+ * `audio-chrome-state` (JOV-7240): the shell audio dock renders
  * play/pause, scrub, time and next/previous for the canvas, and starting a
  * video pauses the audio track so there is only ever one playback owner.
  */
@@ -73,8 +73,7 @@ export function MediaCanvasViewer({
   onClose,
 }: MediaCanvasViewerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  // The dialog portals its content in after the first commit, so the video
-  // element is tracked as state: the wiring effect reruns once it exists.
+  // State, not just a ref: the dialog portals in after the first commit.
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
     null
   );
@@ -85,9 +84,8 @@ export function MediaCanvasViewer({
   const audioHoldRef = useRef(false);
   const [videoState, setVideoState] =
     useState<VideoPlaybackState>(IDLE_VIDEO_STATE);
-  // A file the browser can't decode (an iPhone .mov in Chrome, an .avi) would
-  // otherwise sit as a silent black frame. Remember which src failed so the
-  // canvas says so and offers the original instead.
+  // A file the browser can't decode (an iPhone .mov in Chrome) would sit as a
+  // silent black frame; remember the src so the canvas says so instead.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const open = index !== null && items.length > 0;
   const current = open ? items[Math.min(index, items.length - 1)] : undefined;
@@ -101,9 +99,8 @@ export function MediaCanvasViewer({
     [at, items.length, onIndexChange]
   );
 
-  // The dock's transport commands act on the current item regardless of when
-  // they fire, so the controller reads through a ref that always points at
-  // the latest step/element.
+  // Dock commands act on the current item whenever they fire, so the
+  // controller reads through a ref that always points at the latest step.
   const stepRef = useRef(step);
   useEffect(() => {
     stepRef.current = step;
@@ -136,9 +133,8 @@ export function MediaCanvasViewer({
     });
   }, [open, toggleVideo]);
 
-  // Wire the current video element to the transport: element events publish
-  // playback state, and `play` takes an audio-interruption hold so the shell
-  // track pauses while a canvas video owns playback (no auto-resume).
+  // Video events publish playback state; `play` takes an audio-interruption
+  // hold so the shell track pauses while the canvas owns playback.
   useEffect(() => {
     const video = videoElement;
     if (!open || !current || current.kind !== 'video' || !video) {
@@ -165,24 +161,22 @@ export function MediaCanvasViewer({
       sync();
     };
 
-    video.addEventListener('play', onPlay);
-    video.addEventListener('pause', releaseHold);
-    video.addEventListener('ended', releaseHold);
-    video.addEventListener('pause', sync);
-    video.addEventListener('ended', sync);
-    video.addEventListener('timeupdate', sync);
-    video.addEventListener('durationchange', sync);
-    video.addEventListener('loadedmetadata', sync);
+    const listeners: [string, () => void][] = [
+      ['play', onPlay],
+      ['pause', releaseHold],
+      ['ended', releaseHold],
+      ...[
+        'pause',
+        'ended',
+        'timeupdate',
+        'durationchange',
+        'loadedmetadata',
+      ].map((type): [string, () => void] => [type, sync]),
+    ];
+    for (const [type, fn] of listeners) video.addEventListener(type, fn);
     sync();
     return () => {
-      video.removeEventListener('play', onPlay);
-      video.removeEventListener('pause', releaseHold);
-      video.removeEventListener('ended', releaseHold);
-      video.removeEventListener('pause', sync);
-      video.removeEventListener('ended', sync);
-      video.removeEventListener('timeupdate', sync);
-      video.removeEventListener('durationchange', sync);
-      video.removeEventListener('loadedmetadata', sync);
+      for (const [type, fn] of listeners) video.removeEventListener(type, fn);
       releaseHold();
       setVideoState(IDLE_VIDEO_STATE);
     };
@@ -221,9 +215,8 @@ export function MediaCanvasViewer({
         event.preventDefault();
         step(-1);
       } else if (event.key === ' ' && current?.kind === 'video') {
-        // Claim Space for the canvas video so the shell's global audio
-        // shortcut (which respects defaultPrevented) does not resume the
-        // paused track — one playback owner at a time.
+        // Claim Space so the shell's audio shortcut (which respects
+        // defaultPrevented) can't resume the track: one playback owner.
         event.preventDefault();
         toggleVideo();
       }
@@ -288,8 +281,7 @@ export function MediaCanvasViewer({
                   className='max-h-full max-w-full rounded-md'
                 />
               ) : (
-                // The stage reserves the whole canvas, so the photo never
-                // shifts layout as it loads; unoptimized keeps full resolution.
+                // The stage reserves the canvas (no shift); full resolution.
                 <div className='relative size-full'>
                   <Image
                     key={current.src}
@@ -347,10 +339,7 @@ export function MediaCanvasViewer({
   );
 }
 
-/**
- * Shown in place of a file the browser couldn't decode, so a failure is
- * never a silent black frame: say what happened and hand over the original.
- */
+/** Stands in for a file the browser couldn't decode, with the original. */
 function MediaUnavailable({ item }: { readonly item: MediaCanvasItem }) {
   const message =
     item.kind === 'video'
@@ -377,11 +366,7 @@ function MediaUnavailable({ item }: { readonly item: MediaCanvasItem }) {
   );
 }
 
-/**
- * In-canvas transport for the video item — the same state the shell audio
- * dock renders, driven through `audio-chrome-state` so dock buttons and this
- * row never disagree.
- */
+/** In-canvas video transport: the same `audio-chrome-state` the dock renders. */
 function CanvasTransportBar() {
   const transport = useMediaCanvasTransport();
   if (!transport) return null;
