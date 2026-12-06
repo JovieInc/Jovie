@@ -233,6 +233,14 @@ const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 const EXACT_CAPTURE_ROUTES = [
   [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [
+    // The public pricing cards and comparison table render these feature names.
+    new Set([
+      'apps/web/lib/billing/public-pricing-features.ts',
+      'apps/web/lib/entitlements/registry.ts',
+    ]),
+    '/pricing',
+  ],
+  [
     // Shot specs and their re-rendered manifest render on /artist-profiles.
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
