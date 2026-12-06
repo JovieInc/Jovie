@@ -38,10 +38,13 @@ describe('local customer decision preflight', () => {
         GITHUB_TOKEN: '',
       },
     });
-  it('rejects missing metadata and validates a proposed body without GitHub credentials', () => {
-    const red = preflight('--pr-file', localPrPath);
-    expect(red.status).not.toBe(0);
-    expect(red.stderr).toContain('missing-metadata');
+  it('passes missing metadata as internal and validates a proposed body without GitHub credentials', () => {
+    const missing = preflight('--pr-file', localPrPath);
+    expect(missing.status, missing.stderr).toBe(0);
+    expect(JSON.parse(missing.stdout)).toMatchObject({
+      passed: true,
+      reason: 'missing-metadata',
+    });
     const bodyPath = join(checkout, 'body.md');
     writeFileSync(
       bodyPath,
@@ -98,15 +101,17 @@ describe('local customer decision preflight', () => {
     const bodyPath = join(checkout, 'repair.md');
     const decision = '<!-- customer-changelog/v1 {"releaseWorthy":false} -->';
     writeFileSync(bodyPath, decision);
-    const red = preflight(
+    const advice = preflight(
       '--pr-file',
       prPath,
       '--body-file',
       bodyPath,
       '--fleet'
     );
-    expect(red.status).not.toBe(0);
-    expect(red.stderr).toContain('red-before-green');
+    expect(advice.status, advice.stderr).toBe(0);
+    expect(JSON.parse(advice.stdout).fleet.warnings.join('\n')).toContain(
+      'red-before-green'
+    );
     writeFileSync(
       bodyPath,
       `${decision}\n\n## Red-before-green\n\n- Failing command: pnpm test\n- Failing run (before fix): https://github.com/JovieInc/Jovie/actions/runs/123\n`

@@ -9883,11 +9883,11 @@ const evidence = {{
     files: [{{ filename: 'scripts/example.mjs' }}], reviews: [], statuses: []
 }};
 assert.equal(evaluateSourceAdmission(evidence).allowed, true);
-evidence.pr.title = 'fix: example';
+evidence.pr.title = 'fix: example'; assert.equal(evaluateSourceAdmission(evidence).allowed, true);
+evidence.files = [{{ filename: 'scripts/a.test.mjs', status: 'modified', patch: '-assert.equal(actual, expected);' }}];
 const result = evaluateSourceAdmission(evidence);
 assert.equal(result.allowed, false);
-assert.equal(result.blockers.length, 1);
-assert.match(result.blockers[0], /^red-before-green:/);
+assert.deepEqual(result.blockers.map(b => b.split(':')[0]), ['assertions']);
 """
             result = subprocess.run(["node", "--input-type=module", "-e", driver],
                                     cwd=staging, capture_output=True, text=True, timeout=15)

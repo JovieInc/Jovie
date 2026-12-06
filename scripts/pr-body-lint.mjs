@@ -11,9 +11,9 @@ export const PR_URL_PLACEHOLDER = '<PR URL, set after open>';
 /** @param {{ title: string, body: string, labels?: string[], files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>, extra?: string[] }} input */
 export function gate({ title, body, labels = [], files, extra = [] }) {
   const lint = lintPrBody({ body, title, labels, files, evaluateFleetRules });
-  const errors = [
-    ...lint.errors.map(e => e.message),
-    ...extra,
+  // Only diff facts and the PR target block; leftover template text is advice.
+  const errors = [...lint.errors.map(e => e.message), ...extra];
+  const placeholders = [
     ...[...proseOnly(body).matchAll(/<[^<>\n]{3,}>/g)]
       .map(m => m[0])
       .filter(
@@ -26,5 +26,8 @@ export function gate({ title, body, labels = [], files, extra = [] }) {
       )
       .map(t => `placeholder: replace ${t} with real content`),
   ];
-  return { errors, warnings: lint.warnings.map(w => w.message) };
+  return {
+    errors,
+    warnings: [...lint.warnings.map(w => w.message), ...placeholders],
+  };
 }

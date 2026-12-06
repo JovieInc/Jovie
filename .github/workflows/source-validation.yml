@@ -1706,21 +1706,19 @@ jobs:
           set -euo pipefail
           test "$RESULTS" = 'success,success,success,success,success,success,success,success'
           [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+      # PR text never blocks a merge (2026-12-06): the fleet rules report
+      # prose rules as warnings, so the cross-workflow evidence lookup below only
+      # still gates Dependabot PRs, whose evidence run carries the blocking
+      # dependency review. Every other PR skips it: the lookup was the most
+      # common silent PR Ready stall (quota-deferred exit 75 with no rerun).
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach
       # the CI App key) on the dedicated CI App installation budget. This step
-      # trusts that workflow's RUNS, never a commit status: any branch can post
-      # a status named anything, but only main's copy of the workflow can
-      # produce a pull_request_target run of fleet-rules-evidence.yml. The
-      # newest run for this head must have completed after this PR event
-      # (stale pre-edit verdicts read as missing). Missing or in-flight evidence
-      # exits 75. A client exit 75 is a deferred lookup, not an empty run list:
-      # substituting one reported a passing verdict as missing after the evidence
-      # run had already succeeded. The evidence workflow re-runs this job when a
-      # verdict lands later. A lone PR Ready failure with that deferral in the log
-      # is rerun by the fix-red classifier, so nothing polls.
+      # trusts that workflow's RUNS, never a commit status: only main's copy of
+      # the workflow can produce a pull_request_target run of it. Missing or
+      # in-flight evidence exits 75 and the evidence workflow re-runs this job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ always() && github.event_name == 'pull_request' }}
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
         with:
           ref: main
           fetch-depth: 1
@@ -1733,14 +1731,14 @@ jobs:
             .github/actions/prime-node-toolcache/prime.sh
           sparse-checkout-cone-mode: false
       - name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ (always() && github.event_name == 'pull_request') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        if: ${{ (always() && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ always() && github.event_name == 'pull_request' }}
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
         with:
           node-version-file: .nvmrc
       - name: Require fleet-rule evidence
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' }}
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.user.login == 'dependabot[bot]' }}
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}

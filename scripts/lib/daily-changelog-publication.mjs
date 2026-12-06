@@ -301,9 +301,9 @@ export function evaluateCustomerNoteContract({ files, body, createdAt }) {
   )
     return { passed: true, applicable: false };
   const verdict = readCustomerNote(body);
+  const internal = ['internal', 'missing-metadata'].includes(verdict.reason); // no marker = internal
   return {
-    passed:
-      Boolean(verdict.note?.availability) || verdict.reason === 'internal',
+    passed: Boolean(verdict.note?.availability) || internal,
     applicable: true,
     reason:
       verdict.note && !verdict.note.availability

@@ -1071,27 +1071,22 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
     rmSync(root, { recursive: true, force: true });
   }
 });
-test('fleet metadata rules block native auto-merge admission until evidence is supplied', () => {
+test('PR text never blocks native auto-merge admission; a weakened assertion does', () => {
   const input = fixture();
   input.pr.title = 'fix(automation): repair gate';
-  const result = evaluateSourceAdmission(input);
-  assert.equal(result.allowed, false);
-  assert.ok(result.blockers.some(x => x.startsWith('red-before-green:')));
-  input.pr.body =
-    '## Red-before-green\nFailing command: `node --test scripts/fix.test.mjs`\nFailing run (before fix): https://github.com/JovieInc/Jovie/actions/runs/123';
   assert.equal(evaluateSourceAdmission(input).allowed, true);
   input.files = [{ filename: 'apps/web/lib/auth/session.ts' }];
-  assert.ok(
-    evaluateSourceAdmission(input).blockers.some(x =>
-      x.startsWith('locked-areas:')
-    )
-  );
-  input.pr.body += '\n## Locked areas\nGBrain: jovie-auth';
   assert.equal(evaluateSourceAdmission(input).allowed, true);
-  input.pr.body += '\n## Done receipt\nProduction verified.';
-  assert.ok(
-    evaluateSourceAdmission(input).blockers.some(x =>
-      x.startsWith('done-receipt:')
-    )
-  );
+  input.pr.body = '## Done receipt\nProduction verified.';
+  assert.equal(evaluateSourceAdmission(input).allowed, true);
+  input.files = [
+    {
+      filename: 'apps/web/tests/repair.test.ts',
+      status: 'modified',
+      patch: '-assert.equal(actual, expected);',
+    },
+  ];
+  const weakened = evaluateSourceAdmission(input);
+  assert.equal(weakened.allowed, false);
+  assert.ok(weakened.blockers.some(x => x.startsWith('assertions:')));
 });
