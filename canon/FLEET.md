@@ -93,20 +93,28 @@ WIP (dated 2026-08-17, **not current**): the old `1 sellability + 1 factory` sta
 
 The ~1000 teardown issues are a liability. Gem pulls only from Summer's admitted set. Exhaustive backlog classification already deferred most of them (Aug 9 RCA: 42 eligible, 904 deferred). Eligible is not admitted.
 
+### Reconcile a stalled portfolio delegation
+
+When an `improvement-portfolio-slo` alert reports Backlog past its 15-minute
+pickup SLO (for example, `gem-backlog-state-unobserved`), read the linked Linear
+issue and its state history before acting. Measure pickup latency from the
+delegation timestamp to the first subsequent transition to In Progress. Confirm
+the owner from the pickup receipt when available, and record the current state
+and assignee separately.
+
+- If the issue is now in Todo with an assignee, preserve the assignment and
+  leave pickup to that owner. Use the history and pickup receipt to verify
+  whether an earlier pickup met the SLO. Todo alone does not prove acceptance.
+- If the issue still needs pickup, route it through Gem admission or an
+  authorized direct owner. Confirm the handoff in Linear when the issue reaches
+  In Progress with an owner. Summer leaves the Todo transition to Gem admission.
+- If the issue already has an owner and has reached In Progress or a later
+  delivery state, reconcile the alert against that existing pickup. A late
+  pickup still missed the SLO. Keep the existing owner and linked PRs.
+- If the state, history, or owner cannot be verified, record the missing
+  evidence and leave execution acceptance unverified.
+
 Work admission and production promotion stay separate typed authorities (GREEN / AMBER / RED). Nothing authenticates as Tim to strip `queue-deferred` or jump the merge queue.
-
-### Stalled portfolio delegation
-
-When an `improvement-portfolio-slo` alert reports
-`gem-backlog-state-unobserved`, open the delegated Linear issue and check its
-current state, assignee, and state history. If it is still unowned in Backlog,
-use an authorized direct pickup that records an assignee and an In Progress
-receipt, or route it through Gem admission. Summer does not promote it to Todo.
-
-If the issue has since moved to Todo and gained an assignee, preserve that
-assignment and leave pickup to the existing owner. Verify the alert's
-15-minute SLO against the timestamp of an In Progress transition with an owner.
-A current Todo state or a late transition cannot establish timely acceptance.
 
 ---
 

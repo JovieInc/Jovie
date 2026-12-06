@@ -148,7 +148,7 @@ class FakeIntakeLinear:
 
     def __init__(self, existing=()):
         self.rows = {row["id"]: {**row, "comments": list(row.get("comments") or [])} for row in existing}
-        self.creates, self.comments, self.reads = [], [], []
+        self.creates, self.comments, self.reads, self.updates = [], [], [], []
 
     def destination(self, fingerprint: str) -> str:
         return intake_linear.intake_destination("team", fingerprint)
@@ -169,8 +169,14 @@ class FakeIntakeLinear:
             return {"issues": {"nodes": rows, "pageInfo": {"hasNextPage": False, "endCursor": None}}}
         if "comments(filter:" in query:
             issue = self.rows[variables["i"]]
-            return {"issue": {"comments": {"nodes": [{"body": body} for body in issue["comments"]
+            return {"issue": {"state": {"type": issue.get("state_type", "backlog")},
+                              "completedAt": issue.get("completedAt"), "canceledAt": issue.get("canceledAt"),
+                              "comments": {"nodes": [{"body": body} for body in issue["comments"]
                                                      if variables["m"] in body]}}}
+        if "issueUpdate(" in query:
+            self.updates.append(dict(variables))
+            self.rows[variables["i"]]["state_type"] = variables["s"]
+            return {"issueUpdate": {"success": True}}
         if "commentCreate(" in query:
             issue = self.rows[variables["i"]]
             issue["comments"].append(variables["b"])

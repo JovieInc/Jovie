@@ -58,17 +58,30 @@ database access, service provisioning, or placeholder secrets. Set
 runs `scripts/codex-cloud-setup.mjs`, including in SessionStart, and does not
 enter the authenticated local setup or GBrain maintenance path.
 
-Install and activate the Node and pnpm versions from `.nvmrc` and
-`package.json.packageManager` before invoking the bootstrap. pnpm must be
-available. The bootstrap verifies both exact pins and runs frozen dependency
-installation with optional browser/ONNX downloads disabled. An install or
-version failure propagates; setup never labels it as success.
+Use this setup script for a published per-agent Codex Cloud environment that
+checks out Jovie. Run it from the checkout with Bash, Node, and npm available.
+If your environment is named Default, verify it is on the
+[current Cloud platform](canon/FLEET.md) before editing it.
 
-Setup shell exports do not persist into later cloud command shells. Retain
-the toolchain on disk and activate its PATH in the cloud Start skill. Refresh
-frozen dependencies after a checkout or lockfile change. Use only the
-per-agent Codex cloud environments, never a legacy one; see the guardrail in
-[canon/FLEET.md](canon/FLEET.md).
+```bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+node_version="$(tr -d '[:space:]' < .nvmrc)"
+pnpm_package="$(node -p 'require("./package.json").packageManager')"
+toolchain_dir=/workspace/jovie-toolchain
+
+npm install --prefix "$toolchain_dir" --no-audit --no-fund \
+  "node@$node_version" "$pnpm_package"
+export PATH="$toolchain_dir/node_modules/.bin:$PATH"
+JOVIE_CODEX_SECRET_FREE=1 bash scripts/codex-setup.sh
+```
+
+The bootstrap checks both pins, installs frozen dependencies with optional
+browser/ONNX downloads disabled, and propagates setup failures. Setup shell
+exports expire when the script exits. In later command shells, prepend
+`/workspace/jovie-toolchain/node_modules/.bin` to `PATH` through the cloud
+Start skill. Rerun setup after a checkout changes the toolchain pins or lockfile.
 
 Authenticated web tests/builds, browser E2E, database/migration checks, native
 builds, and release acceptance require their own environments and receipts.
