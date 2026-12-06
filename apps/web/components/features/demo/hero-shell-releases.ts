@@ -8,6 +8,7 @@
  * placeholder rather than borrowed or invented art.
  */
 
+import { MARKETING_SAFE_RELEASE_TITLES } from '@/data/marketing/marketingSafeReleases';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
@@ -15,13 +16,6 @@ import {
   DEMO_PROVIDER_CONFIG,
   FOUNDER_DEMO_RELEASE_VIEW_MODELS,
 } from './mock-release-data';
-
-/**
- * Founder rule: artist song ratings are private. Songs the founder rated
- * "never push" must never appear in marketing, demos or emails. No repo flag
- * exists for this yet, so the denylist lives here and a test enforces it.
- */
-export const HERO_SHELL_TITLE_DENYLIST: readonly string[] = ['Seaside Heights'];
 
 const PROFILE_ID = 'demo-founder-profile';
 const ART = '/img/releases';
@@ -46,8 +40,8 @@ interface CatalogEntry {
 
 // Real public singles (MusicBrainz, artwork from the DSP cover), newest first.
 // Releases with no real artwork are left out of the capture. Durations and
-// weekly numbers are demo placeholders. Seaside Heights is deliberately absent
-// (private catalog rating: never used in marketing).
+// weekly numbers are demo placeholders. Only titles on the marketing-safe
+// allowlist render (see HERO_SHELL_RELEASES).
 const CATALOG: readonly CatalogEntry[] = [
   {
     slug: 'take-me-over-austin-leeds-remix',
@@ -166,9 +160,9 @@ function catalogRelease(entry: CatalogEntry): ReleaseViewModel {
 const PERSONA_WEEKLY_STREAMS = [243, 96, 61];
 
 /**
- * Types shown: single, remix (a single), music video. Never Say a Word is the
- * persona's music video. EPs are intentionally absent: the catalog fixture has
- * no verified track lists for them.
+ * The capture shows only releases on the marketing-safe allowlist
+ * (MARKETING_SAFE_RELEASE_TITLES): singles and remixes, newest first. EPs are
+ * intentionally absent: the catalog fixture has no verified track lists.
  */
 export const HERO_SHELL_RELEASES: readonly ReleaseViewModel[] = [
   ...FOUNDER_DEMO_RELEASE_VIEW_MODELS.map((release, index) => ({
@@ -176,7 +170,9 @@ export const HERO_SHELL_RELEASES: readonly ReleaseViewModel[] = [
     weeklyStreams: PERSONA_WEEKLY_STREAMS[index] ?? null,
   })),
   ...CATALOG.map(catalogRelease),
-].sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+]
+  .filter(release => MARKETING_SAFE_RELEASE_TITLES.includes(release.title))
+  .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
 
 /** The release whose right rail is open before any hover. */
 export const HERO_SHELL_INITIAL_RELEASE_ID = 'tim-the-deep-end';

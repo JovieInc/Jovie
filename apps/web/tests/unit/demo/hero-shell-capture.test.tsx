@@ -157,8 +157,11 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
 // Vitest's cold module transforms as part of the track-number regression.
 await import('@/components/organisms/release-sidebar');
 
-const { HERO_SHELL_RELEASES, HERO_SHELL_TITLE_DENYLIST } = await import(
+const { HERO_SHELL_RELEASES } = await import(
   '@/features/demo/hero-shell-releases'
+);
+const { MARKETING_SAFE_RELEASE_TITLES } = await import(
+  '@/data/marketing/marketingSafeReleases'
 );
 const { HeroShellCapture } = await import(
   '@/app/dev/hero-shell/HeroShellCapture'
@@ -194,16 +197,11 @@ describe('hero shell capture (/dev/hero-shell)', () => {
   }, HERO_TIMEOUT_MS);
 
   it(
-    'never includes a private/never-push title (denylist)',
+    'shows only releases on the marketing-safe allowlist',
     () => {
-      const haystack = JSON.stringify(HERO_SHELL_RELEASES).toLowerCase();
-      for (const denied of HERO_SHELL_TITLE_DENYLIST) {
-        expect(haystack).not.toContain(denied.toLowerCase());
-        expect(haystack).not.toContain(
-          denied.toLowerCase().replaceAll(' ', '-')
-        );
+      for (const release of HERO_SHELL_RELEASES) {
+        expect(MARKETING_SAFE_RELEASE_TITLES).toContain(release.title);
       }
-      expect(HERO_SHELL_TITLE_DENYLIST).toContain('Seaside Heights');
     },
     HERO_TIMEOUT_MS
   );
@@ -235,10 +233,13 @@ describe('hero shell capture (/dev/hero-shell)', () => {
       for (const release of HERO_SHELL_RELEASES) {
         expect(rowFor(release.id)).toBeTruthy();
       }
-      expect(HERO_SHELL_RELEASES.length).toBeGreaterThanOrEqual(12);
+      // Marketing-safe allowlist: every allowlisted release, singles only.
+      expect(HERO_SHELL_RELEASES).toHaveLength(
+        MARKETING_SAFE_RELEASE_TITLES.length
+      );
       expect(
         new Set(HERO_SHELL_RELEASES.map(release => release.releaseType))
-      ).toEqual(new Set(['single', 'music_video']));
+      ).toEqual(new Set(['single']));
       expect(await railLink('the-deep-end')).toBeTruthy();
     },
     HERO_TIMEOUT_MS
@@ -304,8 +305,8 @@ describe('hero shell capture (/dev/hero-shell)', () => {
       await user.hover(rowFor('tim-doge-to-mars'));
       expect(await railLink('doge-to-mars')).toBeTruthy();
 
-      await user.hover(rowFor('tim-this-is-love'));
-      expect(await railLink('this-is-love')).toBeTruthy();
+      await user.hover(rowFor('tim-supernova-girl'));
+      expect(await railLink('supernova-girl')).toBeTruthy();
       await waitFor(() =>
         expect(screen.queryByText('jov.ie/timwhite/doge-to-mars')).toBeNull()
       );

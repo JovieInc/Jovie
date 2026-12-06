@@ -19,6 +19,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { buildPrintSvg, renderMockup } from '@/lib/merch/artwork';
+import { reviewMerchContent } from '@/lib/merch/content-review';
 import type { MerchDesignLane } from '@/lib/merch/types';
 
 const DEFAULT_OUT_DIR = join(process.cwd(), 'public', 'images', 'merch');
@@ -31,10 +32,10 @@ interface ProofConcept {
   readonly productType: string;
 }
 
-const CONCEPTS: readonly ProofConcept[] = [
+export const INSTANT_MERCH_PROOF_CONCEPTS: readonly ProofConcept[] = [
   {
-    slug: 'never-say-a-word-tee',
-    designName: 'Never Say A Word',
+    slug: 'tomorrow-sounds-tee',
+    designName: 'Tomorrow Sounds',
     lane: 'band_tour_uniform',
     concept: 'Single lyric line over the release artwork palette.',
     productType: 'premium tee',
@@ -61,7 +62,18 @@ export async function generateInstantMerchProofs(
   mkdirSync(outDir, { recursive: true });
   const outputPaths: string[] = [];
 
-  for (const item of CONCEPTS) {
+  for (const item of INSTANT_MERCH_PROOF_CONCEPTS) {
+    // The pipeline's content rules gate every proof, exactly as a live design.
+    const review = reviewMerchContent({
+      concept: item.concept,
+      labels: [item.designName, item.productType],
+    });
+    if (review.verdict !== 'pass') {
+      throw new Error(
+        `${item.slug} fails merch content review: ${review.failureCodes.join(', ')}`
+      );
+    }
+
     const printFile = await sharp(
       buildPrintSvg({
         artistName: 'Tim White',
