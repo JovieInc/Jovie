@@ -29,7 +29,7 @@ const LIBRARY_RAIL_RECOMMENDATION_INJECTION_PATHS = [
     role: 'Renderer. Must filter through canRenderScopedItemInLibraryInspector.',
   },
   {
-    path: 'app/app/(shell)/library/LibrarySurface.tsx',
+    path: 'app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx',
     scopeType: 'release-or-track',
     leak: null,
     role: 'Mounts PostReleasePanel for release items and linkedReleaseId tracks.',
@@ -170,7 +170,11 @@ describe('inspector scope integrity', () => {
     expect(panel).not.toContain("subjectType === 'artist'");
 
     const surface = readSource('app/app/(shell)/library/LibrarySurface.tsx');
-    expect(surface).toContain('<PostReleasePanel');
+    expect(surface).toContain('<WorkInspectorDocumentsAndActivity');
+    const activity = readSource(
+      'app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx'
+    );
+    expect(activity).toContain('<PostReleasePanel');
 
     expect(
       libraryInspectorSelectionForAsset({

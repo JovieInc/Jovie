@@ -373,6 +373,28 @@
       "$type": "dimension"
     }
   },
+  "logoSize": {
+    "compact": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "chrome": {
+      "$value": "20px",
+      "$type": "dimension"
+    },
+    "control": {
+      "$value": "24px",
+      "$type": "dimension"
+    },
+    "marketing": {
+      "$value": "28px",
+      "$type": "dimension"
+    },
+    "splash": {
+      "$value": "32px",
+      "$type": "dimension"
+    }
+  },
   "size": {
     "headerHeight": {
       "$value": "32px",

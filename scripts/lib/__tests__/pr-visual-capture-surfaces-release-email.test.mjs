@@ -54,3 +54,22 @@ describe('Checkout server visual routing', () => {
     });
   });
 });
+
+describe('Today email visual routing', () => {
+  it('uses functional evidence for email HTML and review tokens while still routing neighboring UI', () => {
+    const emailFiles = [
+      'apps/web/lib/content-universe/review-token.ts',
+      'apps/web/lib/content-universe/today-email.ts',
+    ];
+    expect(routeChangedFiles(emailFiles)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+
+    const neighboringUi = 'apps/web/lib/content-universe/review-card.tsx';
+    expect(routeChangedFiles([...emailFiles, neighboringUi])).toMatchObject({
+      shouldReview: true,
+      missingCoverage: [{ file: neighboringUi, reason: 'unsupported-surface' }],
+    });
+  });
+});

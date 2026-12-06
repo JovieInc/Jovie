@@ -1,4 +1,10 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
@@ -6,7 +12,12 @@ import {
   requestFullAudioPlayer,
   resetAudioChromeSnapshot,
 } from './audio-chrome-state';
-import { playTrack, resetPlayback } from './o-presence/o-presence.test-harness';
+import {
+  playerActions,
+  playTrack,
+  resetPlayback,
+  setPlayback,
+} from './o-presence/o-presence.test-harness';
 
 vi.mock('@/components/organisms/release-sidebar/useTrackAudioPlayer', () =>
   import('./o-presence/o-presence.test-harness').then(mod => mod.playerModule())
@@ -81,4 +92,42 @@ it('hands focus back to Hide Player when the sidebar mini expands', async () => 
   await user.keyboard('{Enter}');
   const hide = await screen.findByRole('button', { name: 'Hide Player' });
   await waitFor(() => expect(hide).toHaveFocus());
+});
+
+it('routes mute and arrow shortcuts without taking over text entry', () => {
+  render(
+    <>
+      <PersistentAudioBar />
+      <input aria-label='Search tracks' />
+    </>
+  );
+  playTrack();
+  setPlayback({ hasNext: true, hasPrevious: true });
+
+  fireEvent.keyDown(window, { key: 'm' });
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.keyDown(window, { key: 'ArrowLeft', shiftKey: true });
+  fireEvent.keyDown(window, { key: 'ArrowRight', shiftKey: true });
+  const editor = screen.getByRole('textbox', { name: 'Search tracks' });
+  fireEvent.keyDown(editor, { key: 'm' });
+  fireEvent.keyDown(editor, { key: 'ArrowLeft' });
+
+  expect(playerActions.toggleMute).toHaveBeenCalledTimes(1);
+  expect(playerActions.seekBy.mock.calls).toEqual([[-5], [5]]);
+  expect(playerActions.playPrevious).toHaveBeenCalledTimes(1);
+  expect(playerActions.playNext).toHaveBeenCalledTimes(1);
+});
+
+it('adjusts volume and toggles mute from the expanded dock', () => {
+  render(<PersistentAudioBar />);
+  playTrack();
+  act(() => requestFullAudioPlayer());
+  const dock = within(screen.getByTestId('audio-surface-expanded-shell'));
+  fireEvent.change(dock.getByRole('slider', { name: 'Volume' }), {
+    target: { value: '40' },
+  });
+  expect(playerActions.setVolume).toHaveBeenCalledWith(0.4);
+  fireEvent.click(dock.getByRole('button', { name: 'Mute' }));
+  expect(playerActions.toggleMute).toHaveBeenCalledOnce();
 });

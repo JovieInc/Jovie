@@ -9,6 +9,7 @@ import {
 } from '../../packages/copy/judge.ts';
 import { routedTransport } from '../../packages/copy/transport.ts';
 import {
+  exportContentProject,
   generateProject,
   readHistory,
   renderProject,
@@ -21,6 +22,7 @@ const usage = `Content OS P0 (repo-local; uses the authenticated Codex subscript
   pnpm jovie script "<idea>" [--output <directory>] [--model openai/<model>]
   pnpm jovie script --input <transcript.txt> [--output <directory>]
   pnpm jovie script show <directory> [--json]
+  pnpm jovie script export <directory>
   pnpm jovie script lock <directory> <B-number>
   pnpm jovie script unlock <directory> <B-number>
   pnpm jovie script regenerate <directory> --feedback "<revision request>"
@@ -60,7 +62,7 @@ export async function runContentCli(
     if (positionals[0] !== 'script')
       throw new Error('Expected script command.');
     const action = positionals[1];
-    const editing = ['lock', 'unlock', 'regenerate', 'show'].includes(
+    const editing = ['lock', 'unlock', 'regenerate', 'show', 'export'].includes(
       action ?? ''
     );
     if (editing && (values.input || values.output))
@@ -71,10 +73,7 @@ export async function runContentCli(
       throw new Error('--feedback requires regenerate.');
     if (editing && action !== 'regenerate' && values.model)
       throw new Error('--model requires generation or regeneration.');
-    const previous = editing
-      ? readHistory(resolve(positionals[2] ?? '')).at(-1)
-      : undefined;
-    if (editing && (!positionals[2] || !previous))
+    if (editing && !positionals[2])
       throw new Error('Provide an existing project directory.');
     const expected =
       action === 'lock' || action === 'unlock'
@@ -95,6 +94,14 @@ export async function runContentCli(
     );
     if (!editing && existsSync(join(dir, 'project.jsonl')))
       throw new Error('Project already exists. Use script regenerate.');
+    if (action === 'export') {
+      if (values.json) throw new Error('Export already outputs JSON Lines.');
+      const history = exportContentProject(dir);
+      if (dependencies.stdout) dependencies.stdout(history);
+      else process.stdout.write(history);
+      return 0;
+    }
+    const previous = editing ? readHistory(dir).at(-1) : undefined;
     if (action === 'show' && previous) {
       out(values.json ? JSON.stringify(previous) : renderProject(previous));
       return 0;

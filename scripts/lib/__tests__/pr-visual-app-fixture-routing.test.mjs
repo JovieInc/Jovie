@@ -1,5 +1,9 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
   REQUIRED_CAPTURE_VIEWPORTS,
   validateCaptureManifest,
@@ -19,7 +23,7 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
-    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
         routes: [FOUNDER_FUNNEL_ROUTE],
@@ -33,6 +37,35 @@ describe('app render fixture routing', () => {
         { file: otherOperatorFile, reason: 'unsupported-surface' },
       ],
     });
+  });
+
+  it('routes the Growth Board to its populated story', () => {
+    expect(
+      routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])
+    ).toMatchObject({
+      routes: ['/iframe.html?id=admin-growth-board--desktop&viewMode=story'],
+      review_status: 'advisory',
+    });
+  });
+
+  it('routes the Costs page, ledger and reader changes to the same alert story', () => {
+    const costsFiles = [
+      'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
+      'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+      'apps/web/app/app/(shell)/admin/costs/page.tsx',
+      'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
+      'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+    ];
+    for (const file of costsFiles) {
+      const result = routeChangedFiles([file]);
+      expect(result).toMatchObject({
+        routes: [
+          '/iframe.html?id=admin-costs-company-burn-ledger--with-alerts&viewMode=story',
+        ],
+        review_status: 'advisory',
+      });
+      expect(result.missingCoverage).toBeUndefined();
+    }
   });
 
   it('routes the metric UI to actual fixtures without treating backend reads as UI', () => {
@@ -189,8 +222,10 @@ describe('app render fixture routing', () => {
     'captures every fixture when the shared route or registry changes: %s',
     file => {
       expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/chat-tool-result',
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-documents',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
@@ -250,6 +285,17 @@ describe('app render fixture routing', () => {
     expect(routing.review_status).toBe('advisory');
   });
 
+  it('routes the release audio panel to both audio detail and active upload captures', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
+  });
+
   it('captures the PR #27157 change set with no missing coverage', () => {
     const routing = routeChangedFiles([
       'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
@@ -261,6 +307,22 @@ describe('app render fixture routing', () => {
     ]);
     expect(routing.missingCoverage).toBeUndefined();
     expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
+  });
+
+  it('requires the audio detail capture for the JOV-16717 change set', () => {
+    const routing = routeChangedFiles([
+      'apps/web/app/api/library/audio/confirm/route.ts',
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.stories.tsx',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+      'apps/web/lib/audio/match-release-audio.ts',
+      'apps/web/lib/audio/resolve-release-recording.ts',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+      '/renders/surfaces/library-work?capture=audio-upload',
+    ]);
   });
 
   it('keeps the catalog columns on the catalog fixture', () => {
@@ -276,13 +338,27 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({
       routes: [],
       review_status: 'unavailable',
       missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+
+  it('captures the document workspace and release picker in their respective fixtures', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+        'apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx',
+      ])
+    ).toMatchObject({
+      routes: [
+        '/iframe.html?id=app-library-release-document-attachment--attached-draft&viewMode=story',
+        '/renders/surfaces/library-documents',
+      ],
+      review_status: 'advisory',
     });
   });
 
@@ -300,5 +376,58 @@ describe('app render fixture routing', () => {
         },
       ],
     });
+  });
+});
+
+describe('Shared dashboard view capture', () => {
+  it('routes the public page and viewer state to the real share fixture', () => {
+    const files = [
+      'apps/web/app/api/views/[token]/route.ts',
+      'apps/web/app/v/[token]/page.tsx',
+      'apps/web/components/features/views/SharedViewPage.stories.tsx',
+      'apps/web/components/features/views/SharedViewPage.tsx',
+      'apps/web/lib/views/service.server.ts',
+      'apps/web/lib/views/viewer-state.ts',
+    ];
+    expect(routeChangedFiles(files)).toMatchObject({
+      routes: ['/v/screen-cert'],
+      shouldReview: true,
+      review_status: 'advisory',
+    });
+  });
+});
+
+describe('Missing surface coverage', () => {
+  it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
+    const files = [
+      'apps/ios/Jovie/ContactsView.swift',
+      'apps/macos/Jovie/ContactsView.swift',
+      'apps/web/app/(admin)/page.tsx',
+      'apps/web/app/(home)/page.tsx',
+    ];
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual(['/']);
+    expect(routing.missingCoverage.map(item => item.file)).toEqual(
+      files.slice(0, 3)
+    );
+    const dir = await mkdtemp(join(tmpdir(), 'visual-missing-surface-'));
+    try {
+      await writeFile(join(dir, 'routing.json'), JSON.stringify(routing));
+      await writeFile(
+        join(dir, 'manifest.json'),
+        JSON.stringify({ captures: [{ route: '/', status: 'captured' }] })
+      );
+      const result = evaluateVisualEvidence({
+        artifactDir: dir,
+        stages: { capture: 'success' },
+      });
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe('unavailable');
+      expect(result.missingEvidence).toContain(
+        `unsupported-surface:${files[0]}`
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

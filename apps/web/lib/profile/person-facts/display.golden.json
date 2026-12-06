@@ -1,0 +1,76 @@
+{
+  "height": ["5'10\"", "5'10\"", "178"],
+  "birth_date": ["2000-02-29", "02-29", null],
+  "birth_place": ["Austin, TX", "Austin, TX", null],
+  "hometown": ["Brooklyn, NY", "Brooklyn, NY", null],
+  "nationality": ["Canadian", "Canadian", null],
+  "languages": [["English", "French"], "English, French", null],
+  "representation": [
+    ["Example Agency · management · New York"],
+    "Example Agency · management · New York",
+    null
+  ],
+  "alumni_of": [["NYU"], "NYU", null],
+  "awards": [["Best New Artist"], "Best New Artist", null],
+  "bust_chest": ["32", "32\"", "81"],
+  "waist": ["24in", "24\"", "61"],
+  "hips": ["90 cm", "35.4\"", "90"],
+  "inseam": ["750 mm", "29.5\"", "75"],
+  "dress_size": ["US 4", "US 4", null],
+  "suit_size": ["IT 48R", "IT 48R", null],
+  "shoe_size": ["EU 39", "EU 39", null],
+  "hair_color": ["Black", "Black", null],
+  "eye_color": ["Hazel", "Hazel", null],
+  "divisions": [["Fashion", "Commercial"], "Fashion, Commercial", null],
+  "mother_agency": ["Example Agency", "Example Agency", null],
+  "boards": [["Example Agency · Paris"], "Example Agency · Paris", null],
+  "playing_age_range": ["25–35", "25–35", null],
+  "unions": [["SAG-AFTRA", "Equity"], "SAG-AFTRA, Equity", null],
+  "accents": [["General American"], "General American", null],
+  "special_skills": [["Stage combat"], "Stage combat", null],
+  "vocal_range": ["F3–C6", "F3–C6", null],
+  "reel_url": ["https://example.com/reel", "https://example.com/reel", null],
+  "imdb_url": [
+    "https://www.imdb.com/name/nm0000001/",
+    "https://www.imdb.com/name/nm0000001/",
+    null
+  ],
+  "headshots": [
+    ["https://example.com/headshot.jpg"],
+    "https://example.com/headshot.jpg",
+    null
+  ],
+  "weight": ["70 kg", "154.3 lb", "70 kg"],
+  "sport": ["Basketball", "Basketball", null],
+  "position": ["Point guard", "Point guard", null],
+  "team": ["Liberty", "Liberty", null],
+  "jersey_number": ["07", "07", null],
+  "league": ["WNBA", "WNBA", null],
+  "dominant_side": ["left", "left", null],
+  "college": ["Stanford", "Stanford", null],
+  "personal_bests": [
+    ["100 m · 11.4 s · 2025-07-07"],
+    "100 m · 11.4 s · 2025-07-07",
+    null
+  ],
+  "books": [
+    ["Example Book · ISBN 9780000000002 · Example Press · 2025"],
+    "Example Book · ISBN 9780000000002 · Example Press · 2025",
+    null
+  ],
+  "genres": [["Historical fiction"], "Historical fiction", null],
+  "literary_agent": ["Example Agent", "Example Agent", null],
+  "bestseller_lists": [["Sunday Times"], "Sunday Times", null],
+  "company": [
+    ["Example Inc. · https://example.com"],
+    "Example Inc. · https://example.com",
+    null
+  ],
+  "title": ["CEO", "CEO", null],
+  "founded_year": ["2020", "2020", null],
+  "press_mentions": [
+    ["https://example.com/press"],
+    "https://example.com/press",
+    null
+  ]
+}

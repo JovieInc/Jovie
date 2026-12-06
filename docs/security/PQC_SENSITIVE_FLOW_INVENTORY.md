@@ -137,3 +137,4 @@ identity. Registry ingestion remains pending for this slice.
 - JOV-6275 supplies effective Neon deployment and recovery identity.
 - JOV-16463 and JOV-16465 consume aggregate format and key-lifecycle evidence.
 - JOV-16464 consumes measured transport gaps and compatibility evidence.
+- JOV-16466 extends this inventory with [signer and verifier lifecycle decisions](PQC_AUTHENTICATION_SIGNATURE_MIGRATION.md).

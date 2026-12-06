@@ -236,30 +236,24 @@ test('runAdvisoryCloses fails closed when a rate limit lands on the LAST group',
   assert.equal(r.actions[0].ok, false);
 });
 
-test('runAdvisoryCloses records noop for groups without a candidate issue', async () => {
-  let calls = 0;
+test('runAdvisoryCloses records settled groups without Linear close actions', async () => {
+  const completed = 'secadv-ghsa-aaaa-bbbb-cccc-left-pad';
+  const missing = 'secadv-ghsa-zzzz-yyyy-xxxx-none';
   const r = await runAdvisoryCloses({
-    closes: [closeGroup('secadv-ghsa-zzzz-yyyy-xxxx-none')],
+    closes: [closeGroup(completed), closeGroup(missing)],
     candidates: [
-      candidateNode(
-        'i1',
-        '[secadv-ghsa-aaaa-bbbb-cccc-left-pad] HIGH left-pad'
-      ),
+      {
+        ...candidateNode('i1', `[${completed}] HIGH left-pad`),
+        state: { id: 'done', name: 'Verified', type: 'completed' },
+      },
     ],
-    close: async () => {
-      calls += 1;
-      return { ok: true, action: 'resolved' };
-    },
+    close: async () => assert.fail('settled groups must not call Linear'),
   });
   assert.equal(r.ok, true);
-  assert.equal(calls, 0, 'no Linear close must fire without a candidate');
-  assert.deepEqual(r.actions, [
-    {
-      fingerprint: 'secadv-ghsa-zzzz-yyyy-xxxx-none',
-      op: 'close',
-      ok: true,
-      action: 'none',
-    },
+  assert.deepEqual(r.actions, []);
+  assert.deepEqual(r.skipped, [
+    { fingerprint: completed, op: 'close', ok: true, action: 'already_closed' },
+    { fingerprint: missing, op: 'close', ok: true, action: 'none' },
   ]);
 });
 
@@ -267,6 +261,10 @@ test('runAdvisoryCloses closes matched groups and stays green while all succeed'
   const r = await runAdvisoryCloses({
     closes: [closeGroup('secadv-ghsa-aaaa-bbbb-cccc-left-pad')],
     candidates: [
+      {
+        ...candidateNode('i0', '[secadv-ghsa-aaaa-bbbb-cccc-left-pad] old'),
+        state: { id: 'done', name: 'Verified', type: 'completed' },
+      },
       candidateNode(
         'i1',
         '[secadv-ghsa-aaaa-bbbb-cccc-left-pad] HIGH left-pad'

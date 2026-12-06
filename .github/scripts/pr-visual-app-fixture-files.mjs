@@ -2,6 +2,18 @@
 // explicit fixture state through /renders/surfaces/[surface]
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
 // a change to the shared registry routes to every surface.
+export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
+  'apps/web/components/jovie/components/ChatOpsDataCard.stories.tsx',
+  'apps/web/components/jovie/components/ChatOpsDataCard.tsx',
+  'apps/web/components/jovie/tool-ui.stories.tsx',
+  'apps/web/components/jovie/tool-ui.tsx',
+  'apps/web/lib/chat/tool-events.ts',
+  'apps/web/lib/chat/tool-ui-registry.ts',
+  'apps/web/lib/ovie/ops-card.ts',
+  'apps/web/lib/ovie/summer-chart-cards.server.ts',
+  'apps/web/lib/ovie/summer-chart-cards.ts',
+  'apps/web/lib/screen-cert/ChatToolResultRenderFixture.tsx',
+]);
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
   '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',

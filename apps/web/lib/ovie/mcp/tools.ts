@@ -39,6 +39,7 @@ import {
   createWorkflowCaptureRequest,
   getWorkflowCaptureReceipt,
 } from '@/lib/workflow-capture/server';
+import { approvedPhotoTool } from './approved-photo-tool';
 import {
   certificationPasses,
   findProfileCapability,
@@ -139,6 +140,7 @@ export function listOvieMcpTools() {
 }
 
 function toolInputSchema(name: OvieMcpToolName): Record<string, unknown> {
+  if (name === approvedPhotoTool.name) return approvedPhotoTool.inputSchema;
   if (name === 'list_linear_issues') {
     return {
       type: 'object',
@@ -358,6 +360,7 @@ function toolInputSchema(name: OvieMcpToolName): Record<string, unknown> {
 }
 
 function toolDescription(name: OvieMcpToolName): string {
+  if (name === approvedPhotoTool.name) return approvedPhotoTool.description;
   switch (name) {
     case 'get_org_state':
       return 'Concise Ovie org/product state for a query.';
@@ -420,6 +423,8 @@ export async function callOvieMcpTool(
   const authz = authorizeOvieMcpTool(principal, name);
   if (!authz.ok) return authz;
 
+  if (name === approvedPhotoTool.name)
+    return approvedPhotoTool.call(principalUserId(principal), args);
   const turn = bindEveIdentityForTurn(OVIE_MCP_IDENTITY);
   if (
     isOvieWriteTool(name) &&

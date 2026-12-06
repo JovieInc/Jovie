@@ -3841,6 +3841,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/library/documents/releases/route.ts",
+      "kind": "handler",
+      "route": "/api/library/documents/releases",
+      "methods": ["GET", "PATCH"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/library/documents/route.ts",
       "kind": "handler",
       "route": "/api/library/documents",
@@ -4001,6 +4009,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/approvals/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/approvals",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/audience/highlights/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/audience/highlights",
@@ -4076,6 +4092,30 @@
       "source": "apps/web/app/api/mobile/v1/me/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/me",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/approved/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/approved",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/verdicts/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/verdicts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/versions/[versionId]/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/versions/[versionId]",
       "methods": ["GET"],
       "surface": "deferred",
       "classification": "C"
@@ -4293,6 +4333,22 @@
       "kind": "handler",
       "route": "/api/ovie/certifications",
       "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/[requestId]/[candidate]/[image]/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates/[requestId]/[candidate]/[image]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates",
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -5077,6 +5133,14 @@
       "kind": "handler",
       "route": "/api/version",
       "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/views/[token]/route.ts",
+      "kind": "handler",
+      "route": "/api/views/[token]",
+      "methods": ["DELETE", "GET"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -6898,6 +6962,13 @@
       "source": "apps/web/app/app/(shell)/library/actions.ts",
       "kind": "action",
       "export": "restoreLibraryMerchCard",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/library/approved-photos/actions.ts",
+      "kind": "action",
+      "export": "revokePhotoApproval",
       "surface": "deferred",
       "classification": "C"
     },

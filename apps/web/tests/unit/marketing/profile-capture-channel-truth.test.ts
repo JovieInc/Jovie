@@ -14,9 +14,7 @@ const smsIsPublic = publicRows.some(name => /\bsms\b|\btext\b/i.test(name));
 
 describe('profile capture channel claims', () => {
   it('names only the notification channels public pricing lists', () => {
-    expect(publicRows).toContain(
-      'Release notifications (email to your audience)'
-    );
+    expect(publicRows).toContain('Release emails to subscribers who opted in');
     // When SMS becomes a public row, update this test and the copy together.
     expect(smsIsPublic).toBe(false);
     for (const tile of PROFILE_STATE_TILES) {

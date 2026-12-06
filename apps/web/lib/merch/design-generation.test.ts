@@ -317,7 +317,9 @@ describe('generateMerchDesigns mockup enrichment', () => {
     dbHarness.queue(undefined); // insert merchDesignOptions (the ready option)
     dbHarness.queue(undefined); // update merchGenerationBatches -> ready
 
+    const requestDeadlineAt = Date.now() + 60_000;
     const result = await generateMerchDesigns({
+      requestDeadlineAt,
       profileId: '44444444-4444-4444-8444-444444444444',
       clerkUserId: 'clerk_test_user',
       prompt: 'stadium hoodie graphic',
@@ -333,7 +335,9 @@ describe('generateMerchDesigns mockup enrichment', () => {
     expect(result.success).toBe(true);
     expect(scheduleMerchMockupEnrichment).toHaveBeenCalledOnce();
 
-    const [items] = vi.mocked(scheduleMerchMockupEnrichment).mock.calls[0];
+    const [items, , options] = vi.mocked(scheduleMerchMockupEnrichment).mock
+      .calls[0];
+    expect(options).toEqual({ requestDeadlineAt });
     expect(items).toHaveLength(1);
     // The option's OWN resolved catalog must drive the mockup request so a
     // hoodie option gets hoodie mockups — not MERCH_DEFAULT_PRINTFUL_PRODUCT.

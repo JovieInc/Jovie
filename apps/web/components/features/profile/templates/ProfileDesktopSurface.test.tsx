@@ -7,6 +7,7 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
   HOMEPAGE_PROFILE_PREVIEW_RELEASES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
   DISCORD_PROFILE_LINK,
@@ -1091,7 +1092,7 @@ describe('ProfileDesktopSurface', () => {
       within(branding).getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
     // Follows the content instead of pinning to the fold, so short tabs
     // like About leave no empty band above it (viewport sweep).

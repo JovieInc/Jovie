@@ -56,7 +56,9 @@ const out = [],
   fields = [],
   bgAt = [],
   idAt = [],
-  nameAt = [];
+  nameAt = [],
+  boundsAt = [],
+  nodeNames = new Map();
 let homeFrame = false,
   h1 = '';
 const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160],
@@ -79,6 +81,8 @@ let section = 'root',
       const at = `${n.name || n.id} (${n.id})`,
         bad = m => out.push(`${m}: ${at} in ${section}`);
       idAt[d] = n.id;
+      boundsAt[d] = b;
+      nodeNames.set(n.id, at);
       nameAt[d] = n.name || '';
       gradedAt[d] = gradedAt[d - 1] || /graded|graphite/i.test(n.name || '');
       if (d === 0) page = n.name || n.id;
@@ -161,6 +165,53 @@ let section = 'root',
           bad(
             `fake 3D control (${depth3d.join(', ')}): flat fills only, shadow just for separation`
           );
+      }
+      const name = n.name || '';
+      const parent = boundsAt[d - 1];
+      const thinAxis = Math.min(b.width, b.height) <= 1.5;
+      const thinRectangle =
+        n.type === 'rectangle' &&
+        (thinAxis || Math.min(Number(n.width), Number(n.height)) <= 1.5);
+      const strokeWidth = n.stroke?.thickness ?? 1;
+      const rotation = Math.abs(Number(n.rotation) || 0) % 90;
+      const diagonal =
+        rotation > 1 && rotation < 89 && (thinRectangle || n.type === 'line');
+      const isLine = n.type === 'line' || thinRectangle;
+      if (isLine && Number(strokeWidth) <= 2) {
+        if (diagonal || (n.type === 'line' && !thinAxis)) {
+          bad('Remove the thin diagonal line');
+        } else if (
+          parent &&
+          b.height >= 80 &&
+          b.height >= parent.height * 0.9 &&
+          b.width <= 1.5
+        ) {
+          bad('Remove the full-height vertical grid line');
+        } else if (
+          b.width >= 12 &&
+          b.height <= 1.5 &&
+          (/light.?streak|stray.?streak/i.test(name) ||
+            []
+              .concat(n.fill || [])
+              .some(
+                fill =>
+                  fill?.type === 'gradient' && fill.gradientType !== 'radial'
+              ))
+        ) {
+          bad('Remove the stray horizontal light streak');
+        }
+      }
+      if (
+        nameAt.slice(0, d).some(name => /carousel/i.test(name)) &&
+        /arrow|previous|next|chevron/i.test(name) &&
+        b.width >= 6 &&
+        Math.abs(b.width - b.height) <= 1 &&
+        ((n.type === 'rectangle' && n.stroke && !n.fill) ||
+          (n.type === 'text' && /^[□▢◻▫�]$/u.test(String(n.content).trim())))
+      ) {
+        bad(
+          'Use the design system icon button instead of a hollow square for the carousel arrow'
+        );
       }
       if (n.type === 'text') {
         const fs = n.fontSize || 0,
@@ -263,14 +314,16 @@ let section = 'root',
 Object.keys(thin).forEach(p => {
   if (thin[p].h >= 3 || thin[p].v >= 3)
     out.push(
-      `grid lines: ${thin[p].h} horizontal and ${thin[p].v} vertical thin lines in frame ${p}`
+      `grid lines: ${thin[p].h} horizontal and ${thin[p].v} vertical thin lines in frame ${nodeNames.get(p) ?? p}`
     );
 });
 Object.keys(hdr).forEach(h => {
   const c = hdr[h],
     drift = Math.max(...c) - Math.min(...c);
   if (drift > 1)
-    out.push(`header centre line drift ${drift.toFixed(1)}px in frame ${h}`);
+    out.push(
+      `header centre line drift ${drift.toFixed(1)}px in frame ${nodeNames.get(h) ?? h}`
+    );
 });
 fields.forEach((a, i) => {
   const hue = /^#[0-9a-f]{6}$/.test(a.accent) ? hueOf(a.accent) : -1;
@@ -310,10 +363,10 @@ Object.keys(cards).forEach(p => {
     gy = ys.length > 1 ? ys[1] - ys[0] - c[0].h : null;
   if (gx !== null && gy !== null && Math.abs(gx - gy) > 1)
     out.push(
-      `grid gap differs: ${Math.round(gx)}px horizontal vs ${Math.round(gy)}px vertical in frame ${p}`
+      `grid gap differs: ${Math.round(gx)}px horizontal vs ${Math.round(gy)}px vertical in frame ${nodeNames.get(p) ?? p}`
     );
   if (new Set(c.map(r => `${Math.round(r.w)}x${Math.round(r.h)}`)).size > 1)
-    out.push(`bento cards differ in size in frame ${p}`);
+    out.push(`bento cards differ in size in frame ${nodeNames.get(p) ?? p}`);
 });
 secs
   .sort((a, c) => a.y - c.y)
@@ -329,11 +382,11 @@ secs
 body.forEach(r => {
   if (r.rootW >= 1200 && r.x + r.w > 1344 + 1)
     out.push(
-      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max 1344)`
+      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max 1344): ${nodeNames.get(r.id)}`
     );
   if (r.rootW >= 1200 && Math.abs(r.x - 96) > 2 && r.x > 0)
     out.push(
-      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is 96)`
+      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is 96): ${nodeNames.get(r.id)}`
     );
 });
 bleeds.forEach(f =>
@@ -348,7 +401,7 @@ bleeds.forEach(f =>
         ).y
     )
       out.push(
-        `background ${f.id} overlaps content ${r.id} of another section`
+        `background ${nodeNames.get(f.id)} overlaps content ${nodeNames.get(r.id)} of another section`
       );
   })
 );

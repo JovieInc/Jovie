@@ -958,6 +958,7 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:land
@@ -986,14 +987,24 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:sweep
     jobCount: 1
+  - name: Merge Group Proof Shadow
+    path: .github/workflows/merge-group-proof-shadow.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - merge_group
+    terminalReceipt: job:merge-group-proof-shadow
+    jobCount: 1
   - name: Merge Queue Green Enroll
     path: .github/workflows/merge-queue-green-enroll.yml
     active: true
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers:
-      - Main Red Eject
+    allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
       - push
@@ -1577,6 +1588,17 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 5
+  - name: Sample label copy (advisory)
+    path: .github/workflows/sample-label-copy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+    terminalReceipt: job:sample-label-copy
+    jobCount: 1
   - name: Product Screenshots
     path: .github/workflows/screenshots.yml
     active: true
@@ -2153,9 +2175,6 @@ edges:
     to: Main Red Eject
     type: workflow_run
   - from: Main Health
-    to: Main Red Eject
-    type: workflow_run
-  - from: Merge Queue Green Enroll
     to: Main Red Eject
     type: workflow_run
   - from: Source Validation

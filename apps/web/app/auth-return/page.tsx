@@ -1,9 +1,11 @@
 'use client';
 
 import type { ElectronAuthCompleteProtocol } from '@jovie/auth-routing';
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { AuthHandoffSurface } from '@/components/features/auth/AuthHandoffSurface';
 import {
   buildDesktopAuthDeepLink,
   getDesktopAuthReturnProtocolForOrigin,
@@ -33,31 +35,26 @@ function AuthReturnContent() {
   }, [returnRoute, protocol]);
 
   return (
-    <main className='grid min-h-dvh place-items-center bg-base px-6 text-primary-token'>
-      {deepLink ? (
-        <iframe
-          aria-hidden='true'
-          data-testid='native-protocol-launcher'
-          hidden
-          src={deepLink}
-          title='Jovie app launcher'
-        />
-      ) : null}
-      <section className='w-full max-w-sm rounded-2xl border border-subtle bg-surface-1 px-6 py-7 text-center shadow-card'>
-        {/* eslint-disable-next-line @jovie/canonical-ui-label-casing -- Approved conversational return phrase. */}
-        <h1 className='text-xl font-semibold leading-7'>Return to Jovie</h1>
-        <p className='mt-3 text-sm leading-5 text-secondary-token'>
-          Authentication is complete. Return to Jovie.
-        </p>
+    <main id='main-content'>
+      <AuthHandoffSurface
+        heading='Return to Jovie'
+        description='Authentication is complete. Return to Jovie.'
+      >
         {deepLink ? (
-          <Link
-            href={deepLink}
-            className='focus-ring-transparent-offset mt-6 inline-flex h-10 w-full items-center justify-center rounded-full bg-btn-primary px-4 text-sm font-medium text-btn-primary-foreground transition-opacity duration-subtle hover:opacity-95'
-          >
-            Return to Jovie
-          </Link>
+          <iframe
+            aria-hidden='true'
+            data-testid='native-protocol-launcher'
+            hidden
+            src={deepLink}
+            title='Jovie app launcher'
+          />
         ) : null}
-      </section>
+        {deepLink ? (
+          <Button asChild variant='primary' size='lg' className='mt-6 w-full'>
+            <Link href={deepLink}>Return to Jovie</Link>
+          </Button>
+        ) : null}
+      </AuthHandoffSurface>
     </main>
   );
 }
