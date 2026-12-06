@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // Done means seen working on production (Tim 2026-11-22): pins each of the
 // four conditions, and that an unreadable source is never read as done.
 import assert from 'node:assert/strict';

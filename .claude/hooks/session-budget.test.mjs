@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=prod-db-session-guard
 // Run: node --test .claude/hooks/session-budget.test.mjs
 // Eval for lane G (JOV-16737): a synthetic over-budget session triggers exactly
 // one alert and one handoff request; later turns trigger nothing until the

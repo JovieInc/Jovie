@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=security-findings
 import assert from 'node:assert/strict';
 import { createCipheriv } from 'node:crypto';
 import test from 'node:test';

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { load } from 'js-yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

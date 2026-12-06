@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -683,7 +684,6 @@ for (const evidence of [
     assert.deepEqual(writes, []);
   });
 }
-
 test('an older partial comment page can release when it spans the entire receipt window', async () => {
   const writes = [];
   const result = await sweepHolds({

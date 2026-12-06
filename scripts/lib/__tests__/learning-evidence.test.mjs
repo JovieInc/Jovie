@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -549,7 +550,6 @@ describe('revision-bound learning attachments', () => {
     }
   });
 });
-
 describe('learning history reconciliation', () => {
   it('rejects conflicting supporting revisions and changed native evidence across corrections', () => {
     const repeated = envelope();

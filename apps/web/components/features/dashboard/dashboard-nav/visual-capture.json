@@ -1,0 +1,18 @@
+{
+  "DashboardNav.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  },
+  "config.ts": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  },
+  "navigation-state.ts": {
+    "routes": ["/app/contacts"],
+    "why": "Contacts renders the shared sidebar, Audience root and segmented views."
+  },
+  "types.ts": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  }
+}

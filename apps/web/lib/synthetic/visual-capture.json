@@ -1,0 +1,11 @@
+{
+  "crawl-content-fixture.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "crawl-content-fixture.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "staging-release-fixture.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  }
+}

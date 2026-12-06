@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { sweepOutcomes } from '../outcome-sweep.mjs';
 import { readSweepJobs } from '../outcome-sweep-proof.mjs';

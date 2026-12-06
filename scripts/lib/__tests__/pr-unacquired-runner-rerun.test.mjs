@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=runner-rerun
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -440,7 +441,6 @@ test('without the shared classifier nothing retries and every failure degrades',
   assert.deepEqual(sleeps, []);
   assert.deepEqual(logs, []);
 });
-
 test('the relay skips the model-lane label only when a rerun was requested', () => {
   const workflow = load(
     readFileSync(

@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "OAuth start handlers: 302 to the provider or back with ?error=; no markup. scripts/connector-outcome-probe.ts proves them against production."
+  }
+}

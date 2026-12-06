@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { check, loadAll } from '../../fleet-registry.mjs';
 import { validateFleetRegistry } from '../fleet-registry.mjs';

@@ -1,0 +1,12 @@
+{
+  "contract.ts": {
+    "routes": ["/api-versioning", "/developers"],
+    "why": "Both rendered API guides read examples, links and version from this contract."
+  },
+  "openapi-types.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "openapi.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  }
+}

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -284,7 +285,6 @@ describe('scripts-typecheck: lane contract', () => {
     );
   });
 });
-
 describe('scripts-typecheck: fail closed before baseline write (JOV-5450)', () => {
   const temporaryDirectories = [];
 

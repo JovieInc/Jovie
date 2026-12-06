@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it, vi } from 'vitest';
 import {
   collectObservationCoverage,
@@ -1547,7 +1548,6 @@ describe('supplementary existing-authority error coverage join', () => {
     });
   });
 });
-
 describe('authored synthetic alert-hygiene observation contract', () => {
   const plan = {
     ...PLAN,

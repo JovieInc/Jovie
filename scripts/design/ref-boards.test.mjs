@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pen-draft-publish
 import assert from 'node:assert/strict';
 import {
   access,

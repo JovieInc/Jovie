@@ -1,0 +1,5 @@
+{
+  "oauth.ts": {
+    "none": "JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup."
+  }
+}

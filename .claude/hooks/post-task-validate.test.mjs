@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // Run: node --test .claude/hooks/post-task-validate.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';

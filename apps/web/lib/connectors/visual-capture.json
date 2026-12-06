@@ -1,0 +1,15 @@
+{
+  "availability.server.ts": {
+    "none": "Settings Connections loaders/availability/token vault/types: server-only data. ConnectorsClient + ConnectorCard capture the painted surface."
+  },
+  "registry.ts": {
+    "routes": ["/renders/surfaces/settings-connectors"],
+    "why": "Settings integrations: the real connectors client and card, with an available and an unavailable connector."
+  },
+  "token-vault.ts": {
+    "none": "Settings Connections loaders/availability/token vault/types: server-only data. ConnectorsClient + ConnectorCard capture the painted surface."
+  },
+  "types.ts": {
+    "none": "Settings Connections loaders/availability/token vault/types: server-only data. ConnectorsClient + ConnectorCard capture the painted surface."
+  }
+}

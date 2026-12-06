@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -193,7 +194,6 @@ describe('changelog release PR writer proof (JOV-10216)', () => {
     ).toMatchObject({ eligible: false, reason: 'pr-unavailable' });
   });
 });
-
 describe('publisher writer-proof execution', () => {
   const argv = [
     'node',

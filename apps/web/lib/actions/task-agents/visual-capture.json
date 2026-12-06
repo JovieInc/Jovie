@@ -1,0 +1,14 @@
+{
+  "authority.server.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "discovery.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "http.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  },
+  "operations.server.ts": {
+    "none": "Golden-path receipt ingest: JSON in, JSON out; the route suite proves it."
+  }
+}

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -2540,7 +2541,6 @@ describe('orderSweepLookups', () => {
     ).toEqual(['JOV-1']);
   });
 });
-
 describe('Linear Sync workflow closes its own loops', () => {
   const workflow = readFileSync(
     new URL(

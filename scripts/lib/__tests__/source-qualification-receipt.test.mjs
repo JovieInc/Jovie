@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -534,7 +535,6 @@ describe('measured bursts (JOV-10354 before state)', () => {
     expect(summarizeQualificationFlights(null).n).toBe(0);
   });
 });
-
 describe('CLI', () => {
   const root = () => mkdtempSync(join(tmpdir(), 'source-qualification-'));
   /** @param {string[]} args */

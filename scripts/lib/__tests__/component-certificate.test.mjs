@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=component-certificate-discovery
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -282,7 +283,6 @@ export function Drawer({ open }) {
     assert.equal(summarizeGuards({ defects }).errors.length, 1);
   });
 });
-
 describe('component certificate CLI evidence freshness', () => {
   const cli = fileURLToPath(
     new URL('../../component-certificate.mjs', import.meta.url)

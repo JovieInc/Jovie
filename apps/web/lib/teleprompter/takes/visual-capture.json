@@ -1,0 +1,16 @@
+{
+  "client.ts": {
+    "routes": ["/renders/surfaces/task-recording-takes"],
+    "why": "Renders in the recording takes fixture surface."
+  },
+  "contract.ts": {
+    "routes": ["/app/tasks?capture=recording-host"],
+    "why": "Teleprompter studio host, captured in the recording-host task state."
+  },
+  "route-error.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  }
+}

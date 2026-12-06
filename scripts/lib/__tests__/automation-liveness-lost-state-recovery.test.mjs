@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=automation-liveness-lost-state-recovery
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

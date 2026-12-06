@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=postdeploy-probes-workflow
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { load } from 'js-yaml';

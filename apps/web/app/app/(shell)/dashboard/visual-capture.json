@@ -1,0 +1,10 @@
+{
+  "actions.ts": {
+    "routes": ["/app/chat"],
+    "why": "Loaded app shell chrome or its profile payload, captured on /app/chat."
+  },
+  "dashboard-shell-data.ts": {
+    "routes": ["/app/chat"],
+    "why": "Loaded app shell chrome or its profile payload, captured on /app/chat."
+  }
+}

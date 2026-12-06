@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';

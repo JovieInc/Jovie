@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=automation-liveness-outcome-sweep
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';

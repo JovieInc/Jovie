@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // Bot-only branches must never reach the shared Vercel build queue or Actions.
 //
 // 2026-10-20: preserving dirty Gem worktrees pushed ~150 backup/gem/* branches

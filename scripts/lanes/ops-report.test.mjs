@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JEV_ROUTE } from '../invariants/jev-gateway.mjs';
@@ -549,7 +550,6 @@ test('delivery rejects changed adapter arguments, expired evidence and late revi
     assert.equal(staleDefect.decision, 'approved-template');
   }
 });
-
 test('cancelled delivery never invokes the existing adapter', async () => {
   const prepared = await prepareOpsReportDelivery(baseInput(), {
     now: () => NOW,

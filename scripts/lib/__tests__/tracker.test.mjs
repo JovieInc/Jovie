@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it, vi } from 'vitest';
 import {
   AGENT_READY_LABEL,

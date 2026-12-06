@@ -1,0 +1,20 @@
+{
+  "golden-path-funnel.ts": {
+    "none": "Receipt validation, carry and status projection return data, not markup. Ledger/readback suites prove them; Ovie renderers still require capture."
+  },
+  "golden-path-status.ts": {
+    "none": "Receipt validation, carry and status projection return data, not markup. Ledger/readback suites prove them; Ovie renderers still require capture."
+  },
+  "prod-golden-path-carry.ts": {
+    "none": "Receipt validation, carry and status projection return data, not markup. Ledger/readback suites prove them; Ovie renderers still require capture."
+  },
+  "prod-golden-path-ledger.ts": {
+    "none": "Receipt validation, carry and status projection return data, not markup. Ledger/readback suites prove them; Ovie renderers still require capture."
+  },
+  "prod-golden-path-projection.ts": {
+    "none": "Receipt validation, carry and status projection return data, not markup. Ledger/readback suites prove them; Ovie renderers still require capture."
+  },
+  "quality-scoreboard-producer.ts": {
+    "none": "JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it."
+  }
+}

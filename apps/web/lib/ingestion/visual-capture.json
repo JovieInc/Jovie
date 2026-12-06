@@ -1,0 +1,8 @@
+{
+  "processor.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "scheduler.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  }
+}

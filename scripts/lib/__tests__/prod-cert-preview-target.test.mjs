@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=postdeploy-probes-workflow
 import { describe, expect, it } from 'vitest';
 import {
   resolveCertificationPreview,

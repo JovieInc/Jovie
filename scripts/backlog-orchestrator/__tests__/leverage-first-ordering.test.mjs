@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=leverage-first-ordering
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

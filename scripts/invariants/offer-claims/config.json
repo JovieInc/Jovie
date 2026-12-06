@@ -20,6 +20,10 @@
       "reason": "Dependency and build output; authored source is scanned."
     },
     {
+      "path": "(?:^|/)visual-capture\\.json$",
+      "reason": "CI visual-capture declarations: each directory's route-or-none notes for the PR screenshot router, keyed by file name. Never imported or shown to anyone."
+    },
+    {
       "path": "^apps/web/lib/billing/offer/",
       "reason": "The canonical offer module: the only place price, trial and terms prose may be written."
     },

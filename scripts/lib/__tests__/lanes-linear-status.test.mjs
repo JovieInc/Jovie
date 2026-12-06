@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../credentials-spend-check.mjs';
 import { readLanesLinearStatus } from '../credentials-live-reads.mjs';

@@ -1,0 +1,6 @@
+{
+  "page.tsx": {
+    "routes": ["/app/links"],
+    "why": "Signed-in Links workspace (JOV-16085)."
+  }
+}

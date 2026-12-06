@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=summer-ops-card-copy
 /**
  * Smart link eval contract (JOV-16519): the scoring rules, the baseline gate,
  * the public-repo storage rule for recordings, and one full offline run that

@@ -1,0 +1,17 @@
+{
+  "auth-cta-intent.ts": {
+    "none": "ONB-74/76: auth-step free-text CTA parser (email / oauth / send / sign-in / trouble). No markup; OnboardingChat + AuthShell unit tests pin behaviour."
+  },
+  "engine.ts": {
+    "none": "Signup keeps going when Spotify search fails (degrade, not die). The /start onboarding chat has no capture route yet. engine, the skip turn and the search route are server logic; widget-events and the artifact helper carry two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts unit tests."
+  },
+  "enrichment-cta-intent.ts": {
+    "none": "ONB-78: auth-step Instagram/TikTok expand free-text parser. No markup; the social-link bridge and ChatProposeNextStepCard unit tests pin behaviour."
+  },
+  "spotify-skip-turn.ts": {
+    "none": "Signup keeps going when Spotify search fails (degrade, not die). The /start onboarding chat has no capture route yet. engine, the skip turn and the search route are server logic; widget-events and the artifact helper carry two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts unit tests."
+  },
+  "widget-events.ts": {
+    "none": "Signup keeps going when Spotify search fails (degrade, not die). The /start onboarding chat has no capture route yet. engine, the skip turn and the search route are server logic; widget-events and the artifact helper carry two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts unit tests."
+  }
+}

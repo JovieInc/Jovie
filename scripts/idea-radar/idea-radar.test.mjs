@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -487,7 +488,6 @@ test('original capture requires source authorship, timestamp and wording; model 
     { name: 'unknown', version: 'unknown' }
   );
 });
-
 test('source-only hydration projects known source fields even when stored extras have a valid hash', () => {
   const stored = JSON.parse(JSON.stringify(idea()));
   const source = stored.sourceRevisions[0];

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=merge-group-token-budget
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,

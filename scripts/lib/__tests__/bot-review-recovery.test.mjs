@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { buildFindingIssue, fileFinding } from '../bot-review-findings.mjs';
 import {

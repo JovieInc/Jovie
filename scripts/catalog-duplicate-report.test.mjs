@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// ci-lane: script-contract-node group=leverage-first-ordering
 import assert from 'node:assert/strict';
 /**
  * Offline tests for scripts/catalog-duplicate-report.mjs.

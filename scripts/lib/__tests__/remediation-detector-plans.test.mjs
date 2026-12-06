@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-sync-intake-breakdown
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -775,7 +776,6 @@ describe('billing detector plans', () => {
     ).toBe('resolve');
   });
 });
-
 describe('docs deploy plan', () => {
   it('uses the latest deployment status URL before the payload fallback', () => {
     expect(

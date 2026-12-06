@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=source-validation-migration
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

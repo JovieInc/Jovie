@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -577,7 +578,6 @@ function promotionFromReport({
   });
   return evaluatePromotion({ range: reportRange, evidence, now: NOW });
 }
-
 describe('journey report proves the canonical executed journey', () => {
   it.each([
     'tests/e2e/golden-path.spec.ts',

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=vitest-source-shard-integration
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,0 +1,8 @@
+{
+  "account-truth.ts": {
+    "none": "Read-only daily dogfood probe; its route suite and unit tests prove it."
+  },
+  "presence-truth.ts": {
+    "none": "Read-only daily dogfood probe; its route suite and unit tests prove it."
+  }
+}

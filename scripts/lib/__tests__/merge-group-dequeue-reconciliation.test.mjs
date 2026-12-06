@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=merge-group-dequeue-reconciliation
 import { expect, it, vi } from 'vitest';
 import {
   applyMergeGroupFailure,

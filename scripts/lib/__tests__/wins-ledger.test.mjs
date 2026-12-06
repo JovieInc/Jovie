@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=usage-ledger
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {

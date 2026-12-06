@@ -1,0 +1,14 @@
+{
+  "AccountSettingsSection.tsx": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  },
+  "ApiKeysCard.stories.tsx": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  },
+  "ApiKeysCard.tsx": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  }
+}

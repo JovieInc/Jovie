@@ -1,0 +1,5 @@
+{
+  "recording-sink.ts": {
+    "none": "Release emails to fans: cron scheduling and sending, the monthly cap and its counter table, the test sink, and server-event and privacy registries. Only the crons and the email template consume them; no page renders them."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "DashboardHeader.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Loaded app shell chrome or its profile payload, captured on /app/chat."
+  }
+}

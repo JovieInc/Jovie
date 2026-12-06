@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // JOV-6064: assurance matrix contract tests. Green path accepts the checked-in
 // matrix; deliberate reds prove omission, stale evidence, wrongly inherited
 // certification, and suppressed detectors are detected.
@@ -275,7 +276,6 @@ describe('assurance matrix entry digests', () => {
     );
   });
 });
-
 // JOV-7713: UI assurance rows. The neighbor case is a fully certified UI row
 // (GREEN); each deliberate red injects one false-green shape into that row.
 describe('UI assurance matrix (JOV-7713)', () => {

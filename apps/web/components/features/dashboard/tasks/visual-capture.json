@@ -1,0 +1,22 @@
+{
+  "TaskRecordingAction.stories.tsx": {
+    "routes": ["/app/tasks?capture=recording-prepared"],
+    "why": "Task recording action, captured in the recording-prepared task state."
+  },
+  "TaskRecordingAction.tsx": {
+    "routes": ["/app/tasks?capture=recording-prepared"],
+    "why": "Task recording action, captured in the recording-prepared task state."
+  },
+  "TasksPageClient.tsx": {
+    "routes": ["/app/tasks?capture=recording-prepared"],
+    "why": "Task recording action, captured in the recording-prepared task state."
+  },
+  "task-editor-feedback.ts": {
+    "routes": ["/app/tasks?capture=recording-prepared"],
+    "why": "Task recording action, captured in the recording-prepared task state."
+  },
+  "task-presentation.ts": {
+    "routes": ["/app/tasks?capture=external-agent"],
+    "why": "Task presentation for an external agent task."
+  }
+}

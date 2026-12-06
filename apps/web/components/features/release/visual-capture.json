@@ -1,0 +1,10 @@
+{
+  "ActionDial.tsx": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  },
+  "SmartLinkPagePrimitives.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  }
+}

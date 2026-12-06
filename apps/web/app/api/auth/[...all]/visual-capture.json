@@ -1,0 +1,6 @@
+{
+  "route.ts": {
+    "routes": ["/app/settings/account"],
+    "why": "Renders on account settings."
+  }
+}

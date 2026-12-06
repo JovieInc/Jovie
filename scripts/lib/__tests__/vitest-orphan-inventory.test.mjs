@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SCRIPT_CONTRACT_VITEST_TESTS } from '../../ci-fast-lanes.mjs';

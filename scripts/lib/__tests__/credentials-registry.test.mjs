@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import {
   burnRate,
@@ -450,7 +451,6 @@ describe('hygiene', () => {
     );
   });
 });
-
 describe('third-party grants', () => {
   it('reads GitHub last-used buckets', () => {
     expect(lastUsedMonths('never')).toBe(Infinity);

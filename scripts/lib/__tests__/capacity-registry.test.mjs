@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildCanon, check, loadAll } from '../../capacity-registry.mjs';
@@ -478,7 +479,6 @@ describe('lane routing (Tim 2026-10-25)', () => {
     expect(result.codexWhere).toBe('gem-throttled');
   });
 });
-
 describe('Hyperagent slot cap', () => {
   it('reports the one-slot cap when Hyperagent is first', () => {
     const view = {

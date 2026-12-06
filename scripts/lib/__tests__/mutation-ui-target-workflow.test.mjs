@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=mutation-diff-workflow
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

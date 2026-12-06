@@ -1,0 +1,5 @@
+{
+  "page.tsx": {
+    "none": "HUD page: no deterministic capture route (see above). Removing the dev toolbar dropped its Developer Controls disclosure; the page only threads the dashboard into AdminPage, whose stories own the painted pixels."
+  }
+}

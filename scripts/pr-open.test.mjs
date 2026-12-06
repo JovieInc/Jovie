@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-open-priority
 import assert from 'node:assert/strict';
 import {
   chmodSync,
@@ -886,7 +887,6 @@ syncBuiltinESMExports();
     throw error;
   }
 }
-
 function assertPublishedHead(mode) {
   const f = publicationFixture(mode);
   try {

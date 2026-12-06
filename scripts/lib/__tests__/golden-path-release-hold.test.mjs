@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-cert-reuse
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyReleaseHold,

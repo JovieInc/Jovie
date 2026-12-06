@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=remediation-description
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { normalizePull } from '../../remediation-sweep.mjs';
@@ -34,7 +35,6 @@ function pull(overrides) {
     ...overrides,
   };
 }
-
 describe('remediation sweep selection', () => {
   it('files red non-draft summer-config PRs without touching green or draft PRs', () => {
     const check = (name, conclusion, startedAt) => ({

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -765,7 +766,6 @@ it('keeps company dry runs mutation-free and requires receipt identity before to
     /receipt identity/
   );
 });
-
 it('redacts labeled multi-word secrets, blocks, transcripts and standalone codes', () => {
   const sensitive = ['synthetic', 'multi-word', 'credential'].join(' ');
   for (const description of [

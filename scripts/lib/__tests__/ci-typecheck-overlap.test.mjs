@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=ci-typecheck-overlap
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,

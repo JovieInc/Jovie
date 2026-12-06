@@ -31,7 +31,12 @@ const PATH_REGISTERS: readonly [RegExp, CopyRegister][] = [
   [/^apps\/web\/lib\/email\/templates\//, 'jovie-transactional'],
   [/^apps\/web\/lib\/chat\/onboarding-script\//, 'jovie-persona'],
 ];
-const EXCLUDED = [/^apps\/web\/content\/legal\//, /\.test\.tsx?$/];
+// visual-capture.json holds CI screenshot-routing notes, never shown copy.
+const EXCLUDED = [
+  /^apps\/web\/content\/legal\//,
+  /\.test\.tsx?$/,
+  /(?:^|\/)visual-capture\.json$/,
+];
 
 export function registerFor(path: string): CopyRegister | undefined {
   if (EXCLUDED.some(pattern => pattern.test(path))) return undefined;

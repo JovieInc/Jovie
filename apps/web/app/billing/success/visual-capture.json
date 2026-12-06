@@ -1,0 +1,14 @@
+{
+  "checkout-success-state.ts": {
+    "routes": ["/billing/success"],
+    "why": "The checkout success receipt and its session read render on /billing/success."
+  },
+  "page.tsx": {
+    "routes": ["/billing/success"],
+    "why": "The checkout success receipt and its session read render on /billing/success."
+  },
+  "use-checkout-confirmation.ts": {
+    "routes": ["/billing/success"],
+    "why": "The checkout success receipt and its session read render on /billing/success."
+  }
+}

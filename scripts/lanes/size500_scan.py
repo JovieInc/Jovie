@@ -442,21 +442,22 @@ def _prepare(text: str) -> list[dict]:
         prepared.append(stmt)
     return prepared
 
-def split_test(path: str, text: str, *, limit: int = LIMIT) -> dict | None:
-    """Split `path` into sibling test files of at most `limit` lines. None when it cannot."""
+def split_test(path: str, text: str, *, limit: int = LIMIT, header: str = "") -> dict | None:
+    """Split `path` into sibling files of at most `limit` lines, each led by `header`. None when it cannot."""
     if _TEST_PATH.fullmatch(path) is None or not isinstance(text, str) or line_count(text) <= limit:
         return None
     statements = _prepare(text)
+    render = lambda chosen: header + _render(statements, chosen)  # noqa: E731
     tests = [stmt for stmt in statements if stmt["kind"] == "test"]
     if len(tests) < 2:
         return None
     bins, current = [], []
     for stmt in tests:
         trial = [*current, stmt]
-        if line_count(_render(statements, trial)) <= limit:
+        if line_count(render(trial)) <= limit:
             current = trial
             continue
-        if not current or line_count(_render(statements, [stmt])) > limit:
+        if not current or line_count(render([stmt])) > limit:
             return None
         bins.append(current)
         current = [stmt]
@@ -467,7 +468,7 @@ def split_test(path: str, text: str, *, limit: int = LIMIT) -> dict | None:
     match = _TEST_PATH.fullmatch(path)
     files, siblings = [], []
     for index, chosen in enumerate(bins, start=1):
-        rendered = _render(statements, chosen)
+        rendered = render(chosen)
         if line_count(rendered) > limit:
             return None
         if index == 1:

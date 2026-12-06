@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // JOV-13101 team drift guardrail — offline contract tests for
 // scripts/linear-team-drift.mjs. The evaluator is pure; network paths are
 // exercised through injected fetch implementations only. Wired into CI via

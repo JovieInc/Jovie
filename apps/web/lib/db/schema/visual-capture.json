@@ -1,0 +1,44 @@
+{
+  "action-executions.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "api-keys.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "approval-queue.ts": {
+    "none": "JOV-16598: the durable approval queue, its store, schema, producer and the decision route return data; a minute clock hook has no markup. The Ovie inbox and composer dock capture separately."
+  },
+  "auth.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "enums.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "index.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "library-version-stacks.ts": {
+    "none": "Work version stacks (JOV-9226): the Drizzle table definitions. Nothing renders them until the Files tab reads versions in a later change."
+  },
+  "profile-creation-attributions.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "sender.ts": {
+    "none": "Release emails to fans: cron scheduling and sending, the monthly cap and its counter table, the test sink, and server-event and privacy registries. Only the crons and the email template consume them; no page renders them."
+  },
+  "smart-links.ts": {
+    "none": "Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create route, Drizzle table, and store/principal/resolve helpers. The /l/[code] and claim pages own paint; their route suites + create-read-reuse proof certify behavior."
+  },
+  "tasks.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "test-account-grants.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "test-account-leases.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  },
+  "work-access.ts": {
+    "none": "Shared works (JOV-16690): Drizzle tables, the pure access policy and the server-side identity/grant store. Nothing renders them until the releases table reads shared works (JOV-16691); the lib/works PGlite evals prove them."
+  }
+}

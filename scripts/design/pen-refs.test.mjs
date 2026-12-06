@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pen-inspect
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';

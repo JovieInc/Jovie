@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { customerNoteCopyProblems } from './changelog-filter-rules.mjs';
+import { parseCiLaneDeclaration } from './ci-lane-pragmas.mjs';
 import {
   evaluateCustomerNoteContract,
   readCustomerNote,
@@ -305,17 +306,23 @@ export function companionChecklist(files, read) {
     files,
     /^scripts\/(?:.+\/)?[^/]+\.test\.(?:mjs|ts|mts)$/
   )) {
-    // ci-fast-lanes.mjs also spreads in the planner contract list.
-    const wired =
-      ['scripts/ci-fast-lanes.mjs', 'package.json'].some(p => has(p)) ||
-      read('scripts/lib/test-planner-contract-tests.mjs').includes(
-        `'${file.filename}'`
+    // Script contracts declare their own lane (scripts/lib/ci-lane-pragmas.mjs).
+    let hint =
+      'declare its lane on its first line: `// ci-lane: script-contract-node` (node:test) or `// ci-lane: script-contract-vitest` (Vitest)';
+    let declared = false;
+    try {
+      declared = Boolean(
+        parseCiLaneDeclaration(read(file.filename), file.filename)
       );
+    } catch (error) {
+      hint = error instanceof Error ? error.message : String(error);
+    }
     push(
       file.filename,
       'new scripts test wired into a CI lane',
-      wired,
-      'add it to SCRIPT_CONTRACT_NODE_TESTS / SCRIPT_CONTRACT_VITEST_TESTS in scripts/ci-fast-lanes.mjs'
+      declared ||
+        ['scripts/ci-fast-lanes.mjs', 'package.json'].some(p => has(p)),
+      hint
     );
   }
 

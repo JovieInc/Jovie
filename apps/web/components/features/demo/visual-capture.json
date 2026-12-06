@@ -1,0 +1,22 @@
+{
+  "DemoReleasesExperience.stories.tsx": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  },
+  "DemoReleasesExperience.tsx": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  },
+  "DemoShowcaseSurface.tsx": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  },
+  "hero-shell-releases.ts": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  },
+  "mock-release-data.ts": {
+    "routes": ["/demo/showcase/releases"],
+    "why": "The demo Work list renders in the releases showcase surface."
+  }
+}

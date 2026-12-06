@@ -1,0 +1,26 @@
+{
+  "dogfood-tmp-cleanup.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  },
+  "test-account-cleanup-run.server.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  },
+  "test-account-grant-command.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "test-account-grant-revoke.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "test-account-grants.ts": {
+    "none": "Time-boxed fixture grants (B13): the grant service, its command and the read-time admin expiry threaded through server-only auth and billing reads."
+  },
+  "test-account-lease-access.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  },
+  "test-account-lease-client.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  },
+  "test-account-lease.ts": {
+    "none": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  }
+}

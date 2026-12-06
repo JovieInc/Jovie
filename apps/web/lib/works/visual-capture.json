@@ -1,0 +1,11 @@
+{
+  "collaboration-policy.ts": {
+    "none": "Shared works (JOV-16690): Drizzle tables, the pure access policy and the server-side identity/grant store. Nothing renders them until the releases table reads shared works (JOV-16691); the lib/works PGlite evals prove them."
+  },
+  "shared-works.server.ts": {
+    "none": "Shared works (JOV-16690): Drizzle tables, the pure access policy and the server-side identity/grant store. Nothing renders them until the releases table reads shared works (JOV-16691); the lib/works PGlite evals prove them."
+  },
+  "work-identity.server.ts": {
+    "none": "Shared works (JOV-16690): Drizzle tables, the pure access policy and the server-side identity/grant store. Nothing renders them until the releases table reads shared works (JOV-16691); the lib/works PGlite evals prove them."
+  }
+}

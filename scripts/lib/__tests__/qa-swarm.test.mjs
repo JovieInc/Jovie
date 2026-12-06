@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   existsSync,
   mkdirSync,
@@ -540,7 +541,6 @@ describe('qa-swarm propose pipeline', () => {
     ).toBe(true);
   });
 });
-
 describe('qa-swarm eve queue helper', () => {
   it('appends a durable Eve curation entry', () => {
     const { repoRoot, restore } = makeTempRepo();

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -80,7 +81,6 @@ const passingViewport = {
   contrast: { passed: true },
   runtime: { consoleErrors: 0 },
 };
-
 describe('screen audit', () => {
   it('rejects missing CLI values before writing or filing', () => {
     const script = fileURLToPath(

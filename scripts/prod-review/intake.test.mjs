@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=checks
 /**
  * Unit tests for the production page reviewer's run config and its Linear
  * intake: one deduped issue per red rule, resolved when the rule is green.

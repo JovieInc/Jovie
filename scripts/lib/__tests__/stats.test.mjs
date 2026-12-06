@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=metric-owners-guard
 import { describe, expect, it } from 'vitest';
 
 import { percentile, summarize } from '../stats.mjs';

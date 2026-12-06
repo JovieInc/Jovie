@@ -1,0 +1,90 @@
+{
+  "agent-assignment-contract.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-assignment-workflow.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-assignment.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-connection-state.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-connections.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-execution-state.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-execution.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-mutation-guard.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-results.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "agent-retirement.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "dedupe-release-tasks.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "errors.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "mutation-validation.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "mutations.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "readers.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-attention-contract.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-attention-queue.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-attention-recipient.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-attention.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-contract.ts": {
+    "routes": ["/app/tasks?capture=recording-host"],
+    "why": "Teleprompter studio host, captured in the recording-host task state."
+  },
+  "recording-intent.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-lease.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-state.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-takes.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "recording-workflow.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "task-move-helpers.server.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "task-update.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "task-view.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  },
+  "types.ts": {
+    "none": "Synthetic fixture plans, SQL reconciliation and DB-host validation only. PGlite/guard suites and the exact-deployment semantic canary prove them."
+  }
+}

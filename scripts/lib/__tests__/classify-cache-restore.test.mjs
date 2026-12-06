@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=classify-cache-restore
 import { describe, expect, it } from 'vitest';
 import { classifyNodeModulesCacheRestore } from '../../../.github/actions/setup-node-pnpm/classify-cache-restore.mjs';
 

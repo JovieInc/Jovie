@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -784,7 +785,6 @@ describe('controller run trust replay: run 37144574062 (#20386)', () => {
     ).toBe(false);
   });
 });
-
 describe('catch-up publication', () => {
   const texts = [
     [

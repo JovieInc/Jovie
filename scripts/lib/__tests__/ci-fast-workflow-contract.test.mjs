@@ -1443,17 +1443,17 @@ describe('ci-fast bounded parallel workflow', () => {
         ].join('\n')
       );
       chmodSync(join(binDir, 'node'), 0o755);
-      // The source-read guard parses the real release inventory in its merged tree.
+      // Real release inventory for the source-read guard; one test per ci-lane.
       mkdirSync(join(repo, 'scripts/lanes'), { recursive: true });
       writeFileSync(
         join(repo, 'scripts/lanes/lane_runner.py'),
         readFileSync(resolve(REPO_ROOT, 'scripts/lanes/lane_runner.py'))
       );
+      for (const id of ['script-contract-node', 'script-contract-vitest'])
+        writeFileSync(`${repo}/scripts/${id}.test.mjs`, `// ci-lane: ${id}\n`);
       writeFileSync(changedPath, 'export const value = 1;\n');
       expect(runGit(['init', '--initial-branch=main']).status).toBe(0);
-      expect(
-        runGit(['config', 'user.email', 'ci-contract@jov.ie']).status
-      ).toBe(0);
+      expect(runGit(['config', 'user.email', 'ci@jov.ie']).status).toBe(0);
       expect(runGit(['config', 'user.name', 'CI Contract']).status).toBe(0);
       expect(runGit(['add', '.']).status).toBe(0);
       expect(runGit(['commit', '-m', 'base']).status).toBe(0);

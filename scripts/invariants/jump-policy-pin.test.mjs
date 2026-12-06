@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 /** Native admission preserves accepted queue order, including builds starting after a read. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

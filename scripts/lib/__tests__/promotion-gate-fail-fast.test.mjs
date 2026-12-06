@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';

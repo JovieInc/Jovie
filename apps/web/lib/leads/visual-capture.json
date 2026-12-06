@@ -1,0 +1,11 @@
+{
+  "buyer-signals.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "public-link-observation.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  },
+  "public-link-page-parsers.ts": {
+    "none": "Lead intake and batch qualification parse and score data on the server."
+  }
+}

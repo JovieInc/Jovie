@@ -1,0 +1,8 @@
+{
+  "public-agent-openapi.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  },
+  "smart-link-openapi.ts": {
+    "none": "Model routing data and the Workers AI provider map: server-side model choice, no route renders them (unit tests in tests/unit/lib/ai prove them)."
+  }
+}

@@ -1,11 +1,13 @@
 // biome-ignore-all format: compact tests for the advisory Pen-still diff.
 // biome-ignore-all assist/source/organizeImports: compact tests keep imports together.
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { test } from 'node:test'; import {
 compareImages, evaluateManifest, evaluateManifestWithBrowser, formatComment, frameCaptureUrl, parseManifest,
 selectFrames, syntheticComparison, validateManifest, } from './pen-still-diff.mjs';
 import { decodePng, encodePng, measureImage, ssim, stretchedPair, syntheticPair } from './pen-still-diff-lib.mjs';
 import { captureSurfacePng } from './clef-screenshot-capture.mjs';
+
 const CAPTURE_PNG = encodePng(syntheticPair().pen);
 async function assertCaptureGeometry(expectedPath) {
   const calls = [];

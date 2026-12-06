@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Script contracts (SCRIPT_CONTRACT_NODE_TESTS and SCRIPT_CONTRACT_VITEST_TESTS)
- * run the full catalogs in ci-fast's structural lane (merge groups + main
- * pushes). Aff PR Source Validation runs this selector so PRs pay only for
- * contracts whose derived reads they touch (JOV-16231).
+ * Script contracts (SCRIPT_CONTRACT_NODE_TESTS and SCRIPT_CONTRACT_VITEST_TESTS,
+ * derived from each test's `// ci-lane:` declaration) run the full catalogs
+ * in ci-fast's structural lane (merge groups + main pushes). Aff PR Source
+ * Validation runs this selector so PRs pay only for contracts whose derived
+ * reads they touch (JOV-16231).
  *
  * History: in the 7 days to 2026-10-12 ~37 merge-group runs failed after green
  * PR CI (production-environment-secrets, biome rule contracts, …). PR Aff
@@ -41,6 +42,11 @@ import {
   SCRIPT_CONTRACT_VITEST_TESTS,
   scriptContractNodeArgs,
 } from '../ci-fast-lanes.mjs';
+import {
+  requireCiLaneTests,
+  SCRIPT_CONTRACT_NODE_LANE,
+  SCRIPT_CONTRACT_VITEST_LANE,
+} from './ci-lane-pragmas.mjs';
 import {
   parseSourceGuardBase,
   parseSourceGuardShard,
@@ -255,6 +261,14 @@ async function main(args) {
     paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
   // Selection wall (ms) + changed count are for hosted Tim-split remasure
   // receipts on Aff disk-read (JOV-16231 fair after #27442 admission+golden split).
+  // An empty derived catalog must not pass as "0 node, 0 vitest".
+  requireCiLaneTests(
+    {
+      [SCRIPT_CONTRACT_NODE_LANE]: SCRIPT_CONTRACT_NODE_TESTS,
+      [SCRIPT_CONTRACT_VITEST_LANE]: SCRIPT_CONTRACT_VITEST_TESTS,
+    },
+    REPO_ROOT
+  );
   const selectStarted = performance.now();
   const selection = selectScriptContracts(changed, { derivedOnly });
   const selectMs = Math.round(performance.now() - selectStarted);

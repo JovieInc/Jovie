@@ -1,0 +1,10 @@
+{
+  "active-profile.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  },
+  "queries.ts": {
+    "routes": ["/app/chat"],
+    "why": "Chat starts this catalog read on mount. Capture the loaded shell so a background response cannot certify another page."
+  }
+}

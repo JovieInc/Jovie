@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=api-quota-report
 import { readFileSync } from 'node:fs';
 
 import { resolve } from 'node:path';

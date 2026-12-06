@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildCorpus as buildInboxCorpus } from '../invariants/fixtures/inbox-triage-corpus.gen.mjs';

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -525,7 +526,6 @@ test('recorded costs include retained and reasoning calls; missing measurements 
   assert.equal(unknown.attributableCostUsd, null);
   assert.equal(unknown.latencyMs.unknown, 1);
 });
-
 test('CLI emits an exact-version blocked receipt without inference', () => {
   const dir = mkdtempSync(join(tmpdir(), 'artist-identity-'));
   try {

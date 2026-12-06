@@ -1,0 +1,9 @@
+{
+  "server.ts": {
+    "none": "Provider catalog import and release SQL writes (JOV-14403)."
+  },
+  "tasks-gate.ts": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  }
+}

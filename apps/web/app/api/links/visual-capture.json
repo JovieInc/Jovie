@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create route, Drizzle table, and store/principal/resolve helpers. The /l/[code] and claim pages own paint; their route suites + create-read-reuse proof certify behavior."
+  }
+}

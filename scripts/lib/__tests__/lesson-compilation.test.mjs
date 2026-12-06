@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';

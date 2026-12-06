@@ -1,0 +1,6 @@
+{
+  "types.ts": {
+    "routes": ["/renders/surfaces/external-task-assignee"],
+    "why": "Renders in the external task assignee fixture surface."
+  }
+}

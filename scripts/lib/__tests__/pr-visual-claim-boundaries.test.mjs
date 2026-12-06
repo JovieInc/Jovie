@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-visual-agent-distribution-routing
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';

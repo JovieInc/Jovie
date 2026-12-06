@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=agent-branch-pattern
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

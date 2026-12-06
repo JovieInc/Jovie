@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
@@ -109,7 +110,6 @@ describe('inventory ratchet regeneration', () => {
     }
   });
 });
-
 // The inventory walk and trusted-base git resolution are module-cached but
 // cost seconds on a cold filesystem; paying them inside one test pushes it
 // over the per-test timeout on CI. Warm both caches up front instead.

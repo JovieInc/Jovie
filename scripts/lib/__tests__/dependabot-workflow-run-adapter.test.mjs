@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -511,7 +512,6 @@ test('fails closed when the authenticated REST client returns invalid JSON, HTTP
     else process.env.GITHUB_API_URL = originalApiUrl;
   }
 });
-
 test('does not require a GitHub output file and runs its CLI logger only for the entry point', async () => {
   const originalOutputPath = process.env.GITHUB_OUTPUT;
   delete process.env.GITHUB_OUTPUT;

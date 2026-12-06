@@ -1,0 +1,6 @@
+{
+  "TasksRoute.tsx": {
+    "routes": ["/app/tasks"],
+    "why": "Renders on the Tasks page."
+  }
+}

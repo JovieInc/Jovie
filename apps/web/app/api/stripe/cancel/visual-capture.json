@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Checkout creation and subscription cancellation return JSON; exact-origin selection validates URLs. Their route and origin suites prove behavior, with no rendered markup."
+  }
+}

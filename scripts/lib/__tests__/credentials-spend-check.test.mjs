@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -432,7 +433,6 @@ describe('inventory collector', () => {
     expect(refs.has('GITHUB_TOKEN')).toBe(false);
   });
 });
-
 describe('Summer provider-trial ledger', () => {
   const FIXTURE = fileURLToPath(
     new URL('./fixtures/provider-trial-ledger.json', import.meta.url)

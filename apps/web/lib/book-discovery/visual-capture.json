@@ -1,0 +1,20 @@
+{
+  "author-match.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  },
+  "discover.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  },
+  "isbn.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  },
+  "sources.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  },
+  "store-links.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  },
+  "types.ts": {
+    "none": "Book discovery: catalog fetchers, pure parsers, author matching, ISBN math and store URL building. No caller renders it yet; the book smart link page that does is its own surface."
+  }
+}

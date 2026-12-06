@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { canonical } from '../canonical-json.mjs';

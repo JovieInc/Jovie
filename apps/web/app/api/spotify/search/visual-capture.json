@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Signup keeps going when Spotify search fails (degrade, not die). The /start onboarding chat has no capture route yet. engine, the skip turn and the search route are server logic; widget-events and the artifact helper carry two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts unit tests."
+  }
+}

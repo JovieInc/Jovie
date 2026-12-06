@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -447,7 +448,6 @@ it('discovers publication behavior tests in CI for source-only guard edits', () 
     );
   }
 });
-
 describe('company size inventory', () => {
   it('checks oversized files even when tracked paths exceed the default child buffer', () => {
     const root = mkdtempSync(resolve(tmpdir(), 'size-inventory-'));

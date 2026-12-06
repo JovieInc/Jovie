@@ -1,0 +1,6 @@
+{
+  "username-core.ts": {
+    "routes": ["/values"],
+    "why": "Renders on, or decides how the router serves, the public /values page."
+  }
+}

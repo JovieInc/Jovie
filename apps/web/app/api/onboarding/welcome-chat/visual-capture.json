@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Welcome chat returns the owned thread as JSON. Its route and onboarding journey check the return, while the chat components remain capture inputs."
+  }
+}

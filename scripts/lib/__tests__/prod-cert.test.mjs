@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it, vi } from 'vitest';
 import {
   fileOverallIssue,

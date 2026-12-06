@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -685,7 +686,6 @@ test('CLI plumbing loads registries, writes artifacts, and validates arguments',
     /--environment-version must be a non-empty string/u
   );
 });
-
 test('report writer emits failure artifacts only for failed probes', async t => {
   const outputDirectory = await mkdtemp(
     join(tmpdir(), 'summer-commissioning-output-')

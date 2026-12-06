@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-carry
 // JOV-9854: golden-path receipts attribute a missing browser check to deploy
 // skew when the served build's smoke never implemented it. Split from
 // prod-cert.test.mjs (size-500).

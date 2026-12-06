@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -392,7 +393,6 @@ test('an invalid heatmap does not partially replace valid baseline data', t => {
     'seed heatmap\n'
   );
 });
-
 test('a GitHub quota deferral is not a verdict and does not replace the baseline', t => {
   const f = fixture(t);
   const warnings = [];

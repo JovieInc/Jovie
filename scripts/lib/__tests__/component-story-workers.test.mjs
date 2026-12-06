@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=component-certificate-discovery
 import { describe, expect, it, vi } from 'vitest';
 import {
   CANONICAL_LIVE_STORIES,

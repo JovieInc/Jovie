@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-visual-capture-workspace
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { verifyStagingAliasForCert } from '../verify-staging-alias-for-cert.mjs';

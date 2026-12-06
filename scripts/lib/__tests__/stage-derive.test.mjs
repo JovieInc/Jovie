@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -504,7 +505,6 @@ describe('committed stage-timings snapshot', () => {
     expect(compact.windowFormat).toEqual(['n', 'p50', 'p95']);
   });
 });
-
 describe('artifact stage sources', () => {
   const runRow = (id, minutesAgo, stage = 'started') =>
     JSON.stringify({

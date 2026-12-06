@@ -1,12 +1,4 @@
 export const BILLING_SUCCESS_CAPTURE_ROUTE = '/billing/success';
-export const BILLING_SUCCESS_CAPTURE_FILES = new Set([
-  'apps/web/app/billing/success/checkout-success-state.ts',
-  'apps/web/app/billing/layout.tsx',
-  'apps/web/app/billing/success/page.tsx',
-  'apps/web/app/billing/success/use-checkout-confirmation.ts',
-  'apps/web/app/api/billing/checkout-session/route.ts',
-  'apps/web/lib/stripe/client.ts',
-]);
 
 const SESSION_ID = 'cs_test_visual_billing';
 const CHAT_THREAD_ID = 'e2346d43-612a-4adc-8771-8bff98aa33c4';

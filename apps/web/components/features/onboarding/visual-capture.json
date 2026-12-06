@@ -1,0 +1,28 @@
+{
+  "OnboardingChat.tsx": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "OnboardingChatEmptyIntro.tsx": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "OnboardingToolArtifacts.tsx": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "onboardingConversationChunks.ts": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "onboardingConversationWarm.ts": {
+    "routes": ["/start"],
+    "why": "Signup entry, captured on the actual /start surface."
+  },
+  "onboardingToolArtifactHelpers.ts": {
+    "none": "Signup keeps going when Spotify search fails (degrade, not die). The /start onboarding chat has no capture route yet. engine, the skip turn and the search route are server logic; widget-events and the artifact helper carry two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and OnboardingToolArtifacts unit tests."
+  },
+  "usePostKeepEnrichmentCtaBridge.ts": {
+    "none": "ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start."
+  }
+}

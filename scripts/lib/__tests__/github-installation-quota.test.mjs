@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -563,7 +564,6 @@ describe('scorecard credential guard', () => {
     expect(kills[0].join(' ')).toContain('jovie-scorecard-38976277555');
   });
 });
-
 describe('scorecard GraphQL transient retry', () => {
   const nowSeconds = 1_700_000_000;
   // Run 39813671687 / job on be44a038, and the same sentence on 7509def6.

@@ -1,0 +1,8 @@
+{
+  "merch-tools.ts": {
+    "none": "Merch phrase choice: wearability scoring, catalog source candidates and the chat tool that picks one. No component; the shirt mockups are attached to the PR as evidence instead."
+  },
+  "tasks.ts": {
+    "none": "Which attachment parts a model receives (server-only model input); attachment-policy.test.ts and run.attachments.test.ts prove it."
+  }
+}

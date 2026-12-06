@@ -1,0 +1,5 @@
+{
+  "route.ts": {
+    "none": "Speaker choice, Eve admission, and the chat HTTP handler return events, not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998)."
+  }
+}

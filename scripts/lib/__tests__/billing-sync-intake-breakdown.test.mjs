@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-sync-intake-breakdown
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   runBillingSyncIntake,

@@ -1,8 +1,10 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { SCRIPT_CONTRACT_NODE_TESTS } from '../../ci-fast-lanes.mjs';
 import {
   assertRunnableRecord,
   buildRunFile,
@@ -20,10 +22,6 @@ const WORKFLOW = readFileSync(
 );
 const HOOK = readFileSync(
   new URL('../../flake-ledger-workflow-hook.mjs', import.meta.url),
-  'utf8'
-);
-const LANES = readFileSync(
-  new URL('../../ci-fast-lanes.mjs', import.meta.url),
   'utf8'
 );
 
@@ -129,9 +127,10 @@ test('permissions stay minimal and the runner is already-pinned ubuntu-24.04', (
 });
 
 test('the contract is registered in the script-contract lane', () => {
-  assert.match(
-    LANES,
-    /scripts\/lib\/__tests__\/flake-ledger-workflow\.test\.mjs/
+  assert.ok(
+    SCRIPT_CONTRACT_NODE_TESTS.includes(
+      'scripts/lib/__tests__/flake-ledger-workflow.test.mjs'
+    )
   );
 });
 

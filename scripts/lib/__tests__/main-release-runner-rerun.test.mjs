@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=runner-rerun
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

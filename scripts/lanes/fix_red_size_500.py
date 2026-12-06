@@ -14,7 +14,7 @@ from size500_scan import LIMIT, insert_siblings, line_count, split_test
 
 __all__ = (
     "ACTION", "ACTION_EXTRACT", "CLASS", "LIMIT", "CI_FAST", "line_count", "paths",
-    "unbaselined_hit", "split_test", "insert_siblings", "bind", "bind_self_growth",
+    "unbaselined_hit", "split_test", "lane_header", "insert_siblings", "bind", "bind_self_growth",
 )
 ACTION = "split-size-500"
 ACTION_EXTRACT = "extract-size-500"
@@ -24,6 +24,7 @@ _ANNOTATED = re.compile(r"##\[error\]([^\n]+)")
 _EXIT = re.compile(r"Process completed with exit code \d+\.?\s*$")
 _UNBASELINED = re.compile(r"size-500: (\S+): \d+ lines, over 500 and not baselined\s*$")
 _BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,200}")
+_CI_LANE = re.compile(r"//\s*ci[-_ ]?lane\s*[:=].*", re.IGNORECASE)
 _COMMIT = "fix(ci): split tests named by an unbaselined size-500 failure"
 _EXTRACT_COMMIT = "fix(ci): split tests named by a size-500 self-growth failure"
 
@@ -122,6 +123,24 @@ def _land(sh, root, log, branch, changed, saved, receipt, resolution, *, message
     return types.SimpleNamespace(returncode=0)
 
 
+def lane_header(text: str) -> str:
+    """The `// ci-lane:` line of the leading comment block. Every split file keeps it,
+    so the siblings run in the parent's lane (and group) with no shared list to edit."""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith(("#!", "//")):
+            break
+        if _CI_LANE.fullmatch(stripped):
+            return stripped + "\n"
+    return ""
+
+
+def _plan(rel, text, **limit):
+    header = lane_header(text)
+    result = split_test(rel, text, header=header, **limit)
+    return result and {**result, "lane": header.strip()}
+
+
 def _write_split(root, planned, saved, changed):
     for result in planned:
         for rel, body in result["files"]:
@@ -136,7 +155,7 @@ def _write_split(root, planned, saved, changed):
 
 
 def bind(sh, failed_logs):
-    """Fixer: split every named test, wire ci-fast, syntax-check, fast-forward the branch."""
+    """Fixer: split every named test, keep its ci-lane pragma, syntax-check, fast-forward."""
 
     def fix(host, pr, route, worktree, log, receipt):
         del route
@@ -150,24 +169,28 @@ def bind(sh, failed_logs):
             target = _safe(root, rel)
             if target is None or not target.is_file():
                 return None
-            result = split_test(rel, target.read_text(encoding="utf-8"))
+            result = _plan(rel, target.read_text(encoding="utf-8"))
             if result is None:
                 return None
             planned.append(result)
+        legacy = [result for result in planned if not result.get("lane")]
         ci = _safe(root, CI_FAST)
-        if ci is None or not ci.is_file():
-            return None
-        wired = ci.read_text(encoding="utf-8")
-        for result in planned:
-            wired = insert_siblings(wired, result["path"], result["siblings"])
-            if wired is None:
+        wired = None
+        if legacy:
+            if ci is None or not ci.is_file():
                 return None
-        saved = {ci: ci.read_text(encoding="utf-8")}
-        changed = [CI_FAST]
+            wired = ci.read_text(encoding="utf-8")
+            for result in legacy:
+                wired = insert_siblings(wired, result["path"], result["siblings"])
+                if wired is None:
+                    return None
+        saved = {ci: ci.read_text(encoding="utf-8")} if wired is not None else {}
+        changed = [CI_FAST] if wired is not None else []
         try:
             if not _write_split(root, planned, saved, changed):
                 return None
-            atomic_write_text(ci, wired)
+            if wired is not None:
+                atomic_write_text(ci, wired)
         except OSError:
             _restore(saved)
             return None
@@ -195,15 +218,16 @@ def bind_self_growth(sh, failed_logs):
             target = _safe(root, rel)
             if target is None or not target.is_file():
                 return None
-            result = split_test(rel, target.read_text(encoding="utf-8"), limit=baseline)
+            result = _plan(rel, target.read_text(encoding="utf-8"), limit=baseline)
             if result is None:
                 return None
             planned.append(result)
+        legacy = [result for result in planned if not result.get("lane")]
         ci = _safe(root, CI_FAST)
         wired = None
-        if ci is not None and ci.is_file():
+        if legacy and ci is not None and ci.is_file():
             text = ci.read_text(encoding="utf-8")
-            for result in planned:
+            for result in legacy:
                 text = insert_siblings(text, result["path"], result["siblings"])
                 if text is None:
                     break

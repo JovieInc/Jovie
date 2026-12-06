@@ -1,0 +1,17 @@
+{
+  "blob-inspection.ts": {
+    "none": "JOV-12667: response handlers, analytics, and storage fetches emit no markup."
+  },
+  "canonical-surfaces.ts": {
+    "none": "Canonical-surface, design-taste and screenshot registries: data read by the catalog check and scripts; no route renders them (signed-in audit TRU-01). check-screenshot-catalog.ts and their unit tests prove them."
+  },
+  "env-server-schema.ts": {
+    "none": "Server env schema: validation only, renders nothing."
+  },
+  "server-analytics-allowlist.ts": {
+    "none": "Release emails to fans: cron scheduling and sending, the monthly cap and its counter table, the test sink, and server-event and privacy registries. Only the crons and the email template consume them; no page renders them."
+  },
+  "server-analytics.ts": {
+    "none": "Release emails to fans: cron scheduling and sending, the monthly cap and its counter table, the test sink, and server-event and privacy registries. Only the crons and the email template consume them; no page renders them."
+  }
+}

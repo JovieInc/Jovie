@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=checks
 /**
  * Unit tests for the production page reviewer's rendering model: the CSS
  * cascade, horizontal layout, the accent-pack color test and the bounded

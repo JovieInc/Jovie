@@ -1,0 +1,14 @@
+{
+  "ConnectedTasksNavCount.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  },
+  "HeaderSearchFieldLazy.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  },
+  "withTasksCount.tsx": {
+    "routes": ["/app/chat"],
+    "why": "Sidebar and shell chrome visible in the loaded /app/chat shell."
+  }
+}

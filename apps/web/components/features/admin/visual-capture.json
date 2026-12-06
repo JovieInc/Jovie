@@ -1,0 +1,8 @@
+{
+  "OperationalControlPanel.stories.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  },
+  "OperationalControlPanel.tsx": {
+    "none": "The local dev toolbar and its admin toggle are unmounted and deleted. They only ever painted under `next dev`, never in a capture build, and leave no surface behind."
+  }
+}

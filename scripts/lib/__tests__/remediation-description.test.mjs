@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=remediation-description
 import { describe, expect, it } from 'vitest';
 
 import { describeRemediation } from '../remediation-signal.mjs';

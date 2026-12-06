@@ -1,0 +1,18 @@
+{
+  "ReleaseLandingPage.stories.tsx": {
+    "routes": ["/jovie-screen-fixture/screen-cert-release"],
+    "why": "Release landing and free-link chrome, captured on the screen-cert release fixture."
+  },
+  "UnifiedSidebar.stories.tsx": {
+    "routes": ["/app/contacts"],
+    "why": "Contacts renders the shared sidebar, Audience root and segmented views."
+  },
+  "UnifiedSidebar.tsx": {
+    "routes": ["/app/contacts"],
+    "why": "Contacts renders the shared sidebar, Audience root and segmented views."
+  },
+  "ValuesPageContent.tsx": {
+    "routes": ["/values"],
+    "why": "Renders on, or decides how the router serves, the public /values page."
+  }
+}

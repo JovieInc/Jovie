@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JEV_ROUTE } from '../invariants/jev-gateway.mjs';

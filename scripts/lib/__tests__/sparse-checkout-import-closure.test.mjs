@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   existsSync,
   mkdirSync,
@@ -579,7 +580,6 @@ export function repositorySparseImportGaps(root) {
   }
   return gaps.sort();
 }
-
 describe('sparse-checkout import closure', () => {
   it('fails when a checked-out script imports a file the sparse list omits', () => {
     const root = mkdtempSync(join(tmpdir(), 'sparse-closure-'));

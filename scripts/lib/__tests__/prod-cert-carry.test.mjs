@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-carry
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

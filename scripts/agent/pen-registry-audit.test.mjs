@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pen-registry-audit
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -585,7 +586,6 @@ function blockedRecordFor(registryId, index) {
     blocker: 'awaiting receipts',
   });
 }
-
 test('CLI --code-registry: live export drift fails, converged export passes', () => {
   const cwd = join(HERE, '..', '..');
   const derived = deriveCodeRegisteredIdentities({ cwd });

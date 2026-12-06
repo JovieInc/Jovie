@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { test } from 'vitest';
@@ -609,7 +610,6 @@ test('only the approved original public outbox trust binds a production reader',
     /outbox-trust-incomplete/
   );
 });
-
 test('malformed original public key identity fails before any private loader read', () => {
   const environment = new Proxy(
     {},

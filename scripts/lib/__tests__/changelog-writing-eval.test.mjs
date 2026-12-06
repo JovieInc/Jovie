@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=changelog-source-guard
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {

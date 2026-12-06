@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -137,13 +138,18 @@ describe('scripts test inventory guard', () => {
       expect(SCRIPT_CONTRACT_VITEST_TESTS).toContain(
         'scripts/lib/__tests__/mesh-host-ack.test.mjs'
       );
-      expect(
-        commands.some(command =>
-          command.includes(
-            'run lib/__tests__/merge-group-failure-hold.test.mjs lib/__tests__/mesh-host-ack.test.mjs'
-          )
-        )
-      ).toBe(true);
+      const contractRun =
+        'pnpm exec vitest --root scripts --config vitest.config.mts run ';
+      const contractArgs = commands
+        .find(command => command.startsWith(contractRun))
+        ?.split(' && ')[0]
+        .split(' ');
+      expect(contractArgs).toEqual(
+        expect.arrayContaining([
+          'lib/__tests__/merge-group-failure-hold.test.mjs',
+          'lib/__tests__/mesh-host-ack.test.mjs',
+        ])
+      );
       for (const flag of [
         '--coverage.include=lanes/mesh-host-ack.mjs',
         '--coverage.thresholds.perFile=true',
@@ -175,63 +181,41 @@ describe('scripts test inventory guard', () => {
     // Name the orphans first: CI failure summaries truncate the diff.
     expect(
       orphans,
-      `Unwired: ${orphans.join(', ')}. Wire each file into a ci-fast lane (SCRIPT_CONTRACT_NODE_TESTS / SCRIPT_CONTRACT_VITEST_TESTS in scripts/ci-fast-lanes.mjs) or delete it if obsolete.`
+      `Unwired: ${orphans.join(', ')}. Declare each file's lane on its first line (// ci-lane: script-contract-node for node:test, // ci-lane: script-contract-vitest for Vitest; scripts/lib/ci-lane-pragmas.mjs) or delete it if obsolete.`
     ).toEqual([]);
   });
 
-  it('discovers the wired planner group and leaves unwired helpers and new orphans unrun', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'planner-ci-inventory-'));
-    const test = 'scripts/lib/__tests__/planner-fixture.test.mjs';
-    const orphan = 'scripts/lib/__tests__/unregistered-fixture.test.mjs';
-    const helper = 'scripts/lib/test-planner-contract-tests.mjs';
-    const importLine =
-      "import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';";
-    mkdirSync(join(root, 'scripts/lib'), { recursive: true });
+  it('wires declared lane tests and leaves undeclared ones unrun', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'lane-ci-inventory-'));
+    const declared = 'scripts/lib/__tests__/declared-fixture.test.mjs';
+    const grouped = 'scripts/lib/__tests__/grouped-fixture.test.mjs';
+    const orphan = 'scripts/lib/__tests__/undeclared-fixture.test.mjs';
+    const body = "import test from 'node:test';\n";
+    mkdirSync(join(root, 'scripts/lib/__tests__'), { recursive: true });
     writeFileSync(join(root, 'package.json'), '{"scripts":{}}');
-    writeFileSync(
-      join(root, helper),
-      "export const TEST_PLANNER_CONTRACT_TESTS = ['" + test + "'];"
-    );
-    const referenced = async (wiredImport, wiredSpread) => {
-      writeFileSync(
-        join(root, 'scripts/ci-fast-lanes.mjs'),
-        (wiredImport ? importLine : '') +
-          '\nexport const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([' +
-          (wiredSpread ? '...TEST_PLANNER_CONTRACT_TESTS,' : '') +
-          ']);'
-      );
-      return mapTestReferences(await collectCiCommands(root), [test, orphan]);
-    };
+    writeFileSync(join(root, 'scripts/ci-fast-lanes.mjs'), '');
+    const write = (file, head) => writeFileSync(join(root, file), head + body);
     try {
-      expect((await referenced(true, true)).get(test)?.has(helper)).toBe(true);
-      expect((await referenced(true, true)).get(orphan)?.size).toBe(0);
-      expect((await referenced(false, true)).get(test)?.size).toBe(0);
-      expect((await referenced(true, false)).get(test)?.size).toBe(0);
-      const actualLane =
-        importLine +
-        '\nexport const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([\n...TEST_PLANNER_CONTRACT_TESTS,\n]);';
-      for (const inert of [
-        actualLane
-          .split('\n')
-          .map(line => '// ' + line)
-          .join('\n'),
-        '/*\n' + actualLane + '\n*/',
-        'const inert = ' + JSON.stringify(actualLane) + ';',
-      ]) {
-        writeFileSync(join(root, 'scripts/ci-fast-lanes.mjs'), inert);
-        const refs = mapTestReferences(await collectCiCommands(root), [
-          test,
-          orphan,
-        ]);
-        expect(refs.get(test)?.size).toBe(0);
-        expect(refs.get(orphan)?.size).toBe(0);
-      }
-      writeFileSync(join(root, 'scripts/ci-fast-lanes.mjs'), 'export const =;');
+      write(declared, '// ci-lane: script-contract-node\n');
+      write(grouped, '// ci-lane: script-contract-vitest group=fixture\n');
+      write(orphan, '// A comment is not a declaration.\n');
+      const refs = mapTestReferences(await collectCiCommands(root), [
+        declared,
+        grouped,
+        orphan,
+      ]);
+      expect([...(refs.get(declared) ?? [])]).toEqual([
+        'ci-lane: script-contract-node',
+      ]);
+      expect([...(refs.get(grouped) ?? [])]).toEqual([
+        'ci-lane: script-contract-vitest',
+      ]);
+      expect(refs.get(orphan)?.size).toBe(0);
+      // A misspelt lane never quietly drops the file: discovery throws.
+      write(orphan, '// ci-lane: script-contract-vitset\n');
       await expect(collectCiCommands(root)).rejects.toThrow(
-        /Cannot parse CI planner wiring/
+        /unknown ci-lane "script-contract-vitset"/u
       );
-      rmSync(join(root, helper));
-      await expect(referenced(true, true)).rejects.toThrow(/ENOENT/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

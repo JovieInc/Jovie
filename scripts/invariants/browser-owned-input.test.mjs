@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -776,7 +777,6 @@ function filesUnder(source) {
     return entry.isDirectory() ? filesUnder(path) : [path];
   });
 }
-
 test('dashboard contacts owes account-contact evidence only when its surface hosts email or phone inputs', () => {
   const screen = SCREEN_REGISTRY.find(
     item => item.id === 'web.dashboard-contacts'

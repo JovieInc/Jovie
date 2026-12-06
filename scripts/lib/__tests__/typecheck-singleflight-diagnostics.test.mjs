@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=backlog-remediation
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -1327,7 +1328,6 @@ describe('capacity workers observability (JOV-8000 follow-up 40)', () => {
     assert.ok(missing.gaps.includes('workers'));
   });
 });
-
 describe('selected-to-lanes bridge (JOV-8000 follow-up 38)', () => {
   const AGENT_READY = { id: 'label-agent-ready', name: 'agent-ready' };
   const TEAM_ID = 'bdc09edc-f91c-4a06-b308-74b4fcf093f8';

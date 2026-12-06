@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   chmodSync,
   mkdirSync,
@@ -331,7 +332,6 @@ describe('local merge-group size evidence', () => {
     }
   });
 });
-
 describe('merge-group workflow blob preparation', () => {
   it.each(['complete', 'failed-backfill'])(
     'fetches metadata before one full backfill and keeps final policy (%s)',

@@ -1,0 +1,5 @@
+{
+  "admitted-activation.ts": {
+    "none": "Metric definitions, calculations, queries and wire contracts return data. The operator components consuming it have separate routed capture evidence."
+  }
+}

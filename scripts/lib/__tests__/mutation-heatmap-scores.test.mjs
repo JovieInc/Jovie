@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=coverage-surface-tokens
 import {
   mkdirSync,
   mkdtempSync,

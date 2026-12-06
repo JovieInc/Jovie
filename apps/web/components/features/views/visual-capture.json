@@ -1,0 +1,10 @@
+{
+  "DashboardsTable.stories.tsx": {
+    "routes": ["/app/dashboards"],
+    "why": "Renders on the Dashboards page."
+  },
+  "DashboardsTable.tsx": {
+    "routes": ["/app/dashboards"],
+    "why": "Renders on the Dashboards page."
+  }
+}

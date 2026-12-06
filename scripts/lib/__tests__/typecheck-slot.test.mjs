@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=typecheck-slot
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';

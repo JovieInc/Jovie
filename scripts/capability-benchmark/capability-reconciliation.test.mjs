@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -667,7 +668,6 @@ test('stack inventory in a git checkout digests tracked source only (JOV-8749)',
     rmSync(root, { recursive: true, force: true });
   }
 });
-
 test('stack pattern ratchet names every legacy file when the budget is exceeded', async () => {
   const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import(
     'node:fs'

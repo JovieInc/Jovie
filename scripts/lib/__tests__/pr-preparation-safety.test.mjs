@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';

@@ -1,0 +1,8 @@
+{
+  "payment-handler.ts": {
+    "none": "Server env schema: validation only, renders nothing."
+  },
+  "subscription-handler.ts": {
+    "none": "Server env schema: validation only, renders nothing."
+  }
+}

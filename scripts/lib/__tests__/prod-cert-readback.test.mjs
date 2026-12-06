@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-browser
 import { describe, expect, it, vi } from 'vitest';
 import { fileOverallIssue } from '../../prod-cert.mjs';
 import { certificationVerdict, SURFACE_IDS } from '../prod-cert.mjs';

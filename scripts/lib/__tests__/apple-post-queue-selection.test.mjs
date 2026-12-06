@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=agent-branch-pattern
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

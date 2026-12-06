@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=merge-group-token-budget
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { LANE_GROUPS, selectLanes } from '../../ci-fast-lanes.mjs';

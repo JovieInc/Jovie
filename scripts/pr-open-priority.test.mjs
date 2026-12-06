@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-open-priority
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

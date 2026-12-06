@@ -1,0 +1,12 @@
+{
+  "checkout-return-origin.ts": {
+    "none": "Checkout creation and subscription cancellation return JSON; exact-origin selection validates URLs. Their route and origin suites prove behavior, with no rendered markup."
+  },
+  "client.ts": {
+    "routes": ["/billing/success"],
+    "why": "The checkout success receipt and its session read render on /billing/success."
+  },
+  "customer-sync.ts": {
+    "none": "Server env schema: validation only, renders nothing."
+  }
+}

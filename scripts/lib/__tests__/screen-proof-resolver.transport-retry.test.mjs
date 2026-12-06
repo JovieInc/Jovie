@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // Regression for run 42650227305 (2026-11-09): the certify step resolves
 // each screen's trusted producer artifact through `gh api`, and ONE transient
 // nonzero exit (secondary rate limit / blip) killed that screen's exact-head

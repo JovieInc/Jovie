@@ -1,0 +1,6 @@
+{
+  "page.tsx": {
+    "routes": ["/app/dashboards"],
+    "why": "Renders on the Dashboards page."
+  }
+}

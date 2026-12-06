@@ -1,0 +1,14 @@
+{
+  "status-cache.ts": {
+    "none": "Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers capture the painted mount/upgrade surface on /app/tasks."
+  },
+  "subscription-conversion.server.ts": {
+    "none": "Daily billing receipts and payment follow-through affect the ledger."
+  },
+  "trial-analytics.server.ts": {
+    "none": "Daily billing receipts and payment follow-through affect the ledger."
+  },
+  "webhook-replay.ts": {
+    "none": "Replays stored billing webhooks into the ledger; no markup. Billing pages keep their own capture evidence."
+  }
+}

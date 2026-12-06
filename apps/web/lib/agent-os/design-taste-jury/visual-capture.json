@@ -1,0 +1,5 @@
+{
+  "benchmarks.ts": {
+    "none": "Canonical-surface, design-taste and screenshot registries: data read by the catalog check and scripts; no route renders them (signed-in audit TRU-01). check-screenshot-catalog.ts and their unit tests prove them."
+  }
+}

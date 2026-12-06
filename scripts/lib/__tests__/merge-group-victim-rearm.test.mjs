@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -891,7 +892,6 @@ test('the front entry is not re-armed as base-branch when its failing jobs passe
   assert.equal(plan(false)[0].action, 'rearm');
   assert.equal(plan(false)[0].classification, 'base-branch');
 });
-
 test('the guard never blocks another PR in the group or a flake with no implicated path', () => {
   const group = [
     candidate({ prNumber: 10, files: ['docs/guide.md'] }),

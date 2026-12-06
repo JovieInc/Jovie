@@ -1,0 +1,17 @@
+{
+  "claim-verification.server.ts": {
+    "none": "Spotify outage resilience: the sign-up import retry and the claim reach hold. Queue jobs, the drain cron and server actions whose only UI-facing change is the message returned in the existing verification-pending state."
+  },
+  "claim-verification.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "reach-hold.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "reach-recheck-queue.server.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  },
+  "reach-recheck.server.ts": {
+    "none": "Pure claim/payment/proof records; their transition tests prove behavior."
+  }
+}

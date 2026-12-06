@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-browser
 import { describe, expect, it } from 'vitest';
 import { decideCarry } from '../golden-path-cert-reuse.mjs';
 import {

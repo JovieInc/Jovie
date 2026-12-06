@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -572,7 +573,6 @@ test('shared encoder removes its temporary output after unreadable input failure
     rmSync(root, { recursive: true, force: true });
   }
 });
-
 test('shared sampling records malformed and rejected results without manufacturing a pass', async () => {
   const answers = [
     { text: 'not JSON', usage: { neurons: 1000, completion_tokens: 2 } },

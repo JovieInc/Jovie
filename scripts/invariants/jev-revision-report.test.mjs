@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -512,7 +513,6 @@ test('counts an approved fallback without treating template prose as a revision 
   assert.equal(report.metrics.revised.fallback.numerator, 1);
   assert.equal(report.metrics.pairedDelta.usefulness.n, 6);
 });
-
 test('renders and replays identical machine/human reports; invalid input exits explicitly inconclusive', () => {
   const dir = mkdtempSync(join(tmpdir(), 'revision-report-'));
   try {

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { createRequire } from 'node:module';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

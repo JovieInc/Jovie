@@ -1,0 +1,6 @@
+{
+  "page.tsx": {
+    "routes": ["/renders/surfaces/task-recording-takes"],
+    "why": "Renders in the recording takes fixture surface."
+  }
+}

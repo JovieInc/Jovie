@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { planSuperseded } from '../actions-cache-supersede.mjs';

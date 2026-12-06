@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -533,7 +534,6 @@ process.on('exit', () => {
   if (previous.key === undefined) delete process.env.LINEAR_API_KEY;
   else process.env.LINEAR_API_KEY = previous.key;
 });
-
 describe('linearAuthorization', () => {
   it('sends personal keys raw and OAuth tokens as Bearer', async () => {
     const { linearAuthorization } = await import('../linear-cooldown.mjs');

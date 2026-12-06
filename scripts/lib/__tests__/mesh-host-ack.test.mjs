@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
 import fs, {
@@ -706,7 +707,6 @@ test(
       assert.deepEqual(readFileSync(f.receiptPath), bytes);
     })
 );
-
 test('early authenticated projection may precede later dispatch observation without repeating recipient decision', async () =>
   using(async f => {
     const b = binding();

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { defaultOptionsPropertyRepair } from '../../typecheck-scripts.mjs';
 
