@@ -17,14 +17,6 @@ export function withValidationReleaseCaches(baseline) {
     /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, with?: Record<string, string>}>}>}} */ (
       /** @type {unknown} */ (expected)
     );
-  const scanner = jobs.security.steps.find(
-    step => step.name === 'Restore pinned scanner binaries'
-  );
-  assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
-  scanner.with.key =
-    "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
-
   const consumers = [
     ['migration', 'Lint added or changed migration SQL', ''],
     [
