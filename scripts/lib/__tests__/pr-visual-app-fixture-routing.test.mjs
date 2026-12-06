@@ -19,7 +19,7 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
-    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/costs/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
         routes: [FOUNDER_FUNNEL_ROUTE],
@@ -32,6 +32,15 @@ describe('app render fixture routing', () => {
       missingCoverage: [
         { file: otherOperatorFile, reason: 'unsupported-surface' },
       ],
+    });
+  });
+
+  it('routes the Growth Board to its populated story', () => {
+    expect(
+      routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])
+    ).toMatchObject({
+      routes: ['/iframe.html?id=admin-growth-board--desktop&viewMode=story'],
+      review_status: 'advisory',
     });
   });
 
