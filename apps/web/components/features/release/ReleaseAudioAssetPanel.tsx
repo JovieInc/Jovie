@@ -1,8 +1,8 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, ProgressBar } from '@jovie/ui';
 import { uploadPresigned } from '@vercel/blob/client';
-import { FileAudio2, Loader2, Upload } from 'lucide-react';
+import { FileAudio2, Upload } from 'lucide-react';
 import {
   type ChangeEvent,
   type DragEvent,
@@ -69,7 +69,11 @@ export function ReleaseAudioAssetPanel({
     initialSnippet ?? null
   );
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const uploadInFlight = useRef(false);
+  const [uploadProgress, setUploadProgress] = useState<
+    number | 'confirming' | null
+  >(null);
+  const isUploading = uploadProgress !== null;
   const [uploadRejection, setUploadRejection] =
     useState<AudioUploadRejection | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -132,7 +136,7 @@ export function ReleaseAudioAssetPanel({
 
   const uploadFile = useCallback(
     async (file: File) => {
-      if (!isEditable) return;
+      if (!isEditable || uploadInFlight.current) return;
 
       const validation = validateAudioUpload(file);
       if (!validation.ok) {
@@ -151,7 +155,8 @@ export function ReleaseAudioAssetPanel({
         return;
       }
 
-      setIsUploading(true);
+      uploadInFlight.current = true;
+      setUploadProgress(0);
       setUploadError(null);
       setUploadRejection(null);
 
@@ -163,9 +168,16 @@ export function ReleaseAudioAssetPanel({
             access: 'public',
             handleUploadUrl: '/api/library/audio/upload-token',
             contentType: uploadMime,
+            onUploadProgress: ({ percentage }) =>
+              setUploadProgress(current =>
+                typeof current === 'number'
+                  ? Math.max(current, percentage)
+                  : current
+              ),
           }
         );
 
+        setUploadProgress('confirming');
         const response = await fetch('/api/library/audio/confirm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -199,7 +211,8 @@ export function ReleaseAudioAssetPanel({
         setUploadRejection(null);
         toast.error(message);
       } finally {
-        setIsUploading(false);
+        uploadInFlight.current = false;
+        setUploadProgress(null);
         if (inputRef.current) inputRef.current.value = '';
       }
     },
@@ -208,10 +221,16 @@ export function ReleaseAudioAssetPanel({
 
   const handledPendingFileRef = useRef<File | null>(null);
   useEffect(() => {
-    if (!pendingFile || handledPendingFileRef.current === pendingFile) return;
+    if (
+      !isEditable ||
+      isUploading ||
+      !pendingFile ||
+      handledPendingFileRef.current === pendingFile
+    )
+      return;
     handledPendingFileRef.current = pendingFile;
     uploadFile(pendingFile).catch(() => {});
-  }, [pendingFile, uploadFile]);
+  }, [isEditable, isUploading, pendingFile, uploadFile]);
 
   const handleInputChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -265,6 +284,63 @@ export function ReleaseAudioAssetPanel({
     acquireMode: 'file',
   });
 
+  const uploadFeedback = (
+    <div
+      className='min-h-12 space-y-1.5 pt-1.5 text-2xs'
+      data-testid='release-audio-upload-feedback'
+    >
+      {typeof uploadProgress === 'number' ? (
+        <ProgressBar label='Uploading Audio' value={uploadProgress} showValue />
+      ) : null}
+      <div role='status'>
+        {uploadProgress === 'confirming' ? <span>Attaching audio…</span> : null}
+      </div>
+      {uploadRejection ? (
+        <div className='rounded-md border border-subtle bg-surface-0 px-2.5 py-2 text-left'>
+          <p className='font-medium text-error' data-testid='upload-rule'>
+            {uploadRejection.rule}
+          </p>
+          <p className='mt-0.5 text-secondary-token'>
+            {uploadRejection.message}
+          </p>
+          <div className='mt-2 flex flex-wrap items-center gap-2'>
+            <button
+              type='button'
+              onClick={() => handleRejectionCta(uploadRejection)}
+              className='focus-ring-themed rounded-md border border-subtle bg-surface-1 px-2 py-1 text-2xs font-medium text-primary-token transition-colors duration-subtle hover:bg-surface-0'
+              data-testid='upload-rejection-cta'
+            >
+              {uploadRejection.cta.label}
+            </button>
+            {uploadRejection.code === 'audio.supported_types' ? (
+              <button
+                type='button'
+                onClick={() =>
+                  handleRequestType({
+                    ...uploadRejection,
+                    cta: {
+                      label: 'Request This Type',
+                      action: 'request_type',
+                    },
+                  })
+                }
+                className='focus-ring-themed rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
+                data-testid='upload-request-type-cta'
+              >
+                Request This Type
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {uploadError ? (
+        <p className='text-error' data-testid='upload-generic-error'>
+          {uploadError}
+        </p>
+      ) : null}
+    </div>
+  );
+
   if (!localPreviewUrl || presentation.showAcquisitionDropZone) {
     const formats = SUPPORTED_AUDIO_FORMAT_LABELS.join(', ');
     return (
@@ -297,21 +373,13 @@ export function ReleaseAudioAssetPanel({
           )}
           aria-busy={isUploading || undefined}
         >
-          {isUploading ? (
-            <Loader2
-              className='h-5 w-5 animate-spin text-secondary-token motion-reduce:animate-none'
-              aria-hidden='true'
-              strokeWidth={2.25}
-            />
-          ) : (
-            <Upload
-              className='h-5 w-5 text-tertiary-token'
-              aria-hidden='true'
-              strokeWidth={2.25}
-            />
-          )}
+          <Upload
+            className='h-5 w-5 text-tertiary-token'
+            aria-hidden='true'
+            strokeWidth={2.25}
+          />
           <span className='mt-2 text-xs font-medium text-primary-token'>
-            {isUploading ? 'Uploading audio' : 'Drop audio'}
+            Drop audio
           </span>
           <span className='mt-1 text-2xs leading-4 text-tertiary-token'>
             {formats}. Max 150 MB.
@@ -327,54 +395,7 @@ export function ReleaseAudioAssetPanel({
           className='sr-only'
           aria-label={`Upload audio for ${releaseTitle}`}
         />
-        <output
-          className='min-h-12 space-y-1.5 pt-1.5 text-2xs'
-          data-testid='release-audio-upload-feedback'
-        >
-          {uploadRejection ? (
-            <div className='rounded-md border border-subtle bg-surface-0 px-2.5 py-2 text-left'>
-              <p className='font-medium text-error' data-testid='upload-rule'>
-                {uploadRejection.rule}
-              </p>
-              <p className='mt-0.5 text-secondary-token'>
-                {uploadRejection.message}
-              </p>
-              <div className='mt-2 flex flex-wrap items-center gap-2'>
-                <button
-                  type='button'
-                  onClick={() => handleRejectionCta(uploadRejection)}
-                  className='focus-ring-themed rounded-md border border-subtle bg-surface-1 px-2 py-1 text-2xs font-medium text-primary-token transition-colors duration-subtle hover:bg-surface-0'
-                  data-testid='upload-rejection-cta'
-                >
-                  {uploadRejection.cta.label}
-                </button>
-                {uploadRejection.code === 'audio.supported_types' ? (
-                  <button
-                    type='button'
-                    onClick={() =>
-                      handleRequestType({
-                        ...uploadRejection,
-                        cta: {
-                          label: 'Request This Type',
-                          action: 'request_type',
-                        },
-                      })
-                    }
-                    className='focus-ring-themed rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
-                    data-testid='upload-request-type-cta'
-                  >
-                    Request This Type
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-          {uploadError ? (
-            <p className='text-error' data-testid='upload-generic-error'>
-              {uploadError}
-            </p>
-          ) : null}
-        </output>
+        {uploadFeedback}
       </div>
     );
   }
@@ -406,6 +427,7 @@ export function ReleaseAudioAssetPanel({
             className='rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
             data-testid={`${testIdPrefix}-audio-replace`}
             onClick={openFilePicker}
+            disabled={isUploading}
           >
             Replace
           </Button>
@@ -421,6 +443,8 @@ export function ReleaseAudioAssetPanel({
         className='sr-only'
         aria-label={`Replace audio for ${releaseTitle}`}
       />
+
+      {isUploading || uploadRejection || uploadError ? uploadFeedback : null}
 
       <AudioWaveformEditor
         audioUrl={localPreviewUrl}

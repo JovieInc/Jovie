@@ -2001,6 +2001,7 @@ describe('LibrarySurface', () => {
       {
         access: 'public',
         handleUploadUrl: '/api/library/audio/upload-token',
+        onUploadProgress: expect.any(Function),
         contentType: 'audio/mpeg',
       }
     );
