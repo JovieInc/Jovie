@@ -1255,7 +1255,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/docs-proof-materialize.test.mjs',
   'scripts/vercel-source-contract.test.mjs',
   'scripts/verify-workflow-references.test.mjs',
-  'scripts/vision/art-evaluator.test.mjs',
+  'scripts/vision/art-evaluator.test.mjs scripts/vision/media-score.test.mjs',
   'scripts/screenshot-publish-cadence.test.mjs',
   'scripts/visual-baseline-adopt.test.mjs',
   'scripts/gbrain-compounding/gbrain-compounding.test.mjs',
