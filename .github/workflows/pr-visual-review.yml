@@ -518,6 +518,37 @@ jobs:
               --workers=4 \
               --retries=0
 
+      # Interaction feel gate (docs/performance/feel/README.md). Real keystrokes,
+      # clicks and scrolls on fresh loads of the composer, onboarding, command
+      # palette, sidebar, contacts table and homepage, desktop and throttled
+      # mobile. It fails on new jank: input-to-paint latency, layout shift
+      # including shifts right after input (CLS ignores those, which hid the
+      # composer's first-keystroke jump), element jumps and flicker, dropped
+      # frames and blocking frames. Jank already in the baseline is listed as
+      # debt and does not block. A PNG filmstrip per flow goes to the evidence
+      # artifact for the frame review.
+      - name: Measure interaction feel
+        id: feel
+        if: needs.route.outputs.has_routes == 'true' && steps.build.outcome == 'success' && steps.server.outcome == 'success'
+        working-directory: apps/web
+        env:
+          BASE_URL: http://127.0.0.1:3100
+          FEEL_OUTPUT_DIR: ${{ github.workspace }}/pr-visual-artifacts/feel
+        run: |
+          set -euo pipefail
+          feel_surface='^(apps/web/(app|components|hooks|styles|lib/(ui|hooks|chat)|tests/feel)/|apps/web/scripts/feel-|apps/web/playwright\.config\.feel\.ts|packages/ui/|docs/performance/feel/|\.github/workflows/pr-visual-review\.yml)'
+          if ! grep -Eq "$feel_surface" "$RUNNER_TEMP/changed-files.txt"; then
+            echo "No UI input changed; interaction feel skipped."
+            exit 0
+          fi
+          mkdir -p "$FEEL_OUTPUT_DIR"
+          FEEL_CHANGED_FILES="$RUNNER_TEMP/changed-files.txt" \
+            pnpm exec playwright test --config=playwright.config.feel.ts
+          pnpm exec tsx scripts/feel-ratchet.ts \
+            --receipts "$FEEL_OUTPUT_DIR" \
+            --summary "$FEEL_OUTPUT_DIR/summary.md" \
+            --verdict "$FEEL_OUTPUT_DIR/verdict.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # JOV-7713: per-PR screen audit manifest for the Validating lifecycle
       # (changed inventory screens, their producer, invalidated UI matrix
       # rows) plus the audit ledger over this run's route DOM receipts.

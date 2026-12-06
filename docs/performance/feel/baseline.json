@@ -1,0 +1,96 @@
+{
+  "schema": "jovie.feel-baseline/v1",
+  "measuredOn": "local seed (cloud agent, next start :3100); reseeded from the PR lane runner before merge",
+  "entries": {
+    "chat-composer-typing.desktop": {
+      "interactionCount": 46,
+      "p95LatencyMs": 16,
+      "firstLatencyMs": 32,
+      "shift": 0.0156,
+      "maxJumpPx": 34,
+      "flickers": 0,
+      "droppedFrames": 0,
+      "maxBlockingMs": 0
+    },
+    "chat-composer-typing.mobile": {
+      "interactionCount": 59,
+      "p95LatencyMs": 72,
+      "firstLatencyMs": 40,
+      "shift": 0.0356,
+      "maxJumpPx": 38,
+      "flickers": 0,
+      "droppedFrames": 58,
+      "maxBlockingMs": 292
+    },
+    "command-palette.desktop": {
+      "interactionCount": 9,
+      "p95LatencyMs": 32,
+      "firstLatencyMs": 24,
+      "shift": 0.2299,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 0,
+      "maxBlockingMs": 0
+    },
+    "contacts-table-scroll.desktop": {
+      "interactionCount": 1,
+      "p95LatencyMs": 64,
+      "firstLatencyMs": 64,
+      "shift": 0.0802,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 1,
+      "maxBlockingMs": 3
+    },
+    "homepage-scroll.desktop": {
+      "interactionCount": 0,
+      "p95LatencyMs": 0,
+      "firstLatencyMs": 0,
+      "shift": 0,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 1,
+      "maxBlockingMs": 0
+    },
+    "homepage-scroll.mobile": {
+      "interactionCount": 0,
+      "p95LatencyMs": 0,
+      "firstLatencyMs": 0,
+      "shift": 0,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 0,
+      "maxBlockingMs": 0
+    },
+    "onboarding-composer-typing.desktop": {
+      "interactionCount": 50,
+      "p95LatencyMs": 40,
+      "firstLatencyMs": 40,
+      "shift": 0,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 0,
+      "maxBlockingMs": 0
+    },
+    "onboarding-composer-typing.mobile": {
+      "interactionCount": 59,
+      "p95LatencyMs": 48,
+      "firstLatencyMs": 64,
+      "shift": 0.0258,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 13,
+      "maxBlockingMs": 66
+    },
+    "shell-sidebar-nav.desktop": {
+      "interactionCount": 4,
+      "p95LatencyMs": 16,
+      "firstLatencyMs": 16,
+      "shift": 0.0126,
+      "maxJumpPx": 0,
+      "flickers": 0,
+      "droppedFrames": 3,
+      "maxBlockingMs": 7
+    }
+  }
+}
