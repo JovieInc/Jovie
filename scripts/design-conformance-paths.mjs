@@ -2,6 +2,7 @@ const DESIGN_GOVERNANCE_PATHS = new Set([
   '.github/workflows/ci.yml',
   'DESIGN.md',
   'docs/design-system/design-conformance-manifest.json',
+  'scripts/agent/pen-code-registry.mjs',
   'scripts/agent/pen-workspace-locks.json',
   'scripts/design-conformance-check.mjs',
   'scripts/design-conformance-check.test.mjs',
