@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { resolveAppPath, resolveMonorepoPath } from '../filesystem-paths';
 
 /**
  * Agent-discovery documents (isitagentready.com checks). Every entry describes
- * a surface that exists and is anonymous and read-only today; nothing is
+ * an anonymous surface that exists today; nothing is
  * declared for a capability Jovie does not run (A2A, x402, UCP, ACP, MPP).
- * Pure builders: origin in, document out, so tests are hermetic.
  */
 
 export const AGENT_DISCOVERY_HEADERS = {
@@ -76,16 +77,40 @@ Read-only: no drafts, claims, publishing or payments.
   },
 ];
 
+export async function getAgentSkills(): Promise<readonly AgentSkill[]> {
+  const skillPath = ['skills', 'jovie', 'SKILL.md'];
+  let body: string;
+  try {
+    body = await readFile(
+      /* turbopackIgnore: true */ resolveAppPath('runtime-data', ...skillPath),
+      'utf8'
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error;
+    body = await readFile(
+      /* turbopackIgnore: true */ resolveMonorepoPath(...skillPath),
+      'utf8'
+    );
+  }
+
+  const description = /^---\nname: jovie\ndescription: (.+)\n---\n/.exec(
+    body
+  )?.[1];
+  if (!description) throw new Error('Invalid frontmatter in Jovie CLI skill');
+
+  return [...AGENT_SKILLS, { name: 'jovie', description, body }];
+}
+
 export const skillDigest = (body: string): string =>
   `sha256:${createHash('sha256').update(body).digest('hex')}`;
 
 export const skillPath = (name: string): string =>
   `/.well-known/agent-skills/${name}/SKILL.md`;
 
-export function buildAgentSkillsIndex(origin: string) {
+export async function buildAgentSkillsIndex(origin: string) {
   return {
     $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
-    skills: AGENT_SKILLS.map(skill => ({
+    skills: (await getAgentSkills()).map(skill => ({
       name: skill.name,
       type: 'skill-md',
       description: skill.description,

@@ -598,6 +598,7 @@ jobs:
             tests/product-screenshots/contacts-screen-proof.spec.ts \
             --config=playwright.config.screenshots.ts \
             --project=screenshots \
+            --reporter=line,github \
             --workers=1
         env:
           BASE_URL: http://localhost:3000
