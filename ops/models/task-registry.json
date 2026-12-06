@@ -482,6 +482,23 @@
       "evalSize": 0,
       "evalGap": "measure with a mutation run on the campaign's target suites before and after",
       "screens": ["same-family-successor"]
+    },
+    {
+      "id": "privacy-audit",
+      "taskType": "classification",
+      "automation": "workflow:privacy-audit",
+      "currentModel": "zai/glm-5.3",
+      "channel": "gateway-allowlist",
+      "sourcePath": "scripts/privacy/config.json",
+      "sourceMatch": "\"model\": \"zai/glm-5.3\"",
+      "costUsd": 1.5,
+      "costBasis": "cap: maxUsdPerRun in scripts/privacy/config.json (up to 160 files x 6 KB at Gateway $0.5625/$1.83 per M)",
+      "qualityMetric": "recall and precision on the privacy eval cases (public synthetic + JovieInc/Ops jovie-private/privacy/evals); floor in config.json evalFloor",
+      "evalStatus": "ready",
+      "evalRef": "scripts/privacy/evals/cases.jsonl",
+      "evalSize": 21,
+      "evalRunner": "scripts/privacy/privacy-audit.mjs --eval --model",
+      "screens": ["same-family-successor", "gateway-allowlisted"]
     }
   ]
 }

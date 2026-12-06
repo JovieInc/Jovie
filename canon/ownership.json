@@ -103,6 +103,7 @@
     {"id": "workflow:observability-issue", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/observability-issue.yml"},
     {"id": "workflow:postdeploy-probes", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/postdeploy-probes.yml"},
     {"id": "workflow:sync-staging-canary-signer", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/sync-staging-canary-signer.yml", "note": "JOV-16080 manual one-shot: copies the postdeploy canary signer into Vercel Preview STRIPE_CANARY_WEBHOOK_SECRET."},
+    {"id": "workflow:privacy-audit", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/privacy-audit.yml", "note": "Re-reads the whole public tree with the privacy lint and the pinned audit model whenever a model pin or privacy rule changes on main; findings open one repair issue."},
     {"id": "workflow:private-data-guard", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/private-data-guard.yml", "note": "Calls JovieInc/ci private-data-guard on every PR to keep private paths and internal hostnames out of this public repo."},
     {"id": "workflow:pr-conflict-handler", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/pr-conflict-handler.yml"},
     {"id": "workflow:pr-fleet-rules", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-fleet-rules.yml"},

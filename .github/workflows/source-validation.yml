@@ -843,6 +843,7 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
+            /tmp/betterleaks-1.10.1
           key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Scan the exact source diff
         if: steps.reuse.outputs.reuse != 'true'
@@ -864,6 +865,42 @@ jobs:
           node scripts/golden-path-lock.mjs merge-gate
           git diff --name-only "$base_sha" HEAD > "$RUNNER_TEMP/security-gate-files.txt"
           node scripts/security/security-gate.mjs --changed-files "$RUNNER_TEMP/security-gate-files.txt"
+      # Privacy lint (Tim White, 2026-12-06: keep Pen files, private designs,
+      # private thoughts and chat conversations out of this public repo). The
+      # offensive-word and private-term lists live in JovieInc/Ops
+      # jovie-private/privacy/, read with a contents:read Jovie Bot token.
+      # Fork PRs get no secrets, so they run the public rules only.
+      - name: Mint private privacy-list read token
+        id: privacy-lists-token
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          owner: JovieInc
+          repositories: Ops
+          permission-contents: read
+      - name: Checkout private privacy lists
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JovieInc/Ops
+          token: ${{ steps.privacy-lists-token.outputs.token }}
+          path: ops-private
+          sparse-checkout: jovie-private/privacy
+          persist-credentials: false
+      - name: Privacy lint (added lines)
+        if: steps.reuse.outputs.reuse != 'true'
+        env:
+          TARGET_BASE_REF: ${{ github.base_ref }}
+          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
+          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "origin/$TARGET_BASE_REF" HEAD)"
+          pnpm run test:privacy
+          node scripts/privacy/privacy-lint.mjs --eval
+          node scripts/privacy/privacy-lint.mjs --base "$base_sha"
       # Hosted GITHUB_TOKEN compare returns 403 on this public repository.
       # A contents:read Jovie Bot installation token returns 200. Severity
       # and the GPL/AGPL denylist stay blocking. The minted token is
