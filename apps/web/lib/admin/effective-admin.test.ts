@@ -1,6 +1,4 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -10,34 +8,39 @@ import { describe, expect, it } from 'vitest';
  * The expression's behavior is proven against Postgres in
  * `lib/accounts/test-account-grants.test.ts`.
  */
-const ROOTS = ['app', 'lib'];
 const ALLOWED = new Set([
   'lib/admin/effective-admin.ts',
   // Reads the raw role to refuse time-boxing a permanent admin; grants none.
   'lib/accounts/test-account-grants.ts',
 ]);
-const SOURCE = /\.(?:ts|tsx)$/u;
-const TEST = /\.(?:test|spec)\.(?:ts|tsx)$/u;
 
-function sourceFiles(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) sourceFiles(full, out);
-    else if (SOURCE.test(entry.name) && !TEST.test(entry.name)) out.push(full);
-  }
-  return out;
-}
+// The scanned files must be this test's module dependencies: PR CI selects
+// tests with `vitest --changed`, which follows the module graph only. A
+// directory walk had no edge to the files it guarded, so PR #27179 passed with
+// a raw read and its merge group's full suite failed on it. Eager raw imports
+// put every scanned file in the graph (a lazy glob does not: its dynamic
+// imports are recorded only once called).
+const SCANNED = Object.entries(
+  import.meta.glob<string>(
+    [
+      '/app/**/*.{ts,tsx}',
+      '/lib/**/*.{ts,tsx}',
+      '!**/*.{test,spec}.{ts,tsx}',
+      '!**/node_modules/**',
+    ],
+    { eager: true, query: '?raw', import: 'default' }
+  )
+).map(([file, source]) => ({ file: file.slice(1), source }));
 
 describe('admin reads', () => {
   it('read admin through effectiveIsAdmin, never users.isAdmin', () => {
-    const cwd = process.cwd();
-    const offenders = ROOTS.flatMap(root => sourceFiles(path.join(cwd, root)))
-      .map(file => path.relative(cwd, file).split(path.sep).join('/'))
-      .filter(file => !ALLOWED.has(file))
-      .filter(file =>
-        /\busers\.isAdmin\b/u.test(readFileSync(path.join(cwd, file), 'utf8'))
-      );
+    expect(SCANNED.map(({ file }) => file)).toContain(
+      'lib/admin/effective-admin.ts'
+    );
+    const offenders = SCANNED.filter(
+      ({ file, source }) =>
+        !ALLOWED.has(file) && /\busers\.isAdmin\b/u.test(source)
+    ).map(({ file }) => file);
     expect(offenders).toEqual([]);
   });
 });

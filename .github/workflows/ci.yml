@@ -514,6 +514,9 @@ jobs:
       # for coalesced heads. Downstream exact-diff gates must use this same SHA.
       path_diff_base_sha: ${{ steps.detect.outputs.path_diff_base_sha || '' }}
       path_diff_head_sha: ${{ steps.detect.outputs.path_diff_head_sha || '' }}
+      # One live-main snapshot per merge-group run. Every ci-fast job pins
+      # origin/main to it, so all shards diff the same range (see the step).
+      lane_main_sha: ${{ steps.lane-main.outputs.sha || '' }}
       run_jovie_product: ${{ steps.detect.outputs.run_jovie_product || 'false' }}
       # Missing selector output fails closed. Only exact source-PR evidence may
       # bypass the multi-gigabyte dependency bootstrap in ci-fast typecheck.
@@ -593,6 +596,28 @@ jobs:
           EVENT_PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: bash .github/scripts/detect-ci-path-changes.sh
+
+      # Each ci-fast job used to fetch live main on its own and diff against
+      # merge-base(HEAD, origin/main). When main advanced between two shard
+      # fetches, shards of one run diffed different ranges and chose different
+      # lanes: merge group run 47592499092 ran structural shards b/d and skipped
+      # a/c, failing "Inconsistent lanes coverage receipts". Main only advances
+      # along HEAD's ancestry, so this earliest snapshot covers every queue
+      # entry any later fetch would. Missing or invalid output fails closed in
+      # await-base-history-fetch.sh.
+      - name: Snapshot live main for merge-group lane diffs
+        id: lane-main
+        if: ${{ github.event_name == 'merge_group' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git merge-base HEAD refs/remotes/origin/main)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::No merge-base between HEAD and origin/main"
+            exit 1
+          }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Merge-group lane diffs use live-main snapshot $sha."
 
       - name: Decide structural lane
         id: structural
@@ -1726,6 +1751,13 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+      - name: Pin origin/main to the run's live-main snapshot
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LANE_MAIN_SHA: ${{ needs.ci-path-changes.outputs.lane_main_sha }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/pin-merge-group-lane-base.sh"
       # JOV-12618 remainder / JOV-13081: skip typecheck lanes only when the
       # merge_group tree equals the source PR head tree and Source Validation
       # already succeeded on that exact head. Fail open (reuse=false).
@@ -1990,6 +2022,7 @@ jobs:
         env: &base-fetch-await-env
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EVENT_NAME: ${{ github.event_name }}
+          LANE_MAIN_SHA: ${{ needs.ci-path-changes.outputs.lane_main_sha }}
           BASE_FETCH_DIR: ${{ runner.temp }}/base-branch-fetch
         run: &base-fetch-await exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/await-base-history-fetch.sh"
       - name: Validate CI/release incident prevention contract
@@ -4780,6 +4813,16 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true' && steps.download-build.outcome == 'success' && steps.lighthouse-baseline.outputs.built != 'true'
         run: tar -xf "$RUNNER_TEMP/nextjs-build-download/nextjs-build.tar" -C apps/web
 
+      # The head build's postbuild refuses Git LFS pointers that apps/web/public
+      # serves, including the screenshot catalog it links to. Pull them before
+      # the build starts instead of racing Setup Playwright's pull below.
+      - name: Pull served art (Git LFS) for the head build
+        if: steps.check_changes.outputs.run_full_ci == 'true' && (steps.download-build.outcome != 'success' || steps.lighthouse-baseline.outputs.built == 'true')
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: restore
+
       # Same command and env as the base build, so the two differ only by the
       # change. setsid puts the build in its own process group so the wait
       # step and the job-end cleanup can kill the whole pnpm/next tree. The
@@ -4823,9 +4866,13 @@ jobs:
           tests/unit/ci/lighthouse-launch-gates.test.ts
           tests/unit/ci/lighthouse-background-build.test.ts
 
+      # A downloaded build already carries the art; a built head pulled it
+      # above. Either way the catalog is not needed again here.
       - name: Setup Playwright (Chromium)
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/setup-playwright
+        with:
+          product_screenshots: 'false'
 
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
@@ -4928,6 +4975,9 @@ jobs:
           name: shell-nav-click-through-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/web/test-results/
           retention-days: 3
+          # The run step lets Playwright write error-context.md; the upload
+          # guard must scan and keep it too, or it blocks every upload.
+          allow-markdown: 'true'
 
       - name: Summarize dashboard Lighthouse reports
         if: (always() && steps.check_changes.outputs.run_full_ci == 'true')

@@ -39,3 +39,4 @@ if [[ "$EVENT_NAME" == 'pull_request' ]] \
   git update-ref "refs/remotes/origin/${BASE_BRANCH}" "$(git rev-parse 'HEAD^1')"
   echo "Pinned origin/${BASE_BRANCH} to the checkout merge base $(git rev-parse --short 'HEAD^1')."
 fi
+exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/pin-merge-group-lane-base.sh"

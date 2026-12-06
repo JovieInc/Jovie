@@ -11,7 +11,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { shouldOverlapTypecheckLanes } from '../ci-typecheck-overlap.mjs';
+import {
+  overlappedTypecheckLanes,
+  typecheckOverlapSlots,
+} from '../ci-typecheck-overlap.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
@@ -42,20 +45,44 @@ it('keeps co-located web tests in the dedicated test typecheck program', () => {
 });
 
 describe('typecheck lane overlap policy', () => {
-  it('overlaps on merge_group and workflow_dispatch; serializes pull_request', () => {
-    expect(shouldOverlapTypecheckLanes('pull_request', {})).toBe(false);
-    expect(shouldOverlapTypecheckLanes('merge_group', {})).toBe(true);
-    expect(shouldOverlapTypecheckLanes('workflow_dispatch', {})).toBe(true);
+  it('sizes overlap from runner memory, never the event alone; serializes pull_request', () => {
+    const GiB = 1024 ** 3;
+    const slots = (eventName, memoryBytes, env = {}) =>
+      typecheckOverlapSlots(3, { eventName, env, memoryBytes });
+    // 16GB hosted runner: three ~5.6GB tsc children OOM'd only in merge_group.
+    expect(slots('merge_group', 16 * GiB)).toBe(2);
+    expect(slots('workflow_dispatch', 16 * GiB)).toBe(2);
+    expect(slots('merge_group', 64 * GiB)).toBe(3);
+    expect(slots('merge_group', 7 * GiB)).toBe(1);
+    expect(slots('pull_request', 64 * GiB)).toBe(1);
     expect(
-      shouldOverlapTypecheckLanes('pull_request', {
-        CI_FAST_TYPECHECK_OVERLAP: 'true',
-      })
-    ).toBe(true);
+      slots('pull_request', 7 * GiB, { CI_FAST_TYPECHECK_OVERLAP: 'true' })
+    ).toBe(3);
     expect(
-      shouldOverlapTypecheckLanes('merge_group', {
-        CI_FAST_TYPECHECK_OVERLAP: 'false',
+      slots('merge_group', 64 * GiB, { CI_FAST_TYPECHECK_OVERLAP: 'false' })
+    ).toBe(1);
+    expect(
+      slots('merge_group', 7 * GiB, { CI_FAST_TYPECHECK_OVERLAP: '2' })
+    ).toBe(2);
+    expect(
+      slots('merge_group', 7 * GiB, { CI_FAST_TYPECHECK_OVERLAP: '9' })
+    ).toBe(3);
+    const lanes = ['typecheck', 'web-tests-typecheck', 'web-stories-typecheck'];
+    const memoryBytes = 16 * GiB;
+    expect(
+      overlappedTypecheckLanes(lanes, {
+        eventName: 'merge_group',
+        env: {},
+        memoryBytes,
       })
-    ).toBe(false);
+    ).toEqual(['typecheck', 'web-tests-typecheck']);
+    expect(
+      overlappedTypecheckLanes(lanes, {
+        eventName: 'pull_request',
+        env: {},
+        memoryBytes,
+      })
+    ).toEqual([]);
   });
 
   it('serializes typecheck lanes on pull_request Source Validation twins', () => {

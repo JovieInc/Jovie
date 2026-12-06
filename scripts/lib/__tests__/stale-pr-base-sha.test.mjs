@@ -9,7 +9,8 @@ import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 // pushed (#18131 saw a three-day-old base right after merging main). Every
 // step that diffs a PR against its base must resolve the base itself.
 
-const WORKFLOWS = resolve(import.meta.dirname, '../../../.github/workflows');
+const REPO_ROOT = resolve(import.meta.dirname, '../../..');
+const WORKFLOWS = join(REPO_ROOT, '.github/workflows');
 
 /** @param {string} file */
 function workflow(file) {
@@ -386,6 +387,7 @@ describe('base-branch fetch await (ci.yml &base-fetch-await)', () => {
       BASE_BRANCH: 'main',
       BASE_FETCH_DIR: repo.fetchDir,
       EVENT_NAME: 'pull_request',
+      GITHUB_WORKSPACE: REPO_ROOT,
     });
     expect(result.status, result.stderr).toBe(0);
     expect(git(repo.clone, ['rev-parse', 'origin/main'])).toBe(
@@ -396,15 +398,44 @@ describe('base-branch fetch await (ci.yml &base-fetch-await)', () => {
     ).toBe('feature-work.txt');
   });
 
-  it('leaves origin/<base> at the fetched tip outside pull_request events', () => {
+  it('leaves origin/<base> at the fetched tip on push events', () => {
     const repo = racedCheckout();
     const fetched = git(repo.clone, ['rev-parse', 'origin/main']);
     const result = runStep(awaitScript(), repo.clone, {
       BASE_BRANCH: 'main',
       BASE_FETCH_DIR: repo.fetchDir,
-      EVENT_NAME: 'merge_group',
+      EVENT_NAME: 'push',
+      GITHUB_WORKSPACE: REPO_ROOT,
     });
     expect(result.status, result.stderr).toBe(0);
     expect(git(repo.clone, ['rev-parse', 'origin/main'])).toBe(fetched);
+  });
+
+  // Merge group runs 47592499092 and 47581381630: shards fetched main on
+  // either side of a main advance and chose different lanes. Every job pins
+  // the one snapshot Path Changes took, whatever its own fetch landed.
+  it('pins origin/<base> to the run-wide live-main snapshot in merge groups and fails closed without one', () => {
+    const repo = racedCheckout();
+    const env = {
+      BASE_BRANCH: 'main',
+      BASE_FETCH_DIR: repo.fetchDir,
+      EVENT_NAME: 'merge_group',
+      GITHUB_WORKSPACE: REPO_ROOT,
+    };
+    const pinned = runStep(awaitScript(), repo.clone, {
+      ...env,
+      LANE_MAIN_SHA: repo.baseAtCheckout,
+    });
+    expect(pinned.status, pinned.stderr).toBe(0);
+    expect(git(repo.clone, ['rev-parse', 'origin/main'])).toBe(
+      repo.baseAtCheckout
+    );
+    for (const LANE_MAIN_SHA of ['', 'not-a-sha', '0'.repeat(40)]) {
+      const refused = runStep(awaitScript(), repo.clone, {
+        ...env,
+        LANE_MAIN_SHA,
+      });
+      expect(refused.status, LANE_MAIN_SHA).not.toBe(0);
+    }
   });
 });

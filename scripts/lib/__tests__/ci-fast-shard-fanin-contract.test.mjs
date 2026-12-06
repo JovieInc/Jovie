@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
+  mergeGroupDiffBase,
 } from '../../ci-fast-lanes.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
@@ -161,6 +162,117 @@ describe('ci-fast shard fan-in contracts', () => {
       }
     }
   );
+
+  // Merge group runs 47592499092 and 47581381630: each shard fetched live main
+  // on its own, main advanced between fetches, and shards of one run diffed
+  // different ranges (b/d ran structural lanes, a/c skipped them), failing
+  // "Inconsistent lanes coverage receipts". One snapshot pins every job.
+  it('pins every merge-group ci-fast job to the one live-main snapshot Path Changes took', () => {
+    const SNAPSHOT = '${{ needs.ci-path-changes.outputs.lane_main_sha }}';
+    const path = jobs['ci-path-changes'];
+    expect(path.outputs.lane_main_sha).toBe(
+      "${{ steps.lane-main.outputs.sha || '' }}"
+    );
+    const snapshotStep = path.steps.find(step => step.id === 'lane-main');
+    expect(snapshotStep.if).toBe("${{ github.event_name == 'merge_group' }}");
+    const lanesJobs = Object.entries(jobs).filter(([, job]) =>
+      job.steps?.some(step => step.run?.includes('ci-fast-lanes.mjs'))
+    );
+    expect(lanesJobs.map(([id]) => id).sort()).toEqual([
+      'ci-fast-remaining-shards',
+      'ci-fast-structural-lanes-shards',
+      'ci-fast-structural-python',
+      'ci-fast-structural-web',
+      'ci-fast-typecheck',
+    ]);
+    for (const [id, job] of lanesJobs) {
+      const lanesAt = job.steps.findIndex(step =>
+        step.run?.includes('ci-fast-lanes.mjs')
+      );
+      const pinAt = job.steps.findIndex(
+        step =>
+          step.env?.LANE_MAIN_SHA === SNAPSHOT &&
+          (step.run?.includes('ci/pin-merge-group-lane-base.sh') ||
+            step.run?.includes('Pinned origin/${BASE_BRANCH:-main}'))
+      );
+      expect(pinAt, id).toBeGreaterThanOrEqual(0);
+      expect(pinAt, id).toBeLessThan(lanesAt);
+    }
+
+    const root = mkdtempSync(join(tmpdir(), 'lanes-main-snapshot-'));
+    try {
+      const git = (...args) => {
+        const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+        expect(result.status, `git ${args.join(' ')}: ${result.stderr}`).toBe(
+          0
+        );
+        return result.stdout.trim();
+      };
+      git('init', '-q', '-b', 'main');
+      const commit = message => {
+        git(
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          'commit',
+          '-q',
+          '--allow-empty',
+          '-m',
+          message
+        );
+        return git('rev-parse', 'HEAD');
+      };
+      const mainBefore = commit('main before');
+      const ahead = commit('queue entry ahead (product change)');
+      const head = commit('this entry (docs)');
+      const setMain = sha => git('update-ref', 'refs/remotes/origin/main', sha);
+      const pin = script(
+        'ci-fast-typecheck',
+        "Pin origin/main to the run's live-main snapshot"
+      );
+      const runIn = (code, env) =>
+        spawnSync('bash', ['-eo', 'pipefail', '-c', code], {
+          cwd: root,
+          env: { ...process.env, BASE_BRANCH: 'main', ...env },
+          encoding: 'utf8',
+        });
+
+      // Path Changes snapshots main before the entry ahead lands.
+      setMain(mainBefore);
+      const output = join(root, '.git', 'lane-main-output');
+      writeFileSync(output, '');
+      expect(runIn(snapshotStep.run, { GITHUB_OUTPUT: output }).status).toBe(0);
+      expect(readFileSync(output, 'utf8')).toBe(`sha=${mainBefore}\n`);
+
+      // Shard a fetched main after the entry ahead landed; shard b before.
+      const bases = [ahead, mainBefore].map(fetched => {
+        setMain(fetched);
+        const pinned = runIn(pin, {
+          EVENT_NAME: 'merge_group',
+          LANE_MAIN_SHA: mainBefore,
+        });
+        expect(pinned.status, pinned.stderr).toBe(0);
+        return mergeGroupDiffBase(root, 'HEAD^1');
+      });
+      expect(bases).toEqual([mainBefore, mainBefore]);
+
+      // A missing or foreign snapshot fails closed; other events keep their ref.
+      for (const LANE_MAIN_SHA of ['', 'f'.repeat(40)])
+        expect(
+          runIn(pin, { EVENT_NAME: 'merge_group', LANE_MAIN_SHA }).status,
+          LANE_MAIN_SHA
+        ).not.toBe(0);
+      setMain(ahead);
+      expect(runIn(pin, { EVENT_NAME: 'push', LANE_MAIN_SHA: '' }).status).toBe(
+        0
+      );
+      expect(git('rev-parse', 'refs/remotes/origin/main')).toBe(ahead);
+      expect(head).toBe(git('rev-parse', 'HEAD'));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it('runs every nonstructural remaining command and selected browser proof once', () => {
     const worker = jobs['ci-fast-remaining-shards'];
