@@ -124,6 +124,14 @@ const stories = [
     'library-share/LibraryShareDropSurface.tsx',
     'public-routes-librarysharedrop-states--expired',
   ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.stories.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
 ];
 // Route pages and fan-facing templates outside components/features, keyed by
 // repo path; their stories live in apps/web/.storybook/stories.
@@ -180,6 +188,16 @@ for (const file of [
   'lib/ovie/summer-cards.server.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
+
+// The buyer-check contract and its digest feed the screenshot-backed Inbox card.
+const buyerCheckRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story';
+for (const file of [
+  'lib/ovie/summer-card-digest.ts',
+  'lib/ovie/summer-cards.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
 }
 
 // JOV-16727: the design candidate state shows the frame-first image pair.
