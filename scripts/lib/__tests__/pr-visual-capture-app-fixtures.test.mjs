@@ -19,6 +19,7 @@ function pageFixture({
   present = [],
   clicks = [],
   description = FOUNDER_DESCRIPTION,
+  cardKind = 'revenue',
 } = {}) {
   const locator = path => ({
     filter: () => locator(path),
@@ -30,6 +31,7 @@ function pageFixture({
     getByText: text => locator(`${path}/${String(text)}`),
     and: () => locator(path),
     evaluate: async () => description,
+    getAttribute: async () => cardKind,
     scrollIntoViewIfNeeded: async () => {},
     waitFor: async () => {
       if (missing && path.includes(missing))
@@ -45,6 +47,22 @@ function pageFixture({
 }
 
 describe('app render fixture producers', () => {
+  it('requires the populated tool card and its chart', async () => {
+    const route = '/renders/surfaces/chat-tool-result';
+    const observed = await prepareAppFixtureCapture(pageFixture(), route);
+    expect(hasLaunchCaptureState(route, observed)).toBe(true);
+    expect(hasLaunchCaptureState(route, undefined)).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'chat-ops-data-card-chart' }),
+        route
+      )
+    ).rejects.toThrow('Missing chat-ops-data-card-chart');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ cardKind: 'shipping' }), route)
+    ).rejects.toThrow('Expected a revenue tool card');
+  });
+
   it('requires the Founder Funnel drill-down and its measured description', async () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), FOUNDER);
     expect(observed).toEqual({

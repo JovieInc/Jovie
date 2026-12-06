@@ -5,6 +5,7 @@
  * the actual source component with presentation-only inputs.
  */
 export const APP_RENDER_SURFACE_IDS = [
+  'chat-tool-result',
   'home-survey',
   'library-catalog',
   'library-work',

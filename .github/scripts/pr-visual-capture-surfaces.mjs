@@ -1,5 +1,6 @@
 import {
   APP_FIXTURE_SHARED_FILES,
+  CHAT_TOOL_RESULT_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
@@ -63,6 +64,8 @@ const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
+export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
+  '/renders/surfaces/chat-tool-result';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
@@ -189,7 +192,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
-// The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
   ...WORK_IA_NAV_CAPTURE_FILES,
@@ -197,13 +199,10 @@ const DASHBOARD_NAV_FILES = new Set([
 ]);
 const DASHBOARD_NAV_ROW_FILE =
   /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*(?:\.(?:states\.)?stories)?\.tsx$/;
-// These client dependencies affect states the empty-shell producer cannot
-// prove. Select the real route, but retain an explicit missing-state failure
-// until a stateful producer exists; a generic screenshot must not clear it.
+// Keep these states fail-closed until they have dedicated producers.
 const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/message-text.ts', 'chat-populated-thread'],
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
-  ['apps/web/lib/chat/tool-ui-registry.ts', 'chat-tool-result'],
 ]);
 
 /**
@@ -286,6 +285,7 @@ const EXACT_CAPTURE_ROUTES = [
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
+  [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -428,6 +428,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(CHAT_TOOL_RESULT_CAPTURE_ROUTE);
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
