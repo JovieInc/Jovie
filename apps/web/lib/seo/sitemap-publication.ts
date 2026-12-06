@@ -1,3 +1,4 @@
+import { APP_ROUTES } from '@/constants/routes';
 import { isIndexableCapabilityPath } from '@/data/marketing/featureAvailability';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import { isOpaqueInternalProfileHandle } from '@/lib/profile/opaque-internal-profile-handle';
@@ -14,6 +15,12 @@ export interface SitemapManifestRoute {
     readonly expected?: 'page' | 'redirect' | 'not-found';
   };
 }
+
+// Standalone public pages outside the marketing recipe manifest.
+const SITEMAP_MARKETING_ROUTES: readonly SitemapManifestRoute[] = [
+  ...MARKETING_ROUTE_MANIFEST,
+  { url: APP_ROUTES.BRAND, status: 'active' },
+];
 
 export interface SitemapInventoryEntry {
   readonly url: string;
@@ -100,7 +107,7 @@ export function isSitemapIndexableMarketingRoute(
 }
 
 export function getExactPublishedMarketingPaths(
-  manifest: readonly SitemapManifestRoute[] = MARKETING_ROUTE_MANIFEST
+  manifest: readonly SitemapManifestRoute[] = SITEMAP_MARKETING_ROUTES
 ): string[] {
   return manifest
     .filter(isSitemapIndexableMarketingRoute)

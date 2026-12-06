@@ -511,7 +511,6 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   Developers: ['DEVELOPERS'],
   'Jovie Card': ['CARD'],
   'Artist Profiles': ['ARTIST_PROFILES'],
-  // Site-chrome record labels are sentence case.
   'Artist profiles': ['ARTIST_PROFILES'],
   'Smart links': ['SMART_LINKS'],
   Download: ['DOWNLOAD'],
@@ -526,6 +525,7 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   'Release System': ['LAUNCH'],
   'Artist Directory': ['ARTISTS'],
   About: ['ABOUT'],
+  Brand: ['BRAND'],
   Blog: ['BLOG'],
   Engineering: ['ENGINEERING'],
   'AI Operating System': ['AI'],

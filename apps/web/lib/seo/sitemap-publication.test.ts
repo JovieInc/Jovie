@@ -39,6 +39,11 @@ describe('toContentRevisionDate', () => {
   });
 });
 
+it('publishes the standalone brand page once', () => {
+  const paths = getExactPublishedMarketingPaths();
+  expect(paths.filter(path => path === '/brand')).toEqual(['/brand']);
+});
+
 describe('investor surfaces in the sitemap', () => {
   const INVESTOR_PATH = /^\/(?:investors|pitch|investor-portal)(?:\/|$)/u;
 
