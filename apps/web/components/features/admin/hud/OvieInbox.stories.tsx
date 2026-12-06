@@ -87,6 +87,8 @@ function Fixture({
         !init?.method
       )
         return Response.json(linear);
+      if (linear && url.pathname === '/api/admin/design-lab/proposals')
+        return Response.json({ proposals: [] });
       if (init?.method === 'POST') return new Response('{}', { status: 503 });
       return previous?.({ url, init });
     };
