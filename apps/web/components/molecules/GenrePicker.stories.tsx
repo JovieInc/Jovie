@@ -32,7 +32,7 @@ export const Open: Story = {
     });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByPlaceholderText('Search genres...')
+      within(document.body).getByPlaceholderText('Search genres…')
     ).toBeInTheDocument();
   },
 };
@@ -66,9 +66,7 @@ export const Empty: Story = {
       name: 'Choose genres',
     });
     await userEvent.click(trigger);
-    const search = within(document.body).getByPlaceholderText(
-      'Search genres...'
-    );
+    const search = within(document.body).getByPlaceholderText('Search genres…');
     await userEvent.type(search, 'zzzz-no-such-genre');
     await expect(
       within(document.body).getByText('No matching genres')
@@ -97,7 +95,7 @@ export const LongContent: Story = {
     });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByPlaceholderText('Search genres...')
+      within(document.body).getByPlaceholderText('Search genres…')
     ).toBeInTheDocument();
   },
 };
@@ -125,7 +123,7 @@ export const Rtl: Story = {
     });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByPlaceholderText('Search genres...')
+      within(document.body).getByPlaceholderText('Search genres…')
     ).toBeInTheDocument();
   },
 };
