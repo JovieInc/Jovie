@@ -176,12 +176,6 @@
   object-fit: cover;
 }
 
-.ap-how-it-works__setup-image--claim {
-  object-position: center 13%;
-  transform: translateX(4%) scale(1.75);
-  transform-origin: center top;
-}
-
 .ap-how-it-works__setup-image--connect {
   object-position: center 50%;
   transform: scale(1.8);
@@ -203,17 +197,12 @@
     grid-column: 1 / -1;
   }
 
-  .ap-how-it-works__setup-stage--claim .ap-how-it-works__setup-media,
   .ap-how-it-works__setup-stage--connect .ap-how-it-works__setup-media {
     aspect-ratio: 1.55 / 1;
   }
 
   .ap-how-it-works__setup-stage--share .ap-how-it-works__setup-media {
     aspect-ratio: 2.2 / 1;
-  }
-
-  .ap-how-it-works__setup-image--claim {
-    transform: translateX(4%) scale(2.2);
   }
 
   .ap-how-it-works__setup-image--connect {

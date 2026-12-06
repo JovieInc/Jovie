@@ -1,11 +1,11 @@
-// @coverage-via apps/web/tests/unit/marketing/component-registry.test.ts
+// @coverage-via apps/web/tests/unit/app/artist-profiles-page.test.tsx
 import Image from 'next/image';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import ONBOARDING_DSP_CAPTURE from '@/screenshot-catalog/current/onboarding-dsp-desktop.png';
-import ONBOARDING_HANDLE_CAPTURE from '@/screenshot-catalog/current/onboarding-handle-desktop.png';
+import { ArtistProfileClaimPreview } from './ArtistProfileClaimPreview';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
@@ -20,8 +20,6 @@ const SETUP_STAGES = [
     id: 'claim',
     label: 'Claim',
     detail: TIM_WHITE_PROFILE.publicProfileDisplay,
-    src: ONBOARDING_HANDLE_CAPTURE,
-    alt: 'Jovie onboarding with the Tim White profile handle ready to claim.',
   },
   {
     id: 'connect',
@@ -98,15 +96,19 @@ export function ArtistProfileHowItWorks({
                     {stage.detail}
                   </span>
                 </div>
-                <div className='ap-how-it-works__setup-media'>
-                  <Image
-                    fill
-                    src={stage.src}
-                    alt={stage.alt}
-                    className={`ap-how-it-works__setup-image ap-how-it-works__setup-image--${stage.id}`}
-                    sizes='(min-width: 1024px) 48rem, 100vw'
-                  />
-                </div>
+                {stage.id === 'claim' ? (
+                  <ArtistProfileClaimPreview />
+                ) : (
+                  <div className='ap-how-it-works__setup-media'>
+                    <Image
+                      fill
+                      src={stage.src}
+                      alt={stage.alt}
+                      className={`ap-how-it-works__setup-image ap-how-it-works__setup-image--${stage.id}`}
+                      sizes='(min-width: 1024px) 48rem, 100vw'
+                    />
+                  </div>
+                )}
               </li>
             ))}
           </ol>

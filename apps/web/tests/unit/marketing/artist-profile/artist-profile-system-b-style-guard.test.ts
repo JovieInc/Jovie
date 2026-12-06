@@ -206,7 +206,7 @@ describe('artist profile landing family System B source contract', () => {
       ),
       'utf8'
     );
-    expect(howItWorks).toContain('ONBOARDING_HANDLE_CAPTURE');
+    expect(howItWorks).toContain('<ArtistProfileClaimPreview />');
     expect(howItWorks).toContain('ONBOARDING_DSP_CAPTURE');
     expect(howItWorks).toContain(
       "getMarketingExportImage('tim-white-profile-live-mobile')"

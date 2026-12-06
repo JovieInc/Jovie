@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import type { ImgHTMLAttributes, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ArtistProfileHowItWorks } from '@/components/marketing/artist-profile/ArtistProfileHowItWorks';
 import {
   ArtistProfileAnnotatedTruth,
   ArtistProfileLandingPage,
@@ -14,6 +15,7 @@ import {
 } from '@/data/artistProfilePageOrder';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import type { ArtistProfileSectionFlags } from '@/lib/featureFlags';
+import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
 // next/image with `priority` makes React DOM preload the image by querying
 // `link[imagesrcset="..."]`; the hero's srcset makes that selector longer
@@ -181,25 +183,6 @@ vi.mock(
   })
 );
 
-vi.mock(
-  '@/components/marketing/artist-profile/ArtistProfileHowItWorks',
-  () => ({
-    ArtistProfileHowItWorks: ({
-      howItWorks,
-    }: {
-      readonly howItWorks: typeof ARTIST_PROFILE_COPY.howItWorks;
-    }) => (
-      <section>
-        <h2>{howItWorks.headline}</h2>
-        {howItWorks.steps.map(step => (
-          <article key={step.id}>{step.description}</article>
-        ))}
-        <p>{howItWorks.sync.otherProvidersLabel}</p>
-      </section>
-    ),
-  })
-);
-
 vi.mock('@/components/marketing/artist-profile/ArtistProfileFinalCta', () => ({
   ArtistProfileFinalCta: ({
     finalCta,
@@ -256,6 +239,22 @@ async function renderArtistProfileLandingPage(
 }
 
 describe('ArtistProfilesPage', () => {
+  it('renders the claim fixture from the real onboarding step', () => {
+    render(
+      <ArtistProfileHowItWorks howItWorks={ARTIST_PROFILE_COPY.howItWorks} />
+    );
+
+    const preview = screen.getByRole('img', {
+      name: /jov\.ie\/tim ready to claim/i,
+    });
+    expect(
+      preview.querySelector('[data-device="mobile-web"]')
+    ).toBeInTheDocument();
+    const input = preview.querySelector('input[name="username"]');
+    expect(input).toHaveValue(TIM_WHITE_PROFILE.publicProfileHandle);
+    expect(input?.closest('[inert]')).toBeInTheDocument();
+  });
+
   it('asserts the exact ArtistProfileLandingPage source', () => {
     expect(
       readFileSync(
