@@ -62,7 +62,7 @@ describe('ProfileBentoView', () => {
     expect(header).toHaveTextContent('@alex');
   });
 
-  it('routes the current Identity label to its canonical destination', () => {
+  it('routes the current Profile label to its canonical destination', () => {
     render(
       <ProfileBentoView
         previewData={previewData}
@@ -71,7 +71,7 @@ describe('ProfileBentoView', () => {
     );
 
     expect(
-      screen.getByRole('link', { name: 'Manage In Identity' })
+      screen.getByRole('link', { name: 'Manage In Profile' })
     ).toHaveAttribute('href', APP_ROUTES.PRESENCE);
   });
 
@@ -85,13 +85,13 @@ describe('ProfileBentoView', () => {
       />
     );
 
-    const button = screen.getByRole('button', { name: 'Manage In Identity' });
+    const button = screen.getByRole('button', { name: 'Manage In Profile' });
     button.click();
     expect(onManageConnections).toHaveBeenCalledExactlyOnceWith(
       APP_ROUTES.PRESENCE
     );
   });
-  it('always hands off to Identity without a rollout provider', () => {
+  it('always hands off to Profile without a rollout provider', () => {
     render(
       <ProfileBentoView
         previewData={previewData}
@@ -99,7 +99,7 @@ describe('ProfileBentoView', () => {
       />
     );
     expect(
-      screen.getByRole('link', { name: 'Manage In Identity' })
+      screen.getByRole('link', { name: 'Manage In Profile' })
     ).toHaveAttribute('href', APP_ROUTES.PRESENCE);
   });
 });
@@ -246,7 +246,7 @@ describe('ProfileBentoView layout', () => {
     expect(summary.className).toBe(PROFILE_SUMMARY_CLASSNAME);
     expect(summary).toHaveClass('px-4');
     expect(summary.className).not.toMatch(/\blg:px-0\b/);
-    const action = screen.getByRole('link', { name: 'Manage In Identity' });
+    const action = screen.getByRole('link', { name: 'Manage In Profile' });
     expect(summary).toContainElement(action);
     expect(summary).toContainElement(
       screen.getByTestId('profile-smart-link-control')

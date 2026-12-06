@@ -406,6 +406,22 @@ documentation change does not establish technical enforcement in other repos.
 Each delivery owner must supply its own shadow and promotion receipts; existing
 canonical review and governance paths apply this rule without a new control plane.
 
+### Launch new checks as a ratchet, then pay the debt down in one job
+
+EVENT: Founder direction, 2026-12-05 ("introduce it as a ratchet and then...
+immediately ship a pay down job that just starts paying it down all at once
+rather than having the entire workforce slam to a halt"). A new check that
+finds violations already on main launches as a ratchet: it blocks only new
+violations, either on changed lines or against a committed shrink-only
+baseline, so no agent's unrelated merge stops on debt it did not write. In the
+same change that lands the check, file one paydown job (a single Codex task)
+that clears the existing debt at once, fixing each violation at its source, and
+then lowers the baseline to zero or turns the check into a whole-repo
+invariant. Debt is never paid down by making each agent fix the files it
+happens to touch. A check with no existing debt can enforce repo-wide from the
+start. The shadow rule above still applies to a check that could stop
+shipping for reasons other than violations in the diff.
+
 ### Code or skill: thin harness, thick skills
 
 EVENT: Founder direction, 2026-11-09. Jovie chat had grown a 3,265-line route
@@ -465,6 +481,7 @@ Concrete implementation lives in `../CLAUDE.md`, `../CODEX.md`, `.claude/rules/*
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-05 | New checks launch as a ratchet with one paydown job for existing debt. | Tim White |
 | 2026-11-09 | Code or skill: thin harness, thick skills, with ceilings enforced by the thin-harness test. | Tim White |
 | 2026-10-23 | Blocking pull-request dependency review and Squawk on changed migration SQL. | grok/extra-guards |
 | 2026-07-17 | Created as domain canon under `/canon`. | Tim White |

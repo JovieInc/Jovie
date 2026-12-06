@@ -3897,6 +3897,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/links/route.ts",
+      "kind": "handler",
+      "route": "/api/links",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/max-access-request/route.ts",
       "kind": "handler",
       "route": "/api/max-access-request",
@@ -7399,6 +7407,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/dev/hero-shell/page.tsx",
+      "kind": "page",
+      "route": "/dev/hero-shell",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/dev/root-not-found-probe/page.tsx",
       "kind": "page",
       "route": "/dev/root-not-found-probe",
@@ -7562,6 +7578,22 @@
       "source": "apps/web/app/investor-portal/respond/page.tsx",
       "kind": "page",
       "route": "/investor-portal/respond",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/claim/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]/claim",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

@@ -140,6 +140,23 @@ budget, resuming a project, binding these alerts to Tim's Sentry member,
 deploying the Cloudflare spend receiver, or setting its secrets are separate
 operational mutations and require their applicable approval and identity receipts.
 
+#### Triage Sentry issue alerts
+
+A `New Issue` alert reports a Sentry issue group. Confirm any hourly error-rate
+breach separately in the corresponding production monitor, using the hour that
+contains the event timestamp.
+
+1. Open the event URL from the alert. Use the event to confirm the project,
+   environment, release, and affected route, then inspect the exception and
+   stack trace. If intake reports an unknown project, leave attribution open
+   until the event identifies it.
+2. Check the issue group's event count and recurrence around that timestamp.
+   Compare the production monitor's count with its configured threshold for
+   the same hour.
+3. Record the event link, confirmed scope, and monitor result in the intake
+   issue. If event access is unavailable, record that gap and leave root cause
+   and production impact unverified.
+
 ---
 
 ## Layer 1: Provider Spend Caps (Checklist)

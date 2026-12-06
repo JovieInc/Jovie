@@ -83,16 +83,16 @@ describe('SidebarThreadsSection certificate', () => {
 
     expect(
       screen.getByRole('button', { name: 'Pitch tasks, Running' })
-    ).toHaveAttribute('aria-label', 'Pitch tasks, Running');
+    ).toHaveAccessibleName('Pitch tasks, Running');
     expect(
       screen.getByRole('button', { name: 'Release rollout, Error' })
-    ).toHaveAttribute('aria-label', 'Release rollout, Error');
+    ).toHaveAccessibleName('Release rollout, Error');
     expect(
       screen.getByRole('button', { name: 'Tour poster copy, Unread' })
-    ).toHaveAttribute('aria-label', 'Tour poster copy, Unread');
+    ).toHaveAccessibleName('Tour poster copy, Unread');
     expect(
       screen.getByRole('button', { name: 'Budget notes' })
-    ).not.toHaveAttribute('aria-label');
+    ).toHaveAccessibleName('Budget notes');
 
     await user.click(
       screen.getByRole('button', { name: 'Release rollout, Error' })

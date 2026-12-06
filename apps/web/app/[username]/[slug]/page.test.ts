@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -103,7 +104,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
           slug: 'screen-cert-release',
         }),
       })
-    ).rejects.toThrow('notFound');
+    ).resolves.toMatchObject({ type: Suspense });
 
     expect(hoisted.getCreatorByUsername).toHaveBeenCalledWith(
       'jovie-screen-fixture'
@@ -213,7 +214,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
           slug: 'not-the-fixture-slug',
         }),
       })
-    ).rejects.toThrow('notFound');
+    ).resolves.toMatchObject({ type: Suspense });
 
     expect(hoisted.getCreatorByUsername).not.toHaveBeenCalled();
     expect(hoisted.getContentBySlug).not.toHaveBeenCalled();
@@ -233,7 +234,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
           slug: 'screen-cert-release',
         }),
       })
-    ).rejects.toThrow('notFound');
+    ).resolves.toMatchObject({ type: Suspense });
 
     expect(hoisted.getCreatorByUsername).toHaveBeenCalledWith(
       'jovie-screen-fixture'
@@ -255,7 +256,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
           slug: 'screen-cert-release',
         }),
       })
-    ).rejects.toThrow('notFound');
+    ).resolves.toMatchObject({ type: Suspense });
     expect(hoisted.getCreatorByUsername).toHaveBeenCalledWith(
       'ordinary-artist'
     );
@@ -356,7 +357,9 @@ describe('superseded base slug route resolution', () => {
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {
-    await expect(loadPage('seaside-heights')).rejects.toThrow('notFound');
+    await expect(loadPage('seaside-heights')).resolves.toMatchObject({
+      type: Suspense,
+    });
     expect(hoisted.getUnpublishedReleasePresence).toHaveBeenCalledWith(
       'creator-1',
       'seaside-heights'

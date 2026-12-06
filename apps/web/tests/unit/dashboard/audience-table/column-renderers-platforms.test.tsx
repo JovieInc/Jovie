@@ -88,7 +88,7 @@ describe('audience row icon buttons (JOV-12568)', () => {
       "'inline-flex h-7 w-7 items-center justify-center rounded-full text-tertiary-token"
     );
     expect(source).toContain("<Eye className='h-3.5 w-3.5' />");
-    expect(source).toContain("<Bell className='h-3.5 w-3.5' />");
+    expect(source).toContain("<Copy className='h-3.5 w-3.5' />");
     expect(source).not.toContain(
       'h-7 w-7 items-center justify-center rounded-md'
     );

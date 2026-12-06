@@ -848,8 +848,11 @@ jobs:
 
   # Checkout's Stripe TEST route has a fixed staging URL. Both certification
   # tracks require its exact Preview to already be bound by the Staging Controller.
+  # A newer staged descendant skips Checkout without certifying either build.
   verify-staging-alias-for-checkout:
     name: Verify staging.jov.ie serves the same-build Checkout Preview
+    outputs:
+      verified: ${{ steps.staging-alias.outputs.verified }}
     needs: [resolve-target, preview-certification-target]
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     runs-on: ubuntu-24.04
@@ -866,13 +869,17 @@ jobs:
             .nvmrc
             .github/actions/prime-node-toolcache
             scripts/lib/verify-staging-alias-for-cert.mjs
+            packages/api-client
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
       - name: Verify exact staging Preview build-info for Checkout
+        id: staging-alias
+        # github-token-budget: 1 calls/run - compare a mismatched staging Preview to the expected release.
         env:
+          GH_TOKEN: ${{ github.token }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           EXPECTED_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
         run: node scripts/lib/verify-staging-alias-for-cert.mjs
@@ -880,7 +887,7 @@ jobs:
   preview-certification:
     name: Golden Path (Same-Build Isolated Preview, paid)
     needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.verify-staging-alias-for-checkout.outputs.verified == 'true' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     # The canonical journey has one 15-minute deadline and zero retries.
@@ -1015,7 +1022,7 @@ jobs:
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
     needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.verify-staging-alias-for-checkout.outputs.verified == 'true' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1604,6 +1611,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           PROD_CERT_PEN_DIFF_RECEIPT: ${{ runner.temp }}/pen-golden-path/receipt.json
+          # Design loop stage 1: the ranked redesign/build queue (docs/design-system/DESIGN_LOOP.md).
+          PROD_CERT_DESIGN_QUEUE_OUT: ${{ runner.temp }}/design-loop-queue.json
           AUTH_SMOKE_STATUS: ${{ needs.auth-smoke.outputs.auth_smoke_status || (needs.auth-smoke.result == 'success' && 'passed') || 'failed' }}
           PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}
           PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}
@@ -1657,12 +1666,29 @@ jobs:
           fi
           exit "$status"
 
+      # Design loop stage 2b: the top surface with no locked Pen frame becomes a
+      # redesign request folder (docs/design-system/DESIGN_LOOP.md). Files only:
+      # the Pen driver on the Mac takes it under its own writer lease.
+      - name: Write design loop redesign requests
+        if: ${{ always() }}
+        run: |
+          queue="${RUNNER_TEMP}/design-loop-queue.json"
+          if [ ! -s "$queue" ]; then echo "No design loop queue this run."; exit 0; fi
+          node scripts/design/design-loop-request.mjs write \
+            --queue "$queue" \
+            --renders "${RUNNER_TEMP}/pen-golden-path" \
+            --dir "${RUNNER_TEMP}/design-loop" \
+            --top 1 || echo "::warning title=Design loop::Redesign requests were not written."
+
       - name: Upload certification receipts
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: prod-cert-receipts-${{ github.run_id }}
-          path: ${{ runner.temp }}/prod-cert-receipts.json
+          path: |
+            ${{ runner.temp }}/prod-cert-receipts.json
+            ${{ runner.temp }}/design-loop-queue.json
+            ${{ runner.temp }}/design-loop/
           retention-days: 30
           if-no-files-found: ignore
 

@@ -5,6 +5,7 @@ import {
   keychainItemExists,
   loadLoopConfig,
   maxRunsPerMonth,
+  pausedRefusal,
   readKeychainSecret,
   redactBody,
   resolveRepoTokens,
@@ -168,5 +169,15 @@ describe('summer improvement loop config', () => {
     const cfg = fresh();
     cfg.schedule.repositories[0].keychain_service = 'other';
     expect(validateLoopConfig(cfg).join('\n')).toMatch(/keychain_service/);
+  });
+
+  it('a paused loop says why, lists re-enable conditions and refuses', () => {
+    const cfg = fresh();
+    expect(cfg.schedule.paused?.reenable_when?.length).toBeGreaterThan(0);
+    expect(pausedRefusal(cfg, 'unpause')).toMatch(/Refusing unpause/);
+    delete cfg.schedule.paused.reason;
+    expect(validateLoopConfig(cfg).join('\n')).toMatch(/must give a reason/);
+    delete cfg.schedule.paused;
+    expect(pausedRefusal(cfg, 'run')).toBeNull();
   });
 });

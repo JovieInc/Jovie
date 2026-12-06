@@ -208,7 +208,7 @@ describe('CmdKPalette', () => {
     const column = screen.getByTestId('shared-command-palette');
     expect(column).toHaveClass('w-full', 'max-w-2xl');
     expect(column).not.toHaveClass('max-w-3xl');
-    expect(column).toContainElement(
+    expect(column.querySelector('.composite-field')).toContainElement(
       screen.getByRole('combobox', { name: 'Command Palette Search' })
     );
     expect(column).toContainElement(
@@ -429,7 +429,7 @@ describe('CmdKPalette', () => {
     expect(input).toHaveFocus();
   });
 
-  it('keeps Identity reachable with a stale rollout flag in the hydrated snapshot', () => {
+  it('keeps Profile reachable with a stale rollout flag in the hydrated snapshot', () => {
     pushMock.mockClear();
     const view = (enabled: boolean) => {
       const staleFlags = { ...APP_FLAG_DEFAULTS, PROFILES_WORKSPACE: enabled };
@@ -443,13 +443,13 @@ describe('CmdKPalette', () => {
     const input = screen.getByRole('combobox', {
       name: 'Command Palette Search',
     });
-    fireEvent.change(input, { target: { value: 'Identity' } });
+    fireEvent.change(input, { target: { value: 'Profile' } });
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
     rerender(view(true));
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.PRESENCE);
@@ -457,10 +457,10 @@ describe('CmdKPalette', () => {
     expect(
       screen.queryByRole('option', { name: /YouTube/ })
     ).not.toBeInTheDocument();
-    fireEvent.change(input, { target: { value: 'Identity' } });
+    fireEvent.change(input, { target: { value: 'Profile' } });
     rerender(view(false));
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
   });
 

@@ -13,17 +13,36 @@
   max-width: 12ch;
 }
 
+.ap-mode-switcher--compact {
+  --ap-mode-switcher-phone-width: 15.75rem;
+
+  display: grid;
+  /* Reserve the compact tabs and their copy even before they arrive. */
+  grid-template: auto minmax(6.5rem, auto) / minmax(0, 1fr);
+  justify-items: center;
+  row-gap: var(--space-4);
+}
+
+/* The reservation shares MobileWebScreen's geometry with the real preview
+   and can lay out before the preview markup arrives. */
+.ap-mode-switcher__preview-sizer {
+  visibility: hidden;
+}
+
+.ap-mode-switcher__preview-sizer,
+.ap-mode-switcher__phone--compact {
+  grid-area: 1 / 1;
+  max-width: var(--ap-mode-switcher-phone-width);
+}
+
 .ap-mode-switcher__copy--compact {
+  grid-area: 2 / 1;
   max-width: 29rem;
 }
 
-.ap-mode-switcher__phone--compact {
-  max-width: 15.75rem;
-}
-
 @media (min-width: 40rem) {
-  .ap-mode-switcher__phone--compact {
-    max-width: 16.75rem;
+  .ap-mode-switcher--compact {
+    --ap-mode-switcher-phone-width: 16.75rem;
   }
 }
 

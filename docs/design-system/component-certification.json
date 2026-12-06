@@ -183,15 +183,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/admin/ReliabilityCard.tsx": [
       "ds-owner",
       "tokens",
@@ -1906,9 +1897,6 @@
       "loading": "Its loading state is next/dynamic's placeholder while the MetricsChart chunk downloads; it takes no prop and ends when the chunk resolves, so no static story can hold it. MetricsChartClient.test.tsx renders it through a mocked next/dynamic with an axe check.",
       "offline": "It never fetches: it forwards the server page's points to the lazily loaded MetricsChart, and the only network step is that bundled chunk."
     },
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": {
-      "long-content": "It takes no props: every heading, description and toggle label is fixed copy in the source, so no caller or data text can overflow it."
-    },
     "apps/web/components/features/admin/OperatorBanner.tsx": {
       "permission-denied": "The banner has no permission check of its own: the admin and environment gate lives in OperatorBannerWrapper, which returns null for non-admins (its PermissionDeniedNonAdmin story and OperatorBannerWrapper.test.tsx). The detector matched role='alert'."
     },
@@ -2435,6 +2423,9 @@
     "apps/web/components/molecules/MeasuredValue.tsx": {
       "empty": "MeasuredValue renders one reading and owns no collection; a missing reading is its unknown state (the Unknown and NeverSeen stories). The detector matched the items-center class on the unknown branch."
     },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "permission-denied": "MobileNav only opens and closes the public navigation sheet. It has no permission input or gated action: the authenticated account slot is shown to any signed-in viewer by the parent, and the sheet never refuses a link. The state does not apply; the sheet's signed-out and signed-in faces are covered by the EmptyNavLinks, Partial and MarketingMenu stories."
+    },
     "apps/web/components/molecules/ProfileNavButton.tsx": {
       "error": "The button has no error UI: its only catch blocks swallow a failed clipboard write or event dispatch by design (`// clipboard access may fail in certain contexts`), which ProfileNavButton.test.tsx asserts leaves the trigger usable.",
       "partial": "Its only optional props are className and loading, and each variant (logo menu, back link) always renders whole; the menu items that depend on sign-in and viewport width are asserted in ProfileNavButton.test.tsx.",
@@ -2653,6 +2644,10 @@
     },
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
+    },
+    "apps/web/components/organisms/media-canvas/MediaCanvasViewer.tsx": {
+      "offline": "The viewer makes no requests of its own; it hands a URL to the browser's video or image element. A file that can't load while offline lands in the error state (ErrorUndecodable story, and the undecodable-media tests in MediaCanvasViewer.test.tsx), which says so and offers the original.",
+      "permission-denied": "Anyone who can see a media item can open it in the viewer; the viewer has no account, role or gated action. The detector matched role='alert' on the error message. A URL the browser is refused shows the error state."
     },
     "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
       "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",

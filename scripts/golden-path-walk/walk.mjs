@@ -8,6 +8,7 @@
 //
 //   CRON_SECRET=… DATABASE_URL=… node scripts/golden-path-walk/walk.mjs
 //     FLOW=./flow-new-user.mjs (default) | ./flow-returning.mjs
+//       | ./flow-chat-media.mjs (with BROWSER_CHANNEL=chrome)
 //     OUT=<dir> MOBILE=1 HANDLE=<chosen handle>
 //     EMAIL=<canary> (flow-returning: browse-ready+clerk_test@jov.ie)
 //
@@ -80,7 +81,10 @@ async function otp(startedAt) {
 
 // Chromium's fake camera and microphone, so a flow that records (the studio
 // smoke) gets a live stream; flows that never ask for media are unaffected.
+// BROWSER_CHANNEL=chrome uses installed Google Chrome, which (unlike the
+// bundled Chromium) decodes H.264, for flows that play uploaded video.
 const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || undefined,
   headless: !process.env.HEADED,
   args: [
     '--use-fake-device-for-media-stream',

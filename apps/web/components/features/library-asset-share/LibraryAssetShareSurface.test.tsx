@@ -37,7 +37,7 @@ describe('web-194 private asset share source contract', () => {
     expect(
       screen.getByText(WEB194_PRIVATE_ASSET_VIEW.artistName)
     ).toBeVisible();
-    expect(screen.getByText('Private link')).toBeVisible();
+    expect(screen.getByText('Anyone with the link')).toBeVisible();
     expect(screen.getByRole('link', { name: /Open Release/i })).toHaveAttribute(
       'href',
       WEB194_PRIVATE_ASSET_VIEW.smartLinkPath
@@ -50,12 +50,14 @@ describe('web-194 private asset share source contract', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('marks private and public links with the status tokens', () => {
+  it('describes bearer-link access without a lock or privacy claim', () => {
     const { rerender } = render(
       <LibraryAssetShareSurface view={WEB194_PRIVATE_ASSET_VIEW} />
     );
-    const privateBadge = screen.getByText('Private link');
-    expect(privateBadge).toHaveClass('border-warning/30', 'text-warning');
+    const privateBadge = screen.getByText('Anyone with the link');
+    expect(privateBadge).toHaveClass('border-subtle', 'text-secondary-token');
+    expect(privateBadge.querySelector('.lucide-lock')).toBeNull();
+    expect(screen.queryByText(/private/i)).toBeNull();
     expect(privateBadge.className).not.toMatch(/amber|emerald/);
 
     rerender(
@@ -63,8 +65,8 @@ describe('web-194 private asset share source contract', () => {
         view={{ ...WEB194_PRIVATE_ASSET_VIEW, visibility: 'public' }}
       />
     );
-    const publicBadge = screen.getByText('Public link');
-    expect(publicBadge).toHaveClass('border-success/30', 'text-success');
+    const publicBadge = screen.getByText('Public Link');
+    expect(publicBadge).toHaveClass('border-subtle', 'text-secondary-token');
     expect(publicBadge.className).not.toMatch(/amber|emerald/);
   });
 

@@ -113,7 +113,7 @@ Pixel target policy:
   written approval in the PR.
 - For intentional visual migration slices, attach before/after screenshots and
   call out expected differences by route/state.
-- A black, blank, clipped, horizontally overflowing, or dev-toolbar-covered
+- A black, blank, clipped, horizontally overflowing, or overlay-covered
   screenshot is always a failure, even if the diff threshold passes.
 - Product screenshot or visual regression checks should be evidence for the
   slice; do not make brittle text/pixel assertions the only deploy gate.

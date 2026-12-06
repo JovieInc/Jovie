@@ -469,35 +469,29 @@ test.describe('profile publication gate', () => {
     ).toHaveLength(1);
   });
 
-  // JOV-12081: the unknown-handle 404 must be server-rendered — the old
-  // miss rewrite's ISR-fallback notFound() served the flight-only
-  // `__next_error__` shell (no body, no robots meta); the dynamic
-  // profile-miss route renders the branded boundary in the first HTML.
-  test('unknown-handle 404 renders the branded boundary in the SSR HTML', async ({
-    page,
-  }) => {
-    const unknown = await page.request.get('/zz-no-such-artist-e2e-gate');
-    expect(unknown.status()).toBe(404);
-    const html = await unknown.text();
-    expect(html).not.toContain('__next_error__');
-    expect(html).toContain('data-testid="not-found"');
-    expect(html).not.toContain('profile-compact-shell');
-  });
-
-  // JOV-13104: the miss destination itself must render the branded boundary
-  // in the first HTML (not the flight-only __next_error__ shell) when
-  // visited directly — the same response the gate's rewrite serves.
-  test('profile-miss route serves the branded boundary in the SSR HTML', async ({
-    page,
-  }) => {
-    const response = await page.request.get(
-      '/zz-no-such-artist-e2e-gate/profile-miss'
-    );
-    expect(response.status()).toBe(404);
-    const html = await response.text();
-    expect(html).not.toContain('__next_error__');
-    expect(html).toContain('data-testid="not-found"');
-  });
+  for (const path of [
+    '/zz-no-such-artist-e2e-gate',
+    '/zz-no-such-artist-e2e-gate/profile-miss',
+    `/${TEST_PROFILE}/zz-jovie-reviewer-missing`,
+    '/blog/zz-jovie-reviewer-missing',
+    '/product/zz-jovie-reviewer-missing',
+  ]) {
+    test(`${path} serves the public 404 and site header in the initial HTML`, async ({
+      page,
+    }) => {
+      const response = await page.request.get(path);
+      expect(response.status()).toBe(404);
+      const html = await response.text();
+      expect(html).not.toContain('__next_error__');
+      expect(html).not.toContain('profile-compact-shell');
+      expect(html).toContain('data-testid="not-found"');
+      expect(html).toMatch(/<header[^>]*data-testid="header-nav"/);
+      expect(html).toMatch(
+        /<h1[^>]*>We can(?:&#x27;|&#39;|')t find that page[.]<[/]h1>/
+      );
+      expect(html).not.toContain('Profile not found');
+    });
+  }
 
   // JOV-12081: `?mode=` must survive the prerendered profile route — the
   // afterFiles rewrite never beat it, so ?mode=listen silently rendered

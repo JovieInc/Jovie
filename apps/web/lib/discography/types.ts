@@ -195,6 +195,12 @@ export interface ReleaseViewModel {
    * yet). `undefined`/`null` means no data — render a placeholder.
    */
   weeklyStreams?: number | null;
+  /**
+   * Smart-link clicks per day for the trailing 7 days, oldest first (always 7
+   * entries when present). Real analytics only: absent means no series, and
+   * the row hides its sparkline.
+   */
+  weeklyClickSeries?: readonly number[] | null;
   providerCounts?: ProviderConfidenceSummary;
   /** Latest AI-generated release pitch draft or legacy per-platform pitch set */
   generatedPitches?: {

@@ -168,6 +168,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:green-source
@@ -228,6 +229,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:chat-first-token-sample
+    jobCount: 1
+  - name: Chat Media Prod Smoke
+    path: .github/workflows/chat-media-prod-smoke.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:smoke
     jobCount: 1
   - name: Cheap Fixer
     path: .github/workflows/cheap-fixer.yml
@@ -1309,7 +1321,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:capture
-    jobCount: 2
+    jobCount: 4
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1354,11 +1366,13 @@ nodes:
     allowedConsumers:
       - Automation Liveness
     triggeringStateTransition:
+      - push
       - repository_dispatch
       - schedule
       - workflow_dispatch
-    terminalReceipt: job:preserve-incident
-    jobCount: 5
+      - workflow_run
+    terminalReceipt: job:observe-drift
+    jobCount: 6
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
@@ -1387,6 +1401,7 @@ nodes:
       - Lane Fix Relay
       - Linear Sync on Merge
       - Post-Deploy Probes
+      - Production Continuity Guard
       - Production Release
     triggeringStateTransition:
       - workflow_run
@@ -1414,7 +1429,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 15
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true
@@ -1714,11 +1729,25 @@ nodes:
     allowedConsumers:
       - Claim Checkout Dogfood
       - Controller Quota Replay
+      - Production Continuity Guard
       - Production Controller
       - Production Release
+      - Staging profile mirror
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:staging-result
+    jobCount: 3
+  - name: Staging profile mirror
+    path: .github/workflows/staging-profile-mirror.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:report-outcome
     jobCount: 3
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
@@ -1852,6 +1881,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:publish-queue-results
     jobCount: 2
+  - name: Truth Dream Pass
+    path: .github/workflows/truth-dream.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: TSC Cache Warm
     path: .github/workflows/tsc-cache-warm.yml
     active: true
@@ -2130,6 +2171,12 @@ edges:
     to: Post-Deploy Probes
     type: workflow_run
   - from: Staging Controller
+    to: Production Continuity Guard
+    type: workflow_run
+  - from: Production Controller
+    to: Production Continuity Guard
+    type: workflow_run
+  - from: Staging Controller
     to: Production Controller
     type: workflow_run
   - from: Production Controller
@@ -2159,6 +2206,9 @@ edges:
   - from: Staging Controller
     to: Production Release
     type: workflow_call
+  - from: Staging Controller
+    to: Staging profile mirror
+    type: workflow_run
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

@@ -29,10 +29,17 @@ describe('PillSearch', () => {
     expect(screen.getByPlaceholderText('Type to filter')).toBeInTheDocument();
   });
 
-  it('uses a quiet tokenized focus ring instead of the cyan input ring', () => {
-    setup();
+  it('rings the whole field frame on focus instead of the bare input', () => {
+    setup({
+      pills: [{ id: '1', field: 'artist', op: 'is', values: ['Frank Ocean'] }],
+    });
     const input = screen.getByLabelText('Filter tracks');
-    expect(input).toHaveClass('system-b-pill-search-input');
+    const frame = input.closest("[data-component='composite-field']");
+    expect(frame).not.toBeNull();
+    expect(frame).toHaveAttribute('data-shape', 'pill');
+    expect(frame).toHaveAttribute('data-surface', 'none');
+    expect(frame).toContainElement(screen.getByText('Frank Ocean'));
+    expect(input).toHaveAttribute('data-host-drawn');
     expect(input.className).not.toContain('ring-cyan');
     expect(input.className).not.toContain('--linear');
   });
@@ -52,10 +59,10 @@ describe('PillSearch', () => {
     });
 
     expect(root?.className).toContain('h-full');
-    expect(row?.className).toContain('h-full');
-    expect(row?.className).toContain('min-h-0');
+    expect(row).toHaveAttribute('data-component', 'composite-field');
+    expect(row).toHaveAttribute('data-size', 'sm');
     expect(row?.className).toContain('overflow-hidden');
-    expect(input).toHaveClass('system-b-pill-search-input');
+    expect(input).toHaveAttribute('data-host-drawn');
     expect(closeButton).toHaveClass('system-b-pill-search-close');
     expect(closeButton.className).not.toContain('uppercase');
   });

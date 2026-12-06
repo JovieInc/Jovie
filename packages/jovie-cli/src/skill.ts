@@ -1,7 +1,7 @@
 /** The agent skill shipped by `jovie skill` and installed by `jovie init`. */
 export const SKILL_MD = `---
 name: jovie
-description: Extract public creator fields from supported social URLs, give a music artist a Jovie profile from Spotify, and look up existing Jovie artist profiles.
+description: Make a Jovie smart link for a song from an ISRC, UPC, or music URL, extract public creator fields from supported social URLs, give a music artist a Jovie profile from Spotify, and look up existing Jovie artist profiles.
 ---
 
 # Jovie
@@ -9,6 +9,31 @@ description: Extract public creator fields from supported social URLs, give a mu
 Jovie builds a public artist profile (jov.ie/<username>) from a Spotify
 artist URL. No account or API key is needed to create one. The artist later
 claims it by opening the claim URL and verifying ownership.
+
+## Make a smart link for a song
+
+\`\`\`sh
+npx -y @jovie/cli link https://open.spotify.com/track/<id>
+npx -y @jovie/cli link USRC17607839 --json
+\`\`\`
+
+Pass an ISRC, a UPC, or a Spotify, Apple Music, YouTube, YouTube Music,
+Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. No account or API
+key is needed. Line one of the output is the short link alone, so
+\`$(jovie link <url> | head -1)\` captures it. Line two is the claim link:
+give it to the artist only. The link stays unclaimed until they open it.
+\`--json\` prints the result object (\`shortUrl\`, \`claimUrl\`, \`title\`,
+\`artist\`, \`providers\`). Repeats return the same link.
+
+Exit 3 means several releases match: the output is a numbered list of
+candidates with name, artist, and URL. Ask the person which one they mean,
+then run \`jovie link <chosen URL>\`. Never pick for them.
+
+Errors are one line on stderr with a stable exit code: 10 \`RATE_LIMITED\`,
+11 \`UNSUPPORTED_INPUT\`, 12 \`NOT_FOUND\`, 13 \`FEATURE_DISABLED\`,
+14 \`BUDGET_EXHAUSTED\`, 15 \`LIMIT_REACHED\` (this month's free links are
+used), 16 \`UPSTREAM_FAILURE\`. Rate limits and outages say when to retry;
+wait that long. Never loop on a failure.
 
 ## Look up a creator without creating a profile
 
@@ -113,8 +138,8 @@ npx -y @jovie/cli onboarding publish --draft-id <id> --draft-token <token> --jso
 ## MCP
 
 The same tools are available as an MCP server: \`npx -y @jovie/cli mcp\`
-(stdio) and at \`https://jov.ie/api/mcp\` (HTTP). Tools: lookup_creator,
-create_profile, get_artist, get_artist_guide, get_openapi,
+(stdio) and at \`https://jov.ie/api/mcp\` (HTTP). Tools: make_link (stdio),
+lookup_creator, create_profile, get_artist, get_artist_guide, get_openapi,
 get_docs, report_issue, report_feedback, claim_handle,
 answer_onboarding_question, get_qualification, build_profile, publish_profile,
 share_profile, start_upgrade.

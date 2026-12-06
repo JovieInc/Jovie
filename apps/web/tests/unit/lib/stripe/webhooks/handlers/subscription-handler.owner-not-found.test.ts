@@ -23,10 +23,19 @@ import type { SubscriptionHandler } from '@/lib/stripe/webhooks/handlers/subscri
 import {
   createSubscriptionContext,
   mockCaptureCriticalError,
+  mockGetPlanFromPriceId,
   mockGetUserIdFromStripeCustomer,
   mockUpdateUserBillingStatus,
   setupDefaultMocks,
 } from './subscription-handler.test-utils';
+
+const { fetchUserBillingDataByIdentity } = vi.hoisted(() => ({
+  fetchUserBillingDataByIdentity: vi.fn(),
+}));
+
+vi.mock('@/lib/stripe/customer-sync/queries', () => ({
+  fetchUserBillingDataByIdentity,
+}));
 
 const USER_NOT_FOUND = {
   success: false,
@@ -65,6 +74,74 @@ describe('@critical SubscriptionHandler - owner not found in this database', () 
       // The route decides how to alert (flag live, close test mode); the
       // handler must not page a critical "failed to update" for it.
       expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      'customer.subscription.created',
+      false,
+      { success: false, error: 'User not found' },
+      'owner_not_found',
+    ],
+    [
+      'customer.subscription.updated',
+      false,
+      { success: false, error: 'User not found' },
+      'owner_not_found',
+    ],
+    [
+      'customer.subscription.updated',
+      false,
+      { success: true, data: { id: 'app_user_test' } },
+      'unknown_price_id',
+    ],
+    [
+      'customer.subscription.updated',
+      false,
+      { success: false, error: 'Failed to retrieve billing data' },
+      'unknown_price_id',
+    ],
+    [
+      'customer.subscription.updated',
+      true,
+      { success: false, error: 'User not found' },
+      'unknown_price_id',
+    ],
+    [
+      'customer.subscription.updated',
+      undefined,
+      { success: false, error: 'User not found' },
+      'unknown_price_id',
+    ],
+  ] as const)(
+    '%s with event livemode %s and owner lookup %j raises %s for an unknown price',
+    async (eventType, livemode, lookup, reason) => {
+      mockGetPlanFromPriceId.mockReturnValue(null);
+      fetchUserBillingDataByIdentity.mockResolvedValue(lookup);
+      const context = createSubscriptionContext(eventType, {
+        id: 'sub_fixture',
+        livemode: false,
+      });
+      if (livemode !== undefined) context.event.livemode = livemode;
+
+      await expect(handler.handle(context)).rejects.toMatchObject({
+        name: 'StripeReconciliationRequiredError',
+        reason,
+      });
+      if (livemode === false) {
+        expect(fetchUserBillingDataByIdentity).toHaveBeenCalledExactlyOnceWith({
+          userIdentity: 'user_test',
+          fields: ['id'],
+          stripeSubscription: {
+            customerId: 'cus_123',
+            subscriptionId: 'sub_fixture',
+          },
+        });
+      } else {
+        expect(fetchUserBillingDataByIdentity).not.toHaveBeenCalled();
+      }
+      expect(mockUpdateUserBillingStatus).not.toHaveBeenCalled();
     }
   );
 

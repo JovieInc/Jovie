@@ -82,8 +82,11 @@ describe('HeaderNav states', () => {
     toggle.focus();
     await user.keyboard('{Enter}');
 
-    const menu = screen.getByRole('navigation', { name: 'Mobile Navigation' });
-    expect(screen.getAllByRole('navigation')).toEqual([menu]);
+    const menu = screen.getByRole('dialog', { name: 'Mobile Navigation' });
+    const menuLinks = within(menu).getByRole('navigation', {
+      name: 'Mobile Navigation Links',
+    });
+    expect(screen.getAllByRole('navigation')).toEqual([menuLinks]);
     expect(within(menu).getByRole('link', { name: 'Pricing' })).toHaveFocus();
 
     await user.keyboard('{Escape}');

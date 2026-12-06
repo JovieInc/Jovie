@@ -29,7 +29,6 @@ vi.mock('./useSettingsProfile', () => ({
       profileSaveStatus: { saving: false, success: null, error: null },
       setProfileSaveStatus: vi.fn(),
       handleAvatarUpload: vi.fn(),
-      handleAvatarUpdate: vi.fn(),
       saveProfile: saveProfileMock,
       flushSave: flushSaveMock,
     };

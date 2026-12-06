@@ -45,17 +45,6 @@ const SETTINGS_ADMIN_PAGE = findSourceFile(
   resolve(process.cwd(), 'apps/web/app/app/(shell)/settings/admin/page.tsx')
 );
 
-const OPERATIONAL_CONTROL_PANEL = findSourceFile(
-  resolve(
-    process.cwd(),
-    'components/features/admin/OperationalControlPanel.tsx'
-  ),
-  resolve(
-    process.cwd(),
-    'apps/web/components/features/admin/OperationalControlPanel.tsx'
-  )
-);
-
 const OPS_PAGE = findSourceFile(
   resolve(process.cwd(), 'app/app/(shell)/admin/ops/page.tsx'),
   resolve(process.cwd(), 'apps/web/app/app/(shell)/admin/ops/page.tsx')
@@ -102,14 +91,9 @@ describe('JOV-4639 admin settings are owned by their workspace', () => {
 
   it('renders the one HUD at the Ops URL', () => {
     const opsPage = readFileSync(OPS_PAGE, 'utf8');
-    const panel = readFileSync(OPERATIONAL_CONTROL_PANEL, 'utf8');
 
     expect(opsPage).toContain('return HudPage({ searchParams });');
     expect(opsPage).not.toContain('OperationalControlPanel');
-    expect(panel).toContain("data-testid='operational-control-panel'");
-    expect(panel).toContain('Dev toolbar');
-    expect(panel).not.toContain('WaitlistSettingsPanel');
-    expect(panel).not.toContain('CampaignSettingsPanel');
   });
 
   it('mounts campaign defaults in Growth advanced settings and waitlist defaults in People', () => {

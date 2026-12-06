@@ -11,6 +11,7 @@ import {
   MusicfetchRequestError,
 } from '@/lib/musicfetch/errors';
 import { logger } from '@/lib/utils/logger';
+import { IngestionRetryLaterError } from './jobs/open-retry-job';
 import {
   beaconsPayloadSchema,
   instagramPayloadSchema,
@@ -74,6 +75,13 @@ export function determineJobFailure(error: unknown): {
     error instanceof MusicfetchBudgetExceededError ||
     (error instanceof MusicfetchRequestError && error.statusCode === 429)
   ) {
+    return { message: error.message, reason: 'rate_limited' };
+  }
+
+  // An outage lasts hours: back retry-later jobs (onboarding Spotify import,
+  // held claim reach) off like a rate limit, up to 15 minutes, so 24 attempts
+  // span the outage.
+  if (error instanceof IngestionRetryLaterError) {
     return { message: error.message, reason: 'rate_limited' };
   }
 

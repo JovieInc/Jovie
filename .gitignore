@@ -218,6 +218,7 @@ apps/desktop/*
 !apps/desktop/src/
 apps/desktop/src/*
 !apps/desktop/src/preload-fullscreen.ts
+!apps/desktop/src/preload-runtime-marker.ts
 !apps/desktop/src/desktop-auto-update-events.ts
 !apps/desktop/src/session-work-state.ts
 !apps/desktop/src/system-b-tokens.ts

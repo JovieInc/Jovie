@@ -53,6 +53,7 @@ vi.mock('@/lib/discography/queries', () => ({
 }));
 vi.mock('@/lib/db/queries/analytics', () => ({
   getWeeklyReleaseClickCounts: mocks.getWeeklyReleaseClickCounts,
+  getWeeklyReleaseClickSeries: vi.fn().mockResolvedValue(new Map()),
 }));
 vi.mock('@/lib/discography/view-models', () => ({
   buildProviderLabels: () => ({}),
@@ -164,7 +165,7 @@ describe('release matrix ownership (JOV-6267)', () => {
     expect(mocks.getReleaseForProfileById).toHaveBeenCalledTimes(2);
   });
 
-  it('denies own userId + other profileId on cache miss and hit', async () => {
+  it('returns an empty matrix for an unowned profile and keeps archived reads strict', async () => {
     const { loadReleaseMatrixForProfile, loadArchivedReleaseMatrixForProfile } =
       await import('@/lib/releases/release-matrix-loader');
 
@@ -179,7 +180,7 @@ describe('release matrix ownership (JOV-6267)', () => {
     mocks.getAuthenticatedProfile.mockResolvedValue(null);
     await expect(
       loadReleaseMatrixForProfile(context(OTHER_PROFILE_ID))
-    ).rejects.toThrow('Unauthorized');
+    ).resolves.toEqual([]);
     await expect(
       loadArchivedReleaseMatrixForProfile(context(OTHER_PROFILE_ID))
     ).rejects.toThrow('Unauthorized');

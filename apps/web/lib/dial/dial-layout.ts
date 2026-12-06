@@ -17,6 +17,13 @@ export const ROW_ORIGIN_TOP_PX =
 /** 1px optical drop for brand marks (DESIGN.md). */
 export const DIAL_ICON_OPTICAL_CLASS = 'translate-y-px';
 
+/** Icon pinned to the row's left edge so the label can sit on the centre line. */
+export const DIAL_ICON_PINNED_CLASS =
+  'absolute inset-y-0 left-4 my-auto flex h-7 w-7 items-center [&_svg]:h-7 [&_svg]:w-7';
+
+/** The selected service label is centred in its row (Pen: "center this"). */
+export const DIAL_LABEL_CLASS = 'min-w-0 truncate px-14 text-center';
+
 export interface RowLayout {
   readonly y: number;
   readonly scale: number;

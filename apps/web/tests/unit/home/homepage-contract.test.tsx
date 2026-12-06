@@ -122,8 +122,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
 
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Control how the world sees you.');
-    expect(copy.hero.headline).toBe('Control how the world sees you.');
+    expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
+    expect(copy.hero.headline).toBe('Make your work easy to find.');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     ).toEqual([
@@ -131,6 +131,22 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       copy.releases.headline,
       copy.claim.headline,
     ]);
+  });
+
+  it('describes the public profile and smart links in homepage metadata', async () => {
+    const { generateMetadata } = await import('@/app/(home)/page');
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toEqual({
+      absolute: 'Jovie | Public Profiles and Release Smart Links',
+    });
+    expect(metadata.description).toContain('public profile with Jovie');
+    expect(metadata.keywords).toEqual(
+      expect.arrayContaining(['public profiles', 'release smart links'])
+    );
+    expect(metadata.alternates?.canonical).toBe('/');
+    expect(metadata.openGraph?.title).toEqual(metadata.title);
+    expect(metadata.twitter?.title).toEqual(metadata.title);
   });
 
   it('ends in the one claim action into /start', async () => {

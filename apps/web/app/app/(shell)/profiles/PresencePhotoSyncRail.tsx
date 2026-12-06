@@ -374,7 +374,7 @@ export function PresencePhotoSyncRail({
               id={fileInputId}
               type='file'
               accept='image/*'
-              className='sr-only'
+              hidden
               onChange={handleAddPhoto}
               data-testid='presence-photo-sync-file-input'
             />

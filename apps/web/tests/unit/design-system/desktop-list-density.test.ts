@@ -32,14 +32,15 @@ describe('desktop list density', () => {
     });
   });
 
-  it('renders signed-in release rows on the dense shell frame', () => {
+  it('renders Work release rows at 44px with one fixed art slot', () => {
     const row = source(
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx'
     );
 
-    expect(row).toContain("density='dense'");
-    expect(row).toContain('h-8');
-    expect(row).toContain('size={20}');
+    expect(row).toContain("density='standard'");
+    expect(row).toContain('h-11');
+    expect(row).toContain('SHELL_RELEASE_ART_SLOT_PX');
+    expect(row).toContain('data-shell-release-art-slot');
     expect(row).not.toContain("density='spacious'");
     expect(row).not.toContain('size={40}');
   });

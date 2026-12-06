@@ -6,6 +6,12 @@ name: Production Continuity Guard
 # clock-class: production-liveness
 
 on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Staging Controller, Production Controller]
+    types: [completed]
+    branches: [main]
   # The Gem lanes tick fires this on the designed cadence
   # (scripts/lanes/continuity_clock.py): GitHub delivered the cron below only
   # about every 6 h, so the schedule is now the backstop.
@@ -23,11 +29,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-continuity-guard
+  group: ${{ (github.event_name == 'push' || github.event_name == 'workflow_run') && format('production-drift-{0}', github.run_id) || 'production-continuity-guard' }}
   cancel-in-progress: false
 
 jobs:
   observe:
+    if: ${{ github.event_name != 'push' && github.event_name != 'workflow_run' }}
     name: Probe production continuity
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -38,6 +45,7 @@ jobs:
       incident_key: ${{ steps.probe.outputs.incident_key }}
       unknown_targets: ${{ steps.probe.outputs.unknown_targets }}
       unknown_reasons: ${{ steps.probe.outputs.unknown_reasons }}
+      requires_founder_notification: ${{ steps.probe.outputs.requires_founder_notification }}
       requires_agent_ingress: ${{ steps.probe.outputs.requires_agent_ingress }}
       agent_ingress_failure: ${{ steps.probe.outputs.agent_ingress_failure }}
     steps:
@@ -107,6 +115,8 @@ jobs:
             jq -r '.targets[] | select(.id == "jovie-production-freshness")
               | "| Production freshness | live \(.liveSha // "unknown" | .[0:7]) vs main \(.mainSha // "unknown" | .[0:7]): \(.unshippedCommits) unshipped, age \(.unshippedAgeSeconds)s (\(.reason)) |"' \
               "$RUNNER_TEMP/production-continuity.json" || true
+            echo
+            echo "[Production lag metrics by merge and controller event](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/production-continuity.yml?query=event%3Apush+OR+event%3Aworkflow_run)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Complete independent scheduler check-in
@@ -123,7 +133,7 @@ jobs:
   founder-alert:
     name: Notify production on-call (${{ needs.observe.outputs.incident_key }})
     needs: observe
-    if: ${{ needs.observe.outputs.status == 'unhealthy' }}
+    if: ${{ needs.observe.outputs.requires_founder_notification == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     environment:
@@ -240,7 +250,7 @@ jobs:
   remediation:
     name: File production continuity remediation
     needs: observe
-    if: always()
+    if: ${{ always() && github.event_name != 'push' && github.event_name != 'workflow_run' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -305,8 +315,40 @@ jobs:
     steps:
       - name: Fail after alert and agent ingress
         env:
+          INCIDENT_CLASSES: ${{ needs.observe.outputs.incident_classes }}
           ALERT_RESULT: ${{ needs.founder-alert.result }}
           INGRESS_RESULT: ${{ needs.agent-ingress.result }}
         run: |
-          echo "::error::Production is unavailable; founder alert=$ALERT_RESULT, agent ingress=$INGRESS_RESULT."
+          echo "::error::Production continuity incident ($INCIDENT_CLASSES); founder alert=$ALERT_RESULT, agent ingress=$INGRESS_RESULT."
           exit 1
+
+  observe-drift:
+    name: Measure production lag and classify release failures
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Record production drift
+        # github-token-budget: 80 calls/run - bounded generation, attempt and annotation reads, plus two main-arrival reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/production-drift.mjs
+      - name: Preserve drift metrics and controller evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-drift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-drift.json
+          if-no-files-found: error
+          retention-days: 14

@@ -14,7 +14,10 @@ import {
   openFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { normalizeUpgradeReturnTo } from '@/lib/billing/artist-presence-upgrade';
+import {
+  checkoutChatThreadId,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import {
   CLAIM_FLOW_COOKIE,
@@ -348,6 +351,10 @@ export async function POST(request: NextRequest) {
       parsedBody.data.showBillingReceipt === true;
 
     const upgradeReturnTo = normalizeUpgradeReturnTo(rawReturnTo);
+    const returnChatThreadId =
+      checkoutSource === 'in_app'
+        ? checkoutChatThreadId(upgradeReturnTo)
+        : null;
     const returnKey = createHash('sha256')
       .update(upgradeReturnTo)
       .digest('hex')
@@ -385,7 +392,9 @@ export async function POST(request: NextRequest) {
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
       // checks remain authoritative, including while a webhook is pending.
-      successUrl = `${baseUrl}${upgradeReturnTo}`;
+      successUrl = returnChatThreadId
+        ? billingReceiptUrl
+        : `${baseUrl}${upgradeReturnTo}`;
       cancelUrl = `${baseUrl}${upgradeReturnTo}`;
     } else if (checkoutSource === 'youtube_thumbnails') {
       successUrl = `${baseUrl}/billing/youtube-thumbnails/success?session_id={CHECKOUT_SESSION_ID}`;
@@ -406,6 +415,7 @@ export async function POST(request: NextRequest) {
         cancelUrl,
         idempotencyKey,
         referralCode,
+        ...(returnChatThreadId ? { returnChatThreadId } : {}),
         ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
       })
     );

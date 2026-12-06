@@ -11,8 +11,33 @@ const ADVISORY_QUEUE_JOBS = [
   /^Storybook Surface Matrix \(combined\)(?: \(.+\))?$/,
 ];
 
-// A cancelled or timed-out run never proves anything.
-export const PROVING_RUN_CONCLUSIONS = new Set(['success', 'failure']);
+const ACTIVE = new Set([
+  'queued',
+  'in_progress',
+  'pending',
+  'waiting',
+  'requested',
+]);
+const PROVING_RUN_CONCLUSIONS = new Set(['success', 'failure']);
+const HOUSEKEEPING = 'Merge Group Supersede Older Runs';
+
+export function isExactQueueRun(run, sha) {
+  // The native main queue ref and exact commit bind the base, tree and CI
+  // configuration. The caller gets runs from the repository's CI workflow.
+  return (
+    SHA_PATTERN.test(sha) &&
+    run.event === 'merge_group' &&
+    run.head_sha === sha &&
+    /^gh-readonly-queue\/main\/.+/.test(run.head_branch ?? '') &&
+    Number.isSafeInteger(run.id) &&
+    run.id > 0 &&
+    Number.isSafeInteger(run.run_attempt) &&
+    run.run_attempt > 0 &&
+    (run.status === 'completed'
+      ? PROVING_RUN_CONCLUSIONS.has(run.conclusion)
+      : ACTIVE.has(run.status) && run.conclusion == null)
+  );
+}
 
 const PASSING = new Set(['success', 'skipped', 'neutral']);
 
@@ -23,7 +48,8 @@ const advisory = job =>
   ADVISORY_QUEUE_JOBS.some(pattern => pattern.test(String(job?.name ?? '')));
 
 /**
- * Names of advisory jobs that did not pass in a merge-group run.
+ * Names of advisory jobs without a confirmed pass. Pending Storybook
+ * must retain the existing production hold.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 export function advisoryQueueFailures(jobs) {
@@ -38,13 +64,19 @@ export function advisoryQueueFailures(jobs) {
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 function requiredQueueJobsPassed(jobs) {
-  return (jobs ?? []).every(job => passed(job) || advisory(job));
+  return jobs.every(
+    job =>
+      passed(job) ||
+      advisory(job) ||
+      (job.name === HOUSEKEEPING &&
+        ACTIVE.has(job.status) &&
+        [null, 'success'].includes(job.conclusion))
+  );
 }
 
 export const MERGE_SUITE_SCOPE_FULL = 'full_web_units';
 export const MERGE_SUITE_SCOPE_ORDINARY = 'ordinary_admission';
 const MERGE_SUITE_SCOPE_JOB_PREFIX = 'Merge Suite Scope / ';
-const MERGE_SUITE_SCOPE_LEGACY = 'legacy_unscoped';
 
 /**
  * Job name that encodes the merge-group suite scope for main provenance.
@@ -56,27 +88,39 @@ export function mergeSuiteScopeJobName(scope) {
 
 /**
  * Resolve the suite scope claimed by successful merge-group jobs.
- * Legacy runs with no scope job remain full-scope so current main skip stays valid.
+ * Require a single, explicit successful scope claim.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 export function resolveMergeSuiteScope(jobs) {
-  const successful = [];
-  let sawScopeJob = false;
-  for (const job of jobs ?? []) {
-    const name = String(job?.name ?? '');
-    if (!name.startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX)) continue;
-    sawScopeJob = true;
-    if (job.status === 'completed' && job.conclusion === 'success') {
-      successful.push(name.slice(MERGE_SUITE_SCOPE_JOB_PREFIX.length));
-    }
-  }
-  if (successful.includes(MERGE_SUITE_SCOPE_FULL))
-    return MERGE_SUITE_SCOPE_FULL;
-  if (successful.includes(MERGE_SUITE_SCOPE_ORDINARY)) {
-    return MERGE_SUITE_SCOPE_ORDINARY;
-  }
-  if (sawScopeJob) return null;
-  return MERGE_SUITE_SCOPE_LEGACY;
+  const claims = jobs.filter(job =>
+    String(job.name ?? '').startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX)
+  );
+  const [claim] = claims;
+  return claims.length === 1 &&
+    claim.status === 'completed' &&
+    claim.conclusion === 'success'
+    ? claim.name.slice(MERGE_SUITE_SCOPE_JOB_PREFIX.length)
+    : null;
+}
+
+function hasCompleteWebMatrix(jobs) {
+  const shards = jobs.filter(job =>
+    /^Unit Tests \(\d+\/\d+\)|^Unit Tests \(packages\/ui\)$/.test(job.name)
+  );
+  // Path selection may skip the matrix entirely. When GitHub shows expanded
+  // jobs, require the complete matrix that the full-scope job depended on.
+  if (shards.length === 0) return true;
+  const names = new Set(
+    shards.filter(job => job.conclusion === 'success').map(job => job.name)
+  );
+  return (
+    shards.length === 15 &&
+    names.has('Unit Tests (packages/ui)') &&
+    Array.from(
+      { length: 14 },
+      (_, index) => `Unit Tests (${index + 1}/14)`
+    ).every(name => names.has(name))
+  );
 }
 
 export const isSuccessfulPrReady = job =>
@@ -86,9 +130,8 @@ export const isSuccessfulPrReady = job =>
 
 /**
  * Exact merge-group PR Ready proof that may authorize main to skip duplicate lanes.
- * Only full_web_units (or legacy unscoped runs) authorize that skip. An
- * ordinary_admission scope is intentional for a later shrink and must force main
- * to re-run the full unit/build contract.
+ * PR Ready checks the selected lanes and the scope job depends on its result.
+ * Both must be successful on the same attempt.
  * @param {{
  *   sha: string,
  *   runs: Array<Record<string, unknown>>,
@@ -102,27 +145,15 @@ export function hasExactSuccessfulMergeGroupProof({
   jobsByRun,
   requiredScope = MERGE_SUITE_SCOPE_FULL,
 }) {
-  if (!SHA_PATTERN.test(sha)) return false;
   return runs.some(run => {
-    if (
-      run.event !== 'merge_group' ||
-      run.head_sha !== sha ||
-      run.status !== 'completed' ||
-      !PROVING_RUN_CONCLUSIONS.has(String(run.conclusion))
-    ) {
-      return false;
-    }
-
-    const runId = Number(run.id);
-    if (!Number.isFinite(runId)) return false;
-    const jobs = jobsByRun.get(runId) ?? [];
-    if (!jobs.some(isSuccessfulPrReady)) return false;
-    if (!requiredQueueJobsPassed(jobs)) return false;
-
-    const scope = resolveMergeSuiteScope(jobs);
-    if (scope === MERGE_SUITE_SCOPE_LEGACY) {
-      return requiredScope === MERGE_SUITE_SCOPE_FULL;
-    }
-    return scope === requiredScope;
+    if (!isExactQueueRun(run, sha)) return false;
+    const jobs = jobsByRun.get(Number(run.id)) ?? [];
+    return (
+      jobs.filter(job => job.name === 'PR Ready').length === 1 &&
+      jobs.some(isSuccessfulPrReady) &&
+      requiredQueueJobsPassed(jobs) &&
+      resolveMergeSuiteScope(jobs) === requiredScope &&
+      (requiredScope !== MERGE_SUITE_SCOPE_FULL || hasCompleteWebMatrix(jobs))
+    );
   });
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import type {
   HudMetricSourceKey,
   HudMetricSourceTrust,
@@ -6,7 +7,7 @@ import type {
 } from '@/types/hud';
 import { OvieCeoOverview } from './OvieCeoOverview';
 
-const observedAtIso = '2026-08-22T18:00:00.000Z';
+const observedAtIso = new Date().toISOString();
 
 function source(
   key: HudMetricSourceKey,
@@ -34,6 +35,10 @@ const metrics = {
   overview: {
     mrrUsd: 5200,
     activeSubscribers: 42,
+    weekAgo: { mrrUsd: 5000, activeSubscribers: 40 },
+    mrrWowDeltaUsd: 200,
+    mrrWowPct: 4,
+    weeklyRecurringRunRateUsd: 1200,
     balanceUsd: 100000,
     burnRateUsd: 30000,
     runwayMonths: 4,
@@ -141,4 +146,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const outcome = within(canvasElement).getByTestId(
+      'ovie-core-metric-primary-outcome'
+    );
+    await expect(within(outcome).getByText('+$200 MRR (+4.0%)')).toBeVisible();
+  },
+};

@@ -6,6 +6,7 @@ interface ResolvedClientProvidersProps {
   readonly children: React.ReactNode;
   readonly forceSignedOutDefaults?: boolean;
   readonly initialThemeMode?: ThemeMode;
+  readonly themeNonce?: string;
   readonly skipCoreProviders?: boolean;
 }
 
@@ -13,6 +14,7 @@ export async function ResolvedClientProviders({
   children,
   forceSignedOutDefaults = false,
   initialThemeMode,
+  themeNonce,
   skipCoreProviders,
 }: ResolvedClientProvidersProps) {
   const authBootstrap = await getClientAuthBootstrap();
@@ -22,6 +24,7 @@ export async function ResolvedClientProviders({
       authBootstrap={authBootstrap}
       forceSignedOutDefaults={forceSignedOutDefaults}
       initialThemeMode={initialThemeMode}
+      themeNonce={themeNonce}
       skipCoreProviders={skipCoreProviders}
     >
       {children}

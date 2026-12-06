@@ -106,6 +106,7 @@ describe('bounded PR visual review contract', () => {
         'apps/web/lib/auth/auth-session-cookies.ts',
         'apps/web/proxy.ts',
         'apps/web/app/app/layout.tsx',
+        'apps/web/app/app/loading.tsx',
         'apps/web/app/app/(shell)/layout.tsx',
       ])
     ).toEqual({
@@ -439,6 +440,8 @@ describe('bounded PR visual review contract', () => {
     expect(workflow.match(/^  [a-z][a-z_-]*:$/gm)).toEqual([
       '  workflow_call:',
       '  reuse:',
+      '  route:',
+      '  native:',
       '  capture:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
@@ -861,19 +864,5 @@ describe('trusted Sonar remediation contracts', () => {
         capacity: { ...sonarReceiptInput.capacity, openAgentPrs: null },
       })
     ).toThrow('valid capacity evidence');
-  });
-});
-
-describe('footer interaction proof follows the theme switching flag', () => {
-  it('runs the footer theme-control proof only for theme-switching builds', () => {
-    const capture = readFileSync(
-      '.github/scripts/pr-visual-review-capture.mjs',
-      'utf8'
-    );
-    expect(capture).toContain(
-      'if (!isThemeSwitchingBuild(process.env)) return;'
-    );
-    expect(capture).toContain("return flag === '1' || flag === 'true';");
-    expect(capture).toContain('NEXT_PUBLIC_FEATURE_THEME_SWITCHING');
   });
 });

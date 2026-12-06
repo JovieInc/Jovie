@@ -8,7 +8,6 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // Per-chapter rendered-state and accessibility coverage. The page-level copy,
@@ -96,12 +95,18 @@ describe('HomepageEditorial chapters', () => {
     expect(page).toHaveAttribute('aria-hidden', 'true');
     // Tim 2026-11-29: real captures only. The window is Tim's releases and
     // the page is his real release page, never a drawn replica.
-    expect(
-      container.querySelector('.hv3-window [data-real-capture="releases"]')
-    ).not.toBeNull();
-    expect(
-      page?.querySelector('[data-real-capture="releasePage"]')
-    ).not.toBeNull();
+    const desktopCapture = container.querySelector(
+      '.hv3-window [data-real-capture="releases"]'
+    );
+    const phoneCapture = page?.querySelector(
+      '[data-real-capture="releasePage"]'
+    );
+    expect(desktopCapture).toHaveAttribute(
+      'sizes',
+      '(min-width: 1024px) 70vw, 100vw'
+    );
+    expect(phoneCapture).toHaveAttribute('width', '400');
+    expect(phoneCapture).not.toHaveAttribute('sizes');
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')
     ).toBeNull();
@@ -321,13 +326,17 @@ describe('HomepageEditorial chapters', () => {
     }
   });
 
-  it('counts streaming services from the DSP registry, not a homepage fixture', () => {
+  it('describes the available links without promising a service count', () => {
     render(<HomepageReleasesChapter />);
+    const releaseChapter = screen.getByTestId(
+      'marketing-section-product-gallery'
+    );
+
     expect(
-      screen.getByText(
-        `from ${STREAMING_DSP_KEYS.length} supported streaming services.`,
-        { exact: false }
-      )
+      within(releaseChapter).getByText(COPY.releases.captions.services.body)
     ).toBeInTheDocument();
+    expect(releaseChapter).not.toHaveTextContent(
+      /\b\d+\+? (?:supported )?streaming services\b/i
+    );
   });
 });

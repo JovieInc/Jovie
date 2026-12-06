@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, sql as drizzleSql, eq, gte } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, gte, isNotNull } from 'drizzle-orm';
 
 import {
   externalAccountSql,
@@ -17,10 +17,11 @@ import {
   userProfileClaims,
 } from '@/lib/db/schema/profiles';
 import { captureError, captureWarning } from '@/lib/error-tracking';
+import { getAdminMercuryMetrics } from './mercury-metrics';
+import { computeFinancialMetrics } from './overview';
 import { getAdminStripeOverviewMetrics } from './stripe-metrics';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const BASELINE_BURN_USD = 5_000;
 const SERPAPI_COST_PER_QUERY = 0.005;
 
 /** Null means no principal is known yet; known internal/QA principals fail. */
@@ -106,7 +107,7 @@ export interface AdminFunnelMetrics {
   signupRate: number | null;
   /** Paid conversions in the last 7 days */
   paidConversions7d: number;
-  /** Paid conversion rate: paidConversions / signups (0-1) */
+  /** Share of lead-attributed signups with a paid lead conversion (0-1) */
   paidConversionRate: number | null;
   /** Current monthly recurring revenue in USD */
   mrrUsd: number;
@@ -116,6 +117,7 @@ export interface AdminFunnelMetrics {
   payingCustomers: number;
   /** Months of runway at baseline burn ($5K/mo) */
   runwayMonths: number | null;
+  runwayAvailable?: boolean;
   /** Default alive date as YYYY-MM-DD when runway can be projected */
   defaultAliveDate: string | null;
   /** Week-over-week growth placeholder (0-1), null until tracked */
@@ -137,7 +139,7 @@ export interface AdminFunnelMetrics {
   errors: string[];
   /** Outreach to signup conversion rate: signups7d / outreachSent7d (0-1) */
   outreachToSignupRate: number | null;
-  /** Signup to paid conversion rate: paidConversions7d / signups7d (0-1) */
+  /** Seven-day lead-attributed signup to paid conversion rate (0-1) */
   signupToPaidRate: number | null;
   /** MRR dollars generated per outreach sent: mrrUsd / outreachSent7d */
   dollarPerOutreach: number | null;
@@ -465,7 +467,7 @@ async function getWowGrowthRate(): Promise<number | null> {
       .leftJoin(users, eq(users.id, leads.signupUserId))
       .where(
         and(
-          drizzleSql`${leads.signupAt} IS NOT NULL`,
+          isNotNull(leads.signupAt),
           gte(leads.signupAt, thisWeekStart),
           externalAccount()
         )
@@ -477,7 +479,7 @@ async function getWowGrowthRate(): Promise<number | null> {
       .leftJoin(users, eq(users.id, leads.signupUserId))
       .where(
         and(
-          drizzleSql`${leads.signupAt} IS NOT NULL`,
+          isNotNull(leads.signupAt),
           gte(leads.signupAt, lastWeekStart),
           drizzleSql`${leads.signupAt} < ${thisWeekStart}`,
           externalAccount()
@@ -518,40 +520,16 @@ async function getCacUsd(): Promise<number | null> {
       .select({ count: drizzleSql<number>`count(*)::int` })
       .from(leads)
       .leftJoin(users, eq(users.id, leads.signupUserId))
-      .where(and(drizzleSql`${leads.signupAt} IS NOT NULL`, externalAccount()));
+      .where(and(isNotNull(leads.signupAt), externalAccount()));
 
-    const signups = Number(signupRow?.count ?? 0);
-    if (signups === 0) return null;
+    const leadAttributedSignups = Number(signupRow?.count ?? 0);
+    if (leadAttributedSignups === 0) return null;
 
-    return serpApiCost / signups;
+    return serpApiCost / leadAttributedSignups;
   } catch (error) {
     captureError('Error fetching CAC', error);
     return null;
   }
-}
-
-/**
- * Simple LTV estimate: MRR per customer * 12 months (assumed avg lifespan).
- */
-function computeLtv(mrrUsd: number, payingCustomers: number): number | null {
-  if (payingCustomers <= 0) return null;
-  const monthlyRevenuePerCustomer = mrrUsd / payingCustomers;
-  return monthlyRevenuePerCustomer * 12;
-}
-
-/**
- * Payback period in months: CAC / monthly revenue per customer.
- */
-function computePaybackPeriod(
-  cacUsd: number | null,
-  mrrUsd: number,
-  payingCustomers: number
-): number | null {
-  if (cacUsd == null || payingCustomers <= 0) return null;
-  if (cacUsd === 0) return 0;
-  const monthlyRevenuePerCustomer = mrrUsd / payingCustomers;
-  if (monthlyRevenuePerCustomer <= 0) return null;
-  return cacUsd / monthlyRevenuePerCustomer;
 }
 
 /**
@@ -750,6 +728,7 @@ export async function getAdminFunnelMetrics(): Promise<AdminFunnelMetrics> {
     signups7d,
     paidConversions7d,
     stripeMetrics,
+    mercuryMetrics,
     magicMomentMetrics,
     wowGrowthRate,
     cacUsd,
@@ -788,6 +767,10 @@ export async function getAdminFunnelMetrics(): Promise<AdminFunnelMetrics> {
       errors.push(`Stripe: ${err instanceof Error ? err.message : 'unknown'}`);
       return null;
     }),
+    getAdminMercuryMetrics().catch(err => {
+      errors.push(`Mercury: ${err instanceof Error ? err.message : 'unknown'}`);
+      return null;
+    }),
     getMagicMomentMetrics().catch(err => {
       errors.push(
         `MagicMoment: ${err instanceof Error ? err.message : 'unknown'}`
@@ -819,32 +802,32 @@ export async function getAdminFunnelMetrics(): Promise<AdminFunnelMetrics> {
   const mrrUsd = stripeMetrics?.mrrUsd ?? 0;
   const stripeAvailable = stripeMetrics?.isAvailable ?? false;
   const payingCustomers = stripeMetrics?.activeSubscribers ?? 0;
-  const arrUsd = mrrUsd * 12;
-
-  // Runway: MRR offsets burn. If MRR >= burn, runway is infinite (null).
-  // Otherwise, runway = 0 because we don't have a balance to draw down.
-  // This is a simplified model — with Mercury balance it would be balance / (burn - mrr).
-  let runwayMonths: number | null = null;
-  if (stripeAvailable) {
-    const netBurn = BASELINE_BURN_USD - mrrUsd;
-    if (netBurn > 0) {
-      // Without Mercury balance, estimate based on burn rate alone
-      // Show 0 if we can't calculate (no balance data)
-      runwayMonths = 0;
-    }
-  }
-
-  const defaultAliveDate =
-    runwayMonths !== null && runwayMonths > 0
-      ? new Date(Date.now() + runwayMonths * 30 * MS_PER_DAY)
-          .toISOString()
-          .slice(0, 10)
+  const financials =
+    stripeMetrics?.isAvailable &&
+    mercuryMetrics?.isAvailable &&
+    mercuryMetrics.burnRateAvailable === true
+      ? computeFinancialMetrics(
+          stripeMetrics.mrrUsd,
+          mercuryMetrics.burnRateUsd,
+          mercuryMetrics.balanceUsd,
+          stripeMetrics.mrrGrowth30dUsd
+        )
       : null;
+  const monthlyRevenuePerCustomer =
+    stripeMetrics?.monthlyRevenuePerCustomer ?? null;
+  const paybackPeriodMonths =
+    cacUsd === 0 && monthlyRevenuePerCustomer !== null
+      ? 0
+      : cacUsd !== null &&
+          monthlyRevenuePerCustomer !== null &&
+          monthlyRevenuePerCustomer > 0
+        ? cacUsd / monthlyRevenuePerCustomer
+        : null;
 
-  const momGrowthRate =
-    stripeMetrics && stripeMetrics.mrrUsd30dAgo > 0
-      ? mrrUsd / stripeMetrics.mrrUsd30dAgo - 1
-      : null;
+  const leadAttributedPaidConversionRate = safeRate(
+    paidConversions7d,
+    signups7d
+  );
 
   return {
     instagramShareStepViews7d: instagramActivationMetrics.stepViews,
@@ -864,26 +847,27 @@ export async function getAdminFunnelMetrics(): Promise<AdminFunnelMetrics> {
     signups7d,
     signupRate: safeRate(signups7d, claimClicks7d),
     paidConversions7d,
-    paidConversionRate: safeRate(paidConversions7d, signups7d),
+    paidConversionRate: leadAttributedPaidConversionRate,
     mrrUsd,
-    arrUsd,
+    arrUsd: stripeMetrics?.arrUsd ?? 0,
     payingCustomers,
-    runwayMonths,
-    defaultAliveDate,
+    runwayMonths: financials?.runwayMonths ?? null,
+    runwayAvailable: financials !== null,
+    defaultAliveDate: null,
     wowGrowthRate,
-    momGrowthRate,
+    momGrowthRate: stripeMetrics?.mrrMomGrowth ?? null,
     churnRate: null,
     retention30d: null,
     retention60d: null,
     retention90d: null,
     engagementActiveProfiles30d: activeProfiles30d,
     cacUsd,
-    ltvUsd: computeLtv(mrrUsd, payingCustomers),
-    paybackPeriodMonths: computePaybackPeriod(cacUsd, mrrUsd, payingCustomers),
+    ltvUsd: stripeMetrics?.ltvUsd ?? null,
+    paybackPeriodMonths,
     stripeAvailable,
     errors,
     outreachToSignupRate: safeRate(signups7d, outreachSent7d),
-    signupToPaidRate: safeRate(paidConversions7d, signups7d),
+    signupToPaidRate: leadAttributedPaidConversionRate,
     dollarPerOutreach: safeRate(mrrUsd, outreachSent7d),
     magicMomentRate: safeRate(
       magicMomentMetrics.magicMomentCount,

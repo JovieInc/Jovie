@@ -79,3 +79,21 @@ pnpm --filter web design-refs intake --dry
 DESIGN_REFS_CACHE=/mnt/design-refs pnpm --filter web design-refs intake
 DESIGN_REFS_CACHE=/mnt/design-refs pnpm --filter web design-refs intake --surface homepage
 ```
+
+## Component boards
+
+`boards.json` defines six component boards, with Pen name filters, Figma
+node IDs and discovery pages, catalog screenshots, and candidate reference
+URLs. Candidate URLs require capture-policy and visual review before use.
+
+With the screenshot catalog’s Git LFS images present, generate a preview into
+a new directory outside the checkout:
+
+```bash
+node scripts/design/ref-boards.mjs "$(mktemp -d)/boards"
+node --test scripts/design/ref-boards.test.mjs
+```
+
+The preview creates six PNGs and `ref-boards.json`, with each image's source
+and artifact-relative path. The catalog preview fills the Code column. The
+Pen, Figma, and Refs columns show when no images were supplied.

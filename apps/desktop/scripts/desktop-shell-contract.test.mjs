@@ -1245,10 +1245,15 @@ test('preload marks the hosted app as Electron after the document root is ready'
     join(desktopRoot, 'src/preload.ts'),
     'utf8'
   );
+  const markerSource = await readFile(
+    join(desktopRoot, 'src/preload-runtime-marker.ts'),
+    'utf8'
+  );
   const mainSource = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
 
-  assert.match(preloadSource, /function installElectronRuntimeMarker\(\)/);
-  assert.match(preloadSource, /installElectronRuntimeMarker\(\);/);
+  assert.match(markerSource, /export function installElectronRuntimeMarker\(/);
+  assert.match(preloadSource, /installElectronRuntimeMarker\(\{/);
+  assert.match(preloadSource, /markHostedDocumentAsElectron\(\);/);
   assert.match(preloadSource, /contextBridge\.exposeInMainWorld/);
   assert.match(
     preloadSource,
@@ -1262,9 +1267,13 @@ test('preload marks the hosted app as Electron after the document root is ready'
   assert.match(mainSource, /resolveDesktopBuildIdentityIpcRequest\(\{/);
   assert.match(mainSource, /trustedSender: isTrustedIpcSender\(event\)/);
   assert.match(mainSource, /args,\s*identity: desktopBuildIdentity/);
-  assert.match(preloadSource, /markElectronRuntime\(\)/);
-  assert.match(preloadSource, /DOMContentLoaded/);
-  assert.match(preloadSource, /dataset\.desktopRuntime = 'electron'/);
+  // Mark on <html> insertion (before first paint), not only DOMContentLoaded.
+  assert.match(
+    markerSource,
+    /observer\.observe\(document, \{ childList: true \}\)/
+  );
+  assert.match(markerSource, /DOMContentLoaded/);
+  assert.match(markerSource, /dataset\.desktopRuntime = 'electron'/);
   assert.match(preloadSource, /startDesktopAuthHandoff/);
   assert.match(preloadSource, /openDesktopAuthUrl/);
   assert.match(preloadSource, /closeDesktopAuthWindow/);

@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  routeChangedFiles,
+  validateCaptureManifest,
+} from '../../../.github/scripts/pr-visual-review.mjs';
+
+describe('rendered visual evidence', () => {
+  it('accepts more than seven fully captured surfaces and rejects unplanned evidence', () => {
+    const routes = Array.from(
+      { length: 11 },
+      (_, index) => `/surface-${index}`
+    );
+    const viewports = { desktop: {}, mobile: {} };
+    const captures = routes.flatMap(route =>
+      Object.keys(viewports).map(viewport => ({
+        route,
+        viewport,
+        status: 'captured',
+        path: `${viewport}${route}.png`,
+      }))
+    );
+    expect(validateCaptureManifest({ routes, viewports, captures }).ok).toBe(
+      true
+    );
+    const wrongRoute = { ...captures[0], route: '/unplanned' };
+    const result = validateCaptureManifest({
+      routes,
+      viewports,
+      captures: [wrongRoute, ...captures.slice(1)],
+    });
+    expect(result.failures).toContain('unexpected capture /unplanned::desktop');
+    expect(result.failures).toContain('missing capture /surface-0::desktop');
+  });
+
+  it('routes the Operator Inbox and its data sources to the seven-case story', () => {
+    const files = [
+      'app/app/(shell)/admin/inbox/page.tsx',
+      'components/features/admin/hud/OvieInbox.stories.tsx',
+      'components/features/admin/hud/OvieInbox.tsx',
+      'components/features/admin/hud/useOvieInboxDecisions.ts',
+      'lib/hud/linear-actions.ts',
+      'lib/ovie/discuss-decision.ts',
+      'lib/ovie/inbox-decision-request.ts',
+      'lib/ovie/inbox.server.ts',
+      'lib/ovie/inbox.ts',
+      'lib/ovie/read-operator-asks.ts',
+      'lib/ovie/summer-cards.server.ts',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it('captures the chat composer dock independently of the Inbox panel', () => {
+    const result = routeChangedFiles([
+      'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
+    ]);
+    expect(result.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-oviecomposerdock--pending&viewMode=story',
+    ]);
+    expect(result.missingCoverage).toBeUndefined();
+  });
+
+  it('requires rendered evidence for audience contact actions and library sharing', () => {
+    const root = 'apps/web/components/features';
+    const audience = 'dashboard/organisms/dashboard-audience-table';
+    const files = [
+      `${audience}/audience-actions.tsx`,
+      `${audience}/audience-actions.stories.tsx`,
+      `${audience}/cells/AudienceActionCell.tsx`,
+      `${audience}/cells/AudienceActionCell.stories.tsx`,
+      `${audience}/cells/AudienceActionCell.states.stories.tsx`,
+      `${audience}/types.ts`,
+      `${audience}/utils/column-renderers.tsx`,
+      'library-asset-share/LibraryAssetSharePanel.tsx',
+      'library-asset-share/LibraryAssetSharePanel.stories.tsx',
+      'library-asset-share/LibraryAssetSharePanel.states.stories.tsx',
+      'library-asset-share/LibraryAssetShareSurface.tsx',
+      'library-asset-share/LibraryAssetShareSurface.stories.tsx',
+      'library-share/LibraryShareDropCreator.tsx',
+      'library-share/LibraryShareDropCreator.stories.tsx',
+    ].map(file => `${root}/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toHaveLength(8);
+    expect(routing.routes).toContain('/demo/audience?capture=crm');
+    for (const file of files) {
+      expect(routeChangedFiles([file]).routes).toHaveLength(1);
+    }
+  });
+
+  it('routes money, release clicks and loading charts to their responsive fixture', () => {
+    const route =
+      '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+    for (const file of [
+      'apps/web/app/app/money/MoneyTrendChart.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+      'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+      'apps/web/components/molecules/ContentChartState.tsx',
+      'packages/ui/charts/line-chart.stories.tsx',
+      'packages/ui/charts/line-chart.tsx',
+    ]) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual([route]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
+  it('requires observed Storybook identity for changed components without an app route', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/home/HeroSpotifyResults.tsx',
+      'apps/web/components/features/home/HeroSpotifyResults.stories.tsx',
+    ]);
+    const id = 'marketing-sections-herospotifyresults--results';
+    const route = `/iframe.html?id=${id}&viewMode=story`;
+    expect(routing.routes).toEqual([route]);
+    expect(routing.missingCoverage).toBeUndefined();
+
+    const captures = ['desktop', 'mobile'].map(viewport => ({
+      route,
+      viewport,
+      status: 'captured',
+      path: `${viewport}.png`,
+      observed: { storyId: id },
+    }));
+    expect(validateCaptureManifest({ ...routing, captures }).ok).toBe(true);
+    captures[0].observed.storyId = 'other-story';
+    expect(
+      validateCaptureManifest({ ...routing, captures }).failures
+    ).toContain(`missing observed story ${route}::desktop`);
+  });
+});
+
+describe('footer interaction proof follows the theme switching flag', () => {
+  it('runs the footer theme-control proof only for theme-switching builds', () => {
+    const capture = readFileSync(
+      '.github/scripts/pr-visual-review-capture.mjs',
+      'utf8'
+    );
+    const footer = readFileSync(
+      '.github/scripts/pr-visual-capture-footer.mjs',
+      'utf8'
+    );
+    expect(capture).toContain('await runFooterInteractionProof(');
+    expect(footer).toContain(
+      'if (!isThemeSwitchingBuild(process.env)) return;'
+    );
+    expect(footer).toContain("return flag === '1' || flag === 'true';");
+    expect(footer).toContain('NEXT_PUBLIC_FEATURE_THEME_SWITCHING');
+  });
+});

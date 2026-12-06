@@ -104,13 +104,13 @@ describe('mounted homepage FAQ System B source contract', () => {
       }
     });
 
-    // The base-layer focus rule loses to transition-opacity. Require the
-    // actual mounted trigger to emit its own focus override, not merely name
-    // a valid-looking utility or rely on the global rule still being present.
+    // Require the actual mounted trigger to emit its own focus override, not
+    // merely name a valid-looking utility or rely on the global rule. The idle
+    // trigger carries no opacity transition: hover is not decorative motion.
     expect(focusProperties, output.toString()).toEqual([
       'box-shadow,border-color',
     ]);
-    expect(idleProperties).toEqual(['opacity']);
+    expect(idleProperties).toEqual([]);
     expect(durations).toEqual(['var(--transition-duration-subtle)']);
     expect(themes.join('\n')).toContain(
       '--transition-duration-subtle: var(--duration-subtle)'
@@ -177,8 +177,19 @@ describe('mounted homepage FAQ System B source contract', () => {
     expect(focusRuleStart).toBeGreaterThanOrEqual(0);
     expect(reducedMotionStart).toBeGreaterThan(focusRuleStart);
     expect(focusRule).toContain('box-shadow:');
-    expect(focusRule).toContain('box-shadow 150ms');
-    expect(focusRule).toContain('border-color 150ms');
+    expect(focusRule).toContain(
+      'box-shadow var(--duration-subtle) var(--ease-drawer)'
+    );
+    expect(focusRule).toContain(
+      'border-color var(--duration-subtle) var(--ease-drawer)'
+    );
+    expect(designSystem).toContain(
+      '--duration-subtle: var(--ds-motion-subtle-duration);'
+    );
+    expect(designSystem).toContain('--ds-motion-subtle-duration: 150ms;');
+    expect(designSystem).toContain(
+      '--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);'
+    );
     expect(focusRule).not.toContain('transform');
 
     expect(reducedMotion).toContain(

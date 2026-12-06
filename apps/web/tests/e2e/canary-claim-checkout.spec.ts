@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { PRODCERT_CLAIM_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
+import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
 import {
   assertCanaryResetSurfaceReady,
   CanaryResetRateLimitedError,
@@ -9,8 +10,10 @@ import {
   canaryResetConfigured,
   resetClaimCanary,
 } from './helpers/canary-reset-client';
+import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
 import { requireCanaryCheckout } from './helpers/require-canary-checkout';
+import { restoreClaimCanary } from './helpers/restore-claim-canary';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -65,11 +68,7 @@ recordCertCapabilities({
   ],
 });
 
-/**
- * Sign the fixed claim-walk canary up through the real production
- * email-code flow. Used once per environment, when the reset endpoint
- * reports the account missing; every later run just resets it.
- */
+/** Provision the missing claim canary once per environment via the real email-code flow. */
 async function provisionClaimCanary(page: Page): Promise<void> {
   await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
   const { submitButton } = await prepareProductionAuthEmailForm(
@@ -94,6 +93,7 @@ async function provisionClaimCanary(page: Page): Promise<void> {
     url => !url.pathname.startsWith(APP_ROUTES.SIGNIN),
     { timeout: 30_000 }
   );
+  recordPlaywrightSensitiveValues([code]);
   await codeInput.fill(code);
   await signedIn;
 }
@@ -194,6 +194,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       await resetClaimCanary({ request: page.request, origin, runTag: tag });
     }
 
+    let primaryError: unknown = NO_PRIMARY_ERROR;
     try {
       // Real production sign-in as the fixed claim-walk canary (fresh OTP).
       await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
@@ -219,6 +220,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         url => url.pathname.startsWith('/app'),
         { timeout: 30_000 }
       );
+      recordPlaywrightSensitiveValues([verificationCode]);
       await codeInput.fill(verificationCode);
       await authenticatedRedirect;
       await waitForProductionDashboardContent(page);
@@ -472,28 +474,17 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           return 'canary continues past payment without manual rescue';
         }
       );
+    } catch (error) {
+      primaryError = error;
+      throw error;
     } finally {
-      // The canary returns to its exact pre-claim state: subscription
-      // canceled Stripe-side (with the persona orphan sweep so no
-      // provider-only subscription survives the local reset), test payment
-      // methods detached, then the canary-reset endpoint unclaims the
-      // reserved handle.
-      try {
-        await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
-      } finally {
-        try {
-          await detachCustomerPaymentMethods(
-            stripeClient,
-            PRODCERT_CLAIM_CANARY_EMAIL
-          );
-        } finally {
-          await resetClaimCanary({
-            request: page.request,
-            origin,
-            runTag: tag,
-          });
-        }
-      }
+      await restoreClaimCanary({
+        page,
+        stripeClient,
+        origin,
+        runTag: tag,
+        primaryError,
+      });
     }
   });
 });

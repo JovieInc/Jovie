@@ -295,6 +295,10 @@
     "5xl": {
       "$value": "48px",
       "$type": "dimension"
+    },
+    "display": {
+      "$value": "80px",
+      "$type": "dimension"
     }
   },
   "radius": {
