@@ -254,7 +254,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
       data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
