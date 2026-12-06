@@ -1676,12 +1676,12 @@ final class JovieUITests: XCTestCase {
     XCTAssertFalse(app.descendants(matching: .any)["library-item-stats"].exists)
     XCTAssertFalse(app.staticTexts["Top Platform"].exists)
 
+    attachScreenshot(named: "library-item-screen", app: app)
     app.buttons["Open navigation drawer"].tap()
     XCTAssertTrue(
       app.buttons["shell-drawer-surface-shell-tab-chat"].waitForExistence(timeout: 3),
       "Item screen must reuse the existing sidebar, not a new nav.\n\(app.debugDescription)"
     )
-    attachScreenshot(named: "library-item-screen", app: app)
   }
 
   func testLibraryEmptyLaunchShowsEmptyFilterCopy() {

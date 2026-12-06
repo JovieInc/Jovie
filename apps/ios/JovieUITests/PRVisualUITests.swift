@@ -23,6 +23,26 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-library-photos", app: app)
   }
 
+  func testEntityRail() {
+    let app = launch("-ui-testing-library")
+    let release = app.descendants(matching: .any)["library-asset-lib-release-midnight"].firstMatch
+    XCTAssertTrue(release.waitForExistence(timeout: 8))
+    release.tap()
+
+    let detail = app.buttons["library-item-back"]
+    XCTAssertTrue(detail.waitForExistence(timeout: 5))
+    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.42))
+    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.42))
+    start.press(forDuration: 0.05, thenDragTo: end)
+
+    let rail = app.descendants(matching: .any)["shell-right-rail"].firstMatch
+    let title = rail.staticTexts["Midnight Drive"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    XCTAssertTrue(title.isHittable)
+    XCTAssertFalse(rail.descendants(matching: .any)["entity-sheet-stats"].exists)
+    capture("pr-visual-entity-rail", app: app)
+  }
+
   func testShell() {
     let app = launch("-ui-testing-chat")
     let drawer = app.buttons["Open navigation drawer"]

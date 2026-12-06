@@ -8,6 +8,16 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-item': {
+    files: ['Library/LibrarySurfaceView.swift'],
+    test: 'JovieUITests/testLibraryAssetTapOpensDedicatedItemScreen',
+    attachment: 'library-item-screen',
+  },
+  'ios-entity-rail': {
+    files: ['AppShell/EntityContextSheet.swift'],
+    test: 'PRVisualUITests/testEntityRail',
+    attachment: 'pr-visual-entity-rail',
+  },
   'ios-library-photos': {
     files: [
       'Library/PhotoDeckRenderer.swift',
@@ -24,14 +34,14 @@ export const nativeVisualSurfaces = {
   },
 };
 
-export function nativeVisualSurfaceForFile(file) {
+export function nativeVisualSurfacesForFile(file) {
   // Changes to the producer exercise the shell fixture through the regular gate.
   if (file === '.github/scripts/pr-visual-native-capture.mjs')
-    return 'ios-shell';
+    return ['ios-shell'];
   const prefix = 'apps/ios/Jovie/Features/';
-  if (!file.startsWith(prefix)) return undefined;
+  if (!file.startsWith(prefix)) return [];
   const relative = file.slice(prefix.length);
-  return Object.keys(nativeVisualSurfaces).find(screen =>
+  return Object.keys(nativeVisualSurfaces).filter(screen =>
     nativeVisualSurfaces[screen].files.includes(relative)
   );
 }
