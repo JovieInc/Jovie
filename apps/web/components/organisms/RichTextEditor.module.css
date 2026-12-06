@@ -91,3 +91,25 @@
   content: attr(data-placeholder);
   pointer-events: none;
 }
+
+.editor ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.editor li[data-type="taskItem"] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.editor li[data-type="taskItem"] > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.editor hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}

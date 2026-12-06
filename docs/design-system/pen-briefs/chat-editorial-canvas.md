@@ -21,3 +21,7 @@ Compose every piece from the components already in this file, placed as instance
 Colour is open in this draft (Tim, 2026-12-05: "don't block creative, but obviously you can't ship"). When you use colour, take it from the file's variables, so a note at ship time is fixed in the token or component and the screen is rebuilt, not repainted (ASR-058).
 
 Where the app shell shows, the sidebar is the one the app ships today: the Jovie mark with two quiet icon buttons beside it, inbox and search, 28 wide in the sidebar item colour, with no filled bell and no badge count.
+
+## Shared editor reference
+
+The selection toolbar from frame 3 is implemented in the shared document editor. The Storybook captures show the toolbar over selected text at [1440px](../../screenshots/jov-16781/selection-1440.png) and [390px](../../screenshots/jov-16781/selection-390.png).

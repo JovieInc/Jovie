@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import type { Editor } from '@tiptap/core';
 import { describe, expect, it, vi } from 'vitest';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -20,37 +27,38 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
-  it('exposes direct formatting controls and the current save state', () => {
+  it('shows formatting only for focused text selections and passes the selected text to Ask Jovie', async () => {
+    const onAskJovie = vi.fn();
     render(
       <RichTextEditor
         content={content}
         onChange={vi.fn()}
         ariaLabel='Document Body'
         statusLabel='Saved'
-        statusTone='success'
+        onAskJovie={onAskJovie}
       />
     );
 
-    expect(screen.getByLabelText('Document Body')).toHaveTextContent(
-      'Opening beat'
-    );
-    expect(
-      screen.getByRole('toolbar', { name: 'Text Formatting' })
-    ).toBeVisible();
-    for (const name of [
-      'Bold',
-      'Italic',
-      'Strikethrough',
-      'Inline Code',
-      'Bulleted List',
-      'Numbered List',
-      'Quote',
-      'Undo',
-      'Redo',
-    ]) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    }
-    expect(screen.getByText('Saved')).toBeInTheDocument();
+    const body = screen.getByLabelText('Document Body');
+    const editor = (body as HTMLElement & { editor: Editor }).editor;
+    const toolbar = () =>
+      screen.queryByRole('toolbar', { name: 'Text Formatting' });
+    expect(toolbar()).not.toBeInTheDocument();
+    act(() => body.focus());
+    expect(toolbar()).not.toBeInTheDocument();
+    act(() => {
+      editor.commands.setTextSelection({ from: 1, to: 8 });
+    });
+
+    expect(toolbar()).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Jovie' }));
+    expect(onAskJovie).toHaveBeenCalledWith('Opening');
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    expect(body.querySelector('strong')).toHaveTextContent('Opening');
+
+    act(() => body.blur());
+    await waitFor(() => expect(toolbar()).not.toBeInTheDocument());
+    expect(screen.getByText('Saved')).toBeVisible();
   });
 
   it('keeps recovery visible and keyboard-operable', () => {
@@ -70,45 +78,82 @@ describe('RichTextEditor', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it('applies direct formatting commands and disables them in read-only mode', async () => {
-    const view = render(
+  it('opens the slash menu on an empty line, supports keyboard commands, and dismisses on Escape', () => {
+    render(
       <RichTextEditor
-        content={content}
+        content={{ type: 'doc' }}
         onChange={vi.fn()}
         ariaLabel='Document Body'
       />
     );
+    const body = screen.getByLabelText('Document Body');
+    const { editor } = body as HTMLElement & { editor: Editor };
+    const typeSlash = () =>
+      act(() => {
+        const { view } = editor;
+        const { from, to } = view.state.selection;
+        view.someProp('handleTextInput', handler =>
+          handler(view, from, to, '/', () => view.state.tr.insertText('/'))
+        );
+      });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Text Style' }), {
-      target: { value: 'h2' },
+    act(() => {
+      body.focus();
+      editor.commands.setTextSelection(1);
     });
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'Text Style' })).toHaveValue(
-        'h2'
-      )
-    );
-    for (const name of [
-      'Bold',
-      'Italic',
-      'Strikethrough',
-      'Inline Code',
-      'Bulleted List',
-      'Numbered List',
-      'Quote',
-    ]) {
-      fireEvent.click(screen.getByRole('button', { name }));
-    }
+    typeSlash();
+    expect(screen.getByRole('listbox', { name: 'Insert Block' })).toBeVisible();
+    expect(
+      screen.getByRole('option', { name: 'Heading 1', selected: true })
+    ).toBeVisible();
+    fireEvent.keyDown(body, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(body).toHaveTextContent('/');
+    typeSlash();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
-    view.rerender(
+    act(() => {
+      editor.commands.clearContent();
+      editor.commands.setTextSelection(1);
+    });
+    typeSlash();
+    fireEvent.keyDown(body, { key: 'ArrowDown' });
+    expect(
+      screen.getByRole('option', { name: 'Heading 2', selected: true })
+    ).toBeVisible();
+    fireEvent.keyDown(body, { key: 'Enter' });
+    expect(body.querySelector('h2')).toBeInTheDocument();
+    expect(body).not.toHaveTextContent('/');
+  });
+
+  it('pastes Markdown as schema-compatible blocks and marks', () => {
+    const onChange = vi.fn();
+    render(
       <RichTextEditor
-        content={content}
-        onChange={vi.fn()}
+        content={{ type: 'doc' }}
+        onChange={onChange}
         ariaLabel='Document Body'
-        readOnly
       />
     );
-    expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: 'Text Style' })).toBeDisabled();
+    const body = screen.getByLabelText('Document Body');
+    const markdown =
+      '# Heading\n\n- Bullet\n\n1. Ordered\n\n[] Check **this**\n\n> Quote';
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', {
+      value: {
+        getData: (type: string) => (type === 'text/plain' ? markdown : ''),
+      },
+    });
+    fireEvent(body, event);
+    expect(body.querySelector('h1')).toHaveTextContent('Heading');
+    expect(body.querySelector('ul')).toHaveTextContent('Bullet');
+    expect(body.querySelector('ol')).toHaveTextContent('Ordered');
+    expect(body.querySelector('[data-type="taskList"]')).toHaveTextContent(
+      'Check this'
+    );
+    expect(body.querySelector('blockquote')).toHaveTextContent('Quote');
+    expect(body.querySelector('strong')).toHaveTextContent('this');
+    expect(onChange).toHaveBeenCalled();
   });
 
   it('synchronizes external document changes without emitting a local edit', async () => {

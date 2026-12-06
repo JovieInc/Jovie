@@ -1,32 +1,31 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { FloatingPortal } from '@floating-ui/react';
+import { Button, Input } from '@jovie/ui';
 import type { Editor } from '@tiptap/core';
 import Placeholder from '@tiptap/extension-placeholder';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
-import {
-  Bold,
-  Code2,
-  Italic,
-  List,
-  ListOrdered,
-  Quote,
-  Redo2,
-  Strikethrough,
-  Undo2,
-} from 'lucide-react';
+import { Bold, Heading2, Italic, Link2 } from 'lucide-react';
 import {
   type CSSProperties,
+  type FocusEvent,
   forwardRef,
   type ReactNode,
   useEffect,
+  useId,
   useImperativeHandle,
   useReducer,
+  useRef,
+  useState,
 } from 'react';
+import { editorBlocks } from '@/lib/rich-text/block-commands';
 import type { RichTextDocument } from '@/lib/rich-text/document';
-import { createRichTextStarterKit } from '@/lib/rich-text/extensions';
+import { createRichTextExtensions } from '@/lib/rich-text/extensions';
+import { pasteMarkdown } from '@/lib/rich-text/markdown-paste';
 import { cn } from '@/lib/utils';
 import styles from './RichTextEditor.module.css';
+import { useRichTextPopover } from './useRichTextPopover';
 
 export interface RichTextEditorHandle {
   readonly focus: () => void;
@@ -52,155 +51,175 @@ export interface RichTextEditorProps {
   readonly minHeight?: string;
   readonly className?: string;
   readonly onFocus?: () => void;
+  readonly onAskJovie?: (selection: string) => void;
 }
 
-interface EditorToolbarButtonProps {
-  readonly editor: Editor;
-  readonly label: string;
-  readonly active?: boolean;
-  readonly disabled?: boolean;
-  readonly onPress: () => void;
-  readonly children: ReactNode;
-}
-
-function EditorToolbarButton({
-  editor,
-  label,
-  active = false,
-  disabled = false,
-  onPress,
-  children,
-}: EditorToolbarButtonProps) {
+function isSlashSelection(editor: Editor, position: number) {
+  const { empty, $from } = editor.state.selection;
   return (
-    <Button
-      type='button'
-      size='icon'
-      variant='ghost'
-      aria-label={label}
-      aria-pressed={active || undefined}
-      disabled={disabled || !editor.isEditable}
-      onMouseDown={event => event.preventDefault()}
-      onClick={onPress}
-      className={cn(
-        'shrink-0 rounded-md text-secondary-token hover:text-primary-token',
-        active && 'bg-surface-2 text-primary-token'
-      )}
-    >
-      {children}
-    </Button>
+    empty && $from.pos === position + 1 && $from.parent.textContent === '/'
   );
 }
 
-function EditorToolbar({ editor }: Readonly<{ editor: Editor }>) {
+function EditorPopover({
+  editor,
+  kind,
+  children,
+}: Readonly<{
+  editor: Editor;
+  kind: 'toolbar' | 'blocks';
+  children: ReactNode;
+}>) {
+  const { floatingStyles, setFloating } = useRichTextPopover(editor, kind);
+
   return (
-    <div
-      role='toolbar'
-      aria-label='Text Formatting'
-      className='flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto p-1'
-    >
-      <select
-        aria-label='Text Style'
-        value={
-          editor.isActive('heading', { level: 1 })
-            ? 'h1'
-            : editor.isActive('heading', { level: 2 })
-              ? 'h2'
-              : editor.isActive('heading', { level: 3 })
-                ? 'h3'
-                : 'paragraph'
-        }
-        disabled={!editor.isEditable}
-        onChange={event => {
-          const chain = editor.chain().focus();
-          if (event.target.value === 'paragraph') {
-            chain.setParagraph().run();
-            return;
-          }
-          const level = Number(event.target.value.slice(1)) as 1 | 2 | 3;
-          chain.toggleHeading({ level }).run();
-        }}
-        className='h-9 shrink-0 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-secondary-token outline-none hover:bg-surface-2 hover:text-primary-token focus-ring-themed'
+    <FloatingPortal>
+      <div
+        ref={setFloating}
+        style={floatingStyles}
+        className='z-50 overflow-auto rounded-lg border border-subtle bg-surface-1 p-1 shadow-md'
       >
-        <option value='paragraph'>Text</option>
-        <option value='h1'>Heading 1</option>
-        <option value='h2'>Heading 2</option>
-        <option value='h3'>Heading 3</option>
-      </select>
-      <span aria-hidden='true' className='mx-1 h-5 w-px shrink-0 bg-subtle' />
-      <EditorToolbarButton
-        editor={editor}
-        label='Bold'
-        active={editor.isActive('bold')}
-        onPress={() => editor.chain().focus().toggleBold().run()}
-      >
-        <Bold className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Italic'
-        active={editor.isActive('italic')}
-        onPress={() => editor.chain().focus().toggleItalic().run()}
-      >
-        <Italic className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Strikethrough'
-        active={editor.isActive('strike')}
-        onPress={() => editor.chain().focus().toggleStrike().run()}
-      >
-        <Strikethrough className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Inline Code'
-        active={editor.isActive('code')}
-        onPress={() => editor.chain().focus().toggleCode().run()}
-      >
-        <Code2 className='h-4 w-4' />
-      </EditorToolbarButton>
-      <span aria-hidden='true' className='mx-1 h-5 w-px shrink-0 bg-subtle' />
-      <EditorToolbarButton
-        editor={editor}
-        label='Bulleted List'
-        active={editor.isActive('bulletList')}
-        onPress={() => editor.chain().focus().toggleBulletList().run()}
-      >
-        <List className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Numbered List'
-        active={editor.isActive('orderedList')}
-        onPress={() => editor.chain().focus().toggleOrderedList().run()}
-      >
-        <ListOrdered className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Quote'
-        active={editor.isActive('blockquote')}
-        onPress={() => editor.chain().focus().toggleBlockquote().run()}
-      >
-        <Quote className='h-4 w-4' />
-      </EditorToolbarButton>
-      <span aria-hidden='true' className='mx-1 h-5 w-px shrink-0 bg-subtle' />
-      <EditorToolbarButton
-        editor={editor}
-        label='Undo'
-        disabled={!editor.can().chain().focus().undo().run()}
-        onPress={() => editor.chain().focus().undo().run()}
-      >
-        <Undo2 className='h-4 w-4' />
-      </EditorToolbarButton>
-      <EditorToolbarButton
-        editor={editor}
-        label='Redo'
-        disabled={!editor.can().chain().focus().redo().run()}
-        onPress={() => editor.chain().focus().redo().run()}
-      >
-        <Redo2 className='h-4 w-4' />
-      </EditorToolbarButton>
+        {children}
+      </div>
+    </FloatingPortal>
+  );
+}
+
+function SelectionToolbar({
+  editor,
+  onAskJovie,
+  toolbarRef,
+  onBlur,
+}: Readonly<{
+  editor: Editor;
+  onAskJovie?: (selection: string) => void;
+  toolbarRef: React.Ref<HTMLDivElement>;
+  onBlur: (event: FocusEvent<HTMLElement>) => void;
+}>) {
+  const [link, setLink] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState(false);
+  const controls = [
+    {
+      label: 'Bold',
+      active: editor.isActive('bold'),
+      icon: Bold,
+      run: () => editor.chain().focus().toggleBold().run(),
+    },
+    {
+      label: 'Italic',
+      active: editor.isActive('italic'),
+      icon: Italic,
+      run: () => editor.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: 'Link',
+      active: editor.isActive('link'),
+      icon: Link2,
+      run: () => {
+        setLink(editor.getAttributes('link').href ?? '');
+        setLinkError(false);
+      },
+    },
+    {
+      label: 'Heading',
+      active: editor.isActive('heading', { level: 2 }),
+      icon: Heading2,
+      run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+    },
+  ];
+
+  return (
+    <div ref={toolbarRef} role='toolbar' aria-label='Text Formatting'>
+      <div className='flex items-center gap-0.5'>
+        {controls.map(({ label, active, icon: Icon, run }) => (
+          <Button
+            key={label}
+            type='button'
+            size='icon'
+            variant={active ? 'secondary' : 'ghost'}
+            aria-label={label}
+            aria-pressed={active}
+            onMouseDown={event => event.preventDefault()}
+            onClick={run}
+            onBlur={onBlur}
+          >
+            <Icon className='size-4' />
+          </Button>
+        ))}
+        <Button
+          type='button'
+          size='sm'
+          variant='ghost'
+          disabled={!onAskJovie}
+          onBlur={onBlur}
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => {
+            const { from, to } = editor.state.selection;
+            onAskJovie?.(editor.state.doc.textBetween(from, to, '\n'));
+          }}
+        >
+          Ask Jovie
+        </Button>
+      </div>
+      {link !== null ? (
+        <form
+          className='flex flex-wrap items-center gap-1 p-1'
+          onSubmit={event => {
+            event.preventDefault();
+            const href = link.trim();
+            if (href) {
+              const url = URL.canParse(href) ? new URL(href) : null;
+              if (
+                !url ||
+                !['http:', 'https:', 'mailto:'].includes(url.protocol)
+              ) {
+                setLinkError(true);
+                return;
+              }
+            }
+            const chain = editor.chain().focus();
+            const applied = href
+              ? chain.setLink({ href }).run()
+              : chain.unsetLink().run();
+            setLinkError(!applied);
+            if (applied) setLink(null);
+          }}
+        >
+          <Input
+            inputSize='sm'
+            variant={linkError ? 'error' : 'default'}
+            ref={input => input?.focus()}
+            aria-label='Link URL'
+            aria-invalid={linkError}
+            placeholder='https://'
+            value={link}
+            onBlur={onBlur}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                editor.commands.focus();
+                setLink(null);
+              }
+            }}
+            onChange={event => {
+              setLink(event.target.value);
+              setLinkError(false);
+            }}
+            className='min-w-0 flex-1'
+          />
+          <Button type='submit' size='sm' variant='ghost' onBlur={onBlur}>
+            Apply
+          </Button>
+          {linkError ? (
+            <span
+              role='alert'
+              className='basis-full px-2 text-xs text-secondary-token'
+            >
+              Enter a valid link URL.
+            </span>
+          ) : null}
+        </form>
+      ) : null}
     </div>
   );
 }
@@ -221,13 +240,19 @@ export const RichTextEditor = forwardRef<
     minHeight = '16rem',
     className,
     onFocus,
+    onAskJovie,
   },
   ref
 ) {
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [slashPosition, setSlashPosition] = useState<number | null>(null);
+  const [activeBlock, setActiveBlock] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const menuId = useId();
   const [, refreshToolbar] = useReducer(value => value + 1, 0);
   const editor = useEditor({
     extensions: [
-      createRichTextStarterKit(),
+      ...createRichTextExtensions(),
       Placeholder.configure({ placeholder }),
     ],
     content,
@@ -238,21 +263,114 @@ export const RichTextEditor = forwardRef<
         content: currentEditor.getJSON() as RichTextDocument,
         plainText: currentEditor.getText(),
       });
+    },
+    onTransaction: ({ editor: currentEditor }) => {
+      if (
+        slashPosition !== null &&
+        !isSlashSelection(currentEditor, slashPosition)
+      ) {
+        setSlashPosition(null);
+      }
       refreshToolbar();
     },
-    onSelectionUpdate: refreshToolbar,
-    onFocus,
+    onFocus: () => {
+      setFocused(true);
+      onFocus?.();
+    },
+    onBlur: ({ event }) => {
+      setSlashPosition(null);
+      if (!toolbarRef.current?.contains(event.relatedTarget as Node | null))
+        setFocused(false);
+    },
     editorProps: {
+      handleTextInput: (view, from, to, text) => {
+        const { $from } = view.state.selection;
+        if (
+          text !== '/' ||
+          from !== to ||
+          $from.parent.type.name !== 'paragraph' ||
+          $from.parent.content.size
+        )
+          return false;
+        setSlashPosition(from);
+        setActiveBlock(0);
+        view.dispatch(view.state.tr.insertText('/', from, to));
+        return true;
+      },
+      handleKeyDown: (view, event) => {
+        const position = slashPosition;
+        if (position === null || event.isComposing || !view.editable)
+          return false;
+        switch (event.key) {
+          case 'ArrowDown':
+          case 'ArrowUp': {
+            const direction = event.key === 'ArrowDown' ? 1 : -1;
+            setActiveBlock(
+              index =>
+                (index + direction + editorBlocks.length) % editorBlocks.length
+            );
+            return true;
+          }
+          case 'Enter':
+            applyBlock(activeBlock);
+            return true;
+          case 'Escape':
+            setSlashPosition(null);
+            refreshToolbar();
+            return true;
+          default:
+            return false;
+        }
+      },
+      handlePaste: pasteMarkdown,
       attributes: {
         class: `${styles.editor} focus-visible:bg-[color-mix(in_oklab,var(--linear-border-focus)_10%,transparent)]`,
         'aria-label': ariaLabel,
+        'aria-multiline': 'true',
+        role: 'textbox',
         spellcheck: 'true',
         style: 'box-shadow: none',
       },
     },
   });
 
+  function applyBlock(index: number) {
+    const position = slashPosition;
+    if (!editor || position === null || !isSlashSelection(editor, position))
+      return;
+    setSlashPosition(null);
+    const chain = editor
+      .chain()
+      .focus()
+      .deleteRange({ from: position, to: position + 1 });
+    editorBlocks[index].apply(chain).run();
+  }
+
+  const selection = editor?.state.selection;
+  const showToolbar =
+    focused &&
+    !readOnly &&
+    selection instanceof TextSelection &&
+    !selection.empty;
+  const showBlocks = focused && !readOnly && slashPosition !== null;
+
   useEffect(() => {
+    if (!editor) return;
+    const element = editor.view.dom;
+    if (showBlocks) {
+      element.setAttribute('aria-controls', menuId);
+      element.setAttribute('aria-activedescendant', `${menuId}-${activeBlock}`);
+      document
+        .getElementById(`${menuId}-${activeBlock}`)
+        ?.scrollIntoView?.({ block: 'nearest' });
+    } else {
+      element.removeAttribute('aria-controls');
+      element.removeAttribute('aria-activedescendant');
+    }
+  }, [editor, menuId, activeBlock, showBlocks]);
+
+  useEffect(() => {
+    if (readOnly) setSlashPosition(null);
     editor?.setEditable(!readOnly);
   }, [editor, readOnly]);
 
@@ -274,20 +392,61 @@ export const RichTextEditor = forwardRef<
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg border border-subtle bg-surface-1 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--text-primary)_3%,transparent)] focus-within:border-default',
+        'rounded-lg border border-subtle bg-surface-1 focus-within:border-default',
         className
       )}
       style={{ '--editor-min-height': minHeight } as CSSProperties}
     >
-      <div className='flex min-h-11 items-center border-b border-subtle bg-surface-0'>
-        {editor ? (
-          <EditorToolbar editor={editor} />
-        ) : (
-          <div className='flex-1' />
-        )}
+      <EditorContent editor={editor} />
+      {editor && showToolbar ? (
+        <EditorPopover editor={editor} kind='toolbar'>
+          <SelectionToolbar
+            editor={editor}
+            onAskJovie={onAskJovie}
+            toolbarRef={toolbarRef}
+            onBlur={event => {
+              const target = event.relatedTarget as Node | null;
+              if (
+                !toolbarRef.current?.contains(target) &&
+                !editor.view.dom.contains(target)
+              )
+                setFocused(false);
+            }}
+          />
+        </EditorPopover>
+      ) : null}
+      {editor && showBlocks ? (
+        <EditorPopover editor={editor} kind='blocks'>
+          <div
+            id={menuId}
+            role='listbox'
+            aria-label='Insert Block'
+            className='grid min-w-40'
+          >
+            {editorBlocks.map(({ label }, index) => (
+              <Button
+                key={label}
+                id={`${menuId}-${index}`}
+                type='button'
+                role='option'
+                tabIndex={-1}
+                aria-selected={index === activeBlock}
+                variant={index === activeBlock ? 'secondary' : 'ghost'}
+                size='sm'
+                className='justify-start'
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => applyBlock(index)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </EditorPopover>
+      ) : null}
+      {statusLabel || statusAction ? (
         <div
           aria-live='polite'
-          className='flex min-h-11 min-w-28 shrink-0 items-center justify-end gap-2 border-l border-subtle px-2 text-xs text-secondary-token'
+          className='flex min-h-9 items-center justify-end gap-2 border-t border-subtle px-2 text-xs text-secondary-token'
         >
           <span
             aria-hidden='true'
@@ -311,8 +470,7 @@ export const RichTextEditor = forwardRef<
             </Button>
           ) : null}
         </div>
-      </div>
-      <EditorContent editor={editor} />
+      ) : null}
     </div>
   );
 });
