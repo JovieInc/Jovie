@@ -24,6 +24,12 @@ const mockRecordDailyGatewaySpend = vi.hoisted(() => vi.fn());
 const mockRunMusicResolverParityCorpus = vi.hoisted(() => vi.fn());
 const mockReadShadowParitySummary = vi.hoisted(() => vi.fn());
 const mockCaptureError = vi.hoisted(() => vi.fn());
+const mockRefillOvieQueueBackstop = vi.hoisted(() =>
+  vi.fn(async () => ({ opened: 1, closed: 0, open: 2 }))
+);
+vi.mock('@/lib/ovie/inbox.server', () => ({
+  refillOvieQueueBackstop: mockRefillOvieQueueBackstop,
+}));
 vi.mock('@/lib/agent-acquisition/draft-purge.server', () => ({
   purgeExpiredAgentDrafts: vi.fn(async () => ({
     deleted: 0,
@@ -293,6 +299,11 @@ describe('GET /api/cron/daily-maintenance', () => {
       failed: 0,
     });
     expect(data.results.legacySlugMigration.data).toEqual({ renamed: 1 });
+    expect(mockRefillOvieQueueBackstop).toHaveBeenCalledTimes(1);
+    expect(data.results.approvalQueueRefill).toEqual({
+      success: true,
+      data: { opened: 1, closed: 0, open: 2 },
+    });
     expect(data.results.onboardingScriptAggregation.success).toBe(true);
     expect(data.results.onboardingScriptAggregation.data).toEqual({
       syncedSeeds: 2,

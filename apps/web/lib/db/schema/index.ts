@@ -65,6 +65,13 @@ export {
 } from './agents';
 // AI crawler analytics snapshots
 export { aiCrawlerAnalyticsSnapshots } from './ai-crawler-analytics';
+// One approval queue (`jovie.approval/v1`, JOV-16598)
+export {
+  type ApprovalQueueEventRow,
+  type ApprovalQueueItemRow,
+  approvalQueueEvents,
+  approvalQueueItems,
+} from './approval-queue';
 // Analytics (Clicks, Audience, Tips, Blocks)
 export {
   type AudienceAction,

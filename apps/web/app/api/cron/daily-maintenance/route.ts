@@ -20,6 +20,8 @@
  * - Founder-review upload lease cleanup: every day (private Blob orphans)
  * - AI Gateway spend: every day (admin Costs row + >$5/day alert)
  * - Legacy claim sweep: every day when CLAIM_LEGACY_PROOF_SWEEP is on
+ * - Ovie approval queue refill: every day, backstop for a missed action
+ *   event (JOV-16598, .claude/rules/event-driven.md)
  *
  * Each sub-job runs in an independent try-catch so one failure
  * doesn't block the others.
@@ -46,6 +48,7 @@ import {
 } from '@/lib/music-resolver/resolve-parity.server';
 import { runMusicResolverParityCorpus } from '@/lib/music-resolver/shadow';
 import { runOnboardingScriptAggregation } from '@/lib/onboarding/script-aggregation';
+import { refillOvieQueueBackstop } from '@/lib/ovie/inbox.server';
 import { getLybDailyMrr } from '@/lib/ovie/lyb-mrr.server';
 import { runProfileSearchMonitoring } from '@/lib/profile-search/runner';
 import { runDesignPartnerAutopilotSubJob } from '@/lib/release-to-revenue/autostart';
@@ -300,6 +303,13 @@ export async function GET(request: Request) {
   //     (claim-verify spec Q2). Reports skipped while the code flag is off.
   results.legacyClaimSweep = await runSubJob('legacyClaimSweep', () =>
     runLegacyClaimVerificationSweep()
+  );
+
+  // 12d. Ovie approval queue: the same forced refill a missed
+  //      `ovie.queue.action` event would have run (JOV-16598 backstop).
+  results.approvalQueueRefill = await runSubJob(
+    'approvalQueueRefill',
+    refillOvieQueueBackstop
   );
 
   // 13. Data retention — Sundays only (heavy operation)

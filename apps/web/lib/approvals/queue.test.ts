@@ -1,0 +1,314 @@
+import { describe, expect, it, vi } from 'vitest';
+import { approvalDedupeKey } from './contract';
+import {
+  type ApprovalProducer,
+  actionEvent,
+  approvalQueueKey,
+  createApprovalQueue,
+  OVIE_FOUNDER_QUEUE,
+  type ProducedApproval,
+} from './queue';
+import { createMemoryApprovalQueueStore } from './queue.test-utils';
+
+const T0 = Date.parse('2026-12-06T12:00:00.000Z');
+const KEY = approvalQueueKey(OVIE_FOUNDER_QUEUE);
+
+function ask(ref: string, revision = 'r1'): ProducedApproval {
+  return {
+    sourceRef: ref,
+    revision,
+    title: `Ship ${ref}?`,
+    recommendation: 'Ship it',
+    facts: ['One fact'],
+    risk: 'low',
+    screenshotUrl: null,
+    decisionDefault: null,
+    rank: 2,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    payload: { ref, revision },
+  };
+}
+
+/** A producer whose pending asks the test changes between refills. */
+function fakeProducer(initial: ProducedApproval[]) {
+  let pending = initial;
+  let failing = false;
+  const produce = vi.fn(async () => {
+    if (failing) throw new Error('source down');
+    return pending;
+  });
+  const producer: ApprovalProducer = {
+    source: 'summer',
+    workspace: 'ov',
+    unavailableIssue: 'Summer could not be read.',
+    produce,
+  };
+  return {
+    producer,
+    produce,
+    set(next: ProducedApproval[]) {
+      pending = next;
+    },
+    fail(value: boolean) {
+      failing = value;
+    },
+  };
+}
+
+function setup(initial: ProducedApproval[] = []) {
+  const memory = createMemoryApprovalQueueStore();
+  const source = fakeProducer(initial);
+  let now = T0;
+  let ids = 0;
+  const queue = createApprovalQueue({
+    store: memory.store,
+    producers: [source.producer],
+    clock: () => new Date(now),
+    newId: () => {
+      ids += 1;
+      return `00000000-0000-4000-8000-${String(ids).padStart(12, '0')}`;
+    },
+  });
+  return {
+    memory,
+    source,
+    queue,
+    advance(ms: number) {
+      now += ms;
+    },
+  };
+}
+
+describe('approval queue: producers and dedupe', () => {
+  it('opens one item per pending ask and re-producing is a no-op', async () => {
+    const { queue, memory } = setup([ask('a'), ask('b')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const open = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    expect(open.map(item => item.sourceRef)).toEqual(['a', 'b']);
+    expect(open[0]).toMatchObject({
+      contract: 'jovie.approval/v1',
+      workspace: 'ov',
+      recipientUserId: 'ov:founder',
+      source: 'summer',
+      state: 'open',
+      dedupeKey: approvalDedupeKey('summer', 'a', 'r1'),
+      deepLink: `/app/ov/inbox/${open[0]?.id}`,
+    });
+    expect(memory.eventsOfType('approval.item.opened')).toHaveLength(2);
+  });
+
+  it('supersedes the old item when a new revision arrives', async () => {
+    const { queue, source, memory } = setup([ask('a', 'r1')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.set([ask('a', 'r2')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const open = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    expect(open.map(item => item.revision)).toEqual(['r2']);
+    const states = [...memory.items.values()].map(item => item.state).sort();
+    expect(states).toEqual(['open', 'superseded']);
+    expect(memory.eventsOfType('approval.item.closed')).toHaveLength(1);
+  });
+
+  it('expires an item its producer no longer reports', async () => {
+    const { queue, source } = setup([ask('a'), ask('b')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.set([ask('b')]);
+    const result = await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(result.closed).toBe(1);
+    const open = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    expect(open.map(item => item.sourceRef)).toEqual(['b']);
+  });
+
+  it('keeps open items and reports the issue when a source fails', async () => {
+    const { queue, source } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.fail(true);
+    const result = await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(result.issues).toEqual(['Summer could not be read.']);
+    expect(result.failedSources).toEqual(['summer']);
+    expect(await queue.listOpen(OVIE_FOUNDER_QUEUE)).toHaveLength(1);
+  });
+});
+
+describe('approval queue: action -> event -> refill', () => {
+  it('one recorded action triggers exactly one refill run', async () => {
+    const { queue, source, memory } = setup([ask('a'), ask('b')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.produce.mockClear();
+    const [first] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    source.set([ask('b')]);
+    const outcome = await queue.recordAction({
+      itemId: first!.id,
+      decision: 'approve',
+      via: 'web',
+    });
+    expect(outcome.outcome).toBe('recorded');
+    expect(source.produce).toHaveBeenCalledTimes(1);
+    expect(memory.eventsOfType('ovie.queue.action')).toHaveLength(1);
+    const closed = memory.eventsOfType('approval.item.closed');
+    expect(closed.map(event => event.itemId)).toEqual([first!.id]);
+  });
+
+  it('coalesces a burst of N actions into 1..N refills, never 0', async () => {
+    const refs = ['a', 'b', 'c', 'd', 'e'];
+    const { queue, source } = setup(refs.map(ref => ask(ref)));
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.produce.mockClear();
+    const open = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    source.set([]);
+    const outcomes = await Promise.all(
+      open.map(item =>
+        queue.recordAction({ itemId: item.id, decision: 'reject', via: 'web' })
+      )
+    );
+    expect(outcomes.every(entry => entry.outcome === 'recorded')).toBe(true);
+    const runs = source.produce.mock.calls.length;
+    expect(runs).toBeGreaterThanOrEqual(1);
+    expect(runs).toBeLessThanOrEqual(refs.length);
+    expect(runs).toBeLessThan(refs.length);
+  });
+
+  it('refills once for a duplicate delivery of the same event', async () => {
+    const { queue, source } = setup([ask('a')]);
+    const event = actionEvent(KEY, 'summer:a', null, 'approve');
+    const first = await queue.deliverAction(OVIE_FOUNDER_QUEUE, event);
+    const second = await queue.deliverAction(OVIE_FOUNDER_QUEUE, event);
+    expect(first.ran).toBe(true);
+    expect(second.ran).toBe(false);
+    expect(source.produce).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs no producer when there is no pending action and no force', async () => {
+    const { queue, source } = setup([ask('a')]);
+    const result = await queue.refill(OVIE_FOUNDER_QUEUE);
+    expect(result.ran).toBe(false);
+    expect(source.produce).not.toHaveBeenCalled();
+  });
+
+  it('a replayed decision returns the recorded one; a different one conflicts', async () => {
+    const { queue, source } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    source.set([]);
+    const input = { itemId: item!.id, via: 'web' } as const;
+    await queue.recordAction({ ...input, decision: 'approve' });
+    source.produce.mockClear();
+    const replay = await queue.recordAction({ ...input, decision: 'approve' });
+    expect(replay).toMatchObject({ outcome: 'recorded', duplicate: true });
+    const conflict = await queue.recordAction({ ...input, decision: 'reject' });
+    expect(conflict.outcome).toBe('conflict');
+    // Neither the replay nor the refused decision is a new action.
+    expect(source.produce).not.toHaveBeenCalled();
+  });
+});
+
+describe('approval queue: never empty while a producer has work', () => {
+  it('shows the next ask after an action', async () => {
+    const { queue, source } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    // A new ask arrived at the source while the founder was deciding.
+    source.set([ask('b')]);
+    const outcome = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'web',
+    });
+    expect(outcome.outcome).toBe('recorded');
+    if (outcome.outcome !== 'recorded') return;
+    expect(outcome.open.map(entry => entry.sourceRef)).toEqual(['b']);
+  });
+
+  it('fills an empty queue from a source action it never held', async () => {
+    const { queue } = setup([ask('a'), ask('b')]);
+    const outcome = await queue.recordSourceAction({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'decided-elsewhere',
+      decision: 'approve',
+      via: 'web',
+    });
+    expect(outcome.outcome).toBe('not_queued');
+    if (outcome.outcome !== 'not_queued') return;
+    expect(outcome.open.length).toBeGreaterThan(0);
+  });
+
+  it('closes the item for a source ref decided through its own route', async () => {
+    const { queue, source } = setup([ask('a'), ask('b')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    source.set([ask('b')]);
+    const outcome = await queue.recordSourceAction({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      decision: 'reject',
+      via: 'web',
+    });
+    expect(outcome).toMatchObject({
+      outcome: 'recorded',
+      item: { sourceRef: 'a', state: 'decided', decision: 'reject' },
+    });
+    if (outcome.outcome !== 'recorded') return;
+    expect(outcome.open.map(entry => entry.sourceRef)).toEqual(['b']);
+  });
+});
+
+describe('approval queue: claims and leases', () => {
+  it('lets only one session hold an item', async () => {
+    const { queue } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    const [first, second] = await Promise.all([
+      queue.claim(item!.id, 'session-1', 60_000),
+      queue.claim(item!.id, 'session-2', 60_000),
+    ]);
+    expect([first, second].filter(Boolean)).toHaveLength(1);
+    expect(first?.claimedBy).toBe('session-1');
+    expect(second).toBeNull();
+    const head = await queue.readHead(OVIE_FOUNDER_QUEUE, {
+      holder: 'session-2',
+    });
+    expect(head).toEqual([]);
+    const refused = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'app',
+      holder: 'session-2',
+    });
+    expect(refused).toMatchObject({ outcome: 'claimed' });
+  });
+
+  it('returns a lapsed lease to open for the next session', async () => {
+    const { queue, advance, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    await queue.claim(item!.id, 'session-1', 60_000);
+    advance(60_001);
+    const head = await queue.readHead(OVIE_FOUNDER_QUEUE, {
+      holder: 'session-2',
+    });
+    expect(head.map(entry => entry.id)).toEqual([item!.id]);
+    const taken = await queue.claim(item!.id, 'session-2', 60_000);
+    expect(taken?.claimedBy).toBe('session-2');
+    // The refill clears any lapsed lease it finds.
+    advance(60_001);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)).toMatchObject({
+      state: 'open',
+      claimedBy: null,
+      leaseExpiresAt: null,
+    });
+  });
+
+  it('lets the holder renew and release its own claim', async () => {
+    const { queue } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    expect(await queue.claim(item!.id, 'session-1')).not.toBeNull();
+    expect(await queue.claim(item!.id, 'session-1')).not.toBeNull();
+    expect(await queue.release(item!.id, 'session-2')).toBe(false);
+    expect(await queue.release(item!.id, 'session-1')).toBe(true);
+    expect(await queue.claim(item!.id, 'session-2')).not.toBeNull();
+  });
+});
