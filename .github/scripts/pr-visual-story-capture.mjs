@@ -134,6 +134,16 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
 }
 
+// The buyer-check contract and its digest feed the screenshot-backed Inbox card.
+const buyerCheckRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story';
+for (const file of [
+  'lib/ovie/summer-card-digest.ts',
+  'lib/ovie/summer-cards.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
+}
+
 // JOV-16727: the design candidate state shows the frame-first image pair.
 const designCandidateRoute =
   '/iframe.html?id=features-admin-decisioncard--design-candidate&viewMode=story';

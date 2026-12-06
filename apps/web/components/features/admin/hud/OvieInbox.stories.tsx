@@ -2,6 +2,7 @@ import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import { fixtureInventory } from '@/lib/ovie/certifications/fixtures';
 import type { OvieInbox as Inbox } from '@/lib/ovie/inbox';
@@ -191,6 +192,63 @@ export const SummerContractCard: Story = {
       null
     )
   ),
+};
+
+const buyerNow = new Date(Date.now());
+const buyerCard = liveCard({
+  kind: 'taste',
+  title: 'Would you buy this?',
+  body: 'Review the claim screen.',
+  recommendation: 'Answer Yes or No.',
+  defaultIfSilent: 'Move to the next check.',
+  defaultDecision: 'none',
+  evidence: [],
+  buyerScreenshot: {
+    screenId: 'claim/claim',
+    screenName: 'Claim',
+    capturedAt: buyerNow.toISOString(),
+    runId: 'fixture',
+    surfaceId: 'claim',
+  },
+});
+const buyerInbox = projectSummerInbox([buyerCard], buyerNow);
+
+export const BuyerCheck: Story = {
+  args: { showQueue: true, caseId: `summer-card:${buyerCard.id}` },
+  decorators: withInbox(
+    {
+      ...buyerInbox,
+      cases: buyerInbox.cases.map(item => ({
+        ...item,
+        // Use the published product-shot fixture in Storybook. The live card
+        // still resolves captures through the operator-only Visual QA route.
+        buyerScreenshot: {
+          href: '/product-shots/setup-claim-handle.webp',
+          label: 'Claim',
+        },
+      })),
+    },
+    {
+      available: true,
+      observation: 'ok',
+      fetchedAt: buyerCard.createdAt,
+      errorMessage: null,
+      issues: [],
+    }
+  ),
+  play: async ({ canvas }) => {
+    const screenshot = canvas
+      .getByRole('link', { name: 'Claim' })
+      .querySelector('img');
+    await waitFor(() =>
+      expect(screenshot?.naturalWidth ?? 0).toBeGreaterThan(0)
+    );
+    await expect(canvas.getByRole('button', { name: 'Yes' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'No' })).toBeVisible();
+    await expect(
+      canvas.getByRole('textbox', { name: 'Note (optional)' })
+    ).toBeVisible();
+  },
 };
 
 export const FullQueue: Story = {

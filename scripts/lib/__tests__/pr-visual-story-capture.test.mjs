@@ -54,6 +54,17 @@ describe('rendered visual evidence', () => {
     expect(routing.missingCoverage).toBeUndefined();
   });
 
+  it('requires the screenshot-backed Inbox story for buyer card contract changes', () => {
+    const routing = routeChangedFiles([
+      'apps/web/lib/ovie/summer-card-digest.ts',
+      'apps/web/lib/ovie/summer-cards.ts',
+    ]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('captures the chat composer dock independently of the Inbox panel', () => {
     const result = routeChangedFiles([
       'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
