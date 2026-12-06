@@ -338,7 +338,7 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
     minSize: 180,
     size: 9999,
     enableSorting: false,
-    meta: { className: 'px-2', primary: true, minWidth: 180 },
+    meta: { className: 'px-2 max-sm:min-w-36', primary: true, minWidth: 180 },
   }),
   libraryCatalogColumnHelper.accessor('artist', {
     id: 'artist',
