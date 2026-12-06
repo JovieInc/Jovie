@@ -1,4 +1,21 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { load } from 'js-yaml';
+
+/** Read the workflow CI would check when the branch has no workflow edits. */
+export function loadSourceValidationWorkflows(root) {
+  const path = '.github/workflows/source-validation.yml';
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  const baseline = git('show', `origin/main:${path}`);
+  const checkout = readFileSync(resolve(root, path), 'utf8');
+  const ancestor = git('merge-base', 'origin/main', 'HEAD').trim();
+  const workflow =
+    checkout === git('show', `${ancestor}:${path}`) ? baseline : checkout;
+  return { workflow: load(workflow), baseline: load(baseline) };
+}
 
 const restoreName = 'Restore pinned validation tool releases';
 const cachePath = '/tmp/jovie-validation-releases';
@@ -21,7 +38,12 @@ export function withValidationReleaseCaches(baseline) {
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+  const privacyLintIsOnBase = jobs.security.steps.some(
+    step => step.name === 'Privacy lint (added lines)'
+  );
+  scanner.with.path =
+    '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n' +
+    (privacyLintIsOnBase ? '/tmp/betterleaks-1.10.1\n' : '');
   scanner.with.key =
     "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
 

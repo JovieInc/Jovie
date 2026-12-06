@@ -8,6 +8,7 @@ import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
+import { resolveReleasePromotionEntry } from '@/lib/onboarding/release-promotion-entry.server';
 import { getCurrentOnboardingSessionId } from '@/lib/onboarding/session';
 import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import { resolveStartEntryProfile } from '@/lib/onboarding/start-entry-profile.server';
@@ -91,6 +92,13 @@ export default async function StartPage(
   }> = { searchParams: Promise.resolve({}) }
 ) {
   const params = await searchParams;
+  // The protected Work route preserves this destination through sign-in and
+  // applies the ordinary account and profile checks.
+  const releasePromotionEntry = resolveReleasePromotionEntry(params);
+  if (releasePromotionEntry) {
+    redirect(releasePromotionEntry);
+  }
+
   const intentId =
     typeof params.intent_id === 'string' ? params.intent_id : undefined;
   const starterHandoff = resolveStartEntryHandoff(params);

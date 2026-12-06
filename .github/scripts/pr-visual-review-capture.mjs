@@ -19,15 +19,13 @@ import {
 import {
   installOnboardingCapture,
   ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
+  ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-onboarding.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
-import {
-  NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
-  ONBOARDING_ENTRY_CAPTURE_ROUTE,
-} from './pr-visual-capture-surfaces.mjs';
+import { NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
 import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,

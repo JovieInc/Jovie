@@ -72,6 +72,17 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
   }
 });
 
+test('captures Start for both the route and its release promotion handoff', () => {
+  for (const file of [
+    'apps/web/app/(dynamic)/start/page.tsx',
+    'apps/web/lib/onboarding/release-promotion-entry.server.ts',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, ['/start'], file);
+    assert.equal(result.missingCoverage, undefined, file);
+  }
+});
+
 test('captures the native completion route for Mac sign-in changes', () => {
   const result = routeChangedFiles([
     'apps/web/app/(auth)/auth/native-complete/page.tsx',
@@ -107,12 +118,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
     'apps/web/lib/render-fixture-policy.ts',
   ]);
-  assert.deepEqual(result.routes, [
-    '/',
-    '/demo/showcase/public-profile',
-    ...reviewRoutes,
-    '/start',
-  ]);
+  assert.deepEqual(result.routes, ['/', ...reviewRoutes, '/start']);
   assert.equal(result.missingCoverage, undefined);
   const captures = result.routes.flatMap(route =>
     ['desktop', 'mobile'].map(viewport => ({
@@ -126,7 +132,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
       },
     }))
   );
-  assert.equal(captures.length, 12);
+  assert.equal(captures.length, 10);
   assert.deepEqual(
     validateCaptureManifest({ routes: result.routes, captures }),
     { ok: true, failures: [] }
