@@ -12,6 +12,11 @@ const LibraryCatalogRenderFixture = dynamic(() =>
     mod => mod.LibraryCatalogRenderFixture
   )
 );
+const LibraryDocumentsRenderFixture = dynamic(() =>
+  import('./LibraryDocumentsRenderFixture').then(
+    mod => mod.LibraryDocumentsRenderFixture
+  )
+);
 const LibraryWorkRenderFixture = dynamic(() =>
   import('./LibraryWorkRenderFixture').then(mod => mod.LibraryWorkRenderFixture)
 );
@@ -51,6 +56,8 @@ export function AppRenderSurface({
   if (surfaceId === 'library-approved-photos')
     return <ApprovedPhotosRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
+  if (surfaceId === 'library-documents')
+    return <LibraryDocumentsRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
   if (surfaceId === 'settings-connectors')

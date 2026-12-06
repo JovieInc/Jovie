@@ -2,6 +2,7 @@ import {
   APP_FIXTURE_SHARED_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
+  LIBRARY_DOCUMENTS_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
@@ -78,6 +79,8 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
 export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+export const LIBRARY_DOCUMENTS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-documents';
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
@@ -320,13 +323,13 @@ const EXACT_CAPTURE_ROUTES = [
     EXTERNAL_TASK_CAPTURE_ROUTE,
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [LIBRARY_DOCUMENTS_CAPTURE_FILES, LIBRARY_DOCUMENTS_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
-
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -429,6 +432,7 @@ export function routeChangedFiles(files) {
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
@@ -491,6 +495,5 @@ export function routeChangedFiles(files) {
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };
 }
-
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
 export { prepareLinksCapture } from './pr-visual-links-capture.mjs';

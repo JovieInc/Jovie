@@ -17,6 +17,17 @@ export const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
   'apps/web/lib/library/share-targets.ts',
   'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
 ]);
+export const LIBRARY_DOCUMENTS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+  'apps/web/app/app/(shell)/library/creator-documents-workspace-props.ts',
+  'apps/web/app/app/(shell)/library/use-library-document-mentions.tsx',
+  'apps/web/components/organisms/RichTextEditor.tsx',
+  'apps/web/lib/rich-text/document.ts',
+  'apps/web/lib/rich-text/extensions.ts',
+  'apps/web/lib/rich-text/mention-editor.tsx',
+  'apps/web/lib/rich-text/mention-node.ts',
+  'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+]);
 export const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',

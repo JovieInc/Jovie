@@ -181,6 +181,25 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual([route]);
   });
 
+  it('captures document mentions in the real Library document workspace', () => {
+    const files = [
+      'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      'apps/web/app/app/(shell)/library/creator-documents-workspace-props.ts',
+      'apps/web/app/app/(shell)/library/use-library-document-mentions.tsx',
+      'apps/web/components/organisms/RichTextEditor.tsx',
+      'apps/web/lib/rich-text/document.ts',
+      'apps/web/lib/rich-text/extensions.ts',
+      'apps/web/lib/rich-text/mention-editor.tsx',
+      'apps/web/lib/rich-text/mention-node.ts',
+      'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+    ];
+    for (const file of files) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual(['/renders/surfaces/library-documents']);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
   it.each([
     'apps/web/lib/screen-cert/app-render-surfaces.ts',
     'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
@@ -191,6 +210,7 @@ describe('app render fixture routing', () => {
       expect(routeChangedFiles([file]).routes).toEqual([
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-documents',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
@@ -303,7 +323,6 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({
