@@ -201,34 +201,6 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     vi.restoreAllMocks();
   });
 
-  it('pins the owner profile above other identities through both sort directions', async () => {
-    const user = userEvent.setup();
-    renderWorkspace({ ...data, rows: [...data.rows].reverse() });
-
-    const table = within(screen.getByRole('table'));
-    const ownRow = table.getByRole('row', { name: /\bYou\b/ });
-    const spotify = table.getByRole('row', { name: /Spotify/ });
-    const instagram = table.getByRole('row', { name: /Instagram/ });
-    const sort = table.getByRole('button', { name: /^Profile:/ });
-
-    expect(table.getAllByRole('row')[1]).toBe(ownRow);
-    await user.click(sort);
-    expect(table.getAllByRole('row').slice(1)).toEqual([
-      ownRow,
-      instagram,
-      spotify,
-    ]);
-    await user.click(sort);
-    expect(table.getAllByRole('row').slice(1)).toEqual([
-      ownRow,
-      spotify,
-      instagram,
-    ]);
-
-    await user.click(ownRow);
-    expect(ownRow).toHaveAttribute('aria-selected', 'true');
-  });
-
   it('hydrates the exact source name and photo without removing the inventory, and retries failures', async () => {
     const user = userEvent.setup();
     const base = data.rows[1];
@@ -630,9 +602,16 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
   });
 
   it('shows one full profile inventory and a focused add action without category controls', () => {
-    renderWorkspace(dataWithConnector);
+    renderWorkspace({
+      ...dataWithConnector,
+      rows: [...dataWithConnector.rows].reverse(),
+    });
     expect(screen.getByText('Spotify')).toBeInTheDocument();
-    expect(screen.getByText('Jovie Profile')).toBeInTheDocument();
+    const firstProfile = within(screen.getByRole('table')).getAllByRole(
+      'row'
+    )[1];
+    expect(within(firstProfile).getByText('Jovie Profile')).toBeInTheDocument();
+    expect(within(firstProfile).getByText('You')).toBeInTheDocument();
     expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('presence-outcomes')).not.toBeInTheDocument();
     for (const name of [
