@@ -86,6 +86,15 @@ describe('UniversalLinkInputArtistSearchMode', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('draws focus on the whole field frame, not the bare input', () => {
+    render(<Harness />);
+    const input = screen.getByLabelText('Search Spotify artists');
+    expect(input.closest("[data-component='composite-field']")).toHaveAttribute(
+      'data-surface',
+      'field'
+    );
+  });
+
   it('exits search mode from the exit button', async () => {
     const user = userEvent.setup();
     const onExit = vi.fn();

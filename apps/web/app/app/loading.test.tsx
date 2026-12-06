@@ -27,8 +27,11 @@ vi.mock('@/components/organisms/AppShellSkeleton', () => ({
     </div>
   ),
 }));
-vi.mock('@/components/shell/TasksRouteSkeleton', () => ({
-  TasksRouteSkeleton: () => <div data-testid='tasks-route-skeleton' />,
+// Both cold-boot boundaries must draw the same route-shaped main.
+vi.mock('./(shell)/shell-route-skeleton', () => ({
+  resolveShellRouteSkeleton: (pathname: string | null) => (
+    <div data-testid={`route-skeleton:${pathname}`} />
+  ),
 }));
 
 import AppLoading from './loading';
@@ -97,18 +100,21 @@ describe('app/app/loading.tsx', () => {
     ).toBe('jovie');
   });
 
-  it('reserves the Tasks frame in the app-root loading boundary', async () => {
-    headersMock.mockResolvedValue(
-      new Headers({
-        'x-jovie-app-shell-mode': 'customer',
-        'next-url': '/app/tasks',
-      })
-    );
+  it.each(['/app/tasks', '/app/chat', '/app'])(
+    'uses the shell route skeleton for %s, matching the shell fallback',
+    async nextUrl => {
+      headersMock.mockResolvedValue(
+        new Headers({
+          'x-jovie-app-shell-mode': 'customer',
+          'next-url': nextUrl,
+        })
+      );
 
-    const { getByTestId } = render(await AppLoading());
+      const { getByTestId } = render(await AppLoading());
 
-    expect(getByTestId('app-shell-skeleton')).toContainElement(
-      getByTestId('tasks-route-skeleton')
-    );
-  });
+      expect(getByTestId('app-shell-skeleton')).toContainElement(
+        getByTestId(`route-skeleton:${nextUrl}`)
+      );
+    }
+  );
 });
