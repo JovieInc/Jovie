@@ -249,7 +249,7 @@ export const RichTextEditor = forwardRef<
       {(statusLabel || statusAction) && (
         <div
           aria-live='polite'
-          className='flex min-h-9 items-center justify-end gap-2 border-t border-subtle px-3 text-xs text-secondary-token'
+          className='flex min-h-9 items-center justify-end gap-2 px-3 text-xs text-secondary-token'
         >
           <span
             aria-hidden='true'

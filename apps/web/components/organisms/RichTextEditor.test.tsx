@@ -5,8 +5,10 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/core';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RichTextEditor } from './RichTextEditor';
 
 Object.defineProperty(Range.prototype, 'getClientRects', {
@@ -27,9 +29,9 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
-  it('reveals formatting for a selection and quotes the selected range to Jovie', () => {
+  it('reveals formatting for a selection and quotes the selected range to Jovie', async () => {
     const onAskJovie = vi.fn();
-    render(
+    const { container } = render(
       <RichTextEditor
         content={content}
         onChange={vi.fn()}
@@ -61,6 +63,29 @@ describe('RichTextEditor', () => {
     });
     fireEvent.blur(body);
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('preserves an in-progress link across a save-status rerender', async () => {
+    const props = { content, onChange: vi.fn(), ariaLabel: 'Document Body' };
+    const view = render(<RichTextEditor {...props} statusLabel='Saving' />);
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    const editor = focusEditor(body);
+    act(() => editor.commands.setTextSelection({ from: 1, to: 8 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    const link = screen.getByLabelText('Link URL');
+    await userEvent.type(link, 'https://jov.ie/release');
+
+    // jsdom has no layout for Floating UI to position the selection popup.
+    view.rerender(<RichTextEditor {...props} statusLabel='Saved' />);
+    expect(screen.getByLabelText('Link URL')).toHaveValue(
+      'https://jov.ie/release'
+    );
+    expect(link).toHaveFocus();
+
+    fireEvent.keyDown(link, { key: 'Escape' });
+    expect(screen.queryByLabelText('Link URL')).toBeNull();
+    await waitFor(() => expect(body).toHaveFocus());
   });
 
   it('keeps recovery visible and keyboard-operable', () => {
