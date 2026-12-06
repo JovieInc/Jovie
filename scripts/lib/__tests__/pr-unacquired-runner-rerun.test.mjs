@@ -1,4 +1,4 @@
-// ci-lane: script-contract-node
+// ci-lane: script-contract-node group=runner-rerun
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

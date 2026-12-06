@@ -1,5 +1,8 @@
 {
   "email.ts": {
     "none": "Address normalization and send-block predicates; no component, copy or formatting for display (JOV-13012)."
+  },
+  "pii-encryption.ts": {
+    "none": "Encrypts and decrypts stored personal data on the server; no markup."
   }
 }
