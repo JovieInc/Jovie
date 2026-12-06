@@ -3,17 +3,15 @@
  * (`jovie.approval/v1`, JOV-16598). The queue itself is in `queue.ts`.
  */
 
-import {
-  APPROVAL_CONTRACT,
-  type ApprovalDecidedVia,
-  type ApprovalDecision,
-  type ApprovalDecisionDefault,
-  type ApprovalItem,
-  type ApprovalRisk,
-  type ApprovalSource,
-  type ApprovalState,
-  type ApprovalWorkspace,
-  approvalDedupeKey,
+import type {
+  ApprovalDecidedVia,
+  ApprovalDecision,
+  ApprovalDecisionDefault,
+  ApprovalItem,
+  ApprovalRisk,
+  ApprovalSource,
+  ApprovalState,
+  ApprovalWorkspace,
 } from './contract';
 
 export interface ApprovalQueueIdentity {
