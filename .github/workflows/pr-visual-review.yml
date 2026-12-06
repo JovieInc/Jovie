@@ -474,6 +474,7 @@ jobs:
     name: Capture iOS shell panes
     needs: capture
     if: needs.capture.outputs.ios-shell == 'true'
+    # PR-controlled code and screenshot uploads stay on ephemeral hosted runners.
     runs-on: macos-26
     timeout-minutes: 35
     permissions:

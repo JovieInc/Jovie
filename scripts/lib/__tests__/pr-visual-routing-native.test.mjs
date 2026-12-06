@@ -224,3 +224,22 @@ test('routes iOS shell changes to the simulator and preserves mixed web coverage
   assert.equal(mixed.iosShell, true);
   assert.deepEqual(mixed.routes, ['/demo/showcase/public-profile']);
 });
+
+test('runtime database proof modules do not exempt nearby presentation', () => {
+  const files = [
+    'apps/web/app/api/health/db/route.ts',
+    'apps/web/lib/startup/db-host-guard.ts',
+    'apps/web/lib/startup/database-isolation-proof.ts',
+  ];
+  assert.equal(routeChangedFiles(files).reason, 'no-ui-change');
+  for (const file of [
+    'apps/web/lib/startup/database-status.tsx',
+    'apps/web/lib/startup/unknown-presentation.ts',
+  ]) {
+    const result = routeChangedFiles([...files, file]);
+    assert.equal(result.shouldReview, true);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});

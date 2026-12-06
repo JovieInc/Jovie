@@ -23,6 +23,8 @@ const HOSTED_MACOS_ALLOWED = {
     'path-filtered and advisory; also a release call; nothing in the queue waits on it',
   'ios-signing-bootstrap.yml': 'rare manual keychain/match bootstrap',
   'ios-testflight.yml': 'signs and uploads to App Store Connect',
+  'pr-visual-review.yml':
+    'runs PR-controlled simulator code on a fresh hosted runner and uploads screenshot artifacts',
 };
 
 // Mac-first lanes: workflow -> mac-lane.yml lane that runs it on a Mac.
@@ -137,5 +139,12 @@ describe('macOS jobs use the self-hosted Macs first', () => {
       expect(workflow, file).toBeDefined();
       expect(usesMacos(workflow), file).toBe(true);
     }
+  });
+
+  it('isolates PR-controlled simulator capture from persistent Macs', () => {
+    const workflow = read('pr-visual-review.yml');
+    expect(workflow).toMatch(/^    runs-on: macos-26$/m);
+    expect(workflow).not.toMatch(/jovie-mac|mac-lane-route\.yml|secrets\./);
+    expect(workflow).toContain('persist-credentials: false');
   });
 });
