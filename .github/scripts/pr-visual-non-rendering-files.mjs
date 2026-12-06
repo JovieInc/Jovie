@@ -79,6 +79,9 @@ export const NON_RENDERING_FILES = new Set([
   // Settings Connections loaders/availability/token vault/types: server-only
   // data. ConnectorsClient + ConnectorCard capture the painted surface.
   'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+  // JOV-16647: pathname predicate for the no-profile redirect; returns a
+  // boolean, no markup. ProfileCompletionRedirect carries the capture.
+  'apps/web/app/app/(shell)/account-level-settings-routes.ts',
   'apps/web/lib/connectors/availability.server.ts',
   'apps/web/lib/connectors/token-vault.ts',
   'apps/web/lib/connectors/types.ts',
