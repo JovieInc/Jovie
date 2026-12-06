@@ -5,7 +5,9 @@
 > to set. doppler is maxed out. and lets find an alternative to doppler too".
 > Supersedes the "keep Doppler as source of truth" direction in JOV-7616 and the
 > self-hosted Infisical plan in JOV-4133.
-> gbrain-unavailable: no gbrain CLI or MCP in the cloud session that wrote this.
+> GBrain context: `ops/incidents/doppler-prd-values-in-transcript-2026-10-29` (a Doppler delete printed
+> prd values into an agent transcript, which is why every store here is write-only for agents) and
+> `research/q-e768677f7f57cd2a296e` (Doppler plan limits, researched 2026-10-20).
 
 **Ship now:** every secret lives in the native store of the platform that runs
 it, written once per store with `pnpm secret:set` and never read back. No new
