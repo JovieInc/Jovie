@@ -1945,7 +1945,7 @@ final class JovieUITests: XCTestCase {
       app.descendants(matching: .any)["shell-drawer"].isHittable,
       "Merch carousel drag incorrectly opened the shell drawer.\n\(app.debugDescription)"
     )
-
+    attachScreenshot(named: "shell-merch-carousel", app: app)
     let merchMidY = min(
       0.9,
       max(0.1, (merchScroll.frame.midY - app.frame.minY) / app.frame.height)

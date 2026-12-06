@@ -66,6 +66,7 @@ describe('PR visual review workflow', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  ios-shell:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');

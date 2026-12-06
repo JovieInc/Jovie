@@ -1297,8 +1297,8 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - workflow_call
-    terminalReceipt: job:capture
-    jobCount: 2
+    terminalReceipt: job:ios-shell
+    jobCount: 3
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true

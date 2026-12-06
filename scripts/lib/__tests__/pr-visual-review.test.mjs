@@ -440,7 +440,14 @@ describe('bounded PR visual review contract', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  ios-shell:',
     ]);
+    const iosJob = workflow.split('\n  ios-shell:\n')[1];
+    expect(iosJob).toContain('needs.capture.outputs.ios_shell');
+    expect(iosJob).toContain('runs-on: macos-26');
+    expect(iosJob).toContain('capture-shell-pr-evidence.sh');
+    expect(iosJob).toContain('if-no-files-found: error');
+    expect(iosJob).not.toContain('continue-on-error');
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');
     expect(workflow).toContain('if-no-files-found: error');
