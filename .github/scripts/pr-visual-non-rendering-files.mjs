@@ -1,8 +1,12 @@
-// Exact non-rendering source paths imported by pr-visual-capture-surfaces.mjs.
+// Non-rendering source paths for the PR visual capture router
+// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
+// the size-500 guard; the router imports this set unchanged.
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// JOV-15384/JOV-8731: list paths explicitly because neighbors may render UI.
-// Functional checks still certify these HTTP, SQL and tool operations.
+// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
+// Keep this explicit: a library neighbor can contain presentation logic.
+// These HTTP/SQL/tool operations still require their functional source checks;
+// a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
@@ -27,7 +31,8 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: queue, decision route and clock hook have no markup.
+  // JOV-16598: the durable approval queue, its store, schema, producer and
+  // the decision route return data; a minute clock hook has no markup. The
   // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
@@ -65,8 +70,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art lint and content records return data. Pages that show
-  // a published plate provide their own capture evidence.
+  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
+  // route and a content-record kind. They render no markup; the pages that
+  // show a published plate keep their own capture evidence.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
@@ -144,14 +150,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/discovery.ts',
   'apps/web/lib/actions/task-agents/http.ts',
   'apps/web/lib/actions/task-agents/operations.server.ts',
-  // Public discovery documents return text/plain or negotiated Markdown.
-  // Their route suites verify the links, format, and guidance.
+  // Discovery route suites verify plain text and negotiated Markdown.
   'apps/web/app/llms-full.txt/route.ts',
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
+  // Model routing and Workers AI provider selection are server-side.
   'apps/web/lib/ai/routing.json',
   'apps/web/lib/ai/workers-ai.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
@@ -166,30 +170,24 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
-  // Post-auth navigation bookkeeping (window.location); no markup. Its
-  // callers in components/features/auth/ are captured on /signin.
+  // Post-auth redirects emit no markup; their callers capture on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
-  // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
-  // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
+  // ONB-74/76: capture CTA bridge consumers on /signin and /start.
   'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
   'apps/web/lib/auth/auth-shell-callbacks.ts',
   'apps/web/components/features/auth/useCompactOnboardingAuthNavCta.ts',
   'apps/web/components/features/auth/useCompactOnboardingAuthOauthCta.ts',
-  // ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No
-  // markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start.
+  // ONB-78: the enrichment bridge and hook render through /start.
   'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
   'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
-  // Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers
-  // capture the painted mount/upgrade surface on /app/tasks.
+  // Billing status and cache feed the captured /app/tasks surface.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
   'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
+  // The assistant-bar A/B eval checks reply quality from server turns.
   'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
+  // Attachment suites verify which parts the model receives.
   'apps/web/lib/chat/attachment-policy.ts',
   'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
@@ -211,8 +209,7 @@ export const NON_RENDERING_FILES = new Set([
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  // Receipt validation, carry and status projection return data, not markup.
-  // Ledger/readback suites prove them; Ovie renderers still require capture.
+  // Ledger/readback suites cover receipts; Ovie renderers require capture.
   'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
   'apps/web/lib/ovie/certifications/golden-path-status.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
@@ -381,12 +378,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/tasks/types.ts',
   'apps/web/lib/teleprompter/takes/route-error.ts',
   'apps/web/lib/teleprompter/takes/server.ts',
-  // Address normalization and send-block predicates; no component, copy or
-  // formatting for display (JOV-13012).
+  // JOV-13012: address normalization and send predicates emit no markup.
   'apps/web/lib/utils/email.ts',
-  // Book discovery: catalog fetchers, pure parsers, author matching, ISBN math
-  // and store URL building. No caller renders it yet; the book smart link page
-  // that does is its own surface.
+  // Book discovery returns data; the book smart link page owns its capture.
   'apps/web/lib/book-discovery/__fixtures__/quiet-advantage.ts',
   'apps/web/lib/book-discovery/author-match.ts',
   'apps/web/lib/book-discovery/discover.ts',
@@ -407,8 +401,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
-  // Release email jobs, quota, sink and event registries emit no page UI.
-  // The crons and email template consume them.
+  // Release emails to fans: cron scheduling and sending, the monthly cap and
+  // its counter table, the test sink, and server-event and privacy registries.
+  // Only the crons and the email template consume them; no page renders them.
   'apps/web/app/api/cron/schedule-release-notifications/route.ts',
   'apps/web/app/api/cron/send-release-notifications/route.ts',
   'apps/web/lib/db/schema/sender.ts',
