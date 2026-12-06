@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET } from '@/app/api/mobile/v1/approvals/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 
@@ -22,8 +23,6 @@ vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { listOpen: mocks.listOpen },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
-
-const route = import('@/app/api/mobile/v1/approvals/route');
 
 function makeRequest(workspace?: string) {
   const url = new URL('https://jov.ie/api/mobile/v1/approvals');
@@ -78,7 +77,6 @@ describe('GET /api/mobile/v1/approvals', () => {
   it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
     const second = { ...approval, id: 'approval-2', rank: 3 };
     mocks.listOpen.mockResolvedValue([approval, second]);
-    const { GET } = await route;
 
     const request = makeRequest();
     const response = await GET(request);
@@ -115,7 +113,6 @@ describe('GET /api/mobile/v1/approvals', () => {
   });
 
   it('refuses browser-only requests before resolving a mobile session', async () => {
-    const { GET } = await route;
     const request = new NextRequest('https://jov.ie/api/mobile/v1/approvals', {
       headers: { Cookie: 'unrelated=browser' },
     });
@@ -132,7 +129,6 @@ describe('GET /api/mobile/v1/approvals', () => {
         { status: 401, headers: { 'Cache-Control': 'no-store' } }
       ),
     });
-    const { GET } = await route;
 
     expect((await GET(makeRequest('ov'))).status).toBe(401);
     expect(mocks.isAdmin).not.toHaveBeenCalled();
@@ -140,8 +136,6 @@ describe('GET /api/mobile/v1/approvals', () => {
   });
 
   it('rejects invalid workspaces and non-admin access before reading the founder queue', async () => {
-    const { GET } = await route;
-
     expect((await GET(makeRequest('other'))).status).toBe(400);
     expect((await GET(makeRequest('ov'))).status).toBe(403);
     expect(mocks.authorizeFounder).not.toHaveBeenCalled();
@@ -150,7 +144,6 @@ describe('GET /api/mobile/v1/approvals', () => {
 
   it('denies another admin access to the reserved founder partition', async () => {
     mocks.isAdmin.mockResolvedValue(true);
-    const { GET } = await route;
 
     expect((await GET(makeRequest('ov'))).status).toBe(403);
     expect(mocks.authorizeFounder).toHaveBeenCalledWith('creator-1');
@@ -160,7 +153,6 @@ describe('GET /api/mobile/v1/approvals', () => {
   it('reads only the existing founder partition for its authorized operator', async () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.authorizeFounder.mockReturnValue('authorized');
-    const { GET } = await route;
 
     const response = await GET(makeRequest('ov'));
 
@@ -177,10 +169,63 @@ describe('GET /api/mobile/v1/approvals', () => {
     });
   });
 
+  it('projects only validated founder image paths through the existing protected route', async () => {
+    const buyerScreenshot = {
+      screenId: 'web/home',
+      screenName: 'Home',
+      capturedAt: '2026-12-06T00:00:00.000Z',
+      runId: 'run-1',
+      surfaceId: 'home',
+    };
+    const summer = {
+      ...approval,
+      workspace: 'ov',
+      source: 'summer',
+      recipientUserId: 'ov:founder',
+    };
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.listOpen.mockResolvedValue([
+      { ...summer, payload: { buyerScreenshot } },
+      {
+        ...summer,
+        id: 'bad',
+        payload: { buyerScreenshot: { ...buyerScreenshot, runId: '../other' } },
+      },
+      { ...summer, id: 'no-source', payload: null },
+      { ...summer, id: 'bad-source', payload: 'invalid' },
+      {
+        ...summer,
+        id: 'other-producer',
+        source: 'linear',
+        payload: { buyerScreenshot },
+      },
+    ]);
+    const payload = await (await GET(makeRequest('ov'))).json();
+    expect(
+      payload.items.map(
+        (item: { protectedScreenshotPath: string | null }) =>
+          item.protectedScreenshotPath
+      )
+    ).toEqual([
+      '/api/admin/hud/visual-qa/run-1/home/after',
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(payload.items[0]).not.toHaveProperty('payload');
+
+    mocks.listOpen.mockResolvedValue([
+      { ...summer, workspace: 'customer', payload: { buyerScreenshot } },
+    ]);
+    const customer = await (await GET(makeRequest('customer'))).json();
+    expect(customer.items[0].protectedScreenshotPath).toBeNull();
+  });
+
   it('distinguishes an unavailable founder configuration from an empty queue', async () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.authorizeFounder.mockReturnValue('unconfigured');
-    const { GET } = await route;
 
     const response = await GET(makeRequest('ov'));
 
@@ -191,7 +236,6 @@ describe('GET /api/mobile/v1/approvals', () => {
 
   it('returns an unavailable response when the queue read fails', async () => {
     mocks.listOpen.mockRejectedValue(new Error('database unavailable'));
-    const { GET } = await route;
 
     const response = await GET(makeRequest());
 

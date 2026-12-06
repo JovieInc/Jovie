@@ -8,11 +8,16 @@ import { APPROVAL_CONTRACT, type ApprovalItem } from '@/lib/approvals/contract';
 import {
   type ApprovalQueueIdentity,
   OVIE_FOUNDER_QUEUE,
+  type QueuedApproval,
 } from '@/lib/approvals/queue';
 import { dbApprovalQueueStore } from '@/lib/approvals/queue-store.server';
 import { captureError } from '@/lib/error-tracking';
 import { resolveMobileReadyProfile } from '@/lib/mobile/ready-profile-route';
 import { authorizeMobileWorkspace } from '@/lib/mobile/workspace';
+import {
+  summerBuyerScreenshotHref,
+  summerBuyerScreenshotSchema,
+} from '@/lib/ovie/summer-cards';
 import { authorizeFounderSummerUser } from '@/lib/ovie/summer-founder-auth';
 
 export const runtime = 'nodejs';
@@ -23,8 +28,19 @@ function deny(error: string, status: number) {
   return { ok: false as const, status, body: { error } };
 }
 
+function protectedScreenshotPath(item: QueuedApproval): string | null {
+  if (item.workspace !== 'ov' || item.source !== 'summer') return null;
+  if (!item.payload || typeof item.payload !== 'object') return null;
+  const capture = summerBuyerScreenshotSchema.safeParse(
+    (item.payload as { buyerScreenshot?: unknown }).buyerScreenshot
+  );
+  return capture.success ? summerBuyerScreenshotHref(capture.data) : null;
+}
+
 /** Keep producer payloads and queue bookkeeping server-side. */
-function mobileApproval(item: ApprovalItem): ApprovalItem {
+function mobileApproval(item: QueuedApproval): ApprovalItem & {
+  readonly protectedScreenshotPath: string | null;
+} {
   return {
     contract: item.contract,
     id: item.id,
@@ -39,6 +55,7 @@ function mobileApproval(item: ApprovalItem): ApprovalItem {
     facts: item.facts,
     risk: item.risk,
     screenshotUrl: item.screenshotUrl,
+    protectedScreenshotPath: protectedScreenshotPath(item),
     deepLink: item.deepLink,
     decisionDefault: item.decisionDefault,
     state: item.state,
