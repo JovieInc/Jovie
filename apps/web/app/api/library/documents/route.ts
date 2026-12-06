@@ -6,6 +6,7 @@ import {
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
 import { CatalogSelectionUnavailable } from '@/lib/db/creator-documents/catalog-promotion';
+import { loadFirstLibraryDocumentPage } from '@/lib/db/creator-documents/library-page';
 import {
   CreatorDocumentReleaseUnavailableError,
   captureCreatorIdea,
@@ -19,12 +20,20 @@ export const runtime = 'nodejs';
 export async function GET(request: Request) {
   try {
     const { profile, user } = await getSessionContext({ requireProfile: true });
+    if (!profile) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
     await requireCreatorDocumentAccess({
       userId: user.id,
-      profileId: profile!.id,
+      profileId: profile.id,
     });
     const cursor = new URL(request.url).searchParams.get('cursor');
-    const page = await listCreatorDocuments(profile!.id, { cursor });
+    const page = cursor
+      ? await listCreatorDocuments(profile.id, { cursor })
+      : await loadFirstLibraryDocumentPage(profile.id, user.id);
     return NextResponse.json(page, { headers: NO_STORE_HEADERS });
   } catch (error) {
     if (isUnauthorizedSessionError(error)) {

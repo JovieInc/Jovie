@@ -9,7 +9,7 @@ describe('rendered visual evidence', () => {
   it('captures both release document surfaces for the attachment change', () => {
     expect(
       routeChangedFiles([
-        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+        'apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx',
         'apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx',
         'apps/web/app/api/library/documents/releases/route.ts',
         'apps/web/lib/db/creator-documents/document-queries.ts',

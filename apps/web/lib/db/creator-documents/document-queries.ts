@@ -8,7 +8,6 @@ import {
   lt,
   or,
 } from 'drizzle-orm';
-import { isCanonicalUuid } from '@/lib/auth/profile-access';
 import type {
   CreatorDocumentListItem,
   CreatorDocumentPage,
@@ -20,43 +19,20 @@ import {
   creatorDocuments,
 } from '@/lib/db/schema/creator-documents';
 
+import { decodeDocumentCursor, encodeDocumentCursor } from './document-cursor';
+
 const CREATOR_DOCUMENT_PAGE_SIZE = 50;
 
-function encodeDocumentCursor(input: {
-  readonly createdAtCursor: string;
-  readonly id: string;
-}) {
-  return Buffer.from(
-    JSON.stringify({ createdAt: input.createdAtCursor, id: input.id })
-  ).toString('base64url');
-}
-
-function decodeDocumentCursor(cursor: string | null | undefined) {
-  if (!cursor) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as {
-      createdAt?: unknown;
-      id?: unknown;
-    };
-    const createdAt = String(parsed.createdAt);
-    if (
-      Number.isNaN(new Date(createdAt).getTime()) ||
-      typeof parsed.id !== 'string' ||
-      !isCanonicalUuid(parsed.id)
-    ) {
-      return null;
-    }
-    return { createdAt, id: parsed.id };
-  } catch {
-    return null;
-  }
-}
+// The public capture schema limits keys to 200 characters. Keep the system
+// key outside that namespace and use the existing profile-scoped unique index.
+export const VOICE_AND_BRAND_KEY = 'system:voice-and-brand:'.padEnd(201, ':');
 
 export async function listCreatorDocuments(
   creatorProfileId: string,
   options: {
     readonly cursor?: string | null;
     readonly documentId?: string;
+    readonly voiceAndBrand?: true;
   } = {}
 ): Promise<CreatorDocumentPage> {
   const cursor = decodeDocumentCursor(options.cursor);
@@ -68,6 +44,7 @@ export async function listCreatorDocuments(
       id: creatorDocuments.id,
       title: creatorDocuments.title,
       kind: creatorDocuments.kind,
+      isVoiceAndBrand: drizzleSql<boolean>`${creatorDocuments.captureIdempotencyKey} = ${VOICE_AND_BRAND_KEY}`,
       stage: creatorDocuments.stage,
       releaseId: creatorDocuments.releaseId,
       currentRevision: creatorDocuments.currentRevision,
@@ -89,7 +66,9 @@ export async function listCreatorDocuments(
         eq(creatorDocuments.creatorProfileId, creatorProfileId),
         options.documentId
           ? eq(creatorDocuments.id, options.documentId)
-          : undefined,
+          : options.voiceAndBrand
+            ? eq(creatorDocuments.captureIdempotencyKey, VOICE_AND_BRAND_KEY)
+            : drizzleSql`${creatorDocuments.captureIdempotencyKey} is distinct from ${VOICE_AND_BRAND_KEY}`,
         cursor
           ? or(
               drizzleSql`${creatorDocuments.createdAt} < ${cursor.createdAt}::timestamptz`,
@@ -106,8 +85,9 @@ export async function listCreatorDocuments(
 
   const pageRows = rows.slice(0, CREATOR_DOCUMENT_PAGE_SIZE);
   const documents: CreatorDocumentListItem[] = pageRows.map(
-    ({ createdAtCursor: _createdAtCursor, ...row }) => ({
+    ({ createdAtCursor: _createdAtCursor, isVoiceAndBrand, ...row }) => ({
       ...row,
+      ...(isVoiceAndBrand && { isVoiceAndBrand: true as const }),
       updatedAt: row.updatedAt.toISOString(),
     })
   );

@@ -28,6 +28,7 @@ import {
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
@@ -306,6 +307,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
   ],
@@ -429,6 +431,7 @@ export function routeChangedFiles(files) {
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
@@ -467,6 +470,7 @@ export function routeChangedFiles(files) {
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     // DSP image routing decides how profile art is sized and served.
     else if (
+      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
         file
       )

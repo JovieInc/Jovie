@@ -16,6 +16,7 @@ import {
   findCapturedPromotion,
   promotionCaptureSql,
 } from './catalog-promotion';
+import { VOICE_AND_BRAND_KEY } from './document-queries';
 
 export {
   listCreatorDocumentReleases,
@@ -58,7 +59,22 @@ export class CreatorDocumentReleaseUnavailableError extends Error {
   }
 }
 
-export async function captureCreatorIdea(input: {
+export async function ensureVoiceAndBrandDocument(
+  creatorProfileId: string,
+  userId: string,
+  title: string,
+  body: string
+): Promise<void> {
+  await captureDocument({
+    creatorProfileId,
+    userId,
+    title,
+    body,
+    idempotencyKey: VOICE_AND_BRAND_KEY,
+  });
+}
+
+type CaptureCreatorIdeaInput = {
   readonly creatorProfileId: string;
   readonly userId: string;
   readonly title: string;
@@ -69,7 +85,18 @@ export async function captureCreatorIdea(input: {
     readonly releaseId: string;
     readonly profileId: string;
   };
-}): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
+};
+
+export async function captureCreatorIdea(input: CaptureCreatorIdeaInput) {
+  if (input.idempotencyKey === VOICE_AND_BRAND_KEY) {
+    throw new Error('Reserved document capture key');
+  }
+  return captureDocument(input);
+}
+
+async function captureDocument(
+  input: CaptureCreatorIdeaInput
+): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
   const selected = input.catalogSelection;
   const releaseId = selected?.releaseId ?? input.releaseId ?? null;
   if (selected && selected.profileId !== input.creatorProfileId)

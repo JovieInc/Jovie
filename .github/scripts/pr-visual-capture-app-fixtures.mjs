@@ -14,6 +14,7 @@ import {
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   RELEASE_AUDIO_CAPTURE_ROUTE,
@@ -340,7 +341,26 @@ async function prepareSettingsConnectors(page, timeout) {
   };
 }
 
+async function prepareLibraryDocumentsCapture(page, timeout) {
+  const fixture = page.getByTestId('library-documents-render-fixture');
+  const pinned = fixture.getByRole('button', {
+    name: 'Voice and brand, pinned',
+  });
+  const draft = fixture.getByRole('button', { name: /Release notes/ });
+  await pinned.waitFor({ state: 'visible', timeout });
+  await draft.waitFor({ state: 'visible', timeout });
+  const [pinnedBounds, draftBounds] = await Promise.all([
+    pinned.boundingBox(),
+    draft.boundingBox(),
+  ]);
+  if (!pinnedBounds || !draftBounds || pinnedBounds.y >= draftBounds.y)
+    throw new Error('Voice and brand must precede ordinary documents');
+  return { state: 'library-voice-and-brand-pinned', presentationOnly: true };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return prepareLibraryDocumentsCapture(page, timeout);
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
@@ -378,6 +398,11 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-voice-and-brand-pinned' &&
+      observed.presentationOnly === true
+    );
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-approved-photos' &&

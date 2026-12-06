@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, ConfirmDialog } from '@jovie/ui';
-import { FileText, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
@@ -12,7 +12,7 @@ import {
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
-import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
 
 import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
@@ -930,31 +930,11 @@ export function CreatorDocumentsWorkspace({
             </div>
           </div>
         ) : null}
-        <div className='divide-y divide-subtle border-y border-subtle'>
-          {documents.length === 0 && listStatus !== 'error' ? (
-            <div className='flex flex-col items-center gap-2 py-12 text-center text-secondary-token'>
-              <FileText className='h-5 w-5' aria-hidden='true' />
-              <p className='text-sm'>No ideas yet. Save the first one.</p>
-            </div>
-          ) : (
-            documents.map(document => (
-              <Button
-                key={document.id}
-                type='button'
-                variant='ghost'
-                onClick={() => selectDocument(document.id)}
-                className='flex w-full items-center justify-between gap-4 px-3 py-3 text-left hover:bg-surface-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
-              >
-                <span className='min-w-0 truncate text-sm font-medium text-primary-token'>
-                  {document.title}
-                </span>
-                <span className='shrink-0 text-xs text-secondary-token'>
-                  {capitalizeFirst(document.kind)} · R{document.currentRevision}
-                </span>
-              </Button>
-            ))
-          )}
-        </div>
+        <CreatorDocumentList
+          documents={documents}
+          loadFailed={listStatus === 'error'}
+          onSelect={selectDocument}
+        />
         {nextCursor ? (
           <Button
             type='button'

@@ -8,6 +8,7 @@ const {
   listCreatorDocumentReleases,
   listReleaseDocuments,
   listCreatorDocuments,
+  loadFirstLibraryDocumentPage,
   requireCreatorDocumentAccess,
 } = vi.hoisted(() => ({
   getSessionContext: vi.fn(),
@@ -16,6 +17,7 @@ const {
   listCreatorDocumentReleases: vi.fn(),
   listReleaseDocuments: vi.fn(),
   listCreatorDocuments: vi.fn(),
+  loadFirstLibraryDocumentPage: vi.fn(),
   requireCreatorDocumentAccess: vi.fn(),
 }));
 
@@ -31,6 +33,9 @@ vi.mock('@/lib/db/creator-documents/store', () => ({
   listCreatorDocumentReleases,
   listReleaseDocuments,
   listCreatorDocuments,
+}));
+vi.mock('@/lib/db/creator-documents/library-page', () => ({
+  loadFirstLibraryDocumentPage,
 }));
 vi.mock('@/lib/creator-documents/access', () => ({
   requireCreatorDocumentAccess,
@@ -88,6 +93,50 @@ describe('/api/library/documents privacy boundary', () => {
     );
     expect(response.status).toBe(401);
     expect(listCreatorDocuments).not.toHaveBeenCalled();
+    expect(loadFirstLibraryDocumentPage).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 when the session has no creator profile', async () => {
+    getSessionContext.mockResolvedValueOnce({
+      profile: null,
+      user: { id: 'user_1' },
+    });
+
+    const response = await GET(
+      new Request('https://jov.ie/api/library/documents')
+    );
+
+    expect(response.status).toBe(401);
+    expect(requireCreatorDocumentAccess).not.toHaveBeenCalled();
+    expect(loadFirstLibraryDocumentPage).not.toHaveBeenCalled();
+  });
+
+  it('loads the pinned first page after authorizing the active profile', async () => {
+    const profileId = '22222222-2222-4222-8222-222222222222';
+    getSessionContext.mockResolvedValueOnce({
+      profile: { id: profileId },
+      user: { id: 'user_1' },
+    });
+    loadFirstLibraryDocumentPage.mockResolvedValueOnce({
+      documents: [{ isVoiceAndBrand: true }],
+      nextCursor: null,
+    });
+
+    const response = await GET(
+      new Request('https://jov.ie/api/library/documents')
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      documents: [{ isVoiceAndBrand: true }],
+    });
+    expect(loadFirstLibraryDocumentPage).toHaveBeenCalledWith(
+      profileId,
+      'user_1'
+    );
+    expect(
+      requireCreatorDocumentAccess.mock.invocationCallOrder[0]
+    ).toBeLessThan(loadFirstLibraryDocumentPage.mock.invocationCallOrder[0]!);
   });
 
   it('passes the pagination cursor through the private listing boundary', async () => {

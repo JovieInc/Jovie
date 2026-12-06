@@ -324,7 +324,6 @@ const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
 const documentsStory =
   '/iframe.html?id=app-library-release-document-attachment';
 for (const file of [
-  'CreatorDocumentsWorkspace.tsx',
   'DocumentHeaderMetadata.tsx',
   'DocumentReleasePicker.tsx',
 ]) {

@@ -200,6 +200,7 @@ describe('app render fixture routing', () => {
       expect(routeChangedFiles([file]).routes).toEqual([
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-documents',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
@@ -321,14 +322,16 @@ describe('app render fixture routing', () => {
     });
   });
 
-  it('captures the document workspace via its own editor story', () => {
+  it('captures the document workspace and release picker in their respective fixtures', () => {
     expect(
       routeChangedFiles([
         'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+        'apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx',
       ])
     ).toMatchObject({
       routes: [
         '/iframe.html?id=app-library-release-document-attachment--attached-draft&viewMode=story',
+        '/renders/surfaces/library-documents',
       ],
       review_status: 'advisory',
     });

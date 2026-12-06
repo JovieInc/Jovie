@@ -10,6 +10,7 @@ export type CreatorDocumentListItem = {
     | 'creator_approved'
     | 'capture_ready';
   readonly releaseId?: string | null;
+  readonly isVoiceAndBrand?: true;
   readonly currentRevision: number;
   readonly content: CreatorDocumentContent;
   readonly plainText: string;
