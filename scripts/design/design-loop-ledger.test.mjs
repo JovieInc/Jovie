@@ -23,7 +23,7 @@ const manifest = JSON.parse(
   readFileSync(join(REPO_ROOT, 'docs/metrics/stage-manifest.json'), 'utf8')
 );
 
-test('the stage manifest registers design-loop with the eight stages and a 30 minute SLO', () => {
+test('the stage manifest registers design-loop with the ledger stages and a 30 minute SLO', () => {
   assert.deepEqual(validateStageManifest(manifest).errors, []);
   const entity = manifest.entities['design-loop'];
   assert.deepEqual(
@@ -118,6 +118,42 @@ test('append writes NDJSON and summary reports dwell and the SLO verdict', () =>
   assert.equal(byId.b.withinSlo, false);
   assert.equal(byId.c.withinSlo, null);
   assert.equal(summarize(readRows({ root }), 'a').length, 1);
+});
+
+test('delivery stages require a receipt and preserve the taste-loop SLO', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ledger-delivery-'));
+  appendRow(
+    {
+      loopId: 'home',
+      stage: 'brief',
+      enteredAt: '2026-11-07T10:00:00Z',
+      exitedAt: '2026-11-07T10:05:00Z',
+    },
+    { root }
+  );
+  for (const stage of ['delivery-verification', 'correction']) {
+    const input = {
+      loopId: 'home',
+      stage,
+      enteredAt: '2026-11-07T10:10:00Z',
+      exitedAt: '2026-11-07T11:00:00Z',
+      outcome: 'completed',
+    };
+    assert.throws(
+      () => appendRow(input, { root }),
+      /requires a source receipt/
+    );
+    appendRow({ ...input, sourceReceipt: 'work-result:home' }, { root });
+  }
+
+  const [summary] = summarize(readRows({ root }));
+  assert.deepEqual(summary.stages, {
+    brief: 300,
+    'delivery-verification': 3000,
+    correction: 3000,
+  });
+  assert.equal(summary.totalSeconds, 300);
+  assert.equal(summary.withinSlo, true);
 });
 
 test('CLI append and summary', () => {

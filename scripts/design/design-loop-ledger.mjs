@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const LEDGER_PATH = 'docs/metrics/design-loop-ledger.ndjson';
+const DELIVERY_STAGES = ['delivery-verification', 'correction'];
 export const STAGES = [
   'brief',
   'variants',
@@ -26,6 +27,7 @@ export const STAGES = [
   'codegen',
   'preview',
   'diff',
+  ...DELIVERY_STAGES,
   'review',
 ];
 export const OUTCOMES = [
@@ -63,6 +65,11 @@ export function buildRow({
     throw new Error('loopId is required (letters, digits, . _ : @ / # -)');
   if (!STAGES.includes(stage))
     throw new Error(`stage must be one of ${STAGES.join(', ')}`);
+  if (
+    DELIVERY_STAGES.includes(stage) &&
+    (typeof sourceReceipt !== 'string' || !sourceReceipt.trim())
+  )
+    throw new Error(`${stage} requires a source receipt`);
   if (Number.isNaN(Date.parse(enteredAt)))
     throw new Error('enteredAt must be an ISO timestamp');
   if (exitedAt !== null && Number.isNaN(Date.parse(exitedAt)))
@@ -126,8 +133,12 @@ export function summarize(rows, loopId = null) {
           Math.round((Date.parse(r.exitedAt) - Date.parse(r.enteredAt)) / 1000),
         ])
     );
-    const first = Math.min(...list.map(r => Date.parse(r.enteredAt)));
-    const exits = list.filter(r => r.exitedAt).map(r => Date.parse(r.exitedAt));
+    // Delivery and correction may continue after the taste loop closes.
+    const tasteLoop = list.filter(r => !DELIVERY_STAGES.includes(r.stage));
+    const first = Math.min(...tasteLoop.map(r => Date.parse(r.enteredAt)));
+    const exits = tasteLoop
+      .filter(r => r.exitedAt)
+      .map(r => Date.parse(r.exitedAt));
     const totalSeconds = exits.length
       ? Math.round((Math.max(...exits) - first) / 1000)
       : null;
