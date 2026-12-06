@@ -58,13 +58,21 @@ This file keeps only the rules that touch the product and the page.
     an explored look on a frame or two and a taste call for Tim, never a
     default (ASR-060).
 
-11. **Product shots are composed mock-ups:** the precision language shows the
-    product the way Linear and Raycast do: a real capture (ASR-052), cropped
-    to the part that tells the story, set on one plane in a composed frame and
-    lit on purpose (a key light, a rim, a falloff). Never a full-screen
-    screenshot, and never an empty or unpolished view (Tim, 2026-12-05:
-    "should look more like a linear like product mock-up or like a raycast
-    mock-up with like well art directed light effects"). ASR-061.
+11. **Product shots are live code, composed like mock-ups:** product UI on
+    marketing pages is built in code from the real app components with
+    fixture data, never screenshots, so drift stays minimal. Pen designs the
+    frame, crop and lighting around those live components; code renders them.
+    The precision language still shows the product the way Linear and Raycast
+    do: cropped to the part that tells the story, set on one plane in a
+    composed frame and lit on purpose (one light source, a key, a rim, a
+    falloff), at the one 12 px media radius. Phones keep device corners,
+    chrome stays muted, no fake 3D, and the data is truthful. Photos and art
+    live in file storage so they can be swapped without a deploy, with the
+    taste lint run at upload. Any shot that truly can't be code is flagged and
+    labelled CONCEPT. Never a full-screen screenshot, and never an empty or
+    unpolished view (Tim, 2026-12-05: "should look more like a linear like
+    product mock-up or like a raycast mock-up with like well art directed
+    light effects"). ASR-061, ASR-052.
 12. **Accents are moments:** colour draws the eye to the one meaningful thing
     in the frame: the plan we recommend, the line in a benchmark that matters.
     Everything else stays grey. One treatment per element: a border, a line
