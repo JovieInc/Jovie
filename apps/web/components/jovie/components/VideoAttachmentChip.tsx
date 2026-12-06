@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo, useState } from 'react';
 import type { MediaCanvasItem } from '@/components/organisms/media-canvas/MediaCanvasViewer';
@@ -46,12 +46,13 @@ export function VideoAttachmentChip({
 
   return (
     <>
-      <PlainButton
+      <Button
         type='button'
+        variant='link'
+        size='sm'
         aria-haspopup='dialog'
         aria-label={`Play video: ${label}`}
         onClick={() => setIndex(0)}
-        className='system-b-image-attachment-trigger'
         data-testid='video-attachment-chip-trigger'
       >
         <span
@@ -72,7 +73,7 @@ export function VideoAttachmentChip({
           </span>
           <span className='system-b-image-attachment-label'>{label}</span>
         </span>
-      </PlainButton>
+      </Button>
       {index === null ? null : (
         <MediaCanvasViewer
           items={items}
