@@ -319,6 +319,7 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   ...[
     '/about',
+    '/values',
     '/support',
     '/compare/*',
     '/alternatives/*',

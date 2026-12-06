@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "62e7bccc520f018bd138e5055469800fcf3179743c46a3f730f4b413287d4431",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "9eda6e26d21aea47687507584f99503138ea6762099f78d4a79116dc589f1769",
+  "at": "2026-12-05T21:33:53.164Z",
+  "ref": "JOV-14114: moved the existing footer grid and spacing to its stylesheet. Chromium rendered /pricing at 1440px and 390px on the local Next dev server (HTTP 200, no horizontal overflow or uncaught page errors); capture.json and full-page PNGs are in the cloud worktree evidence directory."
 }

@@ -2,7 +2,9 @@
 
 import { Button } from '@jovie/ui';
 import type { UIMessage } from 'ai';
+import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
@@ -21,7 +23,10 @@ export interface OnboardingSessionSnapshot {
 }
 type Snapshot = OnboardingSessionSnapshot;
 
-export interface OnboardingSessionBoundaryProps extends OnboardingShellProps {
+export interface OnboardingSessionBoundaryProps
+  extends Omit<OnboardingShellProps, 'hasSavedWaitlistRequest'> {
+  /** Account whose durable pending request the server resolved for this page. */
+  readonly savedWaitlistRequestIdentityId?: string | null;
   /**
    * Server-resolved snapshot for a visitor with no account and no onboarding
    * cookie, whose restored conversation is known to be empty. Skips the
@@ -43,11 +48,32 @@ const LINK_RESTORE_TIMEOUT_MS = 20_000;
 const LINK_RESTORE_FAIL_COPY =
   'We could not link this conversation to your account. Try again.';
 
+function restoreDestination(body: unknown, identity: string): string | null {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('errorCode' in body) ||
+    body.errorCode !== 'ONBOARDING_ACCESS_CHANGED' ||
+    !('identityId' in body) ||
+    body.identityId !== identity ||
+    !('redirectTo' in body)
+  )
+    return null;
+  const destination = body.redirectTo;
+  return destination === APP_ROUTES.DASHBOARD ||
+    destination === APP_ROUTES.UNAVAILABLE ||
+    destination === APP_ROUTES.USER_CREATION_ERROR
+    ? destination
+    : null;
+}
+
 /** Resolve history before mounting useChat, and discard it on identity changes. */
 export function OnboardingSessionBoundary({
   initialSnapshot,
+  savedWaitlistRequestIdentityId,
   ...props
 }: OnboardingSessionBoundaryProps) {
+  const router = useRouter();
   const { isLoaded, isSignedIn, userId, signOut } = useJovieAuth();
   const identity = isLoaded
     ? (userId ?? 'anonymous')
@@ -55,11 +81,14 @@ export function OnboardingSessionBoundary({
       ? 'anonymous'
       : null;
   const [revision, setRevision] = useState(0);
+  // Retrying a read must not reset or remount the conversation being linked.
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
     identity: string;
     revision: number;
     snapshot: Snapshot;
     allowHandoff: boolean;
+    linkedAccount: string | null;
   } | null>(
     initialSnapshot
       ? {
@@ -67,17 +96,19 @@ export function OnboardingSessionBoundary({
           revision: 0,
           snapshot: initialSnapshot,
           allowHandoff: true,
+          linkedAccount: null,
         }
       : null
   );
   const [failure, setFailure] = useState<{
     identity: string;
     revision: number;
+    attempt: number;
     /** Diagnostic code for the nightly stall annotation (JOV-7653). */
     code: string;
   } | null>(null);
   // Read by the restore effect only to skip a server-seeded first load, so
-  // the effect depends on identity and revision alone.
+  // retries and resets can re-read without depending on a new snapshot.
   const loadedRef = useRef(loaded);
   useLayoutEffect(() => {
     loadedRef.current = loaded;
@@ -102,7 +133,17 @@ export function OnboardingSessionBoundary({
     const linkingFromAnonymous =
       identity !== 'anonymous' &&
       seeded?.identity === 'anonymous' &&
-      seeded.revision === revision;
+      seeded.revision === revision &&
+      (seeded.linkedAccount === null || seeded.linkedAccount === identity);
+    if (linkingFromAnonymous && seeded.linkedAccount === null) {
+      // Bind the in-tab handoff once. A different account must never inherit
+      // the frozen conversation while the first account's request is pending.
+      setLoaded(current =>
+        current && current === seeded
+          ? { ...current, linkedAccount: identity }
+          : current
+      );
+    }
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
@@ -115,13 +156,22 @@ export function OnboardingSessionBoundary({
       // failure (status:<n>), an identity/snapshot mismatch, a body parse
       // failure, and a network/abort path without server log access.
       const fail = (code: string) => {
-        if (!cancelled) setFailure({ identity, revision, code });
+        if (!cancelled)
+          setFailure({ identity, revision, attempt: restoreAttempt, code });
       };
       try {
         const response = await fetch('/api/onboarding/conversation', {
           cache: 'no-store',
           signal: controller.signal,
         });
+        if (response.status === 403) {
+          const body: unknown = await response.json().catch(() => null);
+          const destination = restoreDestination(body, identity);
+          if (destination) {
+            if (!cancelled) router.replace(destination);
+            return;
+          }
+        }
         if (!response.ok) throw new Error(`restore-status:${response.status}`);
         const snapshot: Snapshot = await response.json();
         if (
@@ -138,8 +188,10 @@ export function OnboardingSessionBoundary({
             identity,
             revision,
             snapshot,
+            linkedAccount: null,
             allowHandoff:
               revision === 0 &&
+              restoreAttempt === 0 &&
               snapshot.messages.length === 0 &&
               initialIdentity.current === identity,
           });
@@ -165,7 +217,12 @@ export function OnboardingSessionBoundary({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [identity, revision]);
+  }, [identity, revision, restoreAttempt, router]);
+
+  const retryRestore = () => {
+    setFailure(null);
+    setRestoreAttempt(current => current + 1);
+  };
 
   const runAction = async (action: 'restart' | 'logout') => {
     if (actionPending || chatBusy || !identity) return;
@@ -231,7 +288,9 @@ export function OnboardingSessionBoundary({
     loaded.revision !== revision
   ) {
     const failed =
-      failure?.identity === identity && failure.revision === revision;
+      failure?.identity === identity &&
+      failure.revision === revision &&
+      failure.attempt === restoreAttempt;
     const failureCode = failed ? failure.code : null;
     // Sign-up inside this tab (anonymous -> account): keep the conversation
     // the visitor is looking at, frozen, while the linked copy loads. It is
@@ -240,25 +299,24 @@ export function OnboardingSessionBoundary({
     // the code was entered (2026-10-31 golden-path walk). Account-to-account
     // switches still hide history immediately.
     //
-    // Link restore abort/network must not tear that freeze down into the cold
+    // A transient restore failure must not tear that freeze down into the cold
     // "could not be restored" screen (ONB-52 / JOV-14959) — Keep stays, with
     // honest link-fail copy + Try Again that retries restore.
     if (
       identity &&
       identity !== 'anonymous' &&
       loaded?.identity === 'anonymous' &&
-      loaded.revision === revision
+      loaded.revision === revision &&
+      (loaded.linkedAccount === null || loaded.linkedAccount === identity)
     ) {
       const linkFailed =
         failed &&
-        (failureCode === 'restore-abort' || failureCode === 'restore-network');
-      // Non-transient link failures (status/invalid) still fall through to the
-      // cold restore alert — only abort/network keep the frozen Keep.
+        (failureCode === 'restore-abort' ||
+          failureCode === 'restore-network' ||
+          /^status:5\d\d$/.test(failureCode ?? ''));
+      // Permission and invalid-snapshot failures hide the frozen conversation.
+      // Network, timeout, and temporary server failures keep it available to retry.
       if (!failed || linkFailed) {
-        const retryLinkRestore = () => {
-          setFailure(null);
-          setRevision(current => current + 1);
-        };
         return (
           <>
             <OnboardingShell
@@ -273,7 +331,9 @@ export function OnboardingSessionBoundary({
               resumeOwnedConversation={loaded.snapshot.owned}
               onBusyChange={setChatBusy}
               controlsDisabled
-              actionPending={!linkFailed}
+              // Ownership is unresolved even after a retryable failure.
+              // Freeze chat interaction; the independent Retry stays usable.
+              actionPending
               actionError={linkFailed ? LINK_RESTORE_FAIL_COPY : null}
             />
             {linkFailed ? (
@@ -281,7 +341,7 @@ export function OnboardingSessionBoundary({
                 <Button
                   className='pointer-events-auto'
                   data-testid='onboarding-link-restore-retry'
-                  onClick={retryLinkRestore}
+                  onClick={retryRestore}
                 >
                   Try Again
                 </Button>
@@ -306,7 +366,7 @@ export function OnboardingSessionBoundary({
             <>
               <div aria-hidden='true' className='h-11 shrink-0' />
               <div
-                className='flex min-h-0 flex-1 flex-col items-center justify-center gap-3'
+                className='flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center'
                 role={failed ? 'alert' : 'status'}
                 aria-live='polite'
                 data-testid='onboarding-session-boundary'
@@ -316,30 +376,57 @@ export function OnboardingSessionBoundary({
                   isLoaded ? (userId ? 'signed-in' : 'anonymous') : 'loading'
                 }
               >
-                <h1 className='m-0 text-balance text-base font-normal leading-normal'>
-                  {failed
-                    ? 'Your conversation could not be restored.'
-                    : 'Restoring your conversation…'}
-                </h1>
-                {failed ? (
-                  <>
-                    <Button onClick={() => setRevision(current => current + 1)}>
-                      Try Again
-                    </Button>
-                    {isSignedIn ? (
-                      <Button
-                        variant='secondary'
-                        disabled={actionPending}
-                        onClick={() => {
-                          void runAction('logout');
-                        }}
-                      >
-                        Log Out
-                      </Button>
+                <div className='flex w-full max-w-80 flex-col items-center'>
+                  <BrandLogo size={32} tone='muted' aria-hidden />
+                  <h1 className='mt-5 text-balance text-lg font-medium leading-snug text-primary-token'>
+                    {failed
+                      ? 'Your conversation could not be restored.'
+                      : 'Restoring your conversation…'}
+                  </h1>
+                  <p className='mt-2 min-h-10 text-app leading-relaxed text-secondary-token'>
+                    {failed
+                      ? failureCode === 'restore-network'
+                        ? 'Check your connection, then try again. Retrying will not reset your conversation.'
+                        : 'Try again to pick up where you left off. Retrying will not reset your conversation.'
+                      : 'Picking up where you left off.'}
+                  </p>
+                  <div className='mt-6 flex min-h-9 items-center justify-center gap-3'>
+                    {failed ? (
+                      <>
+                        <Button onClick={retryRestore}>Try Again</Button>
+                        <Button asChild variant='secondary'>
+                          <a
+                            href={
+                              isSignedIn
+                                ? APP_ROUTES.DASHBOARD
+                                : APP_ROUTES.SIGNIN
+                            }
+                          >
+                            {isSignedIn ? 'Open Jovie' : 'Sign In'}
+                          </a>
+                        </Button>
+                      </>
                     ) : null}
-                    {actionError ? <p role='alert'>{actionError}</p> : null}
-                  </>
-                ) : null}
+                  </div>
+                  <div className='mt-4 min-h-9'>
+                    {failed ? (
+                      <>
+                        {isSignedIn ? (
+                          <Button
+                            variant='ghost'
+                            disabled={actionPending}
+                            onClick={() => {
+                              void runAction('logout');
+                            }}
+                          >
+                            Log Out
+                          </Button>
+                        ) : null}
+                        {actionError ? <p role='alert'>{actionError}</p> : null}
+                      </>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </>
           }
@@ -353,6 +440,10 @@ export function OnboardingSessionBoundary({
       {...props}
       key={`${identity}:${revision}:${loaded.snapshot.conversationId ?? 'new'}`}
       isSignedIn={isSignedIn}
+      hasSavedWaitlistRequest={
+        Boolean(savedWaitlistRequestIdentityId) &&
+        savedWaitlistRequestIdentityId === identity
+      }
       intentId={allowHandoff ? props.intentId : undefined}
       starterHandoff={allowHandoff ? props.starterHandoff : null}
       entryProfile={allowHandoff ? props.entryProfile : null}

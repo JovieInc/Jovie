@@ -124,6 +124,19 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     ).toBeInTheDocument();
   });
 
+  it('links the confirmed buyer to the conversation supplied by the receipt', async () => {
+    const threadId = 'e2346d43-612a-4adc-8771-8bff98aa33c4';
+    setSearchParams('session_id=cs_test&return_to=https://evil.test');
+    mockValidatedSessionPlan('pro', true, { returnChatThreadId: threadId });
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+
+    const link = await screen.findByRole('link', {
+      name: 'Return to your conversation',
+    });
+    expect(link).toHaveAttribute('href', `/app/chat/${threadId}`);
+  });
+
   it('shows "Welcome to Max" when the checkout session validates max', async () => {
     setSearchParams('session_id=cs_test&plan_id=max');
     mockValidatedSessionPlan('max');
@@ -319,12 +332,12 @@ describe('CheckoutSuccessPage — CTAs and verification', () => {
     searchParamsMock.mockReturnValue(new URLSearchParams());
   });
 
-  it('primary Pro CTA routes to the Identity workspace, with the paid-only export card', async () => {
+  it('primary Pro CTA routes to the Profile workspace, with the paid-only export card', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      await screen.findByRole('link', { name: /open identity/i })
+      await screen.findByRole('link', { name: /open profile/i })
     ).toHaveAttribute('href', '/app/presence');
     expect(
       screen.getByRole('link', { name: /open your fan list/i })
@@ -377,7 +390,7 @@ describe('CheckoutSuccessPage — CTAs and verification', () => {
       await screen.findByRole('link', { name: /claim your link/i })
     ).toHaveAttribute('href', '/start');
     expect(
-      screen.queryByRole('link', { name: /open identity/i })
+      screen.queryByRole('link', { name: /open profile/i })
     ).not.toBeInTheDocument();
   });
 

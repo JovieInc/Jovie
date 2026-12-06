@@ -125,6 +125,10 @@ done
 printf '%s %s %s\\n' "$m" "$u" "$b" >> "$FAKE_LOG"
 case "$m $u" in
   "POST https://api.firecrawl.dev/v2/map")
+    if [ "\${FAKE_EMPTY_MAP:-}" = 1 ]; then
+      echo '{"success":true,"links":[]}'
+      exit 0
+    fi
     echo '{"success":true,"links":[{"url":"https://x/a","title":"A"},{"url":"https://x/b"}]}';;
   "POST https://api.firecrawl.dev/v2/batch/scrape")
     echo '{"success":true,"id":"job1","url":"https://api.firecrawl.dev/v2/batch/scrape/job1","invalidURLs":[]}';;
@@ -170,6 +174,32 @@ test('crawl: v2 map + batch scrape, follows next pages, records every page', () 
       'https://x/a',
       'https://x/b',
     ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('crawl: empty v2 map skips batch scraping', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fc-empty-map-'));
+  try {
+    writeFileSync(join(dir, 'curl'), FAKE_CURL, { mode: 0o755 });
+    const log = join(dir, 'calls.log');
+    const r = run(['crawl', 'https://x', '--sitemap', 'only'], {
+      PATH: `${dir}:${process.env.PATH}`,
+      FIRECRAWL_API_KEY: 'test-key',
+      FIRECRAWL_REGISTRY_DIR: join(dir, 'reg'),
+      FIRECRAWL_POLL_S: '0',
+      FAKE_LOG: log,
+      FAKE_EMPTY_MAP: '1',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const calls = readFileSync(log, 'utf8').trim().split('\n');
+    assert.equal(calls.length, 1, calls.join('\n'));
+    assert.match(calls[0], /^POST https:\/\/api\.firecrawl\.dev\/v2\/map /);
+    const summary = JSON.parse(r.stdout);
+    assert.equal(summary.mapped, 0);
+    assert.equal(summary.due, 0);
+    assert.equal(summary.estimatedCredits, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

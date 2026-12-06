@@ -72,7 +72,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Messageable: Story = {};
+export const Messageable: Story = { name: 'Copy Contact' };
 
 export const AnonymousFan: Story = {
   args: {

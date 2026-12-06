@@ -76,7 +76,12 @@ function cliFixture() {
   };
 }
 
-function runCli(nextDir: string, budgetPath: string, env = process.env) {
+function runCli(
+  nextDir: string,
+  budgetPath: string,
+  env = process.env,
+  diagnosticPath = join(nextDir, 'route-js-attribution.json')
+) {
   return spawnSync(
     process.execPath,
     [
@@ -86,6 +91,8 @@ function runCli(nextDir: string, budgetPath: string, env = process.env) {
       '--budgets',
       budgetPath,
       '--json',
+      '--diagnostic-artifact',
+      diagnosticPath,
     ],
     {
       encoding: 'utf8',
@@ -201,7 +208,14 @@ describe('route-group policy reaches the existing evaluator and CLI', () => {
           'utf8'
         ),
       });
-      const run = runCli(nextDir, budgetPath, env);
+      writeFileSync(
+        join(nextDir, 'static/chunks/main.js.map'),
+        JSON.stringify({
+          sources: ['shared.ts'],
+          sourcesContent: ['source text stays local'],
+        })
+      );
+      const run = runCli(nextDir, budgetPath, { ...env, GITHUB_RUN_ID: '123' });
       expect(run.status, run.stderr).toBe(status);
       const result = JSON.parse(run.stdout);
       expect(result.first.violations).toEqual([]);
@@ -209,6 +223,31 @@ describe('route-group policy reaches the existing evaluator and CLI', () => {
       expect(result.ok).toBe(status === 0);
       if (status === 1) {
         expect(run.stderr).toContain('marketing group baseline is 10 KB');
+        const raw = readFileSync(
+          join(nextDir, 'route-js-attribution.json'),
+          'utf8'
+        );
+        expect(raw).not.toContain('source text stays local');
+        const evidence = JSON.parse(raw);
+        expect(evidence.build).toMatchObject({
+          head: expect.stringMatching(/^[0-9a-f]{40}$/),
+          node: process.version,
+          next: expect.any(String),
+          ci: { runId: '123' },
+        });
+        const home = evidence.routes.find(
+          ({ route }: { route: string }) => route === '/'
+        );
+        expect(home.chunks).toHaveLength(2);
+        expect(home.chunks).toContainEqual({
+          file: 'static/chunks/main.js',
+          gzipBytes: expect.any(Number),
+          sources: ['shared.ts'],
+        });
+        const broken = runCli(nextDir, budgetPath, env, nextDir);
+        expect(broken.status).toBe(1);
+        expect(broken.stderr).toContain('Route JS diagnostics unavailable');
+        expect(JSON.parse(broken.stdout)).toEqual(result);
       }
     }
   );

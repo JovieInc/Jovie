@@ -29,6 +29,12 @@ describe('ArtistProfileHowItWorks', () => {
     const window = container.querySelector('figure') as HTMLElement;
     expect(window).toHaveTextContent('Set up your profile');
     expect(within(window).getAllByRole('img')).toHaveLength(3);
+    const claim = within(window).getByRole('img', {
+      name: /jov\.ie\/tim ready to claim/i,
+    });
+    expect(
+      claim.querySelector('[data-device="mobile-web"]')
+    ).toBeInTheDocument();
     expect(within(window).getByText('Claim')).toBeInTheDocument();
     expect(within(window).getByText('Share')).toBeInTheDocument();
     await expectNoA11yViolations(container);

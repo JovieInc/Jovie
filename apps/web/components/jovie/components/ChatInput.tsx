@@ -1064,6 +1064,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
           data-chat-composer-overlay={showComposerOverlay ? 'true' : undefined}
         >
           <motion.div
+            ref={node => node?.setAttribute('data-interactive-ready', 'true')}
             layoutId={reducedMotion ? undefined : 'jovie-composer-surface'}
             layout={reducedMotion ? false : 'size'}
             data-testid='chat-composer-surface'

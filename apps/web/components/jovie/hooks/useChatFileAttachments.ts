@@ -606,17 +606,18 @@ export function useChatFileAttachments({
     (): FileUIPart[] =>
       pendingFiles
         .filter(f => f.status === 'ready')
-        .map(f => {
-          if (f.blobUrl) {
-            return {
-              type: 'file' as const,
-              mediaType: f.mediaType,
-              url: f.blobUrl,
-            };
-          }
-          return null;
-        })
-        .filter((p): p is FileUIPart => p !== null),
+        .flatMap((f): FileUIPart[] =>
+          f.blobUrl
+            ? [
+                {
+                  type: 'file',
+                  mediaType: f.mediaType,
+                  url: f.blobUrl,
+                  filename: f.name,
+                },
+              ]
+            : []
+        ),
     [pendingFiles]
   );
 

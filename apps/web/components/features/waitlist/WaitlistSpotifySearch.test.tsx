@@ -345,8 +345,10 @@ describe('WaitlistSpotifySearch', () => {
     const combobox = screen.getByRole('combobox');
     await user.type(combobox, 'zzz');
     expect(screen.getByText('No artists found')).toBeVisible();
+    expect(combobox).toHaveAttribute('aria-controls', 'spotify-search-results');
     await user.keyboard('{Escape}');
     expect(screen.queryByText('No artists found')).toBeNull();
+    expect(combobox).not.toHaveAttribute('aria-controls');
     expect(combobox).toHaveValue('zzz');
   });
 

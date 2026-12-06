@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import Image from 'next/image';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type {
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * One Ovie decision, readable in seconds (`jovie.decision-card-copy/v1`):
+ * a design candidate's frame and the live page first when it has them, then
  * the decision, what the deadline records and when, up to three facts with
  * evidence, then Approve / Reject / Discuss. Swipe and arrow keys accelerate
  * the visible buttons; they are never the only path.
@@ -120,6 +122,8 @@ export function DecisionCard({
   view,
   status,
   approveLabel = 'Approve',
+  rejectLabel = 'Reject',
+  children,
   discussHref,
   onApprove,
   onReject,
@@ -128,6 +132,8 @@ export function DecisionCard({
   readonly view: DecisionCardView;
   readonly status: DecisionCardStatus;
   readonly approveLabel?: string;
+  readonly rejectLabel?: string;
+  readonly children?: React.ReactNode;
   /** Opens a Summer conversation about this decision. */
   readonly discussHref: string;
   readonly onApprove: () => void;
@@ -219,6 +225,35 @@ export function DecisionCard({
           : undefined
       }
     >
+      {view.images && view.images.length > 0 ? (
+        <div
+          className={cn('grid gap-2', view.images.length > 1 && 'grid-cols-2')}
+          data-testid='decision-card-images'
+        >
+          {view.images.map(image => (
+            <a
+              key={image.href}
+              href={image.href}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='flex flex-col gap-1 text-xs text-tertiary-token'
+            >
+              <Image
+                src={image.href}
+                // The caption names the image; a repeated alt is noise.
+                alt=''
+                width={640}
+                height={400}
+                unoptimized
+                draggable={false}
+                className='aspect-video w-full rounded-md bg-surface-0 object-cover object-top'
+              />
+              {image.label}
+            </a>
+          ))}
+        </div>
+      ) : null}
+
       <div className='flex min-w-0 flex-col gap-1'>
         <h3 className='text-balance text-sm font-medium leading-5 text-primary-token'>
           {view.decision}
@@ -263,6 +298,8 @@ export function DecisionCard({
         </ul>
       ) : null}
 
+      {children}
+
       <div className={cn(ACTION_SLOT, 'justify-between')}>
         <Button asChild variant='ghost' size='sm' className='-ml-2.5'>
           <Link href={discussHref} data-testid='decision-card-discuss'>
@@ -272,6 +309,7 @@ export function DecisionCard({
         <DecisionActions
           status={status}
           approveLabel={approveLabel}
+          rejectLabel={rejectLabel}
           onApprove={onApprove}
           onReject={onReject}
           onRetry={onRetry}
@@ -285,6 +323,7 @@ export function DecisionCard({
 function DecisionActions({
   status,
   approveLabel,
+  rejectLabel,
   onApprove,
   onReject,
   onRetry,
@@ -292,6 +331,7 @@ function DecisionActions({
 }: Readonly<{
   readonly status: DecisionCardStatus;
   readonly approveLabel: string;
+  readonly rejectLabel: string;
   readonly onApprove: () => void;
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
@@ -340,7 +380,7 @@ function DecisionActions({
           aria-keyshortcuts='ArrowRight ArrowLeft'
           data-testid='decision-card-reject'
         >
-          Reject
+          {rejectLabel}
         </Button>
       ) : null}
       <Button

@@ -21,6 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import { SURFACE_IDS } from './prod-cert.mjs';
+import { surfaceEvidenceProblem } from './prod-cert-evidence.mjs';
 
 export const CARRY_SCHEMA = 'jovie.golden-path-carry/v1';
 export const CERTIFIED_SCHEMA = 'jovie.prod-golden-path-certified/v1';
@@ -102,7 +103,7 @@ export function isProducerPath(path, files) {
 
 /**
  * @typedef {{ sha: string, endedAt: string, runUrl: string | null }} PassRef
- * @typedef {PassRef & { carriedFrom?: PassRef | null }} LastPassed
+ * @typedef {PassRef & { carriedFrom?: PassRef | null, checks?: any[], deploymentId?: string | null }} LastPassed
  * @typedef {{ servedSha: string | null, surfaces: Record<string, { lastPassed: LastPassed | null }> }} LedgerCertifications
  */
 
@@ -140,7 +141,9 @@ export function readLedgerCertifications(body) {
   /** @type {LedgerCertifications['surfaces']} */
   const surfaces = {};
   for (const id of SURFACE_IDS) {
-    const last = body.surfaces[id]?.lastPassed ?? null;
+    const last = /** @type {LastPassed | null} */ (
+      body.surfaces[id]?.lastPassed ?? null
+    );
     if (last === null) {
       surfaces[id] = { lastPassed: null };
       continue;
@@ -153,6 +156,8 @@ export function readLedgerCertifications(body) {
         endedAt: last.endedAt,
         runUrl: last.runUrl,
         carriedFrom: from,
+        checks: Array.isArray(last.checks) ? last.checks : [],
+        deploymentId: last.deploymentId ?? null,
       },
     };
   }
@@ -191,7 +196,7 @@ export function runIdOf(runUrl, repository) {
 
 /**
  * @typedef {{ all: boolean, steps: readonly string[], why?: Record<string, string>, reason?: string | null }} Touched
- * @typedef {{ schema: string, servedSha: string, decidedAt: string, current: string[], carried: { surface: string, from: PassRef }[], recertify: { surface: string, why: string }[] }} CarryPlan
+ * @typedef {{ schema: string, servedSha: string, decidedAt: string, current: string[], currentEvidence: Record<string, LastPassed>, carried: { surface: string, from: PassRef, checks: any[] }[], recertify: { surface: string, why: string }[] }} CarryPlan
  */
 
 /**
@@ -227,6 +232,7 @@ export function decideCarry({
     servedSha,
     decidedAt: new Date(nowMs).toISOString(),
     current: [],
+    currentEvidence: {},
     carried: [],
     recertify: [],
   };
@@ -267,6 +273,18 @@ export function decideCarry({
       });
       continue;
     }
+    const problem = surfaceEvidenceProblem(last.checks, surface, {
+      appSha: last.sha,
+      deploymentId: last.deploymentId,
+      carriedFrom: last.carriedFrom?.sha,
+    });
+    if (problem) {
+      plan.recertify.push({
+        surface,
+        why: `the last pass lacks reusable proof: ${problem}`,
+      });
+      continue;
+    }
     // A certification never expires on age (it lasts until the code changes),
     // but a pass dated after now cannot have happened yet: a bad clock or a
     // hand-edited ledger. Do not carry it.
@@ -288,7 +306,10 @@ export function decideCarry({
             verdict.reason ??
             'the checker changed since this step was certified',
         });
-      else plan.current.push(surface);
+      else {
+        plan.current.push(surface);
+        plan.currentEvidence[surface] = last;
+      }
       continue;
     }
     const from = exercisedPass(last);
@@ -315,7 +336,7 @@ export function decideCarry({
       });
       continue;
     }
-    plan.carried.push({ surface, from });
+    plan.carried.push({ surface, from, checks: last.checks ?? [] });
   }
   return plan;
 }
@@ -352,7 +373,26 @@ export function parseCarryPlan(plan) {
     named.length !== SURFACE_IDS.length ||
     new Set(named).size !== SURFACE_IDS.length ||
     !SURFACE_IDS.every(id => named.includes(id)) ||
-    !plan.carried.every(c => isPassRef(c.from) && c.from.sha !== plan.servedSha)
+    !plan.carried.every(
+      c =>
+        isPassRef(c.from) &&
+        c.from.sha !== plan.servedSha &&
+        !surfaceEvidenceProblem(c.checks, c.surface, { appSha: c.from.sha })
+    ) ||
+    !plan.current.every(surface => {
+      const proof = /** @type {LastPassed | undefined} */ (
+        plan.currentEvidence?.[surface]
+      );
+      return (
+        isPassRef(proof) &&
+        proof.sha === plan.servedSha &&
+        !surfaceEvidenceProblem(proof.checks, surface, {
+          appSha: proof.sha,
+          deploymentId: proof.deploymentId,
+          carriedFrom: proof.carriedFrom?.sha,
+        })
+      );
+    })
   )
     return null;
   return plan;

@@ -295,6 +295,10 @@
     "5xl": {
       "$value": "48px",
       "$type": "dimension"
+    },
+    "display": {
+      "$value": "80px",
+      "$type": "dimension"
     }
   },
   "radius": {
@@ -369,6 +373,28 @@
       "$type": "dimension"
     }
   },
+  "logoSize": {
+    "compact": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "chrome": {
+      "$value": "20px",
+      "$type": "dimension"
+    },
+    "control": {
+      "$value": "24px",
+      "$type": "dimension"
+    },
+    "marketing": {
+      "$value": "28px",
+      "$type": "dimension"
+    },
+    "splash": {
+      "$value": "32px",
+      "$type": "dimension"
+    }
+  },
   "size": {
     "headerHeight": {
       "$value": "32px",
@@ -380,6 +406,22 @@
     },
     "rowContent.dense": {
       "$value": "24px",
+      "$type": "dimension"
+    },
+    "row.compact": {
+      "$value": "40px",
+      "$type": "dimension"
+    },
+    "rowContent.compact": {
+      "$value": "32px",
+      "$type": "dimension"
+    },
+    "row.list": {
+      "$value": "44px",
+      "$type": "dimension"
+    },
+    "rowContent.list": {
+      "$value": "36px",
       "$type": "dimension"
     }
   }

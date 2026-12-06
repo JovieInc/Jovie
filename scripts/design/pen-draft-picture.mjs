@@ -43,7 +43,8 @@ import {
   PEN_NODE_OPTIONS,
   writeCanonical,
 } from './pen-draft.mjs';
-import { frameFromArtifactName } from './pen-draft-frames.mjs';
+import { ARTIFACT_PREFIX, frameFromArtifactName } from './pen-draft-frames.mjs';
+import { draftLintProgram, parseDraftFindings } from './pen-draft-lint.mjs';
 
 export const PICTURE_SCHEMA = 'jovie.pen-draft-picture/v1';
 export const PICTURE_PREFIX = 'PEN_DRAFT_PICTURE ';
@@ -244,19 +245,37 @@ const firstLine = error =>
     .split('\n')[0]
     .slice(0, 200);
 
-/** The drafts under `dir` that left a .pen: `pen-draft-<frame>/<frame>.pen`. */
+/**
+ * The drafts under `dir` that left a .pen: `pen-draft-<frame>/<frame>.pen`.
+ * download-artifact unpacks a pattern that matches one artifact straight into
+ * `dir`, with no `pen-draft-<frame>` folder, so a run that drafted one frame
+ * leaves `<frame>.pen` at the top. That counts as a draft too, or a one-frame
+ * run publishes nothing and still reports success.
+ */
 function draftPens(dir) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const nested = entries
     .filter(entry => entry.isDirectory())
     .map(entry => ({
       frame: frameFromArtifactName(entry.name),
       folder: join(dir, entry.name),
-    }))
+    }));
+  const flat = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith('.pen'))
+    .map(entry => entry.name.slice(0, -'.pen'.length))
+    .filter(name => name !== 'canonical' && !name.includes('.'))
+    .map(name => ({
+      frame: frameFromArtifactName(`${ARTIFACT_PREFIX}${name}`),
+      folder: dir,
+    }));
+  const seen = new Set();
+  return [...nested, ...flat]
     .filter(
       draft =>
         draft.frame && existsSync(join(draft.folder, `${draft.frame}.pen`))
     )
+    .filter(draft => !seen.has(draft.frame) && seen.add(draft.frame))
     .sort((a, b) => a.frame.localeCompare(b.frame));
 }
 
@@ -302,7 +321,7 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
         ],
         {
           cwd: dirname(canonical),
-          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) })})\nexit()\n`,
+          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) + draftLintProgram(node.id) })})\nexit()\n`,
           env: { ...env, NODE_OPTIONS: PEN_NODE_OPTIONS },
           timeout: RENDER_TIMEOUT_MS,
         }
@@ -324,6 +343,7 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
     return {
       nodes: [{ id: node.id, name: frame, width: drawn.w, height: drawn.h }],
       scale: drawn.scale,
+      ...(parseDraftFindings(stdout) ?? { lintUnavailable: true }),
     };
   } finally {
     rmSync(copy, { force: true });
@@ -357,6 +377,8 @@ export async function renderDrafts({
       join(draft.folder, `${draft.frame}.frame.json`),
       `${JSON.stringify({ schema: PICTURE_SCHEMA, frame: draft.frame, ...outcome }, null, 2)}\n`
     );
+    if (outcome.lintUnavailable)
+      log(`::warning::Pen design lint did not finish for ${draft.frame}`);
     rows.push({
       frame: draft.frame,
       ok: outcome.ok,

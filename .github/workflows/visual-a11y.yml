@@ -79,7 +79,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Keep HEAD and its parents for single-commit pushes and git show.
+          fetch-depth: 2
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
@@ -98,12 +99,24 @@ jobs:
           import { appendFileSync } from 'node:fs';
           import { storyEvidenceEligibility } from './scripts/lib/component-render-inputs.mjs';
           const { EVENT_NAME, BASE_SHA, HEAD_SHA, GITHUB_OUTPUT } = process.env;
-          const args = BASE_SHA && !/^0+$/.test(BASE_SHA)
-            ? ['diff', '--no-renames', '--name-only', '-z', BASE_SHA, HEAD_SHA]
-            : ['show', '--no-renames', '--format=', '--name-only', '-z', HEAD_SHA];
-          const paths = execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
-          const result = EVENT_NAME === 'workflow_dispatch'
-            ? { visual: true, render: true } : storyEvidenceEligibility(paths);
+          const isManual = EVENT_NAME === 'workflow_dispatch';
+          let result = { visual: true, render: true };
+          if (!isManual) {
+            const hasBase = BASE_SHA && !/^0+$/.test(BASE_SHA);
+            if (hasBase) {
+              try {
+                execFileSync('git', ['cat-file', '-e', BASE_SHA + '^{commit}'], { stdio: 'ignore' });
+              } catch {
+                // Multi-commit and force pushes can put the base outside the shallow checkout.
+                execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', BASE_SHA], { stdio: 'inherit' });
+              }
+            }
+            const args = hasBase
+              ? ['diff', '--no-renames', '--name-only', '-z', BASE_SHA, HEAD_SHA]
+              : ['show', '--no-renames', '--format=', '--name-only', '-z', HEAD_SHA];
+            const paths = execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
+            result = storyEvidenceEligibility(paths);
+          }
           appendFileSync(GITHUB_OUTPUT, `has_visual_changes=${result.visual}\nhas_render_changes=${result.render}\n`);
           NODE
 

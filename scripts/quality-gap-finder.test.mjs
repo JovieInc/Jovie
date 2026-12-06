@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { after, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
+import {
+  COMPONENT,
+  DEPLOYED_SHA,
+  escapedDefectEvidence,
+  repo,
+} from './lib/__tests__/quality-gap-fixtures.mjs';
 import {
   evaluateEscapedDefectClosure,
   MAX_AUTOMATIC_REMEDIATION_ATTEMPTS,
@@ -38,70 +41,6 @@ import {
   routeFromPage,
   selectForFiling,
 } from './quality-gap-finder.mjs';
-
-const roots = [];
-function repo(files) {
-  const root = mkdtempSync(join(tmpdir(), 'quality-gap-finder-'));
-  roots.push(root);
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, rel)), { recursive: true });
-    writeFileSync(join(root, rel), content);
-  }
-  return root;
-}
-after(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
-});
-
-const COMPONENT = 'export function Card() { return null; }\n';
-const DEPLOYED_SHA = 'a'.repeat(40);
-
-function escapedDefectEvidence(overrides = {}) {
-  const evidence = {
-    schema: 'jovie.escaped-defect-closure/v1',
-    originatingIssue: 'JOV-9',
-    reproduction: {
-      evidenceRef: 'https://github.com/JovieInc/Jovie/actions/runs/1',
-    },
-    productRepair: {
-      fixRef: 'https://github.com/JovieInc/Jovie/pull/9',
-      deployedBuild: {
-        sha: DEPLOYED_SHA,
-        url: 'https://jovie-example-jovie.vercel.app',
-        deploymentId: 'dpl_exact_build_123',
-        evidenceRef:
-          'https://github.com/JovieInc/Jovie/actions/runs/1#production-verified',
-        verifiedAt: '2026-09-28T10:00:00Z',
-      },
-      journeyRetestRef:
-        'https://github.com/JovieInc/Jovie/actions/runs/2#original-report',
-    },
-    detection: {
-      originatingIssue: 'JOV-9',
-      gapClass: 'missing-invariant',
-      gapAnalysis:
-        'Certification covered render success but not the failed interaction outcome.',
-      learningCompiler: {
-        issue: 'JOV-7084',
-        outputRef:
-          'https://linear.app/jovie/issue/JOV-7084#compiled-detector-output',
-      },
-      detectorRef: 'scripts/quality-gap-finder.test.mjs',
-      coveredClass: 'escaped defects closed without paired detector evidence',
-      deliberateRedRef:
-        'https://github.com/JovieInc/Jovie/actions/runs/3#deliberate-red',
-      verification: {
-        status: 'live-verified',
-        evidenceRef:
-          'https://github.com/JovieInc/Jovie/actions/runs/3#detector-live',
-        verifiedAt: '2026-09-28T11:00:00Z',
-      },
-    },
-    remediation: { mode: 'not-automatic' },
-    ...overrides,
-  };
-  return `<!-- escaped-defect-closure:v1\n${JSON.stringify(evidence)}\n-->`;
-}
 
 describe('quality-gap-finder', () => {
   it('fingerprints are stable per kind and key', () => {
@@ -314,6 +253,49 @@ describe('quality-gap-finder', () => {
       ['packages/ui/atoms/bare.tsx']
     );
     assert.ok(gaps[0].confidence >= 0.75);
+  });
+
+  it('ignores generated and build-directory churn while retaining authored gaps', () => {
+    for (const { collect, base, extension } of [
+      {
+        collect: collectChangedCodeGaps,
+        base: 'apps/web/lib/design',
+        extension: 'ts',
+      },
+      {
+        collect: collectComponentStateGaps,
+        base: 'packages/ui/atoms',
+        extension: 'tsx',
+      },
+    ]) {
+      const ignored = [
+        'generated',
+        'dist',
+        'node_modules',
+        '.next',
+        'coverage',
+        'storybook-static',
+        '.turbo',
+      ].map(dir => `${base}/${dir}/nested/output.${extension}`);
+      const authored = [
+        `${base}/generated-content/author.${extension}`,
+        `${base}/generated.${extension}`,
+      ];
+      const root = repo(
+        Object.fromEntries(
+          [...ignored, ...authored].map(path => [path, COMPONENT])
+        )
+      );
+      const churn = new Map();
+      for (const path of ignored) churn.set(path, 10);
+      for (const path of authored) churn.set(path, 2);
+      const gaps = collect(churn, root, buildTestIndex(root));
+      assert.deepEqual(
+        gaps.map(gap => gap.key),
+        authored,
+        base
+      );
+    }
   });
 
   it('turns an escaped defect naming an untested source file into a proposal', () => {
@@ -1179,7 +1161,13 @@ describe('quality-gap-finder', () => {
   });
 
   it('runs every collector end to end on a small repo without network', () => {
+    const generated = 'apps/web/lib/design/generated/design-tokens.ts';
+    const authored = 'apps/web/lib/design/author.ts';
+    const apiRoute = 'apps/web/app/api/example/route.ts';
     const root = repo({
+      [generated]: COMPONENT,
+      [authored]: COMPONENT,
+      [apiRoute]: 'export function GET() {}',
       'canon/invariants.jsonl': `${JSON.stringify({ schema: 'x' })}\n${JSON.stringify(
         {
           id: 'JOV-INV-901',
@@ -1196,9 +1184,20 @@ describe('quality-gap-finder', () => {
     const proposals = collectAll({
       repoRoot: root,
       now: new Date('2026-09-26T00:00:00Z'),
-      runGit: () => '',
+      runGit: () =>
+        [generated, authored, apiRoute, '', generated, authored].join('\n'),
     });
+    assert.ok(!proposals.some(item => item.fingerprint === 'qg-91f2a453'));
+    const changed = proposals.filter(
+      item => item.kind === 'changed-code-untested'
+    );
+    assert.deepEqual(
+      changed.map(item => item.key),
+      [authored, apiRoute]
+    );
     assert.deepEqual(proposals.map(item => item.kind).sort(), [
+      'changed-code-untested',
+      'changed-code-untested',
       'coverage-evidence-stale',
       'invariant-evidence-unwired',
       'route-budget-missing',

@@ -93,6 +93,26 @@ class ClockTest(unittest.TestCase):
         self.assertEqual(self.tick()["status"], "cooldown")
         self.assertEqual(len(self.calls), 3)
 
+    def test_main_red_eject_clock_reads_only_clock_runs_and_dispatches_when_due(self):
+        eject = next(entry for entry in clock.CLOCKS if entry.name == "mainRedEject")
+        self.assertEqual(eject.interval_s, 300)
+        self.rows = [run_row(300, event="repository_dispatch")]
+        self.assertEqual(self.tick(clocks=(eject,))["clocks"][eject.name]["status"], "dispatch-requested")
+        self.assertIn("event=repository_dispatch", self.calls[0][-1])
+        self.assertIn("event=repository_dispatch&status=in_progress", self.calls[1][-1])
+        self.assertEqual(self.calls[2][-1], "event_type=clock_main_red_eject")
+        self.assertEqual(self.tick(clocks=(eject,))["clocks"][eject.name]["status"], "cooldown")
+        self.assertEqual(len(self.calls), 3)
+
+    def test_auto_ready_clock_filters_both_reads_to_missed_draft_sweep_runs(self):
+        sweep = next(entry for entry in clock.CLOCKS if entry.name == "autoReadyGreenDrafts")
+        self.assertEqual(sweep.interval_s, 1200)
+        self.rows = [run_row(1200, event="repository_dispatch")]
+        result = self.tick(clocks=(sweep,))
+        self.assertEqual(result["clocks"]["autoReadyGreenDrafts"]["status"], "dispatch-requested")
+        self.assertTrue(all("&event=repository_dispatch" in call[-1] for call in self.calls[:2]))
+        self.assertEqual(self.calls[2][-1], "event_type=clock_auto_ready_green_drafts")
+
     def test_historical_workflow_run_trigger_does_not_block_current_clock_recovery(self):
         # PR19436 removed workflow_run, but GitHub still returns those old runs.
         self.rows = [run_row(), run_row(172800, event="workflow_run")]
@@ -366,13 +386,15 @@ class CadenceClocksTest(unittest.TestCase):
         self.assertEqual(set(result["clocks"]), {c.name for c in clock.CLOCKS[1:]})
         self.assertEqual(sorted(self.posts()), sorted(f"event_type={c.event_type}" for c in clock.CLOCKS))
         self.calls.clear()
-        # Five minutes later only the five-minute continuity clock is due again.
+        # Five minutes later only the five-minute clocks are due again.
         clock.tick(self.path, "gem", self.api, NOW + 290)
-        self.assertEqual(self.posts(), ["event_type=clock_production_continuity"])
+        self.assertEqual(self.posts(), ["event_type=clock_production_continuity",
+                                        "event_type=clock_main_red_eject"])
         self.calls.clear()
         clock.tick(self.path, "gem", self.api, NOW + 600)
         self.assertEqual(sorted(self.posts()), sorted([
-            "event_type=clock_production_continuity", "event_type=clock_runner_heartbeat",
+            "event_type=clock_production_continuity", "event_type=clock_main_red_eject",
+            "event_type=clock_runner_heartbeat",
             "event_type=clock_runner_health_monitor"]))
 
     def test_a_never_run_cronless_workflow_is_due_but_a_cron_backstopped_one_fails_closed(self):

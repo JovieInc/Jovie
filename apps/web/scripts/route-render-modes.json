@@ -18,13 +18,29 @@
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/45005356258/job/137155650730 measured 88093 bytes; local mock-env builds measured base 86641c2e at 87581 bytes and this head at 88093 bytes.",
       "expiresOn": "2026-12-22"
     },
-    "/v/[token]": {
+    "/renders/surfaces/founder-funnel": {
       "owner": "@itstimwhite",
-      "reason": "Shared dashboard views read the optional session on the server to choose between the signup card and the Save as dashboard button, so each visit renders on request, like the /p/[token] share link.",
-      "issue": "JOV-14462",
-      "removalCondition": "Remove once /v/[token] renders the view as ISR, revalidated on publish and revoke, with viewer state resolved on the client (JOV-14462).",
-      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/45005356258/job/137155650730 records the measured dynamic build for PR #26632.",
-      "expiresOn": "2026-12-22"
+      "reason": "The internal capture fixture checks its managed runtime admission and denies production on every request. Keeping it dynamic prevents an authorized preview render from being prerendered and reused after promotion.",
+      "issue": "JOV-16436",
+      "removalCondition": "Remove this first-admission exception once the protected snapshot contains the fixture's dynamic entry. Keep the request-time admission check.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/47256924858/job/144786424454 records the fixture as server-rendered on demand. Its colocated route test verifies production denial even with fixture flags and no admin request in the admitted fixture.",
+      "expiresOn": "2026-12-18"
+    },
+    "/l/[code]": {
+      "owner": "@itstimwhite",
+      "reason": "Unclaimed Jovie Link reader and claim pages look up the short code and click/principal state on every request; static or ISR would serve stale or empty link state.",
+      "issue": "JOV-7663",
+      "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
+      "expiresOn": "2026-12-31"
+    },
+    "/l/[code]/claim": {
+      "owner": "@itstimwhite",
+      "reason": "Claim path reads the short-code store on each visit to decide between notFound and the unclaimed claim copy; static HTML cannot answer that lookup.",
+      "issue": "JOV-7663",
+      "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
@@ -49,7 +65,7 @@
     "/[username]/merch/[cardId]": "dynamic",
     "/[username]/notifications": "dynamic",
     "/[username]/pay": "dynamic",
-    "/[username]/profile-miss": "dynamic",
+    "/[username]/profile-miss": "param-prerender",
     "/[username]/profile-mode-render/[profileMode]/[marker]": "param-prerender",
     "/[username]/shop": "dynamic",
     "/[username]/tip/thank-you": "dynamic",
@@ -223,6 +239,7 @@
     "/demo/video": "static html=33035",
     "/demovideo": "static html=32548",
     "/desktop-auth": "dynamic",
+    "/dev/hero-shell": "static html=27315",
     "/dev/root-not-found-probe": "static html=21253",
     "/dev/smart-links": "static html=25094",
     "/developers": "static html=73800",
@@ -253,6 +270,8 @@
     "/investor-portal": "dynamic",
     "/investor-portal/[slug]": "dynamic",
     "/investor-portal/respond": "dynamic",
+    "/l/[code]": "dynamic",
+    "/l/[code]/claim": "dynamic",
     "/launch": "static html=125819",
     "/legal/cookies": "static html=103855",
     "/legal/dmca": "static html=84688",
@@ -287,8 +306,10 @@
     "/r/[slug]": "dynamic",
     "/renders": "static html=68192",
     "/renders/[state]": "param-prerender",
+    "/renders/onboarding/[surface]": "param-prerender",
     "/renders/profile-admission": "dynamic",
     "/renders/surfaces/[surface]": "dynamic",
+    "/renders/surfaces/founder-funnel": "dynamic",
     "/report": "dynamic",
     "/robots.txt": "static",
     "/sandbox": "static html=21440",
@@ -313,7 +334,8 @@
     "/ui/switches": "static html=27410",
     "/ui/tooltips": "static html=22388",
     "/unavailable": "static html=25662",
-    "/v/[token]": "dynamic",
+    "/v/[token]": "param-prerender",
+    "/values": "static html=57526",
     "/voice": "static html=70546",
     "/waitlist": "dynamic",
     "/waitlist/invite": "dynamic",

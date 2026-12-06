@@ -11,6 +11,8 @@ artifacts, rendered specs, approval consoles, review pages, admin tools, and ops
 tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
 
+Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
+
 ## Entity identity
 
 Follow [the founder-locked entity identity contract](../../docs/design-system/entity-identity.md): circular people, square uncropped releases, calendar events. Reuse shared media/fallback/verification owners; choose supported density and layout variants. Provider connection is not Jovie verification. The executable invariant projects from `canon/invariants.jsonl`, and the current [consumer audit](../../docs/design-system/entity-identity.md) names the owners.
@@ -271,6 +273,13 @@ The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the sh
 `DESIGN.md` is canonical for tokens. Long form with tables and rationale:
 [DETAILS.md, accent rotation rule](../../docs/design-system/DETAILS.md).
 
+**How this applies (founder, Dec 5 2026).** These are ship-time rules: an
+editorial lint on code and PR screenshots, not a creative constraint. "Don't
+block creative, but obviously you can't ship." Don't copy them into Pen briefs,
+art-direction prompts or generation loops. When one fails, fix it at its source
+(the token, the component or the Pen master) and rebuild the screen; never
+grade the finished output with filters, blends or overrides (ASR-058, FS-010).
+
 **Framing (founder, Nov 22 2026).** Be very Apple in our color approach. The
 picture is the iPod nano lineup, set at night:
 
@@ -348,8 +357,9 @@ Marketing page sections and those images follow
 color per image, never mixed. Each section gets exactly one accent, chosen
 per section and image: Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`,
 never blended. A gradient's key color is that accent hue; other tones are
-only neutral black falloff. Fades and light reveals are strongly asymmetric:
-a lit wedge, and the rest to black. Image-generation prompt templates name
+only neutral black falloff. Fades and light reveals in images are strongly asymmetric:
+a lit wedge, and the rest to black. Separator lines and edge lights differ: they
+fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
 a literal triad, stay forbidden. The orange, red, and green rotation above
 does not apply to these marketing images or section accents. The prose
@@ -373,21 +383,26 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target.
-- The marketing O-mark is visibly 32px and shares the control alignment.
+- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+  except the header CTA pill: 18px on the wordmark x-height band (Tim,
+  2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
+  the most optical weight minus the j"). The 44px target stays.
+- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
 - Founder review contains only canonical masters and intentional variants. Put
   receipts, duplicates, mappings, and process copy in operator artifacts.
-- Figma is the canonical design canvas (remote MCP). Code tokens are the
-  source: `pnpm design:tokens-export` writes Figma variables to
-  `docs/design/figma/` (semantic palette only, see
-  `docs/design/FIGMA_VARIABLES.md`); never edit Figma variables by hand.
-  Figma frames come back into code 1:1, and CI compares the export with the
-  committed Figma variables snapshot. Unmapped Figma nodes stay proposal until
-  source identity, save/readback, and persistence contracts pass. Visual
-  similarity is not source backing. Paper is scratch/reference only.
+- Pen is the master design canvas (DESIGN.md, 2026-11-28). Locked frames are
+  the approved bindings in `docs/design-system/pen-bindings.json`; load their
+  stills with `pnpm design:pen-refs` before UI work and match them. A route
+  with no approved binding has no locked design: propose in Pen, don't invent
+  it in code. Figma is supporting only: `pnpm design:tokens-export` writes
+  Figma variables to `docs/design/figma/` from code tokens (see
+  `docs/design/FIGMA_VARIABLES.md`); never edit them by hand, and never use a
+  Figma frame as a gate or implementation reference. Unmapped Pen nodes stay
+  proposal until source identity, save/readback, and persistence contracts
+  pass. Visual similarity is not source backing. Paper is scratch/reference.
 - Marketing pages share one spine and one type ramp: sections use
   `ArtistProfileSectionShell`, heroes use `.ap-section-container`, and type
   uses `.marketing-type-display` / `-section` / `-lede`.
@@ -452,14 +467,14 @@ absent.
 - Homepage, pricing, about, brand, and other general marketing routes stay generic. Jovie is an identity product for any creator.
 - Do not write segment copy there: music, artist, musician, DJ, producer, label, founder, investor, fan, author, or a creator-type niche. “Creator” is the generic word.
 - Dedicated audience routes may use that language. The allowlist is `scripts/invariants/icp-language/config.json`.
-- The company line “Be found. Be understood.” is locked. The homepage H1 is “Control how the world sees you.” (Tim, 2026-11-29).
+- The company line “Be found. Be understood.” is locked. The homepage H1 is “Make your work easy to find.” (Tim, 2026-11-29).
 - The homepage is never an audience route (Tim, 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic”). Never exempt a homepage file, and never propose music- or segment-specific homepage copy, headline options included.
 - `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready check. Existing hits are a shrink-only baseline. See MKT-D16 in `docs/marketing/DESIGN_INVARIANTS.md`.
 
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
 
 - **No bordered or filled containers around icons or emoji.** Show the bare icon at the right size and colour token, aligned to the text grid. `IconBadge`, `IconTile` and `IconGlyphFrame` are retired. `apps/web/scripts/lint-design-noise.mjs` (`icon-tile`) ratchets existing debt; new sites fail.
-- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`, or art-direct an oversized faded numeral.
+- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`. No visible step numbers, oversized numerals included (critic rubric `step-n`).
 - **One email-capture control: `InlineSubscribe`** (`@jovie/ui/atoms/inline-subscribe`, built on `CompositeField`). One short title, one attached field and button, at most one microcopy line. No visible label (aria-label), no subtitle, no helper that restates the title or CTA.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
@@ -490,6 +505,7 @@ Exact exceptions in `scripts/invariants/copy-leak/config.json` require reasons.
 - All user-facing text must follow `DESIGN.md` casing rules.
 - **Title Case** for labels, headings, buttons, badges, column headers, nav items.
 - **Sentence case** for body text, descriptions, tooltips, toasts.
+- **Marketing surfaces** use sentence case for headlines, section headings and CTA labels (`docs/design-system/DETAILS.md` casing table, `docs/marketing/AGENT_GUIDE.md`). The Title Case lines above are for app UI.
 - Never lowercase the first word of a visible label or heading.
 - Use `capitalizeFirst()` from `apps/web/lib/utils/string-utils.ts` for dynamic data from the database.
 

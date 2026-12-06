@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,31 @@ const data: ProfilesWorkspaceData = {
   lastObservedAt: null,
   providerAvailable: true,
 };
+const editableArtist: Artist = {
+  id: data.profileId,
+  owner_user_id: 'user-one',
+  handle: 'tim',
+  name: 'Tim White',
+  tagline: 'Original bio',
+  spotify_id: '',
+  published: true,
+  is_verified: false,
+  is_featured: false,
+  marketing_opt_out: false,
+  created_at: '2026-11-25T00:00:00.000Z',
+};
+
+function mockProfileWrites() {
+  const save = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    Response.json({ profile: { id: data.profileId, username: 'tim' } })
+  );
+  vi.mocked(fetch).mockImplementation(async (input, init) =>
+    init?.method === 'PUT'
+      ? save(input, init)
+      : Response.json({ success: true, suggestions: [] })
+  );
+  return save;
+}
 
 function renderIdentity(value = data, editableArtist?: Artist) {
   return render(
@@ -140,6 +165,7 @@ describe('Identity actions', () => {
     );
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     consumePendingChatDraft(data.profileId);
   });
@@ -176,59 +202,149 @@ describe('Identity actions', () => {
     expect(navigation.push).toHaveBeenCalledWith('/app/settings/profile');
   });
 
-  it('edits the active Jovie profile in place and saves its bio through profile settings', async () => {
+  it('edits the active Jovie profile inline and saves its multiline bio through profile settings', async () => {
     const user = userEvent.setup();
-    const artist: Artist = {
-      id: data.profileId,
-      owner_user_id: 'user-one',
-      handle: 'tim',
-      name: 'Tim White',
-      tagline: 'Original bio',
-      spotify_id: '',
-      published: true,
-      is_verified: false,
-      is_featured: false,
-      marketing_opt_out: false,
-      created_at: '2026-11-25T00:00:00.000Z',
-    };
-    const save = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json({ profile: { id: data.profileId, username: 'tim' } })
-    );
-    vi.mocked(fetch).mockImplementation(async (input, init) =>
-      init?.method === 'PUT'
-        ? save(input, init)
-        : Response.json({ success: true, suggestions: [] })
-    );
-    renderIdentity(data, artist);
+    const save = mockProfileWrites();
+    renderIdentity(data, editableArtist);
     await user.click(
       screen.getByRole('button', { name: 'Edit Jovie Profile' })
     );
-    renderRail();
-    expect(screen.getByLabelText('Display name')).toHaveValue(artist.name);
-    expect(screen.getByLabelText('Username')).toHaveValue(artist.handle);
-    expect(screen.getByLabelText('Current location')).toBeEnabled();
-    const bio = screen.getByRole('textbox', { name: 'Bio' });
-    expect(bio).toHaveValue(artist.tagline);
+    const rail = renderRail();
+    expect(within(rail.container).queryByRole('textbox')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /^Edit Display Name:.*Tim White/ })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /^Edit Username:.*tim/ })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /^Edit Current Location:/ })
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Change Photo' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
+    const bio = screen.getByRole('textbox', { name: 'Edit Bio' });
+    expect(bio.tagName).toBe('TEXTAREA');
+    expect(bio).toHaveValue(editableArtist.tagline);
     await user.clear(bio);
-    await user.type(bio, 'Updated bio');
+    await user.type(bio, 'Updated bio{Enter}Second line');
+    expect(bio).toHaveValue('Updated bio\nSecond line');
+    expect(save).not.toHaveBeenCalled();
     await user.tab();
-    await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
+    await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(save).toHaveBeenCalledOnce();
     const [endpoint, init] = save.mock.calls[0] ?? [];
     expect(endpoint).toBe('/api/dashboard/profile');
     expect(JSON.parse(String(init?.body))).toMatchObject({
       profileId: data.profileId,
-      updates: { bio: 'Updated bio' },
+      updates: { bio: 'Updated bio\nSecond line' },
     });
+    expect(within(rail.container).queryByRole('textbox')).toBeNull();
     expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it('saves a name with Enter and cancels a username change without writing it', async () => {
+    const user = userEvent.setup();
+    const save = mockProfileWrites();
+    renderIdentity(data, editableArtist);
+    await user.click(
+      screen.getByRole('button', { name: 'Edit Jovie Profile' })
+    );
+    renderRail();
+
+    screen.getByRole('button', { name: /^Edit Display Name:/ }).focus();
+    await user.keyboard('{Enter}');
+    const name = screen.getByRole('textbox', { name: 'Edit Display Name' });
+    await user.clear(name);
+    await user.type(name, 'Tim White Music');
+    await user.keyboard('{Enter}');
+    await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(save).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toMatchObject({
+      profileId: data.profileId,
+      updates: { displayName: 'Tim White Music', username: 'tim' },
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Edit Username:/ }));
+    const username = screen.getByRole('textbox', { name: 'Edit Username' });
+    await user.clear(username);
+    await user.type(username, 'cancelled-username');
+    await user.keyboard('{Escape}');
+    expect(save).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole('button', { name: /^Edit Username:.*tim$/ })
+    ).toHaveFocus();
+    expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps a failed edit available and retries the same values without claiming success', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const save = mockProfileWrites();
+    const message = 'That display name could not be saved.';
+    save.mockImplementation(async () =>
+      Response.json({ error: message }, { status: 400 })
+    );
+    renderIdentity(data, editableArtist);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Jovie Profile' }));
+    renderRail();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Edit Display Name:/ })
+    );
+    const name = screen.getByRole('textbox', { name: 'Edit Display Name' });
+    fireEvent.change(name, { target: { value: 'Tim White Music' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+
+    await vi.waitFor(() => {
+      expect(screen.getByText('Saving…')).toBeVisible();
+    });
+    expect(save).toHaveBeenCalledOnce();
+    expect(screen.getByText('Retry Save').closest('button')).toBeDisabled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(screen.getByText(message)).toBeVisible();
+    expect(navigation.refresh).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(
+      screen.queryByText('Saved', { exact: true })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: /^Edit Display Name:.*Tim White Music/,
+      })
+    ).toBeVisible();
+    const retry = screen.getByRole('button', { name: 'Retry Save' });
+    expect(retry).toBeEnabled();
+    save.mockImplementation(async () =>
+      Response.json({ profile: { id: data.profileId, username: 'tim' } })
+    );
+    fireEvent.click(retry);
+
+    await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(save).toHaveBeenCalledTimes(4);
+    const initialPayload = JSON.parse(String(save.mock.calls[0]?.[1]?.body));
+    for (const [, init] of save.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toEqual(initialPayload);
+    }
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 
   it('keeps an external contact read-only and drafts a source-specific fix in Jovie', async () => {
     const user = userEvent.setup();
     founderDoor.chatMode = 'ov';
-    renderIdentity();
+    renderIdentity(data, editableArtist);
     await user.click(screen.getByRole('row', { name: /SoundCloud/ }));
     const rail = renderRail();
     expect(within(rail.container).queryByRole('textbox')).toBeNull();
+    expect(
+      within(rail.container).queryByRole('button', {
+        name: /^Edit (Display Name|Username|Bio):/,
+      })
+    ).toBeNull();
+    expect(
+      within(rail.container).queryByRole('button', { name: 'Change Photo' })
+    ).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Fix With Jovie' }));
     expect(navigation.push).toHaveBeenCalledWith('/app/chat');
     expect(founderDoor.toggle).toHaveBeenCalledOnce();
@@ -236,6 +352,39 @@ describe('Identity actions', () => {
       /soundcloud\.com\/tim/
     );
     expect(consumePendingChatPrompt()).toBeNull();
+  });
+
+  it('routes an observed display name to a supervised field-specific draft', async () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    vi.mocked(fetch).mockImplementation(async input =>
+      String(input).endsWith(`/profile-surfaces/${id}/source`)
+        ? Response.json({
+            status: 'available',
+            displayName: 'Observed Artist Name',
+            pageTitle: null,
+            sourceUrl: external.url,
+            photo: { kind: 'missing', url: null },
+          })
+        : Response.json({ success: true, suggestions: [] })
+    );
+    const user = userEvent.setup();
+    renderIdentity({ ...data, rows: [{ ...external, id }] }, editableArtist);
+    await user.click(
+      await screen.findByRole('row', { name: /Observed Artist Name/ })
+    );
+    const rail = renderRail();
+    const content = within(rail.getByTestId('profiles-rail-content'));
+    expect(content.getByText('Observed Artist Name')).toBeInTheDocument();
+    expect(content.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      content.queryByRole('button', { name: 'Fix Profile Photo With Jovie' })
+    ).not.toBeInTheDocument();
+    await user.click(
+      content.getByRole('button', { name: 'Fix Display Name With Jovie' })
+    );
+    expect(consumePendingChatDraft(data.profileId)).toMatch(
+      /soundcloud\.com\/tim.*Review the observed display name/
+    );
   });
 
   it('fails visibly before navigating when the founder selected Ovie', async () => {

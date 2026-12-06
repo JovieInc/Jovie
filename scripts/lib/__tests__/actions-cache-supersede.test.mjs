@@ -45,6 +45,20 @@ it('runs inside Actions Cache GC, not as a second listing workflow', () => {
   expect(gc).not.toMatch(/^ {2}schedule:/m);
 });
 
+it('retains the v4 fallback while superseding older v5 main caches', () => {
+  const caches = [
+    'pnpm-node-modules-v4-Linux-X64-a-c1',
+    'pnpm-node-modules-v5-Linux-X64-a-c2',
+    'pnpm-node-modules-v5-Linux-X64-a-c3',
+  ].map((key, index) => ({
+    id: index + 1,
+    key,
+    ref: 'refs/heads/main',
+    created_at: `2026-11-30T0${index}:00:00Z`,
+  }));
+  expect(ids(caches)).toEqual([2]);
+});
+
 it('keeps only the newest evidence cache of each quota-saving family', () => {
   const evidence = [
     'linear-sync-github-v1-0123456789abcdef',

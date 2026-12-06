@@ -14,6 +14,12 @@ import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanne
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
 import type { PublicRelease } from '@/components/features/profile/releases/types';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
+import {
+  DISCORD_PROFILE_LINK,
+  SPOTIFY_PROFILE_DSP as mockSpotifyDsp,
+} from '@/tests/fixtures/profile-destinations';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import { ProfileCompactSurface } from '../../../components/features/profile/templates/ProfileCompactSurface';
@@ -69,7 +75,7 @@ const {
     );
   }
   return {
-    mockCanonicalProfileDSPs: vi.fn(() => []),
+    mockCanonicalProfileDSPs: vi.fn<typeof getCanonicalProfileDSPs>(() => []),
     mockUseProfileShell: vi.fn(),
     mockUseIsAuthenticated: vi.fn(() => false),
     mockProfileInlineNotificationsCTA: vi.fn(),
@@ -224,8 +230,7 @@ vi.mock('@/lib/dsp', () => ({
 }));
 
 vi.mock('@/lib/profile-dsps', () => ({
-  getCanonicalProfileDSPs: (...args: unknown[]) =>
-    mockCanonicalProfileDSPs(...args),
+  getCanonicalProfileDSPs: mockCanonicalProfileDSPs,
 }));
 
 vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
@@ -1010,7 +1015,7 @@ describe('ProfileCompactTemplate', () => {
       within(branding).getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${mockArtist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${mockArtist.handle}`
     );
   });
 
@@ -1421,7 +1426,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('does not push an intermediate profile URL when deep-linked into a mode', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
     window.history.replaceState(null, '', '/test-artist?mode=listen');
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
 
@@ -1487,7 +1492,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('does not push a source-less URL before the source param hydrates', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
     window.history.replaceState(null, '', '/test-artist?source=qr');
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
 
@@ -1866,7 +1871,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('renders the alerts tab when ?mode=subscribe is in the URL', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
     window.history.replaceState(null, '', '/test-artist?mode=subscribe');
 
     render(
@@ -2173,7 +2178,10 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('renders the Music tab when ?mode=listen is in the URL even when releases exist', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([
+      mockSpotifyDsp,
+      DISCORD_PROFILE_LINK,
+    ]);
     window.history.replaceState(null, '', '/test-artist?mode=listen');
 
     render(
@@ -2199,6 +2207,9 @@ describe('ProfileCompactTemplate', () => {
 
     expect(screen.getByTestId('profile-bottom-nav')).toBeInTheDocument();
     expect(window.location.search).toBe('?mode=listen');
+    expect(mockProfilePrimaryTabPanel).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dsps: [mockSpotifyDsp] })
+    );
   });
 
   it('prioritizes the ticket CTA without rendering tour metadata in the hero', async () => {
@@ -2620,7 +2631,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('falls back to the mode prop when the URL has no mode param', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
 
     render(
       <ProfileCompactTemplate
@@ -2641,7 +2652,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('updates requested mode when the fallback mode prop changes', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
 
     const { rerender } = render(
       <ProfileCompactTemplate
@@ -2679,7 +2690,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('keeps modeOverride in sync when user interactions switch primary tabs', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
 
     render(
       <ProfileCompactTemplate
@@ -2753,7 +2764,7 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('does not rewrite the URL when a non-mode drawer opens over a deep-linked mode', async () => {
-    mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+    mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
     window.history.replaceState(null, '', '/test-artist?mode=listen');
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
 
@@ -3460,7 +3471,7 @@ describe('ProfileCompactTemplate', () => {
     });
 
     it('starts ?mode=listen from the server mode, then syncs after hydration', async () => {
-      mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+      mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
       window.history.replaceState(null, '', '/test-artist?mode=listen');
 
       render(
@@ -3483,7 +3494,7 @@ describe('ProfileCompactTemplate', () => {
     });
 
     it('starts ?mode=subscribe from the server mode, then syncs after hydration', async () => {
-      mockCanonicalProfileDSPs.mockReturnValue([{ platform: 'spotify' }]);
+      mockCanonicalProfileDSPs.mockReturnValue([mockSpotifyDsp]);
       window.history.replaceState(null, '', '/test-artist?mode=subscribe');
 
       render(

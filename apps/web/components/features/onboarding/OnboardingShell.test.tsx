@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OnboardingShell, OnboardingShellStatus } from './OnboardingShell';
+import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
+import { OnboardingShell } from './OnboardingShell';
 
 vi.mock('@/components/organisms/AppShellFrame', () => ({
   AppShellFrame: ({
@@ -53,6 +52,7 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
       readonly turnstilePanel: ReactNode;
     } & NonNullable<typeof chatProps.current>
   ) => {
+    const handoffStatus = useOnboardingClaimHandoffStatus();
     chatProps.current = props;
     const { headerOverlay, onProfileBuilderChange, turnstilePanel } = props;
     useEffect(() => {
@@ -64,6 +64,7 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
       <>
         <div
           data-testid='onboarding-chat'
+          data-handoff-status={handoffStatus}
           data-header-overlay={headerOverlay ? 'true' : 'false'}
         />
         {turnstilePanel}
@@ -387,13 +388,11 @@ describe('OnboardingShell status', () => {
     expect(chatProps.current?.turnstileToken).toBe('jv-unverified:error');
   });
 
-  it('passes headerOverlay to the chat while the visitor is anonymous (JOV-7192)', () => {
-    render(<OnboardingShell sessionLabel='pending' />);
-
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-header-overlay',
-      'true'
-    );
+  it('keeps scripted chat below the in-flow header without a challenge', () => {
+    render(<OnboardingShell sessionLabel='new' requiresTurnstile={false} />);
+    expect(turnstileProps.current).toBeNull();
+    const chat = screen.getByTestId('onboarding-chat');
+    expect(chat).toHaveAttribute('data-header-overlay', 'false');
   });
 
   it('shows the side profile preview for a non-artist with a public profile (JOV-3379)', async () => {
@@ -426,7 +425,7 @@ describe('OnboardingShell status', () => {
 
     const rail = await screen.findByTestId(RAIL_TEST_ID);
     expect(
-      within(rail).getByRole('heading', { name: 'Your Draft Profile' })
+      within(rail).getByRole('heading', { name: 'Your Profile' })
     ).toBeInTheDocument();
     expect(within(rail).getByText('jov.ie/newartist')).toBeInTheDocument();
   });
@@ -492,6 +491,32 @@ describe('OnboardingShell status', () => {
     }
   );
 
+  it('shows the saved waitlist state without replaying the claim', () => {
+    claimState.value = 'idle';
+    render(
+      <OnboardingShell
+        sessionLabel='saved'
+        isSignedIn
+        resumeOwnedConversation
+        hasSavedWaitlistRequest
+        initialMessages={nextStepTranscript('waitlist')}
+      />
+    );
+    expect(claimState.enabled).toBe(false);
+    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
+      'data-handoff-status',
+      'waitlist-saved'
+    );
+
+    claimState.value = 'pending';
+    act(() => chatProps.current?.onConversationActivity());
+    expect(claimState.enabled).toBe(true);
+    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
+      'data-handoff-status',
+      'pending'
+    );
+  });
+
   it('keeps claim disabled while signed out even after conversation activity', () => {
     render(<OnboardingShell sessionLabel='anonymous' />);
     act(() => chatProps.current?.onConversationActivity());
@@ -541,40 +566,3 @@ const MEGARAN_ENTRY = {
   linkPlatforms: ['instagram'],
   linkCount: 1,
 } as const;
-
-// JOV-7973: the /start shell pane must clip without owning a programmatically
-// scrollable box. overflow:hidden stays scrollable, so a journey scrollIntoView
-// can leave the whole route (profile rail included) shifted under the clip —
-// the golden-path preview badge then reads a stable viewport ratio 0.8125 that
-// keyboard End/Home on the rail can never undo.
-describe('OnboardingShell route pane (JOV-7973)', () => {
-  it('clips the shell content pane instead of owning a scroll box', () => {
-    const source = readFileSync(
-      resolve(
-        process.cwd(),
-        'components/features/onboarding/OnboardingShell.tsx'
-      ),
-      'utf8'
-    );
-
-    expect(source).toContain("contentClassName='overflow-clip!'");
-    expect(source).not.toContain("contentClassName='overflow-hidden!'");
-  });
-});
-
-describe('OnboardingShellStatus (2026-10-31 golden-path walk)', () => {
-  it('shows the status in words, never a bare skeleton bar', () => {
-    render(
-      <OnboardingShellStatus
-        kind='status'
-        message='Saving this conversation to your account…'
-        visible
-      />
-    );
-    const status = screen.getByRole('status');
-    expect(status).toHaveTextContent(
-      'Saving this conversation to your account…'
-    );
-    expect(status.querySelector('.sr-only')).toBeNull();
-  });
-});

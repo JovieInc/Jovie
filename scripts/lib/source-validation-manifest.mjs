@@ -235,6 +235,11 @@ export const NOT_LOCAL = Object.freeze([
       'requires PR title/body and a trusted base commit range; the anti-slop source guard runs repository spelling and V8 regressions locally',
   },
   { match: 'product-lane-classifier', reason: 'classification, not a verdict' },
+  {
+    match: '$scan_dir/brand-scrub.py',
+    reason:
+      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+  },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {
     match: 'performance-factory',

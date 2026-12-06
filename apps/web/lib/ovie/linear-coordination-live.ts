@@ -8,6 +8,13 @@ import type {
 
 const LINEAR_GRAPHQL_URL = 'https://api.linear.app/graphql';
 
+export class LinearRateLimitError extends Error {
+  constructor() {
+    super('Linear API rate limited');
+    this.name = 'LinearRateLimitError';
+  }
+}
+
 export async function linearGraphql<T>(
   query: string,
   variables: Record<string, unknown>
@@ -26,17 +33,29 @@ export async function linearGraphql<T>(
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) {
-    throw new Error(`Linear API error (${response.status})`);
-  }
-  const payload = (await response.json()) as {
+  if (response.status === 429) throw new LinearRateLimitError();
+  // Linear can return quota exhaustion as a GraphQL error with HTTP 400.
+  const payload = (
+    response.ok
+      ? await response.json()
+      : response.status === 400
+        ? await response.json().catch(() => null)
+        : null
+  ) as {
     data?: T;
-    errors?: Array<{ message: string }>;
-  };
-  if (payload.errors?.length) {
+    errors?: Array<{ message?: string; extensions?: { code?: string } }>;
+  } | null;
+  if (
+    Array.isArray(payload?.errors) &&
+    payload.errors.some(error => error?.extensions?.code === 'RATELIMITED')
+  ) {
+    throw new LinearRateLimitError();
+  }
+  if (!response.ok) throw new Error(`Linear API error (${response.status})`);
+  if (payload?.errors?.length) {
     throw new Error(payload.errors[0]?.message ?? 'Linear GraphQL error');
   }
-  if (!payload.data) {
+  if (!payload?.data) {
     throw new Error('Linear GraphQL returned empty data');
   }
   return payload.data;

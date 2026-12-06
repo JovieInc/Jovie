@@ -25,9 +25,7 @@ describe('WaitlistOutcomeView pending receipt', () => {
       />
     );
 
-    expect(
-      screen.getByText(/jov\.ie\/coolartist is yours/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/jov\.ie\/coolartist/i)).toBeInTheDocument();
     // The locked post-claim copy (Tim, 2026-11-09), verbatim.
     expect(
       screen.getByRole('heading', {

@@ -130,6 +130,13 @@ const shardArgv = (() => {
   const next = i !== -1 ? process.argv[i + 1] : undefined;
   return next && !next.startsWith('--') ? next : null;
 })();
+// Vitest runs thresholds even with the blob reporter. A coverage shard owns
+// collection only: the complete nightly merge runs the existing full floors.
+const isShardedCoverageBlob =
+  isCoverageRun &&
+  shardArgv !== null &&
+  process.argv.includes('--reporter=blob');
+const partialCoverageRun = isExactHeadCoverageRun || isShardedCoverageBlob;
 const junitOutputFile =
   process.env.VITEST_JUNIT_OUTPUT_FILE ??
   (isCI && shardArgv
@@ -290,7 +297,9 @@ export default defineConfig({
       provider: 'v8',
       reporter: isExactHeadCoverageRun
         ? ['text', 'json']
-        : ['text', 'json', 'html', 'lcov'],
+        : isShardedCoverageBlob
+          ? []
+          : ['text', 'json', 'html', 'lcov'],
       reportsDirectory: './coverage',
       ...(coverageInclude.length > 0
         ? { include: coverageInclude, all: true }
@@ -318,7 +327,7 @@ export default defineConfig({
       // and must not collect coverage. Per-glob floors apply when `--coverage`
       // is passed (nightly `test:coverage`). Exact-head changed-line coverage
       // uses the 60% patch ratchet instead of those full-suite glob floors.
-      thresholds: isExactHeadCoverageRun
+      thresholds: partialCoverageRun
         ? {
             lines: 0,
             branches: 0,
@@ -343,7 +352,10 @@ export default defineConfig({
             },
             'lib/ovie/summer-admissions.ts': { branches: 95, lines: 100 },
             'lib/ovie/summer-ci-audit.ts': { branches: 100, lines: 100 },
-            'lib/ovie/summer-task-admissions.ts': { branches: 100, lines: 100 },
+            'lib/ovie/summer-task-admissions.ts': {
+              branches: 100,
+              lines: 100,
+            },
             'lib/ovie/summer-product-paths.ts': { branches: 100, lines: 100 },
             'lib/ovie/summer-shadow-client.ts': { branches: 100, lines: 100 },
           },

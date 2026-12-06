@@ -6,11 +6,7 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
-import {
-  prepareContactsCapture,
-  routeChangedFiles,
-} from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
-import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('Contacts surface route', () => {
@@ -83,6 +79,20 @@ describe('Contacts surface route', () => {
     expect(
       routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
+    // Speaker routing, Eve admission, and the chat HTTP handler return events,
+    // not markup (JOV-14997, JOV-14998).
+    expect(
+      routeChangedFiles([
+        'apps/web/app/api/chat/route.ts',
+        'apps/web/lib/ovie/summer-eve-speaker.ts',
+        'apps/web/lib/ovie/summer-failure.ts',
+        'apps/web/lib/ovie/summer-forbidden-fallbacks.ts',
+        'apps/web/lib/ovie/summer-fast-speaker.ts',
+        'apps/web/lib/ovie/summer-stream.ts',
+        'apps/web/lib/ovie/summer-transport.ts',
+        'apps/web/lib/ovie/summer-turn-admission.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
     // Stripe webhook and billing reconciliation server code (JOV-14727).
     expect(
       routeChangedFiles([
@@ -90,12 +100,16 @@ describe('Contacts surface route', () => {
         'apps/web/app/api/stripe/webhooks/route.ts',
         'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/stripe/customer-sync/queries.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
         'apps/web/lib/stripe/webhooks/base-handler.ts',
         'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
         'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
         'apps/web/lib/stripe/webhooks/reconciliation.ts',
+        'apps/web/lib/stripe/webhooks/utils.ts',
+        'apps/web/app/api/billing/status/route.ts',
+        'apps/web/lib/billing/status-cache.ts',
       ])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
   });
@@ -110,119 +124,48 @@ describe('Contacts surface route', () => {
       ]).routes
     ).toEqual(['/app/contacts']);
   });
+
+  it('routes Audience member detail rails to the existing Contacts capture', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx',
+    ]);
+    expect(routing.routes).toEqual(['/app/contacts']);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
 });
 
-describe('Contacts capture state contract', () => {
-  function pageFixture({
-    loaded = true,
-    matchingRail = true,
-    authenticated = true,
-  } = {}) {
-    const events = [];
-    const locator = path => ({
-      filter: options =>
-        locator(`${path}:${options.hasText ? 'loaded' : 'filtered'}`),
-      first: () => locator(path),
-      getByTestId: id => locator(`${path}/${id}`),
-      getByRole: role => locator(`${path}/${role}`),
-      locator: selector => locator(`${path}/${selector}`),
-      getByText: text => locator(`${path}/match:${text}`),
-      innerText: async () => 'Priya Anand',
-      click: async () => events.push('select-existing-contact'),
-      waitFor: async () => {
-        if (!authenticated && path.includes('contacts-workspace'))
-          throw new Error('Authenticated Contacts workspace unavailable');
-        if (!loaded && path.includes('contacts-toolbar-count'))
-          throw new Error('Contacts data unavailable');
-        if (!matchingRail && path.includes('match:'))
-          throw new Error('Selected contact detail missing');
-        events.push(path);
-      },
+describe('Chat tool result capture', () => {
+  const route = '/renders/surfaces/chat-tool-result';
+  const card = 'apps/web/components/jovie/components/ChatOpsDataCard.tsx';
+
+  it.each([
+    card,
+    'apps/web/components/jovie/tool-ui.tsx',
+    'apps/web/lib/chat/tool-ui-registry.ts',
+    'apps/web/lib/chat/tool-events.ts',
+    'apps/web/lib/ovie/ops-card.ts',
+    'apps/web/lib/ovie/summer-chart-cards.ts',
+    'apps/web/lib/ovie/summer-chart-cards.server.ts',
+  ])('captures a populated conversation for %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [route],
+      review_status: 'advisory',
     });
-    return { page: locator('page'), events };
-  }
-
-  it('requires populated data, selects an existing contact, and verifies matching detail', async () => {
-    const { page, events } = pageFixture();
-    expect(await prepareContactsCapture(page)).toEqual({
-      state: 'contacts-selected-detail',
-      selectedContact: 'Priya Anand',
-    });
-    expect(events).toContain('select-existing-contact');
-    expect(events.at(-1)).toContain('match:Priya Anand');
   });
 
-  it('cannot certify an empty/error table or an unrelated detail rail', async () => {
-    const loading = pageFixture({ loaded: false });
-    await expect(prepareContactsCapture(loading.page)).rejects.toThrow(
-      'Contacts data unavailable'
-    );
-    expect(loading.events).not.toContain('select-existing-contact');
-    await expect(
-      prepareContactsCapture(pageFixture({ matchingRail: false }).page)
-    ).rejects.toThrow('Selected contact detail missing');
-  });
-
-  it('cannot certify an unauthenticated page as Contacts coverage', async () => {
-    const fixture = pageFixture({ authenticated: false });
-    await expect(prepareContactsCapture(fixture.page)).rejects.toThrow(
-      'Authenticated Contacts workspace unavailable'
-    );
-    expect(fixture.events).not.toContain('select-existing-contact');
-  });
-
-  it('requires selected-detail evidence even if a Contacts PNG was recorded', () => {
-    const manifest = {
-      routes: ['/app/contacts'],
-      viewports: { desktop: {} },
-      captures: [
-        {
-          route: '/app/contacts',
-          viewport: 'desktop',
-          status: 'captured',
-          path: 'contacts.png',
-        },
-      ],
-    };
-    expect(validateCaptureManifest(manifest).ok).toBe(false);
-    manifest.captures[0].observed = {
-      state: 'contacts-selected-detail',
-      selectedContact: 'Priya Anand',
-    };
-    expect(validateCaptureManifest(manifest).ok).toBe(true);
-  });
-
-  it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
-    const files = [
-      'apps/ios/Jovie/ContactsView.swift',
-      'apps/macos/Jovie/ContactsView.swift',
-      'apps/web/app/(admin)/page.tsx',
-      'apps/web/app/(home)/page.tsx',
+  it('keeps unknown chat data and operator surfaces fail-closed', () => {
+    const gaps = [
+      'apps/web/lib/chat/unknown-card.ts',
+      'apps/web/app/app/(shell)/admin/ExampleOpsPanel.tsx',
     ];
-    const routing = routeChangedFiles(files);
-    expect(routing.routes).toEqual(['/']);
-    expect(routing.missingCoverage.map(item => item.file)).toEqual(
-      files.slice(0, 3)
-    );
-    const dir = await mkdtemp(join(tmpdir(), 'visual-missing-surface-'));
-    try {
-      await writeFile(join(dir, 'routing.json'), JSON.stringify(routing));
-      await writeFile(
-        join(dir, 'manifest.json'),
-        JSON.stringify({ captures: [{ route: '/', status: 'captured' }] })
-      );
-      const result = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { capture: 'success' },
-      });
-      expect(result.ok).toBe(false);
-      expect(result.status).toBe('unavailable');
-      expect(result.missingEvidence).toContain(
-        `unsupported-surface:${files[0]}`
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    expect(routeChangedFiles([card, ...gaps])).toMatchObject({
+      routes: [route],
+      review_status: 'unavailable',
+      missingCoverage: gaps.map(file => ({
+        file,
+        reason: 'unsupported-surface',
+      })),
+    });
   });
 });
 
@@ -231,13 +174,15 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     loadYaml(readFileSync('.github/workflows/pr-visual-review.yml', 'utf8'))
   );
   const steps = workflow.jobs.capture.steps;
-  const route = steps.find(step => step.id === 'route');
+  const route = workflow.jobs.route.steps.find(step => step.id === 'route');
   const chromium = steps.find(
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
     expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
-    expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
+    expect(
+      steps.findIndex(step => step.name === 'Restore changed files')
+    ).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');
     const head = 'a'.repeat(40);
@@ -280,7 +225,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
           ['build', 'server', 'routed_capture'].includes(step.id)
         ),
       ]) {
-        expect(step.if).toContain("steps.route.outputs.has_routes == 'true'");
+        expect(step.if).toContain("needs.route.outputs.has_routes == 'true'");
       }
       const gate = steps.find(
         step => step.name === 'Enforce visual evidence (fail-closed)'
@@ -493,4 +438,62 @@ describe('launch presentation producers', () => {
       expect(validateCaptureManifest(manifest).ok).toBe(false);
     }
   );
+});
+
+const backgroundWorkFiles = [
+  'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
+  'apps/web/app/api/dsp/catalog-scan/route.ts',
+  'apps/web/app/api/dsp/matches/[id]/confirm/route.ts',
+  'apps/web/app/api/link/[id]/route.ts',
+  'apps/web/app/api/profile/pac-event/route.ts',
+  'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
+  'apps/web/app/api/webhooks/sms/route.ts',
+  'apps/web/app/api/youtube-thumbnails/preview/route.ts',
+  'apps/web/lib/blob-inspection.ts',
+  'apps/web/lib/services/album-art/storage.ts',
+];
+
+it('server-side background work does not require visual capture', () => {
+  expect(routeChangedFiles(backgroundWorkFiles)).toEqual({
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+it('a mixed diff still routes rendered UI and fails closed for unclassified files', () => {
+  const unknown = 'apps/web/lib/services/album-art/unknown.ts';
+  const result = routeChangedFiles([
+    ...backgroundWorkFiles,
+    'apps/web/components/features/onboarding/OnboardingChat.tsx',
+    unknown,
+  ]);
+  expect(result.shouldReview).toBe(true);
+  expect(result.routes).toEqual(['/start']);
+  expect(result.missingCoverage).toEqual([
+    { file: unknown, reason: 'unsupported-surface' },
+  ]);
+});
+
+describe('dashboard shell profile payload capture', () => {
+  it.each([
+    'DashboardShellContent.tsx',
+    'app-shell-route-context.tsx',
+    'dashboard/actions.ts',
+    'dashboard/actions/dashboard-data.ts',
+    'dashboard/dashboard-shell-data.ts',
+  ])('captures the loaded authenticated shell for %s', file => {
+    expect(routeChangedFiles([`apps/web/app/app/(shell)/${file}`])).toEqual({
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
 });

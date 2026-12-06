@@ -15,7 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = join(HERE, 'pen-live-canvas-persist.mjs');
 const CANONICAL = join(
   homedir(),
-  'Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen'
+  'Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen'
 );
 const SECOND_FILE = join(
   homedir(),
@@ -29,7 +29,7 @@ const TONIGHT_SIZE = 13_592_453;
 function attachInput(overrides = {}) {
   return {
     phase: 'attach',
-    workspaceProfile: 'jovie-founder-design-studio',
+    workspaceProfile: 'jovie-canonical',
     lockedExpectedPath: CANONICAL,
     activePath: CANONICAL,
     attachMode: 'desktop',
@@ -154,7 +154,7 @@ test('CLI attach on dirty canonical exits 0', () => {
       '--phase',
       'attach',
       '--profile',
-      'jovie-founder-design-studio',
+      'jovie-canonical',
       '--active-path',
       CANONICAL,
       '--attach-mode',
@@ -184,7 +184,7 @@ test('CLI persist rejects tonight’s frozen mtime Saved claim', () => {
       '--phase',
       'persist',
       '--profile',
-      'jovie-founder-design-studio',
+      'jovie-canonical',
       '--active-path',
       CANONICAL,
       '--attach-mode',
@@ -228,7 +228,7 @@ test('CLI persist passes when canonical mtime moves', () => {
       '--phase',
       'persist',
       '--profile',
-      'jovie-founder-design-studio',
+      'jovie-canonical',
       '--active-path',
       CANONICAL,
       '--attach-mode',

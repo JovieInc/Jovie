@@ -12,7 +12,8 @@ describe('SidebarNavItem active chrome', () => {
     const icon = getSidebarNavIconClassName({ active: true });
 
     expect(row).toContain('text-primary-token');
-    expect(row).toContain('shadow-none');
+    // The active row carries the only soft glow in the dimmed rail.
+    expect(row).toContain('shadow-(--sidebar-active-glow)');
     expect(row).not.toContain('inset_2px_0');
     expect(row).not.toContain('before:');
     expect(row).not.toContain('after:');

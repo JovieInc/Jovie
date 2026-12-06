@@ -1,6 +1,7 @@
 /** The @jovie/ui stand-ins CommandPalette.test.tsx mocks the package with. */
 import type {
   ButtonHTMLAttributes,
+  HTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
   Ref,
@@ -33,6 +34,22 @@ const ui = {
       {children}
     </button>
   ),
+  // The dialog search field frames its icon and input in CompositeField.
+  CompositeField: ({
+    children,
+    shape: _shape,
+    size: _size,
+    surface: _surface,
+    ...props
+  }: HTMLAttributes<HTMLDivElement> & {
+    shape?: string;
+    size?: string;
+    surface?: string;
+  }) => (
+    <div data-component='composite-field' {...props}>
+      {children}
+    </div>
+  ),
   // CmdKMainPlaneSearchInput draws through HostDrawnInput; keep a real
   // <input> so focus and aria-label queries match production.
   HostDrawnInput: ({
@@ -43,5 +60,11 @@ const ui = {
   }) => <input ref={ref} data-host-drawn='' {...props} />,
 };
 
-export const { Dialog, DialogContent, Button, PlainButton, HostDrawnInput } =
-  ui;
+export const {
+  Dialog,
+  DialogContent,
+  Button,
+  PlainButton,
+  CompositeField,
+  HostDrawnInput,
+} = ui;

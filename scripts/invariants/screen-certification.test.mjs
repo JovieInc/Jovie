@@ -14,6 +14,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { spawnSync } from '../lib/child-process.mjs';
+import { withRecordedTransportFailure } from './__tests__/fixtures/screen-proof-transport-fixture.mjs';
 import {
   readProductReferenceOwner,
   screenNeedsProductReferences,
@@ -620,10 +621,13 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     ]);
   });
 
-  it('registers the canonical Links workspace and its legacy redirect', () => {
+  it('binds the Links workspace to its rendered proof route', () => {
+    assert.equal(SCREEN_PROOF_ROUTES['web.links'], '/app/links');
     const sources = [
       'apps/web/app/app/(shell)/links/page.tsx',
       'apps/web/app/app/(shell)/dashboard/links/page.tsx',
+      'apps/web/app/app/(shell)/links/links-data.ts',
+      'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
     ];
     const screen = SCREEN_REGISTRY.find(entry => entry.id === 'web.links');
 
@@ -2319,18 +2323,12 @@ if (p.endsWith('/zip')) {
   });
 
   it('accepts Next catch-all sources for web.smartlink-release and still rejects traversal', () => {
-    const root = mkdtempSync(join(tmpdir(), 'screen-resolver-catchall-'));
-    const priorPath = process.env.PATH;
-    try {
+    withRecordedTransportFailure(readArguments => {
       const screen = SCREEN_REGISTRY.find(
         entry => entry.id === 'web.smartlink-release'
       );
       assert.ok(screen);
       assert.ok(screen.sources.some(source => source.includes('[...slug]')));
-      const gh = join(root, 'gh');
-      writeFileSync(gh, '#!/bin/sh\nexit 1\n');
-      chmodSync(gh, 0o755);
-      process.env.PATH = `${root}:${priorPath}`;
       const context = {
         headSha: HEAD,
         screenId: screen.id,
@@ -2350,6 +2348,11 @@ if (p.endsWith('/zip')) {
         accepted.findings.join('\n'),
         /controlled resolver request is invalid/
       );
+      const expectedArguments = Array.from({ length: 3 }, () => [
+        'api',
+        'repos/JovieInc/Jovie/actions/artifacts/12045112840',
+      ]).flat();
+      assert.deepEqual(readArguments(), expectedArguments);
 
       const traversed = resolveTrustedScreenProof({
         artifactId: 12045112840,
@@ -2362,10 +2365,8 @@ if (p.endsWith('/zip')) {
         traversed.findings.join('\n'),
         /controlled resolver request is invalid/
       );
-    } finally {
-      process.env.PATH = priorPath;
-      rmSync(root, { force: true, recursive: true });
-    }
+      assert.deepEqual(readArguments(), expectedArguments);
+    });
   });
 
   it('fails resolver requests with specific reasons: forged, stale, wrong-build, incomplete, unavailable', () => {
@@ -4183,37 +4184,35 @@ if (p.endsWith('/zip')) {
     ]);
   });
 
-  it('registers the renders marketing surfaces for changed-surface certification', () => {
+  it('registers marketing and neutral render fixture sources for certification', () => {
+    const id = 'web.marketing-renders';
     const source = 'apps/web/app/(marketing)/renders/';
-    const screen = SCREEN_REGISTRY.find(
-      entry => entry.id === 'web.marketing-renders'
-    );
+    const neutralSource =
+      'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx';
+    const founderFunnelSource =
+      'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx';
+    const screen = SCREEN_REGISTRY.find(entry => entry.id === id);
 
     assert.deepEqual(screen, {
-      id: 'web.marketing-renders',
+      id,
       platform: 'web',
       owner: 'marketing-renders',
-      sources: [source],
+      sources: [source, neutralSource, founderFunnelSource],
       viewports: ['desktop', 'mobile'],
     });
 
     const result = evaluateChangedScreens({
       changedFiles: [
-        { path: 'apps/web/app/(marketing)/renders/page.tsx', status: 'M' },
-        {
-          path: 'apps/web/app/(marketing)/renders/[state]/page.tsx',
-          status: 'M',
-        },
+        { path: `${source}page.tsx`, status: 'M' },
+        { path: `${source}[state]/page.tsx`, status: 'M' },
+        { path: neutralSource, status: 'M' },
+        { path: founderFunnelSource, status: 'A' },
       ],
       headSha: HEAD,
     });
     assert.deepEqual(result.issues, []);
     assert.deepEqual(result.changedScreens, [
-      {
-        id: 'web.marketing-renders',
-        verdict: 'evidence-required',
-        findings: [],
-      },
+      { id, verdict: 'evidence-required', findings: [] },
     ]);
   });
 

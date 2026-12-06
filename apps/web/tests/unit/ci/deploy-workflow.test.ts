@@ -905,7 +905,7 @@ describe('deploy workflow Vercel env resolution', () => {
     );
     expect(
       workflow.match(/PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'/g)
-    ).toHaveLength(3);
+    ).toHaveLength(4); // + staging-golden-path-walk (step-scoped, like the others)
     expect(oauthStep).toContain(
       'pnpm exec playwright test tests/e2e/oauth-providers.spec.ts'
     );
@@ -3163,7 +3163,7 @@ describe('CI E2E smoke workflow', () => {
       'utf8'
     );
     const authHelper = readFileSync(
-      resolve(repoRoot, 'apps/web/tests/helpers/auth.ts'),
+      resolve(repoRoot, 'apps/web/tests/helpers/better-auth-email-otp.ts'),
       'utf8'
     );
     const packageJson = JSON.parse(
@@ -3231,7 +3231,7 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'Golden path requires the dedicated real-auth lane'
     );
-    expect(goldenPathSpec).toContain('prepareBetterAuthEmailOtp(page, {');
+    expect(goldenPathSpec).toContain('prepareGoldenPathEmailOtp(page, {');
     // Keep → auth (JOV-14011): approve the app user and record operator
     // proof before the claim response so the mount claim can publish.
     expect(goldenPathSpec).toContain(
@@ -3244,7 +3244,9 @@ describe('CI E2E smoke workflow', () => {
     expect(authHelper).toContain(
       "const signInRoute = '**/api/auth/sign-in/email-otp'"
     );
-    expect(authHelper).toContain("readonly entryPath: '/signup' | '/signin'");
+    expect(authHelper).toMatch(
+      /readonly entryPath:\s*\| '\/signup'\s*\| '\/signin'/u
+    );
     expect(authHelper).toContain("page.getByLabel('Email')");
     expect(authHelper).toContain("'Send sign-in code'");
     expect(authHelper).toContain("name: 'Change email'");
@@ -3296,7 +3298,10 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'resetAuthStatePreservingOnboardingSession(page.context())'
     );
-    expect(goldenPathSpec).toContain('completeGoldenPathBillingJourney({');
+    expect(goldenPathSpec).toMatch(
+      /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
+    );
+    expect(goldenPathSpec).toContain('await completeBilling({');
     expect(goldenPathSpec).toContain('accounts.google.com');
     expect(billingHelper).toContain('getRequiredStripeTestContext()');
     expect(billingHelper).toContain('materializeTestCheckoutCompletion(');

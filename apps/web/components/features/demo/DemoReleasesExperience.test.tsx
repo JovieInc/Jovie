@@ -222,4 +222,30 @@ describe('DemoReleasesExperience certificate', () => {
     },
     FULL_SHELL_TIMEOUT_MS
   );
+
+  it(
+    'renders a supplied captureReleases catalog instead of the persona rows',
+    async () => {
+      const { FOUNDER_DEMO_RELEASE_VIEW_MODELS } = await import(
+        './mock-release-data'
+      );
+      const [first] = FOUNDER_DEMO_RELEASE_VIEW_MODELS;
+      renderDemo({
+        variant: 'founder',
+        captureReleases: [
+          { ...first, id: 'capture-only', title: 'Capture Only' },
+        ],
+      });
+
+      await waitFor(() =>
+        expect(
+          document.querySelector('[data-shell-release-row]')
+        ).toHaveTextContent('Capture Only')
+      );
+      expect(
+        document.querySelectorAll('[data-shell-release-row]')
+      ).toHaveLength(1);
+    },
+    FULL_SHELL_TIMEOUT_MS
+  );
 });

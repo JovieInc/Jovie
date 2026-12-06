@@ -18,7 +18,7 @@ import {
 } from '@/components/homepage/intent-store';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { OnboardingChat } from './OnboardingChat';
+import { OnboardingChat } from './OnboardingChat'; // ONB-76/78/80 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -29,8 +29,7 @@ const chat = vi.hoisted(() => ({
   onError: undefined as undefined | ((error: Error) => void),
 }));
 
-// The chat transport is the only stand-in: the composer, message rows and
-// recovery rows below are the real components.
+// Transport stand-in only; ONB-74/78/80 auth+enrichment CTA: OnboardingChat.auth-cta.test.tsx.
 vi.mock('next/dynamic', async () => {
   const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
   return { default: dynamic };
@@ -123,8 +122,10 @@ describe('OnboardingChat states', () => {
     chat.onError = undefined;
   });
 
-  it('opens on the blank entry with the composer ready', async () => {
-    const { container } = render(<OnboardingChat {...verified} />);
+  it('opens the scripted entry with the composer ready before any challenge', async () => {
+    const { container } = render(
+      <OnboardingChat requiresTurnstile={false} turnstileToken={null} />
+    );
 
     expect(
       await screen.findByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
@@ -133,9 +134,45 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    ['Plan A Release', 'Help me plan my next release.'],
+    [
+      'Find My Spotify Artist',
+      "I'm an artist — help me find my Spotify profile.",
+    ],
+    ['Build Artist Profile', 'Help me build my artist profile.'],
+  ])('sends the %s chip after verification', async (label, prompt) => {
+    const onTurnstileRequired = vi.fn();
+    const { rerender } = render(
+      <OnboardingChat
+        turnstileToken={null}
+        turnstileStatus='interactive'
+        onTurnstileRequired={onTurnstileRequired}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(onTurnstileRequired).toHaveBeenCalledWith(
+      'One quick check before we send'
+    );
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox')).toHaveValue(prompt);
+
+    rerender(
+      <OnboardingChat {...verified} onTurnstileRequired={onTurnstileRequired} />
+    );
+
+    expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({ text: prompt });
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
   it('shows the mobile profile peek above the composer without replacing it', async () => {
     // JOV-14243: 390 peek strip sits above the keyboard; inputs stay put.
-    const { container } = render(
+    const { container, rerender } = render(<OnboardingChat {...verified} />);
+    const composer = await screen.findByRole('textbox');
+    await userEvent.type(composer, 'My next release');
+    rerender(
       <OnboardingChat
         {...verified}
         profilePeekState={{
@@ -155,7 +192,9 @@ describe('OnboardingChat states', () => {
     expect(
       await screen.findByTestId('onboarding-profile-peek-strip')
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBe(composer);
+    expect(composer).toHaveValue('My next release');
+    expect(composer).toHaveFocus();
     await expectNoA11yViolations(container);
   });
 

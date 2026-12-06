@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   profile: vi.fn(),
   hasOfferState: vi.fn(),
   recordOfferEvent: vi.fn(),
+  recordCheckoutShown: vi.fn(),
 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -39,6 +40,7 @@ vi.mock('@/lib/config/pricing', () => ({
 vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
   recordOnboardingUpgradeOfferEvent: mocks.recordOfferEvent,
+  recordOnboardingCheckoutShown: mocks.recordCheckoutShown,
 }));
 vi.mock('./OnboardingCheckoutClient', () => ({
   OnboardingCheckoutClient: () => null,
@@ -51,6 +53,7 @@ beforeEach(() => {
   mocks.profile.mockReset().mockResolvedValue({ selectedProfile: null });
   mocks.hasOfferState.mockReset().mockResolvedValue(false);
   mocks.recordOfferEvent.mockReset().mockResolvedValue({ ok: true });
+  mocks.recordCheckoutShown.mockReset().mockResolvedValue({ ok: true });
   delete process.env.PUBLIC_NOAUTH_SMOKE;
   delete process.env.NEXT_PUBLIC_E2E_MODE;
   delete process.env.VERCEL_ENV;
@@ -153,6 +156,11 @@ it('records offer seen and renders for a first-time claimed artist', async () =>
     'seen',
     'pro'
   );
+  expect(mocks.recordCheckoutShown).toHaveBeenCalledWith({
+    profileId: PROFILE_ID,
+    plan: 'pro',
+    source: 'upsell_intercept',
+  });
 });
 
 it('shows the offer exactly once: a prior receipt skips the upsell', async () => {

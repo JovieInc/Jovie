@@ -520,6 +520,14 @@ from the measured analysis expense. Event wiring and live commissioning remain
 with JOV-8419 and the JOV-2967 acceptance chain; these fixtures prove source
 behavior only.
 
+Compilation binds the exact reviewed analysis and evidence graph into its
+authorized digest, then rereads the source before qualifying the receipt.
+Learned-method selection checks the current analysis against that binding,
+including the existing check immediately before dispatch. A changed source
+retains the incumbent or holds a pending dispatch; historical receipts remain
+unchanged. Source owners must supply authoritative current records. Durable
+correction events and consumer invalidation remain JOV-8422 commissioning work.
+
 Ship now: expose this bounded owner boundary. Re-evaluate when admitted live
 events supply route/certificate and expense receipts. Then verify those receipts
 through the existing parent commissioning chain.
@@ -559,6 +567,26 @@ freshness, ten-minute escalation deadline, recovery result, next action, and ter
 health proof. A new generation wakes Summer once through Linear and reopens JOV-6004 when
 that invariant had been closed; unknown Linear/pool state remains degraded evidence in the
 status feed even when Linear cannot carry the escalation itself.
+
+### Portfolio delegation misses the ownership SLO
+
+For an `improvement-portfolio-slo` alert with
+`queued-in-todo:no-owner-yet`, open the delegated Linear issue and check its
+current status, assignee, and claim receipt. The 15-minute clock runs from the
+delegation timestamp to **In Progress with an owner**. If a claim already
+exists, record its timestamp and let the current owner continue.
+
+If the issue is still unassigned in Todo, check the latest Gem `tick.json`
+and `doctor.json` for a dispatch attempt, a vacant compatible slot, or an
+admission hold. Route the issue to the fleet coordinator for a direct claim
+through the existing ownership flow. If the issue has returned to Backlog,
+route it to Gem for an admission decision. Include the delegated issue ID,
+delegation timestamp, current Linear status, and any relevant Gem receipt.
+Summer reports the stall. Gem owns admission to Todo.
+
+Record the assignee and In Progress receipt on the stall issue once the
+handoff is accepted. The handoff and the delegated issue's remediation have
+separate completion criteria.
 
 ## Codex lane
 
@@ -617,12 +645,17 @@ Hyperagent can also repair existing PRs remotely (`hyperagent_repair.py`, enable
 ### Model pools
 
 `model-pools.json` is the one table of the fleet's pools: the Claude subscription, Hyperagent,
-Codex, Grok, Devin, Kimi, and the two metered routes (Vercel AI Gateway, Anthropic API key). Each
-row says what quota or credit is behind the pool and where its reset or expiry is read from.
-`model_pools.py` uses it in four places:
+the monthly Claude Platform API credit, Codex, Grok, Devin, Kimi, and the two metered routes
+(Vercel AI Gateway, Anthropic API key). Each row says what quota or credit is behind the pool
+and where its reset or expiry is read from. The policy and enforcement are:
 
-- Anthropic rule (Tim, 2026-11-11): Fable, Opus, Sonnet, Haiku and any `claude-*` run only on the
-  Claude subscription (`claude_lane.py`) or Hyperagent, never the Gateway or a metered API key.
+- Lane Anthropic rule (Tim, 2026-11-11): Fable, Opus, Sonnet, Haiku and any `claude-*` use the
+  Claude subscription (`claude_lane.py`) or Hyperagent. The Gateway and a metered API key remain
+  forbidden.
+- Monthly API credit exception (Tim, 2026-11-29): `anthropic-api-credits` permits Summer's planner
+  shadow through workload identity federation, with no API key, under its own
+  spend guard and the org's Console monthly spend limit. The pool has no lane signals or executors;
+  its `note` names the owning caller in `JovieInc/summer-config`.
 - CI: `python3 scripts/lanes/model_pools.py check` runs in the fast lane's guard chain and fails on
   any lane config, registry row or workflow that routes an Anthropic model through a forbidden or
   undeclared pool. Exceptions are named in the table with an owner and a removal trigger; one
@@ -638,7 +671,8 @@ row says what quota or credit is behind the pool and where its reset or expiry i
 - Direct API calls: `model_pool_calls.py` checks every model request body before it is sent
   (`scripts/apiclient`, the PR remediation swarm's model pick, the outcome judge). An Anthropic model
   addressed to the Gateway or `api.anthropic.com`, or a model request there whose model cannot be
-  read, is refused and recorded.
+  read, is refused and recorded. These generic callers have no workload identity federation credit
+  exception.
 - Selection: among available routes of the chosen capability class that still have soft allowance
   left, the pool whose unused allowance is lost first takes the run (Claude's 5 hour window while one is open; an idle lane has no expiry,
   Hyperagent's UTC day cap and credit expiry, the weekly reset of Codex and Grok from the capacity

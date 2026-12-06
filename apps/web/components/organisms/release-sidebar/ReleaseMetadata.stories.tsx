@@ -26,6 +26,7 @@ const meta = {
   component: ReleaseMetadata,
   parameters: {
     layout: 'centered',
+    jovie: { uncoveredProps: ['releaseId', 'values'] },
   },
   decorators: [
     Story => (

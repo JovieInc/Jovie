@@ -42,6 +42,46 @@ function mount(overrides: Partial<Parameters<typeof DecisionCard>[0]> = {}) {
 }
 
 describe('DecisionCard', () => {
+  it('offers custom answer labels with the same keyboard shortcuts', () => {
+    const { onApprove, onReject } = mount({
+      approveLabel: 'Yes',
+      rejectLabel: 'No',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'No' }), {
+      key: 'ArrowRight',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Yes' }), {
+      key: 'ArrowLeft',
+    });
+    expect(onApprove).toHaveBeenCalledOnce();
+    expect(onReject).toHaveBeenCalledOnce();
+  });
+
+  it('shows a design candidate frame and the live page before the decision', () => {
+    mount({
+      view: {
+        ...view,
+        images: [
+          {
+            href: '/api/ovie/design-candidates/a/1/frame-0123456789abcdef',
+            label: 'New Frame',
+          },
+          {
+            href: '/api/ovie/design-candidates/a/1/render-0123456789abcdef',
+            label: 'Current Page',
+          },
+        ],
+      },
+    });
+    const images = screen.getByTestId('decision-card-images');
+    expect(images.querySelectorAll('img')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'New Frame' })).toBeInTheDocument();
+    expect(
+      images.compareDocumentPosition(screen.getByRole('heading')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('renders the decision hierarchy: decision, default and deadline, facts, evidence, actions', () => {
     mount();
     const card = screen.getByTestId('decision-card');
@@ -222,7 +262,14 @@ describe('DecisionCard design-system conformance', () => {
 
   it('has a story for every state Tim reviews', () => {
     expect(Object.keys(DECISION_CARD_STORY_STATES).sort()).toEqual(
-      ['AutoShipped', 'Decided', 'Error', 'NearDeadline', 'Pending'].sort()
+      [
+        'AutoShipped',
+        'Decided',
+        'DesignCandidate',
+        'Error',
+        'NearDeadline',
+        'Pending',
+      ].sort()
     );
   });
 });

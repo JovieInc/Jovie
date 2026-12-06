@@ -493,6 +493,9 @@ export type DeliveryMerges = {
   readonly byRepo: Readonly<Record<DeliveryMergeRepo, CountMeasurement>>;
   readonly last7Days: CountMeasurement;
   readonly prior7Days: CountMeasurement;
+  readonly mergesPerDay7d?: number | null;
+  /** Fractional growth versus the preceding seven days. */
+  readonly wowGrowth?: number | null;
   /** Up to 12 PRs merged since `since`, newest first, for "done today". */
   readonly recent?: readonly DeliveryMergedPullRequest[];
 };
@@ -522,11 +525,7 @@ export type DeliverySummer = {
   readonly availability: 'up' | 'down' | 'degraded' | null;
 };
 
-/**
- * Flat, per-metric delivery truth for the Ovie card and Mac door. Each block
- * is owned by exactly one source; a failed source leaves its block
- * not-measured without touching the others.
- */
+/** Each source owns one delivery block and leaves it unmeasured on failure. */
 export type DeliverySummary = {
   readonly lanes: DeliveryLanes;
   readonly merges: DeliveryMerges;

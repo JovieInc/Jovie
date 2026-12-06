@@ -220,7 +220,7 @@ test.describe('Pricing Page', () => {
           await expect(
             table
               .getByRole('rowheader', {
-                name: 'Release notifications (email to your audience)',
+                name: 'Release emails to subscribers who opted in',
               })
               .locator('..')
               .getByRole('cell')
@@ -242,7 +242,7 @@ test.describe('Pricing Page', () => {
           await expect(
             table
               .getByRole('rowheader', {
-                name: 'Release notifications (email to your audience)',
+                name: 'Release emails to subscribers who opted in',
               })
               .locator('..')
               .getByRole('cell')
@@ -274,7 +274,7 @@ test.describe('Pricing Page', () => {
           await expect(
             table
               .getByRole('rowheader', {
-                name: 'Release notifications (email to your audience)',
+                name: 'Release emails to subscribers who opted in',
               })
               .locator('..')
               .getByRole('cell')
@@ -303,7 +303,7 @@ test.describe('Pricing Page', () => {
           await expect(
             table
               .getByRole('rowheader', {
-                name: 'Release notifications (email to your audience)',
+                name: 'Release emails to subscribers who opted in',
               })
               .locator('..')
               .getByRole('cell')

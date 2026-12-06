@@ -290,9 +290,21 @@ describe.skipIf(!gh)(
   { timeout: 60_000 },
   () => {
     const receiptJob = job('staging-deployment-receipt');
+    const baseEnv = (bin: string, extra: Record<string, string> = {}) => ({
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      GITHUB_WORKSPACE: repoRoot,
+      GITHUB_REPOSITORY: 'JovieInc/Jovie',
+      RESOLVE_MAIN_BUDGET_SECONDS: '0',
+      RESOLVE_MAIN_RETRY_SECONDS: '0',
+      ...extra,
+    });
 
     it('is written only after a current alias and never mutates production', () => {
-      expect(receiptJob.needs).toEqual(['deploy-staging', 'alias-staging']);
+      expect(receiptJob.needs).toEqual([
+        'deploy-staging',
+        'alias-staging',
+        'staging-golden-path-gate',
+      ]);
       for (const condition of [
         "needs.alias-staging.result == 'success'",
         "needs.alias-staging.outputs.is_current == 'true'",
@@ -325,15 +337,10 @@ describe.skipIf(!gh)(
         writeFileSync(output, '');
         const result = await runWithRealGh({
           script: classify,
-          env: {
-            PATH: `${bin}:${process.env.PATH ?? ''}`,
+          env: baseEnv(bin, {
             GITHUB_OUTPUT: output,
-            GITHUB_WORKSPACE: repoRoot,
-            GITHUB_REPOSITORY: 'JovieInc/Jovie',
             EXPECTED_COMMIT_SHA: SHA,
-            RESOLVE_MAIN_BUDGET_SECONDS: '0',
-            RESOLVE_MAIN_RETRY_SECONDS: '0',
-          },
+          }),
           route: mainRoute(main),
         });
         expect(result.code, result.stderr).toBe(0);
@@ -342,14 +349,7 @@ describe.skipIf(!gh)(
       const { bin } = workspace({ git: 'exit 1' });
       const unresolved = await runWithRealGh({
         script: classify,
-        env: {
-          PATH: `${bin}:${process.env.PATH ?? ''}`,
-          GITHUB_OUTPUT: '/dev/null',
-          GITHUB_WORKSPACE: repoRoot,
-          GITHUB_REPOSITORY: 'JovieInc/Jovie',
-          RESOLVE_MAIN_BUDGET_SECONDS: '0',
-          RESOLVE_MAIN_RETRY_SECONDS: '0',
-        },
+        env: baseEnv(bin, { GITHUB_OUTPUT: '/dev/null' }),
         route: () => null,
       });
       expect(unresolved.code).not.toBe(0);
@@ -376,14 +376,9 @@ describe.skipIf(!gh)(
             ),
             { github: { run_id: '1234', run_attempt: '2' } }
           ),
-          env: {
-            PATH: `${bin}:${process.env.PATH ?? ''}`,
+          env: baseEnv(bin, {
             GITHUB_OUTPUT: output,
-            GITHUB_WORKSPACE: repoRoot,
             RUNNER_TEMP: root,
-            GITHUB_REPOSITORY: 'JovieInc/Jovie',
-            RESOLVE_MAIN_BUDGET_SECONDS: '0',
-            RESOLVE_MAIN_RETRY_SECONDS: '0',
             DEPLOYMENT_URL_B64: b64(DEPLOYMENT_URL),
             EXPECTED_COMMIT_SHA: SHA,
             EXPECTED_DEPLOYMENT_ID: DEPLOYMENT_ID,
@@ -391,7 +386,8 @@ describe.skipIf(!gh)(
             SOURCE_CI_COMPLETED_AT: '2026-10-03T00:00:00Z',
             SOURCE_CI_RUN_ATTEMPT: '1',
             SOURCE_CI_RUN_ID: '77',
-          },
+            GOLDEN_PATH_DECISION: 'pass',
+          }),
           route: mainRoute(NEWER),
         });
         expect(result.code, result.stderr).toBe(0);

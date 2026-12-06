@@ -66,12 +66,6 @@ function collectConsoleFailures(page: Page) {
   return failures;
 }
 
-async function suppressDevToolbar(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('__dev_toolbar_hidden', '1');
-  });
-}
-
 async function sendComposerMessage(page: Page, text: string) {
   await page.locator(COMPOSER_TEXTAREA).fill(text);
   const sendButton = page.getByRole('button', { name: 'Send message' });
@@ -328,7 +322,6 @@ test.describe('canonical /start onboarding chat', () => {
 
   test.beforeEach(async ({ page }) => {
     page.setDefaultNavigationTimeout(240_000);
-    await suppressDevToolbar(page);
   });
 
   test('redirect shims land on /start without loops', async ({ page }) => {

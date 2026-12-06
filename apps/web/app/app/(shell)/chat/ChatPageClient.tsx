@@ -41,6 +41,7 @@ import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { DASHBOARD_HEADER_ACTION_ICON_BUTTON_CLASS } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
 import { useClipboard } from '@/hooks/useClipboard';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import {
   buildChatThreadRoute,
@@ -245,7 +246,7 @@ export function ChatPageClient({
   const e2eFallbackProfile =
     env.IS_E2E && !selectedProfile && !fallbackProfile
       ? ({
-          id: '00000000-0000-4000-8000-000000000102',
+          id: E2E_DASHBOARD_PROFILE_ID,
           userId: '00000000-0000-4000-8000-000000000101',
           username: 'e2e-chat-smoke',
           displayName: 'E2E Chat Smoke',
@@ -852,6 +853,7 @@ export function ChatPageClient({
             isFirstSession={isFirstSession || dashboardIsFirstSession || false}
             isProfileComplete={profileCompletion.percentage >= 100}
             chatMode={chatMode}
+            enableDocumentFocus={!chatMode}
             ambientOwnedByShell
           />
         </ChatWorkspaceSurface>

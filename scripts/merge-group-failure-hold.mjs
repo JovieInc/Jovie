@@ -1075,6 +1075,18 @@ export async function applyMergeGroupFailure(
     fetchTimeoutText,
   });
   const groupHeadSha = String(run.head_sha).toLowerCase();
+  const receiptFields = {
+    schema: FAILURE_HOLD_SCHEMA,
+    repository,
+    prNumber: front.prNumber,
+    sourceHeadSha,
+    mergeGroupHeadSha: groupHeadSha,
+    workflowRunId: run.id,
+    workflowRunAttempt: run.run_attempt,
+    classification,
+  };
+  /** @type {typeof receiptFields & { skipped?: boolean, superseded?: boolean, admissionRecoveryReceipt?: Omit<typeof receiptFields, 'classification'> & { completedAt: number } }} */
+  const receipt = receiptFields;
   // Quota or gateway trouble spends no source-failure retry and removes no merge
   // intent; GitHub already ejected the group and enrollment re-arms it.
   if (classification === TRANSIENT_ADMISSION_CLASS) {
@@ -1110,14 +1122,7 @@ export async function applyMergeGroupFailure(
       }
     }
     return {
-      schema: FAILURE_HOLD_SCHEMA,
-      repository,
-      prNumber: front.prNumber,
-      sourceHeadSha,
-      mergeGroupHeadSha: groupHeadSha,
-      workflowRunId: run.id,
-      workflowRunAttempt: run.run_attempt,
-      classification,
+      ...receipt,
       skipped: true,
       statusWritten: false,
       dequeued: false,
@@ -1136,15 +1141,8 @@ export async function applyMergeGroupFailure(
   // every group behind it, whose stale runs fail in turn (2026-10-03 churn).
   if (supersededByLiveEntry(current, sourceHeadSha, groupHeadSha)) {
     return {
-      schema: FAILURE_HOLD_SCHEMA,
-      repository,
-      prNumber: front.prNumber,
-      sourceHeadSha,
-      mergeGroupHeadSha: groupHeadSha,
+      ...receipt,
       liveMergeGroupHeadSha: liveEntryHeadSha(current),
-      workflowRunId: run.id,
-      workflowRunAttempt: run.run_attempt,
-      classification,
       superseded: true,
       statusWritten: false,
       dequeued: false,
@@ -1158,14 +1156,7 @@ export async function applyMergeGroupFailure(
     coveredByLaterEntry(current, sourceHeadSha, groupHeadSha)
   ) {
     return {
-      schema: FAILURE_HOLD_SCHEMA,
-      repository,
-      prNumber: front.prNumber,
-      sourceHeadSha,
-      mergeGroupHeadSha: groupHeadSha,
-      workflowRunId: run.id,
-      workflowRunAttempt: run.run_attempt,
-      classification,
+      ...receipt,
       skipped: true,
       coveredByLaterEntry: true,
       statusWritten: false,
@@ -1179,19 +1170,12 @@ export async function applyMergeGroupFailure(
     aheadEntryUnproven(aheadGroup)
   ) {
     return {
-      schema: FAILURE_HOLD_SCHEMA,
-      repository,
-      prNumber: front.prNumber,
-      sourceHeadSha,
-      mergeGroupHeadSha: groupHeadSha,
+      ...receipt,
       mergeGroupBaseSha: front.baseSha,
       aheadConclusion: aheadGroup.aheadConclusion ?? null,
       ...(aheadGroup.signatureAttribution
         ? { aheadAttribution: aheadGroup.signatureAttribution }
         : {}),
-      workflowRunId: run.id,
-      workflowRunAttempt: run.run_attempt,
-      classification,
       skipped: true,
       aheadEntryUnproven: true,
       statusWritten: false,
@@ -1242,46 +1226,61 @@ export async function applyMergeGroupFailure(
   const currentMatches = () =>
     current?.state === 'OPEN' &&
     String(current?.headRefOid ?? '').toLowerCase() === sourceHeadSha;
-  if (currentMatches() && current.isInMergeQueue && current.mergeQueueEntry) {
+  const queued = () =>
+    currentMatches() && current.isInMergeQueue && current.mergeQueueEntry;
+  if (queued()) current = await readPullRequest(front.prNumber);
+  if (queued()) {
+    try {
+      await recordDequeue?.({
+        number: front.prNumber,
+        head: sourceHeadSha,
+        code: 'poison',
+        reason: `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
+      });
+    } catch (error) {
+      console.error(
+        `::warning::merge-group-failure-hold could not record the dequeue reason: ${errorText(error).slice(0, 200)}`
+      );
+    }
     current = await readPullRequest(front.prNumber);
-    if (currentMatches() && current.isInMergeQueue && current.mergeQueueEntry) {
+    if (queued()) {
       try {
-        // The durable exact-head failure status above is authoritative even if
-        // this advisory comment fails. Record intent before the removal so a
-        // crash cannot turn a completed action into an unrecorded one.
-        try {
-          await recordDequeue?.({
-            number: front.prNumber,
-            head: sourceHeadSha,
-            code: 'poison',
-            reason: `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
-          });
-        } catch (error) {
-          console.error(
-            `::warning::merge-group-failure-hold could not record the dequeue reason: ${errorText(error).slice(0, 200)}`
-          );
-        }
-        current = await readPullRequest(front.prNumber);
-        if (
-          currentMatches() &&
-          current.isInMergeQueue &&
-          current.mergeQueueEntry
-        ) {
-          await dequeuePullRequest(current.id);
-          dequeued = true;
-          dequeueOutcome = 'dequeued';
-        }
+        await dequeuePullRequest(current.id);
+        dequeued = true;
+        dequeueOutcome = 'dequeued';
       } catch (error) {
         const denial = classifyDequeueDenial(error);
-        if (!denial) throw error;
-        dequeueOutcome = denial;
+        if (denial) {
+          dequeueOutcome = denial;
+        } else {
+          const failedPr = /^gh: Failed to remove PR #([1-9][0-9]*)\b/m.exec(
+            errorText(error)
+          )?.[1];
+          if (Number(failedPr) !== front.prNumber) throw error;
+          const after = await Promise.resolve()
+            .then(() => readPullRequest(front.prNumber))
+            .catch(() => null);
+          if (
+            !after ||
+            after.id !== current.id ||
+            String(after.headRefOid ?? '').toLowerCase() !== sourceHeadSha ||
+            !['MERGED', 'CLOSED'].includes(after.state) ||
+            after.isInMergeQueue !== false ||
+            after.mergeQueueEntry !== null ||
+            after.autoMergeRequest !== null
+          )
+            throw error;
+          current = after;
+          dequeueOutcome = 'already-terminal';
+        }
         const detail = errorText(error).replace(/\s+/g, ' ').slice(0, 300);
         console.error(
-          `::warning::merge-group-failure-hold dequeue ${denial}: ${detail}. GitHub removes a pull request when its merge_group run fails; the failure hold still persists.`
+          `::warning::merge-group-failure-hold dequeue ${dequeueOutcome}: ${detail}. The exact-head failure hold persists.`
         );
       }
-      current = await readPullRequest(front.prNumber);
     }
+    if (dequeueOutcome !== 'already-terminal')
+      current = await readPullRequest(front.prNumber);
   }
   // A queued PR can read autoMergeRequest null, during and just after the
   // dequeue, while its armed auto-merge re-enqueues the same head seconds
@@ -1314,15 +1313,8 @@ export async function applyMergeGroupFailure(
   }
 
   return {
-    schema: FAILURE_HOLD_SCHEMA,
-    repository,
-    prNumber: front.prNumber,
-    sourceHeadSha,
-    mergeGroupHeadSha: groupHeadSha,
+    ...receipt,
     mergeGroupBaseSha: front.baseSha,
-    workflowRunId: run.id,
-    workflowRunAttempt: run.run_attempt,
-    classification,
     failureNumber,
     mainSha: classification === 'base-branch' ? recordedMainSha : null,
     retryDisposition:

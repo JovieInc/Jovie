@@ -23,6 +23,7 @@ describe('docs API reference contract', () => {
     expect(apiReference).toContain('https://jov.ie/api/v1/openapi.json');
     expect(apiReference).toContain('https://jov.ie/openapi.json');
     expect(apiReference).toContain('No API key, OAuth token');
+    expect(apiReference).toContain('curl -i https://jov.ie/api/v1/tim');
   });
 
   it('does not reintroduce invented authentication, base, or write claims', () => {
@@ -35,10 +36,14 @@ describe('docs API reference contract', () => {
   });
 
   it('documents the enforced profile quota and active v1 lifecycle policy', () => {
-    expect(apiReference).toMatch(/100\s+requests per client IP/);
+    expect(apiReference).toMatch(/100 requests per client IP/);
+    expect(apiReference).toContain('# Jovie API Reference');
+    expect(apiReference).toContain('POST /api/v1/music/resolve');
     expect(apiReference).toContain(
       'RateLimit-Policy: "public-artist";q=100;w=60'
     );
+    expect(apiReference).toContain('RateLimit: "public-artist";a=99;w=57');
+    expect(apiReference).toContain('draft-ietf-httpapi-ratelimit-headers-12');
     expect(apiReference).toContain('versioning` object');
     expect(apiReference).toContain('Retry-After: 30');
     expect(apiReference).toMatch(
@@ -53,8 +58,11 @@ describe('docs API reference contract', () => {
       'canonical versioning and deprecation policy](https://jov.ie/api-versioning)'
     );
     expect(apiReference).toContain('`x-jovie-versioning` extension');
-    expect(apiReference).toContain(
-      'both are inactive until a version is genuinely retired'
+    expect(apiReference).toMatch(
+      /Jovie sends `Deprecation` under RFC 9745 when it deprecates a\s+version and publishes migration guidance/
+    );
+    expect(apiReference).toMatch(
+      /Jovie sends `Sunset` under\s+RFC 8594 when it announces a dated retirement/
     );
     expect(apiReference).toContain('RFC 9745');
     expect(apiReference).toContain('RFC 8594');

@@ -35,13 +35,21 @@ function renderStep(
 }
 
 describe('OnboardingHandleStep keyboard focus', () => {
-  it('gives the input its own ring focus and keeps submit reachable by keyboard', async () => {
+  it('rings the whole pill on input focus and keeps submit reachable by keyboard', async () => {
     const { onSubmit } = renderStep();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Claim your handle' })
+    ).toBeInTheDocument();
     const user = userEvent.setup();
     await user.tab();
     const input = screen.getByRole('textbox', { name: 'Claim Your Handle' });
     expect(input).toHaveFocus();
-    expect(input).toHaveClass('focus-ring-themed');
+    // The pill (prefix + input + submit) owns the ring; the bare input paints
+    // none, so no square ring can show inside the rounded field.
+    const field = input.closest("[data-component='composite-field']");
+    expect(field).not.toBeNull();
+    expect(field).toHaveAttribute('data-shape', 'pill');
+    expect(input).not.toHaveClass('focus-ring-themed');
 
     await user.tab();
     const submit = screen.getByRole('button', { name: 'Continue' });
@@ -61,7 +69,7 @@ describe('OnboardingHandleStep keyboard focus', () => {
     const input = screen.getByRole('textbox', { name: 'Claim Your Handle' });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveClass('focus-ring-themed');
+    expect(input.closest("[data-component='composite-field']")).not.toBeNull();
     expect(screen.getByTestId('handle-unavailable')).toHaveTextContent(
       'That handle is unavailable'
     );

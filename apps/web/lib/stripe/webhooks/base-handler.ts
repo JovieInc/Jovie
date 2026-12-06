@@ -13,6 +13,7 @@
 import type Stripe from 'stripe';
 
 import { captureCriticalError } from '@/lib/error-tracking';
+import { getDeployedBuildInfo } from '@/lib/observability/build-info';
 import {
   type CheckoutCorrelation,
   extractCheckoutCorrelation,
@@ -86,6 +87,9 @@ export interface ProcessSubscriptionOptions {
 
   /** Authoritative payment facts from the triggering Stripe object. */
   paymentFacts?: Readonly<Record<string, unknown>>;
+
+  /** Set from the verified event for subscription lifecycle processing. */
+  checkTestSubscriptionOwner?: boolean;
 }
 
 /**
@@ -167,6 +171,7 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
       stripeEventTimestamp,
       eventType,
       paymentFacts,
+      checkTestSubscriptionOwner,
     } = options;
     const correlation = this.resolveCheckoutCorrelation(
       subscription,
@@ -197,7 +202,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
       stripeEventTimestamp,
       eventType,
       correlation,
-      paymentFacts
+      paymentFacts,
+      checkTestSubscriptionOwner
     );
   }
 
@@ -237,6 +243,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
 
@@ -287,7 +295,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
     stripeEventTimestamp: Date,
     eventType: BillingAuditEventType,
     correlation?: CheckoutCorrelation,
-    paymentFacts?: Readonly<Record<string, unknown>>
+    paymentFacts?: Readonly<Record<string, unknown>>,
+    checkTestSubscriptionOwner?: boolean
   ): Promise<ProcessSubscriptionResult> {
     // Resolve the plan from any subscription item. A subscription can carry
     // more than one item (an add-on next to the plan), so the first item is
@@ -306,7 +315,33 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
     }
 
     const resolved = resolvePlanFromPriceIds(priceIds);
+    const customerId = getCustomerId(subscription.customer);
     if (!resolved) {
+      const context = {
+        customerId,
+        priceIds,
+        subscriptionId: subscription.id,
+        subscriptionStatus: subscription.status,
+        userId,
+      };
+
+      if (checkTestSubscriptionOwner) {
+        const { fetchUserBillingDataByIdentity } = await import(
+          '@/lib/stripe/customer-sync/queries'
+        );
+        const owner = await fetchUserBillingDataByIdentity({
+          userIdentity: userId,
+          fields: ['id'],
+          stripeSubscription: { customerId, subscriptionId: subscription.id },
+        });
+        if (!owner.success && owner.error === 'User not found') {
+          throw ownerNotFoundError(
+            'No billing owner for subscription',
+            context
+          );
+        }
+      }
+
       // A paid, active subscription on a price we cannot map. Never ack and
       // forget it: the route durably marks the stored event
       // needs_reconciliation before any 2xx, and replay grants it once the
@@ -314,19 +349,12 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
       throw new StripeReconciliationRequiredError(
         'unknown_price_id',
         `Unknown price ID: ${priceIds.join(',')}`,
-        {
-          customerId: getCustomerId(subscription.customer),
-          priceIds,
-          subscriptionId: subscription.id,
-          subscriptionStatus: subscription.status,
-          userId,
-        }
+        context
       );
     }
     const { priceId, plan } = resolved;
 
     // Update user's billing status
-    const customerId = getCustomerId(subscription.customer);
     const result = await updateUserBillingStatus({
       clerkUserId: userId,
       isPro: true,
@@ -343,6 +371,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
 

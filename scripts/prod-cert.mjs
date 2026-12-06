@@ -10,8 +10,8 @@
  * folds in the browser steps from the post-deploy Playwright run, writes one
  * SHA-bound receipt per surface, posts them to the Ovie certification ledger
  * (CRON_SECRET) and files or closes one owned Linear issue per failing
- * surface (deduped by fingerprint). Exit 1 when any surface failed; blocked
- * surfaces are reported, not failed. Exit 3 (skipped-superseded) when
+ * surface (deduped by fingerprint). Exit 1 unless every required case and
+ * surface qualifies. Exit 3 (skipped-superseded) when
  * production no longer serves EXPECTED_COMMIT_SHA: nothing is certified,
  * posted or filed, and the workflow fails the step so it never reads green.
  *
@@ -46,10 +46,13 @@ import {
   supersession,
   surfacesToCertify,
 } from './lib/prod-cert-carry.mjs';
+import { isCompleteCertificate } from './lib/prod-cert-evidence.mjs';
+import { collectCertificationSteps } from './lib/prod-cert-preview-tracks.mjs';
 import {
-  coneScoreboard as buildConeScoreboard,
-  formatConeScoreboardLine,
-} from './lib/prod-cone-cases.mjs';
+  confirmedCertificate,
+  persistAndReadback,
+} from './lib/prod-cert-readback.mjs';
+import { formatConeScoreboardLine } from './lib/prod-cone-cases.mjs';
 
 export function surfaceFingerprint(surface) {
   return `prod-cert-${surface}`;
@@ -111,74 +114,9 @@ Run: ${runUrl ?? 'n/a'}`,
   return results;
 }
 
-export function designFixFingerprint(surface) {
-  return `prod-looks-${surface}`;
-}
+import { fileDesignFixIssues } from './lib/prod-cert-design-loop.mjs';
 
-/**
- * The "does it look good" fix loop (DP-01): a surface whose production render
- * drifts from its locked Pen frame gets one owned design-fix issue, upserted
- * on every failing run and closed by the first run that matches. It never
- * changes certification or the exit code; it follows a green ship up.
- * @param {any[]} receipts
- * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
- */
-export async function fileDesignFixIssues(
-  receipts,
-  { runUrl, deps = {} } = {}
-) {
-  const upsert = deps.upsert ?? upsertLinearIssueByTitleFingerprint;
-  const close = deps.close ?? closeLinearIssueByFingerprint;
-  const results = [];
-  for (const receipt of receipts) {
-    const looks = receipt.looks;
-    if (!looks) continue;
-    const fingerprint = designFixFingerprint(receipt.surface);
-    if (looks.status === 'failed') {
-      const off = looks.checks.filter(c => c.status === 'failed');
-      const result = await upsert({
-        fingerprint,
-        labelKey: fingerprint,
-        title: `Production does not match Pen: ${receipt.surface}`,
-        description: `## Source
-Production golden-path certification, "looks good" lens, served build \`${receipt.sha}\`.
-
-## What differs
-${off.map(c => `- \`${c.id}\`: ${c.summary}`).join('\n')}
-
-## Why it matters
-Pen is the canonical design (docs/design-system/pen-workspace). A green step ships; its look is fixed right after, without blocking deploys.
-
-## Acceptance criteria or triage question
-Change the code so \`${receipt.surface}\` matches its locked Pen frame. The next production certification run that passes \`pen.matches-production\` closes this issue.
-
-Run: ${runUrl ?? 'n/a'}`,
-        priority: 2,
-        reopenTerminal: true,
-      });
-      results.push({
-        surface: receipt.surface,
-        action: 'upsert',
-        ok: result.ok,
-        reason: result.reason,
-      });
-    } else if (looks.status === 'passed') {
-      const result = await close({
-        fingerprint,
-        labelKey: fingerprint,
-        comment: `Production matches Pen for ${receipt.surface} on ${receipt.sha.slice(0, 8)}.`,
-        runId: process.env.GITHUB_RUN_ID,
-      });
-      results.push({
-        surface: receipt.surface,
-        action: 'close',
-        ok: result.ok,
-        reason: result.reason,
-      });
-    }
-  }
-  return results;
-}
+export { fileDesignFixIssues };
 
 export const OVERALL_FINGERPRINT = 'prod-cert-overall';
 
@@ -187,20 +125,23 @@ export const OVERALL_FINGERPRINT = 'prod-cert-overall';
  * surface is not green on the served SHA, closed when all eight are. Summer
  * picks it up from the Launch project; per-surface issues carry the detail.
  * @param {ReturnType<typeof certificationVerdict>} verdict
- * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function }, scoreboard?: ReturnType<typeof buildConeScoreboard> | null }} [options]
+ * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function }, scoreboard?: ReturnType<typeof import('./lib/prod-cone-cases.mjs').coneScoreboard> | null, ledgerReadback?: any }} [options]
  */
 export async function fileOverallIssue(
   verdict,
-  { runUrl, deps = {}, scoreboard = null } = {}
+  { runUrl, deps = {}, scoreboard = null, ledgerReadback = null } = {}
 ) {
   const upsert = deps.upsert ?? upsertLinearIssueByTitleFingerprint;
   const close = deps.close ?? closeLinearIssueByFingerprint;
   const sha = verdict.servedSha.slice(0, 8);
-  if (verdict.certified) {
+  if (
+    isCompleteCertificate(verdict) &&
+    confirmedCertificate(verdict, ledgerReadback)
+  ) {
     return close({
       fingerprint: OVERALL_FINGERPRINT,
       labelKey: OVERALL_FINGERPRINT,
-      comment: `All 8 golden-path surfaces passed on production ${sha}.`,
+      comment: `All 31 required cases and 8 golden-path surfaces qualified for release ${sha}; each check retains its observed environment.`,
       runId: process.env.GITHUB_RUN_ID,
     });
   }
@@ -219,12 +160,14 @@ Production golden-path certification (JOV-9822), served build \`${verdict.served
 
 ## Not green
 ${verdict.notGreen.map(n => `- \`${n.surface}\`: ${n.why}`).join('\n')}
+${confirmedCertificate(verdict, ledgerReadback) ? '' : '- Persisted certificate readback is not confirmed; the overall issue remains open.'}
+${(verdict.casesNotGreen ?? []).map(c => `- \`${c.id}\`: ${c.status} — ${c.summary}`).join('\n')}
 ${uncovered ? `\n## Uncovered JOV-6920 cone cases (fixed 31-case denominator; not run — no producer, never passed silently)\n${uncovered}\n` : ''}
 ## Why it matters
 The recovery email gate, agent-marketplace readiness and launch certification all require every surface to pass, or carry a pass forward, on the current production SHA.
 
 ## Acceptance criteria or triage question
-A production certification run passes all eight surfaces on the served SHA; this issue closes itself then.
+A release certification run qualifies all 31 required cases and all eight surfaces, retaining each check's actual environment and build; this issue closes itself then.
 
 Run: ${runUrl ?? 'n/a'}`,
     priority: 1,
@@ -334,6 +277,8 @@ async function main() {
     options: {
       origin: { type: 'string', default: 'https://jov.ie' },
       steps: { type: 'string' },
+      'preview-paid-steps': { type: 'string' },
+      'preview-controls-steps': { type: 'string' },
       out: { type: 'string', default: 'prod-cert-receipts.json' },
       post: { type: 'boolean', default: false },
       'file-issues': { type: 'boolean', default: false },
@@ -344,7 +289,11 @@ async function main() {
   const runUrl = process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
     : null;
-  const steps = loadCertSteps(values.steps);
+  const steps = collectCertificationSteps({
+    production: loadCertSteps(values.steps),
+    paid: loadCertSteps(values['preview-paid-steps']),
+    controls: loadCertSteps(values['preview-controls-steps']),
+  });
   const plan = loadCarryPlan(values.carry);
   if (values.carry && !plan)
     console.error(
@@ -355,13 +304,12 @@ async function main() {
     origin: values.origin,
     steps,
     authStatus: process.env.AUTH_SMOKE_STATUS || 'unknown',
+    previewJobStatus: process.env.PROD_CERT_PREVIEW_JOB_STATUS || 'unknown',
     expectedSha: process.env.EXPECTED_COMMIT_SHA || null,
     profileHandle: process.env.PROD_CERT_PROFILE_HANDLE || 'tim',
     runUrl,
     producerSourceSha:
-      process.env.GITHUB_SHA && /^[0-9a-f]{40}$/u.test(process.env.GITHUB_SHA)
-        ? process.env.GITHUB_SHA
-        : null,
+      process.env.PROD_CERT_HARNESS_SHA || process.env.GITHUB_SHA || null,
     // JOV-6920: the runner always certifies the full cone registry.
     coneCases: true,
     surfaces,
@@ -383,11 +331,41 @@ async function main() {
   ]);
   // JOV-6920 fixed-denominator cone scoreboard (31 cases; uncovered is
   // reported, never passed).
-  const coneScoreboard = buildConeScoreboard(receipts);
+  // Current and carried proof participates in the same scoreboard and verdict.
+  const judged = inLaunchOrder([...receipts, ...currentStandIns(plan, served)]);
+  const verdict = certificationVerdict(judged, { servedSha: served.sha });
+  const coneScoreboard = verdict.scoreboard;
+  let ledgerReadback = null;
+  let persistenceError = null;
+  if (values.post) {
+    try {
+      const result = await persistAndReadback({
+        receipts,
+        judged,
+        verdict,
+        origin: values.origin,
+        post: postReceipts,
+      });
+      ledgerReadback = result.readback;
+      console.log(JSON.stringify(result.posted));
+    } catch (error) {
+      persistenceError = error;
+      ledgerReadback = {
+        status: 'failed',
+        detail: String(error?.message ?? error),
+      };
+    }
+  }
   writeFileSync(
     values.out,
     `${JSON.stringify(
-      { servedSha: served.sha, coneScoreboard, receipts },
+      {
+        servedSha: served.sha,
+        certificate: verdict,
+        coneScoreboard,
+        receipts,
+        ledgerReadback,
+      },
       null,
       2
     )}\n`
@@ -407,12 +385,9 @@ async function main() {
       }`
     );
   }
-  // Steps already certified on this SHA are judged green, never re-posted.
-  const judged = inLaunchOrder([...receipts, ...currentStandIns(plan, served)]);
-  const verdict = certificationVerdict(judged, { servedSha: served.sha });
   console.log(
     verdict.certified
-      ? `certified: all surfaces passed on ${served.sha}`
+      ? `certified: all 31 cases and eight surfaces qualified for ${served.sha}`
       : `not certified on ${served.sha}: ${verdict.notGreen.map(n => `${n.surface} (${n.why})`).join(', ')}`
   );
   console.log(splitLine(verdictSplit(judged, SURFACE_IDS)));
@@ -423,7 +398,11 @@ async function main() {
     );
     console.log(
       JSON.stringify(
-        await fileOverallIssue(verdict, { runUrl, scoreboard: coneScoreboard })
+        await fileOverallIssue(verdict, {
+          runUrl,
+          scoreboard: coneScoreboard,
+          ledgerReadback,
+        })
       )
     );
     // The one issue the fleet admits first: the topmost surface not green.
@@ -437,9 +416,13 @@ async function main() {
       )
     );
   }
-  if (values.post)
-    console.log(JSON.stringify(await postReceipts(receipts, values.origin)));
-  if (receipts.some(r => r.status === 'failed')) process.exit(1);
+  if (persistenceError) throw persistenceError;
+  process.exitCode = certificationExitCode(verdict);
+}
+
+/** Missing, blocked and uncovered proof can never yield a green job. */
+export function certificationExitCode(verdict) {
+  return isCompleteCertificate(verdict) ? 0 : 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

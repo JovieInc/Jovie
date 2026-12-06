@@ -1,4 +1,5 @@
 import { generateText } from '@tiptap/core';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import type { RichTextDocument } from './document';
 
@@ -14,8 +15,12 @@ export function createRichTextStarterKit() {
   });
 }
 
+export function createRichTextExtensions() {
+  return [createRichTextStarterKit(), TaskList, TaskItem];
+}
+
 export function richTextDocumentToPlainText(
   document: RichTextDocument
 ): string {
-  return generateText(document, [createRichTextStarterKit()]);
+  return generateText(document, createRichTextExtensions());
 }

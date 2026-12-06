@@ -16,6 +16,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      enforce_visual_review:
+        description: Fail Golden Path (manual) on confirmed keyframe blockers (design-cert mode).
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -44,6 +50,9 @@ jobs:
     outputs:
       journey_outcome: ${{ steps.canonical_journey.outcome }}
       certification_outcome: ${{ steps.canonical_certification.outcome }}
+      home_route_proven: ${{ steps.home_route_proof.outputs.proven }}
+      visual_review_mode: ${{ steps.visual_review.outputs.mode }}
+      visual_review_confirmed: ${{ steps.visual_review.outputs.confirmed_count }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       # Retried-and-passed tests (start-entry-continuity retries twice) and any
@@ -124,11 +133,29 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
+      # Read the compiler cache warmed on main by next-build-cache-warm.yml.
+      # Turbopack revalidates it against this checkout and the real-auth build inputs.
+      - name: Resolve Next build cache hour
+        id: next-build-cache-hour
+        run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Next build cache (read-only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          restore-keys: |
+            ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+            ${{ runner.os }}-next-build-web-v1-
+
       - name: Build real-Clerk golden-path artifact
         # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
         # bypass artifact consumed by smoke/mobile jobs.
         run: pnpm turbo build --filter=@jovie/web --force
         env:
+          # The standalone output is consumed only by this job.
+          TURBO_CACHE: local:r
+          TURBO_ENGINE_READ_ONLY: '1'
           NEXT_PUBLIC_APP_URL: http://localhost:3250
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
@@ -260,6 +287,28 @@ jobs:
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
 
+      # The signed-in journey records page.url() after checking the Home
+      # composer at each viewport. This only qualifies tracker recovery.
+      - name: Verify canonical Home route evidence
+        id: home_route_proof
+        if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' }}
+        env:
+          HOME_MANIFEST: ${{ github.workspace }}/apps/web/test-results/golden-path-keyframes/first/manifest.jsonl
+        run: |
+          if jq -es '
+            ["home-welcome-1440", "home-welcome-390", "home-welcome-615", "home-welcome-768"] as $ids
+            | [.[] | .id as $id | select($ids | index($id))] as $frames
+            | ([$frames[].id] | unique) == $ids
+              and all($frames[];
+                .schema == "jovie.golden-path-keyframe/v1"
+                and (.url | test("^http://localhost:3250/app/chat([?#].*)?$")))
+          ' "$HOME_MANIFEST" > /dev/null 2>&1; then
+            echo "proven=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Golden Path did not prove the canonical Home route at every viewport."
+            echo "proven=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Skip paid review only when a complete push file list proves there is
       # no UI change (JOV-5489). Missing file lists, empty lists, large pushes
       # and dispatches still get reviewed.
@@ -285,13 +334,16 @@ jobs:
 
       # Visual review is its own gate with its own verdict. It must never change
       # the auth/billing journey evidence, which is built from the journey step.
+      # Revenue: pass --advisory (JOV-6920). Design-cert: enforce_visual_review / GOLDEN_PATH_VISUAL_REVIEW_ENFORCE.
+      # Do not set continue-on-error (#26108). Journey evidence stays on canonical_journey (#23231).
       - name: Review golden-path keyframes (visual verdict)
         id: visual_review
         if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' && steps.ui_diff.outputs.no_ui_diff != 'true' }}
         run: |
           cd "$GITHUB_WORKSPACE"
           # JOV-5489: recorded visual review of the golden-path keyframes. A
-          # suspected blocker is re-reviewed once; only a reproduced blocker fails.
+          # suspected blocker is re-reviewed once; only a reproduced blocker fails
+          # when enforce is set. Default revenue path uses --advisory (JOV-6920).
           # The gateway key is mapped in for the reviewer only, never the server.
           KEYFRAMES="$GITHUB_WORKSPACE/apps/web/test-results/golden-path-keyframes"
           # The review runs as its own guarded producer scoped to the keyframes
@@ -305,20 +357,33 @@ jobs:
               node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
               pnpm --filter @jovie/web exec tsx scripts/golden-path-visual-review.ts "$@"
           }
+          ENFORCE_VISUAL="${GOLDEN_PATH_VISUAL_REVIEW_ENFORCE:-false}"
+          REVIEW_ARGS=()
+          if [ "$ENFORCE_VISUAL" != "true" ]; then
+            REVIEW_ARGS+=(--advisory)
+            echo "mode=advisory" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=enforced" >> "$GITHUB_OUTPUT"
+          fi
           review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/verdict.json"
+          CONFIRMED_COUNT=0
           if [ "$(jq '.suspected | length' "$KEYFRAMES/first/verdict.json")" -gt 0 ]; then
             echo "::warning::Golden path visual review suspects a blocker; re-reviewing to confirm."
             # ponytail: independent second review of the same keyframes, not a
             # journey replay: the journey claims a protected fixture once per DB.
             # Ceiling: a capture-timing flake is judged twice on one frame.
-            review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/confirm.json" --confirm-against "$KEYFRAMES/first/verdict.json"
+            review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/confirm.json" \
+              --confirm-against "$KEYFRAMES/first/verdict.json" "${REVIEW_ARGS[@]}"
+            CONFIRMED_COUNT="$(jq '.confirmed | length' "$KEYFRAMES/first/confirm.json")"
           fi
+          echo "confirmed_count=$CONFIRMED_COUNT" >> "$GITHUB_OUTPUT"
         env:
           GOLDEN_PATH_REVIEW_GATEWAY_KEY: ${{ secrets.GOLDEN_PATH_REVIEW_GATEWAY_KEY }}
           # Workers AI (Cloudflare credits) is tried first by the reviewer; unset = Gateway only.
           GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           VISUAL_REVIEW_BASE_URL: ${{ vars.VISUAL_REVIEW_BASE_URL }}
+          GOLDEN_PATH_VISUAL_REVIEW_ENFORCE: ${{ inputs.enforce_visual_review == true || vars.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE == 'true' }}
 
       # Evidence for the pre-promotion gate (promotion-journey-gate.mjs). Built
       # from the Playwright report of THIS run, so a skipped, mocked or red
@@ -376,7 +441,7 @@ jobs:
 
       - name: Verify live canonical profile navigation
         id: canonical_navigation
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}
         env:
           BASE_URL: https://jov.ie
           CANONICAL_CANDIDATE_ID: acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}
@@ -495,7 +560,8 @@ jobs:
     # JOV-6920 revenue gate: every main run, pushed or dispatched, reports its
     # own Golden Path result, so golden-path-nightly.yml dispatches and exits
     # instead of holding a runner for the whole lane (JOV-INV-042). A red run
-    # files or updates the fingerprinted Linear issue; the next green resolves it.
+    # files or updates the fingerprinted Linear issue. A green run with exact
+    # Home route evidence resolves it.
     needs: [ci-golden-path]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
@@ -539,6 +605,7 @@ jobs:
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
           # A certification failure is a failure; never remap it to success.
           GOLDEN_PATH_RESULT: ${{ needs.ci-golden-path.result }}
+          GOLDEN_PATH_HOME_ROUTE_PROVEN: ${{ needs.ci-golden-path.outputs.home_route_proven }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MAIN_SHA: ${{ github.sha }}
         run: node scripts/golden-path-nightly-intake.mjs

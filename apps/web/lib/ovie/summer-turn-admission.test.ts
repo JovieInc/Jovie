@@ -9,6 +9,7 @@ import {
   admitWithRetry,
   COMPANY_STATE_MAX_AGE_MS,
   isCurrentCompanySnapshot,
+  summerAdmissionCode,
 } from './summer-turn-admission';
 
 const verify = async (response: Response) => {
@@ -96,5 +97,18 @@ describe('Summer admission', () => {
         now
       )
     ).toBe(true);
+  });
+
+  it('reads only a bounded Summer admission code from the response body', () => {
+    expect(summerAdmissionCode({ code: 'continuation_history_required' })).toBe(
+      'continuation_history_required'
+    );
+    expect(summerAdmissionCode({ code: '  conversation_busy  ' })).toBe(
+      'conversation_busy'
+    );
+    expect(summerAdmissionCode({ code: '' })).toBeUndefined();
+    expect(summerAdmissionCode({ code: 'x'.repeat(121) })).toBeUndefined();
+    expect(summerAdmissionCode({ code: 409 })).toBeUndefined();
+    expect(summerAdmissionCode({})).toBeUndefined();
   });
 });

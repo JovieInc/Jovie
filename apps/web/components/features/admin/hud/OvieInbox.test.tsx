@@ -71,6 +71,12 @@ const response = (cases: readonly OvieInboxCase[]) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Ovie Inbox', () => {
+  it('keeps the optional buyer note off ordinary Summer cards', async () => {
+    mount(response([item]));
+    await screen.findByRole('button', { name: 'Approve' });
+    expect(screen.queryByLabelText('Note (optional)')).not.toBeInTheDocument();
+  });
+
   it('preserves Refresh when the page supplies the Inbox heading', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([])));
     const client = new QueryClient({
@@ -258,7 +264,7 @@ describe('Ovie Inbox', () => {
       </QueryClientProvider>
     );
     await screen.findByText('First decision');
-    // A poll, not a click: the query refetches with nobody asking.
+    // A focus refetch, not a click: the query refetches with nobody asking.
     void client.refetchQueries();
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();

@@ -4,13 +4,14 @@ import 'server-only';
 
 import { and, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { ensurePriceLockForUserSafely } from '@/lib/billing/price-lock.server';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
+import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
 import { captureError } from '@/lib/error-tracking';
 import { normalizeEmail } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
-import { ensureSignupWaitlistEntry } from '@/lib/waitlist/signup-entry';
+import { insertSignupWaitlistEntry } from '@/lib/waitlist/signup-entry';
 import { isWaitlistApprovedStatus } from '@/lib/waitlist/state-machine';
 import { determineUserStatus } from './user-status';
 import { getWaitlistAccess } from './waitlist-access';
@@ -113,35 +114,59 @@ export async function provisionAppUser(
       waitlistGateEnabled
     );
 
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        betterAuthUserId,
-        // TEMPORARY sentinel: users.clerk_id is still NOT NULL until the
-        // identity-flip commit of this migration drops the constraint
-        // (docs/auth/better-auth-migration-plan.md build order ⑤). The flip
-        // commit removes this line. 'ba:'-prefixed ids never collide with
-        // real Clerk 'user_...' ids.
-        clerkId: `ba:${betterAuthUserId}`,
-        email: normalizedEmail || email,
-        name: name ?? null,
-        userStatus,
-        waitlistEntryId: approvedEntryId,
-        accountClass: resolveNewAccountClass({
-          email: normalizedEmail || email,
-          header: await readRequestAccountClassHeader(),
-        }),
-      })
-      .onConflictDoNothing()
-      .returning({ id: users.id });
+    const signupEmail = normalizedEmail || email;
+    const accountClass = resolveNewAccountClass({
+      email: signupEmail,
+      header: await readRequestAccountClassHeader(),
+    });
+    const insertUser = async (
+      client: DbOrTransaction,
+      waitlistEntryId = approvedEntryId
+    ) => {
+      const [inserted] = await client
+        .insert(users)
+        .values({
+          betterAuthUserId,
+          // Keep the legacy NOT NULL clerk_id distinct from real Clerk IDs.
+          clerkId: `ba:${betterAuthUserId}`,
+          email: signupEmail,
+          name: name ?? null,
+          userStatus,
+          waitlistEntryId,
+          accountClass,
+        })
+        .onConflictDoNothing()
+        .returning({ id: users.id });
+      return inserted;
+    };
+
+    const signupConflict = new Error('App user already provisioned');
+    const inserted =
+      userStatus === 'waitlist_pending'
+        ? await runAtomicDbOperation(
+            async tx => {
+              const createdEntry = await insertSignupWaitlistEntry(
+                tx,
+                signupEmail
+              );
+              // An existing receipt can win the canonical email constraint.
+              const { entryId } = await getWaitlistAccess(signupEmail, tx);
+              if (!entryId) {
+                throw new Error('Signup waitlist receipt could not be linked');
+              }
+              const user = await insertUser(tx, entryId);
+              // A conflicting app user must not leave behind a new receipt.
+              if (!user && createdEntry) throw signupConflict;
+              return user;
+            },
+            { actorId: betterAuthUserId, system: true, retry: 'serialization' }
+          ).catch(error => {
+            if (error !== signupConflict) throw error;
+            return undefined;
+          })
+        : await insertUser(db);
+
     if (inserted) {
-      // Every gated sign-up gets a waitlist entry, so review and auto-accept
-      // can see it even if the intake chat is abandoned. It is deliberately
-      // not linked on users.waitlist_entry_id: routing keeps sending the user
-      // to the /start intake chat until they submit.
-      if (userStatus === 'waitlist_pending') {
-        await ensureSignupWaitlistEntry(normalizedEmail || email);
-      }
       // Price lock: the price they sign up at is recorded now.
       await ensurePriceLockForUserSafely(inserted.id, 'signup');
       return inserted.id;

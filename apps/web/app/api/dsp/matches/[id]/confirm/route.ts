@@ -11,7 +11,6 @@ import { and, eq, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCachedAuth } from '@/lib/auth/cached';
-
 import { db } from '@/lib/db';
 import { dspCatalogScans } from '@/lib/db/schema/dsp-catalog-scan';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
@@ -19,6 +18,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { processCatalogScanStandalone } from '@/lib/dsp-enrichment/jobs/catalog-scan';
 import { captureError, captureWarning } from '@/lib/error-tracking';
 import { enqueueDspTrackEnrichmentJob } from '@/lib/ingestion/jobs';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 // ============================================================================
 // Request Schema
@@ -215,16 +215,18 @@ export async function POST(
             })
             .returning({ id: dspCatalogScans.id });
 
-          void processCatalogScanStandalone({
-            creatorProfileId: profileId,
-            spotifyArtistId: match.externalArtistId,
-            scanId: newScan.id,
-          }).catch(scanErr => {
-            console.error(
-              '[catalog-scan] Auto-scan after match confirm failed:',
-              scanErr
-            );
-          });
+          scheduleAfter(() =>
+            processCatalogScanStandalone({
+              creatorProfileId: profileId,
+              spotifyArtistId: match.externalArtistId,
+              scanId: newScan.id,
+            }).catch(scanErr => {
+              console.error(
+                '[catalog-scan] Auto-scan after match confirm failed:',
+                scanErr
+              );
+            })
+          );
         }
       } catch (autoScanError) {
         await captureWarning(

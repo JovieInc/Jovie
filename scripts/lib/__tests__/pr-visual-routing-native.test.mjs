@@ -4,6 +4,27 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
+test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
+  const files = [
+    'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/JovieTests/AppStateTests.swift',
+    'apps/ios/JovieTests/MobileChatContentParserTests.swift',
+    'apps/ios/JovieTests/ObservabilityTests.swift',
+    'apps/ios/JovieTests/PostIdentityChatMeasurementTests.swift',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
+    { file: view, reason: 'unsupported-surface' },
+  ]);
+});
+
 // Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
 const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/actions/fleet/dispatcher.ts',
@@ -141,4 +162,105 @@ test('test-account grant files and the admin expiry reads have no rendered surfa
     reason: 'no-ui-change',
     review_status: 'skipped',
   });
+});
+
+// JOV-9959: fixture plans, SQL reconciliation and DB custody have no renderer.
+// Their PGlite/guard suites and exact-deployment canary prove the behavior.
+const STAGING_FIXTURE_BACKEND_FILES = [
+  'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
+  'apps/web/lib/synthetic/crawl-content-fixture.ts',
+  'apps/web/lib/synthetic/staging-release-fixture.ts',
+];
+
+test('staging fixture backend modules have no standalone rendered surface', () => {
+  assert.deepEqual(routeChangedFiles(STAGING_FIXTURE_BACKEND_FILES), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('fixture classification retains failures for unknown neighboring presentation', () => {
+  for (const file of [
+    'apps/web/lib/synthetic/crawl-content-presentation.ts',
+    'apps/web/lib/synthetic/staging-release-fixture-panel.tsx',
+    'apps/web/lib/synthetic/staging-release-fixture.tsx',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([...STAGING_FIXTURE_BACKEND_FILES, file])
+        .missingCoverage,
+      [{ file, reason: 'unsupported-surface' }]
+    );
+  }
+});
+
+test('fixture classification cannot suppress the actual public profile renderer', () => {
+  const result = routeChangedFiles([
+    ...STAGING_FIXTURE_BACKEND_FILES,
+    'apps/web/app/[username]/page.tsx',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('native test-target sources render nothing, app Swift stays gated', () => {
+  const tests = [
+    'apps/ios/JovieTests/ObservabilityTests.swift',
+    'apps/ios/JovieUITests/JovieUITests.swift',
+    'apps/macos/JovieMacTests/AppShellTests.swift',
+  ];
+  assert.equal(routeChangedFiles(tests).shouldReview, false);
+  for (const file of [
+    'apps/ios/Jovie/Features/AppShell/UnmappedView.swift',
+    'apps/macos/JovieMac/RootView.swift',
+    'apps/ios/JovieTests/../Jovie/RootView.swift',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...tests, file]).missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
+test('iOS app Swift selects native screenshots without starting browser capture', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-library',
+    'ios-library-photos',
+    'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('Calendar changes select the native screenshot without a browser route', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, ['ios-calendar']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('Flash Gateway attribution uses functional proofs while adjacent UI still routes', () => {
+  const files = [
+    'apps/web/lib/ai/sdk.ts',
+    'apps/web/lib/ai/telemetry.ts',
+    'apps/web/lib/ai/web-ai-health.ts',
+    'apps/web/lib/interviews/summarize.ts',
+    'apps/web/lib/playlists/generate-concept.ts',
+    'apps/web/lib/release-tasks/classify-task-cluster.ts',
+  ];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
+  const neighbor = 'apps/web/lib/ai/unregistered-presentation.ts';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });

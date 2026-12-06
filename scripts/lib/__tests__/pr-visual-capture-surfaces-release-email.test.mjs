@@ -19,3 +19,57 @@ describe('release email server files', () => {
     ]);
   });
 });
+
+const serverFiles = [
+  'apps/web/app/api/stripe/cancel/route.ts',
+  'apps/web/app/api/stripe/checkout/route.ts',
+  'apps/web/lib/stripe/checkout-return-origin.ts',
+];
+
+describe('Checkout server visual routing', () => {
+  it('keeps JSON checkout creation and return-origin validation in functional checks', () => {
+    expect(routeChangedFiles(serverFiles)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('still requires capture when the checkout offer component also changes', () => {
+    const ui =
+      'apps/web/components/features/onboarding/ChatProposeCheckoutCard.tsx';
+    expect(routeChangedFiles([...serverFiles, ui])).toEqual(
+      routeChangedFiles([ui])
+    );
+    expect(routeChangedFiles([ui]).shouldReview).toBe(true);
+  });
+
+  it('does not exempt an unreviewed neighboring Stripe source', () => {
+    const file = 'apps/web/lib/stripe/checkout-presentation.ts';
+    expect(routeChangedFiles([file])).toMatchObject({
+      shouldReview: true,
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});
+
+describe('Today email visual routing', () => {
+  it('uses functional evidence for email HTML and review tokens while still routing neighboring UI', () => {
+    const emailFiles = [
+      'apps/web/lib/content-universe/review-token.ts',
+      'apps/web/lib/content-universe/today-email.ts',
+    ];
+    expect(routeChangedFiles(emailFiles)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+
+    const neighboringUi = 'apps/web/lib/content-universe/review-card.tsx';
+    expect(routeChangedFiles([...emailFiles, neighboringUi])).toMatchObject({
+      shouldReview: true,
+      missingCoverage: [{ file: neighboringUi, reason: 'unsupported-surface' }],
+    });
+  });
+});

@@ -15,7 +15,10 @@ vi.mock('@/lib/spotify', () => ({
     `https://open.spotify.com/artist/${id}`,
 }));
 
-import { confirmSelectedArtist } from '@/lib/chat/onboarding-script/engine';
+import {
+  confirmSelectedArtist,
+  decideFallbackTurn,
+} from '@/lib/chat/onboarding-script/engine';
 import {
   routeOnboardingTurn,
   turnFromArtistConfirmation,
@@ -24,6 +27,10 @@ import { SCRIPT_LINES } from '@/lib/chat/onboarding-script/script';
 import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
 import { createOnboardingTurnState } from '@/lib/chat/tools/onboarding-tool-impls';
 import { lintVoice } from '@/lib/chat/voice-lint';
+import {
+  advanceOnboardingProfileDraft,
+  emptyOnboardingProfileDraft,
+} from '@/lib/onboarding/profile-draft';
 import { getSpotifyArtist } from '@/lib/spotify';
 
 const SESSION = '00112233-4455-6677-8899-aabbccddeeff';
@@ -95,7 +102,7 @@ describe('routeOnboardingTurn', () => {
     expect(routed.turn.line.stepId).toBe('clarify');
   });
 
-  it('reaches the LLM only after a second unclear message', async () => {
+  it('keeps the picker actionable after repeated unclear messages', async () => {
     const unclear =
       'I have been making music for a long time and need help sorting out where everything should live';
     const first = await route([user(unclear)]);
@@ -107,7 +114,8 @@ describe('routeOnboardingTurn', () => {
         'no really, it is complicated and I cannot explain it in a few words here'
       ),
     ]);
-    expect(routed.kind).toBe('llm');
+    expect(routed.turn.line.stepId).toBe('clarify');
+    expect(routed.turn.toolEvents[0]?.output.action).toBe('open_artist_picker');
   });
 
   it('routes widget events through the rail without classifying', async () => {
@@ -246,5 +254,83 @@ describe('system-1 artist confirmation (2026-10-31 golden-path walk)', () => {
     state.spotifyArtistName = 'Unmarked Cars';
     const turn = turnFromArtistConfirmation(confirmation, state, messages);
     expect(turn.toolEvents[1]?.input.handle).toBe('unmarkedcars');
+  });
+});
+
+describe('role answers stay separate from artist identity', () => {
+  it.each(['music', 'a company', 'writing', 'content', 'client services'])(
+    'does not search Spotify for the category %s',
+    async answer => {
+      const reply = user(answer);
+      const messages = [
+        user('hello'),
+        assistant(
+          'What are you working on: music, a company, writing, content, or client services?'
+        ),
+        reply,
+      ];
+      const state = stateFor(messages);
+      state.profileDraft = advanceOnboardingProfileDraft(
+        emptyOnboardingProfileDraft(),
+        {
+          id: reply.id,
+          text: answer,
+        }
+      );
+      for (const turn of [
+        await routeOnboardingTurn({
+          uiMessages: messages,
+          state,
+          artistConfirmation: null,
+        }),
+        {
+          kind: 'script',
+          turn: await decideFallbackTurn({ uiMessages: messages, state }),
+        },
+      ]) {
+        expect(turn.kind).toBe('script');
+        if (turn.kind !== 'script') continue;
+        const picker = turn.turn.toolEvents.find(
+          event => event.toolName === 'searchSpotifyArtist'
+        );
+        if (answer === 'music') {
+          expect(picker?.output.query).toBeNull();
+          expect(turn.turn.guardedStep).toBe('artist_search');
+        } else {
+          expect(picker).toBeUndefined();
+          expect(turn.turn.text).not.toMatch(/Spotify/);
+        }
+      }
+    }
+  );
+
+  it('keeps an explicit artist named Music searchable', async () => {
+    const routed = await route([user('My artist name is Music')]);
+    expect(routed.kind).toBe('script');
+    if (routed.kind !== 'script') return;
+    expect(routed.turn.toolEvents[0]?.output.query).toBe('Music');
+  });
+
+  it('keeps a nonmusic role on its source flow when answering a pricing question', async () => {
+    const category = user('a company');
+    const messages = [
+      category,
+      assistant('What is your company name or website?'),
+      user('how much does it cost?'),
+    ];
+    const state = stateFor(messages);
+    state.profileDraft = advanceOnboardingProfileDraft(
+      emptyOnboardingProfileDraft(),
+      { id: category.id, text: 'a company' }
+    );
+    const routed = await routeOnboardingTurn({
+      uiMessages: messages,
+      state,
+      artistConfirmation: null,
+    });
+    expect(routed.kind).toBe('script');
+    if (routed.kind !== 'script') return;
+    expect(routed.turn.line.stepId).toBe('faq_price');
+    expect(routed.turn.toolEvents).toEqual([]);
   });
 });

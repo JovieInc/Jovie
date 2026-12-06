@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
 import { CanonicalLifecycleFunnel } from '@/components/features/admin/contacts-table/CanonicalLifecycleFunnel';
+import { GrowthBoard } from '@/components/features/admin/growth-board/GrowthBoard';
 import { FounderFunnelDrilldown } from '@/components/features/admin/hud/FounderFunnelDrilldown';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { GoldenPathFunnelPanel } from '@/components/features/admin/leads/GoldenPathFunnelPanel';
@@ -24,6 +26,7 @@ import {
 } from '@/lib/admin/founder-funnel';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { getPmfMetrics } from '@/lib/admin/pmf-metrics';
+import { loadCompanyGrowthBoard } from '@/lib/growth/company-board.server';
 import { adminGrowthSearchParams } from '@/lib/nuqs';
 import { GrowthFounderFunnel } from './GrowthFounderFunnel';
 
@@ -44,6 +47,26 @@ export default async function AdminGrowthPage({
   await requireCurrentAdminPageAccess();
 
   const rawParams = await searchParams;
+  if (Object.keys(rawParams).length === 0) {
+    return (
+      <AdminPage
+        title='Growth'
+        testId='admin-growth-page'
+        viewTestId='admin-growth-view-board'
+      >
+        <Link
+          className='inline-flex text-app text-secondary-token hover:text-primary-token'
+          href={buildAdminGrowthHref('leads')}
+        >
+          Acquisition funnel
+        </Link>
+        <Suspense fallback={<GrowthBoard />}>
+          <CompanyGrowthBoard />
+        </Suspense>
+      </AdminPage>
+    );
+  }
+
   const params = await adminGrowthSearchParams.parse(rawParams);
   const urlParams = new URLSearchParams();
   for (const [key, value] of Object.entries(rawParams)) {
@@ -115,4 +138,8 @@ export default async function AdminGrowthPage({
       <GtmCollapsibles initialOpen={params.view} />
     </AdminPage>
   );
+}
+
+async function CompanyGrowthBoard() {
+  return <GrowthBoard rows={await loadCompanyGrowthBoard()} />;
 }

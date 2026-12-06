@@ -24,6 +24,49 @@ It does not launch Pen. It does not open, stat, hash, read, create, or write a
 `.pen` document. Former fixture, CLI, manifest, timeout, and expected-component
 arguments are rejected before target access.
 
+## Cloud worker discovery (JOV-16431, 2026-12-06)
+
+Source: `b6cdc0d244f8c6be8de2cd99cc6d49229eef21e8`. The selected Codex Cloud worker ran Linux x86-64 and Codex CLI
+`0.159.0-alpha.3`. The task requested `openai/gpt-6.2-sol` with Ultra
+reasoning. Effective reasoning and account-supported model/effort options
+were unavailable for verification in this run. GBrain was unavailable.
+
+| Surface | Capability and worker evidence |
+| --- | --- |
+| Pen desktop | Jovie's live attach and guarded save require the active desktop document and its exclusive writer lease. No installed Pen version, Mac bridge, authenticated session, or live browser preview was verified on this worker. |
+| Conversation editor | The Pen editor skill documents canvas editing and excludes browser nodes. No Pen editor or desktop MCP tools were exposed to this run. |
+| Cloud/headless | The vendor CLI documents an authenticated headless editor, explicit agent-driven Design ↔ Code work, and static exports. Neither `pen` nor `pencil` resolved on the worker's PATH, and `codex mcp list` reported no servers. The registry advertised `@pen.dev/cli` 0.3.22, which establishes package availability. Worker authentication, rendering, and browser preview support remain unverified. |
+
+[Pen CLI](https://docs.pen.dev/for-developers/pen-cli) ·
+[Code on Canvas](https://docs.pen.dev/core-concepts/code-on-canvas) ·
+[Pen changelog](https://www.pen.dev/changelog)
+
+Static exports are artifacts. Code on Canvas runs synchronous sandboxed
+scripts that produce Pen layers and lack DOM, network, and filesystem access.
+Live web preview requires a supported browser surface. Jovie's tracked
+`apps/web/public/fonts` directory includes Inter and Satoshi. Font and asset
+resolution in Pen requires an actual render.
+
+The active `jovie-canonical` profile targets `jovie-homepage-live.pen`. The
+issue names the superseded `jovie-founder-design-studio` profile, which is
+read-only under the current workspace lock. The [conformance manifest](../../docs/design-system/design-conformance-manifest.json)
+still describes that prior library with `penWritesAllowed: false` and
+`verifiedExport.status: unavailable`. The active profile returned
+`cold_readback_failed` with `safe_cold_manifest_unavailable` and exit 1.
+The [homepage handoff](../../docs/design-system/PEN_MATCH_LOOP.md#homepage-hero-handoff)
+landed in [PR #27790](https://github.com/JovieInc/Jovie/pull/27790) while
+[JOV-16419](https://linear.app/jovie/issue/JOV-16419) still showed In Review.
+The promotion claim remains `unverified`. Document/frame identities, revisions,
+render bytes, and save/readback evidence are pending.
+
+Chloe owns the remaining commissioning after authority and lease verification.
+A permitted proposal edit needs same-node readback, render guards with the
+resolved fonts and assets, and the existing [guarded save receipt](PEN_SAVE_RECEIPT.md).
+Run each export separately, and validate the expected destination bytes against
+the requested format. Report `live_readback_only` after an accepted save
+receipt and `cold_round_trip_verified` only after a supported native reopen
+and complete semantic reconciliation.
+
 ## Exact receipt
 
 ```json
@@ -51,7 +94,7 @@ does not prove that the file exists, is writable, is saved, or is durable.
 
 ```bash
 node scripts/agent/pen-cold-readback.mjs \
-  --profile jovie-founder-design-studio
+  --profile jovie-canonical
 ```
 
 Exit codes:

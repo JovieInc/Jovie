@@ -19,7 +19,7 @@ describe('Identity and Work product ontology', () => {
     const enabled = getProductProjection(staleFlags);
     expect(enabled.features).toContainEqual({
       featureId: 'identity',
-      label: 'Identity',
+      label: 'Profile',
       destination: APP_ROUTES.PRESENCE,
     });
     expect(enabled.features).toContainEqual({

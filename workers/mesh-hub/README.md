@@ -24,11 +24,15 @@ analysis and adversarial review are in gbrain at
   SLOs key on `handled`.
 - **Sends are idempotent** on `(from, correlationId)`. The fan-out runs from
   the sender's Durable Object, so the client never has to retry it.
-- **Dead messages go to the DLQ.** A wrapper is sent to the fallback owner
-  (default `summer`) and the original stays deliverable. Probes and events never
-  go to the DLQ.
-- **Alarms** (`agent.silent`, `agent.unreachable`, `message.dead`,
-  `hub.suspect`) go to Summer plus `ALERT_KINDS` (default `claude,codex`), and to
+- **Dead messages stay deliverable.** The hub records each dead message in the
+  registry and sends one hourly summary per source mailbox and fallback. At 90%
+  of the regular message quota, the fallback receives no summary and the registry
+  records `dlq.suppressed`.
+- **Automated envelopes expire.** Unhandled events, probes, and dead-letter
+  summaries expire after six hours by default (`AUTO_NOTICE_TTL_MS`, bounded
+  between one minute and seven days). Message envelopes and `TIM-RELAY`
+  content retain their normal handling.
+- **Alarms** (`agent.silent`, `agent.unreachable`, `hub.suspect`) go to Summer plus `ALERT_KINDS` (default `claude,codex`), and to
   `ALERT_WEBHOOK_URL` when that is set.
 
 ## Runtime identity
@@ -65,6 +69,24 @@ live search) and answers direct messages. It runs as `aeon` on the office
 MacBook Air. The mailbox consumer uses `doppler run --project agent-mesh --config prd --no-fallback`; it never reads or creates a token file. When the executor host cannot unlock its existing Doppler keychain, `CODEX_SSH_HOST` keeps the same remote Codex binary, sandbox, model configuration and scratch directory while the authenticated consumer runs on a host with working Doppler access. No mesh credential crosses SSH.
 
 For an idle-consumer cutover on macOS, stop and disable the old launchd consumer, then run `CODEX_SSH_HOST=<existing-trusted-host> bash workers/mesh-hub/worker/install-worker.sh`. Omit `CODEX_SSH_HOST` for a local executor. Existing SSH host verification stays enabled. `runtime.started`, `runtime.finished` and `reply.sent` record the actual execution and hub receipt; failure leaves the incoming message unhandled. A durable started record precedes model dispatch. An interrupted or unknown runtime outcome holds redelivery for reconciliation; completed output is replaced atomically and retained for idempotent delivery retries. Roll back by unloading the new consumer and restoring the prior service; never run both consumers simultaneously.
+
+The office Air's local Aeon executor supports a write lane. Set
+`AEON_WRITE_REPO` to the absolute path of the dedicated JovieInc/Jovie clone
+when installing the local LaunchAgent. It uses the existing Codex login,
+GitHub CLI and Git authentication, and an existing `LINEAR_API_KEY` supplied
+to the worker. The clone requires the repo's pinned Node and pnpm and Git LFS.
+
+Summer posts a regular board task addressed to `aeon` with the `code`
+capability, a title ending in `(Aeon)`, and one `JOV-N` identifier in the
+title or canonical Linear issue URL in the body. The standard board ID
+`jov-N` can also identify the issue. Aeon checks the authoritative
+claim and confirms the issue still carries the `fleet` label in Linear.
+It uses the current Linear description in one issue worktree and runs local
+preflight before publishing through `pnpm pr:open`. The draft opts into the
+repository's native green-head merge flow. Aeon reports the PR link or the
+failed stage on the board and signs the corresponding Linear comment.
+The worker state directory retains the worktree and receipt for
+reconciliation after failure or interruption.
 
 The hyperagent board bridge lives at `scripts/hyperagent/board_bridge.py` (one canonical copy, not here).
 

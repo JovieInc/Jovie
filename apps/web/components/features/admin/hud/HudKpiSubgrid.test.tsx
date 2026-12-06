@@ -15,6 +15,20 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { HudMetrics } from '@/types/hud';
 import { HudKpiSubgrid } from './HudKpiSubgrid';
 
+const { shipping } = vi.hoisted(() => ({ shipping: vi.fn() }));
+vi.mock('./useHudShippingStateQuery', () => ({
+  useHudShippingStateQuery: shipping,
+}));
+
+function setShippingSummary(
+  mergesPerDay7d: number | null,
+  wowGrowth: number | null = null
+) {
+  shipping.mockReturnValue({
+    view: { delivery: { merges: { mergesPerDay7d, wowGrowth } } },
+  });
+}
+
 const metrics = {
   aiOps: {
     counts: { running: 1234, queued: 5, review: 2 },
@@ -69,7 +83,10 @@ function stubFetch(answer: () => Promise<Response>) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  setShippingSummary(null);
 });
+
+setShippingSummary(null);
 
 describe('HudKpiSubgrid', () => {
   it('holds dashes while velocity loads and shows agent counts, axe-clean', async () => {
@@ -90,15 +107,16 @@ describe('HudKpiSubgrid', () => {
   });
 
   it('shows 7-day velocity, merge time and deltas once loaded, axe-clean', async () => {
+    setShippingSummary(4, 0.5);
     stubFetch(async () => Response.json(payload(twoWeeks())));
     const { container } = renderGrid();
 
     const velocity = screen.getByTestId('hud-kpi-ship-velocity');
-    await waitFor(() => expect(velocity).toHaveTextContent('21'));
-    expect(velocity).toHaveTextContent('PRs merged, last 7d');
+    expect(velocity).toHaveTextContent('4.0');
+    expect(velocity).toHaveTextContent('Org PR merges per day, last 7d');
     expect(velocity).toHaveTextContent('Up 50.0% vs prior 7d');
     const mergeTime = screen.getByTestId('hud-kpi-merge-time');
-    expect(mergeTime).toHaveTextContent('2.0h');
+    await waitFor(() => expect(mergeTime).toHaveTextContent('2.0h'));
     expect(mergeTime).toHaveTextContent('Down 50.0% vs prior 7d');
     await expectNoA11yViolations(container);
   });
@@ -136,11 +154,12 @@ describe('HudKpiSubgrid', () => {
   });
 
   it('omits the percentage comparison when the prior week is incomplete', async () => {
+    setShippingSummary(3);
     stubFetch(async () => Response.json(payload(twoWeeks().slice(1))));
     renderGrid();
 
     const velocity = screen.getByTestId('hud-kpi-ship-velocity');
-    await waitFor(() => expect(velocity).toHaveTextContent('21'));
+    expect(velocity).toHaveTextContent('3.0');
     expect(velocity).toHaveTextContent('— vs prior 7d');
     expect(screen.getByTestId('hud-kpi-merge-time')).toHaveTextContent(
       '— vs prior 7d'
@@ -148,11 +167,12 @@ describe('HudKpiSubgrid', () => {
   });
 
   it('shows zero merges for a successful empty observation, axe-clean', async () => {
+    setShippingSummary(0);
     stubFetch(async () => Response.json(payload([], 'empty')));
     const { container } = renderGrid();
 
     const velocity = screen.getByTestId('hud-kpi-ship-velocity');
-    await waitFor(() => expect(velocity).toHaveTextContent('0'));
+    expect(velocity).toHaveTextContent('0.0');
     expect(velocity).toHaveTextContent('— vs prior 7d');
     expect(screen.getByTestId('hud-kpi-merge-time')).toHaveTextContent('—');
     await expectNoA11yViolations(container);
@@ -180,7 +200,7 @@ describe('HudKpiSubgrid', () => {
         screen.queryByRole('button', { name: 'Retry' })
       ).not.toBeInTheDocument();
       expect(screen.getByTestId('hud-kpi-ship-velocity')).not.toHaveTextContent(
-        '21'
+        '3.0'
       );
     }
   );
@@ -224,7 +244,7 @@ describe('HudKpiSubgrid', () => {
       '50.0%'
     );
     expect(screen.getByTestId('hud-kpi-ship-velocity')).not.toHaveTextContent(
-      '21'
+      '3.0'
     );
     expect(screen.getByTestId('hud-kpi-merge-time')).toHaveTextContent('—');
     first.unmount();

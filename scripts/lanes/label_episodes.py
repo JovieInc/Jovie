@@ -43,6 +43,11 @@ def label_episode_applier(number: int, label: str, sh, budgeted=None) -> str | N
     """Login that applied the current episode of `label` (one GraphQL read); None when unreadable.
     `budgeted` (the caller's real runner only) routes production through the shared budgeted
     client layer (external-api-guard ratchet); an injected shell (tests) sees the full command line."""
+    return label_episode(number, label, sh, budgeted)[0]
+
+
+def label_episode(number: int, label: str, sh, budgeted=None) -> tuple[str | None, str | None]:
+    """(applier login, applied-at ISO time) of the current episode of `label`; (None, None) unreadable."""
     owner, name = REPO.split("/", 1)
     args = ["api", "graphql", "-f", f"query={LABEL_EPISODE_QUERY}", "-F", f"owner={owner}",
             "-F", f"name={name}", "-F", f"number={number}"]
@@ -60,14 +65,25 @@ def label_episode_applier(number: int, label: str, sh, budgeted=None) -> str | N
                     if str((node.get("label") or {}).get("name") or "").lower() == label]
         latest = max(episodes, key=lambda node: str(node.get("createdAt") or ""))
         actor = latest.get("actor") or {}
-        login = actor.get("login")
+        login, applied_at = actor.get("login"), latest.get("createdAt")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-        return None
+        return None, None
     if not login:
-        return None
+        return None, None
     login = str(login).lower()
     # GraphQL names a Bot without REST's "[bot]" suffix ("github-actions"), so without this the
     # provenance gate never matched RELAY_RED_LABELLER and no stale lane-fix-red ever cleared (#25157).
     if actor.get("__typename") == "Bot" and not login.endswith("[bot]"):
         login += "[bot]"
-    return login
+    return login, str(applied_at) if applied_at else None
+
+
+def head_first_seen(sha: str | None, sh) -> str | None:
+    """Earliest check-suite creation on this exact commit: GitHub cannot run a check on a head
+    before it was pushed, so this bounds when the head first existed. None when unreadable."""
+    if not sha:
+        return None
+    read = sh([GH_BIN, "api", f"repos/{REPO}/commits/{sha}/check-suites?per_page=100", "--jq",
+               "[.check_suites[].created_at] | min // \"\""])
+    first = (read.stdout or "").strip() if read.returncode == 0 else ""
+    return first or None

@@ -167,21 +167,43 @@ describe('ConnectorsClient', () => {
     renderClient({
       connectors: {
         ...disconnectedConnectors,
+        gmail: {
+          status: 'not_connected',
+          available: false,
+          unavailableReason:
+            'Connection setup is unavailable. This connector cannot be connected yet.',
+          reasonCode: 'deployment_setup',
+        },
+        google_calendar: {
+          status: 'not_connected',
+          available: false,
+          unavailableReason:
+            'Connection setup is unavailable. This connector cannot be connected yet.',
+          reasonCode: 'deployment_setup',
+        },
         spotify: {
           status: 'not_connected',
           available: false,
-          unavailableReason: 'Setup unavailable',
+          unavailableReason:
+            'Connection setup is unavailable. This connector cannot be connected yet.',
+          reasonCode: 'deployment_setup',
         },
       },
       creatorProfileId: null,
     });
     expect(
-      screen.getByRole('button', { name: 'Connect Spotify' })
-    ).toBeDisabled();
-    expect(screen.getByText('Setup unavailable')).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Connect Spotify' })
+    ).not.toBeInTheDocument();
     expect(
-      youtubeRow().getByRole('button', { name: 'Connect YouTube' })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Connect Gmail' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('connector-setup-notice')).toHaveTextContent(
+      'Gmail, Google Calendar, Spotify'
+    );
+    expect(
+      youtubeRow().queryByRole('button', { name: 'Connect YouTube' })
+    ).not.toBeInTheDocument();
+    expect(youtubeRow().getByText(/Select an identity/)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 

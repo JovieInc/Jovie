@@ -7,7 +7,7 @@ import { ProfilePrimaryTabPanel } from './ProfilePrimaryTabPanel';
 
 // What the compact surface passes when the featured card shows artwork.
 const PEN_ACCENTS = resolveProfileModeCardAccents({
-  listenArtworkAccent: 'ultra',
+  listenArtworkAccent: 'pulse',
 });
 
 import {
@@ -117,7 +117,7 @@ describe('ProfilePrimaryTabPanel', () => {
     });
 
     const card = screen.getByTestId('profile-events-card');
-    expect(card).toHaveAttribute('data-accent', 'pulse');
+    expect(card).toHaveAttribute('data-accent', 'ion');
     expect(
       within(card).getByTestId('mock-tour-drawer-content')
     ).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('ProfilePrimaryTabPanel', () => {
 
     const card = screen.getByTestId('profile-primary-tab-subscribe');
     expect(card).toHaveAccessibleName('Stay close');
-    expect(card).toHaveAttribute('data-accent', 'orange');
+    expect(card).toHaveAttribute('data-accent', 'ultra');
     expect(
       within(card).getByTestId('mock-artist-notifications-cta')
     ).toBeInTheDocument();

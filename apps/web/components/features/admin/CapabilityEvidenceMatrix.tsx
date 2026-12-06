@@ -107,7 +107,7 @@ export function CapabilityEvidenceMatrix({
             value={<DeploymentValue record={record} />}
           />
           <ContentMetricRow
-            label='Configured Rollout'
+            label='Configured Gate'
             value={record.rollout.gate ?? 'Ungated'}
           />
           <ContentMetricRow

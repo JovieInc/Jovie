@@ -59,6 +59,21 @@ function mount(cases: OvieInboxCase[], decision: () => Response) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('OvieComposerDock', () => {
+  it('leaves buyer checks in the inbox with their full screenshot and note field', async () => {
+    const buyer = {
+      ...makeCase('buyer'),
+      buyerScreenshot: {
+        href: '/api/admin/hud/visual-qa/run/home/after',
+        label: 'Homepage',
+      },
+    };
+    mount([buyer, makeCase('ordinary')], () => json({ ok: true }));
+    expect(await screen.findByText('Decision ordinary')).toBeInTheDocument();
+    expect(screen.getByTestId('ovie-composer-dock-count')).toHaveTextContent(
+      '1 of 1'
+    );
+  });
+
   it('shows the top ask with Approve and Reject and a count', async () => {
     mount([makeCase('one'), makeCase('two')], () => json({ ok: true }));
     expect(await screen.findByText('Decision one')).toBeInTheDocument();
@@ -67,6 +82,13 @@ describe('OvieComposerDock', () => {
     );
     expect(screen.getByTestId('ovie-composer-dock-approve')).toBeEnabled();
     expect(screen.getByTestId('ovie-composer-dock-reject')).toBeEnabled();
+  });
+
+  it('links Discuss to the active Inbox case in Ovie chat', async () => {
+    mount([makeCase('release:1')], () => json({ ok: true }));
+    expect(
+      await screen.findByRole('link', { name: 'Discuss' })
+    ).toHaveAttribute('href', '/app/ov/chat?discuss=summer%3Arelease%3A1');
   });
 
   it('says plainly what Approve and Reject each do', async () => {
@@ -123,6 +145,18 @@ describe('OvieComposerDock', () => {
     expect(screen.getByTestId('ovie-composer-dock-count')).toHaveTextContent(
       '1 of 1'
     );
+  });
+
+  it('shows the refilled queue the decision returns without reading again', async () => {
+    const fetcher = mount([makeCase('one'), makeCase('two')], () =>
+      json({ ok: true, inbox: { cases: [makeCase('three')], issues: [] } })
+    );
+    await userEvent.click(
+      await screen.findByTestId('ovie-composer-dock-approve')
+    );
+    expect(await screen.findByText('Decision three')).toBeInTheDocument();
+    const reads = fetcher.mock.calls.filter(([, init]) => !init?.method);
+    expect(reads).toHaveLength(1);
   });
 
   it('restores the ask with Retry when the decision fails', async () => {

@@ -28,7 +28,11 @@ import {
 } from '@/lib/events/ticket-url';
 import { checkBandsintownSyncRateLimit } from '@/lib/rate-limit/limiters';
 import { trackServerEvent } from '@/lib/server-analytics';
-import { getUpcomingTourDatesForProfile } from '@/lib/tour-dates/queries';
+import { readActiveProfileTourDates } from '@/lib/tour-dates/active-profile';
+import {
+  getTourDatesForProfile,
+  getUpcomingTourDatesForProfile,
+} from '@/lib/tour-dates/queries';
 import type { TicketStatus, TourDateViewModel } from '@/lib/tour-dates/types';
 import { mapTourDateToViewModel } from '@/lib/tour-dates/view-model';
 import { toISOStringOrNull } from '@/lib/utils/date';
@@ -162,21 +166,6 @@ async function upsertBandsintownEvents(
 // ============================================================================
 
 /**
- * Core tour dates fetch logic.
- */
-async function fetchTourDatesCore(
-  profileId: string
-): Promise<TourDateViewModel[]> {
-  const dates = await db
-    .select()
-    .from(tourDates)
-    .where(eq(tourDates.profileId, profileId))
-    .orderBy(tourDates.startDate);
-
-  return dates.map(mapTourDateToViewModel);
-}
-
-/**
  * Core tour dates loading logic. Not persistently cached: TanStack Query
  * refetches this right after each mutation and must read the creator's own
  * write; `updateTag` would re-render the route and reset client state.
@@ -196,7 +185,7 @@ async function resolveTourDates(
     return [];
   }
 
-  return fetchTourDatesCore(resolvedProfileId);
+  return getTourDatesForProfile(resolvedProfileId);
 }
 
 /**
@@ -204,6 +193,12 @@ async function resolveTourDates(
  * Uses React's cache() for request-level deduplication.
  */
 export const loadTourDates = cache(resolveTourDates);
+
+export async function loadTourDatesForActiveProfile(
+  profileId: string
+): Promise<TourDateViewModel[]> {
+  return readActiveProfileTourDates(profileId);
+}
 
 /**
  * Load upcoming tour dates only (for public display)

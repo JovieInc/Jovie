@@ -1134,7 +1134,7 @@ describe('merge-group API outages do not eject a valid group', () => {
     expect(paths.some(path => path.includes('/files'))).toBe(false);
   });
 
-  it('caches a successful GitHub read per head SHA', async () => {
+  it('caches immutable Git tree reads, never the mutable hold metadata for the same SHA', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mg-policy-cache-'));
     const scope = 'b'.repeat(40);
     let calls = 0;
@@ -1142,169 +1142,57 @@ describe('merge-group API outages do not eject a valid group', () => {
       cacheDir: dir,
       cacheScope: scope,
       deadlineMs: 10_000,
-      fetchImpl: async () => {
-        calls += 1;
-        return new Response('{"cached":true}', { status: 200 });
-      },
       now: () => 1,
       token: 'test-token',
+      fetchImpl: async () => new Response(JSON.stringify({ version: ++calls })),
     };
     try {
       clearCachedGitHubResponses();
-      const first = await githubRequest(pull, options);
+      const tree = `/repos/JovieInc/Jovie/git/trees/${scope}?recursive=1`;
+      expect((await githubRequest(tree, options)).data.version).toBe(1);
       clearCachedGitHubResponses();
-      const second = await githubRequest(pull, options);
-      const other = await githubRequest(pull, {
-        ...options,
-        cacheScope: 'c'.repeat(40),
-      });
-      expect(first.data).toEqual({ cached: true });
-      expect(second.data).toEqual({ cached: true });
-      expect(other.data).toEqual({ cached: true });
-      expect(calls).toBe(2);
+      expect((await githubRequest(tree, options)).data.version).toBe(1);
+      expect((await githubRequest(pull, options)).data.version).toBe(2);
+      expect((await githubRequest(pull, options)).data.version).toBe(3);
+      clearCachedGitHubResponses();
+      expect((await githubRequest(pull, options)).data.version).toBe(4);
     } finally {
       clearCachedGitHubResponses();
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('keeps the size cap when a pull read is rate-limited and defers fork metadata', async () => {
-    const logs = [];
-    const outputs = [];
-    const paths = [];
-    const local = localCheckoutFromEvidence(
-      {
-        baseSha: BASE,
-        headSha: FIRST,
-        parentSha: BASE,
-        treeSha: TREE,
-        subject: 'fix(ci): queue member 101 (#101)',
-        committerName: 'GitHub',
-        committerEmail: 'noreply@github.com',
-        files: [{ filename: 'a.ts', additions: 3, deletions: 1 }],
+  it.each([3, 800, 2000])(
+    'never certifies an unreadable hold or fork for %i changed lines',
+    async additions => {
+      const outputs = [];
+      const paths = [];
+      const local = checkoutEvidence({
+        files: [{ filename: 'a.ts', additions, deletions: 0 }],
         tracked: { bytes: 20, files: 2 },
-      },
-      BASE,
-      FIRST
-    );
-    await runPolicy({
-      argv: ['--policy=size', '--also=fork'],
-      env: { GH_TOKEN: 'test-token', MAX_LINES: '800', MAX_FILES: '40' },
-      event: event({ head_sha: FIRST, head_commit: { id: FIRST } }),
-      log: line => logs.push(line),
-      now: () => 1,
-      readLocal: async () => local,
-      writeOutput: line => outputs.push(line),
-      request(path) {
-        paths.push(path);
-        throw new MergeGroupPolicyRateLimitError(
-          `GitHub API 403 for ${path}: API rate limit exceeded for installation`
-        );
-      },
-    });
-    expect(paths).toEqual(['/repos/JovieInc/Jovie/pulls/101']);
-    expect(outputs).toEqual(['fork_verdict=pass']);
-    expect(logs.some(line => line.includes('within standard size cap'))).toBe(
-      true
-    );
-    expect(logs.some(line => line.includes('20 tracked regular-file'))).toBe(
-      true
-    );
-    expect(logs.some(line => line.includes('/git/trees/'))).toBe(false);
-  });
-
-  it('defers with budget-unavailable, never a size-cap verdict, when a 403 hides the exemption', async () => {
-    // Run 39927237081 ejected big-pr #22711 with 'exceeds standard size cap'
-    // because the installation REST budget was exhausted and the substituted
-    // pull carries no labels. The over-cap fallback must fail as a distinct
-    // budget-unavailable deferral instead, and never as a size-cap verdict.
-    const logs = [];
-    const outputs = [];
-    const local = localCheckoutFromEvidence(
-      {
-        baseSha: BASE,
-        headSha: FIRST,
-        parentSha: BASE,
-        treeSha: TREE,
-        subject: 'fix(ci): queue member 101 (#101)',
-        committerName: 'GitHub',
-        committerEmail: 'noreply@github.com',
-        files: [
-          { filename: 'apps/web/large.ts', additions: 2000, deletions: 0 },
-        ],
-        tracked: { bytes: 20, files: 1 },
-      },
-      BASE,
-      FIRST
-    );
-    const failure = await runPolicy({
-      argv: ['--policy=size', '--also=fork'],
-      env: { GH_TOKEN: 'test-token', MAX_LINES: '800', MAX_FILES: '40' },
-      event: event({ head_sha: FIRST, head_commit: { id: FIRST } }),
-      log: line => logs.push(line),
-      now: () => 1,
-      readLocal: async () => local,
-      writeOutput: line => outputs.push(line),
-      request(path) {
-        throw new MergeGroupPolicyRateLimitError(
-          `GitHub API 403 for ${path}: API rate limit exceeded for installation`
-        );
-      },
-    }).catch(error => error);
-    expect(failure).toBeInstanceOf(MergeGroupPolicyBudgetUnavailableError);
-    expect(failure.message).toMatch(/budget-unavailable/);
-    expect(failure.message).toMatch(
-      /2000\/800 lines and 1\/40 files over the standard cap/
-    );
-    expect(failure.message).toMatch(/API rate limit exceeded for installation/);
-    expect(logs.some(line => line.includes('exceeds standard size cap'))).toBe(
-      false
-    );
-    expect(logs.some(line => line.startsWith('PR #101: FAIL'))).toBe(false);
-    expect(logs.some(line => line.includes('kept the size cap'))).toBe(false);
-    expect(outputs).toEqual([]);
-
-    // Exactly at the standard cap is not over it: the fallback keeps the cap
-    // and passes without the unread exemption evidence mattering.
-    const atCap = localCheckoutFromEvidence(
-      {
-        baseSha: BASE,
-        headSha: FIRST,
-        parentSha: BASE,
-        treeSha: TREE,
-        subject: 'fix(ci): queue member 101 (#101)',
-        committerName: 'GitHub',
-        committerEmail: 'noreply@github.com',
-        files: [
-          ...Array.from({ length: 40 }, (_, index) => ({
-            filename: `apps/web/f${index}.ts`,
-            additions: 20,
-            deletions: 0,
-          })),
-        ],
-        tracked: { bytes: 20, files: 41 },
-      },
-      BASE,
-      FIRST
-    );
-    const keptLogs = [];
-    await runPolicy({
-      argv: ['--policy=size'],
-      env: { GH_TOKEN: 'test-token', MAX_LINES: '800', MAX_FILES: '40' },
-      event: event({ head_sha: FIRST, head_commit: { id: FIRST } }),
-      log: line => keptLogs.push(line),
-      now: () => 1,
-      readLocal: async () => atCap,
-      request() {
-        throw new MergeGroupPolicyRateLimitError(
-          'GitHub API 403 for /repos/JovieInc/Jovie/pulls/101: API rate limit exceeded for installation'
-        );
-      },
-    });
-    expect(
-      keptLogs.some(line => line.includes('within standard size cap'))
-    ).toBe(true);
-  });
+      });
+      const result = runPolicy({
+        argv: ['--policy=size', '--also=fork'],
+        env: { GH_TOKEN: 'test-token', MAX_LINES: '800', MAX_FILES: '40' },
+        event: event({ head_sha: FIRST, head_commit: { id: FIRST } }),
+        log: () => {},
+        now: () => 1,
+        readLocal: async () => local,
+        writeOutput: line => outputs.push(line),
+        request(path) {
+          paths.push(path);
+          throw new MergeGroupPolicyRateLimitError(
+            `GitHub API 403 for ${path}: API rate limit exceeded for installation`
+          );
+        },
+      }).catch(error => error);
+      const error = await result;
+      expect(error).toBeInstanceOf(MergeGroupPolicyBudgetUnavailableError);
+      expect(error.message).toMatch(/current member policy is unreadable/);
+      expect(paths).toEqual(['/repos/JovieInc/Jovie/pulls/101']);
+      expect(outputs).toEqual([]);
+    }
+  );
 
   it('does not pass a rate limit when the diff or the tree byte count is missing', async () => {
     const unread = [];
@@ -1518,6 +1406,7 @@ describe('merge-group API outages do not eject a valid group', () => {
       writeOutput: () => {},
       request(path) {
         paths.push(path);
+        if (path.endsWith('/pulls/101')) return { data: openInternal };
         throw new MergeGroupPolicyRateLimitError(
           `GitHub API 403 for ${path}: API rate limit exceeded for installation`
         );

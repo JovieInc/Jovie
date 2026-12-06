@@ -255,7 +255,8 @@ import {
   LIBRARY_SEARCH_PARAM,
   normalizeLibrarySearchQuery,
 } from './library-text-search';
-import { PostReleasePanel, RightsholdersList } from './PostReleasePanel';
+import { RightsholdersList } from './PostReleasePanel';
+import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
   YouTubeOptimizationPanel,
@@ -1489,7 +1490,22 @@ function LibraryToolbar({
         </>
       }
       actions={
-        <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+        <>
+          <Button asChild variant='ghost' size='sm'>
+            <Link
+              href={`${APP_ROUTES.LIBRARY}?view=approved-photos`}
+              prefetch={false}
+              title='Approved Photos'
+            >
+              <ImageIcon
+                className={PAGE_TOOLBAR_ICON_CLASS}
+                aria-hidden='true'
+              />
+              <span className='sr-only lg:not-sr-only'>Approved Photos</span>
+            </Link>
+          </Button>
+          <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+        </>
       }
       primaryAction={
         <PageToolbarAddMenu
@@ -2759,18 +2775,15 @@ function AssetDrawer({
                   </InspectorSection>
                 ) : null}
 
-                {!isMerch && hasPostReleaseActivity ? (
-                  <InspectorSection title='Activity'>
-                    <PostReleasePanel
-                      key={current.id}
-                      asset={current}
-                      creatorProfileId={profileId}
-                      bundle={inspectorBundle}
-                      onFindingChange={handleFindingChange}
-                      disabled={!open}
-                    />
-                  </InspectorSection>
-                ) : null}
+                <WorkInspectorDocumentsAndActivity
+                  asset={current}
+                  documentsVisible={open && workKind === 'release'}
+                  activityVisible={!isMerch && hasPostReleaseActivity}
+                  open={open}
+                  profileId={profileId}
+                  bundle={inspectorBundle}
+                  onFindingChange={handleFindingChange}
+                />
               </>
             ) : isMerch || isTake ? (
               <InspectorEmpty message={`No files for this ${noFilesFor}.`} />
