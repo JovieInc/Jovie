@@ -327,7 +327,7 @@ export function runTscProject({
   if (result.error) {
     return { status: 1, output: `${output}${result.error.message}\n` };
   }
-  return { status: result.status ?? 1, output };
+  return { status: result.status ?? 1, signal: result.signal, output };
 }
 
 function loadBaselineFile(path, prefix, updateCommand) {

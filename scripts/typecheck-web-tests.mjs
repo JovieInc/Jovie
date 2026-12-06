@@ -2,6 +2,7 @@
 /** Shrink-only typecheck for the CI-matching web unit graph (JOV-5418). */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WEB_TEST_TYPECHECK_OOM } from './lib/ci-fast-annotations.mjs';
 import {
   AUTHORITATIVE_WEB_UNIT_COMMAND,
   ensureMinHeapMb,
@@ -60,6 +61,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     updateCommand: 'pnpm --filter @jovie/web run typecheck:tests:update',
     tool: 'scripts/typecheck-web-tests.mjs',
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
-    runTsc,
+    runTsc(options) {
+      const result = runTsc(options);
+      if (
+        result.signal === 'SIGABRT' &&
+        /^FATAL ERROR: .*JavaScript heap out of memory/m.test(result.output)
+      ) {
+        console.error(WEB_TEST_TYPECHECK_OOM);
+        console.error(result.output);
+        process.exit(75);
+      }
+      return result;
+    },
   });
 }
