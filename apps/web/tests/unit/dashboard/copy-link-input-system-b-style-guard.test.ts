@@ -27,12 +27,7 @@ describe('CopyLinkInput System B source contract', () => {
       );
     }
 
-    for (const className of [
-      'system-b-copy-link-input',
-      'system-b-copy-link-icon',
-    ]) {
-      expect(source).toContain(className);
-    }
+    expect(source).toContain('system-b-copy-link-icon');
 
     expect(source).toContain("variant='ghost'");
     expect(source).not.toContain('system-b-copy-link-button');
@@ -40,17 +35,18 @@ describe('CopyLinkInput System B source contract', () => {
     expect(source).toContain('data-copied');
     expect(source).toContain('data-visible');
 
-    for (const stableGeometryClass of [
-      'pr-9',
-      'h-7',
-      'h-9',
-      'right-1.5',
-      'inset-y-0',
-      'p-1',
-      'h-3.5 w-3.5',
-    ]) {
+    for (const stableGeometryClass of ['h-6 w-6', 'p-1', 'h-3.5 w-3.5']) {
       expect(source).toContain(stableGeometryClass);
     }
+  });
+
+  it('draws focus on the whole pill via CompositeField, not the bare input', () => {
+    const source = readFileSync(resolve(appRoot, copyLinkSourcePath), 'utf8');
+
+    expect(source).toContain('<CompositeField');
+    expect(source).toContain('<HostDrawnInput');
+    expect(source).not.toMatch(/<input\b/);
+    expect(source).not.toMatch(/focus-visible:outline-none/);
   });
 
   it('defines the copy-link visual states in the design system source of truth', () => {

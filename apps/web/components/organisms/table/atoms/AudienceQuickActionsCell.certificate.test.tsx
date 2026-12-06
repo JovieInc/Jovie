@@ -23,7 +23,7 @@ describe('AudienceQuickActionsCell certificate', () => {
 
     await user.click(screen.getByRole('button', { name: 'Export Contact' }));
     expect(onExport).toHaveBeenCalledOnce();
-    screen.getByRole('button', { name: 'Block Member' }).focus();
+    screen.getByRole('button', { name: 'Remove Member' }).focus();
     await user.keyboard('{Enter}');
     document.body.removeEventListener('click', onRowClick);
     document.body.removeEventListener('keydown', onRowKeyDown);

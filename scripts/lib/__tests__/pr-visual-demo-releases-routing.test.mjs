@@ -33,10 +33,14 @@ describe('dashboard nav surface route', () => {
 });
 
 describe('checkout success surface route', () => {
-  it('captures the billing success page for its state module', () => {
-    const result = routeChangedFiles([
-      'apps/web/app/billing/success/checkout-success-state.ts',
-    ]);
+  it.each([
+    'apps/web/app/billing/success/checkout-success-state.ts',
+    'apps/web/app/billing/success/page.tsx',
+    'apps/web/app/billing/success/use-checkout-confirmation.ts',
+    'apps/web/app/api/billing/checkout-session/route.ts',
+    'apps/web/lib/stripe/client.ts',
+  ])('captures the billing receipt for %s', file => {
+    const result = routeChangedFiles([file]);
     expect(result.routes).toContain('/billing/success');
     expect(result).not.toHaveProperty('missingCoverage');
   });

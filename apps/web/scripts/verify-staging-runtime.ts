@@ -43,11 +43,94 @@ const protectedOrigin: ProtectedOrigin = createRequire(import.meta.url)(
   './vercel-protected-origin.cjs'
 );
 
+/**
+ * The staging alias the Golden Path gate walks. The proof reads the alias
+ * itself and binds it to the exact deployment ID the release job produced, so
+ * an alias that moved to another deployment fails closed (JOV-16647).
+ */
+const STAGING_ALIAS_ORIGIN = 'https://staging.jov.ie';
+const EXACT_DEPLOYMENT_ORIGIN =
+  /^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/;
+
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The only network operation before the journey is a bounded authenticated read. */
+interface ProofRequest {
+  deploymentId: string | undefined;
+  url: URL;
+  options: RequestInit;
+}
+
+/** Exact protected deployment: bypass-bootstrapped, origin-bound cookie. */
+async function exactDeploymentProofRequest(
+  env: GuardEnv,
+  origin: string,
+  appSha: string,
+  fetchImpl: typeof fetch,
+  deadline: Deadline
+): Promise<ProofRequest> {
+  const access = await protectedOrigin.bootstrapOriginBoundAccess(origin, {
+    fetchImpl,
+    bypassSecret:
+      env.PLAYWRIGHT_VERCEL_BYPASS_SECRET ??
+      env.VERCEL_AUTOMATION_BYPASS_SECRET,
+    expectedCommitSha: appSha,
+    expectedDeploymentOrigin: origin,
+    expectedEnvironment: 'preview',
+    deadline,
+    // Bootstrap custody never goes to browser logs or receipt artifacts.
+    maskLineWriter: () => undefined,
+  });
+  const request = protectedOrigin.buildOriginBoundCookieRequest(
+    new URL('/api/health/db', origin),
+    { cookieHeader: access.cookieHeader }
+  );
+  return { deploymentId: access.buildInfo.deploymentId, ...request };
+}
+
+/**
+ * The public staging alias: no Vercel bypass credential is ever attached to
+ * it. Its own build-info must name the candidate SHA, the preview environment
+ * and (checked by the caller) the exact deployment ID the release job made.
+ */
+async function aliasProofRequest(
+  origin: string,
+  appSha: string,
+  fetchImpl: typeof fetch,
+  deadline: Deadline
+): Promise<ProofRequest> {
+  const buildInfoUrl = new URL('/api/health/build-info', origin);
+  const response = await deadline.run(() =>
+    fetchImpl(buildInfoUrl, {
+      headers: {
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      },
+      redirect: 'manual',
+      signal: deadline.signal,
+    })
+  );
+  protectedOrigin.assertExactProbeResponse(response, buildInfoUrl);
+  if (response.status !== 200)
+    throw new Error('Staging alias build identity is unavailable.');
+  const build: unknown = await deadline.run(() => response.json());
+  if (
+    !record(build) ||
+    build.commitSha !== appSha ||
+    build.environment !== 'preview' ||
+    typeof build.deploymentId !== 'string'
+  ) {
+    throw new Error('Staging alias serves a different build.');
+  }
+  return {
+    deploymentId: build.deploymentId,
+    url: new URL('/api/health/db', origin),
+    options: { redirect: 'manual' },
+  };
+}
+
+/** The only network operations before the journey are a bounded build read and an authenticated DB read. */
 export async function verifyStagingRuntime(
   env: GuardEnv,
   fetchImpl = globalThis.fetch
@@ -60,8 +143,9 @@ export async function verifyStagingRuntime(
     env.DATABASE_URL,
     env.CRON_SECRET
   );
+  const viaAlias = origin === STAGING_ALIAS_ORIGIN;
   if (
-    !/^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/.test(origin) ||
+    !(viaAlias || EXACT_DEPLOYMENT_ORIGIN.test(origin)) ||
     env.PLAYWRIGHT_TEST_BASE_URL !== origin ||
     env.EXPECTED_VERCEL_DEPLOYMENT_ORIGIN !== origin ||
     env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||
@@ -81,27 +165,18 @@ export async function verifyStagingRuntime(
     'Preview runtime database proof'
   );
   try {
-    const access = await protectedOrigin.bootstrapOriginBoundAccess(origin, {
-      fetchImpl,
-      bypassSecret:
-        env.PLAYWRIGHT_VERCEL_BYPASS_SECRET ??
-        env.VERCEL_AUTOMATION_BYPASS_SECRET,
-      expectedCommitSha: appSha,
-      expectedDeploymentOrigin: origin,
-      expectedEnvironment: 'preview',
-      deadline,
-      // Bootstrap custody never goes to browser logs or receipt artifacts.
-      maskLineWriter: () => undefined,
-    });
-    if (access.buildInfo.deploymentId !== deploymentId) {
+    const request = viaAlias
+      ? await aliasProofRequest(origin, appSha, fetchImpl, deadline)
+      : await exactDeploymentProofRequest(
+          env,
+          origin,
+          appSha,
+          fetchImpl,
+          deadline
+        );
+    if (request.deploymentId !== deploymentId) {
       throw new Error('Preview runtime database proof deployment differs.');
     }
-    const request = protectedOrigin.buildOriginBoundCookieRequest(
-      new URL('/api/health/db', origin),
-      {
-        cookieHeader: access.cookieHeader,
-      }
-    );
     const headers = new Headers(request.options.headers);
     headers.set('Authorization', `Bearer ${env.CRON_SECRET}`);
     const response = await deadline.run(() =>
@@ -160,8 +235,13 @@ export async function runVerifiedStagingRuntime(
     return 1;
   }
   const childEnv: NodeJS.ProcessEnv = { ...env };
+  // The paid claim-checkout walk resets its fixed canary through the
+  // bearer-gated canary-reset route, so that caller (and only that caller)
+  // keeps the reset bearer. Every control-plane token is still stripped.
+  const keepResetBearer = env.STAGING_CANARY_KEEP_RESET_BEARER === '1';
+  delete childEnv.STAGING_CANARY_KEEP_RESET_BEARER;
   for (const name of [
-    'CRON_SECRET',
+    ...(keepResetBearer ? [] : ['CRON_SECRET']),
     'DOPPLER_TOKEN',
     'STAGING_DOPPLER_TOKEN',
     'DATABASE_URL_MAIN',

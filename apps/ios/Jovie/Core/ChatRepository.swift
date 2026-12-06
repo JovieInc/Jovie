@@ -532,7 +532,7 @@ final class ChatRepository {
       isOffline = response.status == "failed"
       if !failed { lastErrorMessage = nil }
       guard await persistCache(generation: generation, selection: selection), generation == sendGeneration, selection == selectionRevision else { return "" }
-      return response.readback
+      return EyesFreeSpeechProjection.readback(response.readback)
     } catch {
       guard await acceptsCompletion(error, allowingCancellation: true), generation == sendGeneration, selection == selectionRevision else { return "" }
       if Task.isCancelled || error is CancellationError {
@@ -542,7 +542,7 @@ final class ChatRepository {
       }
       applySendFailure(error, clientTurnId: idempotencyKey)
       guard await persistCache(generation: generation, selection: selection), generation == sendGeneration, selection == selectionRevision else { return "" }
-      return lastErrorMessage ?? EyesFreeCaptureGate.retryMessage
+      return EyesFreeSpeechProjection.readback(lastErrorMessage ?? EyesFreeCaptureGate.retryMessage)
     }
   }
 

@@ -39,6 +39,9 @@ export interface HudOverviewMetrics {
   /** True when Stripe alone is available, so MRR is a real read even without Mercury. */
   mrrAvailable?: boolean;
   /** Stripe baseline 7 days ago (net of churn); absent when Stripe is unavailable. */
+  weeklyRecurringRunRateUsd?: number;
+  mrrWowPct?: number | null;
+  mrrWowDeltaUsd?: number;
   weekAgo?: { mrrUsd: number; activeSubscribers: number };
 }
 

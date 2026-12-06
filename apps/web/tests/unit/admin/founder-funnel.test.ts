@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -235,5 +236,28 @@ describe('getFounderFunnelStageRows', () => {
     expect(isFounderFunnelDrilldownStage('onboarding_chats')).toBe(false);
     expect(isFounderFunnelDrilldownStage('nonsense')).toBe(false);
     expect(isFounderFunnelDrilldownStage(null)).toBe(false);
+  });
+});
+
+describe('founder activation counts', () => {
+  it('uses the external signup cohort and counts activated users once', async () => {
+    mockExecute.mockClear();
+    mockExecute.mockResolvedValueOnce({
+      rows: [{ activated: 7, activated30d: 2 }],
+    });
+    const { getFounderActivationCounts } = await import(
+      '@/lib/admin/founder-funnel'
+    );
+    await expect(
+      getFounderActivationCounts(new Date('2026-12-05T12:00:00Z'))
+    ).resolves.toEqual({ activated: 7, activated30d: 2 });
+    const query = new PgDialect().sqlToQuery(mockExecute.mock.calls[0][0]);
+    expect(query.sql).toContain('u.deleted_at IS NULL');
+    expect(query.sql).toContain('u.account_class is null');
+    expect(query.sql).toContain(
+      'WHERE cp.user_id = u.id AND cp.onboarding_completed_at IS NOT NULL'
+    );
+    expect(query.sql).toContain('cp.onboarding_completed_at >=');
+    expect(query.params).toContain('2026-11-05T12:00:00.000Z');
   });
 });

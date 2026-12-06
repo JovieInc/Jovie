@@ -89,7 +89,7 @@ describe('LibraryLoadingState', () => {
     expect(
       within(table).getByRole('columnheader', { name: 'Artist' })
     ).toBeInTheDocument();
-    assertColumnCount(7);
+    assertColumnCount(8);
   });
   it('announces one busy Work region with decorative chips, axe-clean', async () => {
     const { container } = render(<LibraryLoadingState />);

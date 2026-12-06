@@ -17,8 +17,9 @@ const componentVisualDriftPatterns = [
   /--linear-/,
 ];
 
+// The text control is a HostDrawnInput inside CompositeField, which owns
+// its fill, type and focus ring, so it carries no pill-search primitive.
 const requiredPrimitiveClasses = [
-  'system-b-pill-search-input',
   'system-b-pill-search-close',
   'system-b-pill-search-listbox',
   'system-b-pill-search-option',

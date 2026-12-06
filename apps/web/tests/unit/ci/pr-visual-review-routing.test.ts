@@ -20,10 +20,12 @@ import { type ActionStep, evaluateCondition } from './runner-setup-fixture';
 const repoRoot = resolve(import.meta.dirname, '../../../../..');
 const workflow = load(
   readFileSync(join(repoRoot, '.github/workflows/pr-visual-review.yml'), 'utf8')
-) as { jobs: { capture: { steps: ActionStep[] } } };
+) as { jobs: Record<'route' | 'capture', { steps: ActionStep[] }> };
 const steps = workflow.jobs.capture.steps;
 const step = (name: string) => {
-  const found = steps.find(candidate => candidate.name === name);
+  const found = [...workflow.jobs.route.steps, ...steps].find(
+    candidate => candidate.name === name
+  );
   if (!found) throw new Error(`Missing visual step: ${name}`);
   return found;
 };
@@ -56,7 +58,9 @@ function write(root: string, path: string, content: string) {
   writeFileSync(target, content);
 }
 
-function fixture(change: 'docs' | 'ui' | 'rename' | 'native' = 'ui') {
+function fixture(
+  change: 'docs' | 'ui' | 'rename' | 'native' | 'photos' = 'ui'
+) {
   const root = mkdtempSync(join(tmpdir(), 'jovie-visual-routing-'));
   temporaryRoots.push(root);
   const remote = join(root, 'remote.git');
@@ -85,6 +89,12 @@ function fixture(change: 'docs' | 'ui' | 'rename' | 'native' = 'ui') {
   if (change === 'rename') {
     mkdirSync(join(source, 'docs'), { recursive: true });
     renameSync(join(source, uiPath), join(source, 'docs/retired-hero.txt'));
+  } else if (change === 'photos') {
+    write(
+      source,
+      'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+      'struct PhotoSwipeView {}\n'
+    );
   } else if (change === 'native') {
     write(source, 'apps/ios/Jovie/NewScreen.swift', 'struct NewScreen {}\n');
   } else {
@@ -171,7 +181,7 @@ describe('visual routing before dependency setup', () => {
     expect(runtime.uses).toMatch(/^actions\/setup-node@[0-9a-f]{40}$/);
     expect(runtime.with?.['node-version-file']).toBe('.nvmrc');
     expect(steps.indexOf(runtime)).toBeLessThan(
-      steps.indexOf(step('Route changed files'))
+      steps.indexOf(step('Restore changed files'))
     );
     const source = load(
       readFileSync(
@@ -200,7 +210,7 @@ describe('visual routing before dependency setup', () => {
     for (const cacheHit of ['true', 'false', '']) {
       expect(
         evaluateCondition(build.if, {
-          'steps.route.outputs.has_routes': 'true',
+          'needs.route.outputs.has_routes': 'true',
           'steps.next-build-cache.outputs.cache-hit': cacheHit,
         })
       ).toBe(true);
@@ -251,7 +261,7 @@ describe('visual routing before dependency setup', () => {
       const hasRoutes = change === 'ui';
       expect(result.routes.length > 0).toBe(hasRoutes);
       const context = {
-        'steps.route.outputs.has_routes': String(hasRoutes),
+        'needs.route.outputs.has_routes': String(hasRoutes),
         'steps.build.outcome': 'success',
         'steps.server.outcome': 'success',
       };
@@ -267,7 +277,7 @@ describe('visual routing before dependency setup', () => {
       ]) {
         expect(evaluateCondition(step(name).if, context), name).toBe(hasRoutes);
       }
-      expect(steps.indexOf(step('Route changed files'))).toBeLessThan(
+      expect(steps.indexOf(step('Restore changed files'))).toBeLessThan(
         steps.indexOf(step('Setup capture dependencies'))
       );
       const gate = run(setup, 'Enforce visual evidence (fail-closed)', {
@@ -289,6 +299,68 @@ describe('visual routing before dependency setup', () => {
       PR_VISUAL_EXPECTED_HEAD_SHA: setup.head,
     });
     expect(gate.status).toBe(1);
+  });
+
+  it('requires a matching dark iPhone screenshot at the routed head', () => {
+    const setup = fixture('photos');
+    const result = route(setup);
+    expect(result.routes).toEqual([]);
+    expect(result.nativeScreens).toEqual(['ios-library-photos']);
+    const gate = () =>
+      run(setup, 'Enforce visual evidence (fail-closed)', {
+        PR_VISUAL_EXPECTED_HEAD_SHA: setup.head,
+      });
+    expect(gate().status).toBe(1);
+    const manifest = (sourceSha: string, screen: string, appearance = 'dark') =>
+      write(
+        setup.checkout,
+        'pr-visual-artifacts/ios/manifest.json',
+        JSON.stringify({
+          sourceSha,
+          nativeCaptures: [
+            {
+              screen,
+              device: 'iPhone 17',
+              appearance,
+              screenshot: 'ios-library-photos.png',
+            },
+          ],
+        })
+      );
+    manifest(setup.head, 'ios-library-photos');
+    expect(gate().status).toBe(1);
+    writeFileSync(
+      join(setup.checkout, 'pr-visual-artifacts/ios/ios-library-photos.png'),
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVX0AAAAASUVORK5CYII=',
+        'base64'
+      )
+    );
+    manifest(setup.ancestor, 'ios-library-photos');
+    expect(gate().status).toBe(1);
+    manifest(setup.head, 'ios-shell');
+    expect(gate().status).toBe(1);
+    manifest(setup.head, 'ios-library-photos', 'light');
+    expect(gate().status).toBe(1);
+    manifest(setup.head, 'ios-library-photos');
+    const passed = gate();
+    expect(passed.status, passed.stderr).toBe(0);
+    expect(
+      JSON.parse(
+        readFileSync(
+          join(setup.checkout, 'pr-visual-artifacts/manifest.json'),
+          'utf8'
+        )
+      )
+    ).toMatchObject({
+      sourceSha: setup.head,
+      nativeCaptures: [
+        {
+          screen: 'ios-library-photos',
+          screenshot: 'ios/ios-library-photos.png',
+        },
+      ],
+    });
   });
 
   it('rejects wrong source heads and invalid base refs before fetching', () => {

@@ -10,7 +10,7 @@
  * - Visual feedback on copy
  */
 
-import { Button } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import {
   type MouseEvent,
   useCallback,
@@ -104,57 +104,67 @@ export function CopyLinkInput({
     inputRef.current?.select();
   };
 
+  // CompositeField owns the pill frame and its radius-following focus ring, so
+  // keyboard focus wraps the URL and the copy button together, never a square
+  // ring on the bare text box. Type and colour live on the wrapper; the
+  // HostDrawnInput inherits them.
   return (
-    <div className={cn('relative', className)} data-testid={testId}>
-      <input
-        ref={inputRef}
-        type='text'
-        readOnly
-        value={displayValue ?? url}
-        onClick={handleInputClick}
-        aria-label='URL To Copy'
-        data-copied={isCopied ? 'true' : undefined}
-        className={cn(
-          'system-b-copy-link-input w-full rounded-full border px-2.5 py-1.5 pr-9',
-          'truncate font-mono text-app',
-          'cursor-text focus-visible:outline-none',
-          size === 'sm' && 'h-7',
-          size === 'md' && 'h-9',
-          inputClassName
-        )}
-      />
-      <Button
-        type='button'
-        variant='ghost'
-        size='icon'
-        onClick={handleCopy}
-        aria-label={isCopied ? 'Copied to clipboard' : 'Copy to clipboard'}
-        title={isCopied ? 'Copied!' : 'Copy to clipboard'}
-        data-copied={isCopied ? 'true' : undefined}
-        className={cn(
-          'absolute inset-y-0 right-1.5 my-auto h-6 w-6 rounded-full border p-1',
-          isCopied
-            ? 'border-success/20 bg-success-subtle text-success'
-            : 'border-transparent text-tertiary-token hover:border-subtle hover:bg-surface-1 hover:text-primary-token',
-          buttonClassName
-        )}
+    <div
+      className={cn('font-mono text-app text-secondary-token', className)}
+      data-testid={testId}
+    >
+      <CompositeField
+        shape='pill'
+        size={size}
+        surface='field'
+        className='w-full'
       >
-        <span className='relative flex h-3.5 w-3.5 items-center justify-center'>
-          <Icon
-            name='Copy'
-            className='system-b-copy-link-icon absolute h-3.5 w-3.5'
-            data-visible={isCopied ? 'false' : 'true'}
-            aria-hidden='true'
-          />
-          <Icon
-            name='Check'
-            className='system-b-copy-link-icon absolute h-3.5 w-3.5'
-            data-visible={isCopied ? 'true' : 'false'}
-            aria-hidden='true'
-          />
-        </span>
-        <span className='sr-only'>{isCopied ? 'Copied' : 'Copy'}</span>
-      </Button>
+        <HostDrawnInput
+          ref={inputRef}
+          type='text'
+          readOnly
+          value={displayValue ?? url}
+          onClick={handleInputClick}
+          aria-label='URL To Copy'
+          data-copied={isCopied ? 'true' : undefined}
+          className={cn(
+            'min-w-0 flex-1 cursor-text self-stretch',
+            inputClassName
+          )}
+        />
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon'
+          onClick={handleCopy}
+          aria-label={isCopied ? 'Copied to clipboard' : 'Copy to clipboard'}
+          title={isCopied ? 'Copied!' : 'Copy to clipboard'}
+          data-copied={isCopied ? 'true' : undefined}
+          className={cn(
+            'h-6 w-6 shrink-0 rounded-full border p-1',
+            isCopied
+              ? 'border-success/20 bg-success-subtle text-success'
+              : 'border-transparent text-tertiary-token hover:border-subtle hover:bg-surface-1 hover:text-primary-token',
+            buttonClassName
+          )}
+        >
+          <span className='relative flex h-3.5 w-3.5 items-center justify-center'>
+            <Icon
+              name='Copy'
+              className='system-b-copy-link-icon absolute h-3.5 w-3.5'
+              data-visible={isCopied ? 'false' : 'true'}
+              aria-hidden='true'
+            />
+            <Icon
+              name='Check'
+              className='system-b-copy-link-icon absolute h-3.5 w-3.5'
+              data-visible={isCopied ? 'true' : 'false'}
+              aria-hidden='true'
+            />
+          </span>
+          <span className='sr-only'>{isCopied ? 'Copied' : 'Copy'}</span>
+        </Button>
+      </CompositeField>
     </div>
   );
 }

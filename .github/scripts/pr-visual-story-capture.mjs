@@ -3,6 +3,27 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const stories = [
   [
+    'admin/FunnelMetricsStrip.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/FunnelMetricsStrip.states.stories.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/hud/FounderConversionHud.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  [
+    'admin/hud/FounderConversionHud.stories.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
+  [
+    'admin/hud/HudKpiSubgrid.stories.tsx',
+    'features-admin-hud-hudkpisubgrid--default',
+  ],
+  [
     'admin/hud/OvieComposerDock.tsx',
     'features-admin-hud-oviecomposerdock--pending',
   ],
@@ -23,6 +44,10 @@ const stories = [
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
   [
+    'dashboard/atoms/CopyLinkInput.tsx',
+    'dashboard-atoms-copylinkinput--default',
+  ],
+  [
     'dashboard/molecules/MatchConfidenceBreakdown.tsx',
     'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
   ],
@@ -37,6 +62,10 @@ const stories = [
   [
     'dashboard/organisms/releases/cells/AvailabilityCell.stories.tsx',
     'features-dashboard-organisms-releases-cells-availabilitycell--offline',
+  ],
+  [
+    'dashboard/organisms/onboarding/OnboardingHandleStep.tsx',
+    'features-dashboard-organisms-onboarding-onboardinghandlestep--default',
   ],
   [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
@@ -78,6 +107,15 @@ const storyRoutes = new Map(
   ])
 );
 
+const companyOverviewRoute =
+  '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
+for (const file of [
+  'components/features/admin/hud/OvieCeoOverview.stories.tsx',
+  'lib/ovie/company-operations.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
+}
+
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 for (const file of [
@@ -95,6 +133,60 @@ for (const file of [
   'lib/ovie/summer-cards.server.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
+
+// Reuse the exact stories that paint the audience actions and share states.
+const audienceAndLibraryStories = [
+  [
+    'dashboard/organisms/dashboard-audience-table/audience-actions',
+    'dashboard-audience-audienceactions--contact-actions',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell--messageable',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell.states',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell-states--long-content-display-name',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel',
+    'features-library-libraryassetsharepanel--private-actions',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel.states',
+    'features-library-libraryassetsharepanel-states--error-link-unavailable',
+  ],
+  [
+    'library-asset-share/LibraryAssetShareSurface',
+    'public-routes-libraryassetprivateshare--web-194-private-release',
+  ],
+  [
+    'library-share/LibraryShareDropCreator',
+    'library-librarysharedropcreator--link-ready',
+  ],
+];
+
+for (const [file, id] of audienceAndLibraryStories) {
+  const route = `/iframe.html?id=${id}&viewMode=story`;
+  storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
+  if (!file.endsWith('.states')) {
+    storyRoutes.set(`apps/web/components/features/${file}.tsx`, route);
+  }
+}
+
+// This responsive story renders the actual money, release and loading charts.
+const chartConsumersRoute =
+  '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+for (const file of [
+  'apps/web/app/app/money/MoneyTrendChart.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+  'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+  'apps/web/components/molecules/ContentChartState.tsx',
+  'packages/ui/charts/line-chart.stories.tsx',
+  'packages/ui/charts/line-chart.tsx',
+]) {
+  storyRoutes.set(file, chartConsumersRoute);
 }
 
 export function storyCaptureRoute(file) {

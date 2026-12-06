@@ -40,10 +40,13 @@ export function isProductionNavigationReady(
   );
 }
 
-/** Auth redirects can contain OTP/callback secrets: never report their query. */
+/** Only report web origins and paths. Other schemes can store payloads in the path. */
 export function productionNavigationLocation(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return 'unavailable';
+    }
     return `${url.origin}${url.pathname}`;
   } catch {
     return 'unavailable';

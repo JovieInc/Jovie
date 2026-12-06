@@ -64,6 +64,51 @@ describe('rendered visual evidence', () => {
     expect(result.missingCoverage).toBeUndefined();
   });
 
+  it('requires rendered evidence for audience contact actions and library sharing', () => {
+    const root = 'apps/web/components/features';
+    const audience = 'dashboard/organisms/dashboard-audience-table';
+    const files = [
+      `${audience}/audience-actions.tsx`,
+      `${audience}/audience-actions.stories.tsx`,
+      `${audience}/cells/AudienceActionCell.tsx`,
+      `${audience}/cells/AudienceActionCell.stories.tsx`,
+      `${audience}/cells/AudienceActionCell.states.stories.tsx`,
+      `${audience}/types.ts`,
+      `${audience}/utils/column-renderers.tsx`,
+      'library-asset-share/LibraryAssetSharePanel.tsx',
+      'library-asset-share/LibraryAssetSharePanel.stories.tsx',
+      'library-asset-share/LibraryAssetSharePanel.states.stories.tsx',
+      'library-asset-share/LibraryAssetShareSurface.tsx',
+      'library-asset-share/LibraryAssetShareSurface.stories.tsx',
+      'library-share/LibraryShareDropCreator.tsx',
+      'library-share/LibraryShareDropCreator.stories.tsx',
+    ].map(file => `${root}/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toHaveLength(8);
+    expect(routing.routes).toContain('/demo/audience?capture=crm');
+    for (const file of files) {
+      expect(routeChangedFiles([file]).routes).toHaveLength(1);
+    }
+  });
+
+  it('routes money, release clicks and loading charts to their responsive fixture', () => {
+    const route =
+      '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+    for (const file of [
+      'apps/web/app/app/money/MoneyTrendChart.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+      'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+      'apps/web/components/molecules/ContentChartState.tsx',
+      'packages/ui/charts/line-chart.stories.tsx',
+      'packages/ui/charts/line-chart.tsx',
+    ]) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual([route]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
   it('requires observed Storybook identity for changed components without an app route', () => {
     const routing = routeChangedFiles([
       'apps/web/components/features/home/HeroSpotifyResults.tsx',

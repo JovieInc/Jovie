@@ -178,6 +178,7 @@ describe('ShellReleaseRow title priority', () => {
     ).toEqual(['@lg:', '@2xl:', '@3xl:']);
     for (const column of metaColumns) {
       expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
+      expect(column).toHaveClass('items-center');
     }
   });
 });

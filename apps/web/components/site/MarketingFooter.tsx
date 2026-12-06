@@ -100,7 +100,7 @@ function resolveFooterVariant(
 
 const markLinkClassName = 'mf-logo-link -m-1.5 inline-flex rounded-full p-1.5';
 const footerLinkClassName =
-  'mf-link inline-flex w-fit whitespace-nowrap rounded-md text-mid leading-[1.45] tracking-[-0.005em] transition-colors duration-subtle';
+  'mf-link inline-flex w-fit whitespace-nowrap rounded-md text-mid transition-colors duration-subtle';
 const footerLegalLinkClassName =
   'mf-legal-link inline-flex w-fit rounded-md text-xs leading-5 tracking-tight transition-colors duration-subtle';
 
@@ -139,7 +139,7 @@ export function FooterColumnsNav({
             : footerColumns.length === 4
               ? 'lg:grid-cols-4'
               : 'lg:grid-cols-5',
-        hasCta && 'mt-[clamp(3.25rem,5vw,4.6rem)]'
+        hasCta && 'mf-columns-nav--with-cta'
       )}
       aria-label='Footer'
     >
@@ -243,17 +243,18 @@ export function MarketingFooter({
       <div
         className={cn(
           'public-container',
+          'mf-container',
           isMinimal
-            ? 'pt-[clamp(3rem,5vw,4.5rem)] pb-[clamp(2.5rem,4vw,3.5rem)]'
+            ? 'pt-[clamp(3rem,5vw,4.5rem)]'
             : shouldShowCta
-              ? 'pt-0 pb-[clamp(2.5rem,4vw,3.5rem)]'
-              : 'pt-[clamp(4rem,6.5vw,6rem)] pb-[clamp(2.5rem,4vw,3.5rem)]'
+              ? 'pt-0'
+              : 'pt-[clamp(4rem,6.5vw,6rem)]'
         )}
       >
         {shouldShowCta ? <MarketingFooterCta /> : null}
 
         {isMinimal ? null : (
-          <div className='grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2.6fr)] md:gap-x-16 md:gap-y-14 lg:gap-x-24'>
+          <div className='grid gap-12 mf-columns md:gap-x-16 md:gap-y-14 lg:gap-x-24'>
             <div className='min-w-0'>
               <FooterBrandMark />
             </div>

@@ -41,6 +41,23 @@ describe('PaySelector', () => {
     expect(document.getElementById('pay-selector-heading')).not.toBeNull();
   });
 
+  it('draws the custom amount focus ring on the whole field frame', () => {
+    render(
+      <PaySelector
+        amounts={[5, 10, 20]}
+        onContinue={vi.fn()}
+        presentation='drawer'
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Custom Amount' }));
+    const input = screen.getByLabelText('Custom Amount');
+    expect(input.closest("[data-component='composite-field']")).toHaveAttribute(
+      'data-surface',
+      'field'
+    );
+  });
+
   it('normalizes a custom amount to the USD contract precision', () => {
     const onContinue = vi.fn();
     render(

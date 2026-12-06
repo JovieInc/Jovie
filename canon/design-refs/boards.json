@@ -1,0 +1,115 @@
+{
+  "schema": "jovie.ref-board-spec/v1",
+  "figmaFile": "9EtbM0FIxqViEJkLJy10qD",
+  "boards": [
+    {
+      "id": "app-shell",
+      "label": "App shell and IA",
+      "penPattern": "shell|sidebar|navigation|toolbar|breadcrumb",
+      "figmaNodes": ["3:2"],
+      "figmaPages": ["11:296"],
+      "catalog": [
+        "dashboard-releases-desktop.png",
+        "dashboard-audience-desktop.png",
+        "dashboard-analytics-desktop.png",
+        "design-studio-shell-library-desktop.png",
+        "design-studio-shell-track-desktop.png",
+        "design-studio-shell-lyrics-desktop.png"
+      ],
+      "refs": [
+        "https://linear.app/product",
+        "https://www.raycast.com/core-features/window-management",
+        "https://rekordbox.com/en/feature/overview/"
+      ]
+    },
+    {
+      "id": "right-rail",
+      "label": "Right rail",
+      "penPattern": "right rail|sidebar|drawer|inspector",
+      "figmaNodes": [],
+      "figmaPages": ["11:296", "129:721"],
+      "catalog": [
+        "dashboard-release-sidebar-detail-desktop.png",
+        "dashboard-release-sidebar-platforms-desktop.png",
+        "dashboard-releases-sidebar-desktop.png"
+      ],
+      "refs": [
+        "https://linear.app/product",
+        "https://www.raycast.com/core-features/window-management",
+        "https://rekordbox.com/en/feature/overview/"
+      ]
+    },
+    {
+      "id": "media-player",
+      "label": "Media player",
+      "penPattern": "player|now[ -]?playing|playback|transport",
+      "figmaNodes": [],
+      "figmaPages": ["11:296", "129:721"],
+      "catalog": [
+        "design-studio-shell-track-desktop.png",
+        "design-studio-shell-lyrics-desktop.png",
+        "public-profile-desktop.png"
+      ],
+      "refs": [
+        "https://rekordbox.com/en/feature/overview/",
+        "https://rekordbox.com/en/feature/mobile/",
+        "https://www.apple.com/apple-music/"
+      ]
+    },
+    {
+      "id": "data-grid",
+      "label": "Data grid",
+      "penPattern": "table|grid|audience",
+      "figmaNodes": ["3:2"],
+      "figmaPages": ["11:296", "129:721"],
+      "catalog": [
+        "dashboard-audience-desktop.png",
+        "dashboard-releases-desktop.png",
+        "design-studio-shell-library-desktop.png"
+      ],
+      "refs": [
+        "https://linear.app/product",
+        "https://linear.app/docs/display-options",
+        "https://rekordbox.com/en/feature/overview/"
+      ]
+    },
+    {
+      "id": "chips-badges",
+      "label": "Chips and badges",
+      "penPattern": "chip|pill|badge|status tag",
+      "figmaNodes": [],
+      "figmaPages": ["129:721"],
+      "catalog": [
+        "dashboard-releases-desktop.png",
+        "dashboard-audience-desktop.png",
+        "dashboard-release-sidebar-detail-desktop.png"
+      ],
+      "refs": [
+        "https://linear.app/docs/labels",
+        "https://linear.app/product",
+        "https://www.raycast.com/store"
+      ]
+    },
+    {
+      "id": "hero-marketing",
+      "label": "Hero and marketing sections",
+      "penPattern": "hero|marketing|landing",
+      "figmaNodes": [],
+      "figmaPages": ["129:721"],
+      "catalog": [
+        "marketing-home-desktop.png",
+        "artist-profile-hero-section-desktop.png",
+        "public-profile-desktop.png",
+        "public-profile-mobile.png",
+        "release-landing-desktop.png",
+        "release-landing-mobile.png"
+      ],
+      "refs": [
+        "https://www.apple.com/macbook-air/",
+        "https://linear.app/",
+        "https://www.raycast.com/",
+        "https://www.unsection.com/category/hero-section-design"
+      ]
+    }
+  ]
+}
