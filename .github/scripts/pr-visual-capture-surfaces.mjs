@@ -10,6 +10,7 @@ import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
+import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import {
@@ -417,6 +418,7 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
+    if (routeSharedViewCapture(file, routes)) continue;
     if (LINKS_CAPTURE_FILES.has(file)) {
       routes.add(LINKS_CAPTURE_ROUTE);
       continue;
