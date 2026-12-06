@@ -12,6 +12,13 @@
  *     [--dir <loop dir>] [--renders <triptych dir>] [--top 1] \
  *     [--surface <name> --why taste|conversion]
  *   node scripts/design/design-loop-request.mjs collect [--dir <loop dir>] [--out <json>]
+ *   node scripts/design/design-loop-request.mjs publish [--dir <loop dir>]
+ *   node scripts/design/design-loop-request.mjs sync [--dir <loop dir>]
+ *
+ * publish sends each candidate whose critique.json says pass to Ovie
+ * (POST /api/ovie/design-candidates) and sync writes Tim's answer back as
+ * decision.json. Both need JOVIE_OVIE_TOKEN (an Ovie OAuth bearer);
+ * JOVIE_ORIGIN defaults to https://jov.ie.
  *
  * Layout under the loop dir (default DESIGN_LOOP_DIR, else ~/Documents/Jovie/Design Loop):
  *   requests/<id>/request.json                 cloud writes once, never edits
@@ -24,6 +31,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -34,6 +42,9 @@ import { readJsonOrNull } from './design-loop-rank.mjs';
 
 export const DESIGN_LOOP_REQUEST_SCHEMA = 'jovie.design-loop-request/v1';
 export const DESIGN_LOOP_CANDIDATE_SCHEMA = 'jovie.design-loop-candidate/v1';
+export const DESIGN_LOOP_SUBMISSION_SCHEMA =
+  'jovie.design-loop-candidate-submission/v1';
+export const DESIGN_LOOP_CRITIQUE_SCHEMA = 'jovie.design-loop-critique/v1';
 export const DESIGN_LOOP_CRITIQUE_INPUT_SCHEMA =
   'jovie.design-loop-critique-input/v1';
 export const DEFAULT_DESIGN_LOOP_DIR = '~/Documents/Jovie/Design Loop';
@@ -220,6 +231,119 @@ export function collectCandidates(dir) {
   return { schema: DESIGN_LOOP_CRITIQUE_INPUT_SCHEMA, ready, rejected };
 }
 
+/** The first section render the request carries, if its file exists. */
+function renderOf(requestFolder) {
+  const request = readJsonOrNull(join(requestFolder, 'request.json'));
+  for (const section of request?.sections ?? []) {
+    const file = section.render && join(requestFolder, section.render);
+    if (file && existsSync(file)) return file;
+  }
+  return null;
+}
+
+function apiOf(options) {
+  const origin = options.origin ?? 'https://jov.ie';
+  return {
+    url: `${origin}/api/ovie/design-candidates`,
+    headers: {
+      authorization: `Bearer ${options.token}`,
+      'content-type': 'application/json',
+    },
+    fetch: options.fetch ?? globalThis.fetch,
+  };
+}
+
+/**
+ * Stage 3: every ready candidate whose critique passed becomes an Ovie card.
+ * Tim only sees candidates that passed, so one with no passing critique.json
+ * is skipped, never sent. Sending the same candidate again replays.
+ * @param {string} dir
+ * @param {{ token: string, origin?: string, fetch?: typeof fetch }} options
+ */
+export async function publishCandidates(dir, options) {
+  const api = apiOf(options);
+  const result = { published: [], skipped: [], failed: [] };
+  for (const c of collectCandidates(dir).ready) {
+    const ref = `${c.requestId}/${c.candidate}`;
+    const critique = readJsonOrNull(join(c.path, 'critique.json'));
+    if (critique?.verdict !== 'pass') {
+      result.skipped.push(ref);
+      continue;
+    }
+    const render = renderOf(join(dir, 'requests', c.requestId));
+    const response = await api.fetch(api.url, {
+      method: 'POST',
+      headers: api.headers,
+      body: JSON.stringify({
+        schema: DESIGN_LOOP_SUBMISSION_SCHEMA,
+        requestId: c.requestId,
+        candidate: c.candidate,
+        surface: c.surface,
+        why: c.why,
+        penNodeIds: c.penNodeIds,
+        frame: readFileSync(c.image).toString('base64'),
+        render: render ? readFileSync(render).toString('base64') : null,
+      }),
+    });
+    if (response.ok) result.published.push(ref);
+    else result.failed.push(`${ref}: HTTP ${response.status}`);
+  }
+  return result;
+}
+
+/**
+ * Write Tim's answer beside each published candidate as decision.json; the
+ * driver treats `locked: true` as the locked frame. Pending ones stay
+ * unwritten.
+ * @param {string} dir
+ * @param {{ token: string, origin?: string, fetch?: typeof fetch }} options
+ */
+export async function syncDecisions(dir, options) {
+  const api = apiOf(options);
+  const decided = [];
+  for (const c of collectCandidates(dir).ready) {
+    if (existsSync(join(c.path, 'decision.json'))) continue;
+    const query = new URLSearchParams({
+      requestId: c.requestId,
+      candidate: c.candidate,
+    });
+    const response = await api.fetch(`${api.url}?${query}`, {
+      headers: api.headers,
+    });
+    if (!response.ok) continue;
+    const status = await response.json();
+    if (status.status === 'pending') continue;
+    writeFileSync(
+      join(c.path, 'decision.json'),
+      `${JSON.stringify(status, null, 2)}\n`
+    );
+    decided.push(`${c.requestId}/${c.candidate}`);
+  }
+  return decided;
+}
+
+async function sendToOvie(command, dir) {
+  const token = process.env.JOVIE_OVIE_TOKEN;
+  if (!token) {
+    console.error('design-loop-request: JOVIE_OVIE_TOKEN is required');
+    process.exit(2);
+  }
+  const options = { token, origin: process.env.JOVIE_ORIGIN };
+  if (command === 'sync') {
+    const decided = await syncDecisions(dir, options);
+    console.log(`design-loop-request: ${decided.length} decided`);
+    for (const ref of decided) console.log(`  = ${ref}`);
+    return;
+  }
+  const result = await publishCandidates(dir, options);
+  console.log(
+    `design-loop-request: ${result.published.length} sent to Ovie, ` +
+      `${result.skipped.length} without a passing critique`
+  );
+  for (const line of result.failed) console.log(`  ! ${line}`);
+  if (result.failed.length) process.exit(1);
+}
+
 function main() {
   const [command] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -272,7 +396,12 @@ function main() {
       );
     return;
   }
-  console.error('usage: design-loop-request.mjs write|collect [options]');
+  if (command === 'publish' || command === 'sync') {
+    return sendToOvie(command, dir);
+  }
+  console.error(
+    'usage: design-loop-request.mjs write|collect|publish|sync [options]'
+  );
   process.exit(2);
 }
 

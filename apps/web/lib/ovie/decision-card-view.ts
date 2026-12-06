@@ -1,5 +1,9 @@
 import { formatCountdown } from '@/lib/home-loop/contract';
 import { defaultContradictsDecision } from './decision-card-copy';
+import {
+  DESIGN_CANDIDATE_IMAGE_ROUTE,
+  isDesignCandidateFrame,
+} from './design-candidates';
 import type { OvieInboxCase } from './inbox';
 
 /** Under this, the deadline line takes the warning accent. */
@@ -34,6 +38,8 @@ export interface DecisionCardView {
     readonly level: 0 | 1 | 2;
   } | null;
   readonly facts: readonly string[];
+  /** Shown before the words: a design candidate's frame, then the live page. */
+  readonly images?: readonly DecisionCardEvidence[];
   readonly evidence: readonly DecisionCardEvidence[];
 }
 
@@ -42,6 +48,9 @@ const LINEAR_REF = /^\/[^/]+\/issue\/([A-Za-z]+-\d+)/u;
 
 /** "PR #23602", "JOV-9787", or the bare host: never a raw URL. */
 export function evidenceLabel(href: string): string {
+  if (isDesignCandidateImage(href)) {
+    return isDesignCandidateFrame(href) ? 'New Frame' : 'Current Page';
+  }
   if (href.startsWith('/api/admin/hud/visual-qa/')) {
     return `${href.split('/').pop() ?? 'Screenshot'}`.replace(/^./u, char =>
       char.toUpperCase()
@@ -67,14 +76,40 @@ export function evidenceLabel(href: string): string {
 
 const IMAGE_KIND_ORDER = ['after', 'overlay', 'baseline'] as const;
 
+function isDesignCandidateImage(ref: string): boolean {
+  try {
+    return new URL(ref, 'https://jov.ie').pathname.startsWith(
+      DESIGN_CANDIDATE_IMAGE_ROUTE
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** A design candidate's frame first, then the render it replaces. */
+export function decisionCardImages(
+  evidence: readonly string[]
+): readonly string[] {
+  return evidence
+    .filter(isDesignCandidateImage)
+    .toSorted(
+      (a, b) =>
+        Number(isDesignCandidateFrame(b)) - Number(isDesignCandidateFrame(a))
+    )
+    .slice(0, 2);
+}
+
 /**
- * The only image-bearing field an inbox case carries is `evidence`: Visual QA
- * refs (`/api/admin/hud/visual-qa/<run>/<surface>/<kind>`) serve PNGs. Other
- * evidence (PRs, Linear issues, links) has no preview, so no thumbnail.
+ * The only image-bearing field an inbox case carries is `evidence`: a design
+ * candidate's frame, then Visual QA refs
+ * (`/api/admin/hud/visual-qa/<run>/<surface>/<kind>`). Other evidence (PRs,
+ * Linear issues, links) has no preview, so no thumbnail.
  */
 export function decisionCardThumbnail(
   evidence: readonly string[]
 ): string | null {
+  const frame = evidence.find(isDesignCandidateFrame);
+  if (frame) return frame;
   const images = evidence.filter(ref =>
     ref.startsWith('/api/admin/hud/visual-qa/')
   );
@@ -130,7 +165,7 @@ export function decisionCardView(
     .slice(0, 3);
   const seen = new Set<string>();
   const evidence = item.evidence
-    .filter(isRenderableEvidence)
+    .filter(href => isRenderableEvidence(href) && !isDesignCandidateImage(href))
     .map(href => ({ href, label: evidenceLabel(href) }))
     .filter(entry => {
       if (seen.has(entry.label)) return false;
@@ -156,6 +191,10 @@ export function decisionCardView(
       ? { hours: item.escalation.waitingHours, level: item.escalation.level }
       : null,
     facts,
+    images: decisionCardImages(item.evidence).map(href => ({
+      href,
+      label: evidenceLabel(href),
+    })),
     evidence,
   };
 }
