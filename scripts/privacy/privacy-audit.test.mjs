@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import {
+  config,
   DESIGN_SOURCE,
   grade,
   loadCases,
   parseVerdict,
+  resolveModel,
   score,
 } from './privacy-audit.mjs';
 
@@ -71,4 +76,58 @@ test('rules alone catch every synthetic private case and flag no public one', ()
   const g = grade(results);
   assert.equal(g.precision, 1, `false positives: ${g.misses}`);
   assert.equal(g.recall, 1, `misses: ${g.misses}`);
+});
+
+test('audit model resolves from the model map as the best of its family, never a pin', () => {
+  assert.ok(config.model, 'the real map provides a model');
+  assert.ok(config.usdPerMillion.input > 0 && config.usdPerMillion.output > 0);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'privacy-map-'));
+  const map = path.join(dir, 'map.json');
+  fs.writeFileSync(
+    map,
+    JSON.stringify({
+      models: [
+        {
+          id: 'a',
+          family: 'fam',
+          pool: 'p',
+          model: 'x/old',
+          quality: 70,
+          list_price_in: 1,
+          list_price_out: 2,
+        },
+        {
+          id: 'b',
+          family: 'fam',
+          pool: 'p',
+          model: 'x/new',
+          quality: 90,
+          list_price_in: 3,
+          list_price_out: 4,
+        },
+        {
+          id: 'c',
+          family: 'fam',
+          pool: 'other',
+          model: 'x/elsewhere',
+          quality: 99,
+        },
+      ],
+    })
+  );
+  const r = resolveModel({ modelFamily: 'fam', modelPool: 'p' }, map);
+  assert.equal(r.model, 'x/new');
+  assert.deepEqual(r.usdPerMillion, { input: 3, output: 4 });
+  assert.throws(() =>
+    resolveModel({ modelFamily: 'none', modelPool: 'p' }, map)
+  );
+  const raw = fs.readFileSync(
+    new URL('./config.json', import.meta.url),
+    'utf8'
+  );
+  assert.doesNotMatch(
+    raw,
+    /"model"\s*:/,
+    'config names a family, not a model id'
+  );
 });

@@ -28,8 +28,38 @@ import {
 import { join } from 'node:path';
 
 const here = import.meta.dirname;
-export const config = JSON.parse(
-  readFileSync(join(here, 'config.json'), 'utf8')
+const MODEL_MAP = join(
+  here,
+  '../backlog-orchestrator/config/model-registry.json'
+);
+
+/**
+ * The audit model and its prices come from the repo model map: the
+ * highest-quality entry of config.modelFamily in config.modelPool. A newer
+ * model added to the map is picked up with no edit here (latest of family).
+ * @param {{ modelFamily: string, modelPool: string }} cfg
+ * @param {string} [mapPath]
+ */
+export function resolveModel(cfg, mapPath = MODEL_MAP) {
+  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  const [entry] = (map.models ?? [])
+    .filter(
+      m => m.family === cfg.modelFamily && m.pool === cfg.modelPool && m.model
+    )
+    .sort((a, b) => (b.quality ?? 0) - (a.quality ?? 0));
+  if (!entry)
+    throw new Error(
+      `privacy-audit: no ${cfg.modelFamily} model in pool ${cfg.modelPool} in the model map`
+    );
+  return {
+    ...cfg,
+    model: entry.model,
+    usdPerMillion: { input: entry.list_price_in, output: entry.list_price_out },
+  };
+}
+
+export const config = resolveModel(
+  JSON.parse(readFileSync(join(here, 'config.json'), 'utf8'))
 );
 
 export const CATEGORIES = [

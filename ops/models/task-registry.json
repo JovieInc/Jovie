@@ -489,7 +489,7 @@
       "automation": "workflow:privacy-audit",
       "currentModel": "zai/glm-5.3",
       "channel": "gateway-allowlist",
-      "sourcePath": "scripts/privacy/config.json",
+      "sourcePath": "scripts/backlog-orchestrator/config/model-registry.json",
       "sourceMatch": "\"model\": \"zai/glm-5.3\"",
       "costUsd": 1.5,
       "costBasis": "cap: maxUsdPerRun in scripts/privacy/config.json (up to 160 files x 6 KB at Gateway $0.5625/$1.83 per M)",
