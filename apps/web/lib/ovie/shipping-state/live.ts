@@ -1,3 +1,4 @@
+import { throughputFromWeeklyMergeCounts } from '../../../../../scripts/lib/shipping-slo.mjs';
 import { parseCapacityHorizon } from './client';
 import {
   DELIVERY_MERGE_REPOS,
@@ -1424,6 +1425,7 @@ export async function readMerges(io: LiveIo): Promise<AuthorityRead> {
             LogYourBody: count(byRepo.LogYourBody),
             'summer-config': count(byRepo['summer-config']),
           },
+          ...throughputFromWeeklyMergeCounts(last7, prior7),
           last7Days: measuredCount(last7),
           prior7Days: measuredCount(prior7),
           recent: recentMerged(data),

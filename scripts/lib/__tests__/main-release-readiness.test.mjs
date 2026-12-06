@@ -60,9 +60,26 @@ function exactSuccessfulRun(id = 41) {
     id,
     event: 'merge_group',
     head_sha: SHA,
+    head_branch: 'gh-readonly-queue/main/pr-1-example',
+    run_attempt: 1,
     status: 'completed',
     conclusion: 'success',
   };
+}
+
+function proofJobs(run = exactSuccessfulRun()) {
+  const jobs = ['PR Ready', mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_FULL)].map(
+    (name, index) => ({
+      id: index + 1,
+      run_id: run.id,
+      run_attempt: run.run_attempt,
+      head_sha: run.head_sha,
+      name,
+      status: 'completed',
+      conclusion: 'success',
+    })
+  );
+  return { jobs, total_count: jobs.length };
 }
 
 describe('main release readiness', () => {
@@ -82,12 +99,7 @@ describe('main release readiness', () => {
 
   it('accepts only an exact successful merge-group PR Ready proof', () => {
     const run = exactSuccessfulRun();
-    const successJobs = new Map([
-      [
-        run.id,
-        [{ name: 'PR Ready', status: 'completed', conclusion: 'success' }],
-      ],
-    ]);
+    const successJobs = new Map([[run.id, proofJobs(run).jobs]]);
 
     expect(
       hasExactSuccessfulMergeGroupProof({
@@ -124,13 +136,8 @@ describe('main release readiness', () => {
     ).toBe(false);
   });
 
-  it('keeps legacy unscoped PR Ready as full-suite proof', () => {
+  it('requires scope evidence even when PR Ready passed', () => {
     const run = exactSuccessfulRun();
-    expect(
-      resolveMergeSuiteScope([
-        { name: 'PR Ready', status: 'completed', conclusion: 'success' },
-      ])
-    ).toBe('legacy_unscoped');
     expect(
       hasExactSuccessfulMergeGroupProof({
         sha: SHA,
@@ -142,7 +149,7 @@ describe('main release readiness', () => {
           ],
         ]),
       })
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('accepts explicit full_web_units scope with PR Ready', () => {
@@ -223,13 +230,11 @@ describe('main release readiness', () => {
       if (url.includes('/actions/workflows/ci.yml/runs?')) {
         return jsonResponse({ workflow_runs: [exactSuccessfulRun()] });
       }
-      if (url.includes('/actions/runs/41/jobs?')) {
-        return jsonResponse({
-          jobs: [
-            { name: 'PR Ready', status: 'completed', conclusion: 'success' },
-          ],
-        });
+      if (url.includes('/actions/runs/41/attempts/1/jobs?')) {
+        return jsonResponse(proofJobs());
       }
+      if (url.endsWith('/actions/runs/41'))
+        return jsonResponse(exactSuccessfulRun());
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -241,11 +246,11 @@ describe('main release readiness', () => {
         apiUrl: 'https://api.github.test',
         fetchImpl,
       })
-    ).resolves.toEqual({ proven: true, runId: 41 });
-    expect(calls).toHaveLength(2);
+    ).resolves.toEqual({ proven: true, runId: 41, runAttempt: 1 });
+    expect(calls).toHaveLength(3);
     expect(calls[0]).toContain('event=merge_group');
     expect(calls[0]).toContain(`head_sha=${SHA}`);
-    expect(calls[0]).toContain('status=completed');
+    expect(calls[0]).not.toContain('status=completed');
   });
 
   it('marks the current main SHA queue-proven in one pass', async () => {
@@ -258,13 +263,11 @@ describe('main release readiness', () => {
       if (url.includes('/actions/workflows/ci.yml/runs?')) {
         return jsonResponse({ workflow_runs: [exactSuccessfulRun()] });
       }
-      if (url.includes('/actions/runs/41/jobs?')) {
-        return jsonResponse({
-          jobs: [
-            { name: 'PR Ready', status: 'completed', conclusion: 'success' },
-          ],
-        });
+      if (url.includes('/actions/runs/41/attempts/1/jobs?')) {
+        return jsonResponse(proofJobs());
       }
+      if (url.endsWith('/actions/runs/41'))
+        return jsonResponse(exactSuccessfulRun());
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -281,10 +284,11 @@ describe('main release readiness', () => {
       isCurrent: true,
       queueProven: true,
       proofRunId: 41,
+      proofRunAttempt: 1,
       currentMainSha: SHA,
       disposition: 'proven',
     });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(calls.some(url => url.includes('/commits/main'))).toBe(false);
   });
 
@@ -498,7 +502,7 @@ esac
         },
         budgetMs: 10_000,
       })
-    ).resolves.toEqual({ proven: false, runId: null });
+    ).resolves.toEqual({ proven: false, runId: null, runAttempt: null });
     expect(sleeps).toEqual([3000]);
     expect(calls).toBe(2);
 
@@ -553,7 +557,8 @@ esac
           workflow_runs: [exactSuccessfulRun(38868487854)],
         });
       }
-      if (url.includes('/actions/runs/38868487854/jobs?')) return limited;
+      if (url.includes('/actions/runs/38868487854/attempts/1/jobs?'))
+        return limited;
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -580,7 +585,7 @@ esac
       disposition: 'rate_limit_hold',
     });
     expect(result.detail).toContain(
-      '/actions/runs/38868487854/jobs?filter=latest&per_page=100'
+      '/actions/runs/38868487854/attempts/1/jobs?per_page=100'
     );
     expect(result.detail).toContain('outside the rate-limit budget');
     expect(sleeps).toEqual([]);
@@ -679,6 +684,7 @@ esac
     // window and retrying can.
     const tipSha = 'bdef3e5cd411b72d5081c1c2dc4b87a6eae34fb9';
     const proofRunId = 38868650430;
+    const proofRun = { ...exactSuccessfulRun(proofRunId), head_sha: tipSha };
     let now = 1_700_000_000_000;
     const resetSeconds = Math.floor(now / 1000) + 60 * 60;
     const sleeps = [];
@@ -700,26 +706,16 @@ esac
     const fetchImpl = async url => {
       if (url.includes('/actions/workflows/ci.yml/runs?')) {
         return jsonResponse({
-          workflow_runs: [
-            {
-              id: proofRunId,
-              event: 'merge_group',
-              head_sha: tipSha,
-              status: 'completed',
-              conclusion: 'success',
-            },
-          ],
+          workflow_runs: [proofRun],
         });
       }
-      if (url.includes(`/actions/runs/${proofRunId}/jobs?`)) {
+      if (url.includes(`/actions/runs/${proofRunId}/attempts/1/jobs?`)) {
         jobsCalls += 1;
         if (jobsCalls === 1) return limited;
-        return jsonResponse({
-          jobs: [
-            { name: 'PR Ready', status: 'completed', conclusion: 'success' },
-          ],
-        });
+        return jsonResponse(proofJobs(proofRun));
       }
+      if (url.endsWith(`/actions/runs/${proofRunId}`))
+        return jsonResponse(proofRun);
       throw new Error(`Unexpected URL: ${url}`);
     };
 
@@ -751,7 +747,7 @@ esac
     const described = describeProvenance(result, tipSha);
     expect(described.level).toBe('info');
     expect(described.line).toContain(
-      `Exact merge-group provenance found for ${tipSha} (run ${proofRunId}; suite scope full_web_units or legacy).`
+      `Exact merge-group provenance found for ${tipSha} (run ${proofRunId}, attempt 1; suite scope full_web_units).`
     );
     expect(described.line).not.toContain('rate-limit-hold');
   });

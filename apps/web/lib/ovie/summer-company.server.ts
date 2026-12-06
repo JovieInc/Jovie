@@ -19,7 +19,10 @@ import {
   isInternalAccount,
 } from '@/lib/accounts/internal-account';
 import { getAdminMercuryMetrics } from '@/lib/admin/mercury-metrics';
-import { getAdminStripeOverviewMetrics } from '@/lib/admin/stripe-metrics';
+import {
+  computeCompanyMrrUsd,
+  getAdminStripeOverviewMetrics,
+} from '@/lib/admin/stripe-metrics';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog } from '@/lib/db/schema/billing';
@@ -84,6 +87,8 @@ export async function getSummerRevenue(now = new Date()) {
       : {
           metricScope: 'customer_only' as const,
           mrrUsd: stripeMetrics.mrrUsd,
+          arrUsd: stripeMetrics.arrUsd ?? null,
+          mrrWowPct: stripeMetrics.mrrWowPct ?? null,
           activeSubscriptions: stripeMetrics.activeSubscribers,
           excludedInternal: stripeMetrics.excludedInternalSubscribers,
           excludedInternalMrrUsd: stripeMetrics.excludedInternalMrrUsd,
@@ -98,7 +103,12 @@ export async function getSummerRevenue(now = new Date()) {
           },
           source: 'stripe' as const,
         };
-  return { observedAt: now.toISOString(), jovie, lyb, cash };
+  // A company total requires measurements for both products.
+  const companyMrrUsd = computeCompanyMrrUsd(
+    'mrrUsd' in jovie ? jovie.mrrUsd : null,
+    'state' in lyb && lyb.state === 'fresh' ? lyb.mrrCents : null
+  );
+  return { observedAt: now.toISOString(), jovie, lyb, cash, companyMrrUsd };
 }
 
 export const summerCohortQuerySchema = z.object({
@@ -346,7 +356,7 @@ export async function getSummerCohort(
 ): Promise<
   Cohort | Unavailable | Awaited<ReturnType<typeof getSummerFounderAccounts>>
 > {
-  if (kind === 'accounts_created') return getSummerFounderAccounts(limit);
+  if (kind === 'accounts_created') return getSummerFounderAccounts(limit, now);
   if (kind === 'claimed_artists') return claimedArtists(limit);
   if (kind === 'churned') return churned(limit);
   if (!env.STRIPE_SECRET_KEY) return unavailable('stripe_not_configured');

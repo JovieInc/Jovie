@@ -8,7 +8,6 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // Per-chapter rendered-state and accessibility coverage. The page-level copy,
@@ -327,13 +326,17 @@ describe('HomepageEditorial chapters', () => {
     }
   });
 
-  it('counts streaming services from the DSP registry, not a homepage fixture', () => {
+  it('describes the available links without promising a service count', () => {
     render(<HomepageReleasesChapter />);
+    const releaseChapter = screen.getByTestId(
+      'marketing-section-product-gallery'
+    );
+
     expect(
-      screen.getByText(
-        `from ${STREAMING_DSP_KEYS.length} supported streaming services.`,
-        { exact: false }
-      )
+      within(releaseChapter).getByText(COPY.releases.captions.services.body)
     ).toBeInTheDocument();
+    expect(releaseChapter).not.toHaveTextContent(
+      /\b\d+\+? (?:supported )?streaming services\b/i
+    );
   });
 });

@@ -60,7 +60,7 @@
 - `semantic-entity-identity` — Entity identity uses one primary shared media treatment: people are circular, releases are square and uncropped, events use calendar treatment. Shared owners handle loading, missing/broken media, accessible labels and source-backed verification. Layout and density are supported variants; provider connection or provenance never implies Jovie verification.
 - `single-component-family` — One canonical component family owns a concept across customer and operator targets, including state, motion, focus and interaction logic; target adapters supply authorized data, destinations and permissions. Separate implementations require a documented behavior the owner cannot express. Supported states are variants consumed as instances.
 - `text-aware-contrast` — Every text and control over imagery, including header Log in and the primary CTA, passes contrast in the rendered composition; the art direction reserves that contrast instead of a post-hoc overlay.
-- `text-button-28-visible-44-target` — Text Button size names share one equivalent 28px visible control, typography, and padding inside a 44px minimum hit target.
+- `contextual-control-sizing` — Standard app controls and standalone CTAs are 32px visible. Header controls and input-inset logos are 28px visible and centered in a 32px slot. Verify the 44px minimum mobile hit target and focus treatment separately.
 - `tooltip-eligibility` — Tooltips supply hidden labels, actionable explanations or shortcuts, never duplicate a readable row title. Measure rendered title clipping and recheck container, font, title and typography changes; close ineligible hints without stale reappearance.
 - `tooltip-input-and-placement` — Mouse and hardware-keyboard hints remain available on hybrid devices. Actual touch activates first without a stuck hint; essential coarse/no-hover actions remain visible. List hints use bottom/start placement, sidebar hints retain their seam, and existing warm traversal and timing remain unchanged.
 - `virtual-model-passport` — A marketing character ID is a defined person, not a prompt. Its passport fixes height, proportions, body type, hair, eyes, facial geometry and identifying traits. Casting boards use neutral comp-card framing and reject street or editorial selection; full-body views never crop heads. Selection passes premium aspirational quality and ICP resonance independently, then checks mouth, face, hair, build and presence for sibling duplication. An approved persona brief precedes generation. Character, wardrobe, environment, props, activity, camera, light, shadow and reflections form one physically coherent, aspirational commercial world; realistic never means average. Group scenes prioritize ICP fit and non-sensitive individuality without demographic tokenism or repeated high-signal styling. Models never name or resemble real people.
@@ -76,7 +76,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (299 contract tokens; 606 total in CSS)
+## Design Tokens (300 contract tokens; 649 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -322,6 +322,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--text-5xl`: 3rem
 - `--text-app`: 0.75rem
 - `--text-base`: 1rem
+- `--text-display`: 5rem
 - `--text-lg`: 1rem
 - `--text-mid`: 0.875rem
 - `--text-sm`: 0.875rem

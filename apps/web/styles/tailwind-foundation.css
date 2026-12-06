@@ -212,6 +212,17 @@
   transition-property: border-color, box-shadow;
 }
 
+/* Muted-until-hover marks: desaturation, fade and chip fill ease together
+   (packages/ui/lib/muted-until-hover.ts). */
+@utility transition-muted-mark {
+  transition-property: background-color, filter, opacity;
+}
+
+/* Inline label that slides out of a collapsed max-width track. */
+@utility transition-inline-reveal {
+  transition-property: max-width, opacity, padding-inline;
+}
+
 /* Canonical allocation transition shared by sidebar, inspector, and drawers. */
 @utility transition-shell-rail-allocation {
   transition-property:

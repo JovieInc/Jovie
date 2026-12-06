@@ -15,9 +15,18 @@ import {
   publicClickLimiter,
 } from '@/lib/rate-limit';
 import { trackServerEvent } from '@/lib/server-analytics';
+import {
+  bylineForLink,
+  shouldRefreshArtistCredits,
+} from '@/lib/smart-link-mvp/artist-credits';
+import {
+  loadCreditProfiles,
+  scheduleSmartLinkArtistCredits,
+} from '@/lib/smart-link-mvp/artist-credits.server';
 import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
+  findSmartLinkPageByCode,
   recordSmartLinkClick,
 } from '@/lib/smart-link-mvp/store';
 import { detectBot } from '@/lib/utils/bot-detection';
@@ -74,7 +83,7 @@ function orderedProviders(
 export default async function JovieLinkPage({ params }: PageProps) {
   const { code } = await params;
   if (!CODE_PATTERN.test(code)) notFound();
-  const link = await findSmartLinkByCode(code);
+  const link = await findSmartLinkPageByCode(code);
   if (!link || link.providers.length === 0) notFound();
 
   const requestHeaders = await headers();
@@ -98,6 +107,20 @@ export default async function JovieLinkPage({ params }: PageProps) {
     }
   }
 
+  const credits = link.artistCredits;
+  const profiles = await loadCreditProfiles(
+    (credits ?? []).map(credit => credit.spotifyId)
+  ).catch(() => new Map());
+  if (shouldRefreshArtistCredits(link, profiles.size, Date.now())) {
+    scheduleSmartLinkArtistCredits(code);
+  }
+  const handles = new Map(
+    [...profiles].map(([spotifyId, profile]) => [spotifyId, profile.handle])
+  );
+  const byline = bylineForLink(credits, handles, link.artistName);
+  const lead = byline[0] ?? { name: link.artistName ?? '', handle: null };
+  const leadProfile = credits?.[0] ? profiles.get(credits[0].spotifyId) : null;
+
   return (
     <ReleaseLandingPage
       release={{
@@ -106,10 +129,21 @@ export default async function JovieLinkPage({ params }: PageProps) {
         releaseDate: null,
       }}
       artist={{
-        name: link.artistName ?? '',
-        handle: null,
+        name: lead.name,
+        handle: lead.handle,
         avatarUrl: null,
       }}
+      primaryArtists={byline.length > 1 ? byline : undefined}
+      claimBanner={
+        leadProfile && !leadProfile.isClaimed
+          ? {
+              profileId: leadProfile.profileId,
+              username: leadProfile.handle,
+              // Several credited artists: let each pick their own profile.
+              claimHref: byline.length > 1 ? `/l/${code}/claim` : undefined,
+            }
+          : null
+      }
       providers={orderedProviders(link.providers)}
       tracking={{
         contentType: link.kind === 'artist' ? 'release' : 'track',

@@ -182,6 +182,44 @@ The enforcement lives in `apps/web/scripts/vercel-protected-origin.cjs`,
 `.github/workflows/production-release.yml`, and
 `.github/workflows/production-controller.yml`.
 
+## Google connector provisioning
+
+[JOV-16127](https://linear.app/jovie/issue/JOV-16127) tracks provisioning the
+dedicated client shared by Gmail, Google Calendar, and YouTube.
+
+1. In Google Cloud project `jovie-338618`, create a **Web application** OAuth
+   client named **Jovie connectors**. Keep the existing sign-in client separate.
+2. Register both production redirect URIs. Register the equivalent
+   `staging.jov.ie` URIs only if staging tests need them.
+
+   - `https://jov.ie/api/connectors/google/callback`
+   - `https://jov.ie/api/connectors/youtube/callback`
+
+3. Enable Gmail API, Google Calendar API, YouTube Data API v3, and YouTube
+   Analytics API. Configure the consent screen with the scopes below. While
+   the consent screen is in testing, add the accounts used for verification as
+   test users. Restricted Gmail read access requires Google review before
+   customer rollout.
+
+   | Connector | Scopes (prefix each with `https://www.googleapis.com/auth/`) |
+   | --- | --- |
+   | Gmail and Calendar | `gmail.readonly`, `calendar.events`, `calendar.events.readonly`, `userinfo.email` |
+   | YouTube | `youtube.readonly`, `youtube.upload`, `youtube.force-ssl`, `yt-analytics.readonly` |
+
+4. In the Vercel **Jovie** team's `jovie` project, enter the connector client
+   ID and secret as `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`
+   for **Production**. Transfer the secret directly from Google Cloud to
+   Vercel Production. Leave `GOOGLE_OAUTH_REDIRECT_URI_BASE` and
+   `YOUTUBE_OAUTH_REDIRECT_URI_BASE` unset so the callback uses the request
+   origin.
+5. After a new production deployment with both values, verify that
+   [Post-Deploy Probes](../../.github/workflows/postdeploy-probes.yml) reports
+   success for Gmail, Calendar, and YouTube in **Prove every connector reaches
+   its provider**. The step stops before consent. For runtime acceptance, use
+   a test account to verify the intended account and resource, persisted
+   grant, a real read and visible first result, refresh, partial consent,
+   and the native Mac return flow.
+
 ## Incident record: 2026-07-19 false production evidence
 
 **Impact.** An immutable deployment protected by Vercel redirected probes to an

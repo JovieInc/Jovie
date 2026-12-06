@@ -280,7 +280,7 @@ if [[ "$ACTION" == "-resolvePackageDependencies" ]]; then
   exit 0
 fi
 
-run_phase "Ensure iOS local configuration" "$SCRIPT_DIR/ensure-configuration.sh"
+run_phase "Ensure iOS local configuration" "$SCRIPT_DIR/ensure-configuration.sh" >&2
 
 pick_destination_from_simctl() {
   local prefer_ios_prefix="${1:-}"

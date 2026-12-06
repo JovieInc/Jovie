@@ -18,8 +18,6 @@ import {
   DrawerCardActionBar,
   DrawerSection,
   DrawerSplitButton,
-  DrawerTabbedCard,
-  DrawerTabs,
   EntitySidebarShell,
 } from '@/components/molecules/drawer';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
@@ -49,8 +47,6 @@ import { useReleaseSidebar } from './useReleaseSidebar';
 import { useTrackAudioPlayer } from './useTrackAudioPlayer';
 
 const PLATFORM_RESCAN_COOLDOWN_MS = 5 * 60 * 1000;
-
-type ReleaseSidebarTab = 'overview' | 'dsps' | 'tasks';
 
 function formatCooldown(remainingMs: number): string {
   if (remainingMs <= 0) return '';
@@ -156,7 +152,6 @@ export function ReleaseSidebar({
   const { canAccessTasksWorkspace, isLoading: isTasksWorkspaceGateLoading } =
     usePlanGate();
   const [showTasksUpgrade, setShowTasksUpgrade] = useState(true);
-  const [activeTab, setActiveTab] = useState<ReleaseSidebarTab>('overview');
   const [platformRescanCooldownEnd, setPlatformRescanCooldownEnd] = useState(0);
   const [platformRescanRemainingMs, setPlatformRescanRemainingMs] = useState(0);
   const platformRescanTimerRef = useRef<ReturnType<typeof setInterval> | null>(
@@ -168,7 +163,6 @@ export function ReleaseSidebar({
     setPlatformRescanCooldownEnd(0);
     setPlatformRescanRemainingMs(0);
     setShowTasksUpgrade(true);
-    setActiveTab('overview');
   }, [release?.id]);
 
   // Opening the release drawer is the intent signal for the per-release
@@ -290,7 +284,6 @@ export function ReleaseSidebar({
       buildReleaseActions({
         release,
         onEdit: () => {
-          setActiveTab('dsps');
           setIsAddingLink(true);
         },
         onCopy: (path, label) => handleCopyReleasePath(path, label),
@@ -361,29 +354,13 @@ export function ReleaseSidebar({
   const isPlatformRescanDisabled =
     !onRescanIsrc || isRescanningIsrc || isPlatformRescanCoolingDown;
 
-  const releaseTabOptions = useMemo(() => {
-    const options: Array<{ value: ReleaseSidebarTab; label: string }> = [
-      { value: 'overview' as const, label: 'Overview' },
-      { value: 'dsps' as const, label: 'Links' },
-      { value: 'tasks' as const, label: 'Tasks' },
-    ];
-
-    return options;
-  }, []);
-
   const handleOpenPlatformAddForm = useCallback(() => {
     if (!isEditable || availablePlatformProviders.length === 0) {
       return;
     }
 
-    setActiveTab('dsps');
     setIsAddingLink(true);
-  }, [
-    availablePlatformProviders.length,
-    isEditable,
-    setActiveTab,
-    setIsAddingLink,
-  ]);
+  }, [availablePlatformProviders.length, isEditable, setIsAddingLink]);
 
   const handlePlatformRescan = useCallback(() => {
     if (isPlatformRescanDisabled) {
@@ -459,156 +436,164 @@ export function ReleaseSidebar({
     platformRescanRemainingMs,
   ]);
 
-  function renderTabContent() {
+  function renderBody() {
     if (!release) return null;
 
-    if (activeTab === 'overview') {
-      return (
-        <div className='space-y-2.5'>
-          <ReleasePropertiesPanel
+    // One scroll, outcome first: where it's live, then closed-by-default
+    // Details (ISRC/UPC/label/credits), then the rest, then tasks.
+    return (
+      <div className='space-y-2.5'>
+        <DrawerSection
+          title="Where it's live"
+          surface='plain'
+          collapsible={false}
+          testId='release-live-card'
+          actions={platformCardActions}
+          contentClassName='p-0'
+        >
+          <ReleaseDspLinks
             release={release}
-            showCredits={showCredits}
+            providerConfig={providerConfig}
             isEditable={isEditable}
-            onSaveMetadata={readOnly ? undefined : onSaveMetadata}
-            onSavePrimaryIsrc={readOnly ? undefined : onSavePrimaryIsrc}
-            onCanvasStatusChange={
-              canEditCanvasStatus ? handleCanvasStatusChange : undefined
-            }
+            isAddingLink={isAddingLink}
+            newLinkUrl={newLinkUrl}
+            selectedProvider={selectedProvider}
+            isAddingDspLink={isAddingDspLink}
+            isRemovingDspLink={isRemovingDspLink}
+            actionError={dspLinkActionError}
+            onSetIsAddingLink={setIsAddingLink}
+            onSetNewLinkUrl={setNewLinkUrl}
+            onSetSelectedProvider={setSelectedProvider}
+            onAddLink={handleAddLink}
+            onRemoveLink={handleRemoveLink}
+            onDismissActionError={clearDspLinkActionError}
+            onNewLinkKeyDown={handleNewLinkKeyDown}
+            showHeading={false}
           />
-          {designV1 ? (
-            <ReleaseActivitySection
-              release={release}
-              providerConfig={providerConfig}
-            />
-          ) : null}
+        </DrawerSection>
+        <ReleasePropertiesPanel
+          title='Details'
+          collapsible
+          defaultOpen={false}
+          release={release}
+          showCredits={showCredits}
+          isEditable={isEditable}
+          onSaveMetadata={readOnly ? undefined : onSaveMetadata}
+          onSavePrimaryIsrc={readOnly ? undefined : onSavePrimaryIsrc}
+          onCanvasStatusChange={
+            canEditCanvasStatus ? handleCanvasStatusChange : undefined
+          }
+        />
+        {designV1 ? (
+          <ReleaseActivitySection
+            release={release}
+            providerConfig={providerConfig}
+          />
+        ) : null}
+        <DrawerSection
+          title='Audio'
+          surface='plain'
+          testId='release-audio-card'
+          contentClassName='space-y-3 p-3'
+        >
+          <ReleaseAudioAssetPanel
+            releaseId={release.id}
+            releaseTitle={release.title}
+            previewUrl={release.previewUrl}
+            durationMs={release.totalDurationMs}
+            isEditable={isEditable}
+            onUploaded={() => {
+              router.refresh();
+            }}
+          />
+        </DrawerSection>
+        {isEditable ? (
           <DrawerSection
-            title='Audio'
+            title='Artwork'
             surface='plain'
-            testId='release-audio-card'
+            testId='release-artwork-settings-card'
             contentClassName='space-y-3 p-3'
           >
-            <ReleaseAudioAssetPanel
-              releaseId={release.id}
-              releaseTitle={release.title}
-              previewUrl={release.previewUrl}
-              durationMs={release.totalDurationMs}
-              isEditable={isEditable}
-              onUploaded={() => {
-                router.refresh();
-              }}
+            <ReleaseArtworkDownloadsSetting
+              allowDownloads={allowDownloads}
+              onToggleArtworkDownloads={onToggleArtworkDownloads}
             />
           </DrawerSection>
-          {isEditable ? (
-            <DrawerSection
-              title='Artwork'
-              surface='plain'
-              testId='release-artwork-settings-card'
-              contentClassName='space-y-3 p-3'
-            >
-              <ReleaseArtworkDownloadsSetting
-                allowDownloads={allowDownloads}
-                onToggleArtworkDownloads={onToggleArtworkDownloads}
-              />
-            </DrawerSection>
-          ) : null}
+        ) : null}
+        <DrawerSection
+          title='Lyrics'
+          surface='plain'
+          collapsible
+          defaultOpen={false}
+          lazyMount
+          testId='release-lyrics-card'
+          contentClassName='p-0'
+        >
+          <ReleaseLyricsSection
+            releaseId={release.id}
+            lyrics={release.lyrics}
+            isEditable={isEditable}
+            isSaving={isLyricsSaving}
+            variant='flat'
+            onSaveLyrics={onSaveLyrics}
+            onFormatLyrics={onFormatLyrics}
+          />
+        </DrawerSection>
+        {(release.totalTracks ?? 0) > 0 ? (
           <DrawerSection
-            title='Lyrics'
+            title='Tracks'
             surface='plain'
             collapsible
             defaultOpen={false}
             lazyMount
-            testId='release-lyrics-card'
+            testId='release-tracks-card'
             contentClassName='p-0'
           >
-            <ReleaseLyricsSection
-              releaseId={release.id}
-              lyrics={release.lyrics}
-              isEditable={isEditable}
-              isSaving={isLyricsSaving}
-              variant='flat'
-              onSaveLyrics={onSaveLyrics}
-              onFormatLyrics={onFormatLyrics}
+            <ReleaseTrackList
+              release={release}
+              tracksOverride={tracksOverride}
+              onTrackClick={onTrackClick}
             />
           </DrawerSection>
-          {(release.totalTracks ?? 0) > 0 ? (
-            <DrawerSection
-              title='Tracks'
-              surface='plain'
-              collapsible
-              defaultOpen={false}
-              lazyMount
-              testId='release-tracks-card'
-              contentClassName='p-0'
-            >
-              <ReleaseTrackList
-                release={release}
-                tracksOverride={tracksOverride}
-                onTrackClick={onTrackClick}
-              />
-            </DrawerSection>
-          ) : null}
-        </div>
-      );
-    }
-
-    if (activeTab === 'dsps') {
-      return (
-        <ReleaseDspLinks
-          release={release}
-          providerConfig={providerConfig}
-          isEditable={isEditable}
-          isAddingLink={isAddingLink}
-          newLinkUrl={newLinkUrl}
-          selectedProvider={selectedProvider}
-          isAddingDspLink={isAddingDspLink}
-          isRemovingDspLink={isRemovingDspLink}
-          actionError={dspLinkActionError}
-          onSetIsAddingLink={setIsAddingLink}
-          onSetNewLinkUrl={setNewLinkUrl}
-          onSetSelectedProvider={setSelectedProvider}
-          onAddLink={handleAddLink}
-          onRemoveLink={handleRemoveLink}
-          onDismissActionError={clearDspLinkActionError}
-          onNewLinkKeyDown={handleNewLinkKeyDown}
-          showHeading={false}
-        />
-      );
-    }
-
-    if (activeTab === 'tasks') {
-      return (
-        <div data-testid='release-tasks-card'>
-          {isTasksWorkspaceGateLoading ? (
-            <div
-              className='px-1 py-1.5'
-              data-testid='release-tasks-loading-state'
-            >
+        ) : null}
+        <DrawerSection
+          title='Tasks'
+          surface='plain'
+          collapsible={false}
+          testId='release-tasks-section'
+          contentClassName='p-0'
+        >
+          <div data-testid='release-tasks-card'>
+            {isTasksWorkspaceGateLoading ? (
               <div
-                className='h-3 w-24 rounded skeleton motion-reduce:animate-none'
-                aria-hidden='true'
+                className='px-1 py-1.5'
+                data-testid='release-tasks-loading-state'
+              >
+                <div
+                  className='h-3 w-24 rounded skeleton motion-reduce:animate-none'
+                  aria-hidden='true'
+                />
+              </div>
+            ) : null}
+            {!isTasksWorkspaceGateLoading && canAccessTasksWorkspace ? (
+              <ReleaseTaskChecklist
+                releaseId={release.id}
+                variant='compact'
+                releaseDate={release.releaseDate}
+                onNavigateToFullPage={handleNavigateToFullTasksPage}
               />
-            </div>
-          ) : null}
-          {!isTasksWorkspaceGateLoading && canAccessTasksWorkspace ? (
-            <ReleaseTaskChecklist
-              releaseId={release.id}
-              variant='compact'
-              releaseDate={release.releaseDate}
-              onNavigateToFullPage={handleNavigateToFullTasksPage}
-            />
-          ) : null}
-          {!isTasksWorkspaceGateLoading &&
-          !canAccessTasksWorkspace &&
-          showTasksUpgrade ? (
-            <CompactReleasePlanUpgradeCard
-              onDismiss={handleDismissTasksUpgrade}
-            />
-          ) : null}
-        </div>
-      );
-    }
-
-    return null;
+            ) : null}
+            {!isTasksWorkspaceGateLoading &&
+            !canAccessTasksWorkspace &&
+            showTasksUpgrade ? (
+              <CompactReleasePlanUpgradeCard
+                onDismiss={handleDismissTasksUpgrade}
+              />
+            ) : null}
+          </div>
+        </DrawerSection>
+      </div>
+    );
   }
 
   return (
@@ -662,29 +647,7 @@ export function ReleaseSidebar({
       isEmpty={!release}
       emptyMessage='Select a release in the table to view its details.'
     >
-      {release && (
-        <div className='space-y-2.5'>
-          <DrawerTabbedCard
-            testId='release-tabbed-card'
-            sectionKind='details'
-            tabs={
-              <DrawerTabs
-                value={activeTab}
-                onValueChange={value =>
-                  setActiveTab(value as ReleaseSidebarTab)
-                }
-                options={releaseTabOptions}
-                ariaLabel='Release sidebar tabs'
-                overflowMode='scroll'
-                distribution='fill'
-              />
-            }
-            controls={activeTab === 'dsps' ? platformCardActions : undefined}
-          >
-            {renderTabContent()}
-          </DrawerTabbedCard>
-        </div>
-      )}
+      {release && <div className='space-y-2.5'>{renderBody()}</div>}
     </EntitySidebarShell>
   );
 }

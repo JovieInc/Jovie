@@ -13,11 +13,16 @@ vi.mock('@/components/providers/ClientProviders', () => ({
   ClientProviders: ({
     children,
     authBootstrap,
+    themeNonce,
   }: {
     children: ReactNode;
+    themeNonce?: string;
     authBootstrap?: { isAuthenticated?: boolean } | null;
   }) => (
-    <div data-authenticated={authBootstrap?.isAuthenticated ? 'yes' : 'no'}>
+    <div
+      data-authenticated={authBootstrap?.isAuthenticated ? 'yes' : 'no'}
+      data-theme-nonce={themeNonce}
+    >
       {children}
     </div>
   ),
@@ -33,6 +38,20 @@ describe('ResolvedClientProviders', () => {
     expect(screen.getByText('public page').parentElement).toHaveAttribute(
       'data-authenticated',
       'no'
+    );
+  });
+
+  it('forwards the supplied CSP nonce with resolved client data', async () => {
+    vi.mocked(getClientAuthBootstrap).mockResolvedValue(null);
+    render(
+      await ResolvedClientProviders({
+        children: <p>Billing</p>,
+        themeNonce: 'fixture-nonce',
+      })
+    );
+    expect(screen.getByText('Billing').parentElement).toHaveAttribute(
+      'data-theme-nonce',
+      'fixture-nonce'
     );
   });
 

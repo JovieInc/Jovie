@@ -15,6 +15,9 @@ locally to qualify comparisons; do not commit native images or upload private
 screenshots. The default diff remains advisory. Parked and fork frames stay in
 the manifest so the exclusion is explicit, and they are never captured.
 
+On the Mac, export live variables from the repository root with
+`node scripts/invariants/pen-token-parity.mjs --pen "/path/to/live.pen" --write-export docs/pen-stills/pen-variables.json`.
+
 ## Manifest
 
 The binding manifest is `docs/design-system/pen-bindings.json`

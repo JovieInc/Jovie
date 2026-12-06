@@ -1617,6 +1617,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/admin/marketing-media/route.ts",
+      "kind": "handler",
+      "route": "/api/admin/marketing-media",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/admin/moderation/route.ts",
       "kind": "handler",
       "route": "/api/admin/moderation",
@@ -4073,6 +4081,30 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/photos/approved/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/approved",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/verdicts/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/verdicts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/mobile/v1/photos/versions/[versionId]/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/photos/versions/[versionId]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/profile/complete/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/profile/complete",
@@ -4285,6 +4317,22 @@
       "kind": "handler",
       "route": "/api/ovie/certifications",
       "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/[requestId]/[candidate]/[image]/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates/[requestId]/[candidate]/[image]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates",
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },

@@ -2,8 +2,15 @@ import 'server-only';
 
 import { sql as drizzleSql, type SQL } from 'drizzle-orm';
 import { buildAdminGrowthHref } from '@/constants/admin-navigation';
-import { externalAccountSql } from '@/lib/accounts/internal-account';
 import { activatedUserSql } from '@/lib/activation/admitted-activation';
+import {
+  freeToPaidConversionSql,
+  signupsSql,
+} from '@/lib/analytics/business-kpi-sql';
+import {
+  resolveRangeStart,
+  resolveRangeStartOrEpoch,
+} from '@/lib/analytics/time-range';
 import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
 
@@ -121,18 +128,10 @@ const STAGE_DEFS: readonly StageDef[] = [
     key: 'paid',
     label: 'Paid',
     description:
-      'Users with an active Stripe subscription, excluding internal/test accounts',
+      'Users with a recorded Stripe subscription, excluding internal/test accounts',
     identifiable: true,
   },
 ];
-
-function toDateFilter(timeRange: FounderFunnelTimeRange): Date | null {
-  if (timeRange === 'all') return null;
-  const now = new Date();
-  const days = timeRange === '7d' ? 7 : 30;
-  now.setDate(now.getDate() - days);
-  return now;
-}
 
 /**
  * Drill-down URL encoding the cohort window in the query string, so a deep
@@ -191,14 +190,27 @@ function findBiggestDropOff(stages: FounderFunnelStage[]): string | null {
   return biggestKey;
 }
 
-/**
- * Internal/test/dogfood exclusion consumed from the shared classifier
- * (lib/utils/email, owned by JOV-7362/JOV-7395). Applied to every user-based
- * stage so seeded QA and team accounts never read as customers.
- */
-const EXTERNAL_USER_CONSTRAINT = drizzleSql`
-  ${externalAccountSql(drizzleSql.raw('u.email'), drizzleSql.raw('u.account_class'))}
-`;
+const SIGNUPS = signupsSql(
+  drizzleSql.raw('u.deleted_at'),
+  drizzleSql.raw('u.email'),
+  drizzleSql.raw('u.account_class')
+);
+
+/** Activated external users, all-time and by recent onboarding completion. */
+export async function getFounderActivationCounts(now: Date) {
+  const cutoff = resolveRangeStartOrEpoch('30d', now);
+  const result = await db.execute<{ activated: number; activated30d: number }>(
+    drizzleSql`
+      SELECT count(*)::int AS activated,
+        count(*) FILTER (WHERE ${activatedUserSql(drizzleSql.raw('u.id'), cutoff)})::int AS "activated30d"
+      FROM users u
+      WHERE ${SIGNUPS} AND ${activatedUserSql(drizzleSql.raw('u.id'))}
+    `
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error('Founder activation count unavailable');
+  return row;
+}
 
 function userDateConstraint(dateFilter: Date | null): SQL {
   return dateFilter
@@ -224,7 +236,7 @@ function stageMembershipConstraint(stage: FounderFunnelDrilldownStage): SQL {
     case 'onboarding_complete':
       return drizzleSql`AND ${activatedUserSql(drizzleSql.raw('bu.id'))}`;
     case 'paid':
-      return drizzleSql`AND bu.stripe_subscription_id IS NOT NULL`;
+      return drizzleSql`AND ${freeToPaidConversionSql(drizzleSql.raw('bu.stripe_subscription_id'))}`;
   }
 }
 
@@ -241,11 +253,9 @@ function stageMembershipConstraint(stage: FounderFunnelDrilldownStage): SQL {
  *    Aggregate-only: no per-person identity exists for these rows.
  * 2. Accounts created — rows in users (excluding soft-deleted and
  *    internal/test accounts via the shared JOV-7362 classifier).
- * 3. Profile claimed — users with a claimed creator_profile
- *    (same definition as lib/admin/conversion-funnel.ts "With Profiles").
- * 4. Onboarding complete — users with creator_profiles.onboarding_completed_at.
- * 5. Paid — users with a Stripe subscription id (same definition as the
- *    existing conversion funnel's "Paid" stage).
+ * 3. Profile claimed — users with a claimed creator_profile.
+ * 4. Onboarding complete — users matching activatedUserSql.
+ * 5. Paid — users with a recorded Stripe subscription id.
  *
  * Window semantics: `7d`/`30d` filter the cohort by when the person entered
  * the top of their observable journey (chat started / user created);
@@ -257,7 +267,7 @@ export async function getFounderFunnelData(
   timeRange: FounderFunnelTimeRange = '30d'
 ): Promise<FounderFunnelData> {
   const errors: string[] = [];
-  const dateFilter = toDateFilter(timeRange);
+  const dateFilter = resolveRangeStart(timeRange);
 
   try {
     type FunnelRow = {
@@ -283,8 +293,7 @@ export async function getFounderFunnelData(
         base_users AS (
           SELECT u.id, u.stripe_subscription_id
           FROM users u
-          WHERE u.deleted_at IS NULL
-          AND ${EXTERNAL_USER_CONSTRAINT}
+          WHERE ${SIGNUPS}
           ${userDateConstraint(dateFilter)}
         )
         SELECT
@@ -377,7 +386,7 @@ export async function getFounderFunnelStageRows(
     definitionVersion: FOUNDER_FUNNEL_DEFINITION_VERSION,
   };
 
-  const dateFilter = toDateFilter(timeRange);
+  const dateFilter = resolveRangeStart(timeRange);
   const boundedLimit = Math.min(Math.max(1, limit), 500);
 
   try {
@@ -394,8 +403,7 @@ export async function getFounderFunnelStageRows(
         WITH base_users AS (
           SELECT u.id, u.name, u.email, u.stripe_subscription_id, u.created_at
           FROM users u
-          WHERE u.deleted_at IS NULL
-          AND ${EXTERNAL_USER_CONSTRAINT}
+          WHERE ${SIGNUPS}
           ${userDateConstraint(dateFilter)}
         )
         SELECT bu.id, bu.name, bu.email, bu.created_at,

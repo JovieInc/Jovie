@@ -8,6 +8,10 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_RELEASES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import {
+  DISCORD_PROFILE_LINK,
+  SPOTIFY_PROFILE_DSP,
+} from '@/tests/fixtures/profile-destinations';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -124,16 +128,7 @@ vi.mock('@/features/profile/StaticListenInterface', () => ({
   ),
 }));
 
-const mockGetCanonicalProfileDSPs = vi.hoisted(() =>
-  vi.fn(() => [
-    {
-      key: 'spotify',
-      name: 'Spotify',
-      url: 'https://open.spotify.com/artist/4u',
-      config: {},
-    },
-  ])
-);
+const mockGetCanonicalProfileDSPs = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/profile-dsps', () => ({
   getCanonicalProfileDSPs: () => mockGetCanonicalProfileDSPs(),
@@ -233,14 +228,19 @@ function renderDesktopSurface(
 describe('ProfileDesktopSurface', () => {
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
+    mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
+  });
+
+  it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
-      {
-        key: 'spotify',
-        name: 'Spotify',
-        url: 'https://open.spotify.com/artist/4u',
-        config: {},
-      },
+      SPOTIFY_PROFILE_DSP,
+      DISCORD_PROFILE_LINK,
     ]);
+
+    renderDesktopSurface({ activeMode: 'listen' });
+
+    expect(screen.getByRole('button', { name: 'Spotify' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Discord' })).toBeNull();
   });
 
   it.each(['profile', 'listen', 'tour', 'about'] as const)(

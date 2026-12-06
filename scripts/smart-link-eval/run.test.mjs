@@ -1,7 +1,7 @@
 /**
  * Smart link eval contract (JOV-16519): the scoring rules, the baseline gate,
  * the public-repo storage rule for recordings, and one full offline run that
- * must meet scripts/smart-link-eval/fixtures/baseline.json with a current regression
+ * must meet scripts/smart-link-eval/fixtures/score-floor.json with a current regression
  * fixture.
  */
 import assert from 'node:assert/strict';

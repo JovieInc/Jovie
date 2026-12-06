@@ -25,6 +25,31 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
   );
 });
 
+test('promotion evidence and script aggregation emit no markup and leaves onboarding capture intact', () => {
+  const serverInputs = [
+    'apps/web/lib/onboarding/promotion-gate.ts',
+    'apps/web/lib/onboarding/script-aggregation.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(serverInputs), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const rendered =
+    'apps/web/components/features/onboarding/OnboardingShell.tsx';
+  const capture = routeChangedFiles([rendered]);
+  assert.equal(capture.shouldReview, true);
+  assert.deepEqual(routeChangedFiles([...serverInputs, rendered]), capture);
+
+  const unknown = 'apps/web/lib/onboarding/unknown-presentation.ts';
+  assert.deepEqual(
+    routeChangedFiles([...serverInputs, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',

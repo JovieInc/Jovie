@@ -1,0 +1,47 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { SmartLinkClaimView } from './SmartLinkClaimView';
+
+describe('SmartLinkClaimView', () => {
+  it('sends each claimable artist to their own verified claim route', async () => {
+    const { container } = render(
+      <SmartLinkClaimView
+        code='abcd2345'
+        title='Midnight Drive'
+        rows={[
+          {
+            name: 'Nova Reyes',
+            profile: { handle: 'novareyes', isClaimed: false },
+          },
+          { name: 'Kairo', profile: { handle: 'kairo', isClaimed: true } },
+          { name: 'Guest', profile: null },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('link', { name: 'Nova Reyes' })).toHaveAttribute(
+      'href',
+      '/novareyes'
+    );
+    expect(screen.getByRole('link', { name: 'Claim' })).toHaveAttribute(
+      'href',
+      '/novareyes/claim'
+    );
+    expect(screen.getByText('Claimed')).toBeVisible();
+    expect(screen.getByText('Setting up')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Guest' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Back to the link' })
+    ).toHaveAttribute('href', '/l/abcd2345');
+    await expectNoA11yViolations(container);
+  });
+
+  it('still offers a way forward when no artist is known', () => {
+    render(<SmartLinkClaimView code='abcd2345' title={null} rows={[]} />);
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Find your artist' })
+    ).toBeVisible();
+  });
+});

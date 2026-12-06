@@ -8,8 +8,8 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   // Dashboard routes
   dashboard: 'Dashboard',
   profile: 'Profile',
-  profiles: 'Identity',
-  presence: 'Identity',
+  profiles: 'Profile',
+  presence: 'Profile',
   contacts: 'Contacts',
   library: 'Work',
   releases: 'Releases',

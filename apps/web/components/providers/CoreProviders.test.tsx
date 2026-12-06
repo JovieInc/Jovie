@@ -68,7 +68,17 @@ vi.mock('next/navigation', () => ({
   usePathname: () => pathnameRef.current,
 }));
 vi.mock('next-themes', () => ({
-  ThemeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  ThemeProvider: ({
+    children,
+    nonce,
+  }: {
+    children: ReactNode;
+    nonce?: string;
+  }) => (
+    <div data-testid='theme-provider' data-theme-nonce={nonce}>
+      {children}
+    </div>
+  ),
 }));
 // Both analytics mounts render the same marker, so a test can count them.
 vi.mock('./LazyProviders', () => ({
@@ -116,6 +126,18 @@ vi.mock('@jovie/ui', () => ({
     </div>
   ),
 }));
+it('gives the theme bootstrap the CSP nonce', () => {
+  render(
+    <CoreProviders themeNonce='fixture-nonce'>
+      <main>Billing</main>
+    </CoreProviders>
+  );
+  expect(screen.getByTestId('theme-provider')).toHaveAttribute(
+    'data-theme-nonce',
+    'fixture-nonce'
+  );
+});
+
 it('keeps the public provider graph on the shared tooltip timing scope', () => {
   render(
     <CoreProviders>

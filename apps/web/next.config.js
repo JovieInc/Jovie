@@ -97,6 +97,7 @@ const nextConfig = {
       'public/fonts/Satoshi-Bold.ttf',
       'public/fonts/DMSans-Regular.ttf',
     ],
+    '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],

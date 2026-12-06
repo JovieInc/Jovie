@@ -27,7 +27,9 @@ export default async function InboxPage({
   return (
     <AdminPage title='Operator Inbox' testId='founder-inbox-page'>
       {pilotEnabled ? <ReviewInboxPilotWorkbench /> : null}
-      {reviewItem ? null : <OvieInbox caseId={caseId} showHeading={false} />}
+      {reviewItem ? null : (
+        <OvieInbox key={caseId} caseId={caseId} showHeading={false} showQueue />
+      )}
     </AdminPage>
   );
 }

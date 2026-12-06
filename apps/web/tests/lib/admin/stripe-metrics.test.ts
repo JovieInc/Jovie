@@ -178,6 +178,11 @@ describe('getAdminStripeOverviewMetrics', () => {
 
     expect(metrics.mrrUsd).toBe(30);
     expect(metrics.mrrUsd7dAgo).toBe(15);
+    expect(metrics.mrrWowPct).toBe(100);
+    expect(metrics.mrrWowDeltaUsd).toBe(15);
+    expect(metrics.arrUsd).toBe(360);
+    expect(metrics.weeklyRecurringRunRateUsd).toBe(360 / 52);
+    expect(metrics.ltvUsd).toBe(180);
     expect(metrics.activeSubscribers).toBe(2);
     expect(metrics.activeSubscribers7dAgo).toBe(2);
   });

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileAboutTab } from '@/features/dashboard/organisms/profile-contact-sidebar/ProfileAboutTab';
+import type { PressPhoto } from '@/types/press-photos';
 
 vi.mock('@/app/app/(shell)/dashboard/actions/creator-profile', () => ({
   updateAllowProfilePhotoDownloads: vi.fn(),
@@ -50,8 +51,26 @@ vi.mock('@/components/molecules/drawer', () => ({
       {children}
     </div>
   ),
-  DrawerAsyncToggle: ({ label }: { label: string }) => (
-    <div data-testid='async-toggle'>{label}</div>
+  DrawerAsyncToggle: ({
+    label,
+    ariaLabel,
+    checked,
+    onToggle,
+  }: {
+    label: string;
+    ariaLabel: string;
+    checked: boolean;
+    onToggle: (value: boolean) => Promise<void>;
+  }) => (
+    <button
+      type='button'
+      role='switch'
+      aria-label={ariaLabel}
+      aria-checked={checked}
+      onClick={() => onToggle(!checked)}
+    >
+      {label}
+    </button>
   ),
   DrawerSectionHeading: ({ children }: { children: React.ReactNode }) => (
     <span>{children}</span>
@@ -76,6 +95,83 @@ function readWebSource(sourcePath: string): string {
 }
 
 describe('ProfileAboutTab', () => {
+  it('keeps read-only profile inspection free of owner settings mutations', () => {
+    render(<ProfileAboutTab {...baseProps} />);
+
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(
+      screen.queryByText('Settings', { exact: true })
+    ).not.toBeInTheDocument();
+  });
+
+  it('uses only the settings mutation capability supplied by the owning caller', async () => {
+    const user = userEvent.setup();
+    const settingsActions = {
+      onAllowPhotoDownloadsChange: vi.fn().mockResolvedValue(undefined),
+      onShowOldReleasesChange: vi.fn().mockResolvedValue(undefined),
+    };
+    render(
+      <ProfileAboutTab {...baseProps} settingsActions={settingsActions} />
+    );
+
+    await user.click(
+      screen.getByRole('switch', {
+        name: 'Allow profile photo downloads on public pages',
+      })
+    );
+    await user.click(
+      screen.getByRole('switch', {
+        name: 'Keep showing releases older than 90 days on your public profile',
+      })
+    );
+
+    expect(
+      settingsActions.onAllowPhotoDownloadsChange
+    ).toHaveBeenCalledExactlyOnceWith(false);
+    expect(
+      settingsActions.onShowOldReleasesChange
+    ).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('keeps draft portraits unaltered and their status outside the image without promising an unavailable approval', () => {
+    const draft: PressPhoto = {
+      id: 'draft-photo',
+      blobUrl: 'https://example.com/portrait.jpg',
+      smallUrl: null,
+      mediumUrl: null,
+      largeUrl: null,
+      originalFilename: 'Artist portrait',
+      width: 800,
+      height: 1000,
+      status: 'draft',
+      sourcePlatform: 'spotify',
+      sortOrder: 0,
+    };
+    render(
+      <ProfileAboutTab
+        {...baseProps}
+        pressPhotos={[draft]}
+        onPressPhotoDelete={vi.fn()}
+      />
+    );
+
+    const image = screen.getByRole('img', { name: 'Artist portrait' });
+    const media = image.parentElement!;
+    expect(image.className).not.toMatch(/opacity-|saturate-|grayscale/);
+    expect(media).not.toContainElement(
+      screen.getByText('Hidden from public profile')
+    );
+    expect(media).not.toContainElement(
+      screen.getByRole('button', { name: 'Delete Imported Photo' })
+    );
+    expect(
+      screen.queryByText(/Approve the ones you want/)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Approve/ })
+    ).not.toBeInTheDocument();
+  });
+
   describe('read-only mode', () => {
     it('displays bio, location, hometown, activeSinceYear, and genres', () => {
       render(<ProfileAboutTab {...baseProps} />);

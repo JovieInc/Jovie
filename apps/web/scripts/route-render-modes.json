@@ -73,7 +73,7 @@
     "/[username]/merch/[cardId]": "dynamic",
     "/[username]/notifications": "dynamic",
     "/[username]/pay": "dynamic",
-    "/[username]/profile-miss": "dynamic",
+    "/[username]/profile-miss": "param-prerender",
     "/[username]/profile-mode-render/[profileMode]/[marker]": "param-prerender",
     "/[username]/shop": "dynamic",
     "/[username]/tip/thank-you": "dynamic",

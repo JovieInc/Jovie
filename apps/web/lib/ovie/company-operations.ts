@@ -1,5 +1,4 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { computeRatePercent } from '@/lib/analytics/metrics';
 import {
   HUD_SOURCE_STALE_AFTER_MS,
   isSourceStale,
@@ -153,7 +152,7 @@ function survivalMetric(metrics: HudMetrics, now: number): CompanyCoreMetric {
   }
 
   const weeklyOutflow = (metrics.overview.burnRateUsd / 30) * 7;
-  const weeklyRecurringRunRate = (metrics.overview.mrrUsd * 12) / 52;
+  const weeklyRecurringRunRate = metrics.overview.weeklyRecurringRunRateUsd;
   const runway =
     metrics.overview.runwayMonths == null
       ? 'no finite runway at current net burn'
@@ -168,7 +167,7 @@ function survivalMetric(metrics: HudMetrics, now: number): CompanyCoreMetric {
     id: 'company-survival',
     label: 'Company',
     value: survivalValue,
-    detail: `${formatUsd(metrics.overview.balanceUsd)} cash · ${formatUsd(weeklyOutflow)} 7-day outflow pace · ${formatUsd(weeklyRecurringRunRate)} weekly recurring revenue run rate · ${runway}. ${metrics.overview.defaultStatusDetail}`,
+    detail: `${formatUsd(metrics.overview.balanceUsd)} cash · ${formatUsd(weeklyOutflow)} 7-day outflow pace · ${weeklyRecurringRunRate === undefined ? '' : `${formatUsd(weeklyRecurringRunRate)} weekly recurring revenue run rate · `}${runway}. ${metrics.overview.defaultStatusDetail}`,
     state,
     authoritativeSource:
       'Stripe recurring revenue + Mercury cash and 30-day outflow',
@@ -192,12 +191,17 @@ function primaryOutcomeMetric(
   const state = unavailableState(stripe, now);
   const weekAgo = metrics.overview.weekAgo;
   // Only a readable Stripe snapshot is a measurement; never show a guessed number.
-  if (weekAgo && (state === 'fresh' || state === 'stale')) {
-    const deltaUsd = metrics.overview.mrrUsd - weekAgo.mrrUsd;
+  const deltaUsd = metrics.overview.mrrWowDeltaUsd;
+  if (
+    weekAgo &&
+    deltaUsd !== undefined &&
+    (state === 'fresh' || state === 'stale')
+  ) {
+    const mrrWowPct = metrics.overview.mrrWowPct;
     const percent =
-      weekAgo.mrrUsd > 0
-        ? ` (${deltaUsd < 0 ? '' : '+'}${computeRatePercent(deltaUsd, weekAgo.mrrUsd).toFixed(1)}%)`
-        : '';
+      mrrWowPct == null
+        ? ''
+        : ` (${mrrWowPct < 0 ? '' : '+'}${mrrWowPct.toFixed(1)}%)`;
     const subscriberDelta =
       metrics.overview.activeSubscribers - weekAgo.activeSubscribers;
     return {

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import Image from 'next/image';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type {
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * One Ovie decision, readable in seconds (`jovie.decision-card-copy/v1`):
+ * a design candidate's frame and the live page first when it has them, then
  * the decision, what the deadline records and when, up to three facts with
  * evidence, then Approve / Reject / Discuss. Swipe and arrow keys accelerate
  * the visible buttons; they are never the only path.
@@ -219,6 +221,35 @@ export function DecisionCard({
           : undefined
       }
     >
+      {view.images && view.images.length > 0 ? (
+        <div
+          className='grid grid-cols-2 gap-2'
+          data-testid='decision-card-images'
+        >
+          {view.images.map(image => (
+            <a
+              key={image.href}
+              href={image.href}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='flex flex-col gap-1 text-xs text-tertiary-token'
+            >
+              <Image
+                src={image.href}
+                // The caption names the image; a repeated alt is noise.
+                alt=''
+                width={640}
+                height={400}
+                unoptimized
+                draggable={false}
+                className='aspect-video w-full rounded-md bg-surface-0 object-cover object-top'
+              />
+              {image.label}
+            </a>
+          ))}
+        </div>
+      ) : null}
+
       <div className='flex min-w-0 flex-col gap-1'>
         <h3 className='text-balance text-sm font-medium leading-5 text-primary-token'>
           {view.decision}

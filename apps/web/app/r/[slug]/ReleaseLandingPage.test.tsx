@@ -63,14 +63,36 @@ describe('ReleaseLandingPage cert floors', () => {
     }
   });
 
-  it('opens share from the empty-dial PlainButton', async () => {
+  it('preserves the parent release context without prompting for unavailable streaming services', () => {
+    renderPage({
+      providers: [],
+      parentRelease: { title: 'Parent Album', url: '/artist/parent-album' },
+    });
+
+    expect(screen.getByText('From Parent Album.')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/choose a streaming service/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('No streaming links available yet.')).toBeVisible();
+  });
+
+  it('opens and closes the empty-state share dialog with the keyboard', async () => {
     const user = userEvent.setup();
     renderPage({ providers: [] });
 
     const share = screen.getByRole('button', { name: 'Share release' });
     expect(share).toHaveAttribute('data-slot', 'plain-button');
-    await user.click(share);
-    expect(screen.getAllByText('Share this release').length).toBeGreaterThan(0);
+    expect(share).toHaveAttribute('aria-haspopup', 'dialog');
+    share.focus();
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('dialog', { name: 'Share' })
+    ).toHaveAccessibleDescription('Share this release');
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('dialog', { name: 'Share' })
+    ).not.toBeInTheDocument();
+    expect(share).toHaveFocus();
   });
 
   it('dismisses the claim banner from PlainButton', async () => {

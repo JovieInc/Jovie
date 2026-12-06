@@ -17,6 +17,9 @@ describe('ContentChartState', () => {
     expect(status).toHaveClass('h-50', 'bg-surface-0');
     expect(screen.getByTestId('chart-loading')).toBe(status);
     expect(screen.getByText('Loading revenue chart')).toHaveClass('sr-only');
+    const placeholder = status.querySelector('svg');
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    expect(placeholder?.querySelectorAll('path[stroke]')).toHaveLength(3);
   });
 
   it('keeps empty chart copy inside the same stable frame', () => {

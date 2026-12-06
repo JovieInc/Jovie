@@ -301,6 +301,7 @@ export interface FileUIPart {
   readonly type: 'file';
   readonly mediaType: string;
   readonly url: string;
+  readonly filename?: string;
 }
 
 /** User-friendly labels for AI tool invocations shown during streaming. */

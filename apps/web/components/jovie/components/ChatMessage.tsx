@@ -22,6 +22,7 @@ import { ChatStepLimitAffordance } from './ChatStepLimitAffordance';
 import { FileAttachmentChip } from './FileAttachmentChip';
 import { ImageAttachmentChip } from './ImageAttachmentChip';
 import { TokenizedText } from './TokenizedText';
+import { VideoAttachmentChip } from './VideoAttachmentChip';
 
 /** Length as read on screen: entity tokens count as their chip label. */
 function visibleTokenLength(text: string): number {
@@ -164,8 +165,12 @@ export const ChatMessage = memo(function ChatMessage({
   const fileParts = parts.filter(
     (
       p
-    ): p is MessagePart & { url: string; mediaType?: string; name?: string } =>
-      p.type === 'file' && typeof p.url === 'string'
+    ): p is MessagePart & {
+      url: string;
+      mediaType?: string;
+      filename?: string;
+      name?: string;
+    } => p.type === 'file' && typeof p.url === 'string'
   );
   const attachmentChips = (() => {
     const seenFileKeys = new Map<string, number>();
@@ -176,13 +181,14 @@ export const ChatMessage = memo(function ChatMessage({
         seenCount === 0 ? file.url : `${file.url}-${seenCount + 1}`;
       const mediaType =
         typeof file.mediaType === 'string' ? file.mediaType : '';
-      const isImage = mediaType.startsWith('image/');
       return {
         dedupeKey,
         url: file.url,
-        name: file.name,
+        // AI SDK file parts carry `filename`; older parts used `name`.
+        name: file.filename ?? file.name,
         mediaType,
-        isImage,
+        isImage: mediaType.startsWith('image/'),
+        isVideo: mediaType.startsWith('video/'),
       };
     });
   })();
@@ -202,6 +208,13 @@ export const ChatMessage = memo(function ChatMessage({
   const userAttachmentContent = attachmentChips.map(chip =>
     chip.isImage ? (
       <ImageAttachmentChip
+        key={chip.dedupeKey}
+        url={chip.url}
+        name={chip.name}
+        tone='onLight'
+      />
+    ) : chip.isVideo ? (
+      <VideoAttachmentChip
         key={chip.dedupeKey}
         url={chip.url}
         name={chip.name}
