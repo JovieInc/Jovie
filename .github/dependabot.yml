@@ -274,9 +274,9 @@ updates:
       - 'dependencies'
       - 'automated'
 
-  # Enable version updates for Docker (if needed)
+  # Track the CI runner image where its Dockerfile lives.
   - package-ecosystem: 'docker'
-    directory: '/'
+    directory: '/.github/runner-image'
     schedule:
       interval: 'weekly'
       day: 'monday'
