@@ -20,42 +20,17 @@ import {
 } from './public-submission-limiters';
 import { createRateLimiter, RateLimiter } from './rate-limiter';
 import type { PlanAwareRateLimiter, RateLimitResult } from './types';
+import { uploadLimiters } from './upload-limiters';
 import {
   allowIfRateLimitBackendDegraded,
   withDeniedRateLimitReason,
 } from './utils';
 
+export { artworkUploadLimiter, avatarUploadLimiter } from './upload-limiters';
+
 // ============================================================================
 // Authentication & User Operations
 // ============================================================================
-
-/**
- * Rate limiter for avatar uploads
- * Limit: 3 uploads per minute per user
- */
-export const avatarUploadLimiter = createRateLimiter(
-  RATE_LIMITERS.avatarUpload
-);
-
-/**
- * Rate limiter for artwork uploads
- * Limit: 5 uploads per minute per user
- */
-export const artworkUploadLimiter = createRateLimiter(
-  RATE_LIMITERS.artworkUpload
-);
-
-/** One durable intent per admitted teleprompter upload. */
-export const teleprompterUploadUserLimiter = createRateLimiter(
-  RATE_LIMITERS.teleprompterUploadUser,
-  { requireRedis: true }
-);
-
-/** Cross-account issuance ceiling for one client network identity. */
-export const teleprompterUploadIpLimiter = createRateLimiter(
-  RATE_LIMITERS.teleprompterUploadIp,
-  { requireRedis: true }
-);
 
 /**
  * Rate limiter for album art generation.
@@ -1324,10 +1299,7 @@ export async function checkWrapLinkRateLimit(
  */
 export function getAllLimiters(): Record<string, RateLimiter> {
   return {
-    avatarUpload: avatarUploadLimiter,
-    artworkUpload: artworkUploadLimiter,
-    teleprompterUploadUser: teleprompterUploadUserLimiter,
-    teleprompterUploadIp: teleprompterUploadIpLimiter,
+    ...uploadLimiters,
     albumArtGeneration: albumArtGenerationLimiter,
     albumArtGenerationBurst: albumArtGenerationBurstLimiter,
     api: apiLimiter,

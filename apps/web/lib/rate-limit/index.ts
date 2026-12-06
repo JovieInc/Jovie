@@ -125,8 +125,6 @@ export {
   spotifyRefreshLimiter,
   spotifySearchApiLimiter,
   spotifySearchLimiter,
-  teleprompterUploadIpLimiter,
-  teleprompterUploadUserLimiter,
   tipCheckoutLimiter,
   trackingClicksLimiter,
   trackingIpClicksLimiter,
@@ -187,6 +185,10 @@ export type {
   RateLimitStatus,
   TrackingEndpointType,
 } from './types';
+export {
+  teleprompterUploadIpLimiter,
+  teleprompterUploadUserLimiter,
+} from './upload-limiters';
 export type { StandardRateLimitHeaderOptions } from './utils';
 // Utilities
 export {
