@@ -61,3 +61,25 @@ describe('Person facts visual routing', () => {
     });
   });
 });
+
+const catalogFiles = [
+  'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/spotify-import.ts',
+  'apps/web/lib/discography/spotify-release-identity.server.ts',
+];
+
+describe('discography visual routing', () => {
+  it('recognizes the provider catalog ingest files as non-rendering', () => {
+    expect(routeChangedFiles(catalogFiles)).toMatchObject({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+    });
+  });
+
+  it('still captures the homepage when a rendered route changes with ingest', () => {
+    expect(
+      routeChangedFiles([...catalogFiles, 'apps/web/app/(home)/page.tsx'])
+    ).toMatchObject({ shouldReview: true, routes: ['/'] });
+  });
+});
