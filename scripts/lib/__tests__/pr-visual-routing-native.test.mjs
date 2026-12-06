@@ -239,6 +239,16 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('Calendar changes select the native screenshot without a browser route', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, ['ios-calendar']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
 test('Flash Gateway attribution uses functional proofs while adjacent UI still routes', () => {
   const files = [
     'apps/web/lib/ai/sdk.ts',
