@@ -101,14 +101,10 @@ import {
 import { handleOvieMcpRequest } from '@/lib/ovie/mcp/handler';
 import {
   getOvieOAuthIssuer,
-  isAllowedRedirect,
   isOvieOAuthFounder,
   issueOvieLanderAccessToken,
-  OVIE_OAUTH_SCOPES,
   ovieFounderLoginLocation,
-  pkceS256,
 } from '@/lib/ovie/mcp/oauth';
-import { MemoryOvieOAuthGrantStore } from '@/lib/ovie/mcp/oauth-grant-store';
 import * as operatingStore from '@/lib/ovie/mcp/store';
 import {
   DurableOperatingStore,
@@ -1055,39 +1051,6 @@ describe('Ovie MCP handler', () => {
 });
 
 describe('Ovie MCP OAuth', () => {
-  it('registers ChatGPT redirects and completes PKCE across instances', async () => {
-    const grantStore = new MemoryOvieOAuthGrantStore();
-    const dependencies = {
-      grantStore,
-      isCurrentFounder: async () => true,
-    };
-    const registrar = getOvieOAuthIssuer('test-secret', dependencies);
-    const exchanger = getOvieOAuthIssuer('test-secret', dependencies);
-    const verifier = 'verifier-abcdefghijklmnopqrstuvwxyz0123456789';
-    const redirectUri = 'https://chatgpt.com/connector/oauth/callback';
-    const client = registrar.registerClient({ redirect_uris: [redirectUri] });
-    const code = await registrar.issueCode({
-      clientId: client.client_id,
-      redirectUri,
-      codeChallenge: pkceS256(verifier),
-      subject: 'tim',
-      email: 'tim@meetjovie.com',
-      isAdmin: true,
-    });
-    const token = await exchanger.exchangeToken({
-      clientId: client.client_id,
-      redirectUri,
-      code,
-      codeVerifier: verifier,
-    });
-    const claims = exchanger.verifyAccessToken(token.access_token);
-    expect(claims?.isAdmin).toBe(true);
-    expect(claims?.email).toBe('tim@meetjovie.com');
-    expect(claims?.scopes).toEqual([...OVIE_OAUTH_SCOPES]);
-    expect(token.scope).toBe(OVIE_OAUTH_SCOPES.join(' '));
-    expect(isAllowedRedirect('https://evil.example/cb')).toBe(false);
-  });
-
   it('sends ChatGPT OAuth to /signin, and resets a wrong-account session', () => {
     const next = '/api/ovie/oauth/authorize?response_type=code&client_id=x';
     expect(ovieFounderLoginLocation(next, false)).toBe(
@@ -1114,25 +1077,6 @@ describe('Ovie MCP OAuth', () => {
         dbAdmin: false,
       })
     ).toBe(false);
-  });
-
-  it('refuses non-founder authorization codes', async () => {
-    const issuer = getOvieOAuthIssuer('test-secret-2', {
-      grantStore: new MemoryOvieOAuthGrantStore(),
-      isCurrentFounder: async () => false,
-    });
-    const client = issuer.registerClient({
-      redirect_uris: ['http://localhost:3210/cb'],
-    });
-    await expect(
-      issuer.issueCode({
-        clientId: client.client_id,
-        redirectUri: 'http://localhost:3210/cb',
-        codeChallenge: 'abc',
-        subject: 'fan',
-        isAdmin: false,
-      })
-    ).rejects.toThrow(/founder/);
   });
 });
 

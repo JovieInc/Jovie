@@ -10,6 +10,12 @@ import {
 } from '@/lib/oauth/mcp-redirect-allowlist';
 import { authorizeSummerControl } from '@/lib/ovie/control';
 import {
+  type CodeClaims,
+  isCodeClaims,
+  isRefreshClaims,
+  type RefreshClaims,
+} from './oauth-claims';
+import {
   OVIE_MCP_RESOURCE_PATH,
   OVIE_OAUTH_ISSUER_PATH,
   OVIE_OAUTH_SCOPES,
@@ -61,31 +67,6 @@ export type OvieAccessClaims = {
 };
 
 type ClientClaims = { readonly t: 'c'; readonly u: readonly string[] };
-type CodeClaims = {
-  readonly t: 'a';
-  readonly jti: string;
-  readonly c: string;
-  readonly r: string;
-  readonly ch: string;
-  readonly sub: string;
-  readonly email?: string;
-  readonly admin: boolean;
-  readonly scopes: string[];
-  readonly exp: number;
-};
-type RefreshClaims = {
-  readonly t: 'r';
-  readonly family: string;
-  readonly authority: 'user' | 'machine';
-  readonly c: string;
-  readonly sub: string;
-  readonly email?: string;
-  readonly admin: boolean;
-  readonly scopes: string[];
-  readonly exp: number;
-  readonly jti: string;
-};
-
 export type OvieOAuthIssuerDependencies = {
   readonly grantStore: OvieOAuthGrantStore;
   readonly isCurrentFounder: (subject: string) => Promise<boolean>;
@@ -408,47 +389,6 @@ export class OvieOAuthIssuer {
     if (!this.dependencies?.isCurrentFounder) return false;
     return this.dependencies.isCurrentFounder(subject);
   }
-}
-
-function hasStringScopes(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) && value.every(scope => typeof scope === 'string')
-  );
-}
-
-function isCodeClaims(value: CodeClaims | null): value is CodeClaims {
-  return Boolean(
-    value &&
-      value.t === 'a' &&
-      typeof value.jti === 'string' &&
-      value.jti &&
-      typeof value.c === 'string' &&
-      typeof value.r === 'string' &&
-      typeof value.ch === 'string' &&
-      typeof value.sub === 'string' &&
-      typeof value.admin === 'boolean' &&
-      hasStringScopes(value.scopes) &&
-      typeof value.exp === 'number' &&
-      Number.isFinite(value.exp)
-  );
-}
-
-function isRefreshClaims(value: RefreshClaims | null): value is RefreshClaims {
-  return Boolean(
-    value &&
-      value.t === 'r' &&
-      typeof value.family === 'string' &&
-      value.family &&
-      (value.authority === 'user' || value.authority === 'machine') &&
-      typeof value.c === 'string' &&
-      typeof value.sub === 'string' &&
-      typeof value.admin === 'boolean' &&
-      hasStringScopes(value.scopes) &&
-      typeof value.exp === 'number' &&
-      Number.isFinite(value.exp) &&
-      typeof value.jti === 'string' &&
-      value.jti
-  );
 }
 
 export function isAllowedRedirect(uri: string): boolean {
