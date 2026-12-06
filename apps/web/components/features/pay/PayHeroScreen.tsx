@@ -1,6 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/components/features/pay/PayHeroDevice.test.tsx
 import { PaySection } from '@/components/organisms/PaySection';
 import { HomeProfileShowcaseSurface } from '@/features/home/HomeProfileShowcase';
 import {
