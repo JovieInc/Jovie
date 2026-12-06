@@ -419,10 +419,6 @@ struct LibraryItemScreen: View {
     EntityContextItem.fromLibraryAsset(asset)
   }
 
-  private var stats: EntityContextStats.Snapshot {
-    EntityContextStats.snapshot(for: entity)
-  }
-
   private var linkURL: String {
     asset.publicURL ?? entity.publicURL
   }
@@ -436,7 +432,6 @@ struct LibraryItemScreen: View {
             videoSlot
           }
           identityRow
-          statsGrid
           actions
         }
         .padding(JovieSpacing.xLarge)
@@ -551,38 +546,6 @@ struct LibraryItemScreen: View {
     Image(systemName: asset.type.coverSymbol)
       .font(.system(size: 22, weight: .semibold))
       .foregroundStyle(JovieColor.textTertiary)
-  }
-
-  private var statsGrid: some View {
-    LazyVGrid(
-      columns: [
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-      ],
-      spacing: JovieSpacing.medium
-    ) {
-      statTile(title: "Visits", value: stats.visits)
-      statTile(title: "Merch", value: stats.attachedMerch)
-      statTile(title: "Retargeting", value: stats.retargeting)
-      statTile(title: "Top Platform", value: stats.topPlatform)
-    }
-    .accessibilityIdentifier("library-item-stats")
-  }
-
-  private func statTile(title: String, value: String) -> some View {
-    VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
-      Text(title)
-        .font(JovieFont.body(size: 12, weight: .medium))
-        .foregroundStyle(JovieColor.textTertiary)
-      Text(value)
-        .font(JovieFont.body(size: 18, weight: .semibold))
-        .foregroundStyle(JovieColor.textPrimary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-    .padding(JovieSpacing.medium)
-    .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
   }
 
   private var actions: some View {
