@@ -63,7 +63,6 @@ export {
   type ToolsCatalogRow,
   toolsCatalog,
 } from './agents';
-// AI crawler analytics snapshots
 export { aiCrawlerAnalyticsSnapshots } from './ai-crawler-analytics';
 // Analytics (Clicks, Audience, Tips, Blocks)
 export {
@@ -381,6 +380,7 @@ export {
   selectCreatorDocumentRevisionSchema,
   selectCreatorDocumentSchema,
 } from './creator-documents';
+export { creatorPersonFacts } from './creator-person-facts';
 // Dashboard views (agent-published shareable views)
 export {
   type DashboardViewRow,
@@ -460,7 +460,6 @@ export {
   selectEmailEngagementSchema,
   type TrackedEmailType,
 } from './email-engagement';
-// Enums
 export {
   agentRunStatusEnum,
   artistRoleEnum,
@@ -486,6 +485,7 @@ export {
   conversationFunnelStageEnum,
   creatorDistributionEventTypeEnum,
   creatorDistributionPlatformEnum,
+  creatorRoleEnum,
   creatorTypeEnum,
   currencyCodeEnum,
   deliveryStatusEnum,
@@ -533,6 +533,7 @@ export {
   objectionStatusEnum,
   outreachChannelEnum,
   outreachStatusEnum,
+  personFactVisibilityEnum,
   photoStatusEnum,
   pixelEventTypeEnum,
   pixelForwardStatusEnum,
@@ -1188,7 +1189,6 @@ export {
   selectProfileSurfaceSchema,
   selectProfileSurfaceSourceSchema,
 } from './profile-surfaces';
-// Creator Profiles
 export {
   type CreatorAvatarCandidate,
   type CreatorClaimInvite,

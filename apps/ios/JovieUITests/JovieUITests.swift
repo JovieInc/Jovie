@@ -1767,21 +1767,6 @@ final class JovieUITests: XCTestCase {
     attachScreenshot(named: "inbox-loading", app: app)
   }
 
-  func testCalendarLaunchShowsSurface() {
-    let app = launchMockApp(
-      launchArgument: "-ui-testing-calendar",
-      expectedElementDescription: "\"calendar-surface\""
-    ) {
-      $0.descendants(matching: .any)["calendar-surface"]
-    }
-
-    XCTAssertTrue(
-      app.descendants(matching: .any)["calendar-surface"].exists,
-      "Calendar launch did not expose calendar-surface.\n\(app.debugDescription)"
-    )
-    attachScreenshot(named: "calendar-preview", app: app)
-  }
-
   func testCalendarOfflineLaunchShowsCachedCalendarCopy() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-calendar-offline",
@@ -1798,23 +1783,38 @@ final class JovieUITests: XCTestCase {
     attachScreenshot(named: "calendar-offline", app: app)
   }
 
-  func testCalendarLoadingLaunchReservesAskJovieCTA() {
-    let app = launchMockApp(
+  func testCalendarLaunchShowsSurface() {
+    let actionID = "calendar-ask-jovie"
+    let loading = launchMockApp(
       launchArgument: "-ui-testing-calendar-loading",
-      expectedElementDescription: "\"calendar-ask-jovie\""
+      expectedElementDescription: actionID
     ) {
-      $0.buttons["calendar-ask-jovie"]
+      $0.buttons[actionID]
     }
 
-    XCTAssertTrue(
-      app.descendants(matching: .any)["calendar-surface"].exists,
-      "Loading calendar launch did not expose calendar-surface.\n\(app.debugDescription)"
-    )
-    XCTAssertTrue(
-      app.buttons["calendar-ask-jovie"].exists,
-      "Loading calendar must reserve the Ask Jovie CTA so loaded content cannot shift it.\n\(app.debugDescription)"
-    )
-    attachScreenshot(named: "calendar-loading", app: app)
+    let loadingAction = loading.buttons[actionID]
+    XCTAssertTrue(loading.descendants(matching: .any)["calendar-surface"].exists)
+    XCTAssertFalse(loadingAction.isEnabled)
+    let loadingFrame = loadingAction.frame
+    XCTAssertFalse(loadingFrame.isEmpty)
+    attachScreenshot(named: "calendar-loading", app: loading)
+    loading.terminate()
+    let populated = launchMockApp(
+      launchArgument: "-ui-testing-calendar",
+      expectedElementDescription: actionID
+    ) {
+      $0.buttons[actionID]
+    }
+
+    let populatedAction = populated.buttons[actionID]
+    XCTAssertTrue(populated.descendants(matching: .any)["calendar-surface"].exists)
+    XCTAssertTrue(populatedAction.isHittable)
+    XCTAssertTrue(populatedAction.isEnabled)
+    XCTAssertEqual(populatedAction.frame.minX, loadingFrame.minX, accuracy: 1)
+    XCTAssertEqual(populatedAction.frame.minY, loadingFrame.minY, accuracy: 1)
+    XCTAssertEqual(populatedAction.frame.width, loadingFrame.width, accuracy: 1)
+    XCTAssertEqual(populatedAction.frame.height, loadingFrame.height, accuracy: 1)
+    attachScreenshot(named: "calendar-preview", app: populated)
   }
 
   func testShellDrawerAndSettingsNavigation() {

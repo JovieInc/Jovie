@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod';
+import { PERSON_FACT_UNIT_SYSTEMS } from '@/lib/profile/person-facts/registry';
 import { isContentClean } from '../../content-filter';
 import { httpUrlSchema, safeHttpUrlSchema } from '../base';
 
@@ -39,6 +40,7 @@ export const settingsSchema = z
   .object({
     marketing_emails: z.boolean().optional(),
     searchable: z.boolean().optional(),
+    personFactsUnit: z.enum(PERSON_FACT_UNIT_SYSTEMS).optional(),
     /** TRK-6: suppress advertising pixels on this public profile. */
     youngAudience: z.boolean().optional(),
     exclude_self_from_analytics: z.boolean().optional(),

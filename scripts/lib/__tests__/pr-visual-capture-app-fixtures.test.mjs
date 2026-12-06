@@ -23,6 +23,7 @@ function pageFixture({
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
+    locator: selector => locator(`${path}/${selector}`),
     getByTestId: id => locator(`${path}/${id}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
@@ -192,6 +193,35 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ present: ['unavailable'] }), WORK)
     ).rejects.toThrow('dead-end copy');
+  });
+
+  it('requires the audio detail, waveform, and recording-specific snippet read', async () => {
+    const audioRoute = `${WORK}?capture=audio`;
+    const page = pageFixture();
+    page.route = vi.fn();
+    page.waitForResponse = vi.fn(async matches => {
+      const response = previewUrl => ({
+        url: () =>
+          `http://localhost/api/library/audio/snippet?previewUrl=${encodeURIComponent(previewUrl)}`,
+        ok: () => true,
+      });
+      expect(matches(response(''))).toBe(false);
+      expect(matches(response('https://cdn.invalid/preview.mp3'))).toBe(true);
+    });
+
+    const observed = await prepareAppFixtureCapture(page, audioRoute);
+    expect(observed.state).toBe('library-work-audio-detail');
+    expect(hasLaunchCaptureState(audioRoute, observed)).toBe(true);
+    expect(hasLaunchCaptureState(WORK, observed)).toBe(false);
+
+    const missingWaveform = pageFixture({
+      missing: 'audio-waveform-surface/svg',
+    });
+    missingWaveform.route = page.route;
+    missingWaveform.waitForResponse = page.waitForResponse;
+    await expect(
+      prepareAppFixtureCapture(missingWaveform, audioRoute)
+    ).rejects.toThrow('Missing audio-waveform-surface/svg');
   });
 
   it('rejects a capture that never proved the fixture state', () => {

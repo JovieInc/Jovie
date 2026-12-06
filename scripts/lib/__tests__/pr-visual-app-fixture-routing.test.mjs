@@ -263,6 +263,21 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
   });
 
+  it('requires the audio detail capture for the JOV-16717 change set', () => {
+    const routing = routeChangedFiles([
+      'apps/web/app/api/library/audio/confirm/route.ts',
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.stories.tsx',
+      'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx',
+      'apps/web/lib/audio/match-release-audio.ts',
+      'apps/web/lib/audio/resolve-release-recording.ts',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/library-work?capture=audio',
+    ]);
+  });
+
   it('keeps the catalog columns on the catalog fixture', () => {
     expect(
       routeChangedFiles([

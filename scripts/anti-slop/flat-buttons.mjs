@@ -1,4 +1,4 @@
-// ASR-066. Keep this scan independent of a browser build so source validation
+// ASR-069. Keep this scan independent of a browser build so source validation
 // can catch regressions even on routes that need authenticated test data.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -381,7 +381,7 @@ if (
           count <= (prior[key] ?? 0)
         )
           continue;
-        console.error(`ASR-066: baseline may only shrink (${key}).`);
+        console.error(`ASR-069: baseline may only shrink (${key}).`);
         process.exitCode = 1;
       }
     }
@@ -400,12 +400,12 @@ if (
   const stale =
     Object.values(baseline).reduce((sum, count) => sum + count, 0) -
     (violations.length - failures.length);
-  if (stale) console.error(`ASR-066: remove ${stale} stale baseline entries.`);
+  if (stale) console.error(`ASR-069: remove ${stale} stale baseline entries.`);
   for (const { path, line, subject, reason } of failures) {
-    console.error(`${path}:${line} ASR-066 ${reason} (${subject})`);
+    console.error(`${path}:${line} ASR-069 ${reason} (${subject})`);
   }
   console.log(
-    `ASR-066 flat buttons: ${failures.length} new, ${violations.length - failures.length} baselined.`
+    `ASR-069 flat buttons: ${failures.length} new, ${violations.length - failures.length} baselined.`
   );
   if (failures.length || stale) process.exitCode = 1;
 }

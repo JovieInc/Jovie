@@ -5,7 +5,7 @@ const width = 60;
 const height = 16;
 
 /**
- * Real 7-day click series as a 60x16 line. Ion accent stroke, no fill. Renders
+ * Real 7-day click series as a 60x16 line. Click metric stroke, no fill. Renders
  * nothing without a real series (fewer than 2 points or all zero), so rows
  * never show invented data.
  */
@@ -18,7 +18,7 @@ export const ReleaseClicksSparkline = memo(function ReleaseClicksSparkline({
   return (
     <LineChart
       form='sparkline'
-      series={[{ id: 'clicks', values: series, emphasis: true }]}
+      series={[{ id: 'clicks', values: series, metric: 'clicks' }]}
       width={width}
       height={height}
       testId='shell-release-sparkline'
