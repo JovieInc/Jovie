@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { HomeProfileShowcase } from './HomeProfileShowcase';
+import {
+  HomeProfileShowcase,
+  HomeProfileShowcaseSurface,
+} from './HomeProfileShowcase';
 
 const { captureSurface } = vi.hoisted(() => ({ captureSurface: vi.fn() }));
 vi.mock('../profile/templates/ProfileCompactSurface', () => ({
@@ -46,4 +49,31 @@ it('rounds reference captures while keeping the preview inert', () => {
     'inert'
   );
   expect(screen.queryByTestId('mounted-preview')).not.toBeInTheDocument();
+});
+
+it('exports the bare fixture surface for host frames such as MarketingDevice', () => {
+  captureSurface.mockClear();
+  const { container } = render(
+    <HomeProfileShowcaseSurface
+      stateId='tips-open'
+      hideJovieBranding
+      hideMoreMenu
+    />
+  );
+
+  // No phone frame or inert wrapper: the host frame owns both.
+  expect(container.querySelector('.homepage-phone-frame')).toBeNull();
+  expect(container.firstElementChild).toHaveClass(
+    'homepage-showcase-surface',
+    'absolute',
+    'inset-0'
+  );
+  expect(captureSurface).toHaveBeenCalledWith(
+    expect.objectContaining({
+      renderMode: 'preview',
+      presentation: 'embedded',
+      hideJovieBranding: true,
+      hideMoreMenu: true,
+    })
+  );
 });

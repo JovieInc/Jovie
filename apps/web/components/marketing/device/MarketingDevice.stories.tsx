@@ -17,7 +17,11 @@ const meta = {
     label: 'Tim White profile on a phone',
     width: 320,
     children: (
-      <HomeProfileShowcaseSurface stateId='streams-latest' hideMoreMenu />
+      <HomeProfileShowcaseSurface
+        stateId='streams-latest'
+        hideJovieBranding={false}
+        hideMoreMenu
+      />
     ),
   },
 } satisfies Meta<typeof MarketingDevice>;
