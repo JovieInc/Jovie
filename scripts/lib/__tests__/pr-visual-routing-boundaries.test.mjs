@@ -18,7 +18,6 @@ test('raw profile readiness requires the authenticated shell capture', () => {
     review_status: 'advisory',
   });
 });
-
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
   for (const file of [
     'apps/web/lib/db/server.tsx',
