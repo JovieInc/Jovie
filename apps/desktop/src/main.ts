@@ -194,6 +194,7 @@ import {
   shouldRestoreNativeFullscreen,
   type WindowState,
 } from './window-state';
+import { revealLaunchWindow } from './window-fullscreen-reveal';
 import {
   GET_VISUAL_ACTIVITY_CHANNEL,
   observeWindowVisualActivity,
@@ -1598,13 +1599,12 @@ function buildDesktopBootSplashHtml(): string {
       .suffix { font-size: min(38px, 1.7vw); line-height: 1.15; font-weight: 400; letter-spacing: -.8px; }
       /* One grey 1px line, no color. */
       .progress { width: min(120px, 5.36vw); height: 1px; background: var(--mac-muted); opacity: ${mutedMarkOpacity}; }
-      /* splash-b-everywhere-v1: the wordmark appears, then settles down to just the O. Opacity/scale only, so nothing shifts layout. */
+      /* splash-b-everywhere-v1: the wordmark is there on the first paint (the window is shown on that paint, so a fade-in got cut off), then settles down to just the O. Opacity/scale only, so nothing shifts layout. */
       .stage { display: grid; place-items: center; }
       .stage > * { grid-area: 1 / 1; }
       .settled-mark { width: ${settledMarkPx}px; height: ${settledMarkPx}px; color: var(--mac-muted); opacity: 0; animation: splash-o-settle 360ms ease-out 1100ms forwards; }
-      .lockup, .fallback-mark { opacity: 0; animation: splash-wordmark-appear 320ms ease-out forwards, splash-wordmark-settle 360ms ease-in 1100ms forwards; }
+      .lockup, .fallback-mark { animation: splash-wordmark-settle 360ms ease-in 1100ms forwards; }
       .progress { animation: splash-progress-out 240ms ease-out 1100ms forwards; }
-      @keyframes splash-wordmark-appear { from { opacity: 0; } to { opacity: 1; } }
       @keyframes splash-wordmark-settle { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.4); } }
       @keyframes splash-o-settle { from { opacity: 0; transform: scale(.85); } to { opacity: ${mutedMarkOpacity}; transform: scale(1); } }
       @keyframes splash-progress-out { from { opacity: ${mutedMarkOpacity}; } to { opacity: 0; } }
@@ -2489,10 +2489,11 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
       mainWindowHiddenForAuthHandoff = true;
       return;
     }
-    showWindow(win);
-    if (shouldRestoreNativeFullscreen(windowState) && !win.isDestroyed()) {
-      win.setFullScreen(true);
-    }
+    revealLaunchWindow({
+      win,
+      restoreFullscreen: shouldRestoreNativeFullscreen(windowState),
+      show: () => showWindow(win),
+    });
   });
 
   mainWindow = win;
