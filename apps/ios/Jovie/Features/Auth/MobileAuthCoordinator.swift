@@ -1,10 +1,14 @@
 import AuthenticationServices
-import Combine
+import Observation
 import OSLog
 import CryptoKit
 import Foundation
 import Security
+#if os(macOS)
+import AppKit
+#else
 import UIKit
+#endif
 
 enum MobileAuthCoordinatorError: Error, CustomNSError {
   case invalidAuthURL
@@ -47,7 +51,11 @@ enum MobileAuthPresentationAnchor {
     return windows.firstIndex { !$0.isHidden }
   }
 
+  @MainActor
   static func current() -> ASPresentationAnchor? {
+#if os(macOS)
+    return MobileAuthPresentationWindows.selectedWindow()
+#else
     let scenes = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
     let windows = scenes.flatMap(\.windows)
@@ -71,6 +79,7 @@ enum MobileAuthPresentationAnchor {
     }
 
     return ASPresentationAnchor(windowScene: fallbackScene)
+#endif
   }
 }
 
@@ -101,6 +110,19 @@ enum MobileAuthPresentationContextRetryPolicy {
 
 @MainActor
 enum MobileAuthPresentationWindows {
+#if os(macOS)
+  static func selectedWindow() -> NSWindow? {
+    let windows = attachedWindows()
+    let snapshots = windows.map {
+      MobileAuthWindowSnapshot(isKey: $0.isKeyWindow, isHidden: !$0.isVisible)
+    }
+    return MobileAuthPresentationAnchor.preferredWindowIndex(in: snapshots).map { windows[$0] }
+  }
+
+  static func attachedWindows() -> [NSWindow] {
+    NSApp.windows.filter { $0.canBecomeKey && $0.isVisible }
+  }
+#else
   static func selectedWindow(
     from application: UIApplication = .shared
   ) -> UIWindow? {
@@ -122,6 +144,7 @@ enum MobileAuthPresentationWindows {
       .compactMap { $0 as? UIWindowScene }
       .flatMap(\.windows)
   }
+#endif
 }
 
 @MainActor
@@ -149,8 +172,14 @@ struct MobileAuthBrowserDependencies {
       waitForPresentation: MobileAuthCoordinator.waitForForegroundActivePresentationWindow,
       hasPresentationAnchor: { MobileAuthPresentationAnchor.current() != nil },
       makeSession: { url, provider, completion in
-        let session = ASWebAuthenticationSession(url: url,
-          callback: .customScheme(NativeAuthPlatform.callbackScheme), completionHandler: completion)
+        let session: ASWebAuthenticationSession
+        if #available(macOS 14.4, *) {
+          session = ASWebAuthenticationSession(url: url,
+            callback: .customScheme(NativeAuthPlatform.callbackScheme), completionHandler: completion)
+        } else {
+          session = ASWebAuthenticationSession(url: url,
+            callbackURLScheme: NativeAuthPlatform.callbackScheme, completionHandler: completion)
+        }
         session.presentationContextProvider = provider
         session.prefersEphemeralWebBrowserSession = false
         return MobileAuthBrowserSession(start: { session.start() }, cancel: { session.cancel() })
@@ -159,28 +188,29 @@ struct MobileAuthBrowserDependencies {
 }
 
 @MainActor
-final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticationPresentationContextProviding {
+@Observable
+final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationContextProviding {
   private let appState: AppState
   private let callbackDelay: @MainActor () async -> Void
   private let exchange: @MainActor (MobileAuthReturn) async throws -> NativeAuthExchangeResponse
   private let authReturnSlot = MobileAuthFinalizationSlot()
-  private var handledAuthReturnStates: Set<String> = []
-  private var startedAuthFinalizeStates: Set<String> = []
-  private var seenAuthCallbackURLs: Set<String> = []
-  private var callbackTasks: [UUID: Task<Void, Never>] = [:]
-  private var didHandleLaunchAuthCallback = false
-  @Published private(set) var authErrorMessage: String?
-  @Published private(set) var isOpening = false
+  @ObservationIgnored private var handledAuthReturnStates: Set<String> = []
+  @ObservationIgnored private var startedAuthFinalizeStates: Set<String> = []
+  @ObservationIgnored private var seenAuthCallbackURLs: Set<String> = []
+  @ObservationIgnored private var callbackTasks: [UUID: Task<Void, Never>] = [:]
+  @ObservationIgnored private var didHandleLaunchAuthCallback = false
+  private(set) var authErrorMessage: String?
+  private(set) var isOpening = false
   private let pendingStore: MobileAuthPendingStore
   private let browser: MobileAuthBrowserDependencies
   private let dispatch: @Sendable (@escaping @MainActor @Sendable () -> Void) -> Task<Void, Never>
-  private var producerID: UUID?
-  private var producerPending: MobileAuthPendingStore.Snapshot?
-  private var acceptedPending: MobileAuthPendingStore.Snapshot?
-  private var producerTask: Task<Void, Never>?
-  private var sessionID: UUID?
-  private var session: MobileAuthBrowserSession?
-  private var cancelSession: (@MainActor @Sendable () -> Void)?
+  @ObservationIgnored private var producerID: UUID?
+  @ObservationIgnored private var producerPending: MobileAuthPendingStore.Snapshot?
+  @ObservationIgnored private var acceptedPending: MobileAuthPendingStore.Snapshot?
+  @ObservationIgnored private var producerTask: Task<Void, Never>?
+  @ObservationIgnored private var sessionID: UUID?
+  @ObservationIgnored private var session: MobileAuthBrowserSession?
+  @ObservationIgnored private var cancelSession: (@MainActor @Sendable () -> Void)?
 
   var workTasks: [Task<Void, Never>] {
     [producerTask, authReturnSlot.task].compactMap { $0 } + Array(callbackTasks.values)
@@ -552,7 +582,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
         hasFinalizeInFlight: authReturnSlot.task != nil) {
         authErrorMessage = providerError.userMessage
         MobileAuthDiagnostics.record("auth_callback_provider_error", detail: providerError.error)
-#if DEBUG
+#if DEBUG && os(iOS)
         LiveAuthUITestStatus.set("error", error: providerError.userMessage)
 #endif
       }
@@ -564,6 +594,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
       return false
     }
     guard MobileAuthReturnParser.isCodeCallback(url) else {
+#if os(iOS)
       if let route = MobileSignedInLinkRoute.resolve(url) {
         Observability.addBreadcrumb(.deepLinkRouteMatched, context: ["route": route.rawValue, "url": url])
         IntentNavigationStore.shared.submit(route.intent)
@@ -580,6 +611,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
         Observability.addBreadcrumb(.deepLinkRouteUnmatched, level: .warning, context: ["url": url])
         Observability.addBreadcrumb(.deepLinkParseFailed, level: .warning, context: ["url": url])
       }
+#endif
       return false
     }
     if pending.isCorrelated { return false }
@@ -593,14 +625,14 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
       hasFinalizeInFlight: authReturnSlot.task != nil) {
       authErrorMessage = MobileAuthCopy.failure
       MobileAuthDiagnostics.record("auth_callback_missing_verifier")
-#if DEBUG
+#if DEBUG && os(iOS)
       LiveAuthUITestStatus.set("error", error: "Missing pending native auth code verifier.")
 #endif
     }
     return false
   }
 
-#if DEBUG
+#if DEBUG && os(iOS)
   func handleLaunchInputOnce(verifier: String?, nativeAttempt: String? = nil, callbackURL: URL?) {
     guard appState.launchMode == .uiTestingLiveAuth, !didHandleLaunchAuthCallback else { return }
     didHandleLaunchAuthCallback = true
@@ -640,7 +672,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
     appState.acceptAuthAttempt(attempt)
     authErrorMessage = nil
     MobileAuthDiagnostics.record("auth_finalization_started")
-#if DEBUG
+#if DEBUG && os(iOS)
     LiveAuthUITestStatus.set("exchanging")
 #endif
     let appState = appState
@@ -689,7 +721,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
         NativeSessionTokenStore.performIfCurrent(result) {
           guard slot?.attempt == attempt, let self, let owned = self.acceptedPending,
                 pendingStore.isCurrent(owned) else { return }
-#if DEBUG
+#if DEBUG && os(iOS)
           if self.authErrorMessage == nil, let userID = appState.activeUserID {
             LiveAuthUITestStatus.setRouteStatus(appState.route, userID: userID)
           }
@@ -705,7 +737,7 @@ final class MobileAuthCoordinator: NSObject, ObservableObject, ASWebAuthenticati
     Observability.captureError(error, event: .nativeAuthExchangeFailed, context: context)
     authErrorMessage = "Couldn't finish sign-in. Try again."
     MobileAuthDiagnostics.record("auth_finalization_failed", detail: error.localizedDescription)
-#if DEBUG
+#if DEBUG && os(iOS)
     LiveAuthUITestStatus.set("error", error: error.localizedDescription.isEmpty
       ? "Native auth callback exchange failed." : error.localizedDescription)
 #endif

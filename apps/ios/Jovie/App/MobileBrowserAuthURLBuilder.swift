@@ -9,6 +9,7 @@ enum MobileBrowserAuthURLBuilder {
     processInfo: ProcessInfo = .processInfo
   ) -> URL? {
     let safeReturnRoute = sanitizeReturnRoute(returnRoute) ?? "/app"
+    #if os(iOS)
     let isRealBrowserAuthTest =
       processInfo.arguments.contains("-ui-testing-real-browser-auth") ||
       processInfo.environment["JOVIE_IOS_REAL_BROWSER_AUTH"] == "1"
@@ -25,6 +26,9 @@ enum MobileBrowserAuthURLBuilder {
       )
       return nil
     }
+    #else
+    let authPath = "auth/start"
+    #endif
 
     guard isSupportedBrowserAuthURL(baseURL) else {
       MobileAuthDiagnostics.record(
@@ -54,6 +58,7 @@ enum MobileBrowserAuthURLBuilder {
       components.queryItems?.append(URLQueryItem(name: "native_attempt", value: nativeAttempt))
     }
 
+    #if os(iOS)
     if isRealBrowserAuthTest {
       components.queryItems?.append(
         URLQueryItem(
@@ -69,6 +74,8 @@ enum MobileBrowserAuthURLBuilder {
         components.queryItems?.append(URLQueryItem(name: "test_token", value: testToken))
       }
     }
+
+    #endif
 
     guard let url = components.url, isSupportedBrowserAuthURL(url) else {
       return nil
@@ -119,7 +126,6 @@ enum MobileBrowserAuthURLBuilder {
     return trimmed
   }
 }
-
 private extension String {
   var nilIfEmpty: String? {
     isEmpty ? nil : self
