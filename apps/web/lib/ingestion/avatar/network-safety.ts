@@ -46,8 +46,10 @@ for (const [octets, prefix] of NON_PUBLIC_IPV4_SUBNETS) {
   nonPublicIpv4Addresses.addSubnet(octets.join('.'), prefix, 'ipv4');
 }
 for (const [hextets, prefix] of NON_PUBLIC_IPV6_SUBNETS) {
-  const address = hextets.map(hextet => hextet.toString(16)).join(':');
-  nonPublicIpv6Addresses.addSubnet(`${address}::`, prefix, 'ipv6');
+  const address = Array.from({ length: 8 }, (_, index) =>
+    (hextets[index] ?? 0).toString(16)
+  ).join(':');
+  nonPublicIpv6Addresses.addSubnet(address, prefix, 'ipv6');
 }
 
 export class UnsafeNetworkAddressError extends TypeError {
