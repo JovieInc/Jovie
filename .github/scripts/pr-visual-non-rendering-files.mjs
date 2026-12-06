@@ -31,6 +31,18 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
+  // JOV-16598: the durable approval queue, its store, schema, producer and
+  // the decision route return data; a minute clock hook has no markup. The
+  // Ovie inbox and composer dock capture separately.
+  'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
+  'apps/web/components/features/admin/hud/useNowMinute.ts',
+  'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
+  'apps/web/lib/approvals/queue-store.server.ts',
+  'apps/web/lib/approvals/queue-types.ts',
+  'apps/web/lib/approvals/queue.server.ts',
+  'apps/web/lib/approvals/queue.ts',
+  'apps/web/lib/db/schema/approval-queue.ts',
+  'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
@@ -58,6 +70,19 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
+  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
+  // route and a content-record kind. They render no markup; the pages that
+  // show a published plate keep their own capture evidence.
+  'apps/web/app/api/admin/marketing-media/route.ts',
+  'apps/web/lib/content-records/marketing-media.ts',
+  'apps/web/lib/content-records/registry.ts',
+  'apps/web/lib/media/marketing-asset/banned-assets.json',
+  'apps/web/lib/media/marketing-asset/banned.ts',
+  'apps/web/lib/media/marketing-asset/deterministic.ts',
+  'apps/web/lib/media/marketing-asset/index.ts',
+  'apps/web/lib/media/marketing-asset/lint.ts',
+  'apps/web/lib/media/marketing-asset/policy.ts',
+  'apps/web/lib/media/marketing-asset/vision-judge.ts',
   // Authenticated runtime database attestation and startup checks return no markup.
   'apps/web/app/api/health/db/route.ts',
   'apps/web/lib/startup/db-host-guard.ts',
@@ -81,6 +106,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
   'apps/web/lib/connectors/availability.server.ts',
   'apps/web/lib/connectors/token-vault.ts',
+  'apps/web/lib/utils/pii-encryption.ts',
   'apps/web/lib/connectors/types.ts',
   // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
   'apps/web/app/api/cron/billing-reconciliation/route.ts',

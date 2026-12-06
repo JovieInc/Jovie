@@ -8,6 +8,7 @@ const url = databaseUrl.replace(/^postgres(ql)?\+neon:\/\//, 'postgres$1://');
 export default defineConfig({
   schema: [
     './lib/db/schema/activation-pilot.ts',
+    './lib/db/schema/approval-queue.ts',
     './lib/db/schema/index.ts',
     './lib/db/schema/library-version-stacks.ts',
     './lib/db/schema/pmf-survey.ts',
