@@ -97,4 +97,21 @@ describe('PublicSurfaceShell', () => {
     expect(screen.getByText('محتوى الملف الشخصي')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('fills its host frame instead of the viewport when embedded', () => {
+    const { container } = render(
+      <PublicSurfaceShell embedded ambientMediaUrl='/art.jpg'>
+        <h1>Take Me Over</h1>
+      </PublicSurfaceShell>
+    );
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveClass(
+      'profile-viewport',
+      'profile-viewport--embedded',
+      'h-full'
+    );
+    expect(root.className).not.toMatch(/dvh|md:/);
+    expect(scrim(container)).not.toBeNull();
+  });
 });

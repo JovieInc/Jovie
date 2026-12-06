@@ -49,6 +49,22 @@
       "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
       "expiresOn": "2026-12-31"
+    },
+    "/pay": {
+      "owner": "@itstimwhite",
+      "reason": "The hero now renders the real app components inside the code-built MarketingDevice instead of one screenshot <img> (founder decision 2026-12-05), so the prerendered HTML grows from 88205 to 112403 bytes. The page stays fully static.",
+      "issue": "JOV-16769",
+      "removalCondition": "Remove once JOV-16769 re-baselines the route with route-render-modes.mjs --write or trims the hero markup back under the earlier budget.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/47607906284 (Exact-head Coverage (build), head 5fdc372) measured /pay 112403 and /smart-links 78050 bytes against 88205 and 71130.",
+      "expiresOn": "2026-12-20"
+    },
+    "/smart-links": {
+      "owner": "@itstimwhite",
+      "reason": "The hero now renders the real app components inside the code-built MarketingDevice instead of one screenshot <img> (founder decision 2026-12-05), so the prerendered HTML grows from 71130 to 78050 bytes. The page stays fully static.",
+      "issue": "JOV-16769",
+      "removalCondition": "Remove once JOV-16769 re-baselines the route with route-render-modes.mjs --write or trims the hero markup back under the earlier budget.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/47607906284 (Exact-head Coverage (build), head 5fdc372) measured /pay 112403 and /smart-links 78050 bytes against 88205 and 71130.",
+      "expiresOn": "2026-12-20"
     }
   },
   "routes": {
@@ -296,7 +312,7 @@
     "/out/[id]": "dynamic",
     "/ovie/connect": "dynamic",
     "/p/[token]": "dynamic",
-    "/pay": "static html=88205",
+    "/pay": "static html=112403",
     "/playlists": "isr:300 html=45936",
     "/playlists/[slug]": "param-prerender",
     "/playlists/genre/[genre]": "dynamic",
@@ -324,7 +340,7 @@
     "/sentry-example-page": "static html=21171",
     "/signin": "dynamic",
     "/signup": "dynamic",
-    "/smart-links": "static html=71130",
+    "/smart-links": "static html=78050",
     "/solutions/[audience]": "param-prerender",
     "/spinner-test": "static html=21326",
     "/start": "dynamic",

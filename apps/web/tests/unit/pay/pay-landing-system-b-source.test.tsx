@@ -7,6 +7,10 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PayLanding } from '@/components/features/pay/PayLanding';
 
+// The hero screen is a lazy chunk; parallel workers can take over the 1s
+// default to resolve it.
+const LAZY_SCREEN = { timeout: 5000 };
+
 vi.mock('@/features/home/claim-handle', () => ({
   ClaimHandleForm: () => (
     <form aria-label='Claim handle'>
@@ -59,17 +63,26 @@ describe('pay landing System B source contract', () => {
     expect(source).not.toMatch(/homepage-section-stack mt-0/);
   });
 
-  it('shows the real pay sheet in the hero, not an empty field', () => {
+  it('shows the real pay sheet in the hero, not an empty field', async () => {
     render(<PayLanding />);
 
     const hero = screen.getByTestId('pay-hero');
     const shot = within(hero).getByTestId('pay-hero-product');
-    const image = within(shot).getByRole('img');
-    // Registry capture of the live profile pay state (Tim White, ?mode=pay).
-    expect(decodeURIComponent(image.getAttribute('src') ?? '')).toContain(
-      'tim-white-profile-pay-phone'
+    // The live profile pay state (Tim White, ?mode=pay) built in code from
+    // the real components, not a capture: one named image over inert UI.
+    expect(shot).toHaveAttribute('role', 'img');
+    expect(shot.getAttribute('aria-label')).toBeTruthy();
+    expect(shot.querySelector('img[src*="product-screenshots"]')).toBeNull();
+    const sheet = await within(shot).findByTestId(
+      'pay-hero-sheet',
+      {},
+      LAZY_SCREEN
     );
-    expect(image.getAttribute('alt')).toBeTruthy();
+    expect(sheet).toHaveTextContent('Pay Tim White');
+    for (const amount of ['$5', '$10', '$20']) {
+      expect(sheet).toHaveTextContent(amount);
+    }
+    expect(sheet).toHaveTextContent('Venmo');
   });
 
   it('keeps the final claim section to the handle form action path', () => {
@@ -172,7 +185,12 @@ describe('bare icons and sr-only step labels', () => {
     for (const icon of Array.from(icons)) {
       expect(icon).toHaveAttribute('aria-hidden', 'true');
     }
-    expect(container.querySelector('.h-11.w-11')).toBeNull();
+    // The hero device renders the real profile UI (its 44px drawer close
+    // control included); the tile ban covers the page's own icons.
+    const pageTiles = Array.from(
+      container.querySelectorAll('.h-11.w-11')
+    ).filter(node => !node.closest('[data-testid="pay-hero-product"]'));
+    expect(pageTiles).toEqual([]);
   });
 });
 

@@ -35,7 +35,16 @@ describe('PayLanding', () => {
       screen.getAllByRole('textbox', { name: 'Choose your handle' })
     ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2);
-    expect(screen.getByRole('img')).toHaveAttribute('alt');
+    // The hero shows the real profile pay sheet built in code, not a capture:
+    // one named image, inert content, no screenshot <img>.
+    const device = screen.getByRole('img', {
+      name: 'Pay sheet on a Jovie profile: pick an amount and pay Tim White with Venmo',
+    });
+    expect(device).toHaveAttribute('data-testid', 'pay-hero-product');
+    expect(screen.getByTestId('pay-hero-product-content')).toHaveAttribute(
+      'inert'
+    );
+    expect(device.querySelector('img[src*="product-screenshots"]')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

@@ -361,3 +361,24 @@ test('book smart link files capture the demo book page', () => {
   const discover = 'apps/web/lib/book-discovery/discover.ts';
   assert.equal(routeChangedFiles([discover]).shouldReview, false);
 });
+
+test('marketing device hero files capture their own public routes', () => {
+  const pay = routeChangedFiles([
+    'apps/web/components/features/pay/PayHeroDevice.tsx',
+    'apps/web/components/features/pay/PayLanding.tsx',
+  ]);
+  assert.deepEqual(pay.routes, ['/pay']);
+  assert.equal(pay.review_status, 'advisory');
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/(marketing)/smart-links/SmartLinksDemo.tsx',
+    ]).routes,
+    ['/smart-links']
+  );
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/marketing/device/MarketingDevice.tsx',
+    ]).routes,
+    ['/pay', '/smart-links']
+  );
+});

@@ -10,6 +10,11 @@ export interface PublicSurfaceShellProps {
   readonly showGradientBlurs?: boolean;
   readonly children: React.ReactNode;
   readonly className?: string;
+  /**
+   * Renders inside a host frame (a marketing device) instead of owning the
+   * viewport: fills its parent, no viewport units or desktop card framing.
+   */
+  readonly embedded?: boolean;
 }
 
 export function PublicSurfaceShell({
@@ -18,11 +23,14 @@ export function PublicSurfaceShell({
   showGradientBlurs = false,
   children,
   className,
+  embedded = false,
 }: Readonly<PublicSurfaceShellProps>) {
   return (
     <div
       className={cn(
-        'profile-viewport relative h-dvh overflow-clip bg-base text-primary-token md:h-auto md:min-h-dvh md:overflow-x-hidden',
+        embedded
+          ? 'profile-viewport profile-viewport--embedded relative h-full overflow-clip bg-base text-primary-token'
+          : 'profile-viewport relative h-dvh overflow-clip bg-base text-primary-token md:h-auto md:min-h-dvh md:overflow-x-hidden',
         className
       )}
     >

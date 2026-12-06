@@ -14,8 +14,8 @@ import {
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
-import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { ClaimHandleForm } from '@/features/home/claim-handle';
+import { PayHeroDevice } from './PayHeroDevice';
 
 /* -------------------------------------------------------------------------- */
 /*  Hero                                                                      */
@@ -71,21 +71,9 @@ function TipsHero() {
       >
         <PayHeroCopy />
 
-        {/* The real pay sheet from the profile (?mode=pay), cropped to the
-            sheet so its amount chips and Venmo action read at hero size. */}
-        <div
-          data-testid='pay-hero-product'
-          className='relative mx-auto aspect-4/5 w-full max-w-sm overflow-hidden rounded-3xl border border-subtle bg-surface-0 shadow-card md:mr-0'
-        >
-          <MarketingPhoneImage
-            scenarioId='tim-white-profile-pay-mobile'
-            altOverride='Pay sheet on a Jovie profile: pick $5, $10 or $20 and continue with Venmo'
-            fill
-            priority
-            sizes='(min-width: 768px) 24rem, 90vw'
-            className='rounded-none object-cover object-bottom'
-          />
-        </div>
+        {/* The real profile pay sheet (?mode=pay), built in code from the
+            canonical Tim White fixture instead of a capture. */}
+        <PayHeroDevice />
       </MarketingHero>
     </section>
   );

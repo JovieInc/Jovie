@@ -20,6 +20,26 @@ vi.mock('next/image', () => ({
 }));
 
 describe('SmartLinkShell', () => {
+  it('renders embedded inside a host frame without a main landmark or safe-area inset', () => {
+    const { container } = render(
+      <SmartLinkShell
+        embedded
+        artworkUrl='/img/releases/take-me-over.jpg'
+        showMenuButton={false}
+      >
+        <p>Choose a service</p>
+      </SmartLinkShell>
+    );
+
+    expect(screen.queryByRole('main')).toBeNull();
+    expect(
+      container.querySelector('.profile-viewport--embedded')
+    ).not.toBeNull();
+    expect(container.innerHTML).not.toContain('safe-area-inset-top');
+    expect(screen.getByTestId('smart-link-artwork')).toBeInTheDocument();
+    expect(screen.getByText('Choose a service')).toBeInTheDocument();
+  });
+
   it('frames a book cover at 2:3 and keeps release art square', () => {
     const { rerender } = render(
       <SmartLinkShell

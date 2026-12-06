@@ -1,0 +1,105 @@
+/* MarketingDevice: a code-built phone around a real app component.
+   Authored at a 400px reference body (MARKETING_DEVICE_GEOMETRY) and scaled
+   as one unit, so the app UI inside lays out at true phone size.
+   One key light from above on a matte body. No glass sheen, side buttons,
+   tilt, or reflections. */
+
+@layer components {
+  .marketing-device {
+    --marketing-device-scale: calc(var(--marketing-device-w) / 400);
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--marketing-device-w) * 1px);
+    max-width: 100%;
+    height: calc(var(--marketing-device-w) * 2.1px);
+    margin-inline: auto;
+  }
+
+  .marketing-device__scale {
+    width: 400px;
+    height: 840px;
+    transform: scale(var(--marketing-device-scale));
+    transform-origin: top left;
+  }
+
+  /* Near-black body lit by one key light from above: a 1px white highlight
+     riding the top edge (it follows the radius, so it fades down the sides)
+     over a faint all-round rim. Inset shadows, not gradients: the accent-only
+     gradient rule (nonAccentGradient) covers decorative color, and this is
+     neutral light on hardware. */
+  .marketing-device__body {
+    position: relative;
+    width: 400px;
+    height: 840px;
+    border-radius: 64px; /* frontend-skill-allow FS-009: body radius 0.16W device hardware spec */
+    background: var(--color-bg-surface-0);
+    box-shadow:
+      0 40px 120px rgb(0 0 0 / 0.7),
+      inset 0 1px 0 rgb(255 255 255 / 0.42),
+      inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  }
+
+  .marketing-device__screen {
+    position: absolute;
+    inset: 11px;
+    overflow: hidden;
+    border: 1px solid rgb(0 0 0);
+    /* Concentric: body radius minus the inset. */
+    border-radius: 53px; /* frontend-skill-allow FS-009: concentric screen radius, body minus inset (device hardware) */
+    background: var(--color-bg-base);
+    isolation: isolate;
+  }
+
+  .marketing-device__status {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    padding: 8px 30px 0 36px;
+    color: var(--color-text-primary-token);
+  }
+
+  .marketing-device__time {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .marketing-device__island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    width: 122px;
+    height: 36px;
+    border-radius: 18px; /* frontend-skill-allow FS-009: Dynamic Island radius (device hardware) */
+    background: rgb(0 0 0);
+    transform: translateX(-50%);
+  }
+
+  .marketing-device__indicators {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .marketing-device__icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .marketing-device__battery {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* The app component fills the screen below the status bar, at phone size. */
+  .marketing-device__content {
+    position: absolute;
+    inset: 52px 0 0;
+    overflow: hidden;
+  }
+}

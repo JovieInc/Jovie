@@ -466,12 +466,15 @@ export async function inspectRouteDom(
             outer = outer.parentElement
           ) {
             if (!decorated.has(outer) || nestedPairs.has(outer)) continue;
+            // A phone's own screen in its body is anatomy (bezel, MarketingDevice).
             if (
               outer === inner.parentElement &&
               outer.matches(
-                'figure.official-iphone-frame[data-device="official-iphone"]'
+                'figure.official-iphone-frame[data-device="official-iphone"], .marketing-device__body'
               ) &&
-              inner.matches('.official-iphone-frame__screen')
+              inner.matches(
+                '.official-iphone-frame__screen, .marketing-device__screen'
+              )
             ) {
               continue;
             }

@@ -24,6 +24,24 @@ export function registerClassificationFixtures(): void {
     await expectDeliberateRed(page, 'marketing', 'nested-decorative-surface');
   });
 
+  test('treats the MarketingDevice screen inside its body as device anatomy', async ({
+    page,
+  }) => {
+    const marketingDevice = `<figure class="marketing-device" aria-label="Device" style="margin:0"><div class="marketing-device__body" style="width:240px;height:504px;box-shadow:0 40px 120px #000;border-radius:38px"><div class="marketing-device__screen" style="width:226px;height:490px;border:1px solid;border-radius:32px"></div></div></figure>`;
+    await page.setContent(`<main>${marketingDevice}</main>`);
+    const snapshot = await inspectRouteDom(page, { surface: 'marketing' });
+    expect(snapshot.findings.map(finding => finding.kind)).not.toContain(
+      'nested-decorative-surface'
+    );
+    // Only the direct screen is anatomy: a card slipped between them is not.
+    await page.locator('.marketing-device__screen').evaluate(screen => {
+      const wrapper = document.createElement('div');
+      screen.before(wrapper);
+      wrapper.append(screen);
+    });
+    await expectDeliberateRed(page, 'marketing', 'nested-decorative-surface');
+  });
+
   test('rejects an extra decorative card around the canonical phone', async ({
     page,
   }) => {

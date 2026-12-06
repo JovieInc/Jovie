@@ -2,6 +2,7 @@
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { BILLING_NON_RENDERING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -110,23 +111,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/connectors/token-vault.ts',
   'apps/web/lib/utils/pii-encryption.ts',
   'apps/web/lib/connectors/types.ts',
-  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
-  // Daily billing receipts and payment follow-through affect the ledger.
-  'apps/web/app/api/cron/daily-maintenance/route.ts',
-  'apps/web/lib/billing/subscription-conversion.server.ts',
-  'apps/web/lib/billing/trial-analytics.server.ts',
-  'apps/web/lib/stripe/webhooks/post-activation.ts',
-  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
-  'apps/web/app/api/cron/process-workflow-runs/route.ts',
-  'apps/web/app/api/dashboard/first-ready/route.ts',
-  'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
-  'apps/web/app/api/stripe/cancel/route.ts',
-  'apps/web/app/api/stripe/checkout/route.ts',
-  'apps/web/lib/stripe/checkout-return-origin.ts',
+  ...BILLING_NON_RENDERING_FILES,
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
