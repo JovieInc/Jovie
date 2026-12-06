@@ -75,6 +75,25 @@ describe('PR visual review workflow', () => {
     expect(workflow).toContain('if-no-files-found: error');
   });
 
+  it('runs native capture after routing even when metadata reuse was skipped', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const native = jobBlock(workflow, 'native');
+
+    expect(native).toMatch(
+      /needs: route\n    if: \$\{\{ !cancelled\(\) && needs\.route\.result == 'success' && needs\.route\.outputs\.native_screens != '\[\]' \}\}/
+    );
+  });
+
+  it('records the screen audit only after restoring the changed file list', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const capture = jobBlock(workflow, 'capture');
+
+    expect(capture).toContain('id: restore_changed_files');
+    expect(capture).toMatch(
+      /name: Record screen audit manifest\n        if: always\(\) && steps\.restore_changed_files\.outcome == 'success'/
+    );
+  });
+
   it('fails capture closed on missing visual evidence (JOV-5459)', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
     const capture = jobBlock(workflow, 'capture');

@@ -221,7 +221,8 @@ jobs:
   native:
     name: Capture changed iOS screens (iPhone, dark)
     needs: route
-    if: needs.route.outputs.native_screens != '[]'
+    if: ${{ !cancelled() && needs.route.result == 'success' && needs.route.outputs.native_screens != '[]' }}
+    # The optional reuse job can be skipped even when routing succeeds.
     # PR-controlled app code runs on a disposable host. Keep its build and
     # artifact transport in the caller run without dispatch credentials.
     runs-on: macos-26
@@ -318,6 +319,7 @@ jobs:
           name: pr-visual-routing-${{ github.event.pull_request.head.sha }}
           path: pr-visual-artifacts
       - name: Restore changed files
+        id: restore_changed_files
         run: |
           node --input-type=module - <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
@@ -520,7 +522,7 @@ jobs:
       # rows) plus the audit ledger over this run's route DOM receipts.
       # Blocking stays with the detectors above; this records what changed.
       - name: Record screen audit manifest
-        if: always() && steps.route.outcome == 'success'
+        if: always() && steps.restore_changed_files.outcome == 'success'
         run: |
           set -euo pipefail
           node scripts/invariants/screen-audit.mjs --changed "$RUNNER_TEMP/changed-files.txt" \
