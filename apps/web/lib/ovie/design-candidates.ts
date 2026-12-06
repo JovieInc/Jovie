@@ -103,9 +103,11 @@ export function isDesignCandidateFrame(ref: string): boolean {
   } catch {
     return false;
   }
+  const name = pathname.slice(pathname.lastIndexOf('/') + 1);
   return (
     pathname.startsWith(DESIGN_CANDIDATE_IMAGE_ROUTE) &&
-    /\/frame-[0-9a-f]{16}$/u.test(pathname)
+    DESIGN_CANDIDATE_IMAGE_NAME.test(name) &&
+    name.startsWith('frame')
   );
 }
 

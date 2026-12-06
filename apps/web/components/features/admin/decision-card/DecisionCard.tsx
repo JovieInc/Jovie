@@ -241,7 +241,7 @@ export function DecisionCard({
                 height={400}
                 unoptimized
                 draggable={false}
-                className='aspect-[8/5] w-full rounded-md border border-subtle bg-surface-0 object-cover object-top'
+                className='aspect-video w-full rounded-md border border-subtle bg-surface-0 object-cover object-top'
               />
               {image.label}
             </a>
