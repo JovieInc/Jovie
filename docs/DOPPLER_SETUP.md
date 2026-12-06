@@ -1,5 +1,7 @@
 # Doppler Secrets Management Setup
 
+> **Frozen (2026-12-06, JOV-16777):** add no new secrets or calls here. New and rotated secrets go to their native store with `pnpm secret:set`; see [SECRETS.md](SECRETS.md). This page documents the legacy setup until the paydown removes it.
+
 This project uses [Doppler](https://www.doppler.com/) for centralized secrets management across development, staging, and production environments.
 
 ## Table of Contents
