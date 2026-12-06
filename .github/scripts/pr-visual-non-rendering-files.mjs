@@ -233,6 +233,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
+  'apps/web/lib/db/schema/creator-person-facts.ts',
   'apps/web/lib/db/schema/enums.ts',
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',

@@ -126,10 +126,7 @@ export const creatorProfiles = pgTable(
       }
     ),
     creatorType: creatorTypeEnum('creator_type').notNull(),
-    roles: creatorRoleEnum('roles')
-      .array()
-      .notNull()
-      .default(drizzleSql`'{}'::creator_role[]`),
+    roles: creatorRoleEnum('roles').array().notNull().default([]),
     username: text('username').notNull(),
     usernameNormalized: text('username_normalized').notNull(),
     displayName: text('display_name'),
