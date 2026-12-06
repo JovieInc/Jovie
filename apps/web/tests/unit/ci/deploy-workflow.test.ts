@@ -608,7 +608,7 @@ describe('deploy workflow Vercel env resolution', () => {
     expect(buildJob).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(buildJob).toContain('Build exact combined head');
     expect(buildJob).toContain('Run deterministic layout behavior guard');
-    expect(buildJob.match(/actions\/upload-artifact/g)).toHaveLength(1);
+    expect(buildJob).not.toContain('actions/upload-artifact');
     expect(buildJob).not.toContain('actions/download-artifact');
   });
 

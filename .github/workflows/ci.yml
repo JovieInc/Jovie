@@ -3353,14 +3353,20 @@ jobs:
         # Ratchet lives in apps/web/scripts/route-js-budgets.json.
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
         env:
-          ROUTE_JS_DIAGNOSTIC_ARTIFACT: ${{ runner.temp }}/route-js-attribution.json
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: route-js-attribution.json
+      - name: Stage route JS attribution
+        id: stage-route-js-attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''
+        env:
+          PLAYWRIGHT_ARTIFACT_PATHS: route-js-attribution.json
+        run: node .github/scripts/guard-playwright-artifacts.mjs --run -- true
       - name: Retain route JS attribution
-        if: failure() && steps.route-js-budget.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''
+        uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: route-js-attribution
-          path: ${{ runner.temp }}/route-js-attribution.json
-          if-no-files-found: ignore
+          path: route-js-attribution.json
+          if-no-files-found: error
           retention-days: 14
       - name: Enforce route render modes and HTML weight
         # Reads prerender-manifest.json from the build above (no server, no
