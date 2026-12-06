@@ -61,8 +61,7 @@ test('signup entry changes require the actual /start surface', () => {
   }
 });
 
-// Exact unsupported inputs from PR26973, run45972255704. These implement
-// SQL/authorization/tool calls and data contracts, not rendered components.
+// Backend and data-contract regression cases from PR26973 (run45972255704).
 const NON_RENDERING_REGRESSION = [
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',

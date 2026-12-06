@@ -1102,7 +1102,7 @@ final class JovieUITests: XCTestCase {
       $0.textFields["chat-composer-input"]
     }
 
-    dragChatHomeLeadingSwipe(app)
+    dragShellLeadingSwipe(app)
     let profileSurface = app.buttons["shell-drawer-surface-shell-tab-profile"]
     XCTAssertTrue(
       waitForHittable(profileSurface, timeout: 3),
@@ -1141,7 +1141,7 @@ final class JovieUITests: XCTestCase {
       $0.textFields["chat-composer-input"]
     }
 
-    dragChatHomeTrailingSwipe(app)
+    dragShellTrailingSwipe(app)
     let rightRail = app.descendants(matching: .any)["shell-right-rail"]
     XCTAssertTrue(
       waitForHittable(rightRail, timeout: 3),
@@ -1226,7 +1226,7 @@ final class JovieUITests: XCTestCase {
       "Reduce Motion exposed a partial rail position during the rejected drag."
     )
 
-    dragChatHomeLeadingSwipe(app)
+    dragShellLeadingSwipe(app)
     let drawerSettings = app.buttons["shell-drawer-settings"]
     XCTAssertTrue(
       waitForHittable(drawerSettings, timeout: 3),
@@ -1236,7 +1236,7 @@ final class JovieUITests: XCTestCase {
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
     XCTAssertTrue(waitForNotHittable(drawerSettings, timeout: 3))
 
-    dragChatHomeTrailingSwipe(app)
+    dragShellTrailingSwipe(app)
     XCTAssertTrue(
       waitForHittable(app.buttons["shell-rail-talk"], timeout: 3),
       "Reduce Motion prevented an accepted trailing swipe from opening the right rail.\n\(app.debugDescription)"
@@ -1248,43 +1248,45 @@ final class JovieUITests: XCTestCase {
     )
   }
 
-  func testNonChatSurfaceKeepsRailGesturesAtTheEdges() {
-    let app = launchMockApp(
-      launchArgument: "-ui-testing-library",
-      expectedElementDescription: "\"library-surface\""
-    ) {
-      $0.descendants(matching: .any)["library-surface"]
+  func testRootSurfacesOpenOnMainAndSwipeToBothPanes() {
+    let fixtures = [
+      (surface: "home", argument: "-ui-testing-chat", marker: "chat-composer-input"),
+      (surface: "work", argument: "-ui-testing-library", marker: "library-surface"),
+      (surface: "identity", argument: "-ui-testing-ready", marker: "dashboard-copy-url-button"),
+      (surface: "audience", argument: "-ui-testing-audience", marker: "Profile views"),
+    ]
+    for fixture in fixtures {
+      XCTContext.runActivity(named: fixture.surface) { _ in
+        assertThreeScreenShell(fixture.surface, fixture.argument, fixture.marker)
+      }
     }
+  }
 
-    let centerLeadingStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.42))
-    let centerLeadingEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.42))
-    centerLeadingStart.press(forDuration: 0.05, thenDragTo: centerLeadingEnd)
-    XCTAssertFalse(app.descendants(matching: .any)["shell-drawer"].isHittable)
+  private func assertThreeScreenShell(_ surface: String, _ launchArgument: String, _ marker: String) {
+    let app = launchMockApp(launchArgument: launchArgument, expectedElementDescription: marker) {
+      $0.descendants(matching: .any)[marker]
+    }
+    let sidebarRow = app.buttons["shell-drawer-surface-shell-tab-profile"]
+    let rail = app.descendants(matching: .any)["shell-right-rail"]
 
-    let leftEdgeStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.42))
-    let leftEdgeEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.42))
-    leftEdgeStart.press(forDuration: 0.05, thenDragTo: leftEdgeEnd)
-    let profileSurface = app.buttons["shell-drawer-surface-shell-tab-profile"]
-    XCTAssertTrue(
-      waitForHittable(profileSurface, timeout: 3),
-      "A valid Library edge swipe did not open the drawer.\n\(app.debugDescription)"
-    )
+    XCTAssertFalse(sidebarRow.isHittable)
+    XCTAssertFalse(rail.isHittable)
+    attachScreenshot(named: "shell-\(surface)-main", app: app)
+
+    dragShellLeadingSwipe(app)
+    XCTAssertTrue(waitForHittable(sidebarRow, timeout: 3), "\(surface) sidebar")
+    attachScreenshot(named: "shell-\(surface)-sidebar", app: app)
 
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
-    XCTAssertTrue(waitForNotHittable(profileSurface, timeout: 3))
+    XCTAssertTrue(waitForNotHittable(sidebarRow, timeout: 3))
 
-    let centerTrailingStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.42))
-    let centerTrailingEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.42))
-    centerTrailingStart.press(forDuration: 0.05, thenDragTo: centerTrailingEnd)
-    XCTAssertFalse(app.descendants(matching: .any)["shell-right-rail"].isHittable)
+    dragShellTrailingSwipe(app)
+    XCTAssertTrue(waitForHittable(rail, timeout: 3), "\(surface) right rail")
+    attachScreenshot(named: "shell-\(surface)-rail", app: app)
 
-    let rightEdgeStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.42))
-    let rightEdgeEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.42))
-    rightEdgeStart.press(forDuration: 0.05, thenDragTo: rightEdgeEnd)
-    XCTAssertTrue(
-      waitForHittable(app.descendants(matching: .any)["shell-right-rail"], timeout: 3),
-      "A valid Library trailing-edge swipe did not open the right rail.\n\(app.debugDescription)"
-    )
+    dragShellLeadingSwipe(app)
+    XCTAssertTrue(waitForNotHittable(rail, timeout: 3))
+    app.terminate()
   }
 
   func testAdminSettingsWorkspaceSwitchUpdatesOvieAndRestoresJovie() {
@@ -1943,7 +1945,7 @@ final class JovieUITests: XCTestCase {
       app.descendants(matching: .any)["shell-drawer"].isHittable,
       "Merch carousel drag incorrectly opened the shell drawer.\n\(app.debugDescription)"
     )
-
+    attachScreenshot(named: "shell-merch-carousel", app: app)
     let merchMidY = min(
       0.9,
       max(0.1, (merchScroll.frame.midY - app.frame.minY) / app.frame.height)
@@ -2514,15 +2516,13 @@ final class JovieUITests: XCTestCase {
     }
   }
 
-  /// Mid-canvas pans on chat home (JOV-5201). Start away from the 44pt edges
-  /// so the test proves full-width swipe, not only the leftover edge drag.
-  private func dragChatHomeLeadingSwipe(_ app: XCUIApplication) {
+  private func dragShellLeadingSwipe(_ app: XCUIApplication) {
     let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.22, dy: 0.42))
     let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.42))
     start.press(forDuration: 0.05, thenDragTo: end)
   }
 
-  private func dragChatHomeTrailingSwipe(_ app: XCUIApplication) {
+  private func dragShellTrailingSwipe(_ app: XCUIApplication) {
     let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.42))
     let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.42))
     start.press(forDuration: 0.05, thenDragTo: end)

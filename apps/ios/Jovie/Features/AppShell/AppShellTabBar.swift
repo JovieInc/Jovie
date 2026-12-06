@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
   static var defaultValue: [CGRect] = []
@@ -13,28 +14,129 @@ final class AppShellRailSwipeExclusionStore {
   var frames: [CGRect] = []
 }
 
-/// Gesture ownership (JOV-5201): chat-home pans open sidebar / right rail.
-/// Other surfaces keep thumb-sized edge drags so Inbox triage still owns the
-/// card. Horizontal pans never switch tabs.
+extension View {
+  func excludesAppShellRailSwipe() -> some View {
+    background {
+      GeometryReader { proxy in
+        Color.clear.preference(
+          key: AppShellRailSwipeExclusionFramesKey.self,
+          value: [proxy.frame(in: .named("app-shell"))]
+        )
+      }
+    }
+  }
+}
+
+/// A directional UIKit pan can recognize alongside a vertical scroll view's
+/// pan. Registered horizontal controls keep exclusive ownership of their drag.
+struct AppShellRailPan: UIGestureRecognizerRepresentable {
+  let canBegin: (CGPoint, CGSize) -> Bool
+  let onChange: (CGSize) -> Void
+  let onEnd: (CGSize, CGFloat) -> Void
+  let onCancel: () -> Void
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+    Coordinator(converter: converter, canBegin: canBegin)
+  }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.maximumNumberOfTouches = 1
+    pan.delegate = context.coordinator
+    return pan
+  }
+
+  func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    context.coordinator.canBegin = canBegin
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    let translation = context.coordinator.translation(of: recognizer)
+    switch recognizer.state {
+    case .began, .changed:
+      onChange(translation)
+    case .ended:
+      let velocity = context.converter.velocity(in: .named("app-shell"))?.x ?? 0
+      onEnd(translation, velocity)
+    case .cancelled, .failed:
+      onCancel()
+    default:
+      break
+    }
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    let converter: CoordinateSpaceConverter
+    var canBegin: (CGPoint, CGSize) -> Bool
+
+    init(converter: CoordinateSpaceConverter, canBegin: @escaping (CGPoint, CGSize) -> Bool) {
+      self.converter = converter
+      self.canBegin = canBegin
+    }
+
+    func translation(of pan: UIPanGestureRecognizer) -> CGSize {
+      let delta = converter.translation(in: .named("app-shell")) ?? pan.translation(in: pan.view)
+      return CGSize(width: delta.x, height: delta.y)
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+      let delta = translation(of: pan)
+      let location = converter.location(in: .named("app-shell"))
+      let start = CGPoint(x: location.x - delta.width, y: location.y - delta.height)
+      return canBegin(start, delta)
+    }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+      otherGestureRecognizer is UIPanGestureRecognizer
+        && !(otherGestureRecognizer is UIScreenEdgePanGestureRecognizer)
+    }
+  }
+}
+
+/// Horizontal drags navigate the three shell panes, independent of the selected surface.
 enum AppShellGesturePolicy {
-  static let leftEdgeOpenWidth: CGFloat = 44
-  static let rightEdgeOpenWidth: CGFloat = 44
   static let openDistance: CGFloat = 72
   static let openPredicted: CGFloat = 120
   static let horizontalDominanceRatio: CGFloat = 1.35
-  static let horizontalFollowDominanceRatio: CGFloat = horizontalDominanceRatio
 
   static func isDominantHorizontalSwipe(translationX: CGFloat, translationY: CGFloat) -> Bool {
     abs(translationX) > abs(translationY) * horizontalDominanceRatio
   }
 
-  static func isHorizontalDragIntent(translationX: CGFloat, translationY: CGFloat) -> Bool {
-    abs(translationX) >= 8 && abs(translationX) > abs(translationY) * horizontalFollowDominanceRatio
+  static func destination(
+    from pane: AppShellOpenPane,
+    hasPushedDestination: Bool,
+    translation: CGSize
+  ) -> AppShellOpenPane? {
+    guard isDominantHorizontalSwipe(
+      translationX: translation.width,
+      translationY: translation.height
+    ) else { return nil }
+
+    let isLeading = translation.width > 0
+    switch pane {
+    case .none:
+      if !isLeading { return .rail }
+      return hasPushedDestination ? nil : .sidebar
+    case .sidebar:
+      return isLeading ? nil : AppShellOpenPane.none
+    case .rail:
+      return isLeading ? AppShellOpenPane.none : nil
+    }
   }
 
-  /// Chat is the home pager: a full-width horizontal pan opens rails.
-  static func allowsFullWidthRailSwipe(selectedTab: AppShellTab) -> Bool {
-    selectedTab == .chat
+  static func reachesPane(translationX: CGFloat, predictedX: CGFloat) -> Bool {
+    let direction: CGFloat = translationX > 0 ? 1 : -1
+    return abs(translationX) > openDistance || predictedX * direction > openPredicted
+  }
+
+  static func isExcluded(startLocation: CGPoint, frames: [CGRect], pane: AppShellOpenPane) -> Bool {
+    pane == .none && frames.contains { $0.contains(startLocation) }
   }
 
   /// Reduce Motion commits an accepted rail change without showing a partial
@@ -47,114 +149,9 @@ enum AppShellGesturePolicy {
     environmentValue || arguments.contains("-ui-testing-reduce-motion")
   }
 
-  static func isLeftEdgeOpen(startX: CGFloat, translationX: CGFloat, predictedX: CGFloat)
-    -> Bool
-  {
-    startX < leftEdgeOpenWidth
-      && (translationX > openDistance || predictedX > openPredicted)
-  }
-
-  static func isRightEdgeOpen(
-    startX: CGFloat,
-    containerWidth: CGFloat,
-    translationX: CGFloat,
-    predictedX: CGFloat
-  ) -> Bool {
-    startX > containerWidth - rightEdgeOpenWidth
-      && (translationX < -openDistance || predictedX < -openPredicted)
-  }
-
-  static func isLeadingSwipeOpen(
-    selectedTab: AppShellTab,
-    startX: CGFloat,
-    translationX: CGFloat,
-    predictedX: CGFloat,
-    translationY: CGFloat
-  ) -> Bool {
-    guard translationX > 0 else { return false }
-    guard isDominantHorizontalSwipe(translationX: translationX, translationY: translationY) else {
-      return false
-    }
-    if allowsFullWidthRailSwipe(selectedTab: selectedTab) {
-      return translationX > openDistance || predictedX > openPredicted
-    }
-    return isLeftEdgeOpen(startX: startX, translationX: translationX, predictedX: predictedX)
-  }
-
-  static func isTrailingSwipeOpen(
-    selectedTab: AppShellTab,
-    startX: CGFloat,
-    containerWidth: CGFloat,
-    translationX: CGFloat,
-    predictedX: CGFloat,
-    translationY: CGFloat
-  ) -> Bool {
-    guard translationX < 0 else { return false }
-    guard isDominantHorizontalSwipe(translationX: translationX, translationY: translationY) else {
-      return false
-    }
-    if allowsFullWidthRailSwipe(selectedTab: selectedTab) {
-      return translationX < -openDistance || predictedX < -openPredicted
-    }
-    return isRightEdgeOpen(
-      startX: startX,
-      containerWidth: containerWidth,
-      translationX: translationX,
-      predictedX: predictedX
-    )
-  }
-
-  static func shouldFollowLeadingDrag(
-    selectedTab: AppShellTab,
-    startX: CGFloat,
-    translationX: CGFloat,
-    translationY: CGFloat
-  ) -> Bool {
-    guard translationX > 0,
-          isHorizontalDragIntent(translationX: translationX, translationY: translationY)
-    else { return false }
-    if allowsFullWidthRailSwipe(selectedTab: selectedTab) {
-      return true
-    }
-    return startX < leftEdgeOpenWidth
-  }
-
-  static func shouldFollowTrailingDrag(
-    selectedTab: AppShellTab,
-    startX: CGFloat,
-    containerWidth: CGFloat,
-    translationX: CGFloat,
-    translationY: CGFloat
-  ) -> Bool {
-    guard translationX < 0,
-          isHorizontalDragIntent(translationX: translationX, translationY: translationY)
-    else { return false }
-    if allowsFullWidthRailSwipe(selectedTab: selectedTab) {
-      return true
-    }
-    return startX > containerWidth - rightEdgeOpenWidth
-  }
-
-  static func isRightEdgeClose(
-    isRailOpen: Bool,
-    translationX: CGFloat,
-    predictedX: CGFloat
-  ) -> Bool {
-    isRailOpen
-      && (translationX > openDistance || predictedX > openPredicted)
-  }
-
   /// Tabs switch only via explicit selection — never via horizontal swipe.
   static func shouldSwitchTabFromHorizontalSwipe() -> Bool {
     false
-  }
-
-  static func appliesSubviewExclusion(
-    selectedTab: AppShellTab,
-    isShowingDrawer: Bool,
-    isShowingRightRail: Bool
-  ) -> Bool {
-    selectedTab == .chat && !isShowingDrawer && !isShowingRightRail
   }
 
   /// Rail drags must not fight text selection, Talk, or a teleprompter. Reduce

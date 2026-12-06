@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { routeVisualReview } from '../../../.github/scripts/pr-visual-ios-shell-routing.mjs';
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
@@ -220,4 +221,28 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
       { file, reason: 'unsupported-surface' },
     ]);
   }
+});
+
+test('iOS shell source changes require native capture and preserve web proof', () => {
+  const shellFiles = [
+    'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
+    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/Chat/MobileChatMerchOptionsView.swift',
+    'apps/ios/Jovie/Features/Inbox/InboxSurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+  ];
+  assert.deepEqual(routeVisualReview(shellFiles), {
+    web: routeChangedFiles([]),
+    iosShell: shellFiles,
+  });
+  const webFile = 'apps/web/app/[username]/page.tsx';
+  const unknownNativeFile =
+    'apps/ios/Jovie/Features/Library/LibraryItemScreen.swift';
+  assert.deepEqual(
+    routeVisualReview([...shellFiles, webFile, unknownNativeFile]),
+    {
+      web: routeChangedFiles([webFile, unknownNativeFile]),
+      iosShell: shellFiles,
+    }
+  );
 });

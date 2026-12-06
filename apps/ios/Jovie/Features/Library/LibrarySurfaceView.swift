@@ -121,7 +121,6 @@ struct LibrarySurfaceView: View {
       .padding(.bottom, JovieSpacing.small)
       .accessibilityIdentifier("library-search")
   }
-
   private var catalogChips: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: JovieSpacing.small) {
@@ -137,6 +136,7 @@ struct LibrarySurfaceView: View {
         }
       }
     }
+    .excludesAppShellRailSwipe()
     .padding(.horizontal, JovieSpacing.large)
     .padding(.bottom, JovieSpacing.small)
     .accessibilityIdentifier("library-filters")

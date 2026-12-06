@@ -96,6 +96,8 @@ jobs:
     # Capture evidence remains fail-closed (JOV-5459).
     name: Capture changed UI (desktop + mobile)
     needs: reuse
+    outputs:
+      ios_shell: ${{ steps.route.outputs.ios_shell }}
     if: ${{ !cancelled() && needs.reuse.outputs.reused != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -185,11 +187,13 @@ jobs:
           mkdir -p "$PR_VISUAL_OUT"
           node --input-type=module - <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
-          import { routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
+          import { routeVisualReview } from './.github/scripts/pr-visual-ios-shell-routing.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
-          const route = routeChangedFiles(files);
+          const { web: route, iosShell } = routeVisualReview(files);
+          if (iosShell.length && process.env.MERGE_BASE_AVAILABLE !== 'true') throw new Error('Missing exact merge base for iOS capture');
           const output = {
             ...route,
+            ios_shell: iosShell,
             review_status: route.shouldReview
               ? process.env.MERGE_BASE_AVAILABLE === 'true'
                 ? route.review_status
@@ -202,7 +206,7 @@ jobs:
             files,
           };
           await writeFile(process.env.PR_VISUAL_OUT + '/routing.json', JSON.stringify(output, null, 2));
-          await writeFile(process.env.GITHUB_OUTPUT, `should_review=${route.shouldReview}\nhas_routes=${route.routes.length > 0}\nreview_status=${output.review_status}\nroutes<<ROUTES\n${JSON.stringify(route.routes)}\nROUTES\n`, { flag: 'a' });
+          await writeFile(process.env.GITHUB_OUTPUT, `should_review=${route.shouldReview}\nhas_routes=${route.routes.length > 0}\nios_shell=${iosShell.length > 0}\nreview_status=${output.review_status}\nroutes<<ROUTES\n${JSON.stringify(route.routes)}\nROUTES\n`, { flag: 'a' });
           console.log(JSON.stringify(output));
           NODE
 
@@ -467,3 +471,28 @@ jobs:
             echo "::error::Visual evidence upload failed. Visual ENOENT is FAIL, not advisory (JOV-5459)."
             exit 1
           fi
+
+  ios-shell:
+    name: Capture changed iOS shell (simulator)
+    needs: capture
+    if: ${{ !cancelled() && needs.capture.result == 'success' && needs.capture.outputs.ios_shell == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Capture required iOS fixture states
+        env:
+          PR_VISUAL_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash apps/ios/scripts/capture-shell-pr-evidence.sh
+      - name: Upload iOS shell evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-visual-ios-shell-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: pr-visual-ios-shell/
+          if-no-files-found: error
+          retention-days: 14

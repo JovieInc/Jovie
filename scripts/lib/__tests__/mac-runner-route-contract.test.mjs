@@ -23,6 +23,8 @@ const HOSTED_MACOS_ALLOWED = {
     'path-filtered and advisory; also a release call; nothing in the queue waits on it',
   'ios-signing-bootstrap.yml': 'rare manual keychain/match bootstrap',
   'ios-testflight.yml': 'signs and uploads to App Store Connect',
+  'pr-visual-review.yml':
+    'executes exact PR-head code, including forks, and uploads simulator evidence; keep it on isolated hosted Macs',
 };
 
 // Mac-first lanes: workflow -> mac-lane.yml lane that runs it on a Mac.
