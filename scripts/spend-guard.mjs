@@ -18,8 +18,10 @@ import {
   dailySeries,
   evaluate,
   oneLiner,
+  periodEndFor,
   projectAnomalies,
   projectTotals,
+  serviceAnomalies,
   topDriver,
   totalCost,
 } from './lib/spend-guard.mjs';
@@ -68,9 +70,31 @@ const cycleStart = (d, day) => {
   return s;
 };
 
-const budgets = vercel(['budgets', '--format', 'json']).budgets ?? [];
-const team = budgets.find(b => b.scope === 'team');
-const budgetUsd = Number(team?.amount ?? policyFile.budget.amountUsd);
+/**
+ * The team budget, read live. Vercel CLI 68 moved budgets under `billing budgets inspect`; older
+ * CLIs answer `budgets --format json`. Either shape works, and the registry amount is the floor so a
+ * renamed command degrades to the recorded budget instead of blinding the guard.
+ */
+function readTeamBudget() {
+  for (const args of [
+    ['billing', 'budgets', 'inspect', '--json'],
+    ['budgets', '--format', 'json'],
+  ]) {
+    try {
+      const r = vercel(args);
+      const b =
+        (r.budgets ?? []).find(x => x.scope === 'team') ?? r.budget ?? r;
+      if (Number(b?.amount ?? b?.amountUsd) > 0) return b;
+    } catch {
+      /* try the next CLI shape */
+    }
+  }
+  return null;
+}
+const team = readTeamBudget();
+const budgetUsd = Number(
+  team?.amount ?? team?.amountUsd ?? policyFile.budget.amountUsd
+);
 const start = cycleStart(now, policyFile.budget.cycleStartDay);
 const cycleUsage = vercel(['usage', '--since', isoDay(start), '--json']);
 const spentUsd =
@@ -81,7 +105,7 @@ const series = dailySeries(
     '--breakdown',
     'daily',
     '--since',
-    isoDay(new Date(now.getTime() - 14 * 86_400_000)),
+    isoDay(new Date(now.getTime() - 15 * 86_400_000)),
     '--json',
   ])
 );
@@ -138,12 +162,13 @@ const policy = Object.fromEntries(
 const anomalies = [
   ...projectAnomalies({ todayTotals, baselineTotals: baseline, hoursElapsed }),
   ...buildAnomalies(buildCounts),
+  ...serviceAnomalies(series, { now }),
 ];
 const report = evaluate({
   budgetUsd,
   spentUsd,
   series,
-  periodEnd: policyFile.budget.periodEnd,
+  periodEnd: periodEndFor(now, policyFile.budget.cycleStartDay),
   now,
   anomalies,
   projects,
@@ -192,7 +217,7 @@ const message = oneLiner({
   budgetUsd,
   projectedPauseDate: report.projection.projectedPauseDate,
   driver: anomalies[0]
-    ? `${anomalies[0].project} (${driver?.resource ?? 'unknown resource'})`
+    ? `${anomalies[0].project} (${('resource' in anomalies[0] && anomalies[0].resource) || driver?.resource || 'unknown resource'}, ${anomalies[0].kind})`
     : driver
       ? `${driver.resource} $${driver.usd.toFixed(2)}/day`
       : undefined,

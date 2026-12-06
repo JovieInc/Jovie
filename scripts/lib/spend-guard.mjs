@@ -145,6 +145,87 @@ export function projectAnomalies({
   }
   return out.sort((a, b) => b.currentUsdPerDay - a.currentUsdPerDay);
 }
+/**
+ * Last day (YYYY-MM-DD) of the billing cycle that contains `now`, from the cycle start day.
+ * A checked-in end date went stale on 2026-11-15 and made every later read throw, so the end is
+ * always derived, never stored.
+ */
+export function periodEndFor(now, cycleStartDay) {
+  if (
+    !Number.isInteger(cycleStartDay) ||
+    cycleStartDay < 1 ||
+    cycleStartDay > 28
+  )
+    throw new Error('Vercel billing cycle start day is invalid');
+  const la = new Date(
+    now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })
+  );
+  const next = new Date(
+    Date.UTC(la.getFullYear(), la.getMonth(), cycleStartDay)
+  );
+  if (la.getDate() >= cycleStartDay) next.setUTCMonth(next.getUTCMonth() + 1);
+  next.setUTCDate(next.getUTCDate() - 1);
+  return next.toISOString().slice(0, 10);
+}
+
+/** A metered resource must grow this much week over week, and by at least CREEP_MIN_USD a day, to alert. */
+export const CREEP_FACTOR = 1.5;
+export const CREEP_MIN_USD = 1;
+/**
+ * Per-resource rate of change from `dailySeries` (complete days only). Two signals, so neither a
+ * sudden spike nor a slow creep can reach the budget unseen:
+ *  - spike: the latest complete day is more than SPIKE_FACTOR times the mean of the 7 days before it;
+ *  - creep: the trailing 7-day mean is CREEP_FACTOR times the prior 7-day mean and at least
+ *    CREEP_MIN_USD a day higher (2026-11-08: CDN requests rose $3 -> $13/day over two weeks without
+ *    ever tripling day over day).
+ */
+export function serviceAnomalies(series, { now = new Date() } = {}) {
+  const today = now.toLocaleDateString('en-CA', {
+    timeZone: 'America/Los_Angeles',
+  });
+  const complete = series.filter(d => d.day < today);
+  if (complete.length < 2) return [];
+  const byService = new Map();
+  complete.forEach((d, i) => {
+    for (const s of d.services ?? []) {
+      const cost = serviceCost(s);
+      if (!byService.has(s.name))
+        byService.set(s.name, new Array(complete.length).fill(0));
+      byService.get(s.name)[i] += cost;
+    }
+  });
+  const mean = xs =>
+    xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+  const out = [];
+  for (const [resource, days] of byService) {
+    const latest = days.at(-1);
+    const before = mean(days.slice(-8, -1));
+    if (isSpike({ current: latest, baseline: before }))
+      out.push({
+        kind: 'resource-spike',
+        project: 'team',
+        resource,
+        currentUsdPerDay: latest,
+        baselineUsdPerDay: before,
+      });
+    else if (days.length >= 14) {
+      const recent = mean(days.slice(-7));
+      const prior = mean(days.slice(-14, -7));
+      if (
+        recent >= CREEP_FACTOR * Math.max(prior, 0.0001) &&
+        recent - prior >= CREEP_MIN_USD
+      )
+        out.push({
+          kind: 'resource-creep',
+          project: 'team',
+          resource,
+          currentUsdPerDay: recent,
+          baselineUsdPerDay: prior,
+        });
+    }
+  }
+  return out.sort((a, b) => b.currentUsdPerDay - a.currentUsdPerDay);
+}
 /** Top driver: the resource (service) with the largest cost in one reading. */
 export function topDriver(services) {
   const top = [...(services ?? [])].sort(
