@@ -113,7 +113,10 @@ test('collect returns good candidates and reports bad ones', () => {
   assert.equal(result.ready.length, 1);
   assert.equal(result.ready[0].surface, 'home');
   assert.deepEqual(result.ready[0].penNodeIds, ['pen-9']);
-  assert.deepEqual(result.rejected.map(r => r.candidate), ['2', '3']);
+  assert.deepEqual(
+    result.rejected.map(r => r.candidate),
+    ['2', '3']
+  );
 });
 
 test('loop dir: explicit, then env, then the default', () => {

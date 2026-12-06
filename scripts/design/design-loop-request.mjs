@@ -195,9 +195,7 @@ export function collectCandidates(dir) {
       const doc = readJsonOrNull(join(base, 'candidate.json'));
       const problems = validateCandidate(doc);
       if (doc && doc.requestId !== id)
-        problems.push(
-          `requestId ${doc.requestId} does not match folder ${id}`
-        );
+        problems.push(`requestId ${doc.requestId} does not match folder ${id}`);
       if (!request) problems.push('request.json is missing');
       if (doc?.image && !existsSync(join(base, doc.image)))
         problems.push(`${doc.image} is missing`);
