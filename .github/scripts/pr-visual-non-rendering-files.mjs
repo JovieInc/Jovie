@@ -1,6 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
+import { EMAIL_SERVER_FILES } from './pr-visual-non-rendering-email.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -413,20 +414,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
-  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
-  'apps/web/app/api/cron/send-release-notifications/route.ts',
-  'apps/web/lib/db/schema/sender.ts',
-  'apps/web/lib/notifications/providers/recording-sink.ts',
-  'apps/web/lib/notifications/quota.ts',
-  'apps/web/lib/notifications/release-eligibility.ts',
-  'apps/web/lib/notifications/release-email-cap.ts',
-  'apps/web/lib/notifications/release-events.ts',
-  'apps/web/lib/notifications/service.ts',
-  'apps/web/lib/server-analytics-allowlist.ts',
-  'apps/web/lib/server-analytics.ts',
+  ...EMAIL_SERVER_FILES,
   // Billing funnel → company-state: durable 7d counts only. No markup. The
   // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
   // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
