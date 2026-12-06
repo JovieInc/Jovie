@@ -159,3 +159,13 @@ replacing "Control how the world sees you." The `homepage-h1-canonical` row keep
 its original wording (append-only); the guard test reads the locked constant in
 `correction-guards.ts` instead of pinning a string, so the copy change lands in
 one place. The Pen lint checks the new line.
+
+## People in generated media (2026-12-05)
+
+- ASR-064 · Tim White: “clothes should always look like they were freshly steamed.”
+- ASR-065 · Tim White’s puddle-jumping example pairs the same build, pose and
+  clothing fit. Give each person a distinct build and standout feature.
+- ASR-066 · Tim White’s foreground foot direction: “show the sleek hood, not
+  the back of the car.” The door-frame heel at head depth is a passing case.
+
+Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).

@@ -1880,6 +1880,66 @@
         "status": "planned",
         "check": "planned: image review judge asks whether any cable, plug, power strip or adapter is visible, beside the wardrobe check; generation prompts carry the rule as a negative; seeded eval cases"
       }
+    },
+    {
+      "id": "ASR-064",
+      "title": "Freshly steamed wardrobe",
+      "statement": "Clothes look freshly steamed, with natural drape, rolls and soft folds. Exclude sharp storage fold lines, closet creases and unironed wrinkle patterns.",
+      "rationale": "Wardrobe should look prepared for the shoot.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "clothes should always look like they were freshly steamed."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Identify storage creases and unironed wrinkles in visible clothing."
+      }
+    },
+    {
+      "id": "ASR-065",
+      "title": "Distinct people in generated media",
+      "statement": "Compare people within the shot and across the character set. Give each distinct adult character their own build, proportions, posture, clothing fit and standout feature. Preserve returning identities.",
+      "rationale": "Repeated silhouettes and poses make people look cloned.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "Both have the same build, the same pose and the same clothing fit, so it reads as fake."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Compare people in each image and against character references for near-duplicates."
+      }
+    },
+    {
+      "id": "ASR-066",
+      "title": "No foreground bare soles toward the lens",
+      "statement": "When a bare foot is clearly nearer the camera than the head, elongate the pose so the top leads and the flat sole faces away. Allow shoes and heels or curled toes at roughly head depth.",
+      "rationale": "Lens-facing soles dominate feet-first compositions.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16667 (Dec 5 call as recorded in the issue)",
+        "quote": "show the sleek hood, not the back of the car."
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "Flag a visible lens-facing bare sole only when it is clearly in front of the head."
+      }
     }
   ],
   "judges": [
