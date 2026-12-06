@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
   static var defaultValue: [CGRect] = []
@@ -22,6 +23,77 @@ extension View {
           value: [proxy.frame(in: .named("app-shell"))]
         )
       }
+    }
+  }
+}
+
+/// A directional UIKit pan can recognize alongside a vertical scroll view's
+/// pan. Registered horizontal controls keep exclusive ownership of their drag.
+struct AppShellRailPan: UIGestureRecognizerRepresentable {
+  let canBegin: (CGPoint, CGSize) -> Bool
+  let onChange: (CGSize) -> Void
+  let onEnd: (CGSize, CGFloat) -> Void
+  let onCancel: () -> Void
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+    Coordinator(converter: converter, canBegin: canBegin)
+  }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.maximumNumberOfTouches = 1
+    pan.delegate = context.coordinator
+    return pan
+  }
+
+  func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    context.coordinator.canBegin = canBegin
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    let translation = context.coordinator.translation(of: recognizer)
+    switch recognizer.state {
+    case .began, .changed:
+      onChange(translation)
+    case .ended:
+      let velocity = context.converter.velocity(in: .named("app-shell"))?.x ?? 0
+      onEnd(translation, velocity)
+    case .cancelled, .failed:
+      onCancel()
+    default:
+      break
+    }
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    let converter: CoordinateSpaceConverter
+    var canBegin: (CGPoint, CGSize) -> Bool
+
+    init(converter: CoordinateSpaceConverter, canBegin: @escaping (CGPoint, CGSize) -> Bool) {
+      self.converter = converter
+      self.canBegin = canBegin
+    }
+
+    func translation(of pan: UIPanGestureRecognizer) -> CGSize {
+      let delta = converter.translation(in: .named("app-shell")) ?? pan.translation(in: pan.view)
+      return CGSize(width: delta.x, height: delta.y)
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+      let delta = translation(of: pan)
+      let location = converter.location(in: .named("app-shell"))
+      let start = CGPoint(x: location.x - delta.width, y: location.y - delta.height)
+      return canBegin(start, delta)
+    }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+      otherGestureRecognizer is UIPanGestureRecognizer
+        && !(otherGestureRecognizer is UIScreenEdgePanGestureRecognizer)
     }
   }
 }

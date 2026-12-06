@@ -29,7 +29,7 @@
       "apps/macos/MenuMonitor/Sources/MenuMonitor/ShippingStatusStore.swift": 7
     },
     "gcd-main-hop": {
-      "apps/ios/Jovie/Features/AppShell/AppShellView.swift": 2
+      "apps/ios/Jovie/Features/AppShell/AppShellView.swift": 1
     },
     "main-actor-blocking-call": {
       "apps/ios/Jovie/App/AppState.swift": 1,

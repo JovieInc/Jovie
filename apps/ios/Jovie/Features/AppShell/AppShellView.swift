@@ -173,9 +173,6 @@ struct AppShellView<
   @State private var railDragOffset: CGFloat = 0
   @State private var navigationPath = NavigationPath()
   @State private var railSwipeExclusionStore = AppShellRailSwipeExclusionStore()
-  @State private var didCheckRailSwipeExclusions = false
-  @State private var isRailGestureBlockedForCurrentDrag = false
-  @GestureState private var isRailGestureActive = false
   @State private var isKeyboardVisible = false
   @State private var didOpenLaunchSettings = false
   @State private var chatDraft = ""
@@ -444,23 +441,10 @@ struct AppShellView<
           }
 #endif
         }
-        .simultaneousGesture(
-          railGesture(openOffset: openOffset)
-        )
+        .gesture(railGesture(openOffset: openOffset))
         .coordinateSpace(name: "app-shell")
         .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
           railSwipeExclusionStore.frames = frames
-        }
-        .onChange(of: isRailGestureActive) { _, isActive in
-          guard !isActive else { return }
-          // GestureState resets on both completion and cancellation. Defer the
-          // cleanup so onEnded can still inspect the latched eligibility bit.
-          DispatchQueue.main.async {
-            guard !isRailGestureActive else { return }
-            didCheckRailSwipeExclusions = false
-            isRailGestureBlockedForCurrentDrag = false
-            resetRailDragOffsets()
-          }
         }
         .onChange(of: drawerDragOffset) { _, offset in
           recordInteractiveRailProgressForUITest(offset)
@@ -1047,72 +1031,52 @@ struct AppShellView<
     )
   }
 
-  private func railGesture(openOffset: CGFloat) -> some Gesture {
-    DragGesture(minimumDistance: 8, coordinateSpace: .named("app-shell"))
-      .updating($isRailGestureActive) { _, isActive, _ in
-        isActive = true
-      }
-      .onChanged { value in
-        guard !isRailGestureBlockedForCurrentDrag else { return }
-        // Read the original hit region before the pane moves the subview frames.
-        if !didCheckRailSwipeExclusions {
-          didCheckRailSwipeExclusions = true
-          if isRailSwipeExcluded(at: value.startLocation) {
-            isRailGestureBlockedForCurrentDrag = true
-            return
-          }
-        }
-        guard allowsRailDrag,
-              let destination = AppShellGesturePolicy.destination(
-                from: openPane,
-                hasPushedDestination: !navigationPath.isEmpty,
-                translation: value.translation
-              )
-        else {
-          isRailGestureBlockedForCurrentDrag = true
-          settleRailDragOffsets()
+  private func railDestination(for translation: CGSize) -> AppShellOpenPane? {
+    guard allowsRailDrag else { return nil }
+    return AppShellGesturePolicy.destination(
+      from: openPane,
+      hasPushedDestination: !navigationPath.isEmpty,
+      translation: translation
+    )
+  }
+
+  private func railGesture(openOffset: CGFloat) -> AppShellRailPan {
+    AppShellRailPan(
+      canBegin: { start, translation in
+        !isRailSwipeExcluded(at: start) && railDestination(for: translation) != nil
+      },
+      onChange: { translation in
+        guard let destination = railDestination(for: translation) else {
+          resetRailDragOffsets()
           return
         }
-
         guard AppShellGesturePolicy.showsInteractiveRailProgress(
           reduceMotion: isReduceMotionEnabled
         ) else { return }
 
         switch destination {
         case .sidebar:
-          followLeadingRailDrag(translationX: value.translation.width, openOffset: openOffset)
+          followLeadingRailDrag(translationX: translation.width, openOffset: openOffset)
         case .rail:
-          followTrailingRailDrag(translationX: value.translation.width)
+          followTrailingRailDrag(translationX: translation.width)
         case .none:
-          drawerDragOffset = isShowingDrawer ? value.translation.width : 0
-          railDragOffset = isShowingRightRail ? value.translation.width : 0
+          drawerDragOffset = isShowingDrawer ? translation.width : 0
+          railDragOffset = isShowingRightRail ? translation.width : 0
         }
-      }
-      .onEnded { value in
-        defer {
-          didCheckRailSwipeExclusions = false
-          isRailGestureBlockedForCurrentDrag = false
-        }
-
-        guard !isRailGestureBlockedForCurrentDrag,
-              allowsRailDrag,
-              didCheckRailSwipeExclusions || !isRailSwipeExcluded(at: value.startLocation),
-              let destination = AppShellGesturePolicy.destination(
-                from: openPane,
-                hasPushedDestination: !navigationPath.isEmpty,
-                translation: value.translation
-              ),
-              AppShellGesturePolicy.reachesPane(
-                translationX: value.translation.width,
-                predictedX: value.predictedEndTranslation.width
-              )
+      },
+      onEnd: { translation, velocityX in
+        // Project a short flick while retaining the existing distance thresholds.
+        let predictedX = translation.width + velocityX * 0.2
+        guard let destination = railDestination(for: translation),
+              AppShellGesturePolicy.reachesPane(translationX: translation.width, predictedX: predictedX)
         else {
           settleRailDragOffsets()
           return
         }
-
         applyOpenPane(destination)
-      }
+      },
+      onCancel: settleRailDragOffsets
+    )
   }
 
   private var shellToolbar: some View {
