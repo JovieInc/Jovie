@@ -44,6 +44,10 @@ import {
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
 import {
+  measureShellGeometry,
+  writeShellGeometry,
+} from './pr-visual-shell-geometry.mjs';
+import {
   assertCapturedStory,
   captureStoryId,
   startCaptureStorybook,
@@ -381,6 +385,9 @@ try {
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
         );
+      if (route.startsWith('/app/')) {
+        result.shellGeometry = await measureShellGeometry(page);
+      }
       actions.push('capture-screenshot');
       await page.screenshot({ path: outputPath, fullPage: true });
       result.status = 'captured';
@@ -421,6 +428,13 @@ try {
   storybook?.stop();
   await browser.close();
 }
+await writeShellGeometry({
+  outDir,
+  exactHead,
+  browserVersion,
+  viewports,
+  captures,
+});
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

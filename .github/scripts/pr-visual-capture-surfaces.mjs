@@ -247,8 +247,9 @@ const EXACT_CAPTURE_ROUTES = [
     NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ],
   [
-    // These modules build and project the profile payload used by the loaded shell.
+    // These files provide the loaded shell chrome and its profile payload.
     new Set([
+      'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
