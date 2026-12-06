@@ -88,9 +88,6 @@ export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
   '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
-// The public sign-in page renders every apps/web/components/features/auth/
-// component a signed-out visitor sees (form, guard, branding). Capturing it
-// signed out proves the form still renders after an auth-flow change.
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
 export const NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE = '/auth/native-complete';
 export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
@@ -226,8 +223,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 ]);
 
 const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
-// Exact shipped files, each certified on the one signed-in page it renders.
-/** @type {Array<[Set<string>, string]>} */
+/** @type {Array<[Set<string>, string | string[]]>} */
 const EXACT_CAPTURE_ROUTES = [
   ...BILLING_CAPTURE_ROUTES,
   [
@@ -286,6 +282,10 @@ const EXACT_CAPTURE_ROUTES = [
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
+  [
+    new Set(['apps/web/lib/utils/date-formatting.ts']),
+    [CHAT_TOOL_RESULT_CAPTURE_ROUTE, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
+  ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -376,7 +376,6 @@ export function routeChangedFiles(files) {
       for (const route of people) routes.add(route);
       continue;
     }
-    // Both rendered API guides read examples, links, and version from this contract.
     if (file === 'apps/web/lib/api/v1/contract.ts') {
       routes.add('/api-versioning');
       routes.add('/developers');
@@ -384,7 +383,7 @@ export function routeChangedFiles(files) {
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
-      routes.add(exact[1]);
+      for (const route of [exact[1]].flat()) routes.add(route);
       continue;
     }
     const work = workCaptureRouting(file, changed);
@@ -439,7 +438,6 @@ export function routeChangedFiles(files) {
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
-    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
@@ -468,7 +466,6 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    // DSP image routing decides how profile art is sized and served.
     else if (
       file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
