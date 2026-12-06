@@ -87,3 +87,19 @@ describe('staged public element policy', () => {
     ).toBe(false);
   });
 });
+
+describe('person facts unit preference', () => {
+  it.each(['imperial', 'metric'])('accepts %s', personFactsUnit => {
+    const parsed = ProfileUpdateSchema.parse({
+      settings: { personFactsUnit, searchable: true },
+    });
+    expect(parsed.settings).toEqual({ personFactsUnit, searchable: true });
+  });
+
+  it('rejects unknown unit systems', () => {
+    expect(
+      ProfileUpdateSchema.safeParse({ settings: { personFactsUnit: 'other' } })
+        .success
+    ).toBe(false);
+  });
+});

@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
+import type { PersonFactValue } from '@/lib/profile/person-facts/registry';
 import { users } from './auth';
 import {
   claimInviteStatusEnum,
@@ -19,11 +20,13 @@ import {
   contactRoleEnum,
   creatorDistributionEventTypeEnum,
   creatorDistributionPlatformEnum,
+  creatorRoleEnum,
   creatorTypeEnum,
   ingestionSourceTypeEnum,
   ingestionStatusEnum,
   outreachChannelEnum,
   outreachStatusEnum,
+  personFactVisibilityEnum,
   photoStatusEnum,
   profileClaimRoleEnum,
   profileOwnershipActionEnum,
@@ -128,6 +131,10 @@ export const creatorProfiles = pgTable(
       }
     ),
     creatorType: creatorTypeEnum('creator_type').notNull(),
+    roles: creatorRoleEnum('roles')
+      .array()
+      .notNull()
+      .default(drizzleSql`'{}'::creator_role[]`),
     username: text('username').notNull(),
     usernameNormalized: text('username_normalized').notNull(),
     displayName: text('display_name'),
@@ -769,3 +776,30 @@ export const insertProfileOwnershipLogSchema =
   createInsertSchema(profileOwnershipLog);
 export const selectProfileOwnershipLogSchema =
   createSelectSchema(profileOwnershipLog);
+
+export const creatorPersonFacts = pgTable(
+  'creator_person_facts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    creatorProfileId: uuid('creator_profile_id')
+      .notNull()
+      .references(() => creatorProfiles.id, { onDelete: 'cascade' }),
+    fieldKey: text('field_key').notNull(),
+    value: jsonb('value').$type<PersonFactValue>().notNull(),
+    visibility: personFactVisibilityEnum('visibility')
+      .notNull()
+      .default('private'),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  table => [
+    uniqueIndex('creator_person_facts_profile_field_idx').on(
+      table.creatorProfileId,
+      table.fieldKey
+    ),
+  ]
+);
