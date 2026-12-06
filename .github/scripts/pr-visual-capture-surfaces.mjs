@@ -22,8 +22,8 @@ import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
-  presenceCaptureRoutes,
   profileCaptureRoute,
+  profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
@@ -366,9 +366,9 @@ export function routeChangedFiles(files) {
       for (const route of onboarding) routes.add(route);
       continue;
     }
-    const presence = presenceCaptureRoutes(file);
-    if (presence) {
-      for (const route of presence) routes.add(route);
+    const profiles = profileLinkRoutes(file, PUBLIC_PROFILE_CAPTURE_ROUTE);
+    if (profiles) {
+      for (const route of profiles) routes.add(route);
       continue;
     }
     const people = peopleCaptureRoutes(file);
