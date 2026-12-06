@@ -260,9 +260,25 @@ describe('StackableBadgeGroup', () => {
     expect(trigger).toHaveFocus();
     await user.keyboard('{Enter}');
 
-    expect(screen.getByRole('list', { name: 'All items' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'All items' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('list', { name: 'All items' })).toBeNull();
+  });
+});
+
+describe('StackableBadgeGroup descriptions', () => {
+  it('shows each description in the full list, never in the stack', async () => {
+    const user = userEvent.setup();
+    render(
+      <StackableBadgeGroup
+        items={ITEMS.map(item => ({ ...item, description: `${item.id} note` }))}
+        maxVisible={1}
+      />
+    );
+    expect(screen.queryByText('spotify note')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show 3 more' }));
+    const list = screen.getByRole('list', { name: 'All items' });
+    expect(within(list).getByText('youtube note')).toBeInTheDocument();
   });
 });
 

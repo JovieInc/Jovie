@@ -1,19 +1,15 @@
 {
   "schema": "jovie-dsp-chip-ratchet-baseline/v1",
   "rule": "Shrink-only count of rival DSP atom usages (DspAvatarStack, DspConnectionPill, DSPButton, PlatformPill, DspProviderIcon showLabel). Never raise it: migrate to DspBadge / DspBadgeStack. When a count drops, run --write to lock the floor lower.",
-  "total": 13,
+  "total": 9,
   "files": {
-    "apps/web/app/exp/shell-v1/ShellV1ExperimentClient.tsx": 1,
     "apps/web/components/features/admin/SpotifyAccountIdentity.tsx": 1,
     "apps/web/components/features/admin/waitlist-table/utils/column-renderers.tsx": 2,
     "apps/web/components/features/dashboard/atoms/LinkPill.tsx": 1,
     "apps/web/components/features/dashboard/organisms/dsp-matches/ConfirmMatchDialog.tsx": 1,
     "apps/web/components/features/dashboard/organisms/links/IngestedSuggestions.tsx": 1,
     "apps/web/components/features/dashboard/organisms/links/QuickAddSuggestions.tsx": 1,
-    "apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx": 1,
-    "apps/web/components/features/library/library-catalog-columns.tsx": 1,
     "apps/web/components/molecules/CompactLinkRail.tsx": 1,
-    "apps/web/components/molecules/DSPButtonGroup.tsx": 1,
-    "apps/web/components/organisms/release-sidebar/ReleaseSidebarSections.tsx": 1
+    "apps/web/components/molecules/DSPButtonGroup.tsx": 1
   }
 }
