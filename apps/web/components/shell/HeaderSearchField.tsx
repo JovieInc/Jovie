@@ -1,0 +1,43 @@
+'use client';
+
+import { Button } from '@jovie/ui';
+import { Icon } from '@/components/atoms/Icon';
+import { useHeaderActions } from '@/contexts/HeaderActionsContext';
+
+/**
+ * Top-bar search field. The one shell search surface lives here (the sidebar
+ * no longer carries a Search row): it opens the same command palette as ⌘K.
+ */
+export function HeaderSearchField() {
+  const { isCommandPaletteOpen, openCommandPalette } = useHeaderActions();
+
+  if (isCommandPaletteOpen) return null;
+
+  return (
+    <Button
+      variant='outline'
+      size='sm'
+      type='button'
+      data-app-search-trigger='true'
+      data-testid='header-search-field'
+      onClick={openCommandPalette}
+      aria-label='Search Jovie'
+      aria-keyshortcuts='Meta+K'
+      className='hidden w-56 justify-start sm:inline-flex'
+    >
+      <Icon
+        name='Search'
+        className='size-3.5 shrink-0'
+        aria-hidden='true'
+        strokeWidth={2.25}
+      />
+      <span className='min-w-0 flex-1 truncate'>Search</span>
+      {/* Glyph is CSS-generated so the accessible name stays "Search Jovie"
+          (WCAG 2.5.3), same technique as the sidebar trigger it replaces. */}
+      <kbd
+        data-shortcut-glyph='⌘K'
+        className='system-b-shell-search-trigger-kbd shrink-0 text-2xs text-tertiary-token'
+      />
+    </Button>
+  );
+}

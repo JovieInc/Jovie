@@ -1491,7 +1491,7 @@ struct ChatRepositoryTests {
         status: "completed",
         conversationId: "conv_capture",
         turnId: "turn_capture",
-        readback: "Here is a caption for Friday."
+        readback: "I found 12 tracks. The environment ID is ccarenv_b64_SYNTHETICfixture0001."
       )
     )
     let repository = eyesFreeRepository(client: client, suite: "eyes-free")
@@ -1500,11 +1500,11 @@ struct ChatRepositoryTests {
       destination: .jovie,
       idempotencyKey: "turn_same_key"
     )
-    #expect(readback == "Here is a caption for Friday.")
+    #expect(readback == "I found 12 tracks. The environment ID is the exact value.")
     #expect(client.lastEyesFreeRequest?.clientTurnId == "turn_same_key")
     #expect(client.lastEyesFreeRequest?.destination == "jovie")
     #expect(repository.activeConversationID == "conv_capture")
-    #expect(repository.timeline.contains { $0.content == "Here is a caption for Friday." })
+    #expect(repository.timeline.contains { $0.content == "I found 12 tracks. The environment ID is ccarenv_b64_SYNTHETICfixture0001." })
     _ = await repository.submitEyesFreeCapture(
       transcript: "draft a drop",
       destination: .jovie,

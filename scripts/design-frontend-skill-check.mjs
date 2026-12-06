@@ -49,6 +49,20 @@ const INLINE_STYLE_HEX =
   /\b(?:color|background|backgroundColor|backgroundImage|border(?:Top|Right|Bottom|Left|Block|Inline)?(?:Color)?|outline(?:Color)?|textDecorationColor|caretColor|accentColor|stopColor|floodColor|fill|stroke|boxShadow|textShadow)\s*:\s*(['"`])[^'"`]*#[0-9a-fA-F]{3,8}\b[^'"`]*\1/;
 
 /**
+ * A colour grade applied to finished UI: a filter or blend that recolours
+ * what a token or component already drew. "Reshoot, don't grade" (Tim,
+ * 2026-12-05): an editorial colour note is fixed at the source (the DS
+ * token, the component or the Pen frame) and the screen rebuilt, never
+ * corrected downstream. `saturate` is left out: the glass material uses it
+ * as a surface property, not a correction.
+ */
+const COLOUR_GRADE =
+  /(?:^|[\s'"`:!])(?:backdrop-)?(?:hue-rotate|sepia|grayscale|invert)(?:-[\w[\].%-]+)?(?=[\s'"`]|$)|\b(?:hue-rotate|sepia|grayscale|invert)\(\s*[\d.]|\bmix-blend-(?:color|hue|saturation|luminosity)\b|\bmix-blend-mode\s*:\s*['"]?(?:color|hue|saturation|luminosity)\b|\bmixBlendMode\s*:\s*['"](?:color|hue|saturation|luminosity)['"]/;
+/** A colour forced over a token or component with `!important` or Tailwind's `!` modifier. */
+const COLOUR_FORCE =
+  /\b(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke|outline-color|box-shadow)\s*:[^;]*!important|(?:^|[\s'"`:])!(?:text|bg|border|fill|stroke|ring|outline|shadow|from|via|to)-[\w[\]#().%/-]+|(?:^|[\s'"`:])(?:text|bg|border|fill|stroke|ring|outline|shadow|from|via|to)-[\w[\]#().%/-]+!(?=[\s'"`]|$)/;
+
+/**
  * @typedef {{ id: string, severity: 'error' | 'warning', rule: string, test: (line: string, nearby: string, file?: string) => boolean }} Rule
  * @typedef {{ id: string, severity: string, rule: string, file: string, line: number, text: string }} Finding
  */
@@ -117,6 +131,15 @@ export const RULES = [
           line
         ) ||
           INLINE_STYLE_HEX.test(line))),
+  },
+  {
+    id: 'FS-010',
+    severity: 'error',
+    rule: "Reshoot, don't grade: no colour filters, blends or !important colour overrides on finished UI. Fix the colour at its source (DS token, component or Pen frame) and rebuild the screen.",
+    // A custom property is the token source itself, where a fix belongs.
+    test: line =>
+      !/^\s*--[\w-]+\s*:/.test(line) &&
+      (COLOUR_GRADE.test(line) || COLOUR_FORCE.test(line)),
   },
   {
     id: 'FS-008',

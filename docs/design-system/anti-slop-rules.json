@@ -1462,7 +1462,7 @@
     {
       "id": "ASR-052",
       "title": "Truthful product screenshots on marketing",
-      "statement": "Marketing shows real captures of the product from the screenshot catalog, never a drawn or generated replica of the interface.",
+      "statement": "Marketing shows the real product, never a drawn or generated replica of the interface: live code built from the real app components with fixture data (ASR-061), or a catalog capture only where a shot truly cannot be code and is labelled CONCEPT.",
       "rationale": "A made-up interface on a marketing page is a false claim about the product.",
       "source": {
         "by": "Tim White",
@@ -1568,6 +1568,317 @@
         "kind": "human",
         "status": "planned",
         "check": "planned vision: the marketing critic scores each section against this recipe; static parts (frame aspect ratios, header dim state) become their own rules once they have a check"
+      }
+    },
+    {
+      "id": "ASR-054",
+      "title": "Marketing colour is light on one focal point",
+      "statement": "Marketing colour is light only (an edge, a line or a glow, one treatment per element and never a large fill), with one focal point per section; a set of like items may each carry an accent, and sibling cards must not take different hues from a per-item accent map.",
+      "rationale": "Restraint is the brand; colour that appears everywhere stops meaning anything.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "scripts/design/pen-marketing-lint.js",
+        "quote": "color should be used on one focal point in a section when it really adds something and subtly. or when there is a bunch of something like 5 progress bars each a different color. else prefer none"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Chromatic fill utilities and raw fills are zero-tolerance; per-item accent maps are a shrink-only baseline (per-item-accent.baseline.json). Pen frames are checked by scripts/design/pen-marketing-lint.js. Photo grading is not linted; album and release art are exempt."
+      }
+    },
+    {
+      "id": "ASR-055",
+      "title": "Marketing copy is short and never repeats",
+      "statement": "Marketing H1 and H2 stay within 72 characters, eyebrows within 28, and no headline repeats across copy records or in a closing section.",
+      "rationale": "Concise copy wins, and a repeated line reads as filler.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-copy-guards.ts",
+        "quote": "Tim: never repeat"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Character budgets are a conservative proxy for ASR-050 rendered line limits. Two repeats are grandfathered in the test."
+      }
+    },
+    {
+      "id": "ASR-056",
+      "title": "Brand name renders exactly Jovie",
+      "statement": "The product name is exactly Jovie in user-visible marketing text: never JOVIE (including via uppercase transform), never standalone jovie. CLI commands, packages, domains, schema ids and env vars are exempt.",
+      "rationale": "One casing is the brand; ASR-036 covers misspellings.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "Jovie not JOVIE not jovie. hard rule"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Scans marketing roots and data/*Copy.ts only; emails and metadata are not yet scanned. Shrink-only baseline brand-casing.baseline.json."
+      }
+    },
+    {
+      "id": "ASR-057",
+      "title": "Marketing media uses cinematic aspects",
+      "statement": "Declared marketing media aspects are 2:1, 2.40:1 or 16:9 (plus or minus 2%); frameless fade bands are exempt.",
+      "rationale": "A cinematic frame is part of the north star.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "2:1 and 2:40:1 aspects and 16:9 as a fallback"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
+      }
+    },
+    {
+      "id": "ASR-058",
+      "title": "Reshoot, don't grade",
+      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail.",
+      "rationale": "Grading the finished output in the other direction hides the gap between the system and the screen, and the next screen drifts the same way.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the DS sync thread",
+        "quote": "just grade the thing in the other direction rather than go reshoot it. with the correct production design"
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source."
+      }
+    },
+    {
+      "id": "ASR-059",
+      "title": "Editorial cards are full-bleed 2.40:1 frames",
+      "statement": "An editorial card on a marketing page is 2.40:1 with the one canonical media radius (--radius-lg, 12px), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "full bleed cards, you know? There's no no borders, really, just frame",
+        "quotes": [
+          {
+            "quote": "I wouldn't go rounded full on the image like that because it's confusing",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05; replaces his earlier 'round the corners full'",
+            "by": "Tim White"
+          },
+          {
+            "quote": "some pages can lean more into one, some pages can lean more into the other",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius equals --radius-lg and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-060",
+      "title": "Every viewport is one shot with one lens",
+      "statement": "Compose each rendered viewport as a director of photography would frame one shot: background media, overlaid media and type judged together. Type sits on a plane that could be planar-tracked into the background, with focus matching that plane's depth; secondary elements live in the soft planes; the whole chain (background, overlays, CSS blur, grain, grade) shares one lens, one depth of field and one light. This covers every rendered layer (Three.js scenes, shaders, images, Lottie, video): each joins the shot through luminance masks, matched vignetting, depth of field and grade, never pasted on. The lens is spherical by default; anamorphic traits are an explored look on a frame or two and a taste call, never a default. Mixed lensing fails the frame check, and rack focus pulls between these planes.",
+      "rationale": "Tim's bar for marketing frames: a Fincher DP such as Jeff Cronenweth would call it a perfectly framed shot.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, cmsg_01AgKv1abQyxVAdD8PvqKyxs7QwzTZboz29SXafYQnZe5a",
+        "quote": "think about them as a DP ... Jeff Cronworth or something would look at and be like, \"Yes, that is a fucking perfectly framed shot\"",
+        "quotes": [
+          {
+            "quote": "put up, you know, a tracking point floating in the sky as a plane, right? Focus on that plane, and then lay my CSS on that plane, and then it would the focus would line up",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "the whole chain has to match lensing",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05 (speech-to-text: cleansing)",
+            "by": "Tim White"
+          },
+          {
+            "quote": "if you're doing, like, Three.js stuff or shaders or, you know, images or Lottie animations and stuff, pull that in. Use, you know, luminance masks and stuff like that, the, like the vignetting",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "planned: viewport-frame check (JOV-16592) adds a DP judge on the rendered frame and measurable cases (type blur matches its plane's blur within tolerance, one grain and blur radius family per frame, rack focus lands on the plane that holds the focal copy); taste rubric for the rest"
+      }
+    },
+    {
+      "id": "ASR-061",
+      "title": "Product shots are live code, composed and lit",
+      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
+      "rationale": "Linear and Raycast sell precision by showing a small, lit, perfect slice of the product, not the whole window.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "the product one is just a full screen screenshot of a of a not polished product design ... that should look more like a linear like product mock-up or like a raycast mock-up with like well art directed light effects"
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: static check that marketing product UI renders from app components with fixture data (no raster product screenshots outside a CONCEPT label), the taste lint at file-storage upload for photos and art, plus a vision judge for one plane, one light source and no empty UI over a quarter of the frame; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-062",
+      "title": "Accents mark the one meaningful thing",
+      "statement": "Colour draws the eye to the one meaningful thing in a frame: in a set of like items (plans, benchmark lines, cards) only the one to focus on takes the accent and the rest stay neutral. Each accented element gets one treatment, a border, a line or a light, never two (no dot plus glow). Text never changes colour; only entity chips keep their set colour. This tightens ASR-010 and ASR-054 and applies to examples, comps and Pen frames as well as shipped pages.",
+      "rationale": "An accent is a moment; colour everywhere, or stacked treatments, stops meaning anything.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "it's got a colored dot and then a colored glow line, you wouldn't want to do both ... it should be used to draw your eye to something meaningful",
+        "quotes": [
+          {
+            "quote": "if you had three pricing cards and you wanted me to pick one, you could put you know a color border accent on that one card ... if you've got a benchmark and you've got three colored lines ... we want you to focus on one",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "don't stop changing text color. You do it in the examples, and I've already banned that",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen", "app"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: computed-style pass on the rendered frame flags any text node whose colour is outside the neutral ramp (entity chips exempt by data-entity), any element carrying two accent treatments (accent border or background plus accent box-shadow or pseudo-element glow), and more than one accented element among siblings of the same component; runs on examples and comps in scratch and Pen exports too"
+      }
+    },
+    {
+      "id": "ASR-063",
+      "title": "No visible cables or plugs in images",
+      "statement": "In every photo, render and generated image (studios, DJ booths, desks, sets), no cables are strung around and no plugs, power strips or adapters show. Gear reads as powered; wiring is hidden or routed out of frame. Reviewed with the same bar as freshly steamed clothes.",
+      "rationale": "Loose cables and plugs make a set look unstyled and break the premium frame.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "I don't want to see like cables strung around the place, but I also don't want to see shit like on fucking plugs",
+        "quotes": [
+          {
+            "quote": "Make cable management something that we give a shit about in photos. Always, please.",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "planned: image review judge asks whether any cable, plug, power strip or adapter is visible, beside the wardrobe check; generation prompts carry the rule as a negative; seeded eval cases"
       }
     }
   ],

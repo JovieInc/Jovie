@@ -58,6 +58,8 @@ describe('SidebarChatAction', () => {
       />
     );
     const chat = screen.getByRole('link', { name: 'Chat' });
+    // The collapsed rail hides the visible label.
+    expect(chat).toHaveAttribute('aria-label', 'Chat');
     fireEvent.pointerOver(chat, { pointerType: 'mouse' });
     expect(fireEvent.keyDown(chat, { key: 'ArrowRight' })).toBe(true);
     expect(

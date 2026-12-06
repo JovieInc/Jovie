@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BASELINE_PATH,
+  borrowsFrame,
   collect,
   compareToBaseline,
   countsOf,
@@ -33,6 +34,53 @@ describe('findOffenders', () => {
         `<input className='focus-visible:outline-none focus-visible:ring-2' />`
       )
     ).toHaveLength(0);
+  });
+});
+
+describe('borrowed frame (icon + bare input)', () => {
+  // Regression: the profile Get updates field (Tim, 2026-12-05) put a Mail
+  // icon next to a bare transparent input; the input's own focus ring drew a
+  // square box around the text only.
+  it('flags an icon next to a transparent, unrounded input (deliberate red)', () => {
+    const src = `<div className='flex rounded-full border'><Mail /><input className='h-11 flex-1 bg-transparent px-1' /></div>`;
+    expect(findOffenders(src)).toHaveLength(1);
+  });
+
+  it('flags a borrowed-frame input even when it paints its own ring', () => {
+    expect(
+      findOffenders(
+        `<input className='flex-1 bg-transparent focus-ring-themed focus-visible:ring-2' />`
+      )
+    ).toHaveLength(1);
+  });
+
+  it('allows a standalone input with its own radius or border', () => {
+    expect(
+      borrowsFrame(`<input className='rounded-md bg-transparent px-2'`)
+    ).toBe(false);
+    expect(
+      borrowsFrame(`<input className='border border-subtle bg-transparent'`)
+    ).toBe(false);
+  });
+
+  it('ignores non-text controls and visually hidden inputs', () => {
+    expect(
+      borrowsFrame(`<input type='checkbox' className='bg-transparent'`)
+    ).toBe(false);
+    expect(borrowsFrame(`<input className='sr-only bg-transparent'`)).toBe(
+      false
+    );
+  });
+
+  it('still flags border-0 as no border of its own', () => {
+    expect(
+      borrowsFrame(`<input className='border-0 bg-transparent flex-1'`)
+    ).toBe(true);
+  });
+
+  it('allows the borrowed-frame input inside CompositeField', () => {
+    const src = `<CompositeField><Mail /><input className='flex-1 bg-transparent' /></CompositeField>`;
+    expect(findOffenders(src)).toHaveLength(0);
   });
 });
 

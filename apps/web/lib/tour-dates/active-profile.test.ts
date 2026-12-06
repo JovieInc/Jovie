@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 
 const mocks = vi.hoisted(() => ({
   getCachedAuth: vi.fn(),
@@ -44,14 +45,14 @@ describe('loadTourDatesForActiveProfile', () => {
     ]);
     await expect(
       loadTourDatesForActiveProfile('inactive-profile')
-    ).rejects.toThrow('Unauthorized');
+    ).resolves.toEqual([]);
     expect(mocks.getTourDatesForProfile).toHaveBeenCalledExactlyOnceWith(
       PROFILE_ID
     );
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
-  it('rejects an unsettled profile on background reads and keeps the route redirect', async () => {
+  it('returns no dates for an unsettled profile and keeps the route redirect', async () => {
     const { loadTourDates, loadTourDatesForActiveProfile } = await import(
       '@/app/app/(shell)/dashboard/tour-dates/actions'
     );
@@ -60,8 +61,8 @@ describe('loadTourDatesForActiveProfile', () => {
       selectedProfile: null,
     });
 
-    await expect(loadTourDatesForActiveProfile(PROFILE_ID)).rejects.toThrow(
-      'Unauthorized'
+    await expect(loadTourDatesForActiveProfile(PROFILE_ID)).resolves.toEqual(
+      []
     );
     expect(mocks.redirect).not.toHaveBeenCalled();
     expect(mocks.getTourDatesForProfile).not.toHaveBeenCalled();
@@ -69,6 +70,21 @@ describe('loadTourDatesForActiveProfile', () => {
     await expect(loadTourDates(PROFILE_ID)).rejects.toThrow(
       `NEXT_REDIRECT:${APP_ROUTES.START}`
     );
+  });
+
+  it('returns no dates when the active profile is a dashboard fixture', async () => {
+    const { loadTourDatesForActiveProfile } = await import(
+      '@/app/app/(shell)/dashboard/tour-dates/actions'
+    );
+    mocks.getDashboardDataEssential.mockResolvedValue({
+      needsOnboarding: false,
+      selectedProfile: { id: E2E_DASHBOARD_PROFILE_ID },
+    });
+
+    await expect(
+      loadTourDatesForActiveProfile(E2E_DASHBOARD_PROFILE_ID)
+    ).resolves.toEqual([]);
+    expect(mocks.getTourDatesForProfile).not.toHaveBeenCalled();
   });
 
   it('does not return cached success for signed-out and failed dashboard reads', async () => {

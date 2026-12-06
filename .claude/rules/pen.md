@@ -19,6 +19,18 @@ or switch documents during a run. Do not spawn a second MCP. Recovery files,
 backups, source-backed read-only files, and side files are evidence-only until
 a separately approved reconciliation.
 
+## Canonical file (decision)
+
+Tim 2026-12-05: one canonical Pen file, `jovie-homepage-live.pen`
+(`$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/`), profile
+`jovie-canonical` (the `default_profile`). It supersedes `canonical.lib.pen` and
+`Jovie Marketing Workspace.pen`; their profiles
+(`jovie-founder-design-studio`, `jovie-landing-page-composer`) are
+`status: superseded`, stay on disk untouched as read-only evidence, and the
+write-path tools (`pen-live-canvas-persist`, `pen-save-receipt`,
+`pen-promotion-gate`) refuse them. Exactly one profile may be active
+(`pen-workspace-profiles.test.mjs`).
+
 ## Before UI work: load the locked references
 
 Pen is the master design canvas (`DESIGN.md`). Before changing any UI, run

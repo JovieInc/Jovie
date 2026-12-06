@@ -292,7 +292,7 @@ test('S2 updater loads on first supported check, configures once and retains eve
   ]);
 });
 
-test('S4 real bundled preload owns fullscreen before hydration and ignores stale snapshots', async () => {
+test('S4 real bundled preload owns fullscreen and the Electron runtime marker before hydration and ignores stale snapshots', async () => {
   const bundle = await build({
     entryPoints: [new URL('../src/preload.ts', import.meta.url).pathname],
     bundle: true,
@@ -303,8 +303,12 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
   });
   for (const rootInitiallyPresent of [true, false]) {
     let resolveSnapshot;
-    let observeRoot;
-    let disconnected = false;
+    // Every preload observer sees <html> insertion, as in the browser.
+    const rootObservers = [];
+    const observeRoot = () => {
+      for (const callback of rootObservers) callback();
+    };
+    let disconnected = 0;
     const calls = [];
     const listeners = new Map();
     const document = {
@@ -317,11 +321,11 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
       document,
       MutationObserver: class {
         constructor(callback) {
-          observeRoot = callback;
+          rootObservers.push(callback);
         }
         observe() {}
         disconnect() {
-          disconnected = true;
+          disconnected += 1;
         }
       },
       require: () => ({
@@ -347,10 +351,15 @@ test('S4 real bundled preload owns fullscreen before hydration and ignores stale
     ]);
     listeners.get('desktop-full-screen-changed')({}, true);
     if (!rootInitiallyPresent) {
+      // A streamed document paints its first skeleton before
+      // DOMContentLoaded; the Electron marker must already be on <html>.
+      assert.equal(rootObservers.length, 2);
       document.documentElement = { dataset: {} };
       observeRoot();
-      assert.equal(disconnected, true);
+      assert.equal(disconnected, 2);
     }
+    assert.equal(document.documentElement.dataset.desktopRuntime, 'electron');
+    assert.equal(document.documentElement.dataset.electronPlatform, 'darwin');
     assert.equal(document.documentElement.dataset.electronFullscreen, 'true');
     assert.equal(
       document.documentElement.dataset.electronFullscreenManaged,

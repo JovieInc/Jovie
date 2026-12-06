@@ -16,6 +16,12 @@ Keep the internal default below, or replace it with a customer outcome block whe
 -->
 <!-- customer-changelog/v1 {"releaseWorthy":false} -->
 
+## Reference pack
+
+<!-- For changes to homepage-owned rendering source, run:
+     pnpm design:ref-pack --surface homepage --route / --json
+     Copy the packId into a bullet with the format "- homepage: PACK_ID". -->
+
 ## Guardrail
 
 <!--

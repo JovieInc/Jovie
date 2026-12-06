@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect, redirect } from 'next/navigation';
+import { permanentRedirect, redirect } from 'next/navigation';
 import { isLegacyProfileModeAlias } from '@/app/[username]/_lib/mode-route-redirect';
 import { resolveProfileModeAliasDecision } from '@/app/[username]/_lib/profile-mode-alias-resolution';
+import { renderPublicNotFoundResponse } from '@/app/[username]/_lib/public-not-found-response';
 import { getCreatorByUsername } from '@/app/[username]/[slug]/_lib/data';
 import { REDIRECT_SINK_METADATA } from '@/lib/profile/metadata';
 import { hasProfileModeAliasContentCandidate } from './_lib/content-candidate';
@@ -86,7 +87,7 @@ export default async function CatchAllPage({
 }: Readonly<CatchAllPageProps>) {
   const { username, slug } = await params;
   const aliasRequest = getAliasRequest(slug);
-  if (!aliasRequest) notFound();
+  if (!aliasRequest) return renderPublicNotFoundResponse();
 
   // The shared decision owns the full collision/redirect order and is also
   // used by the edge decision endpoint, so the page and the fast path can
@@ -104,7 +105,7 @@ export default async function CatchAllPage({
     redirect(decision.href);
   }
   if (decision.kind === 'missing' || !decision.creatorUsername) {
-    notFound();
+    return renderPublicNotFoundResponse();
   }
 
   // Published and unpublished collisions keep the original public URL and use

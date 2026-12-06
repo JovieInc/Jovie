@@ -44,7 +44,7 @@ describe('production proof-stat queries', () => {
       await measure(ref);
     }
     const [accounts, artists, links, alerts] = state.queries.map(sqlText);
-    expect(accounts).toMatch(/deleted_at is null/u);
+    expect(accounts).toMatch(/deleted_at is null/iu);
     expect(accounts).toMatch(/account_class is null/u);
     expect(accounts).toMatch(/!~\*/u);
     for (const text of [artists, links, alerts]) {

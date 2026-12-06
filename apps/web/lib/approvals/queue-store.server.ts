@@ -1,0 +1,324 @@
+import 'server-only';
+
+import {
+  and,
+  asc,
+  desc,
+  sql as drizzleSql,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  or,
+} from 'drizzle-orm';
+import { db } from '@/lib/db';
+import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
+import {
+  type ApprovalQueueItemRow,
+  approvalQueueEvents,
+  approvalQueueItems,
+} from '@/lib/db/schema/approval-queue';
+import { APPROVAL_CONTRACT } from './contract';
+import {
+  type ApprovalQueueEvent,
+  type ApprovalQueueIdentity,
+  type ApprovalQueueStore,
+  closedEvent,
+  openedEvent,
+  type QueuedApproval,
+} from './queue';
+
+/** Queue writes are system work the caller has already authorized. */
+const QUEUE_ACTOR = 'system:approval-queue';
+const atomic = {
+  actorId: QUEUE_ACTOR,
+  system: true,
+  retry: 'serialization',
+} as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+function iso(value: Date | null): string | null {
+  return value ? value.toISOString() : null;
+}
+
+function toQueued(row: ApprovalQueueItemRow): QueuedApproval {
+  return {
+    contract: APPROVAL_CONTRACT,
+    id: row.id,
+    recipientUserId: row.recipientUserId,
+    workspace: row.workspace,
+    source: row.source,
+    sourceRef: row.sourceRef,
+    revision: row.revision,
+    dedupeKey: row.dedupeKey,
+    title: row.title,
+    recommendation: row.recommendation,
+    facts: row.facts,
+    risk: row.risk,
+    screenshotUrl: row.screenshotUrl,
+    deepLink: row.deepLink,
+    decisionDefault: row.decisionDefault ?? null,
+    state: row.state,
+    createdAt: row.createdAt.toISOString(),
+    decidedAt: iso(row.decidedAt),
+    decision: row.decision,
+    decidedVia: row.decidedVia,
+    rank: row.rank,
+    payload: row.payload,
+    claimedBy: row.claimedBy,
+    leaseExpiresAt: iso(row.leaseExpiresAt),
+  };
+}
+
+function eventRow(event: ApprovalQueueEvent) {
+  return {
+    id: event.id,
+    type: event.type,
+    queueKey: event.queueKey,
+    itemId: event.itemId,
+    payload: { ...event.payload },
+  };
+}
+
+function inQueue(identity: ApprovalQueueIdentity) {
+  return and(
+    eq(approvalQueueItems.workspace, identity.workspace),
+    eq(approvalQueueItems.recipientUserId, identity.recipientUserId)
+  );
+}
+
+/** Postgres-backed queue store; every guarded write is one statement. */
+export const dbApprovalQueueStore: ApprovalQueueStore = {
+  async get(id) {
+    if (!UUID.test(id)) return null;
+    const [row] = await db
+      .select()
+      .from(approvalQueueItems)
+      .where(eq(approvalQueueItems.id, id))
+      .limit(1);
+    return row ? toQueued(row) : null;
+  },
+
+  async existingDedupeKeys(keys) {
+    if (keys.length === 0) return new Set();
+    const rows = await db
+      .selectDistinct({ dedupeKey: approvalQueueItems.dedupeKey })
+      .from(approvalQueueItems)
+      .where(inArray(approvalQueueItems.dedupeKey, [...keys]));
+    return new Set(rows.map(row => row.dedupeKey));
+  },
+
+  async findBySourceRef(identity, source, sourceRef) {
+    const [row] = await db
+      .select()
+      .from(approvalQueueItems)
+      .where(
+        and(
+          inQueue(identity),
+          eq(approvalQueueItems.source, source),
+          eq(approvalQueueItems.sourceRef, sourceRef)
+        )
+      )
+      .orderBy(
+        desc(drizzleSql`${approvalQueueItems.state} = 'open'`),
+        desc(approvalQueueItems.createdAt)
+      )
+      .limit(1);
+    return row ? toQueued(row) : null;
+  },
+
+  async listOpen(identity) {
+    const rows = await db
+      .select()
+      .from(approvalQueueItems)
+      .where(and(inQueue(identity), eq(approvalQueueItems.state, 'open')))
+      .orderBy(
+        asc(approvalQueueItems.rank),
+        asc(approvalQueueItems.createdAt),
+        asc(approvalQueueItems.id)
+      );
+    return rows.map(toQueued);
+  },
+
+  open(item, now) {
+    const at = new Date(now);
+    return runAtomicDbOperation(async tx => {
+      const superseded = await tx
+        .update(approvalQueueItems)
+        .set({
+          state: 'superseded',
+          decidedAt: at,
+          claimedBy: null,
+          leaseExpiresAt: null,
+          updatedAt: at,
+        })
+        .where(
+          and(
+            inQueue(item),
+            eq(approvalQueueItems.source, item.source),
+            eq(approvalQueueItems.sourceRef, item.sourceRef),
+            eq(approvalQueueItems.state, 'open'),
+            drizzleSql`${approvalQueueItems.dedupeKey} <> ${item.dedupeKey}`
+          )
+        )
+        .returning();
+      const inserted = await tx
+        .insert(approvalQueueItems)
+        .values({
+          id: item.id,
+          contract: item.contract,
+          recipientUserId: item.recipientUserId,
+          workspace: item.workspace,
+          source: item.source,
+          sourceRef: item.sourceRef,
+          revision: item.revision,
+          dedupeKey: item.dedupeKey,
+          title: item.title,
+          recommendation: item.recommendation,
+          facts: [...item.facts],
+          risk: item.risk,
+          screenshotUrl: item.screenshotUrl,
+          deepLink: item.deepLink,
+          decisionDefault: item.decisionDefault,
+          state: 'open',
+          payload: item.payload,
+          rank: item.rank,
+          createdAt: new Date(item.createdAt),
+          updatedAt: at,
+        })
+        .onConflictDoNothing({
+          target: approvalQueueItems.dedupeKey,
+          where: drizzleSql`${approvalQueueItems.state} = 'open'`,
+        })
+        .returning({ id: approvalQueueItems.id });
+      const closed = superseded.map(toQueued);
+      const events = [
+        ...closed.map(closedEvent),
+        ...(inserted.length === 1 ? [openedEvent(item)] : []),
+      ];
+      if (events.length > 0) {
+        await tx
+          .insert(approvalQueueEvents)
+          .values(events.map(eventRow))
+          .onConflictDoNothing({ target: approvalQueueEvents.id });
+      }
+      return { inserted: inserted.length === 1, superseded: closed };
+    }, atomic);
+  },
+
+  close(id, close, events) {
+    if (!UUID.test(id)) return Promise.resolve(null);
+    const at = new Date(close.decidedAt);
+    return runAtomicDbOperation(async tx => {
+      const [row] = await tx
+        .update(approvalQueueItems)
+        .set({
+          state: close.state,
+          decision: close.decision,
+          decidedVia: close.decidedVia,
+          decidedAt: at,
+          claimedBy: null,
+          leaseExpiresAt: null,
+          updatedAt: at,
+        })
+        .where(
+          and(
+            eq(approvalQueueItems.id, id),
+            eq(approvalQueueItems.state, 'open')
+          )
+        )
+        .returning();
+      if (!row) return null;
+      const item = toQueued(row);
+      await tx
+        .insert(approvalQueueEvents)
+        .values([closedEvent(item), ...events].map(eventRow))
+        .onConflictDoNothing({ target: approvalQueueEvents.id });
+      return item;
+    }, atomic);
+  },
+
+  async claim(id, holder, now, until) {
+    if (!UUID.test(id)) return null;
+    const at = new Date(now);
+    // One conditional UPDATE: Postgres re-checks the WHERE on the row a
+    // concurrent claimer just wrote, so two sessions can't both win.
+    const [row] = await db
+      .update(approvalQueueItems)
+      .set({
+        claimedBy: holder,
+        leaseExpiresAt: new Date(until),
+        updatedAt: at,
+      })
+      .where(
+        and(
+          eq(approvalQueueItems.id, id),
+          eq(approvalQueueItems.state, 'open'),
+          or(
+            isNull(approvalQueueItems.leaseExpiresAt),
+            lte(approvalQueueItems.leaseExpiresAt, at),
+            eq(approvalQueueItems.claimedBy, holder)
+          )
+        )
+      )
+      .returning();
+    return row ? toQueued(row) : null;
+  },
+
+  async release(id, holder, now) {
+    if (!UUID.test(id)) return false;
+    const released = await db
+      .update(approvalQueueItems)
+      .set({ claimedBy: null, leaseExpiresAt: null, updatedAt: new Date(now) })
+      .where(
+        and(
+          eq(approvalQueueItems.id, id),
+          eq(approvalQueueItems.claimedBy, holder)
+        )
+      )
+      .returning({ id: approvalQueueItems.id });
+    return released.length === 1;
+  },
+
+  async releaseLapsedLeases(identity, now) {
+    const at = new Date(now);
+    const released = await db
+      .update(approvalQueueItems)
+      .set({ claimedBy: null, leaseExpiresAt: null, updatedAt: at })
+      .where(
+        and(
+          inQueue(identity),
+          eq(approvalQueueItems.state, 'open'),
+          lte(approvalQueueItems.leaseExpiresAt, at)
+        )
+      )
+      .returning({ id: approvalQueueItems.id });
+    return released.length;
+  },
+
+  async appendEvents(events) {
+    if (events.length === 0) return [];
+    const inserted = await db
+      .insert(approvalQueueEvents)
+      .values(events.map(eventRow))
+      .onConflictDoNothing({ target: approvalQueueEvents.id })
+      .returning({ id: approvalQueueEvents.id });
+    return inserted.map(row => row.id);
+  },
+
+  async takePendingActions(queueKey, now) {
+    const taken = await db
+      .update(approvalQueueEvents)
+      .set({ refilledAt: new Date(now) })
+      .where(
+        and(
+          eq(approvalQueueEvents.queueKey, queueKey),
+          eq(approvalQueueEvents.type, 'ovie.queue.action'),
+          isNull(approvalQueueEvents.refilledAt)
+        )
+      )
+      .returning({ id: approvalQueueEvents.id });
+    return taken.length;
+  },
+};

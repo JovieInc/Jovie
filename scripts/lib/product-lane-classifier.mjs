@@ -83,11 +83,11 @@ const RULES = /** @type {Array<[string, string, string[], RegExp]>} */ ([
     /^packages\/jev-evaluation\//,
   ],
   [
-    // @jovie/copy: canonical copy rules consumed by apps/web (canon/VOICE.md).
+    // @jovie/copy rules (canon/VOICE.md) and @jovie/preflight, the video lint on them.
     'shared-copy',
     'shared-contract',
     ['web'],
-    /^packages\/copy\//,
+    /^packages\/(copy|preflight)\//,
   ],
   [
     'shared-agent-transport',

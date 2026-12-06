@@ -36,6 +36,19 @@ Founder-locked 2026-10-02.
 - Verify behavior through existing local, weekly and shadow checks. Metadata and
   structural validation are review evidence, not runtime or app-wide certification.
 
+## Marketing north star
+
+**North star (founder, 2026-12-05, judged before every other marketing rule):**
+Jovie is the operator's interface. The marketing site sells the ops console of a
+stylish sci-fi protagonist: sleek dark mode, matte black-card finish, futurist
+precision, built for tech-wear DJs and producers. Restraint clause: calm,
+reserved surface; soft glow felt more than seen; power implied, never shouted.
+Operationally, accent glows peak near 25% alpha, edge lights are 1px, no
+saturated fills, no motion louder than the 420ms cinematic tier, and flashy
+effects (glitch, scramble, plasma) stay rejected. Ledger rows `north-star` and
+`color-focal-point` carry the verbatim wording and the colour rules. Use it as
+the first criterion of design review, `llm-review` and the Pen review packet.
+
 ## Surface Classification
 
 > **Direction (2026-06-18, founder-locked): one design system, two languages.**
@@ -914,15 +927,18 @@ shift.
 
 | Size | Height | Usage |
 |------|--------|-------|
-| Sm / marketing / md / lg | 28px visible | Shared ActionButton / product CTA |
+| Standard app control / standalone CTA | 32px visible | Shared default, including toolbar, filter-row and drawer actions outside the header exception |
+| Header control / input-inset logo | 28px visible | Centered in a 32px control slot |
 | Icon | 36px square | Icon-only controls |
 
 Destructive actions use `destructive` on any variant. Examples: primary destructive is a red filled button, secondary destructive is a red text/border action, and ghost destructive is a red icon/text control with subtle red hover surface.
 
-ActionButton / product CTAs are a 28px visible pill (weight 510, radius 999).
-Mobile wraps that pill in a 44px tap target. Not 32-in-44 and not density-32
-on every size. CTA labels use medium (`--font-weight-medium` / 510). Do not
-keep them at semibold (~590) and do not drop medium surfaces to book/400.
+The December 1 sizing decision ([JOV-6220](https://linear.app/jovie/issue/JOV-6220))
+supersedes the earlier blanket 28px CTA rule. Measure the visible box, the
+44px minimum mobile hit target, and the focus ring independently. CTA labels
+use medium (`--font-weight-medium` / 510) and the pill radius remains 999.
+JOV-12567 and JOV-12664 own implementation of the shared control and logo
+contracts, respectively.
 
 #### Focused task-action hierarchy
 
@@ -1259,11 +1275,8 @@ of redefining them.
   - Raw durations and easings in route code are forbidden (enforced in Wave 4).
 - **Canonical button variants:** `primary`, `secondary`, `tertiary`, `ghost`,
   and `link`. Destructive styling is a `destructive` prop, not a variant.
-- **Canonical text button size (Tim KEEP 2026-09-10):** `sm`,
-  `marketing`, `md`, and `lg` share one 28px visible ActionButton / product
-  CTA, weight 510, radius 999. Mobile wraps that 28px pill in a 44px tap
-  target. Not 32-in-44 and not density-32 on every size.
-  `icon` remains a distinct 36px square utility control with a 44px hit target.
+- **Control sizing:** follow the contextual measurements in [Buttons](#buttons).
+  Icon utilities retain their distinct 36px square and 44px hit target.
 - **Touch targets (founder-locked 2026-08-20):** enlarge the hit **container**,
   never the visible item. Compact controls keep their visual height; the 44px
   floor is an invisible `::before`/`::after` (or wrapping hit area).

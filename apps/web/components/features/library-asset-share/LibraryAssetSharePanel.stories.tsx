@@ -134,10 +134,10 @@ export const PrivateActions: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await expect(
-      await body.findByRole('menuitem', { name: 'Make public' })
+      await body.findByRole('menuitem', { name: 'Switch to Public Link' })
     ).toBeVisible();
     await expect(
-      body.getByRole('menuitem', { name: 'Revoke private link' })
+      body.getByRole('menuitem', { name: 'Disable Current Share Link' })
     ).toBeVisible();
   },
 };
@@ -154,10 +154,10 @@ export const PublicActions: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await expect(
-      await body.findByRole('menuitem', { name: 'Make private' })
+      await body.findByRole('menuitem', { name: 'Switch to Link-Only Sharing' })
     ).toBeVisible();
     await expect(
-      body.queryByRole('menuitem', { name: 'Revoke private link' })
+      body.queryByRole('menuitem', { name: 'Disable Current Share Link' })
     ).not.toBeInTheDocument();
   },
 };
@@ -171,7 +171,7 @@ export const WithPrivateFileSharing: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Share Files Privately' })
+      await body.findByRole('menuitem', { name: 'Share Files' })
     );
     await expect(args.onSharePrivately).toHaveBeenCalledOnce();
     await userEvent.click(
@@ -183,11 +183,9 @@ export const WithPrivateFileSharing: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole('button', {
-        name: 'Share link actions for Drive',
-      })
-    ).toBeDisabled();
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByTestId('library-asset-share-r1')).toBeNull();
+    await expect(canvas.queryByRole('button')).toBeNull();
   },
 };
 
@@ -214,7 +212,7 @@ export const VisibilityToggle: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Make public' })
+      await body.findByRole('menuitem', { name: 'Switch to Public Link' })
     );
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')
@@ -234,7 +232,7 @@ export const RevokePrivateLink: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Revoke private link' })
+      await body.findByRole('menuitem', { name: 'Disable Current Share Link' })
     );
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')

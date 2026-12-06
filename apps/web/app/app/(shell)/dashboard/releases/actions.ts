@@ -6,11 +6,11 @@ import { redirect } from 'next/navigation';
 import { APP_ROUTES } from '@/constants/routes';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
-import { claimVerificationPendingMessage } from '@/lib/claim/claim-verification';
 import {
   getClaimVerificationReach,
   requestClaimVerification,
 } from '@/lib/claim/claim-verification.server';
+import { claimPendingMessage } from '@/lib/claim/reach-hold';
 import { db } from '@/lib/db';
 import { isUniqueViolation } from '@/lib/db/errors';
 import { hasReleaseClickAnalytics } from '@/lib/db/queries/analytics';
@@ -1347,7 +1347,7 @@ export async function connectSpotifyArtist(params: {
       return {
         success: false,
         importing: false,
-        message: claimVerificationPendingMessage(params.artistName),
+        message: claimPendingMessage(params.artistName, reach),
         imported: 0,
         releases: [],
         artistName: params.artistName,

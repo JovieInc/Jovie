@@ -6,8 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   advisoryQueueFailures,
   hasExactSuccessfulMergeGroupProof,
+  isExactQueueRun,
   isSuccessfulPrReady,
-  PROVING_RUN_CONCLUSIONS,
 } from './merge-group-proof.mjs';
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
@@ -273,54 +273,91 @@ export async function findExactQueueProof({
   const query = new URLSearchParams({
     event: 'merge_group',
     head_sha: sha,
-    status: 'completed',
     per_page: '100',
   });
-  const payload = await githubApi(
-    `/repos/${repository}/actions/workflows/ci.yml/runs?${query}`,
-    rest
-  );
-  const exactRuns = (payload.workflow_runs ?? []).filter(
-    run =>
-      run.head_sha === sha &&
-      run.event === 'merge_group' &&
-      run.status === 'completed' &&
-      PROVING_RUN_CONCLUSIONS.has(String(run.conclusion))
-  );
-  const jobsByRun = new Map();
-  for (const run of exactRuns) {
-    // Run 38869365703 failed this jobs list on an installation 403 whose
-    // reset was outside a 90s budget. The shared deadline can wait that out.
-    // Merge-group CI lists over 100 jobs. A partial list could hide the scope
-    // job and read as legacy proof, so it counts as no jobs at all.
-    const jobs = [];
-    let total = 0;
-    for (let page = 1; page <= 10; page += 1) {
-      const { jobs: batch = [], total_count: count = 0 } = await githubApi(
-        `/repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`,
-        rest
-      );
-      total = Number(count);
-      jobs.push(...batch);
-      if (batch.length < 100 || jobs.length >= total) break;
+  const runsPath = `/repos/${repository}/actions`;
+  let prReadyRunId = null;
+  // Re-read unsettled evidence once. Keep direct pushes and the common
+  // authoritative proof path free of a polling delay.
+  for (let read = 0; read < 2; read += 1) {
+    const payload = await githubApi(
+      `${runsPath}/workflows/ci.yml/runs?${query}`,
+      rest
+    );
+    const exactRuns = payload.workflow_runs.filter(run =>
+      isExactQueueRun(run, sha)
+    );
+    for (const run of exactRuns) {
+      const runPath = `${runsPath}/runs/${run.id}`;
+      const jobs = await readAttemptJobs(runPath, run, sha, rest);
+      if (jobs.some(isSuccessfulPrReady)) prReadyRunId = run.id;
+      if (
+        !hasExactSuccessfulMergeGroupProof({
+          sha,
+          runs: [run],
+          jobsByRun: new Map([[run.id, jobs]]),
+        })
+      )
+        continue;
+
+      // An attempt-specific jobs list can stay green after a rerun starts.
+      // Recheck the current run after collecting all pages.
+      const latest = await githubApi(runPath, rest);
+      if (
+        latest.id !== run.id ||
+        latest.run_attempt !== run.run_attempt ||
+        !isExactQueueRun(latest, sha)
+      )
+        continue;
+      const advisoryFailures = advisoryQueueFailures(jobs);
+      return {
+        proven: true,
+        runId: run.id,
+        runAttempt: run.run_attempt,
+        ...(advisoryFailures.length ? { advisoryFailures } : {}),
+      };
     }
-    jobsByRun.set(run.id, jobs.length >= total ? jobs : []);
+    if (read > 0 || exactRuns.length === 0 || now() + 2000 > deadlineMs) break;
+    prReadyRunId = null;
+    await sleep(2000);
   }
-  const provingRun = exactRuns.find(run =>
-    hasExactSuccessfulMergeGroupProof({ sha, runs: [run], jobsByRun })
-  );
-  const proven = Boolean(provingRun);
-  const prReadyRun = exactRuns.find(run =>
-    (jobsByRun.get(run.id) ?? []).some(isSuccessfulPrReady)
-  );
-  const runId = (provingRun ?? prReadyRun)?.id ?? null;
-  const advisoryFailures = provingRun
-    ? advisoryQueueFailures(jobsByRun.get(provingRun.id))
-    : [];
-  // Only a proof with red advisory jobs carries the list.
-  return advisoryFailures.length
-    ? { proven, runId, advisoryFailures }
-    : { proven, runId };
+  return { proven: false, runId: prReadyRunId, runAttempt: null };
+}
+
+async function readAttemptJobs(runPath, run, sha, rest) {
+  const jobs = [];
+  const ids = new Set();
+  let total;
+  for (let page = 1; page <= 10; page += 1) {
+    const { jobs: batch, total_count: count } = await githubApi(
+      `${runPath}/attempts/${run.run_attempt}/jobs?per_page=100&page=${page}`,
+      rest
+    );
+    if (
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      (total !== undefined && total !== count) ||
+      !Array.isArray(batch)
+    )
+      return [];
+    total = count;
+    for (const job of batch) {
+      if (
+        !Number.isSafeInteger(job?.id) ||
+        ids.has(job.id) ||
+        job.run_id !== run.id ||
+        job.run_attempt !== run.run_attempt ||
+        job.head_sha !== sha ||
+        typeof job.name !== 'string'
+      )
+        return [];
+      ids.add(job.id);
+      jobs.push(job);
+    }
+    if (jobs.length === total) return jobs;
+    if (jobs.length > total || batch.length < 100) return [];
+  }
+  return [];
 }
 
 function writeOutput(values, outputPath = process.env.GITHUB_OUTPUT) {
@@ -350,6 +387,7 @@ function writeSummary(lines) {
  *   isCurrent: boolean,
  *   queueProven: boolean,
  *   proofRunId: number | null,
+ *   proofRunAttempt?: number,
  *   currentMainSha: string,
  *   disposition: string,
  *   advisoryFailures?: string[],
@@ -402,6 +440,7 @@ export async function checkMainQueueProvenance({
       isCurrent: true,
       queueProven: proof.proven,
       proofRunId: proof.runId,
+      ...(proof.runAttempt ? { proofRunAttempt: proof.runAttempt } : {}),
       ...(proof.advisoryFailures && {
         advisoryFailures: proof.advisoryFailures,
       }),
@@ -427,6 +466,7 @@ export async function checkMainQueueProvenance({
  *   isCurrent: boolean,
  *   queueProven: boolean,
  *   proofRunId: number | null,
+ *   proofRunAttempt?: number,
  *   currentMainSha: string,
  * }} result
  * @param {string} sha
@@ -447,7 +487,7 @@ export function describeProvenance(result, sha) {
   if (result.queueProven) {
     return {
       level: 'info',
-      line: `Exact merge-group provenance found for ${sha} (run ${result.proofRunId}; suite scope full_web_units or legacy).`,
+      line: `Exact merge-group provenance found for ${sha} (run ${result.proofRunId}, attempt ${result.proofRunAttempt}; suite scope full_web_units).`,
     };
   }
   return {
@@ -472,6 +512,7 @@ export async function runMainQueueProvenance() {
     is_current: String(result.isCurrent),
     queue_proven: String(result.queueProven),
     proof_run_id: result.proofRunId ?? '',
+    proof_run_attempt: result.proofRunAttempt ?? '',
     current_main_sha: result.currentMainSha,
     provenance_disposition: result.disposition ?? '',
     advisory_failures: JSON.stringify(result.advisoryFailures ?? []),

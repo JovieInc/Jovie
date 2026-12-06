@@ -8,8 +8,8 @@ import {
 export const revalidate = false;
 export const dynamic = 'force-static';
 
-export function GET() {
-  return Response.json(buildAgentSkillsIndex(BASE_URL), {
+export async function GET() {
+  return Response.json(await buildAgentSkillsIndex(BASE_URL), {
     headers: AGENT_DISCOVERY_HEADERS,
   });
 }

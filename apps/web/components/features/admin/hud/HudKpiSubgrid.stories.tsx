@@ -6,6 +6,7 @@ import type {
   DailyBucket,
   ShippingVelocityResponse,
 } from '@/app/api/admin/hud/shipping-velocity/route';
+import { shippingThroughputResponse } from '@/tests/fixtures/hud-shipping-throughput';
 import type { HudMetrics } from '@/types/hud';
 import { HudKpiSubgrid } from './HudKpiSubgrid';
 
@@ -50,12 +51,23 @@ function velocity(
 }
 
 /** Answers the velocity request for one story; nothing reaches the API. */
-function stubVelocity(answer: () => Promise<Response>) {
+function stubVelocity(
+  answer: () => Promise<Response>,
+  mergesPerDay: number | null = null
+) {
   return () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
       const url = new URL(String(input), window.location.href);
       if (url.pathname === VELOCITY_PATH) return answer();
+      if (url.pathname === '/api/hud/shipping-state') {
+        return mergesPerDay === null
+          ? new Response(null, { status: 503 })
+          : shippingThroughputResponse(
+              mergesPerDay,
+              mergesPerDay > 0 ? 0.15 : null
+            );
+      }
       return originalFetch(input, init);
     };
     return () => {
@@ -109,8 +121,12 @@ function renderMeasured(args: { readonly metrics: HudMetrics }) {
 }
 
 export const Default: Story = {
-  beforeEach: stubVelocity(answerWith(measured)),
+  beforeEach: stubVelocity(answerWith(measured), 8.2),
   render: renderMeasured,
+  play: async ({ canvasElement }) => {
+    const velocity = within(canvasElement).getByTestId('hud-kpi-ship-velocity');
+    await expect(await within(velocity).findByText('8.2')).toBeVisible();
+  },
 };
 
 function renderUnseeded(args: { readonly metrics: HudMetrics }) {
@@ -130,7 +146,7 @@ function renderEmpty(args: { readonly metrics: HudMetrics }) {
 /** Empty: a successful observation with no buckets and no agents running. */
 export const EmptyNoMerges: Story = {
   args: { metrics: metrics(0, 0, 0, 0) },
-  beforeEach: stubVelocity(answerWith(empty)),
+  beforeEach: stubVelocity(answerWith(empty), 0),
   render: renderEmpty,
 };
 
@@ -149,7 +165,7 @@ function renderLarge(args: { readonly metrics: HudMetrics }) {
 /** Long content: five-figure counts and multi-day merge times. */
 export const LongContentLargeCounts: Story = {
   args: { metrics: metrics(12840, 98211, 40312, 7718) },
-  beforeEach: stubVelocity(answerWith(large)),
+  beforeEach: stubVelocity(answerWith(large), 9840),
   render: renderLarge,
 };
 
@@ -159,7 +175,7 @@ function renderRtl(args: { readonly metrics: HudMetrics }) {
 
 /** RTL: the three tiles mirror in a right-to-left container. */
 export const RtlTiles: Story = {
-  beforeEach: stubVelocity(answerWith(measured)),
+  beforeEach: stubVelocity(answerWith(measured), 8.2),
   render: renderRtl,
 };
 
@@ -173,7 +189,7 @@ const sparse = velocity(
 );
 
 export const MissingAndMeasuredZero: Story = {
-  beforeEach: stubVelocity(answerWith(sparse)),
+  beforeEach: stubVelocity(answerWith(sparse), 8.2),
   render: args => <KpiStory metrics={args.metrics} seed={sparse} />,
 };
 

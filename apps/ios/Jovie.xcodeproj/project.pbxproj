@@ -123,6 +123,7 @@
 		A0J0V26350000000000000004 /* MobileAuthFinalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V26350000000000000003 /* MobileAuthFinalizationTests.swift */; };
 		A13F86A7D4F0C7F83D2BB000 /* ScreenBrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */; };
 		ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */; };
+		34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */; };
 		B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611EE527D20DC6F6872CBF33 /* JovieUITests.swift */; };
 		A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */; };
 		A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C045720000000000000001 /* DogfoodExplorationUITests.swift */; };
@@ -218,6 +219,7 @@
 		A0E57D1A0000000000000002 /* JovieDistributionCapabilities.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = JovieDistributionCapabilities.entitlements; sourceTree = "<group>"; };
 		549B9163EF50F377CA1A4C5B /* JovieTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JovieTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5615484B29C6B6E26EE5E92B /* IntentNavigationStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentNavigationStoreTests.swift; sourceTree = "<group>"; };
+		F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PRVisualUITests.swift; sourceTree = "<group>"; };
 		611EE527D20DC6F6872CBF33 /* JovieUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieUITests.swift; sourceTree = "<group>"; };
 		A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryAccessibilityUITests.swift; sourceTree = "<group>"; };
 		A0C045720000000000000001 /* DogfoodExplorationUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DogfoodExplorationUITests.swift; sourceTree = "<group>"; };
@@ -390,6 +392,7 @@
 		30EAB5C3B34D5A32AE3A9403 /* JovieUITests */ = {
 			isa = PBXGroup;
 			children = (
+				F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */,
 				611EE527D20DC6F6872CBF33 /* JovieUITests.swift */,
 				A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */,
 				A0C045720000000000000001 /* DogfoodExplorationUITests.swift */,
@@ -1040,6 +1043,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */,
 				B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */,
 				A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */,
 				A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */,

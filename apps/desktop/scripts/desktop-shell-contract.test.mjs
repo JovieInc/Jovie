@@ -835,6 +835,11 @@ test('Mac boot splash uses the locked cinematic wordmark and quiet corner mark',
       /\b(width|height|top|left|right|bottom|margin|padding|inset|font-size)\s*:/
     );
   }
+  // The window is shown on the splash's first paint and the hosted document
+  // often commits within a few hundred ms, so a wordmark fade-in was cut off.
+  // The wordmark must already be visible on that first paint.
+  assert.doesNotMatch(splashFn, /wordmark-appear/);
+  assert.doesNotMatch(splashFn, /\.lockup, \.fallback-mark \{ opacity: 0;/);
   assert.match(splashFn, /SYSTEM_B_DESKTOP_TOKENS\.splashMarkSizePx/);
   assert.match(splashFn, /class="settled-mark"/);
   assert.match(splashFn, /data-splash-settled="o"/);
@@ -1245,10 +1250,15 @@ test('preload marks the hosted app as Electron after the document root is ready'
     join(desktopRoot, 'src/preload.ts'),
     'utf8'
   );
+  const markerSource = await readFile(
+    join(desktopRoot, 'src/preload-runtime-marker.ts'),
+    'utf8'
+  );
   const mainSource = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
 
-  assert.match(preloadSource, /function installElectronRuntimeMarker\(\)/);
-  assert.match(preloadSource, /installElectronRuntimeMarker\(\);/);
+  assert.match(markerSource, /export function installElectronRuntimeMarker\(/);
+  assert.match(preloadSource, /installElectronRuntimeMarker\(\{/);
+  assert.match(preloadSource, /markHostedDocumentAsElectron\(\);/);
   assert.match(preloadSource, /contextBridge\.exposeInMainWorld/);
   assert.match(
     preloadSource,
@@ -1262,9 +1272,13 @@ test('preload marks the hosted app as Electron after the document root is ready'
   assert.match(mainSource, /resolveDesktopBuildIdentityIpcRequest\(\{/);
   assert.match(mainSource, /trustedSender: isTrustedIpcSender\(event\)/);
   assert.match(mainSource, /args,\s*identity: desktopBuildIdentity/);
-  assert.match(preloadSource, /markElectronRuntime\(\)/);
-  assert.match(preloadSource, /DOMContentLoaded/);
-  assert.match(preloadSource, /dataset\.desktopRuntime = 'electron'/);
+  // Mark on <html> insertion (before first paint), not only DOMContentLoaded.
+  assert.match(
+    markerSource,
+    /observer\.observe\(document, \{ childList: true \}\)/
+  );
+  assert.match(markerSource, /DOMContentLoaded/);
+  assert.match(markerSource, /dataset\.desktopRuntime = 'electron'/);
   assert.match(preloadSource, /startDesktopAuthHandoff/);
   assert.match(preloadSource, /openDesktopAuthUrl/);
   assert.match(preloadSource, /closeDesktopAuthWindow/);
@@ -2265,3 +2279,19 @@ async function readWindowChromeSource() {
     (await readFile(join(desktopRoot, 'src/window-chrome.ts'), 'utf8'))
   );
 }
+
+test('restored fullscreen is entered before the launch window is shown', async () => {
+  const source = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
+  const readyToShow = source.match(
+    /win\.once\('ready-to-show', \(\) => \{[\s\S]*?\n {2}\}\);/
+  )?.[0];
+  assert.ok(readyToShow, 'main window ready-to-show handler must exist');
+  // showWindow() then setFullScreen(true) painted a windowed frame and zoomed
+  // into fullscreen on every launch.
+  assert.match(readyToShow, /revealLaunchWindow\(\{/);
+  assert.match(
+    readyToShow,
+    /restoreFullscreen: shouldRestoreNativeFullscreen\(windowState\)/
+  );
+  assert.doesNotMatch(readyToShow, /win\.setFullScreen\(true\)/);
+});

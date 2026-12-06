@@ -1617,6 +1617,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/admin/marketing-media/route.ts",
+      "kind": "handler",
+      "route": "/api/admin/marketing-media",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/admin/moderation/route.ts",
       "kind": "handler",
       "route": "/api/admin/moderation",
@@ -4285,6 +4293,22 @@
       "kind": "handler",
       "route": "/api/ovie/certifications",
       "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/[requestId]/[candidate]/[image]/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates/[requestId]/[candidate]/[image]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-candidates/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-candidates",
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -7402,6 +7426,14 @@
       "source": "apps/web/app/desktop-auth/page.tsx",
       "kind": "page",
       "route": "/desktop-auth",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/dev/hero-shell/page.tsx",
+      "kind": "page",
+      "route": "/dev/hero-shell",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

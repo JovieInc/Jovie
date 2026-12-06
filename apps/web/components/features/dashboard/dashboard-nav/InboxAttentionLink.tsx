@@ -25,36 +25,39 @@ export function InboxAttentionLink({
   navigationPending = false,
   onClick,
 }: InboxAttentionLinkProps) {
+  const visibleCount = Math.min(pendingCount, 99);
   return (
-    <Link
-      href={APP_ROUTES.DASHBOARD}
-      onClick={onClick}
-      prefetch={false}
-      aria-busy={navigationPending || undefined}
-      aria-label={label}
-      data-inbox-attention={attention}
-      data-navigation-item-id={itemId}
-      data-navigation-pending={navigationPending || undefined}
-      className={cn(
-        'relative flex size-7 shrink-0 items-center justify-center rounded-full text-secondary-token transition-colors duration-subtle ease-subtle hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-2 after:lg:hidden',
-        navigationPending && 'bg-sidebar-accent-active text-primary-token'
-      )}
-    >
-      <Bell
-        className='size-(--app-shell-sidebar-icon-size)'
-        aria-hidden='true'
-      />
+    <div className='relative shrink-0'>
+      <Link
+        href={APP_ROUTES.DASHBOARD}
+        onClick={onClick}
+        prefetch={false}
+        aria-busy={navigationPending || undefined}
+        aria-label={label}
+        data-inbox-attention={attention}
+        data-navigation-item-id={itemId}
+        data-navigation-pending={navigationPending || undefined}
+        className={cn(
+          'relative flex size-7 shrink-0 items-center justify-center rounded-full text-secondary-token transition-colors duration-subtle ease-subtle hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-2 after:lg:hidden',
+          navigationPending && 'bg-sidebar-accent-active text-primary-token'
+        )}
+      >
+        <Bell
+          className='size-(--app-shell-sidebar-icon-size)'
+          aria-hidden='true'
+        />
+      </Link>
       {pendingCount > 0 ? (
         <span
           role='status'
           aria-label={`${pendingCount} pending items`}
           data-inbox-count
           // A count is not a status: neutral, with a hairline (Pen rail).
-          className='absolute -right-0.5 -top-0.5 flex min-w-3.5 h-3.5 items-center justify-center rounded-full bg-surface-2 ring-1 ring-inset ring-(--color-border-subtle) tabular-nums text-(length:--app-shell-sidebar-badge-font-size) font-medium text-secondary-token'
+          className='pointer-events-none absolute -right-0.5 -top-0.5 flex min-w-3.5 h-3.5 items-center justify-center rounded-full bg-surface-2 ring-1 ring-inset ring-(--color-border-subtle) tabular-nums text-(length:--app-shell-sidebar-badge-font-size) font-medium text-secondary-token'
         >
-          {Math.min(pendingCount, 99)}
+          {visibleCount}
         </span>
       ) : null}
-    </Link>
+    </div>
   );
 }

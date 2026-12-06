@@ -167,12 +167,12 @@ export async function listSummerCards(options: {
   readonly status: 'pending' | 'decided' | 'all';
   readonly since?: string;
   readonly feedbackSince?: string;
-  readonly limit: number;
+  readonly limit?: number;
 }): Promise<SummerCard[]> {
   const status = drizzleSql`${ovieOperatingKv.value}->>'status'`;
   const createdAt = drizzleSql`${ovieOperatingKv.value}->>'createdAt'`;
   const feedbackAt = drizzleSql`${ovieOperatingKv.value}->>'feedbackAt'`;
-  const rows = await db
+  const query = db
     .select({ value: ovieOperatingKv.value })
     .from(ovieOperatingKv)
     .where(
@@ -194,8 +194,10 @@ export async function listSummerCards(options: {
           : undefined
       )
     )
-    .orderBy(desc(createdAt))
-    .limit(options.limit);
+    .orderBy(desc(createdAt));
+  const rows = await (options.limit === undefined
+    ? query
+    : query.limit(options.limit));
   return rows.flatMap(row => {
     const parsed = storedCardSchema.safeParse(row.value);
     return parsed.success ? [toCard(parsed.data)] : [];

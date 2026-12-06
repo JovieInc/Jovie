@@ -11,6 +11,8 @@ artifacts, rendered specs, approval consoles, review pages, admin tools, and ops
 tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
 
+Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
+
 ## Entity identity
 
 Follow [the founder-locked entity identity contract](../../docs/design-system/entity-identity.md): circular people, square uncropped releases, calendar events. Reuse shared media/fallback/verification owners; choose supported density and layout variants. Provider connection is not Jovie verification. The executable invariant projects from `canon/invariants.jsonl`, and the current [consumer audit](../../docs/design-system/entity-identity.md) names the owners.
@@ -271,6 +273,13 @@ The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the sh
 `DESIGN.md` is canonical for tokens. Long form with tables and rationale:
 [DETAILS.md, accent rotation rule](../../docs/design-system/DETAILS.md).
 
+**How this applies (founder, Dec 5 2026).** These are ship-time rules: an
+editorial lint on code and PR screenshots, not a creative constraint. "Don't
+block creative, but obviously you can't ship." Don't copy them into Pen briefs,
+art-direction prompts or generation loops. When one fails, fix it at its source
+(the token, the component or the Pen master) and rebuild the screen; never
+grade the finished output with filters, blends or overrides (ASR-058, FS-010).
+
 **Framing (founder, Nov 22 2026).** Be very Apple in our color approach. The
 picture is the iPod nano lineup, set at night:
 
@@ -374,8 +383,11 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target.
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment.
+- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+  except the header CTA pill: 18px on the wordmark x-height band (Tim,
+  2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
+  the most optical weight minus the j"). The 44px target stays.
+- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.

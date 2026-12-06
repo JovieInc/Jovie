@@ -81,6 +81,25 @@ describe('judgeTurnOutcome: transcripts from staging, Nov 22', () => {
     );
   });
 
+  it('flags a merch request answered with a long direction question and no tool call', () => {
+    const outcome = judgeTurnOutcome({
+      userText: 'make me merch',
+      assistantText:
+        'I can help you put together a merch drop. A premium tee is a practical place to start because you can see how the artwork reads on a product before picking another format. We could use a track from your catalog and develop a text-led design, or we could go with something more illustrative. A darker design could work well on a black tee, while a simple wordmark would also work on lighter colors. I can put together several versions once we settle on the source. Which song or design direction do you want me to use?',
+      toolEvents: [],
+    });
+
+    expect(outcome.verdict).toBe('stalled');
+    expect(isTurnOutcomeFailure(outcome)).toBe(true);
+    expect(outcome.reasons).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^reply\.over_budget:/),
+        'action.not_called:merch',
+        'reply.asked_instead_of_acting',
+      ])
+    );
+  });
+
   it('passes "make merch" when three designs render', () => {
     const outcome = judgeTurnOutcome({
       userText: 'make merch',

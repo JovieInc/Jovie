@@ -11,7 +11,12 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Artist } from '@/types/db';
+import {
+  COMPACT_PROFILE_ARTIST as artist,
+  DISCORD_PROFILE_LINK,
+  SPOTIFY_PROFILE_DSP,
+  TIKTOK_PROFILE_LINK as tiktokLink,
+} from '@/tests/fixtures/profile-destinations';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -114,6 +119,7 @@ vi.mock('@/features/profile/ProfileHomeRail', () => ({
 vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
   ProfilePrimaryTabPanel: ({
     mode,
+    dsps,
     catalogLoadFailed,
     visitorAssignmentResolved,
     creditSegments,
@@ -121,6 +127,7 @@ vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
     modeCardAccents,
   }: {
     readonly mode: string;
+    readonly dsps?: readonly { readonly key: string }[];
     readonly catalogLoadFailed?: boolean;
     readonly visitorAssignmentResolved?: boolean;
     readonly creditSegments?: readonly { readonly type: string }[];
@@ -129,6 +136,7 @@ vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
   }) => (
     <div
       data-testid={`mock-primary-tab-panel-${mode}`}
+      data-dsps={(dsps ?? []).map(dsp => dsp.key).join('|')}
       data-catalog-load-failed={catalogLoadFailed ? 'true' : 'false'}
       data-visitor-assignment-resolved={
         visitorAssignmentResolved === false ? 'false' : 'true'
@@ -165,8 +173,9 @@ vi.mock('@/lib/dsp', () => ({
   sortDSPsByGeoPopularity: (value: unknown) => value,
 }));
 
+const mockCanonicalProfileDSPs = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/profile-dsps', () => ({
-  getCanonicalProfileDSPs: () => [],
+  getCanonicalProfileDSPs: mockCanonicalProfileDSPs,
 }));
 
 const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
@@ -174,36 +183,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
-const artist = {
-  id: 'artist-1',
-  owner_user_id: 'user-1',
-  name: 'Tim White',
-  handle: 'timwhite',
-  spotify_id: '4u',
-  tagline: 'Producer, songwriter, and after-hours romantic.',
-  location: null,
-  hometown: null,
-  career_highlights: null,
-  is_verified: true,
-  active_since_year: null,
-  published: true,
-  is_featured: false,
-  marketing_opt_out: false,
-  created_at: '2026-04-24T00:00:00.000Z',
-  settings: {
-    heroRoleLabel: 'DJ / PRODUCER',
-  },
-} satisfies Artist;
-
-const tiktokLink = {
-  id: 'tt-1',
-  artist_id: artist.id,
-  platform: 'tiktok',
-  url: 'https://www.tiktok.com/@timwhite',
-  clicks: 0,
-  created_at: '2026-01-01T00:00:00.000Z',
-};
 
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
@@ -232,6 +211,7 @@ function renderSurface(
 describe('ProfileCompactSurface', () => {
   beforeEach(() => {
     mockUseIsAuthenticated.mockReturnValue(false);
+    mockCanonicalProfileDSPs.mockReturnValue([]);
   });
 
   it.each(['notifications'])(
@@ -449,8 +429,19 @@ describe('ProfileCompactSurface', () => {
       screen.queryByRole('button', { name: 'Back' })
     ).not.toBeInTheDocument();
   });
-  // Regression: hero social labels must use registry brand casing
-  // (tiktok -> 'TikTok'), not naive title case ('Tiktok').
+  it('keeps social links out of the Music listening destinations', () => {
+    mockCanonicalProfileDSPs.mockReturnValue([
+      SPOTIFY_PROFILE_DSP,
+      DISCORD_PROFILE_LINK,
+    ]);
+    renderSurface({ activeMode: 'listen' });
+
+    expect(screen.getByTestId('mock-primary-tab-panel-listen')).toHaveAttribute(
+      'data-dsps',
+      'spotify'
+    );
+  });
+
   it('forwards catalog load failure into the Music panel instead of an empty catalog', () => {
     renderSurface({
       activeMode: 'listen',
@@ -688,11 +679,11 @@ describe('ProfileCompactSurface', () => {
     });
 
     const rail = screen.getByTestId('mock-profile-home-rail');
-    expect(rail).toHaveAttribute('data-featured-accent', 'ultra');
+    expect(rail).toHaveAttribute('data-featured-accent', 'pulse');
     expect(rail).toHaveAttribute('data-featured-strength', 'art');
   });
 
-  it('rotates positionally and mounts the About panel without a payments card', () => {
+  it('uses fixed brand hues and mounts the About panel without a payments card', () => {
     // JOV-7810: the pay surface lives on the pay intent URL, not the About tab.
     renderSurface({
       activeMode: 'about',
@@ -709,8 +700,8 @@ describe('ProfileCompactSurface', () => {
     });
 
     const panel = screen.getByTestId('mock-primary-tab-panel-about');
-    // No release art and no photo: no image anchor, plain visual order.
-    expect(panel).toHaveAttribute('data-accents', 'ion,ultra,pulse,orange');
+    // No release art and no photo: each card keeps its fixed brand hue.
+    expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
   });
 

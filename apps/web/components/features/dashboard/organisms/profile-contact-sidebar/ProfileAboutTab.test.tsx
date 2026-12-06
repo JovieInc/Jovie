@@ -5,11 +5,6 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PressPhoto } from '@/types/press-photos';
 import { ProfileAboutTab } from './ProfileAboutTab';
 
-vi.mock('@/app/app/(shell)/dashboard/actions/creator-profile', () => ({
-  updateAllowProfilePhotoDownloads: vi.fn(),
-  updateShowOldReleases: vi.fn(),
-}));
-
 vi.mock('@/components/hooks/useAvatarUpload', () => ({
   useAvatarUpload: ({
     onError,
@@ -127,6 +122,23 @@ describe('ProfileAboutTab (colocated cert)', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('renders an unpublished portrait without approval instructions when approval is unavailable', async () => {
+    const { container } = render(
+      <ProfileAboutTab
+        {...baseProps}
+        pressPhotos={[{ ...failedPhoto, status: 'draft' }]}
+      />
+    );
+
+    const image = screen.getByRole('img', { name: 'failed.jpg' });
+    expect(image.closest('figure')).toContainElement(
+      screen.getByText('Hidden from public profile')
+    );
+    expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
+    expect(screen.queryByText(/approve the ones you want/i)).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
   it('retains typed bio draft through rerender before blur', async () => {
     const user = userEvent.setup();
     const onBioChange = vi.fn();
@@ -139,7 +151,7 @@ describe('ProfileAboutTab (colocated cert)', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Edit Bio' }));
+    await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
     const textarea = screen.getByRole('textbox', { name: 'Bio' });
     await user.clear(textarea);
     await user.type(textarea, 'Kept draft');
@@ -176,7 +188,7 @@ describe('ProfileAboutTab (colocated cert)', () => {
     ) as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInput, 'click');
 
-    await user.click(screen.getByRole('button', { name: 'Add Press Photo' }));
+    await user.click(screen.getByRole('button', { name: /^Add photo/ }));
     expect(clickSpy).toHaveBeenCalled();
   });
 
