@@ -5,9 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { callRelay } from '../output-quality/judge-core.mjs';
 
 const PROMPT_MAX_CHARS = 240_000;
-// GLM reasons before it answers and the reasoning counts against max_tokens:
-// the relay default (12k) truncated the first live run on main (JOV-16729).
-export const DREAM_MAX_TOKENS = 32_000;
+// GLM reasons before it answers and the reasoning counts against max_tokens.
+// The dev.evals route model reasons at `max` by default and overran both the relay default (12k)
+// and 32k on main (JOV-16729), so the dream asks for `high` and leaves headroom.
+export const DREAM_MAX_TOKENS = 64_000;
+export const DREAM_REASONING_EFFORT = 'high';
 const MAX_FINDINGS = 10;
 const KINDS = [
   'unshipped',
@@ -115,7 +117,7 @@ export function repoMap() {
 }
 
 /**
- * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number, maxTokens?: number }} RelayArgs
+ * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number, maxTokens?: number, reasoningEffort?: string }} RelayArgs
  * @param {string} prompt
  * @param {{ model: string, call?: (args: RelayArgs) => Promise<{ text: string }> }} options
  * @returns {Promise<string>}
@@ -128,6 +130,7 @@ export async function dream(prompt, { model, call = callRelay }) {
     schemaName: 'dream_findings',
     timeoutMs: 600_000,
     maxTokens: DREAM_MAX_TOKENS,
+    reasoningEffort: DREAM_REASONING_EFFORT,
   });
   return text;
 }
