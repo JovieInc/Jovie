@@ -42,6 +42,7 @@ export const PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS = [
   '/exp/shell-v1',
   '/demo',
   '/demo/audience',
+  '/demo/founder-video',
   '/demo/showcase/analytics',
   '/demo/showcase/earnings',
   '/demo/showcase/links',
