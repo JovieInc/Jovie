@@ -24,6 +24,7 @@ on:
       - 'scripts/security/advisory-exceptions.json'
       - 'scripts/security-advisory-intake.mjs'
       - 'scripts/lib/security-advisory-policy.mjs'
+      - 'scripts/lib/security-advisory-renewal.mjs'
       - '.github/workflows/security-advisory-loop.yml'
   repository_dispatch:
     types: [clock_security_advisory_loop]

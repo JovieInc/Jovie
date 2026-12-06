@@ -156,7 +156,10 @@ test('ordinary unit tests have no independent rendered surface', () => {
 
 test('mixed chat changes keep their real surface and name the unavailable interactive states', () => {
   const actual = routeChangedFiles(CHAT_REGRESSION);
-  assert.deepEqual(actual.routes, ['/app/chat']);
+  assert.deepEqual(actual.routes, [
+    '/app/chat',
+    '/renders/surfaces/chat-tool-result',
+  ]);
   assert.equal(actual.shouldReview, true);
   assert.equal(actual.review_status, 'unavailable');
   assert.deepEqual(actual.missingCoverage, [
@@ -169,11 +172,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       file: 'apps/web/lib/chat/new-chat-intent.ts',
       reason: 'missing-state-producer',
       requiredState: 'chat-conversation-reset',
-    },
-    {
-      file: 'apps/web/lib/chat/tool-ui-registry.ts',
-      reason: 'missing-state-producer',
-      requiredState: 'chat-tool-result',
     },
   ]);
 });
@@ -302,7 +300,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     writeFileSync(
       join(artifactDir, 'routing.json'),
       JSON.stringify({
-        ...routeChangedFiles(['apps/web/lib/chat/tool-ui-registry.ts']),
+        ...routeChangedFiles(['apps/web/lib/chat/message-text.ts']),
         head_sha: head,
       })
     );
@@ -328,7 +326,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     assert.equal(actual.advisory, false);
     assert.equal(actual.status, 'unavailable');
     assert.deepEqual(actual.missingEvidence, [
-      'unsupported-surface:apps/web/lib/chat/tool-ui-registry.ts',
+      'unsupported-surface:apps/web/lib/chat/message-text.ts',
     ]);
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });

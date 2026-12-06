@@ -33,7 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          # The census and byte report only read the checked-out commit.
+          fetch-depth: 1
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -49,7 +50,7 @@ jobs:
       - name: Run main-health checks
         env:
           # Certify the checked-out tree as it stands. On main this is what origin/main...HEAD
-          # already meant; a dispatch on another ref has no origin/main fetched (depth 2).
+          # already meant; a dispatch on another ref has no origin/main fetched.
           TURBO_SCM_BASE: HEAD
         run: node scripts/main-health.mjs --out "$RUNNER_TEMP/main-health.json"
 

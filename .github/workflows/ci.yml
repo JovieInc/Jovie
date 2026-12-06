@@ -3348,9 +3348,26 @@ jobs:
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         # Deterministic gzip sizes from the build manifests; a few seconds.
         # Ratchet lives in apps/web/scripts/route-js-budgets.json.
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: route-js-attribution.json
+      - name: Stage route JS attribution
+        id: stage-route-js-attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''
+        env:
+          PLAYWRIGHT_ARTIFACT_PATHS: route-js-attribution.json
+        run: node .github/scripts/guard-playwright-artifacts.mjs --run -- true
+      - name: Retain route JS attribution
+        if: failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: route-js-attribution
+          path: route-js-attribution.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Enforce route render modes and HTML weight
         # Reads prerender-manifest.json from the build above (no server, no
         # network): fails when a route loses cacheability (static -> ISR ->

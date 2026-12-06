@@ -6,6 +6,20 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
 
+test('captures public pricing when either feature copy source changes', () => {
+  for (const file of [
+    'apps/web/lib/billing/public-pricing-features.ts',
+    'apps/web/lib/entitlements/registry.ts',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/pricing'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
   const homepage = 'apps/web/data/homepageEditorialCopy.ts';
@@ -41,6 +55,24 @@ test('document comment anchor logic has no rendered surface and leaves neighbori
   );
 
   const neighbor = 'apps/web/lib/creator-documents/CommentThread.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the standalone /you seed adapter does not require rendered evidence', () => {
+  const files = [
+    'apps/web/lib/synthetic/you-proof-db-store.ts',
+    'apps/web/lib/synthetic/you-proof.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/synthetic/ProofPreview.tsx';
   assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
@@ -308,4 +340,23 @@ test('background catalog reads require the loaded authenticated chat capture', (
       file
     );
   }
+});
+
+test('audio matching and ISRC parsing are non-rendering and neighboring UI still fails closed', () => {
+  const files = [
+    'apps/web/lib/audio/match-audio-upload.ts',
+    'apps/web/lib/smart-link-mvp/parse-input.ts',
+    'apps/web/lib/youtube-library/isrc.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });

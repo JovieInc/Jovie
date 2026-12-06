@@ -34,9 +34,9 @@
     "setup-claim-handle": {
       "width": 696,
       "height": 376,
-      "sourceHash": "ba8638f3fe2507ee39f0da3d53c371dc33ff1cadd7a23f5b39721903df0432f0",
+      "sourceHash": "5727c652dcd5ebdf0b6b3de0caa78d5c9c18af7607f08f7fccf4176c72772ac7",
       "specHash": "8e8165321af2f58428e0d98ae5f458702ea14d0331883630a01c31630c875ffd",
-      "renderedAt": "2026-12-06T02:41:00.894Z",
+      "renderedAt": "2026-12-06T16:41:02.708Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx",

@@ -165,7 +165,7 @@ describe('render surface shell composition', () => {
     }
   );
 
-  it.each(['library-work', 'notification'])(
+  it.each(['chat-tool-result', 'library-work', 'notification'])(
     'keeps the existing fixture admission guard for %s',
     async surface => {
       guard.enabled = false;
