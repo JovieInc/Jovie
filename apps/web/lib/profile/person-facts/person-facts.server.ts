@@ -5,7 +5,8 @@ import { getExactProfileAccess } from '@/lib/auth/profile-access';
 import { requireAuth } from '@/lib/auth/session';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { creatorPersonFacts, creatorProfiles } from '@/lib/db/schema/profiles';
+import { creatorPersonFacts } from '@/lib/db/schema/creator-person-facts';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   CREATOR_ROLES,
   type CreatorRole,

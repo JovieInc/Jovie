@@ -12,7 +12,6 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
-import type { PersonFactValue } from '@/lib/profile/person-facts/registry';
 import { users } from './auth';
 import {
   claimInviteStatusEnum,
@@ -26,7 +25,6 @@ import {
   ingestionStatusEnum,
   outreachChannelEnum,
   outreachStatusEnum,
-  personFactVisibilityEnum,
   photoStatusEnum,
   profileClaimRoleEnum,
   profileOwnershipActionEnum,
@@ -113,14 +111,11 @@ export interface FitScoreBreakdown {
   };
 }
 
-// Creator profiles table
 export const creatorProfiles = pgTable(
   'creator_profiles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // @deprecated — ownership now tracked via userProfileClaims join table.
-    // Kept for backward compatibility during migration. Will be removed once
-    // all consumers are migrated to use userProfileClaims/activeProfileId.
+    // @deprecated Use userProfileClaims and activeProfileId for ownership.
     userId: uuid('user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -233,9 +228,7 @@ export const creatorProfiles = pgTable(
     stripeConnectLastSyncedAt: timestamp('stripe_connect_last_synced_at'),
     stripeConnectLastEventAt: timestamp('stripe_connect_last_event_at'),
     nextTaskNumber: integer('next_task_number').default(1).notNull(),
-    // Monotonic compare-and-swap token for dashboard profile edits. This is
-    // intentionally separate from updatedAt so JSON timestamp precision can
-    // never turn a valid edit into a false conflict.
+    // Compare-and-swap token independent of JSON timestamp precision.
     profileEditVersion: integer('profile_edit_version').default(1).notNull(),
     smsAccessRequestedAt: timestamp('sms_access_requested_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -776,30 +769,3 @@ export const insertProfileOwnershipLogSchema =
   createInsertSchema(profileOwnershipLog);
 export const selectProfileOwnershipLogSchema =
   createSelectSchema(profileOwnershipLog);
-
-export const creatorPersonFacts = pgTable(
-  'creator_person_facts',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    creatorProfileId: uuid('creator_profile_id')
-      .notNull()
-      .references(() => creatorProfiles.id, { onDelete: 'cascade' }),
-    fieldKey: text('field_key').notNull(),
-    value: jsonb('value').$type<PersonFactValue>().notNull(),
-    visibility: personFactVisibilityEnum('visibility')
-      .notNull()
-      .default('private'),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  table => [
-    uniqueIndex('creator_person_facts_profile_field_idx').on(
-      table.creatorProfileId,
-      table.fieldKey
-    ),
-  ]
-);
