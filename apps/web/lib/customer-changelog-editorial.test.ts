@@ -347,7 +347,7 @@ describe('committed overlay against the published changelog', () => {
     expect(
       latest && applyCustomerChangelogEditorialToRelease(latest).sections.fixed
     ).toEqual([
-      expect.stringMatching(/^\*\*QR codes, drawn on your device\*\* /),
+      expect.stringMatching(/^\*\*Profile QR codes are made by Jovie\*\* /),
     ]);
   });
 
