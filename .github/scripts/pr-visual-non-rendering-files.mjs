@@ -106,6 +106,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
   'apps/web/lib/connectors/availability.server.ts',
   'apps/web/lib/connectors/token-vault.ts',
+  'apps/web/lib/utils/pii-encryption.ts',
   'apps/web/lib/connectors/types.ts',
   // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
   'apps/web/app/api/cron/billing-reconciliation/route.ts',
