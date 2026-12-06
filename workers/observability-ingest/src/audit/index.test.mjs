@@ -6,6 +6,7 @@ import { test } from 'node:test';
 
 import worker, {
   handle,
+  MAX_AUDIT_BODY_BYTES,
   matchesTarget,
   retain,
   sanitizeEvent,
@@ -92,6 +93,66 @@ test('rejects unsigned and wrongly signed writes', async () => {
     e
   );
   assert.equal(unsigned.status, 401);
+});
+
+test('rejects malformed signatures without reading the request body', async () => {
+  for (const signature of [null, 'sha256=deadbeef']) {
+    let pulled = false;
+    const body = new ReadableStream(
+      {
+        pull() {
+          pulled = true;
+          throw new Error('body must not be read');
+        },
+      },
+      { highWaterMark: 0 }
+    );
+    const response = await handle(
+      new Request(
+        'https://jovie-fleet-audit.tim-fd8.workers.dev/v1/events',
+        {
+          method: 'POST',
+          body,
+          duplex: 'half',
+          headers: signature
+            ? { 'x-fleet-audit-signature': signature }
+            : undefined,
+        }
+      ),
+      env()
+    );
+
+    assert.equal(response.status, 401);
+    assert.equal(pulled, false);
+  }
+});
+
+test('cancels streamed writes that exceed the audit byte limit', async () => {
+  let canceled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(MAX_AUDIT_BODY_BYTES + 1));
+    },
+    cancel() {
+      canceled = true;
+    },
+  });
+  const response = await handle(
+    new Request('https://jovie-fleet-audit.tim-fd8.workers.dev/v1/events', {
+      method: 'POST',
+      body,
+      duplex: 'half',
+      headers: {
+        'content-length': '1',
+        'x-fleet-audit-signature': `sha256=${'0'.repeat(64)}`,
+      },
+    }),
+    env()
+  );
+
+  assert.equal(response.status, 413);
+  assert.equal(canceled, true);
+  assert.equal(body.locked, false);
 });
 
 test('ingest is idempotent and accounts bytes against the monthly budget', async () => {
