@@ -112,8 +112,8 @@
       "@storybook/nextjs-vite@10.6.2": "patches/@storybook__nextjs-vite@10.6.2.patch",
       "@vercel/fun@1.3.0": "patches/@vercel__fun@1.3.0.patch",
       "eslint-plugin-react@7.37.5": "patches/eslint-plugin-react@7.37.5.patch",
-      "next@16.4.5": "patches/next@16.4.5.patch",
       "nextra@4.6.1": "patches/nextra@4.6.1.patch",
+      "next@16.4.5": "patches/next@16.4.5.patch",
       "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch",
       "prebuild-install@7.1.3": "patches/prebuild-install@7.1.3.patch",
       "zod@4.6.7": "patches/zod@4.6.7.patch"

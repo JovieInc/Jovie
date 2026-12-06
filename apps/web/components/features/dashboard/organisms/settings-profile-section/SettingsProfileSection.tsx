@@ -2,7 +2,7 @@
 
 import { Button, HostDrawnInput, Input } from '@jovie/ui';
 import { AlertCircle } from 'lucide-react';
-import { type CSSProperties, useCallback, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
 import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import {
@@ -70,7 +70,6 @@ export function SettingsProfileSection({
     profileSaveStatus,
     setProfileSaveStatus,
     handleAvatarUpload,
-    handleAvatarUpdate,
     saveProfile,
     flushSave,
   } = useSettingsProfile({
@@ -156,12 +155,7 @@ export function SettingsProfileSection({
           ))}
           <DrawerPropertyRow
             label='Photo'
-            value={
-              <ProfilePhotoAction
-                onUpload={handleAvatarUpload}
-                onUpdate={handleAvatarUpdate}
-              />
-            }
+            value={<ProfilePhotoAction onUpload={handleAvatarUpload} />}
           />
         </div>
         <div className='flex min-h-7 min-w-0 items-center justify-between gap-2'>
@@ -209,6 +203,7 @@ export function SettingsProfileSection({
           </span>
           <div className='flex justify-start sm:pt-0.5'>
             <AvatarUploadable
+              key={artist.id}
               src={artist.image_url}
               alt={artist.name || 'Profile photo'}
               name={artist.name || artist.handle}
@@ -216,7 +211,6 @@ export function SettingsProfileSection({
               uploadable
               showHoverOverlay
               onUpload={handleAvatarUpload}
-              onSuccess={handleAvatarUpdate}
               onError={message => toast.error(message)}
               maxFileSize={AVATAR_MAX_FILE_SIZE_BYTES}
               acceptedTypes={SUPPORTED_IMAGE_MIME_TYPES}
@@ -368,22 +362,12 @@ export function SettingsProfileSection({
 
 function ProfilePhotoAction({
   onUpload,
-  onUpdate,
 }: Readonly<{
   onUpload: (file: File) => Promise<string>;
-  onUpdate: (imageUrl: string) => Promise<void>;
 }>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadAndUpdate = useCallback(
-    async (file: File) => {
-      const imageUrl = await onUpload(file);
-      await onUpdate(imageUrl);
-      return imageUrl;
-    },
-    [onUpload, onUpdate]
-  );
   const { isUploading, handleFileUpload } = useAvatarUpload({
-    onUpload: uploadAndUpdate,
+    onUpload,
     onError: message => toast.error(message),
     maxFileSize: AVATAR_MAX_FILE_SIZE_BYTES,
     acceptedTypes: SUPPORTED_IMAGE_MIME_TYPES,

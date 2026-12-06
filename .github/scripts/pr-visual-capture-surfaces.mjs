@@ -110,8 +110,9 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
 
 // Ordinary colocated tests are not a rendered surface. Stories and visual-QA
 // specs remain candidates; this does not remove their actual component source.
+// Web unit tests and native test targets (JovieTests, JovieUITests) never ship.
 const UNIT_TEST_FILE =
-  /^(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?$/;
+  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.

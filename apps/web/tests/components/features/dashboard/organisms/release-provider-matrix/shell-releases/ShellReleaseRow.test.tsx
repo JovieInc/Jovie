@@ -167,7 +167,7 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(trigger.className).not.toContain('focus-visible:opacity-100');
   });
 
-  it('uses the shell typography tokens for the release title and subtitle', () => {
+  it('aligns the release title and subtitle in one truncating row', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -180,16 +180,16 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // text-overflow needs a block box: the ellipsis lives on the inner span,
-    // never on the inline-flex link, and the artist line gives way first.
+    // The title truncates inside its link and secondary text shrinks first.
     const title = screen.getByText('Lost in the Light');
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
-    expect(title.parentElement).toHaveClass('font-caption', 'leading-[1.2]');
-    expect(screen.getByText('Bahamas · Single')).toHaveClass(
-      'text-2xs',
-      'min-w-0'
-    );
+    const titleLink = title.parentElement;
+    const subtitle = screen.getByText('Bahamas · Single');
+    expect(titleLink).toHaveClass('font-caption', 'leading-none');
+    expect(subtitle).toHaveClass('truncate', 'leading-none', 'shrink-9999');
+    expect(subtitle.parentElement).toBe(titleLink?.parentElement);
+    expect(subtitle.parentElement).toHaveClass('flex', 'items-center');
   });
 
   it('keeps the title target at the 24px WCAG 2.5.8 floor in the dense row', () => {

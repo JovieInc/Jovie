@@ -1,10 +1,7 @@
 diff --git a/dist/src/install-node.js b/dist/src/install-node.js
 --- a/dist/src/install-node.js
 +++ b/dist/src/install-node.js
-@@ -14,10 +14,9 @@
- Object.defineProperty(exports, "__esModule", { value: true });
- exports.installNode = exports.generateNodeTarballUrl = void 0;
- const tar_1 = require("tar");
+@@ -17,7 +17,6 @@
  const promisepipe_1 = __importDefault(require("promisepipe"));
  const node_fetch_1 = __importDefault(require("node-fetch"));
  const debug_1 = __importDefault(require("debug"));
@@ -17,7 +14,7 @@ diff --git a/dist/src/install-node.js b/dist/src/install-node.js
          else {
              debug('Extracting Node.js %s tarball to %o', version, dest);
 -            yield (0, promisepipe_1.default)(res.body, (0, node_zlib_1.createGunzip)(), (0, tar_1.extract)({ strip: 1, C: dest }));
-+            yield (0, tar_1.extract)({ input: res.body, strip: 1, C: dest });
++            yield (0, tar_1.extract)({ input: res.body, strip: 1, cwd: dest });
          }
      });
  }
@@ -45,7 +42,7 @@ diff --git a/dist/src/install-python.js b/dist/src/install-python.js
 -                .on('end', resolve);
 -        });
 +        debug('Extracting Python %s tarball to %o', version, dest);
-+        return (0, tar_1.extract)({ input: res.body, strip: 1, C: dest });
++        return (0, tar_1.extract)({ input: res.body, strip: 1, cwd: dest });
      });
  }
  exports.installPython = installPython;

@@ -99,7 +99,7 @@ def upsert_intake(event: dict, sh=None, now: float | None = None, linear=_UNSET)
         existing = linear_intake_issue(linear, team["id"], fingerprint, destination)
         if not existing:
             return ensure_linear_intake(linear, event) or None
-        update_intake_recurrence(linear, existing, event)
+        update_intake_recurrence(linear, existing, event, team)
         return existing
     except Exception as error:  # noqa: BLE001 - a cooled-down or erroring Linear defers visibly
         print(f"intake deferred: fingerprint {fingerprint} could not reach Linear "
@@ -108,22 +108,47 @@ def upsert_intake(event: dict, sh=None, now: float | None = None, linear=_UNSET)
         return None
 
 
-def update_intake_recurrence(linear, issue_id: str, event: dict) -> None:
+def update_intake_recurrence(linear, issue_id: str, event: dict, team: dict) -> None:
     """A repeated fingerprint updates its one Linear issue once per distinct occurrence
-    (JOV-13077): identical evidence re-upserts silently, new evidence records one comment."""
+    A workflow failure after closure returns the issue to Backlog before recording it."""
     marker = f"<!-- {remediation.INTAKE_LABEL}-occurrence:{intake_occurrence(event)} -->"
     try:
-        data = linear.gql('query($i:String!,$m:String!){issue(id:$i){comments(filter:{body:{contains:$m}},first:5){nodes{body}}}}',
-                          {"i": issue_id, "m": marker})
-        nodes = (((data or {}).get("issue") or {}).get("comments") or {}).get("nodes") or []
+        data = linear.gql(
+            'query($i:String!,$m:String!){issue(id:$i){state{type} completedAt canceledAt '
+            'comments(filter:{body:{contains:$m}},first:5){nodes{body}}}}',
+            {"i": issue_id, "m": marker},
+        )
+        issue = data["issue"]
+        nodes = issue["comments"]["nodes"]
         if any(isinstance(note, dict) and marker in (note.get("body") or "") for note in nodes):
             return
+        reopen_workflow_intake(linear, issue_id, issue, event, team)
         linear.gql('mutation($i:String!,$b:String!){commentCreate(input:{issueId:$i,body:$b}){success}}',
                    {"i": issue_id, "b": intake_recurrence_body(event)})
     except Exception as error:  # noqa: BLE001 - the issue exists; the next occurrence re-attempts
         print(f"intake recurrence deferred: issue {issue_id} could not record occurrence "
               f"({type(error).__name__}: {error})", file=sys.stderr)
         return
+
+
+def reopen_workflow_intake(linear, issue_id: str, issue: dict, event: dict, team: dict) -> None:
+    subject = event.get("subject")
+    if not isinstance(subject, dict) or not subject.get("workflow"):
+        return
+    state_type = issue["state"]["type"]
+    if state_type not in remediation.CLOSED_STATE_TYPES:
+        return
+    closed_at = remediation.iso_epoch(issue["completedAt" if state_type == "completed" else "canceledAt"])
+    observed_at = remediation.iso_epoch(event.get("first_seen"))
+    if closed_at is None or observed_at is None or observed_at <= closed_at:
+        return  # A stale delivery must not undo a closure.
+    backlog = next(state["id"] for state in team["states"]["nodes"] if state["name"] == "Backlog")
+    data = linear.gql(
+        'mutation($i:String!,$s:String!){issueUpdate(id:$i,input:{stateId:$s}){success}}',
+        {"i": issue_id, "s": backlog},
+    )
+    if data["issueUpdate"]["success"] is not True:
+        raise RuntimeError("Linear did not reopen the intake issue")
 
 
 def intake_occurrence(event: dict) -> str:

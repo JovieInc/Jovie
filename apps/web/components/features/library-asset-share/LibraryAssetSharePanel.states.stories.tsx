@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import { LibraryAssetSharePanel } from './LibraryAssetSharePanel';
@@ -79,6 +79,8 @@ const meta = {
     const previous = target.__jovieApiMock;
     target.__jovieApiMock = request => {
       if (request.url.pathname.startsWith('/api/library/asset-share')) {
+        if (parameters.shareApi === 'pending')
+          return new Promise<Response>(() => {});
         return parameters.shareApi === 'fail'
           ? new Response(null, { status: 500 })
           : Response.json({ share: privateShare });
@@ -97,17 +99,69 @@ type Story = StoryObj<typeof meta>;
 /** Empty: no profile context yet, so no link exists and none is requested. */
 export const EmptyNoProfile: Story = {
   args: { profileId: null, artistHandle: null, initialShare: null },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Select a profile to share'
+    );
+    await expect(
+      canvas.queryByRole('button', { name: 'Copy link' })
+    ).toBeNull();
+  },
 };
 
-/** Error: generating the link failed; the row keeps its placeholder. */
+/** Error: the row keeps its geometry and offers retry instead of a copy action. */
 export const ErrorLinkUnavailable: Story = {
   args: { initialShare: null },
   parameters: { shareApi: 'fail' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Retry Share Link' })
+    ).toBeEnabled();
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Could not load link'
+    );
+    await expect(
+      canvas.queryByRole('button', { name: 'Copy link' })
+    ).toBeNull();
+  },
 };
 
-/** Partial: a stored link without profile context; its actions are held. */
+export const PendingLink: Story = {
+  args: { initialShare: null },
+  parameters: { shareApi: 'pending' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Generating link...'
+    );
+    await expect(
+      canvas.queryByRole('button', { name: 'Copy link' })
+    ).toBeNull();
+  },
+};
+
+/** Partial: a stored link without a profile ID keeps its copy action. */
 export const PartialNoProfileContext: Story = {
   args: { profileId: null },
+};
+
+/** Read-only: a stored bearer link can be copied; mutations need profile context. */
+export const ReadOnlyStoredLink: Story = {
+  args: { profileId: null, artistHandle: null, onSharePrivately: fn() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByTestId('library-asset-share-url-r1')
+    ).toHaveTextContent('jov.ie/p/story-private');
+    await expect(
+      canvas.getByRole('button', { name: 'Copy link' })
+    ).toBeEnabled();
+    await expect(
+      canvas.queryByRole('button', { name: 'Share link actions for Drive' })
+    ).toBeNull();
+  },
 };
 
 /** Long content: a long release title and share URL. */
