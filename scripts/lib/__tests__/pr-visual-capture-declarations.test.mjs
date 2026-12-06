@@ -66,7 +66,8 @@ test('malformed or missing declarations fail loudly', t => {
   });
   assert.ok(ok.nonRendering.has('a/b/data.ts'));
 
-  for (const [doc, error] of [
+  /** @type {Array<[unknown, RegExp]>} */
+  const bad = [
     ['{', /not valid JSON/],
     [[], /must be an object/],
     [{ 'x.ts': { routes: ['/a'] } }, /needs a "why"/],
@@ -79,7 +80,8 @@ test('malformed or missing declarations fail loudly', t => {
     [{ 'x.ts': { none: 'n', why: 'w' } }, /takes no other key/],
     [{ 'x.ts': { routes: ['/a'], why: 'w', owner: 'me' } }, /unknown key/],
     [{ 'sub/x.ts': { none: 'n' } }, /file name in this directory/],
-  ]) {
+  ];
+  for (const [doc, error] of bad) {
     write('c', doc);
     assert.throws(() => loadCaptureDeclarations(root), error);
   }

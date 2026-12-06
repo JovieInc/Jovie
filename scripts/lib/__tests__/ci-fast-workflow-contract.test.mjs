@@ -1449,6 +1449,17 @@ describe('ci-fast bounded parallel workflow', () => {
         join(repo, 'scripts/lanes/lane_runner.py'),
         readFileSync(resolve(REPO_ROOT, 'scripts/lanes/lane_runner.py'))
       );
+      // A real checkout declares at least one test per script-contract lane;
+      // an empty catalog fails closed, so the fixture carries one of each.
+      mkdirSync(join(repo, 'scripts/lib/__tests__'), { recursive: true });
+      writeFileSync(
+        join(repo, 'scripts/lib/__tests__/fixture-node.test.mjs'),
+        "// ci-lane: script-contract-node\nimport test from 'node:test';\ntest('fixture', () => {});\n"
+      );
+      writeFileSync(
+        join(repo, 'scripts/lib/__tests__/fixture-vitest.test.mjs'),
+        "// ci-lane: script-contract-vitest\nimport { it } from 'vitest';\nit('fixture', () => {});\n"
+      );
       writeFileSync(changedPath, 'export const value = 1;\n');
       expect(runGit(['init', '--initial-branch=main']).status).toBe(0);
       expect(

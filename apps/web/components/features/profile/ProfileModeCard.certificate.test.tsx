@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileModeCard, ProfileModeCardAction } from './ProfileModeCard';
 
-const ACCENT = { accent: 'orange', strength: 'text' } as const;
+const ACCENT = { accent: 'pulse', strength: 'text' } as const;
 
 describe('ProfileModeCard: certificate states', () => {
   it('has no axe violations with the eyebrow only', async () => {

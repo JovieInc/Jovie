@@ -58,6 +58,7 @@ test('parses a declaration in the leading comment block only', () => {
 });
 
 test('a malformed, misplaced, repeated or unknown declaration throws', () => {
+  /** @type {Array<[string, RegExp]>} */
   const cases = [
     ['// ci-lane:script-contract-node\n', /malformed/u],
     ['// CI-Lane: script-contract-node\n', /malformed/u],

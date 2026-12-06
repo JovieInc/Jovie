@@ -457,11 +457,8 @@ test('external captures cannot be certified by empty-shell PNGs or a wrong assig
 });
 
 test('the dialog focus trap hook is behavior, not paint', () => {
-  assert.equal(
-    routeChangedFiles(['apps/web/lib/a11y/modal-focus-boundary.ts'])
-      .shouldReview,
-    false
-  );
+  const files = ['apps/web/lib/a11y/modal-focus-boundary.ts'];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
 });
 
 test('other content-record files stay unsupported surfaces', () => {
