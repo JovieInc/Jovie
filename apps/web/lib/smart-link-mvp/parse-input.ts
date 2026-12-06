@@ -1,7 +1,8 @@
 import { isReleaseProviderUrl } from '@/lib/agent-acquisition/release-resolution';
+import { normalizeIsrc } from '@/lib/youtube-library/isrc';
 import { LINK_QUERY_MAX } from './contract';
 
-const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+export { normalizeIsrc } from '@/lib/youtube-library/isrc';
 
 export type ParsedLinkInput =
   | {
@@ -21,11 +22,6 @@ export type ParsedLinkInput =
 
 function invalid(): ParsedLinkInput {
   return { kind: 'invalid', code: 'UNSUPPORTED_INPUT' };
-}
-
-export function normalizeIsrc(value: string): string | null {
-  const compact = value.trim().replaceAll('-', '').toUpperCase();
-  return ISRC_PATTERN.test(compact) ? compact : null;
 }
 
 /** Stable dedupe identity for a DSP URL. Null when the URL has no stable id. */
