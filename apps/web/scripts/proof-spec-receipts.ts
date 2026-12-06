@@ -75,19 +75,27 @@ function countTypes(value: unknown, counts: Map<string, number>) {
   for (const nested of Object.values(value)) countTypes(nested, counts);
 }
 
+function sampleAt<T>(samples: readonly T[], index: number): T {
+  const sample = samples[index];
+  if (sample === undefined) {
+    throw new Error(`Expected measurement sample at index ${index}`);
+  }
+  return sample;
+}
+
 function collectHttp(record: RecordReceipt) {
   const samples = Array.from({ length: sampleSize }, sampleHttp);
   const ttfb = samples.map(sample => sample.ttfb).sort((a, b) => a - b);
   const middle = ttfb.length / 2;
   record(
     'ttfbMedian',
-    Math.round((ttfb[middle - 1]! + ttfb[middle]!) / 2),
+    Math.round((sampleAt(ttfb, middle - 1) + sampleAt(ttfb, middle)) / 2),
     'curl HTTPS GET, median time_starttransfer',
     ttfb.length
   );
   record(
     'ttfbP75',
-    Math.round(ttfb[Math.ceil(ttfb.length * 0.75) - 1]!),
+    Math.round(sampleAt(ttfb, Math.ceil(ttfb.length * 0.75) - 1)),
     'curl HTTPS GET, nearest-rank p75 time_starttransfer',
     ttfb.length
   );
@@ -119,7 +127,7 @@ function collectHttp(record: RecordReceipt) {
     );
   }
 
-  const body = samples[0]!.body;
+  const body = sampleAt(samples, 0).body;
   record(
     'htmlBrotliBytes',
     body.length,
@@ -131,7 +139,10 @@ function collectHttp(record: RecordReceipt) {
   const scripts = html.matchAll(
     /<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
   );
-  for (const [, json] of scripts) countTypes(JSON.parse(json!), counts);
+  for (const [, json] of scripts) {
+    if (json === undefined) throw new Error('Missing JSON-LD script body');
+    countTypes(JSON.parse(json), counts);
+  }
   record(
     'musicRecordings',
     counts.get('MusicRecording') ?? 0,
@@ -187,16 +198,34 @@ async function collectBrowser(record: RecordReceipt) {
           );
           // Fixed observation window after load for comparable lab runs.
           await new Promise(resolve => setTimeout(resolve, 5000));
-          const result = await page.evaluate(() =>
+          const result: unknown = await page.evaluate(() =>
             Reflect.get(window, 'specVitals')
           );
-          scores.push(result);
+          if (
+            !result ||
+            typeof result !== 'object' ||
+            !('lcp' in result) ||
+            !('cls' in result) ||
+            typeof result.lcp !== 'number' ||
+            typeof result.cls !== 'number' ||
+            !Number.isFinite(result.lcp) ||
+            !Number.isFinite(result.cls)
+          ) {
+            throw new Error('Expected finite LCP and CLS measurements');
+          }
+          scores.push({ lcp: result.lcp, cls: result.cls });
         } finally {
           await context.close();
         }
       }
-      const lcp = scores.map(score => score.lcp).sort((a, b) => a - b)[1]!;
-      const cls = scores.map(score => score.cls).sort((a, b) => a - b)[1]!;
+      const lcp = sampleAt(
+        scores.map(score => score.lcp).sort((a, b) => a - b),
+        1
+      );
+      const cls = sampleAt(
+        scores.map(score => score.cls).sort((a, b) => a - b),
+        1
+      );
       const method = `Playwright Chromium ${profile}, median of fresh contexts; web-vitals observed 5 seconds after load`;
       record(
         form === 'desktop' ? 'desktopLcp' : 'mobileLcp',
