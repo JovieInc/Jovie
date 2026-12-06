@@ -13,7 +13,19 @@ const ITEMS: readonly StackableBadgeItem[] = [
 const meta: Meta<typeof StackableBadgeGroup> = {
   title: 'UI/Atoms/StackableBadgeGroup',
   component: StackableBadgeGroup,
-  parameters: { layout: 'centered' },
+  parameters: {
+    layout: 'centered',
+    // Internal StackEntry and OverflowDisclosure props, driven by the group.
+    jovie: {
+      uncoveredProps: [
+        'index',
+        'expanded',
+        'muted',
+        'onActivate',
+        'overflowCount',
+      ],
+    },
+  },
   tags: ['autodocs'],
 };
 
