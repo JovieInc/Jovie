@@ -1,4 +1,4 @@
-import { readBoundedRequestText } from '../../lib/bounded-request-text.ts';
+import { readBoundedRequestText } from './bounded-request-text.ts';
 import { HubError } from './core.ts';
 
 export async function readRequestText(

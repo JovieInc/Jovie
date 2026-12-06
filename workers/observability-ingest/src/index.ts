@@ -1,4 +1,4 @@
-import { readBoundedRequestText } from '../../lib/bounded-request-text.ts';
+import { readBoundedRequestText } from '../../mesh-hub/src/bounded-request-text.ts';
 import { fingerprintObservabilityReport } from './fingerprint.ts';
 import {
   type ObservabilityReport,
