@@ -177,8 +177,19 @@ describe('mounted homepage FAQ System B source contract', () => {
     expect(focusRuleStart).toBeGreaterThanOrEqual(0);
     expect(reducedMotionStart).toBeGreaterThan(focusRuleStart);
     expect(focusRule).toContain('box-shadow:');
-    expect(focusRule).toContain('box-shadow 150ms');
-    expect(focusRule).toContain('border-color 150ms');
+    expect(focusRule).toContain(
+      'box-shadow var(--duration-subtle) var(--ease-drawer)'
+    );
+    expect(focusRule).toContain(
+      'border-color var(--duration-subtle) var(--ease-drawer)'
+    );
+    expect(designSystem).toContain(
+      '--duration-subtle: var(--ds-motion-subtle-duration);'
+    );
+    expect(designSystem).toContain('--ds-motion-subtle-duration: 150ms;');
+    expect(designSystem).toContain(
+      '--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);'
+    );
     expect(focusRule).not.toContain('transform');
 
     expect(reducedMotion).toContain(

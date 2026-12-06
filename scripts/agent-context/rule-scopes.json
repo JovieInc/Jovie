@@ -148,7 +148,7 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "1d7c86cddb665dac199b14ec1766af00fa9a0cad04918945a2e1939f151db3cb"
+    "bodySha256": "69a29348a7d1dcd0f1d6317157fcd1d4f93d7fc9c3505f30fc772528ef653005"
   },
   {
     "file": ".claude/rules/pen.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "59432cac1ce65be551013121a6a00d088d9f393a5ceda427714001b1041edeec"
+    "bodySha256": "93a630db0745f305e7ac3eaf019aaa0ef5a8fbaa2ec1055432d10d2a5bb1e386"
   }
 ]
