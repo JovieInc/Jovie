@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -108,6 +109,76 @@ describe('release share image disclosure', () => {
       status: 200,
       headers: { 'Cache-Control': 'no-store' },
     });
+  });
+
+  it('renders the requested public edition with its artwork and both credited artists', async () => {
+    const released = {
+      ...RELEASE_CONTENT,
+      slug: 'the-deep-end',
+      title: 'The Deep End',
+      artworkUrl: 'https://i.scdn.co/image/the-deep-end',
+      primaryArtists: [
+        { name: 'Cosmic Gate', handle: null },
+        { name: 'Tim White', handle: 'tim' },
+      ],
+    };
+    const remix = {
+      ...released,
+      slug: 'the-deep-end-remix',
+      title: 'The Deep End (Remix)',
+      artworkUrl: 'https://i.scdn.co/image/the-deep-end-remix',
+    };
+    const encodedArtwork = 'data:image/png;base64,cHVibGljLWFydHdvcms=';
+    mocks.creator.mockResolvedValue({
+      id: 'tim-profile',
+      username: 'tim',
+      usernameNormalized: 'tim',
+      displayName: 'Tim White',
+    });
+    mocks.content.mockImplementation(async (profileId: string, slug: string) =>
+      profileId === 'tim-profile'
+        ? ([released, remix].find(edition => edition.slug === slug) ?? null)
+        : null
+    );
+    mocks.image.mockResolvedValue(encodedArtwork);
+
+    await render('tim', 'the-deep-end');
+
+    const [node, options] = mocks.response.mock.calls[0];
+    const text = renderedText(node);
+    expect(text).toContain('by Cosmic Gate and Tim White');
+    expect(text).toContain('jov.ie/tim/the-deep-end');
+    expect(text).not.toContain('(Remix)');
+    expect(mocks.image).toHaveBeenCalledExactlyOnceWith(released.artworkUrl);
+    const markup = new DOMParser().parseFromString(
+      renderToStaticMarkup(node),
+      'text/html'
+    );
+    const artwork = markup.querySelector('img');
+    expect(artwork?.getAttribute('src')).toBe(encodedArtwork);
+    expect(artwork?.alt).toBe(released.title);
+    expect(options).toMatchObject({ status: 200, width: 1200, height: 630 });
+  });
+
+  it('rechecks publication when the same public card URL is requested after unpublish', async () => {
+    mocks.content
+      .mockResolvedValueOnce(RELEASE_CONTENT)
+      .mockResolvedValueOnce(null);
+
+    await render();
+    await render();
+
+    const [, firstOptions] = mocks.response.mock.calls[0];
+    const [node, secondOptions] = mocks.response.mock.calls[1];
+    expect(firstOptions).toMatchObject({ status: 200 });
+    expect(secondOptions).toMatchObject({
+      status: 404,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+    expect(renderedText(node)).not.toMatch(/maya-vale|Midnight Signal/i);
+    expect(mocks.image).toHaveBeenCalledExactlyOnceWith(
+      RELEASE_CONTENT.artworkUrl
+    );
   });
 
   it('renders without artwork for mystery releases, never revealing the title', async () => {
