@@ -86,6 +86,23 @@ describe('ProfileMobileNotificationsFlow', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeVisible();
   });
 
+  it.each(['email', 'sms'] as const)(
+    'focuses the Get updates %s field as one framed field, never a bare input ring',
+    channel => {
+      renderFlow({ step: 'email', channel });
+
+      const input = screen.getByTestId('mobile-email-input');
+      const field = input.closest("[data-component='composite-field']");
+      // The icon (or country picker) and the input share one frame, and the
+      // frame draws the radius-following focus ring (Tim, 2026-12-05).
+      expect(field).not.toBeNull();
+      expect(field).toHaveAttribute('data-shape', 'pill');
+      expect(field).toHaveAttribute('data-surface', 'field');
+      expect(input).toHaveAttribute('data-host-drawn');
+      expect(input.className).not.toMatch(/\b(?:outline-none|ring-)/);
+    }
+  );
+
   it('keeps the inline flow outside modal dialog semantics', () => {
     renderFlow({ presentation: 'inline', step: 'email' });
 
