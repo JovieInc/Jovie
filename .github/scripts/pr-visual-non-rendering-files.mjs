@@ -104,6 +104,14 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
+  // Avatar import and web enrichment use server-side network and storage code.
+  'apps/web/app/onboarding/actions/avatar.ts',
+  'apps/web/lib/ai/tools/safe-fetch-public-html.ts',
+  'apps/web/lib/ingestion/avatar/http-client.ts',
+  'apps/web/lib/ingestion/avatar/network-safety.ts',
+  'apps/web/lib/ingestion/flows/avatar-hosting.ts',
+  'apps/web/lib/ingestion/safe-fetch.ts',
+  'apps/web/lib/ingestion/strategies/base/fetch.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
