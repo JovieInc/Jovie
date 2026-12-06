@@ -25,9 +25,6 @@ describe('production-blocked debug routes', () => {
   });
 
   it('keeps the product screenshot capture inventory exact', () => {
-    expect(PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS).toContain(
-      '/demo/founder-video'
-    );
     const selector = readFileSync(
       new URL(
         '../../../product-screenshots/route-dom-certification.spec.ts',

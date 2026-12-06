@@ -2,11 +2,11 @@
 
 Bake the founder demo's chat panel from a local production build. Use
 the Playwright Chromium from the lockfile, Blender 4.3.2 in CPU mode, and
-FFmpeg with libx264. Serve the standalone build on loopback using the same
-local fixture opt-in as the Product Screenshots workflow.
+FFmpeg with libx264. Serve the standalone build on loopback in the existing
+development fixture mode used by rendered UI checks.
 
 ```sh
-HOSTNAME=127.0.0.1 PORT=3100 E2E_USE_TEST_AUTH_BYPASS=1 node apps/web/.next/standalone/apps/web/server.js
+HOSTNAME=127.0.0.1 PORT=3100 VERCEL_ENV=development node apps/web/.next/standalone/apps/web/server.js
 ```
 
 ```sh
