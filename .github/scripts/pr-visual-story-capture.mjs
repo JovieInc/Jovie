@@ -304,6 +304,19 @@ for (const file of [
   storyRoutes.set(file, growthBoardRoute);
 }
 
+// Costs is operator-only. Capture the actual ledger with synthetic readings.
+const companyBurnRoute =
+  '/iframe.html?id=admin-costs-company-burn-ledger--with-alerts&viewMode=story';
+for (const file of [
+  'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/page.tsx',
+  'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
+  'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+]) {
+  storyRoutes.set(file, companyBurnRoute);
+}
+
 // Capture the shortcut catalog and the dock control that consumes its hint.
 storyRoutes.set(
   'apps/web/lib/keyboard-shortcuts.ts',
