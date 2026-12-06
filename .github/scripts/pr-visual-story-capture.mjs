@@ -166,6 +166,20 @@ for (const [file, id] of audienceAndLibraryStories) {
   }
 }
 
+// This responsive story renders the actual money, release and loading charts.
+const chartConsumersRoute =
+  '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';
+for (const file of [
+  'apps/web/app/app/money/MoneyTrendChart.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleaseClicksSparkline.tsx',
+  'apps/web/components/features/dashboard/ChartConsumers.stories.tsx',
+  'apps/web/components/molecules/ContentChartState.tsx',
+  'packages/ui/charts/line-chart.stories.tsx',
+  'packages/ui/charts/line-chart.tsx',
+]) {
+  storyRoutes.set(file, chartConsumersRoute);
+}
+
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);
 }
