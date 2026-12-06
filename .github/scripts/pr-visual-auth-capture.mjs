@@ -12,7 +12,10 @@ export const AUTH_CAPTURE_ROUTES = [
   ['apps/web/app/auth-return/page.tsx', '/auth-return'],
   ['apps/web/app/mobile-auth-return/page.tsx', '/mobile-auth-return'],
   ['apps/web/lib/auth/constants.ts', '/signin'],
-].map(([file, route]) => [new Set([file]), route]);
+].map(
+  ([file, route]) =>
+    /** @type {[Set<string>, string]} */ ([new Set([file]), route])
+);
 const HEADINGS = {
   '/auth/native-return': 'Return to Jovie',
   '/identity?client_id=logyourbody-web': 'Continue to LogYourBody',
