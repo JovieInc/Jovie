@@ -163,6 +163,21 @@ describe('render surface shell composition', () => {
     );
   });
 
+  it('renders a pinned Voice and brand row on the Library documents capture', async () => {
+    await renderSurface('library-documents');
+    const fixture = await screen.findByTestId(
+      'library-documents-render-fixture'
+    );
+    const buttons = within(fixture).getAllByRole('button');
+    const pinned = within(fixture).getByRole('button', {
+      name: 'Voice and brand, pinned',
+    });
+    const draft = within(fixture).getByRole('button', {
+      name: /Release notes/,
+    });
+    expect(buttons.indexOf(pinned)).toBeLessThan(buttons.indexOf(draft));
+  });
+
   it('renders the actual Approved Photos grid for desktop and phone captures', async () => {
     await renderSurface('library-approved-photos');
     expect(

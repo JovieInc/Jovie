@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
+import { prepareDocumentHistory } from './pr-visual-capture-document-history.mjs';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -15,6 +16,7 @@ import {
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   RELEASE_AUDIO_CAPTURE_ROUTE,
@@ -341,54 +343,26 @@ async function prepareSettingsConnectors(page, timeout) {
   };
 }
 
-async function prepareDocumentHistory(page, timeout) {
-  const fixture = visible(
-    page.getByTestId('library-document-history-render-fixture')
-  );
-  await fixture.waitFor({ timeout });
-  await page.route(
-    '**/api/library/documents/11111111-1111-4111-8111-111111111111/history',
-    request => {
-      if (request.request().method() !== 'GET') return request.abort();
-      return request.fulfill({
-        json: {
-          revisions: [
-            {
-              revision: 2,
-              title: 'Release announcement',
-              authorKind: 'jovie',
-              createdAt: '2026-11-30T14:00:00.000Z',
-            },
-            {
-              revision: 1,
-              title: 'Single announcement draft',
-              authorKind: 'creator',
-              createdAt: '2026-11-29T14:00:00.000Z',
-            },
-          ],
-          nextBefore: null,
-        },
-      });
-    }
-  );
-  await visible(page.getByRole('button', { name: 'More actions' })).click({
-    timeout,
+async function prepareLibraryDocumentsCapture(page, timeout) {
+  const fixture = page.getByTestId('library-documents-render-fixture');
+  const pinned = fixture.getByRole('button', {
+    name: 'Voice and brand, pinned',
   });
-  await visible(page.getByRole('menuitem', { name: 'Version History' })).click({
-    timeout,
-  });
-  const history = visible(
-    page.getByRole('region', { name: 'Version History' })
-  );
-  await history.getByText(/R2 · Jovie/).waitFor({ timeout });
-  await history.getByText(/R1 · Creator/).waitFor({ timeout });
-  await history
-    .getByRole('button', { name: 'Restore version 1' })
-    .click({ trial: true, timeout });
-  return { state: 'library-document-history', presentationOnly: true };
+  const draft = fixture.getByRole('button', { name: /Release notes/ });
+  await pinned.waitFor({ state: 'visible', timeout });
+  await draft.waitFor({ state: 'visible', timeout });
+  const [pinnedBounds, draftBounds] = await Promise.all([
+    pinned.boundingBox(),
+    draft.boundingBox(),
+  ]);
+  if (!pinnedBounds || !draftBounds || pinnedBounds.y >= draftBounds.y)
+    throw new Error('Voice and brand must precede ordinary documents');
+  return { state: 'library-voice-and-brand-pinned', presentationOnly: true };
 }
 
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return prepareLibraryDocumentsCapture(page, timeout);
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
@@ -431,6 +405,11 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-document-history' &&
+      observed.presentationOnly === true
+    );
+  if (route === LIBRARY_DOCUMENTS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-voice-and-brand-pinned' &&
       observed.presentationOnly === true
     );
   if (route === APPROVED_PHOTOS_CAPTURE_ROUTE)

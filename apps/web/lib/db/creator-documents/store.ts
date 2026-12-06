@@ -1,5 +1,4 @@
 import { and, desc, sql as drizzleSql, eq, lt, or } from 'drizzle-orm';
-import { isCanonicalUuid } from '@/lib/auth/profile-access';
 import {
   hashRevision,
   ideaContent,
@@ -21,6 +20,7 @@ import {
   findCapturedPromotion,
   promotionCaptureSql,
 } from './catalog-promotion';
+import { decodeDocumentCursor, encodeDocumentCursor } from './document-cursor';
 
 export class CreatorDocumentConflictError extends Error {
   constructor(
@@ -51,34 +51,22 @@ export class CreatorDocumentConflictError extends Error {
 
 const CREATOR_DOCUMENT_PAGE_SIZE = 50;
 
-function encodeDocumentCursor(input: {
-  readonly createdAtCursor: string;
-  readonly id: string;
-}) {
-  return Buffer.from(
-    JSON.stringify({ createdAt: input.createdAtCursor, id: input.id })
-  ).toString('base64url');
-}
-
-function decodeDocumentCursor(cursor: string | null | undefined) {
-  if (!cursor) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as {
-      createdAt?: unknown;
-      id?: unknown;
-    };
-    const createdAt = String(parsed.createdAt);
-    if (
-      Number.isNaN(new Date(createdAt).getTime()) ||
-      typeof parsed.id !== 'string' ||
-      !isCanonicalUuid(parsed.id)
-    ) {
-      return null;
-    }
-    return { createdAt, id: parsed.id };
-  } catch {
-    return null;
-  }
+// The public capture schema limits keys to 200 characters. Keep the system
+// key outside that namespace and use the existing profile-scoped unique index.
+const VOICE_AND_BRAND_KEY = 'system:voice-and-brand:'.padEnd(201, ':');
+export async function ensureVoiceAndBrandDocument(
+  creatorProfileId: string,
+  userId: string,
+  title: string,
+  body: string
+): Promise<void> {
+  await captureDocument({
+    creatorProfileId,
+    userId,
+    title,
+    body,
+    idempotencyKey: VOICE_AND_BRAND_KEY,
+  });
 }
 
 export async function listCreatorDocuments(
@@ -86,6 +74,7 @@ export async function listCreatorDocuments(
   options: {
     readonly cursor?: string | null;
     readonly documentId?: string;
+    readonly voiceAndBrand?: true;
   } = {}
 ): Promise<CreatorDocumentPage> {
   const cursor = decodeDocumentCursor(options.cursor);
@@ -97,6 +86,7 @@ export async function listCreatorDocuments(
       id: creatorDocuments.id,
       title: creatorDocuments.title,
       kind: creatorDocuments.kind,
+      isVoiceAndBrand: drizzleSql<boolean>`${creatorDocuments.captureIdempotencyKey} = ${VOICE_AND_BRAND_KEY}`,
       stage: creatorDocuments.stage,
       currentRevision: creatorDocuments.currentRevision,
       content: creatorDocumentRevisions.content,
@@ -117,7 +107,9 @@ export async function listCreatorDocuments(
         eq(creatorDocuments.creatorProfileId, creatorProfileId),
         options.documentId
           ? eq(creatorDocuments.id, options.documentId)
-          : undefined,
+          : options.voiceAndBrand
+            ? eq(creatorDocuments.captureIdempotencyKey, VOICE_AND_BRAND_KEY)
+            : drizzleSql`${creatorDocuments.captureIdempotencyKey} is distinct from ${VOICE_AND_BRAND_KEY}`,
         cursor
           ? or(
               drizzleSql`${creatorDocuments.createdAt} < ${cursor.createdAt}::timestamptz`,
@@ -134,8 +126,9 @@ export async function listCreatorDocuments(
 
   const pageRows = rows.slice(0, CREATOR_DOCUMENT_PAGE_SIZE);
   const documents: CreatorDocumentListItem[] = pageRows.map(
-    ({ createdAtCursor: _createdAtCursor, ...row }) => ({
+    ({ createdAtCursor: _createdAtCursor, isVoiceAndBrand, ...row }) => ({
       ...row,
+      ...(isVoiceAndBrand && { isVoiceAndBrand: true as const }),
       updatedAt: row.updatedAt.toISOString(),
     })
   );
@@ -149,7 +142,7 @@ export async function listCreatorDocuments(
   };
 }
 
-export async function captureCreatorIdea(input: {
+type CaptureCreatorIdeaInput = {
   readonly creatorProfileId: string;
   readonly userId: string;
   readonly title: string;
@@ -159,7 +152,18 @@ export async function captureCreatorIdea(input: {
     readonly releaseId: string;
     readonly profileId: string;
   };
-}): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
+};
+
+export async function captureCreatorIdea(input: CaptureCreatorIdeaInput) {
+  if (input.idempotencyKey === VOICE_AND_BRAND_KEY) {
+    throw new Error('Reserved document capture key');
+  }
+  return captureDocument(input);
+}
+
+async function captureDocument(
+  input: CaptureCreatorIdeaInput
+): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
   const selected = input.catalogSelection;
   if (selected && selected.profileId !== input.creatorProfileId)
     throw new CatalogSelectionUnavailable();
@@ -236,7 +240,6 @@ export async function saveCreatorDocumentRevision(input: {
   readonly kind: 'idea' | 'research' | 'script';
   readonly content: CreatorDocumentContent;
   readonly plainText: string;
-  // Set by trusted server callers. The browser save schema strips this field.
   readonly authorKind?: CreatorDocumentRevision['authorKind'];
 }): Promise<number> {
   const revision = nextRevision(input.expectedRevision);
@@ -267,9 +270,7 @@ export async function saveCreatorDocumentRevision(input: {
       "content",
       "plain_text",
       "schema_version",
-      "content_hash",
-      "author_kind",
-      "created_by_user_id"
+      "content_hash", "author_kind", "created_by_user_id"
     )
     select
       advanced.id,
@@ -280,8 +281,7 @@ export async function saveCreatorDocumentRevision(input: {
       ${input.plainText},
       1,
       ${contentHash},
-      ${input.authorKind ?? 'creator'},
-      ${input.userId}
+      ${input.authorKind ?? 'creator'}, ${input.userId}
     from advanced
     returning "revision"
   `);

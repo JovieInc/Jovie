@@ -194,20 +194,20 @@ describe('product lane classifier', () => {
     ).toBe(true);
   });
 
-  it('maps shared Jev evaluator-only edits to the consuming web and contract lanes', () => {
-    const receipt = classifyProductLanes([
-      'packages/jev-evaluation/gateway.mjs',
-      'packages/jev-evaluation/package.json',
-      'packages/jev-evaluation/gateway.test.mjs',
-    ]);
+  it.each([
+    ['jev-evaluation', 'shared-jev-evaluation'],
+    ['growth', 'shared-growth-ledger'],
+  ])('routes %s to the consuming web and contract lanes', (name, rule) => {
+    const paths = ['index.ts', 'package.json', 'index.test.ts'];
+    const receipt = classifyProductLanes(
+      paths.map(file => `packages/${name}/${file}`)
+    );
     expect(receipt.selectedLanes).toEqual(['web', 'cross-product']);
-    expect(
-      receipt.classifications.every(
-        item => item.rule === 'shared-jev-evaluation'
-      )
-    ).toBe(true);
+    expect(receipt.classifications.every(item => item.rule === rule)).toBe(
+      true
+    );
     expect(() =>
-      classifyProductLanes(['packages/jev-evaluation-other/gateway.mjs'])
+      classifyProductLanes([`packages/${name}-other/index.ts`])
     ).toThrow(ProductLaneClassificationError);
   });
   it('selects the consuming product and contract lane for agent transport changes', () => {

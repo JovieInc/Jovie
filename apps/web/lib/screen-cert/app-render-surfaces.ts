@@ -9,6 +9,7 @@ export const APP_RENDER_SURFACE_IDS = [
   'library-catalog',
   'library-document-history',
   'library-work',
+  'library-documents',
   'library-approved-photos',
   'metadata-agent',
   'referral-link',

@@ -1,12 +1,16 @@
 import {
-  APP_FIXTURE_SHARED_FILES,
   HOME_SURVEY_CAPTURE_FILES,
+  HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_FILES,
+  LIBRARY_CATALOG_CAPTURE_ROUTE,
   LIBRARY_DOCUMENT_HISTORY_CAPTURE,
-  LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_FILES,
+  METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_FILES,
+  REFERRAL_LINK_CAPTURE_ROUTE,
+  routeSharedAppFixtures,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
+  SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-app-fixture-files.mjs';
 import {
   BILLING_SUCCESS_CAPTURE_FILES,
@@ -24,13 +28,12 @@ import {
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
-  PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
-  LIBRARY_WORK_CAPTURE_ROUTE,
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
 import {
@@ -39,11 +42,18 @@ import {
   WORK_IA_NAV_CAPTURE_FILES,
 } from './pr-visual-work-ia-capture.mjs';
 
+export {
+  HOME_SURVEY_CAPTURE_ROUTE,
+  LIBRARY_CATALOG_CAPTURE_ROUTE,
+  METADATA_AGENT_CAPTURE_ROUTE,
+  REFERRAL_LINK_CAPTURE_ROUTE,
+  SETTINGS_CONNECTORS_CAPTURE_ROUTE,
+};
+
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
-export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
@@ -80,12 +90,6 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
 export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
-export const LIBRARY_CATALOG_CAPTURE_ROUTE =
-  '/renders/surfaces/library-catalog';
-export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
-export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
-export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
-  '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -108,7 +112,6 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
-
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -308,6 +311,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
   ],
@@ -329,7 +333,6 @@ const EXACT_CAPTURE_ROUTES = [
   [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
-
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -388,6 +391,11 @@ export function routeChangedFiles(files) {
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);
+      if (
+        file ===
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx'
+      )
+        routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       continue;
     }
     const work = workCaptureRouting(file, changed);
@@ -429,17 +437,7 @@ export function routeChangedFiles(files) {
       routes.add(VALUES_CAPTURE_ROUTE);
       continue;
     }
-    if (APP_FIXTURE_SHARED_FILES.has(file)) {
-      routes.add(HOME_SURVEY_CAPTURE_ROUTE);
-      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
-      routes.add(LIBRARY_DOCUMENT_HISTORY_CAPTURE_ROUTE);
-      routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
-      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
-      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
-      routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
-      routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
-      continue;
-    }
+    if (routeSharedAppFixtures(file, routes)) continue;
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -471,6 +469,7 @@ export function routeChangedFiles(files) {
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     // DSP image routing decides how profile art is sized and served.
     else if (
+      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
         file
       )
