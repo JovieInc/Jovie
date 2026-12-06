@@ -65,6 +65,11 @@
       "file": "apps/web/lib/leads/buyer-signal-rules.ts",
       "match": "export const JOVIE_HOSTS = ['jov.ie', 'jovie.com'];",
       "reason": "Exact existing machine host compatibility list in buyer-signal-rules.ts; preserve its classification behavior. This is not a prose claim about the public product domain, and adjacent domain copy remains checked."
+    },
+    {
+      "file": "commit 7f349b470d67c99ac1cfcaf039dc7196676a89b2",
+      "match": "GitHub env \"Production – jovie\", which caps at 100 secrets (JOV-7237).",
+      "reason": "Literal GitHub environment name Production – jovie in published PR27860 commit 7f349b470d67c99ac1cfcaf039dc7196676a89b2; the environment is named that way in GitHub and the pushed message is immutable. This does not exempt any other text or commit."
     }
   ]
 }
