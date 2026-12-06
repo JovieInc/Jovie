@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { decisionCardView, evidenceLabel } from './decision-card-view';
+import {
+  decisionCardThumbnail,
+  decisionCardView,
+  evidenceLabel,
+} from './decision-card-view';
 import { type OvieInboxCase, summerCardFacts } from './inbox';
 
 const NOW = Date.parse('2026-10-29T12:00:00Z');
@@ -126,6 +130,23 @@ describe('decisionCardView', () => {
     );
     expect(view.fallback).toBeNull();
     expect(view.waiting).toEqual({ hours: 26, level: 1 });
+  });
+});
+
+describe('design candidate images', () => {
+  const frame =
+    'https://jov.ie/api/ovie/design-candidates/checkout-1a/1/frame-0123456789abcdef';
+  const render =
+    'https://jov.ie/api/ovie/design-candidates/checkout-1a/1/render-0123456789abcdef';
+
+  it('shows the new frame, then the live page, before the words', () => {
+    const view = decisionCardView({ ...base, evidence: [render, frame] }, NOW);
+    expect(view.images).toEqual([
+      { href: frame, label: 'New frame' },
+      { href: render, label: 'Current page' },
+    ]);
+    expect(view.evidence).toEqual([]);
+    expect(decisionCardThumbnail([render, frame])).toBe(frame);
   });
 });
 

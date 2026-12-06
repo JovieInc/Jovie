@@ -134,6 +134,18 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
 }
 
+// JOV-16727: the design candidate state shows the frame-first image pair.
+const designCandidateRoute =
+  '/iframe.html?id=features-admin-decisioncard--design-candidate&viewMode=story';
+for (const file of [
+  'components/features/admin/decision-card/DecisionCard.stories.tsx',
+  'components/features/admin/decision-card/DecisionCard.tsx',
+  'components/features/admin/decision-card/fixtures.ts',
+  'lib/ovie/decision-card-view.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, designCandidateRoute);
+}
+
 // Reuse the exact stories that paint the audience actions and share states.
 const audienceAndLibraryStories = [
   [

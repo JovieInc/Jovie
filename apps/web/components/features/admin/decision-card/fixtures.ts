@@ -57,9 +57,39 @@ export const LEGAL_VIEW: DecisionCardView = {
   ],
 };
 
+/** A design loop candidate: the new Pen frame, then the page as it ships. */
+export const DESIGN_CANDIDATE_VIEW: DecisionCardView = {
+  decision: 'Lock this home redesign?',
+  fallback: {
+    decision: 'reject',
+    relative: 'in 23h',
+    deadline: '2026-12-07T05:00:00.000Z',
+    tone: 'calm',
+    summary: 'Not locked. The surface stays in the redesign queue.',
+    conflict: false,
+  },
+  waiting: null,
+  facts: [
+    'Why now: home has no locked Pen frame yet.',
+    'Yes locks the frame. No sends it back for another draw.',
+  ],
+  evidence: [],
+  images: [
+    {
+      href: '/product-screenshots/design-studio-shell-library.png',
+      label: 'New frame',
+    },
+    {
+      href: '/product-screenshots/artist-spec-geo-insights-desktop.png',
+      label: 'Current page',
+    },
+  ],
+};
+
 export const DECISION_CARD_STORY_STATES = {
   Pending: { view: LAYOUT_VIEW, status: { kind: 'pending' } },
   NearDeadline: { view: LEGAL_VIEW, status: { kind: 'pending' } },
+  DesignCandidate: { view: DESIGN_CANDIDATE_VIEW, status: { kind: 'pending' } },
   Decided: {
     view: LAYOUT_VIEW,
     status: { kind: 'decided', decision: 'approve', by: 'founder' },
