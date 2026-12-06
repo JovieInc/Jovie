@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 
 vi.mock('next/image', () => ({
   default: (props: { readonly alt: string; readonly className?: string }) => (
@@ -52,7 +53,7 @@ describe('DemoReleasePresaveSurface', () => {
       screen.getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      '/?utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer'
+      `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
     );
   });
 
