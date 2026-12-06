@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createMemoryApprovalQueueStore } from './__tests__/queue.test-utils';
 import { approvalDedupeKey } from './contract';
 import {
   type ApprovalProducer,
@@ -8,7 +9,6 @@ import {
   OVIE_FOUNDER_QUEUE,
   type ProducedApproval,
 } from './queue';
-import { createMemoryApprovalQueueStore } from './queue.test-utils';
 
 const T0 = Date.parse('2026-12-06T12:00:00.000Z');
 const KEY = approvalQueueKey(OVIE_FOUNDER_QUEUE);

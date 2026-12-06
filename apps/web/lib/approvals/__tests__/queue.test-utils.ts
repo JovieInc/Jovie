@@ -4,7 +4,7 @@ import {
   closedEvent,
   openedEvent,
   type QueuedApproval,
-} from './queue';
+} from '../queue';
 
 interface StoredEvent extends ApprovalQueueEvent {
   refilledAt: string | null;

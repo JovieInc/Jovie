@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApprovalQueue } from '@/lib/approvals/queue';
 import {
   createMemoryApprovalQueueStore,
-} from '@/lib/approvals/queue.test-utils';
+} from '@/lib/approvals/__tests__/queue.test-utils';
+import { createApprovalQueue } from '@/lib/approvals/queue';
 import { projectSummerInbox } from './inbox';
 import {
   readOvieInbox,
