@@ -22,7 +22,7 @@ import type { LaneAgent } from '@/lib/ovie/shipping-state/contract';
 import { shippingStateQueryOptions } from '@/lib/queries/shipping-state';
 import { cn } from '@/lib/utils';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
-import { emptyMatrixMessage, matrixSummary } from './shipping-matrix-freshness';
+import * as freshness from './shipping-matrix-freshness';
 
 export { emptyMatrixMessage, matrixSummary } from './shipping-matrix-freshness';
 
@@ -404,7 +404,7 @@ export function ShippingMatrix() {
   }, []);
   const query = useQuery(shippingStateQueryOptions);
   const [selectedId, setSelectedId] = useState<MatrixRow['id'] | null>(null);
-  const feed = query.data?.operationalTasks;
+  const feed = freshness.useCurrentTaskFeed(query.data?.operationalTasks);
   const rows = feed ? buildMatrixRows(feed, now) : [];
   const selected = rows.find(row => row.id === selectedId) ?? null;
   const attentionCount = rows.filter(
@@ -444,7 +444,12 @@ export function ShippingMatrix() {
               In-flight Work
             </h2>
             <p className='truncate text-2xs text-tertiary-token'>
-              {matrixSummary(query, rows.length, attentionCount, feed)}
+              {freshness.matrixSummary(
+                query,
+                rows.length,
+                attentionCount,
+                feed
+              )}
             </p>
           </div>
           <Button
@@ -514,7 +519,10 @@ export function ShippingMatrix() {
                   >
                     <EmptyState
                       presentation='quiet'
-                      heading={emptyMatrixMessage(query.isError, feed)}
+                      heading={freshness.emptyMatrixMessage(
+                        query.isError,
+                        feed
+                      )}
                     />
                   </td>
                 </tr>
