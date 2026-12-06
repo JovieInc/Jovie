@@ -24,10 +24,11 @@ export function ArtistProfileClaimPreview() {
       role='img'
       aria-label={`Jovie onboarding with ${TIM_WHITE_PROFILE.publicProfileDisplay} ready to claim.`}
     >
-      <MobileWebScreen className='aspect-auto rounded-none border-0 border-t bg-surface-0 px-4 pt-5'>
+      <MobileWebScreen className='aspect-auto px-4 pt-5'>
         <div inert>
           <OnboardingHandleStep
             title={ONBOARDING_STEPS[0].title}
+            headingAs='p'
             handleInput={TIM_WHITE_PROFILE.publicProfileHandle}
             handleValidation={handleValidation}
             isHydrated
