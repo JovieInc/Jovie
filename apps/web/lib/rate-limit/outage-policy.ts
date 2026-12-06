@@ -167,6 +167,10 @@ export interface RedisDataConsumerPolicy {
 }
 
 export const REDIS_DATA_CONSUMERS = {
+  'ovie/oauth-grants': {
+    class: 'mandatory',
+    recovery: 'Deny code issuance, exchange, refresh, and revocation',
+  },
   'auth/rate-limit': {
     class: 'mandatory',
     recovery:

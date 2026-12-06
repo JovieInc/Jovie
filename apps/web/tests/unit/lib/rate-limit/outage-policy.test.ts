@@ -83,6 +83,10 @@ describe('RATE_LIMIT_OUTAGE_POLICY', () => {
 
 describe('REDIS_DATA_CONSUMERS', () => {
   it('separates fail-closed coordination from origin-read caches', () => {
+    expect(REDIS_DATA_CONSUMERS['ovie/oauth-grants']).toMatchObject({
+      class: 'mandatory',
+      recovery: expect.stringMatching(/deny/i),
+    });
     expect(REDIS_DATA_CONSUMERS['auth/rate-limit']).toMatchObject({
       class: 'mandatory',
       recovery: expect.stringMatching(/fail closed/i),

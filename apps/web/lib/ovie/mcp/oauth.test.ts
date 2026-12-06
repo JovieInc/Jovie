@@ -7,6 +7,20 @@ import {
   pkceS256,
   signPayload,
 } from './oauth';
+import { MemoryOvieOAuthGrantStore } from './oauth-grant-store';
+
+function statefulIssuer(
+  secret: string,
+  options?: {
+    grantStore?: MemoryOvieOAuthGrantStore;
+    isCurrentFounder?: (subject: string) => Promise<boolean>;
+  }
+) {
+  return getOvieOAuthIssuer(secret, {
+    grantStore: options?.grantStore ?? new MemoryOvieOAuthGrantStore(),
+    isCurrentFounder: options?.isCurrentFounder ?? (async () => true),
+  });
+}
 
 const REDIRECTS = [
   'https://chatgpt.com/connector/oauth/callback',
@@ -57,6 +71,9 @@ describe('Ovie OAuth discovery advertisement', () => {
       `${origin}/api/ovie/oauth/authorize`
     );
     expect(metadata.token_endpoint).toBe(`${origin}/api/ovie/oauth/token`);
+    expect(metadata.revocation_endpoint).toBe(
+      `${origin}/api/ovie/oauth/revoke`
+    );
   });
 
   it('keeps the same registration_endpoint when the Better Auth flag is on', () => {
@@ -78,10 +95,9 @@ describe('Ovie OAuth refresh tokens', () => {
   const redirectUri = 'https://www.cursor.com/agents/mcp/oauth/callback';
   const verifier = 'verifier-abcdefghijklmnopqrstuvwxyz0123456789';
 
-  function founderCodeExchange() {
-    const issuer = getOvieOAuthIssuer(secret);
+  async function founderCodeExchange(issuer = statefulIssuer(secret)) {
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
-    const code = issuer.issueCode({
+    const code = await issuer.issueCode({
       clientId: client.client_id,
       redirectUri,
       codeChallenge: pkceS256(verifier),
@@ -89,39 +105,51 @@ describe('Ovie OAuth refresh tokens', () => {
       email: 'tim@meetjovie.com',
       isAdmin: true,
     });
-    return issuer.exchangeToken({
+    const token = await issuer.exchangeToken({
       clientId: client.client_id,
       redirectUri,
       code,
       codeVerifier: verifier,
     });
+    return { issuer, client, code, token };
   }
 
-  it('returns refresh_token on authorization_code exchange with 1h access TTL', () => {
-    const token = founderCodeExchange();
+  it('returns refresh_token on authorization_code exchange with 1h access TTL', async () => {
+    const { token } = await founderCodeExchange();
     expect(token.refresh_token).toBeTruthy();
     expect(token.expires_in).toBe(OVIE_ACCESS_TOKEN_TTL_SEC);
     expect(token.refresh_expires_in).toBe(30 * 24 * 60 * 60);
   });
 
-  it('rotates refresh_token and preserves founder scopes', () => {
-    const issuer = getOvieOAuthIssuer(secret);
+  it('atomically permits one concurrent authorization-code exchange', async () => {
+    const issuer = statefulIssuer(secret);
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
-    const code = issuer.issueCode({
+    const code = await issuer.issueCode({
       clientId: client.client_id,
       redirectUri,
       codeChallenge: pkceS256(verifier),
       subject: 'tim',
-      email: 'tim@meetjovie.com',
       isAdmin: true,
     });
-    const initial = issuer.exchangeToken({
-      clientId: client.client_id,
-      redirectUri,
-      code,
-      codeVerifier: verifier,
-    });
-    const rotated = issuer.refreshAccessToken({
+    const exchange = () =>
+      issuer.exchangeToken({
+        clientId: client.client_id,
+        redirectUri,
+        code,
+        codeVerifier: verifier,
+      });
+    const attempts = await Promise.allSettled([exchange(), exchange()]);
+    expect(
+      attempts.filter(result => result.status === 'fulfilled')
+    ).toHaveLength(1);
+    expect(
+      attempts.filter(result => result.status === 'rejected')
+    ).toHaveLength(1);
+  });
+
+  it('rotates refresh_token and preserves founder scopes', async () => {
+    const { issuer, client, token: initial } = await founderCodeExchange();
+    const rotated = await issuer.refreshAccessToken({
       refreshToken: initial.refresh_token!,
       clientId: client.client_id,
     });
@@ -131,11 +159,94 @@ describe('Ovie OAuth refresh tokens', () => {
     expect(claims?.email).toBe('tim@meetjovie.com');
   });
 
-  it('rejects expired refresh tokens', () => {
-    const issuer = getOvieOAuthIssuer(secret);
+  it('revokes the family when a predecessor refresh token is reused', async () => {
+    const { issuer, client, token: initial } = await founderCodeExchange();
+    const rotated = await issuer.refreshAccessToken({
+      refreshToken: initial.refresh_token!,
+      clientId: client.client_id,
+    });
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: initial.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/reuse/);
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: rotated.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/invalid refresh_token/);
+  });
+
+  it('revokes concurrent refresh rotation after accepting exactly one', async () => {
+    const { issuer, client, token: initial } = await founderCodeExchange();
+    const rotate = () =>
+      issuer.refreshAccessToken({
+        refreshToken: initial.refresh_token!,
+        clientId: client.client_id,
+      });
+    const attempts = await Promise.allSettled([rotate(), rotate()]);
+    const tokens = attempts.flatMap(result =>
+      result.status === 'fulfilled' ? [result.value] : []
+    );
+    expect(tokens).toHaveLength(1);
+    expect(
+      attempts.filter(result => result.status === 'rejected')
+    ).toHaveLength(1);
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: tokens[0].refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/invalid refresh_token/);
+  });
+
+  it('revalidates current founder authority and revokes removed admins', async () => {
+    let isFounder = true;
+    const issuer = statefulIssuer(secret, {
+      isCurrentFounder: async () => isFounder,
+    });
+    const { client, token } = await founderCodeExchange(issuer);
+    isFounder = false;
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: token.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/founder authorization required/);
+    isFounder = true;
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: token.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/invalid refresh_token/);
+  });
+
+  it('explicitly revokes a refresh-token family', async () => {
+    const { issuer, client, token } = await founderCodeExchange();
+    await expect(
+      issuer.revokeRefreshToken({
+        refreshToken: token.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).resolves.toBe(true);
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: token.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).rejects.toThrow(/invalid refresh_token/);
+  });
+
+  it('rejects expired refresh tokens', async () => {
+    const issuer = statefulIssuer(secret);
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
     const stale = signPayload(secret, {
       t: 'r',
+      family: 'expired-family',
+      authority: 'user',
       c: client.client_id,
       sub: 'tim',
       admin: true,
@@ -143,19 +254,21 @@ describe('Ovie OAuth refresh tokens', () => {
       exp: Date.now() - 1,
       jti: 'stale',
     });
-    expect(() =>
+    await expect(
       issuer.refreshAccessToken({
         refreshToken: stale,
         clientId: client.client_id,
       })
-    ).toThrow(/invalid refresh_token/);
+    ).rejects.toThrow(/invalid refresh_token/);
   });
 
-  it('rejects non-admin refresh claims', () => {
-    const issuer = getOvieOAuthIssuer(secret);
+  it('rejects non-admin refresh claims', async () => {
+    const issuer = statefulIssuer(secret);
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
     const refresh = signPayload(secret, {
       t: 'r',
+      family: 'non-founder-family',
+      authority: 'user',
       c: client.client_id,
       sub: 'fan',
       admin: false,
@@ -163,36 +276,43 @@ describe('Ovie OAuth refresh tokens', () => {
       exp: Date.now() + 60_000,
       jti: 'non-founder',
     });
-    expect(() =>
+    await expect(
       issuer.refreshAccessToken({
         refreshToken: refresh,
         clientId: client.client_id,
       })
-    ).toThrow(/founder/);
+    ).rejects.toThrow(/founder/);
   });
 
-  it('rejects refresh_token for the wrong client_id', () => {
-    const issuer = getOvieOAuthIssuer(secret);
-    const token = founderCodeExchange();
+  it('rejects refresh_token for the wrong client_id', async () => {
+    const { issuer, token } = await founderCodeExchange();
     const other = issuer.registerClient({
       redirect_uris: ['http://127.0.0.1:33418/'],
     });
-    expect(() =>
+    await expect(
       issuer.refreshAccessToken({
         refreshToken: token.refresh_token!,
         clientId: other.client_id,
       })
-    ).toThrow(/invalid client/);
+    ).rejects.toThrow(/invalid client/);
   });
 
-  it('mints founder refresh grants for a registered client', () => {
-    const issuer = getOvieOAuthIssuer(secret);
+  it('keeps secret-minted grants intentionally machine-scoped', async () => {
+    const issuer = statefulIssuer(secret, {
+      isCurrentFounder: async () => false,
+    });
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
-    const minted = issuer.mintFounderRefreshGrant({
+    const minted = await issuer.mintFounderRefreshGrant({
       clientId: client.client_id,
       subject: 'ovie-cloud-agent',
     });
     expect(minted.refresh_token).toBeTruthy();
     expect(issuer.verifyAccessToken(minted.access_token)?.isAdmin).toBe(true);
+    await expect(
+      issuer.refreshAccessToken({
+        refreshToken: minted.refresh_token!,
+        clientId: client.client_id,
+      })
+    ).resolves.toMatchObject({ token_type: 'Bearer' });
   });
 });
