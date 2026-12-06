@@ -145,7 +145,8 @@ export default async function LibraryPage({
         });
         const privateDocuments = await loadLibraryDocuments(
           profileId,
-          requestedId
+          requestedId,
+          routeContext.userId
         );
         return {
           documents: [...privateDocuments.documents],

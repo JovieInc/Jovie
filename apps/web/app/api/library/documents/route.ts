@@ -6,6 +6,7 @@ import {
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
 import { CatalogSelectionUnavailable } from '@/lib/db/creator-documents/catalog-promotion';
+import { loadFirstLibraryDocumentPage } from '@/lib/db/creator-documents/library-page';
 import {
   captureCreatorIdea,
   listCreatorDocuments,
@@ -23,7 +24,9 @@ export async function GET(request: Request) {
       profileId: profile!.id,
     });
     const cursor = new URL(request.url).searchParams.get('cursor');
-    const page = await listCreatorDocuments(profile!.id, { cursor });
+    const page = cursor
+      ? await listCreatorDocuments(profile!.id, { cursor })
+      : await loadFirstLibraryDocumentPage(profile!.id, user.id);
     return NextResponse.json(page, { headers: NO_STORE_HEADERS });
   } catch (error) {
     if (isUnauthorizedSessionError(error)) {

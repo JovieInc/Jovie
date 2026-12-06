@@ -43,3 +43,18 @@ const meta = {
 
 export default meta;
 export const OlderDraft: StoryObj<typeof meta> = {};
+
+export const VoiceAndBrand: StoryObj<typeof meta> = {
+  args: {
+    initialDocuments: [
+      recent[0]!,
+      {
+        ...older,
+        title: 'Voice and brand',
+        isVoiceAndBrand: true,
+      },
+    ],
+    initialDocumentId: null,
+    initialNextCursor: null,
+  },
+};
