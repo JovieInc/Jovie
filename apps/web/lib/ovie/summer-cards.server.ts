@@ -7,10 +7,12 @@ import { ovieOperatingKv } from '@/lib/db/schema/ovie';
 import { summerCardId, summerCardPayloadDigest } from './summer-card-digest';
 import {
   effectiveSummerCardDeadline,
+  isFreshSummerBuyerScreenshot,
   SUMMER_CARD_DEFAULT_DECIDER,
   SUMMER_CARD_MAX_FEEDBACK,
   type SummerCard,
   type SummerCardInput,
+  summerBuyerScreenshotSchema,
   summerCardDecisionContract,
 } from './summer-cards';
 
@@ -35,6 +37,7 @@ const storedCardSchema = z.object({
   preflightReceiptId: z.string().nullable().default(null),
   evidence: z.array(z.string()),
   facts: z.array(z.string()).default([]),
+  buyerScreenshot: summerBuyerScreenshotSchema.optional(),
   status: z.enum(['pending', 'approved', 'rejected']),
   comment: z.string().nullable(),
   decidedBy: z.string().nullable(),
@@ -135,6 +138,9 @@ export async function submitSummerCard(
     preflightReceiptId: input.preflightReceiptId,
     evidence: input.evidence,
     facts: [...(input.facts ?? [])],
+    ...(input.buyerScreenshot
+      ? { buyerScreenshot: input.buyerScreenshot }
+      : {}),
     status: 'pending',
     comment: null,
     decidedBy: null,
@@ -224,6 +230,15 @@ export async function decideSummerCard(
   if (!current) return { outcome: 'not_found' };
   if (current.card.status !== 'pending') {
     return { outcome: 'already_decided', card: toCard(current.card) };
+  }
+
+  if (
+    current.card.buyerScreenshot &&
+    (input.resolution === 'default' ||
+      Date.parse(effectiveSummerCardDeadline(current.card)) <= now.getTime() ||
+      !isFreshSummerBuyerScreenshot(current.card.buyerScreenshot, now))
+  ) {
+    return { outcome: 'not_found' };
   }
 
   const next: StoredCard = {

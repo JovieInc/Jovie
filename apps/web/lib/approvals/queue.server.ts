@@ -4,6 +4,7 @@ import {
   SUMMER_UNAVAILABLE_ISSUE,
   summerCardApproval,
 } from '@/lib/ovie/summer-approval-producer';
+import { pendingSummerInboxCards } from '@/lib/ovie/summer-cards';
 import { listSummerCards } from '@/lib/ovie/summer-cards.server';
 import { type ApprovalProducer, createApprovalQueue } from './queue';
 import { dbApprovalQueueStore } from './queue-store.server';
@@ -17,9 +18,9 @@ export const summerApprovalProducer: ApprovalProducer = {
   source: 'summer',
   workspace: 'ov',
   unavailableIssue: SUMMER_UNAVAILABLE_ISSUE,
-  async produce() {
+  async produce({ now }) {
     const cards = await listSummerCards({ status: 'pending' });
-    return cards.map(summerCardApproval);
+    return pendingSummerInboxCards(cards, now).map(summerCardApproval);
   },
 };
 

@@ -179,7 +179,8 @@ export function useOvieInboxDecisions({
   /** Optimistic: the next card shows at once; a failure restores this one. */
   async function decideNow(
     target: OvieInboxCase,
-    decision: 'approve' | 'reject'
+    decision: 'approve' | 'reject',
+    notes = ''
   ) {
     if (!target.decisionTarget || submittingRef.current) return;
     submittingRef.current = true;
@@ -193,7 +194,7 @@ export function useOvieInboxDecisions({
       const request = inboxDecisionRequest(
         target.decisionTarget,
         decision,
-        '',
+        notes,
         crypto.randomUUID()
       );
       const response = await fetch(request.url, {
