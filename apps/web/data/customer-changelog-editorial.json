@@ -2,28 +2,32 @@
   "schema": "customer-changelog-editorial/v1",
   "entries": {
     "customer-update:quieter-status-inbox-identity": {
-      "headline": "The Inbox and Identity pages are calmer"
+      "headline": "Calmer statuses in Inbox and Identity",
+      "lead": "Statuses in Inbox and Identity use quiet gray text in place of orange, and Add Profile sits in the Identity page toolbar."
     },
     "customer-update:profile-qr-local-generation": {
-      "headline": "QR codes, drawn on your device",
-      "lead": "Your profile QR code is now made right on the visitor's device, so your page loads with no outside requests."
+      "headline": "Profile QR codes are made by Jovie",
+      "lead": "Your profile QR code is made by Jovie itself, without an outside QR service, when visitors show or download it."
     },
     "customer-update:public-signup-reopens": {
       "headline": "Public sign-up is open",
       "lead": "Create your Jovie account and claim your name."
     },
     "customer-update:profile-footer-events-overlap": {
-      "headline": "Profile footer no longer overlaps events"
+      "headline": "Events and footer stay apart on desktop profiles",
+      "lead": "On desktop, a profile with upcoming events shows the full events list above the Made with Jovie credit."
     },
     "customer-update:homepage-music-forward-invite": {
       "hide": true,
       "reason": "Says an invitation is required; public sign-up reopened on 2026-11-09."
     },
     "customer-update:branded-release-share-cards": {
-      "headline": "Release links unfurl with a branded card"
+      "headline": "Release links share as a branded card",
+      "lead": "When you share a release link, the preview shows a Jovie card with your artwork, release title and artist name."
     },
     "customer-update:post-checkout-fan-list-start": {
-      "headline": "Start collecting fans right after you upgrade"
+      "headline": "Start collecting fans right after you upgrade",
+      "lead": "After you upgrade, the confirmation page shows how to share your page to collect fans and where to export your fan list."
     },
     "customer-update:onboarding-real-catalog-preview": {
       "headline": "See your music before you pay"
@@ -35,19 +39,23 @@
       "headline": "Send stays visible with larger text"
     },
     "customer-update:onboarding-confirmed-handle-prompt": {
-      "headline": "Onboarding preview stays in sync with your handle"
+      "headline": "Onboarding preview stays in sync with your handle",
+      "lead": "After you confirm your handle, your profile preview and the next question both use that handle."
     },
     "customer-update:onboarding-preview-reachable-details": {
-      "headline": "Scroll the full onboarding preview in any window"
+      "headline": "Scroll the full onboarding preview on desktop",
+      "lead": "On larger screens, you can scroll the onboarding preview with a mouse or keyboard, even in short windows or with larger text."
     },
     "customer-update:mac-shell-even-window-gutters": {
-      "headline": "Even spacing around the Mac app window"
+      "headline": "Even spacing around the Mac app window",
+      "lead": "The Mac app keeps the same spacing on every edge of the window, top included."
     },
     "customer-update:profile-jovie-branding": {
       "headline": "A small Jovie mark on public profiles"
     },
     "customer-update:google-connection-return-recovery": {
-      "headline": "Your place is kept when Google sign-in is canceled"
+      "headline": "Retry Google connection after canceling",
+      "lead": "If you cancel Google sign-in, you return to Connections with the Connect button ready to use."
     },
     "customer-update:public-agent-api-discovery": {
       "headline": "AI agents can discover Jovie's public tools",
@@ -61,14 +69,16 @@
       "headline": "The paid plan is now Artist Presence"
     },
     "customer-update:onboarding-saved-conversation-resume": {
-      "headline": "Pick up onboarding where you left off"
+      "headline": "Pick up onboarding where you left off",
+      "lead": "Open jov.ie/start to return to your saved onboarding conversation."
     },
     "customer-update:creator-lookup-real-data": {
       "hide": true,
       "reason": "Developer-facing and unflattering: it describes stand-in data in a creator lookup."
     },
     "customer-update:profile-release-preview-playback": {
-      "headline": "Play release previews right on a profile"
+      "headline": "Play release previews right on a profile",
+      "lead": "When a release has a preview, tap play on the artist's profile to hear it without leaving the page."
     },
     "customer-update:homepage-faq": {
       "hide": true,
@@ -83,7 +93,8 @@
       "reason": "Unflattering: it describes previews that showed an error."
     },
     "customer-update:public-artist-profile-discovery-fields": {
-      "headline": "Artist profiles share more with agent tools"
+      "headline": "Artist profiles share more with agent tools",
+      "lead": "Agent tools can read an artist's creator type, website and social links, platform IDs, and audience size when it is known."
     },
     "customer-update:identity-reach-line": {
       "hide": true,
@@ -94,7 +105,8 @@
       "reason": "Describes the name field on the earlier homepage, replaced on 2026-11-07."
     },
     "customer-update:fan-updates": {
-      "headline": "Get updates from an artist"
+      "headline": "Get updates from an artist",
+      "lead": "Tap Get Updates on an artist's profile to sign up for their news."
     },
     "customer-update:help-center": {
       "headline": "Help is easier to find"
