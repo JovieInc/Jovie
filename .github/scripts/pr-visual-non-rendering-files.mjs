@@ -1,16 +1,23 @@
-// Exact non-rendering paths for the PR visual capture router.
+// Non-rendering source paths for the PR visual capture router
+// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
+// the size-500 guard; the router imports this set unchanged.
+import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
-// JOV-15384/JOV-8731: use exact paths because nearby libraries can render UI.
-// Functional source checks cover these HTTP, SQL and tool operations.
+// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
+// Keep this explicit: a library neighbor can contain presentation logic.
+// These HTTP/SQL/tool operations still require their functional source checks;
+// a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  ...AI_BACKEND_FILES,
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
-  // Metric and wire contracts return data. Consumers have their own capture evidence.
+  // Metric definitions, calculations, queries and wire contracts return data.
+  // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
   'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
@@ -23,9 +30,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
-  // JOV-16658: contract.test.ts covers inbox types, dedupe and APNs payloads.
+  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
+  // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  // JOV-16598: queue and clock logic. Ovie inbox and dock capture separately.
+  // JOV-16598: the durable approval queue, its store, schema, producer and
+  // the decision route return data; a minute clock hook has no markup. The
+  // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
@@ -39,7 +49,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
-  // JOV-16117: route tests check discovery response bytes and digest.
+  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
+  // route contract checks the response bytes and digest.
   'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
   'apps/web/app/.well-known/agent-skills/index.json/route.ts',
   'apps/web/lib/agent-ready/discovery.ts',
@@ -60,10 +71,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
   'apps/web/lib/blob-inspection.ts',
   'apps/web/lib/services/album-art/storage.ts',
-  // JOV-16549: provider policy is covered by the Retouch provider test.
-  'apps/web/lib/services/retouching/provider-gemini.ts',
   'apps/web/app/api/agents/profiles/route.ts',
-  // Marketing art ingestion and lint. Published plates have capture evidence.
+  // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
+  // route and a content-record kind. They render no markup; the pages that
+  // show a published plate keep their own capture evidence.
   'apps/web/app/api/admin/marketing-media/route.ts',
   'apps/web/lib/content-records/marketing-media.ts',
   'apps/web/lib/content-records/registry.ts',
@@ -147,13 +158,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
-  'apps/web/lib/ai/routing.json',
-  'apps/web/lib/ai/workers-ai.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
@@ -181,18 +185,6 @@ export const NON_RENDERING_FILES = new Set([
   // capture the painted mount/upgrade surface on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
-  'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
-  'apps/web/lib/chat/attachment-policy.ts',
-  'apps/web/lib/constants/ai-models.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',

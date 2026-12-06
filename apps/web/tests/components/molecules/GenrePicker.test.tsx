@@ -101,12 +101,12 @@ describe('GenrePicker', () => {
     renderPicker();
 
     expect(
-      screen.queryByPlaceholderText('Search genres...')
+      screen.queryByPlaceholderText('Search genres…')
     ).not.toBeInTheDocument();
 
     await openPicker(user);
 
-    expect(screen.getByPlaceholderText('Search genres...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search genres…')).toBeInTheDocument();
   });
 
   it('filters genres by search text', async () => {
@@ -114,7 +114,7 @@ describe('GenrePicker', () => {
     renderPicker();
     await openPicker(user);
 
-    await user.type(screen.getByPlaceholderText('Search genres...'), 'jazz');
+    await user.type(screen.getByPlaceholderText('Search genres…'), 'jazz');
 
     // Should show genres containing "jazz" and hide others
     expect(screen.getByText('jazz')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('GenrePicker', () => {
     await openPicker(user);
 
     await user.type(
-      screen.getByPlaceholderText('Search genres...'),
+      screen.getByPlaceholderText('Search genres…'),
       'xyznonexistent'
     );
 
