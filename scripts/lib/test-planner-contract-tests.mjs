@@ -7,6 +7,7 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/lib/ci-fast-lane-shard.test.mjs',
   'scripts/lib/__tests__/source-validation-parallel.test.mjs',
   'scripts/lib/__tests__/test-file-dependencies.test.mjs',
+  'scripts/patched-dependency-update.test.mjs',
   'scripts/lib/__tests__/trusted-test-planner-snapshot.test.mjs',
   'scripts/lib/__tests__/product-shot-test-producers.test.mjs',
   'scripts/invariants/art-direction/media-color-fit.test.mjs',
