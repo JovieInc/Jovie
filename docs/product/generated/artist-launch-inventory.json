@@ -5129,6 +5129,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/views/[token]/route.ts",
+      "kind": "handler",
+      "route": "/api/views/[token]",
+      "methods": ["DELETE", "GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/views/[token]/save/route.ts",
       "kind": "handler",
       "route": "/api/views/[token]/save",

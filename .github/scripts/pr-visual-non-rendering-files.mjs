@@ -456,6 +456,11 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
+  // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
+  // before any UI receives it. The matcher and parser unit suites cover them.
+  'apps/web/lib/audio/match-audio-upload.ts',
+  'apps/web/lib/smart-link-mvp/parse-input.ts',
+  'apps/web/lib/youtube-library/isrc.ts',
   // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
   // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
   // and claim pages own paint; their route suites + create-read-reuse proof

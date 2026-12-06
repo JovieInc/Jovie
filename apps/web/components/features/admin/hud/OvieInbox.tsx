@@ -45,10 +45,10 @@ export function OvieInbox({
   const [selection, setSelection] = useState<string | null>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const buyerNoteId = useId();
+  const decisionNoteId = useId();
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
-    useOvieInboxDecisions({ includeLinear: showQueue });
+    useOvieInboxDecisions({ includeOperatorAsks: showQueue });
   // Only a refresh the operator asked for disables controls. Background
   // refetches (window focus) must not toggle disabled ink: axe samples
   // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
@@ -69,6 +69,7 @@ export function OvieInbox({
     const nextIndex = (selectedIndex + 1) % cases.length;
     setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
   }
+  const designDecision = item?.decisionTarget?.kind === 'design';
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
@@ -188,24 +189,30 @@ export function OvieInbox({
                   approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
                   rejectLabel={item.buyerScreenshot ? 'No' : undefined}
                   onApprove={() => void decideNow(item, 'approve', notes)}
-                  onReject={() => void decideNow(item, 'reject', notes)}
+                  onReject={
+                    designDecision && !notes.trim()
+                      ? undefined
+                      : () => void decideNow(item, 'reject', notes)
+                  }
                   onRetry={
                     failure?.item.id === item.id
                       ? () => void decideNow(item, failure.decision, notes)
                       : undefined
                   }
                 >
-                  {item.buyerScreenshot ? (
+                  {item.buyerScreenshot || designDecision ? (
                     <label
-                      htmlFor={buyerNoteId}
+                      htmlFor={decisionNoteId}
                       className='flex flex-col gap-1 text-xs text-secondary-token'
                     >
-                      Note (optional)
+                      {designDecision
+                        ? 'Review notes (required to reject)'
+                        : 'Note (optional)'}
                       <Textarea
-                        id={buyerNoteId}
+                        id={decisionNoteId}
                         textareaSize='sm'
                         rows={2}
-                        maxLength={2000}
+                        maxLength={designDecision ? 4000 : 2000}
                         value={notes}
                         onChange={event => setNotes(event.target.value)}
                       />
@@ -267,7 +274,7 @@ export function OvieInbox({
                         value={notes}
                         onChange={event => setNotes(event.target.value)}
                         rows={3}
-                        maxLength={2000}
+                        maxLength={designDecision ? 4000 : 2000}
                         disabled={submitting}
                       />
                     </label>
@@ -326,9 +333,13 @@ export function OvieInbox({
               <EmptyState
                 presentation='quiet'
                 heading={
-                  query.data?.issues.length
-                    ? 'No asks from Summer could be loaded.'
-                    : 'Summer has nothing for you right now.'
+                  showQueue
+                    ? query.data?.issues.length
+                      ? 'Some sources could not be checked.'
+                      : 'Nothing is waiting on you.'
+                    : query.data?.issues.length
+                      ? 'No asks from Summer could be loaded.'
+                      : 'Summer has nothing for you right now.'
                 }
               />
             ) : null}

@@ -4,6 +4,11 @@ import dynamic from 'next/dynamic';
 import type { AppRenderSurfaceId } from './app-render-surfaces';
 
 // Loaded on demand so the marketing render surfaces keep their route budget.
+const ChatToolResultRenderFixture = dynamic(() =>
+  import('./ChatToolResultRenderFixture').then(
+    mod => mod.ChatToolResultRenderFixture
+  )
+);
 const HomeSurveyRenderFixture = dynamic(() =>
   import('./HomeSurveyRenderFixture').then(mod => mod.HomeSurveyRenderFixture)
 );
@@ -50,6 +55,7 @@ const SettingsConnectorsRenderFixture = dynamic(() =>
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
+  if (surfaceId === 'chat-tool-result') return <ChatToolResultRenderFixture />;
   if (surfaceId === 'home-survey') return <HomeSurveyRenderFixture />;
   if (surfaceId === 'presence-connections')
     return <PresenceProfilesRenderFixture />;
