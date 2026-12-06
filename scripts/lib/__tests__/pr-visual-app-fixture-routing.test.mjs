@@ -200,6 +200,7 @@ describe('app render fixture routing', () => {
       expect(routeChangedFiles([file]).routes).toEqual([
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-documents',
         '/renders/surfaces/library-work',
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
@@ -312,7 +313,6 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({

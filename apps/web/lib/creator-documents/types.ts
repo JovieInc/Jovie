@@ -9,6 +9,7 @@ export type CreatorDocumentListItem = {
     | 'evidence_review'
     | 'creator_approved'
     | 'capture_ready';
+  readonly isVoiceAndBrand?: true;
   readonly currentRevision: number;
   readonly content: CreatorDocumentContent;
   readonly plainText: string;

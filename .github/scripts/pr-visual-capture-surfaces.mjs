@@ -28,6 +28,7 @@ import {
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
+  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
@@ -430,6 +431,7 @@ export function routeChangedFiles(files) {
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);

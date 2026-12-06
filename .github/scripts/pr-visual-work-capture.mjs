@@ -9,6 +9,21 @@
 export const APPROVED_PHOTOS_CAPTURE_ROUTE =
   '/renders/surfaces/library-approved-photos';
 export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
+export const LIBRARY_DOCUMENTS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-documents';
+
+const LIBRARY_DOCUMENTS_FILES = new Set([
+  'apps/web/app/api/library/documents/route.ts',
+  'apps/web/app/app/(shell)/library/CreatorDocumentList.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.stories.tsx',
+  'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+  'apps/web/lib/creator-documents/types.ts',
+  'apps/web/lib/db/creator-documents/document-cursor.ts',
+  'apps/web/lib/db/creator-documents/library-page.ts',
+  'apps/web/lib/db/creator-documents/store.ts',
+  'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+]);
+
 export const RELEASE_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio-upload`;
 
 export const LIBRARY_WORK_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio`;
@@ -111,6 +126,12 @@ export function workCaptureRouting(file, changedFiles = []) {
     )
   )
     return { route: APPROVED_PHOTOS_CAPTURE_ROUTE };
+  if (
+    LIBRARY_DOCUMENTS_FILES.has(file) ||
+    (file === 'apps/web/app/app/(shell)/library/page.tsx' &&
+      changedFiles.some(path => LIBRARY_DOCUMENTS_FILES.has(path)))
+  )
+    return { route: LIBRARY_DOCUMENTS_CAPTURE_ROUTE };
   if (WORK_AUDIO_FILES.has(file)) {
     if (
       file === 'apps/web/components/features/release/ReleaseAudioAssetPanel.tsx'
