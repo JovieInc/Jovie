@@ -1,7 +1,6 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
-import { APPROVAL_QUEUE_NON_RENDERING_FILES } from './pr-visual-non-rendering-approvals.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -32,7 +31,18 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
-  ...APPROVAL_QUEUE_NON_RENDERING_FILES,
+  // JOV-16598: the durable approval queue, its store, schema, producer and
+  // the decision route return data; a minute clock hook has no markup. The
+  // Ovie inbox and composer dock capture separately.
+  'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
+  'apps/web/components/features/admin/hud/useNowMinute.ts',
+  'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
+  'apps/web/lib/approvals/queue-store.server.ts',
+  'apps/web/lib/approvals/queue-types.ts',
+  'apps/web/lib/approvals/queue.server.ts',
+  'apps/web/lib/approvals/queue.ts',
+  'apps/web/lib/db/schema/approval-queue.ts',
+  'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
@@ -109,9 +119,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
+  // Route and origin suites cover checkout, cancellation JSON and URL validation.
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
@@ -140,8 +148,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/discovery.ts',
   'apps/web/lib/actions/task-agents/http.ts',
   'apps/web/lib/actions/task-agents/operations.server.ts',
-  // Public discovery documents return text/plain or negotiated Markdown.
-  // Their route suites verify the links, format, and guidance.
+  // Route suites cover public discovery links, plain text and negotiated Markdown.
   'apps/web/app/llms-full.txt/route.ts',
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
@@ -162,8 +169,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
-  // Post-auth navigation bookkeeping (window.location); no markup. Its
-  // callers in components/features/auth/ are captured on /signin.
+  // Post-auth redirect bookkeeping. The auth callers are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
   // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
   // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
@@ -176,13 +182,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
   'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
-  // Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers
-  // capture the painted mount/upgrade surface on /app/tasks.
+  // Billing JSON and Redis cache. TasksRoute/tasks-gate paint on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
   'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
+  // The assistant-bar A/B eval covers reply quality for server turns and models.
   'apps/web/lib/chat/run.ts',
   // Which attachment parts a model receives (server-only model input);
   // attachment-policy.test.ts and run.attachments.test.ts prove it.
@@ -283,12 +287,9 @@ export const NON_RENDERING_FILES = new Set([
   // Read-only daily dogfood probe; its route suite and unit tests prove it.
   'apps/web/lib/dogfood/account-truth.ts',
   'apps/web/lib/dogfood/presence-truth.ts',
-  // Email-signature icon key list and URL builder; the PNGs it names are
-  // checked by tests/unit/lib/email-signature/social-icons.test.ts.
+  // social-icons.test.ts checks the PNGs named by the email signature URL builder.
   'apps/web/lib/email-signature/social-icons.ts',
-  // Canonical-surface, design-taste and screenshot registries: data read by
-  // the catalog check and scripts; no route renders them (signed-in audit
-  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  // Screenshot catalog checks and unit tests cover the surface and taste registries (TRU-01).
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
@@ -320,8 +321,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
   'apps/web/lib/rate-limit/utils.ts', // HTTP response headers and quota helpers
-  // SEO certify debt baseline: read only by the seo-certify script and its
-  // sweep test, which prove it; no route renders it.
+  // The SEO certification script and sweep test read this debt baseline.
   'apps/web/lib/seo/seo-certify-baseline.json',
   // Server env schema: validation only, renders nothing.
   'apps/web/lib/env-server-schema.ts',
@@ -337,8 +337,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
   'apps/web/lib/stripe/webhooks/reconciliation.ts',
   'apps/web/lib/stripe/webhooks/utils.ts',
-  // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
-  // PGlite/guard suites and the exact-deployment semantic canary prove them.
+  // PGlite, host guards and the deployed canary cover synthetic fixture data and DB-host checks.
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
