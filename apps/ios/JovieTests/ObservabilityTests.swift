@@ -2,45 +2,6 @@ import Foundation
 import Testing
 @testable import Jovie
 
-/// `Observability` holds one process-global provider. Swift Testing runs suites
-/// in parallel and `.serialized` only orders tests inside one suite, so a suite
-/// could reset the provider while another suite's test asserted on its spy.
-/// Every provider-swapping test runs under this one lock (same FIFO actor type
-/// as the session-store lock, separate instance).
-extension NativeSessionTokenStoreTestLock {
-  static let observabilityProvider = NativeSessionTokenStoreTestLock()
-}
-
-/// Runs `body` while no other test can swap the global `Observability`
-/// provider, starting and ending on the Noop provider.
-func withObservabilityProviderIsolation<T: Sendable>(
-  _ body: @Sendable () async throws -> T
-) async rethrows -> T {
-  try await NativeSessionTokenStoreTestLock.observabilityProvider.withExclusive {
-    Observability.resetForTesting()
-    defer { Observability.resetForTesting() }
-    return try await body()
-  }
-}
-
-struct ObservabilityProviderIsolation: SuiteTrait, TestTrait, TestScoping {
-  var isRecursive: Bool { true }
-
-  func provideScope(
-    for _: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
-  ) async throws {
-    guard testCase != nil else {
-      try await function()
-      return
-    }
-    try await withObservabilityProviderIsolation(function)
-  }
-}
-
-extension Trait where Self == ObservabilityProviderIsolation {
-  static var observabilityProviderIsolation: Self { Self() }
-}
-
 final class RecordingObservabilitySpan: ObservabilitySpan {
   private(set) var finishCount = 0
 
@@ -133,7 +94,7 @@ final class RecordingObservabilityProvider: ObservabilityProvider {
   }
 }
 
-@Suite(.serialized, .observabilityProviderIsolation)
+@Suite(.serialized)
 @MainActor
 struct ObservabilityTests {
   @Test(arguments: [
@@ -167,98 +128,113 @@ struct ObservabilityTests {
     )
   }
 
+  @Test func childTaskProviderDoesNotReplaceParentProvider() async {
+    let parentProvider = RecordingObservabilityProvider()
+    let childProvider = RecordingObservabilityProvider()
+
+    await Observability.withAsyncTestingProvider(parentProvider) {
+      Observability.addBreadcrumb(.authStart)
+      await Task { @MainActor in
+        Observability.withTestingProvider(childProvider) {
+          Observability.addBreadcrumb(.authProviderSelected)
+        }
+      }.value
+      Observability.addBreadcrumb(.authSheetOpened)
+    }
+
+    #expect(parentProvider.breadcrumbs.map(\.event) == [.authStart, .authSheetOpened])
+    #expect(childProvider.breadcrumbs.map(\.event) == [.authProviderSelected])
+  }
+
   @Test func facadeCanUseNoopProvider() {
-    Observability.useProviderForTesting(NoopObservabilityProvider())
-    defer { Observability.resetForTesting() }
+    Observability.withTestingProvider(NoopObservabilityProvider()) {
+      Observability.addBreadcrumb(.authStart)
+      Observability.captureMessage(.authProviderSelected)
+      Observability.captureError(
+        TestError.example,
+        event: .nativeAuthExchangeFailed
+      )
+      Observability.setUser(id: "user_123")
+      Observability.clearUser()
+      Observability.setTag(key: "platform", value: "ios")
 
-    Observability.addBreadcrumb(.authStart)
-    Observability.captureMessage(.authProviderSelected)
-    Observability.captureError(
-      TestError.example,
-      event: .nativeAuthExchangeFailed
-    )
-    Observability.setUser(id: "user_123")
-    Observability.clearUser()
-    Observability.setTag(key: "platform", value: "ios")
-
-    let span = Observability.startSpan(name: .authStart)
-    span.finish()
+      let span = Observability.startSpan(name: .authStart)
+      span.finish()
+    }
   }
 
   @Test func recordingProviderReceivesTypedEventsAndSanitizedContext() throws {
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
-    defer { Observability.resetForTesting() }
+    try Observability.withTestingProvider(provider) {
+      Observability.addBreadcrumb(
+        .deepLinkReceived,
+        level: .warning,
+        context: [
+          "authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456",
+          "callback_url": "ie.jov.jovie://auth/complete?code=secret_code&state=secret_state&email=tim@example.com",
+          "safe": "value",
+        ]
+      )
+      Observability.captureMessage(
+        .authCallbackURLParsed,
+        context: ["phone": "+1 415 555 1212"]
+      )
+      Observability.captureMessage(
+        .voiceTranscriptionCompleted,
+        context: [
+          "latency_ms": 240,
+          "status": "sent",
+        ]
+      )
 
-    Observability.addBreadcrumb(
-      .deepLinkReceived,
-      level: .warning,
-      context: [
-        "authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456",
-        "callback_url": "ie.jov.jovie://auth/complete?code=secret_code&state=secret_state&email=tim@example.com",
-        "safe": "value",
-      ]
-    )
-    Observability.captureMessage(
-      .authCallbackURLParsed,
-      context: ["phone": "+1 415 555 1212"]
-    )
-    Observability.captureMessage(
-      .voiceTranscriptionCompleted,
-      context: [
-        "latency_ms": 240,
-        "status": "sent",
-      ]
-    )
+      let breadcrumb = try #require(provider.breadcrumbs.first)
+      #expect(breadcrumb.event.rawValue == "deep_link_received")
+      #expect(breadcrumb.level == .warning)
+      #expect(breadcrumb.context["authorization"] as? String == ObservabilityRedactor.filteredValue)
+      #expect(breadcrumb.context["safe"] as? String == "value")
 
-    let breadcrumb = try #require(provider.breadcrumbs.first)
-    #expect(breadcrumb.event.rawValue == "deep_link_received")
-    #expect(breadcrumb.level == .warning)
-    #expect(breadcrumb.context["authorization"] as? String == ObservabilityRedactor.filteredValue)
-    #expect(breadcrumb.context["safe"] as? String == "value")
+      let sanitizedURL = try #require(
+        breadcrumb.context["callback_url"] as? ObservabilityContext
+      )
+      #expect(sanitizedURL["scheme"] as? String == "ie.jov.jovie")
+      #expect(sanitizedURL["host"] as? String == "auth")
+      #expect(sanitizedURL["path"] as? String == "/complete")
+      #expect(sanitizedURL["queryKeys"] as? [String] == ["code", "email", "state"])
 
-    let sanitizedURL = try #require(
-      breadcrumb.context["callback_url"] as? ObservabilityContext
-    )
-    #expect(sanitizedURL["scheme"] as? String == "ie.jov.jovie")
-    #expect(sanitizedURL["host"] as? String == "auth")
-    #expect(sanitizedURL["path"] as? String == "/complete")
-    #expect(sanitizedURL["queryKeys"] as? [String] == ["code", "email", "state"])
+      let payload = String(describing: breadcrumb.context)
+      #expect(!payload.contains("secret_code"))
+      #expect(!payload.contains("secret_state"))
+      #expect(!payload.contains("tim@example.com"))
 
-    let payload = String(describing: breadcrumb.context)
-    #expect(!payload.contains("secret_code"))
-    #expect(!payload.contains("secret_state"))
-    #expect(!payload.contains("tim@example.com"))
-
-    let message = try #require(provider.messages.first)
-    #expect(message.event == .authCallbackURLParsed)
-    #expect(message.context["phone"] as? String == ObservabilityRedactor.filteredValue)
-    let voiceMessage = try #require(provider.messages.last)
-    #expect(voiceMessage.event == .voiceTranscriptionCompleted)
-    #expect(voiceMessage.context["latency_ms"] as? Int == 240)
-    #expect(voiceMessage.context["status"] as? String == "sent")
+      let message = try #require(provider.messages.first)
+      #expect(message.event == .authCallbackURLParsed)
+      #expect(message.context["phone"] as? String == ObservabilityRedactor.filteredValue)
+      let voiceMessage = try #require(provider.messages.last)
+      #expect(voiceMessage.event == .voiceTranscriptionCompleted)
+      #expect(voiceMessage.context["latency_ms"] as? Int == 240)
+      #expect(voiceMessage.context["status"] as? String == "sent")
+    }
   }
 
   @Test func startSpanReturnsFinishableSpan() throws {
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
-    defer { Observability.resetForTesting() }
+    try Observability.withTestingProvider(provider) {
+      let span = Observability.startSpan(
+        name: .nativeAuthExchangeStarted,
+        context: [
+          "token": "abcdefghijklmnopqrstuvwxyz1234567890",
+          "stage": "native_auth_return",
+        ]
+      )
 
-    let span = Observability.startSpan(
-      name: .nativeAuthExchangeStarted,
-      context: [
-        "token": "abcdefghijklmnopqrstuvwxyz1234567890",
-        "stage": "native_auth_return",
-      ]
-    )
+      span.finish()
 
-    span.finish()
-
-    let recordedSpan = try #require(provider.spans.first)
-    #expect(recordedSpan.name == .nativeAuthExchangeStarted)
-    #expect(recordedSpan.context["token"] as? String == ObservabilityRedactor.filteredValue)
-    #expect(recordedSpan.context["stage"] as? String == "native_auth_return")
-    #expect(recordedSpan.span.finishCount == 1)
+      let recordedSpan = try #require(provider.spans.first)
+      #expect(recordedSpan.name == .nativeAuthExchangeStarted)
+      #expect(recordedSpan.context["token"] as? String == ObservabilityRedactor.filteredValue)
+      #expect(recordedSpan.context["stage"] as? String == "native_auth_return")
+      #expect(recordedSpan.span.finishCount == 1)
+    }
   }
 }
 

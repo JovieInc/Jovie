@@ -22,6 +22,8 @@ const HOSTED_MACOS_ALLOWED = {
   'ios-app-store-graphics.yml':
     'path-filtered and advisory; also a release call; nothing in the queue waits on it',
   'ios-signing-bootstrap.yml': 'rare manual keychain/match bootstrap',
+  'pr-visual-review.yml':
+    'runs PR-controlled simulator tests on a disposable host and uploads same-run screenshot evidence without dispatch credentials',
   'ios-testflight.yml': 'signs and uploads to App Store Connect',
 };
 

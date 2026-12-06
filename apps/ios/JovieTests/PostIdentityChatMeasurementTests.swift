@@ -3,11 +3,8 @@ import JovieKit
 import Testing
 @testable import Jovie
 
-/// `.serialized`: these tests swap process-global state (`Observability` provider and the
-/// `FirstValueLandingPolicy` / `PostIdentityChatMeasurement` defaults overrides). Swift Testing
-/// runs tests in a suite concurrently, so unserialized they clobber each other's overrides.
-/// `.observabilityProviderIsolation` keeps other suites from swapping the provider mid-test.
-@Suite(.serialized, .observabilityProviderIsolation)
+/// The landing policy and chat measurement defaults overrides are process-global.
+@Suite(.serialized)
 struct PostIdentityChatMeasurementTests {
   @Test func postIdentityChatEventsUseDistinctStableNames() {
     #expect(ObservabilityEvent.identityFirstValueSeen.rawValue == "identity_first_value_seen")
@@ -85,59 +82,60 @@ struct PostIdentityChatMeasurementTests {
     let previousFirstValue = FirstValueLandingPolicy.replaceDefaultsForTesting(defaults)
     let previousMeasurement = PostIdentityChatMeasurement.replaceDefaultsForTesting(defaults)
     let failProvider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(failProvider)
     defer {
-      Observability.resetForTesting()
       _ = FirstValueLandingPolicy.replaceDefaultsForTesting(previousFirstValue)
       _ = PostIdentityChatMeasurement.replaceDefaultsForTesting(previousMeasurement)
       defaults.removePersistentDomain(forName: suiteName)
     }
 
-    let failUser = "user_stream_fail"
-    FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: failUser, defaults: defaults)
-    PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: failUser, launchMode: .live)
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendStarted(userID: failUser, launchMode: .live)
-    )
-    let failDecision = PostIdentityChatMeasurement.decideStreamTerminal(
-      missingTerminalState: false,
-      isFailed: true,
-      isCanceled: false
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: failUser,
-        launchMode: .live,
-        outcome: failDecision.outcome,
-        failureReason: failDecision.failureReason
+    Observability.withTestingProvider(failProvider) {
+      let failUser = "user_stream_fail"
+      FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: failUser, defaults: defaults)
+      PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: failUser, launchMode: .live)
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendStarted(userID: failUser, launchMode: .live)
       )
-    )
-    #expect(failProvider.breadcrumbs.map(\.event).contains(.chatFirstSendFailed))
-    #expect(failProvider.breadcrumbs.map(\.event).contains(.chatFirstSendCancelled) == false)
+      let failDecision = PostIdentityChatMeasurement.decideStreamTerminal(
+        missingTerminalState: false,
+        isFailed: true,
+        isCanceled: false
+      )
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: failUser,
+          launchMode: .live,
+          outcome: failDecision.outcome,
+          failureReason: failDecision.failureReason
+        )
+      )
+      #expect(failProvider.breadcrumbs.map(\.event).contains(.chatFirstSendFailed))
+      #expect(failProvider.breadcrumbs.map(\.event).contains(.chatFirstSendCancelled) == false)
+    }
 
     let cancelProvider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(cancelProvider)
-    let cancelUser = "user_stream_cancel"
-    FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: cancelUser, defaults: defaults)
-    PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: cancelUser, launchMode: .live)
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendStarted(userID: cancelUser, launchMode: .live)
-    )
-    let cancelDecision = PostIdentityChatMeasurement.decideStreamTerminal(
-      missingTerminalState: false,
-      isFailed: false,
-      isCanceled: true
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: cancelUser,
-        launchMode: .live,
-        outcome: cancelDecision.outcome,
-        failureReason: cancelDecision.failureReason
+    Observability.withTestingProvider(cancelProvider) {
+      let cancelUser = "user_stream_cancel"
+      FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: cancelUser, defaults: defaults)
+      PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: cancelUser, launchMode: .live)
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendStarted(userID: cancelUser, launchMode: .live)
       )
-    )
-    #expect(cancelProvider.breadcrumbs.map(\.event).contains(.chatFirstSendCancelled))
-    #expect(cancelProvider.breadcrumbs.map(\.event).contains(.chatFirstSendFailed) == false)
+      let cancelDecision = PostIdentityChatMeasurement.decideStreamTerminal(
+        missingTerminalState: false,
+        isFailed: false,
+        isCanceled: true
+      )
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: cancelUser,
+          launchMode: .live,
+          outcome: cancelDecision.outcome,
+          failureReason: cancelDecision.failureReason
+        )
+      )
+      #expect(cancelProvider.breadcrumbs.map(\.event).contains(.chatFirstSendCancelled))
+      #expect(cancelProvider.breadcrumbs.map(\.event).contains(.chatFirstSendFailed) == false)
+    }
   }
 
   @Test func upgradeWithIdentityBitAloneIsNotEligibleWithoutArming() {
@@ -178,91 +176,91 @@ struct PostIdentityChatMeasurementTests {
     let previousFirstValue = FirstValueLandingPolicy.replaceDefaultsForTesting(defaults)
     let previousMeasurement = PostIdentityChatMeasurement.replaceDefaultsForTesting(defaults)
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
     defer {
-      Observability.resetForTesting()
       _ = FirstValueLandingPolicy.replaceDefaultsForTesting(previousFirstValue)
       _ = PostIdentityChatMeasurement.replaceDefaultsForTesting(previousMeasurement)
       defaults.removePersistentDomain(forName: suiteName)
     }
 
-    let userID = "user_stages"
-    FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
-    PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
+    try Observability.withTestingProvider(provider) {
+      let userID = "user_stages"
+      FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
+      PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
 
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: false
-      ) == false
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: false
+        ) == false
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
-      ) == false
-    )
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        )
+      )
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        ) == false
+      )
 
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendStarted(userID: userID, launchMode: .live)
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .cancelled
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendStarted(userID: userID, launchMode: .live)
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .failed,
-        failureReason: "http_500"
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .cancelled
+        )
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .succeeded
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .failed,
+          failureReason: "http_500"
+        )
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .succeeded
-      ) == false
-    )
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .succeeded
+        )
+      )
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .succeeded
+        ) == false
+      )
 
-    let events = provider.breadcrumbs.map(\.event)
-    #expect(events.contains(.identityFirstValueSeen))
-    #expect(events.contains(.chatEmptyHomeSeen))
-    #expect(events.contains(.chatFirstSendStarted))
-    #expect(events.contains(.chatFirstSendCancelled))
-    #expect(events.contains(.chatFirstSendFailed))
-    #expect(events.contains(.chatFirstSendSucceeded))
-    #expect(ObservabilityEvent.chatFirstSendCancelled != ObservabilityEvent.chatFirstSendFailed)
+      let events = provider.breadcrumbs.map(\.event)
+      #expect(events.contains(.identityFirstValueSeen))
+      #expect(events.contains(.chatEmptyHomeSeen))
+      #expect(events.contains(.chatFirstSendStarted))
+      #expect(events.contains(.chatFirstSendCancelled))
+      #expect(events.contains(.chatFirstSendFailed))
+      #expect(events.contains(.chatFirstSendSucceeded))
+      #expect(ObservabilityEvent.chatFirstSendCancelled != ObservabilityEvent.chatFirstSendFailed)
 
-    let cancelled = try #require(provider.breadcrumbs.first { $0.event == .chatFirstSendCancelled })
-    #expect(cancelled.context["reason"] as? String == "user_or_task_cancelled")
-    let failed = try #require(provider.breadcrumbs.first { $0.event == .chatFirstSendFailed })
-    #expect(failed.context["reason"] as? String == "http_500")
-    #expect(failed.context["prompt"] == nil)
-    #expect(failed.context["text"] == nil)
+      let cancelled = try #require(provider.breadcrumbs.first { $0.event == .chatFirstSendCancelled })
+      #expect(cancelled.context["reason"] as? String == "user_or_task_cancelled")
+      let failed = try #require(provider.breadcrumbs.first { $0.event == .chatFirstSendFailed })
+      #expect(failed.context["reason"] as? String == "http_500")
+      #expect(failed.context["prompt"] == nil)
+      #expect(failed.context["text"] == nil)
+    }
   }
 
   @Test func retryAfterFailCanStillEmitFirstSendSucceeded() {
@@ -272,43 +270,43 @@ struct PostIdentityChatMeasurementTests {
     let previousFirstValue = FirstValueLandingPolicy.replaceDefaultsForTesting(defaults)
     let previousMeasurement = PostIdentityChatMeasurement.replaceDefaultsForTesting(defaults)
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
     defer {
-      Observability.resetForTesting()
       _ = FirstValueLandingPolicy.replaceDefaultsForTesting(previousFirstValue)
       _ = PostIdentityChatMeasurement.replaceDefaultsForTesting(previousMeasurement)
       defaults.removePersistentDomain(forName: suiteName)
     }
 
-    let userID = "user_retry_success"
-    FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
-    PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
+    Observability.withTestingProvider(provider) {
+      let userID = "user_retry_success"
+      FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
+      PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
 
-    #expect(PostIdentityChatMeasurement.noteFirstSendStarted(userID: userID, launchMode: .live))
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .failed,
-        failureReason: "http_500"
+      #expect(PostIdentityChatMeasurement.noteFirstSendStarted(userID: userID, launchMode: .live))
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .failed,
+          failureReason: "http_500"
+        )
       )
-    )
-    // Retry path must not start again, but may complete success.
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendStarted(
-        userID: userID,
-        launchMode: .live,
-        isRetry: true
-      ) == false
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteFirstSendOutcome(
-        userID: userID,
-        launchMode: .live,
-        outcome: .succeeded
+      // Retry path must not start again, but may complete success.
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendStarted(
+          userID: userID,
+          launchMode: .live,
+          isRetry: true
+        ) == false
       )
-    )
-    #expect(provider.breadcrumbs.map(\.event).contains(.chatFirstSendSucceeded))
+      #expect(
+        PostIdentityChatMeasurement.noteFirstSendOutcome(
+          userID: userID,
+          launchMode: .live,
+          outcome: .succeeded
+        )
+      )
+      #expect(provider.breadcrumbs.map(\.event).contains(.chatFirstSendSucceeded))
+    }
   }
 
   @Test func priorUserMessagesBlockFirstSendStarted() {
@@ -342,52 +340,52 @@ struct PostIdentityChatMeasurementTests {
     let previousFirstValue = FirstValueLandingPolicy.replaceDefaultsForTesting(defaults)
     let previousMeasurement = PostIdentityChatMeasurement.replaceDefaultsForTesting(defaults)
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
     defer {
-      Observability.resetForTesting()
       _ = FirstValueLandingPolicy.replaceDefaultsForTesting(previousFirstValue)
       _ = PostIdentityChatMeasurement.replaceDefaultsForTesting(previousMeasurement)
       defaults.removePersistentDomain(forName: suiteName)
     }
 
-    let userID = "user_dwell"
-    FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
-    PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
+    Observability.withTestingProvider(provider) {
+      let userID = "user_dwell"
+      FirstValueLandingPolicy.markIdentityFirstValuePresented(userID: userID, defaults: defaults)
+      PostIdentityChatMeasurement.noteIdentityFirstValueSeen(userID: userID, launchMode: .live)
 
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
-      ) == false
-    )
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        ) == false
+      )
 
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeSeen(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        )
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        )
       )
-    )
-    #expect(
-      PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
-        userID: userID,
-        launchMode: .live,
-        isEmpty: true,
-        isChatSurfaceVisible: true
-      ) == false
-    )
-    #expect(provider.breadcrumbs.map(\.event).contains(.chatEmptyHomeDwell))
+      #expect(
+        PostIdentityChatMeasurement.noteEmptyChatHomeDwell(
+          userID: userID,
+          launchMode: .live,
+          isEmpty: true,
+          isChatSurfaceVisible: true
+        ) == false
+      )
+      #expect(provider.breadcrumbs.map(\.event).contains(.chatEmptyHomeDwell))
+    }
   }
 
   @Test func retriesDoNotInflateFirstSendStarted() {
@@ -421,41 +419,41 @@ struct PostIdentityChatMeasurementTests {
     let previousFirstValue = FirstValueLandingPolicy.replaceDefaultsForTesting(defaults)
     let previousMeasurement = PostIdentityChatMeasurement.replaceDefaultsForTesting(defaults)
     let provider = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(provider)
     defer {
-      Observability.resetForTesting()
       _ = FirstValueLandingPolicy.replaceDefaultsForTesting(previousFirstValue)
       _ = PostIdentityChatMeasurement.replaceDefaultsForTesting(previousMeasurement)
       defaults.removePersistentDomain(forName: suiteName)
     }
 
-    let configuration = AppConfiguration(
-      apiBaseURL: URL(string: "http://localhost:3100")!,
-      webBaseURL: URL(string: "https://jov.ie")!,
-      sentryDSN: nil,
-      observabilityIngestURL: nil,
-      observabilityIngestSecret: nil,
-      observabilityEnvironment: "test"
-    )
-    let appState = AppState(
-      configuration: configuration,
-      launchMode: .live,
-      repository: PostIdentityStubRepository(),
-      brightnessManager: PostIdentityStubBrightness()
-    )
-    appState.activeUserID = "user_identity_land"
+    try Observability.withTestingProvider(provider) {
+      let configuration = AppConfiguration(
+        apiBaseURL: URL(string: "http://localhost:3100")!,
+        webBaseURL: URL(string: "https://jov.ie")!,
+        sentryDSN: nil,
+        observabilityIngestURL: nil,
+        observabilityIngestSecret: nil,
+        observabilityEnvironment: "test"
+      )
+      let appState = AppState(
+        configuration: configuration,
+        launchMode: .live,
+        repository: PostIdentityStubRepository(),
+        brightnessManager: PostIdentityStubBrightness()
+      )
+      appState.activeUserID = "user_identity_land"
 
-    appState.lockReadyShellInitialTab(markIdentityFirstValue: true)
-    #expect(FirstValueLandingPolicy.hasPresentedIdentityFirstValue(userID: "user_identity_land"))
-    #expect(
-      PostIdentityChatMeasurement.isEligible(userID: "user_identity_land", launchMode: .live)
-    )
-    let seen = try #require(provider.breadcrumbs.first { $0.event == .identityFirstValueSeen })
-    #expect(seen.context["stage"] as? String == "identity_landed")
-    let countAfterFirstMark = provider.breadcrumbs.count
+      appState.lockReadyShellInitialTab(markIdentityFirstValue: true)
+      #expect(FirstValueLandingPolicy.hasPresentedIdentityFirstValue(userID: "user_identity_land"))
+      #expect(
+        PostIdentityChatMeasurement.isEligible(userID: "user_identity_land", launchMode: .live)
+      )
+      let seen = try #require(provider.breadcrumbs.first { $0.event == .identityFirstValueSeen })
+      #expect(seen.context["stage"] as? String == "identity_landed")
+      let countAfterFirstMark = provider.breadcrumbs.count
 
-    appState.lockReadyShellInitialTab(markIdentityFirstValue: true)
-    #expect(provider.breadcrumbs.count == countAfterFirstMark)
+      appState.lockReadyShellInitialTab(markIdentityFirstValue: true)
+      #expect(provider.breadcrumbs.count == countAfterFirstMark)
+    }
   }
 }
 

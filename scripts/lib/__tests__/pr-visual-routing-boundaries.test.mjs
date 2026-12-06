@@ -76,13 +76,13 @@ const NON_RENDERING_REGRESSION = [
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
+  'apps/web/lib/ovie/mcp/oauth.ts', // JOV-13165
   'apps/web/lib/tasks/errors.ts',
   'apps/web/lib/tasks/mutation-validation.server.ts',
   'apps/web/lib/tasks/mutations.server.ts',
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
 ];
-
 test('non-rendering server and iOS readback changes do not request screenshots', () => {
   assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
     shouldReview: false,
@@ -211,7 +211,7 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
-// JOV-14411's server-side flag decisions and 204 beacon only return data.
+// JOV-14411: the beacon stores a sample and returns 204, and Statsig resolves flags server-side.
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -89,6 +90,39 @@ test('iOS CI bounds both gates and skips redundant hosted simulator resets', () 
 });
 
 const wrapperPath = path.join(scriptDir, 'run-xcodebuild.sh');
+
+test('destination mode keeps configuration diagnostics off stdout', t => {
+  const fixture = mkdtempSync(path.join(tmpdir(), 'ios-destination-'));
+  t.after(() => rmSync(fixture, { recursive: true, force: true }));
+  const wrapper = path.join(fixture, 'run-xcodebuild.sh');
+  writeFileSync(wrapper, runXcodebuildSource);
+  writeFileSync(
+    path.join(fixture, 'ensure-configuration.sh'),
+    '#!/usr/bin/env bash\necho "Using existing local configuration"\n',
+    { mode: 0o755 }
+  );
+  const id = 'C231B9E7-0AAD-424B-AE62-E5FDB90E8C57';
+  const devices = JSON.stringify({
+    devices: {
+      'com.apple.CoreSimulator.SimRuntime.iOS-26-0': [
+        { name: 'iPhone 17', udid: id, state: 'Shutdown', isAvailable: true },
+      ],
+    },
+  });
+  writeFileSync(
+    path.join(fixture, 'xcrun'),
+    `#!/usr/bin/env bash\nprintf '%s\\n' '${devices}'\n`,
+    { mode: 0o755 }
+  );
+  const result = spawnSync('bash', [wrapper, 'destination'], {
+    env: { ...process.env, PATH: `${fixture}:${process.env.PATH}` },
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, `platform=iOS Simulator,id=${id}\n`);
+  assert.match(result.stderr, /Using existing local configuration/);
+});
 
 function runWrappedPhase(timeoutSeconds, finalizationSeconds, pythonBody) {
   const env = {

@@ -240,6 +240,8 @@ export class OvieOAuthIssuer {
     const claims = verifyPayload<OvieAccessClaims>(this.secret, token);
     if (
       !claims ||
+      // Codes and refresh grants carry `admin`. Access tokens carry `isAdmin`.
+      typeof claims.isAdmin !== 'boolean' ||
       typeof claims.exp !== 'number' ||
       claims.exp * 1000 < Date.now()
     ) {
