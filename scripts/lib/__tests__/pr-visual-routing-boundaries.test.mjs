@@ -9,14 +9,18 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('raw profile readiness requires the authenticated shell capture', () => {
-  const files = ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'];
-  assert.deepEqual(routeChangedFiles(files), {
-    shouldReview: true,
-    routes: ['/app/chat'],
-    reason: 'ui-change',
-    review_status: 'advisory',
-  });
+test('profile readiness and shared header changes require the authenticated shell capture', () => {
+  for (const files of [
+    ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
+    ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
+  ]) {
+    assert.deepEqual(routeChangedFiles(files), {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
 });
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
   for (const file of [
@@ -450,11 +454,8 @@ test('external captures cannot be certified by empty-shell PNGs or a wrong assig
 });
 
 test('the dialog focus trap hook is behavior, not paint', () => {
-  assert.equal(
-    routeChangedFiles(['apps/web/lib/a11y/modal-focus-boundary.ts'])
-      .shouldReview,
-    false
-  );
+  const files = ['apps/web/lib/a11y/modal-focus-boundary.ts'];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
 });
 
 test('other content-record files stay unsupported surfaces', () => {

@@ -25,6 +25,7 @@
     "automation-liveness.yml": {"runsPerMergedPr":2.3,"triggers":["workflow_dispatch","workflow_run:Production Continuity Guard"]},
     "buyer-eval-gate.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "canary-health-gate.yml": {"runsPerMergedPr":0,"triggers":["workflow_call"]},
+    "changelog-writing-eval.yml": {"runsPerMergedPr":0.1,"triggers":["pull_request","workflow_dispatch"]},
     "chat-first-token-sample.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "chat-media-prod-smoke.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "cheap-fixer.yml": {"runsPerMergedPr":0,"triggers":["workflow_call"]},
