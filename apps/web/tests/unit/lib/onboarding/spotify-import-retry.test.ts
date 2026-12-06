@@ -18,12 +18,24 @@ const hoisted = vi.hoisted(() => {
     insertJobWithDedupMock: vi.fn(),
     captureErrorMock: vi.fn(),
     sendSlackMessageMock: vi.fn(),
+    gteCalls: [] as unknown[][],
+  };
+});
+
+vi.mock('drizzle-orm', async importOriginal => {
+  const actual = await importOriginal<typeof import('drizzle-orm')>();
+  return {
+    ...actual,
+    gte: (...args: Parameters<typeof actual.gte>) => {
+      hoisted.gteCalls.push(args);
+      return actual.gte(...args);
+    },
   };
 });
 
 vi.mock('@/lib/db', () => ({ db: { select: hoisted.selectMock } }));
 vi.mock('@/lib/db/schema/profiles', () => ({
-  creatorProfiles: { id: 'id', settings: 'settings' },
+  creatorProfiles: { id: 'id', settings: 'settings', updatedAt: 'updated_at' },
 }));
 vi.mock('@/lib/db/schema/ingestion', () => ({
   ingestionJobs: { id: 'id', dedupKey: 'dedup_key', status: 'status' },
@@ -269,6 +281,19 @@ describe('requeueFailedSpotifyImports', () => {
       { alert: 'spotify_signup_degraded', queued: 2 },
       'warning'
     );
+  });
+
+  it('still reaches a sign-up that failed in an outage over a week before deploy', async () => {
+    hoisted.gteCalls.length = 0;
+    hoisted.limitMock.mockResolvedValue([]);
+    const now = new Date('2026-12-08T00:00:00Z');
+    const outageSignUp = new Date('2026-11-29T03:28:00Z');
+
+    await requeueFailedSpotifyImports(now);
+
+    const since = hoisted.gteCalls.find(([column]) => column === 'updated_at');
+    expect(since?.[1]).toBeInstanceOf(Date);
+    expect((since?.[1] as Date).getTime()).toBeLessThan(outageSignUp.getTime());
   });
 
   it('stays quiet when nothing failed', async () => {

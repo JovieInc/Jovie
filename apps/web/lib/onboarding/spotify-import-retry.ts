@@ -23,10 +23,16 @@ import {
   IngestionRetryLaterError,
   noOpenRetryJob,
   RETRY_SWEEP_BATCH,
-  RETRY_SWEEP_WINDOW_MS,
 } from '@/lib/ingestion/jobs/open-retry-job';
 
 export const SPOTIFY_IMPORT_RETRY_JOB_TYPE = 'spotify_import_retry';
+
+/**
+ * How far back the failed-import sweep looks. Longer than the shared week:
+ * the sweep only starts once this code is deployed, and sign-ups that failed
+ * in an outage before then must still be in reach when it first runs.
+ */
+export const SPOTIFY_IMPORT_SWEEP_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Thrown by the retry job while Spotify still fails, so it backs off long. */
 export class SpotifyImportStillFailingError extends IngestionRetryLaterError {
@@ -199,7 +205,7 @@ export async function queueSpotifyImportRetry(
 /**
  * Self-healing sweep, run on every ingestion queue drain: queue a retry for
  * each claimed profile whose onboarding Spotify import failed in the last
- * week and has no open retry for that artist. This picks up sign-ups that failed
+ * 30 days and has no open retry for that artist. This picks up sign-ups that failed
  * before retries existed and any failure that slipped past the connect step.
  * Exhausted jobs may receive a successor inside that bounded window; an open
  * job is never duplicated. Returns how many were queued; never throws.
@@ -208,7 +214,7 @@ export async function requeueFailedSpotifyImports(
   now: Date = new Date()
 ): Promise<number> {
   try {
-    const since = new Date(now.getTime() - RETRY_SWEEP_WINDOW_MS);
+    const since = new Date(now.getTime() - SPOTIFY_IMPORT_SWEEP_WINDOW_MS);
     const candidates = await db
       .select({
         id: creatorProfiles.id,
