@@ -1,6 +1,13 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // Ovie OAuth handles protocol messages and Redis grant state.
+  'apps/web/app/api/ovie/oauth/authorize/route.ts',
+  'apps/web/app/api/ovie/oauth/revoke/route.ts',
+  'apps/web/app/api/ovie/oauth/token/route.ts',
+  'apps/web/lib/ovie/mcp/oauth-claims.ts',
+  'apps/web/lib/ovie/mcp/oauth-grant-store.ts',
+  'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
