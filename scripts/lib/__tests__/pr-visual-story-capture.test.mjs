@@ -54,14 +54,24 @@ describe('rendered visual evidence', () => {
   it.each([
     'components/organisms/RichTextEditor.module.css',
     'components/organisms/RichTextEditor.stories.tsx',
-    'components/organisms/RichTextEditor.tsx',
-    'lib/rich-text/document.ts',
     'lib/rich-text/editor-commands.ts',
-    'lib/rich-text/extensions.ts',
   ])('captures %s through the shared editor story', file => {
     const routing = routeChangedFiles([`apps/web/${file}`]);
     expect(routing.routes).toEqual([
       '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it.each([
+    'components/organisms/RichTextEditor.tsx',
+    'lib/rich-text/document.ts',
+    'lib/rich-text/extensions.ts',
+  ])('also captures the Library document for shared editor source %s', file => {
+    const routing = routeChangedFiles([`apps/web/${file}`]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+      '/renders/surfaces/library-document-mentions',
     ]);
     expect(routing.missingCoverage).toBeUndefined();
   });

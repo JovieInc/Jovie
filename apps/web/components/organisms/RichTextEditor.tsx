@@ -13,7 +13,7 @@ import { type Editor, posToDOMRect } from '@tiptap/core';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from '@tiptap/markdown';
 import { TextSelection } from '@tiptap/pm/state';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { useEditor } from '@tiptap/react';
 import { Bold, Heading, Italic, Link2 } from 'lucide-react';
 import {
   type CSSProperties,
@@ -35,6 +35,11 @@ import {
   pasteMarkdown,
 } from '@/lib/rich-text/editor-commands';
 import { createRichTextExtensions } from '@/lib/rich-text/extensions';
+import {
+  InteractiveEntityMention,
+  type MentionCatalog,
+  MentionEditorContent,
+} from '@/lib/rich-text/mention-editor';
 import { cn } from '@/lib/utils';
 import styles from './RichTextEditor.module.css';
 
@@ -68,6 +73,7 @@ export interface RichTextEditorProps {
   readonly minHeight?: string;
   readonly className?: string;
   readonly onFocus?: () => void;
+  readonly mentions?: MentionCatalog;
   readonly onAskJovie?: (selection: RichTextEditorSelection) => void;
 }
 
@@ -88,6 +94,7 @@ export const RichTextEditor = forwardRef<
     className,
     onFocus,
     onAskJovie,
+    mentions,
   },
   ref
 ) {
@@ -99,7 +106,7 @@ export const RichTextEditor = forwardRef<
   const editorRoot = useRef<HTMLDivElement>(null);
   const editor: Editor | null = useEditor({
     extensions: [
-      ...createRichTextExtensions(),
+      ...createRichTextExtensions(InteractiveEntityMention),
       Markdown,
       Placeholder.configure({ placeholder }),
     ],
@@ -166,9 +173,9 @@ export const RichTextEditor = forwardRef<
   });
 
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    if (editor && editor.isEditable === readOnly)
+      editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
-
   useEffect(() => {
     if (
       !editor ||
@@ -245,7 +252,7 @@ export const RichTextEditor = forwardRef<
       )}
       style={{ '--editor-min-height': minHeight } as CSSProperties}
     >
-      <EditorContent editor={editor} />
+      <MentionEditorContent editor={editor} catalog={mentions} />
       {(statusLabel || statusAction) && (
         <div
           aria-live='polite'

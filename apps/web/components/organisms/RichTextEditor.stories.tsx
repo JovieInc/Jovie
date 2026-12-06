@@ -71,3 +71,32 @@ export const SaveFailure: Story = {
     statusAction: { label: 'Retry', onClick: () => {} },
   },
 };
+
+const release = {
+  kind: 'release',
+  id: 'night-drive',
+  label: 'Night Drive',
+} as const;
+const dsp = { kind: 'dsp', id: 'spotify', label: 'Spotify' } as const;
+
+export const EntityMentions: Story = {
+  args: {
+    ariaLabel: 'Document Content',
+    mentions: { entities: [release, dsp], onOpen: () => {} },
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Pitch ' },
+            { type: 'entityMention', attrs: release },
+            { type: 'text', text: ' to ' },
+            { type: 'entityMention', attrs: dsp },
+            { type: 'text', text: ' before Friday.' },
+          ],
+        },
+      ],
+    },
+  },
+};

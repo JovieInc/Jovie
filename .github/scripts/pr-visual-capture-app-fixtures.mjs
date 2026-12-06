@@ -1,4 +1,9 @@
 import { fileURLToPath } from 'node:url';
+import { LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
+import {
+  hasLibraryDocumentMentions,
+  prepareLibraryDocumentMentions,
+} from './pr-visual-capture-document-mentions.mjs';
 import {
   hasHomeSurveyCaptureState,
   prepareHomeSurveyCapture,
@@ -365,6 +370,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return prepareHomeSurveyCapture(page, timeout);
+  if (route === LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE)
+    return prepareLibraryDocumentMentions(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
   if (
@@ -417,6 +424,8 @@ export function hasAppFixtureCaptureState(route, observed) {
     );
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return hasHomeSurveyCaptureState(observed);
+  if (route === LIBRARY_DOCUMENT_MENTIONS_CAPTURE_ROUTE)
+    return hasLibraryDocumentMentions(observed);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-catalog-row-states' &&

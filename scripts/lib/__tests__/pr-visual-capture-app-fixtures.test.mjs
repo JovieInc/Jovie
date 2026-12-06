@@ -5,6 +5,7 @@ import {
 } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
 import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 
+const DOCUMENTS = '/renders/surfaces/library-document-mentions';
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
@@ -18,12 +19,22 @@ function pageFixture({
   missing = '',
   present = [],
   clicks = [],
+  keys = [],
   description = FOUNDER_DESCRIPTION,
 } = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
     locator: selector => locator(`${path}/${selector}`),
+    getByLabel: label => locator(`${path}/${label}`),
+    press: async key => {
+      keys.push(key);
+    },
+    keyboard: {
+      type: async text => {
+        keys.push(text);
+      },
+    },
     getByTestId: id => locator(`${path}/${id}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
@@ -69,6 +80,24 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ description: null }), FOUNDER)
     ).rejects.toThrow('Founder Funnel drill-down has no fixture description');
+  });
+
+  it('requires both chips and the filtered mention picker', async () => {
+    const keys = [];
+    const observed = await prepareAppFixtureCapture(
+      pageFixture({ keys }),
+      DOCUMENTS
+    );
+    expect(keys).toEqual(['Control+End', ' @spot']);
+    expect(hasLaunchCaptureState(DOCUMENTS, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(DOCUMENTS, { ...observed, release: null })
+    ).toBe(false);
+    for (const missing of ['Night Drive', 'data-dsp-icon', 'option:']) {
+      await expect(
+        prepareAppFixtureCapture(pageFixture({ missing }), DOCUMENTS)
+      ).rejects.toThrow(`Missing ${missing}`);
+    }
   });
 
   it('requires every library fixture row and no dataless column', async () => {
