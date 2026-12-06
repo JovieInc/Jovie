@@ -38,11 +38,11 @@ import {
   LINEAR_PRIORITY,
   planAdvisories,
 } from './lib/security-advisory-policy.mjs';
+import { syncExceptionRenewals } from './lib/security-advisory-renewal.mjs';
 
 export { resolveSummerSecurityLabelIds, SUMMER_SECURITY_LABELS };
 
 export const MAX_UPSERTS_PER_RUN = 60;
-
 // One paged scan replaces one Linear search per fixed advisory. The close list
 // re-attempts every historical fixed group on every run (~340 groups on run
 // 43179965779): those per-group searches sustained several hundred Linear
@@ -384,10 +384,10 @@ async function main() {
     stages: stageMetrics(alerts, deployedAt),
     actions: [],
   };
-
   if (!check && !dryRun) {
     if (!process.env.LINEAR_API_KEY)
       throw new Error('LINEAR_API_KEY is required');
+    await syncExceptionRenewals(plan.renewals, receipt.actions);
     const labelIds = await resolveSummerSecurityLabelIds(
       resolveLabelId,
       process.env.LINEAR_API_KEY

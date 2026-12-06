@@ -1109,7 +1109,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/company-assets/company-assets.test.mjs',
   'scripts/deprecation-intake.test.mjs',
   'scripts/deprecation-clearance.test.mjs',
-  'scripts/security-advisory-intake.test.mjs',
+  'scripts/security-advisory-intake.test.mjs scripts/security-advisory-intake.renewal.test.mjs',
   'scripts/security-advisory-intake.close-scan.test.mjs',
   'scripts/sonar-token-validation.test.mjs',
   'scripts/design-authority-guard.test.mjs',
