@@ -155,6 +155,8 @@ describe('CapabilityEvidenceMatrix', () => {
     expect(matrix).toHaveTextContent('Public profile pages');
     expect(matrix).toHaveTextContent('1.2.3 bbbbbbb (production)');
     expect(matrix).toHaveTextContent('128 in 7d');
+    expect(matrix).toHaveTextContent('Configured Gate');
+    expect(matrix).not.toHaveTextContent(/rollout/i);
     expect(matrix).toHaveTextContent(
       /Running Client: Unknown\s*Client telemetry/
     );

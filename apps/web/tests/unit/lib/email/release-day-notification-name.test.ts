@@ -29,14 +29,14 @@ describe('release day notification subscriber name personalization', () => {
       });
 
       expect(text).toMatch(/^Hey Sarah, /);
-      expect(text).toContain('Dua Lipa just dropped new music');
+      expect(text).toContain('Dua Lipa just launched new music');
     });
 
     it('omits greeting when subscriberName is absent', () => {
       const text = getReleaseDayNotificationText(baseData);
 
       expect(text).not.toContain('Hey ');
-      expect(text).toMatch(/^Dua Lipa just dropped new music/);
+      expect(text).toMatch(/^Dua Lipa just launched new music/);
     });
 
     it('strips control characters from subscriberName', () => {
@@ -86,7 +86,7 @@ describe('release day notification subscriber name personalization', () => {
       const withoutName = getReleaseDayNotificationSubject(baseData);
 
       expect(withName).toBe(withoutName);
-      expect(withName).toBe('Dua Lipa just dropped new music');
+      expect(withName).toBe('Dua Lipa just launched new music');
     });
   });
 
