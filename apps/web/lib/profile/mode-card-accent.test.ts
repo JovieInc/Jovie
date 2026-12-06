@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_ARTWORK_ACCENT,
@@ -11,13 +13,15 @@ function accentsFor(cards: readonly ProfileCardAccentInput[]) {
   return resolveProfileCardAccents(cards).map(item => item.accent);
 }
 
+const ALLOWED_ACCENTS = ['ion', 'ultra', 'pulse'];
+
 describe('resolveProfileCardAccents', () => {
-  it('rotates ion, ultra, pulse in visual order before orange enters', () => {
+  it('rotates ion, ultra, pulse in visual order', () => {
     expect(accentsFor([{}, {}, {}, {}])).toEqual([
       'ion',
       'ultra',
       'pulse',
-      'orange',
+      'ion',
     ]);
   });
 
@@ -28,35 +32,17 @@ describe('resolveProfileCardAccents', () => {
     }
   });
 
-  it('keeps cycling all four accents once every accent has been used', () => {
-    expect(accentsFor([{}, {}, {}, {}, {}, {}])).toEqual([
-      'ion',
-      'ultra',
-      'pulse',
-      'orange',
-      'ion',
-      'ultra',
-    ]);
-  });
-
   it('lets an image anchor pick its accent and continues the rotation from it', () => {
     expect(
       accentsFor([{ imageAnchor: 'ultra', hasImage: true }, {}, {}])
     ).toEqual(['ultra', 'pulse', 'ion']);
   });
 
-  it('holds orange back until ion, ultra, and pulse are all used', () => {
-    expect(accentsFor([{ imageAnchor: 'pulse' }, {}, {}, {}])).toEqual([
-      'pulse',
+  it('ignores an image anchor that would repeat the previous card', () => {
+    expect(accentsFor([{}, { imageAnchor: 'ion', hasImage: true }])).toEqual([
       'ion',
       'ultra',
-      'orange',
     ]);
-  });
-
-  it('ignores an image anchor that would repeat the previous card', () => {
-    const accents = accentsFor([{}, { imageAnchor: 'ion', hasImage: true }]);
-    expect(accents).toEqual(['ion', 'ultra']);
   });
 
   it('desaturates cards that carry art and keeps chroma on text cards', () => {
@@ -64,48 +50,46 @@ describe('resolveProfileCardAccents', () => {
       resolveProfileCardAccents([
         { hasImage: true },
         {},
-        { imageAnchor: 'orange' },
+        { imageAnchor: 'pulse' },
       ]).map(item => item.strength)
     ).toEqual(['art', 'text', 'art']);
   });
 
-  it('is deterministic for the same input', () => {
-    const cards = [{ imageAnchor: 'ultra' as const }, {}, {}, {}];
-    expect(resolveProfileCardAccents(cards)).toEqual(
-      resolveProfileCardAccents(cards)
+  it('only ever emits brand hues', () => {
+    expect(accentsFor(Array.from({ length: 12 }, () => ({})))).toSatisfy(
+      (accents: string[]) => accents.every(a => ALLOWED_ACCENTS.includes(a))
     );
   });
 });
 
 describe('resolveProfileModeCardAccents', () => {
-  it('matches the Pen mode cards when the Listen card shows artwork', () => {
+  it('maps Selected work pulse, Events ion, Get updates ultra, Payments ion', () => {
     const accents = resolveProfileModeCardAccents({
       listenArtworkAccent: DEFAULT_ARTWORK_ACCENT,
     });
 
-    expect(accents.listen).toEqual({ accent: 'ultra', strength: 'art' });
-    expect(accents.events).toEqual({ accent: 'pulse', strength: 'text' });
-    expect(accents.payments).toEqual({ accent: 'ion', strength: 'text' });
+    expect(accents.listen).toEqual({ accent: 'pulse', strength: 'art' });
+    expect(accents.events).toEqual({ accent: 'ion', strength: 'text' });
     expect(accents['stay-close']).toEqual({
-      accent: 'orange',
+      accent: 'ultra',
       strength: 'text',
     });
+    expect(accents.payments).toEqual({ accent: 'ion', strength: 'text' });
   });
 
-  it('falls back to positional rotation when the Listen card has no artwork', () => {
+  it('keeps the same hues when the Listen card has no artwork', () => {
     const accents = resolveProfileModeCardAccents();
-
     expect(PROFILE_MODE_CARD_ORDER.map(kind => accents[kind].accent)).toEqual([
+      'pulse',
       'ion',
       'ultra',
-      'pulse',
-      'orange',
+      'ion',
     ]);
     expect(accents.listen.strength).toBe('text');
   });
 
   it('never repeats an accent between neighbouring mode cards', () => {
-    for (const anchor of ['ion', 'ultra', 'pulse', 'orange'] as const) {
+    for (const anchor of ['ion', 'ultra', 'pulse'] as const) {
       const accents = resolveProfileModeCardAccents({
         listenArtworkAccent: anchor,
       });
@@ -113,6 +97,30 @@ describe('resolveProfileModeCardAccents', () => {
       for (let index = 1; index < ordered.length; index += 1) {
         expect(ordered[index]).not.toBe(ordered[index - 1]);
       }
+      for (const accent of ordered) {
+        expect(ALLOWED_ACCENTS).toContain(accent);
+      }
     }
+  });
+});
+
+describe('profile-mode-card stylesheet', () => {
+  it('declares only brand hues for data-accent', () => {
+    const css = readFileSync(
+      resolve(__dirname, '../../styles/design-system.css'),
+      'utf8'
+    );
+    const declared = [
+      ...css.matchAll(/\.profile-mode-card\[data-accent="([^"]+)"\]/g),
+    ].map(match => match[1]);
+    expect(declared.length).toBeGreaterThan(0);
+    for (const accent of declared) {
+      expect(ALLOWED_ACCENTS).toContain(accent);
+    }
+    const block = css.slice(
+      css.indexOf(':where(.profile-mode-card) {'),
+      css.indexOf('.profile-mode-card[data-accent-strength')
+    );
+    expect(block).not.toMatch(/orange|amber|gold/);
   });
 });

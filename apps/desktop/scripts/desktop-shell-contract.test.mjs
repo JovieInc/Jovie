@@ -835,6 +835,11 @@ test('Mac boot splash uses the locked cinematic wordmark and quiet corner mark',
       /\b(width|height|top|left|right|bottom|margin|padding|inset|font-size)\s*:/
     );
   }
+  // The window is shown on the splash's first paint and the hosted document
+  // often commits within a few hundred ms, so a wordmark fade-in was cut off.
+  // The wordmark must already be visible on that first paint.
+  assert.doesNotMatch(splashFn, /wordmark-appear/);
+  assert.doesNotMatch(splashFn, /\.lockup, \.fallback-mark \{ opacity: 0;/);
   assert.match(splashFn, /SYSTEM_B_DESKTOP_TOKENS\.splashMarkSizePx/);
   assert.match(splashFn, /class="settled-mark"/);
   assert.match(splashFn, /data-splash-settled="o"/);
@@ -2274,3 +2279,19 @@ async function readWindowChromeSource() {
     (await readFile(join(desktopRoot, 'src/window-chrome.ts'), 'utf8'))
   );
 }
+
+test('restored fullscreen is entered before the launch window is shown', async () => {
+  const source = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
+  const readyToShow = source.match(
+    /win\.once\('ready-to-show', \(\) => \{[\s\S]*?\n {2}\}\);/
+  )?.[0];
+  assert.ok(readyToShow, 'main window ready-to-show handler must exist');
+  // showWindow() then setFullScreen(true) painted a windowed frame and zoomed
+  // into fullscreen on every launch.
+  assert.match(readyToShow, /revealLaunchWindow\(\{/);
+  assert.match(
+    readyToShow,
+    /restoreFullscreen: shouldRestoreNativeFullscreen\(windowState\)/
+  );
+  assert.doesNotMatch(readyToShow, /win\.setFullScreen\(true\)/);
+});
