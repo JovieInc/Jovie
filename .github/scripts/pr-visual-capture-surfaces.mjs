@@ -231,6 +231,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/lib/brand/tokens.ts',
 ]);
 
+const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
@@ -240,9 +241,8 @@ const EXACT_CAPTURE_ROUTES = [
     '/billing/success',
   ],
   [
-    // Reads the product-shot manifest and sizes <ProductShot>; the shots render
-    // on the artist-profiles marketing page (see each spec's placements).
-    new Set(['apps/web/lib/screenshots/product-shots.ts']),
+    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
   [
