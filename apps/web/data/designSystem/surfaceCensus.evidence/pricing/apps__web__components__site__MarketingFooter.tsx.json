@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "03034c260523e3a029da4640ea1470303eb8519848db1a53ac4c3f313c9cea4f",
-  "at": "2026-12-05T07:24:35.912Z",
-  "ref": "MarketingFooter.tsx: removed decorative hover:opacity-75 from the logo link; no other visual change. Rendered /pricing on the Next dev server (localhost:3101) with Playwright at 1440x900 and 375x812, reduced motion, footer captured. Screenshots: /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/footer-desktop-1440.png and /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/footer-mobile-375.png (page: /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/page-desktop-1440.png, /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/page-mobile-375.png). Footer layout intact, no horizontal overflow (0px at both widths). Dev toolbar and cookie banner overlap the capture; they are dev/consent chrome, not footer."
+  "sha256": "9eda6e26d21aea47687507584f99503138ea6762099f78d4a79116dc589f1769",
+  "at": "2026-12-05T21:33:53.164Z",
+  "ref": "JOV-14114: moved the existing footer grid and spacing to its stylesheet. Chromium rendered /pricing at 1440px and 390px on the local Next dev server (HTTP 200, no horizontal overflow or uncaught page errors); capture.json and full-page PNGs are in the cloud worktree evidence directory."
 }

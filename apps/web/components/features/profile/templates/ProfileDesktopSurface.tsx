@@ -54,7 +54,7 @@ import {
   getPermittedPublicProfileNavigation,
   resolvePublicProfileActiveDestination,
 } from '@/lib/profile/route-config';
-import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
+import { getProfileListeningDSPs } from '@/lib/profile-listening-dsps';
 import { buildProfileShareContext } from '@/lib/share/context';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
@@ -424,7 +424,7 @@ export function ProfileDesktopSurface({
   const mergedDSPs = useMemo(
     () =>
       sortDSPsByGeoPopularity(
-        getCanonicalProfileDSPs(artist, socialLinks),
+        getProfileListeningDSPs(artist, socialLinks),
         viewerCountryCode
       ),
     [artist, socialLinks, viewerCountryCode]

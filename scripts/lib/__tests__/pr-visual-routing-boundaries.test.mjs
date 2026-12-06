@@ -63,7 +63,10 @@ test('signup entry changes require the actual /start surface', () => {
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
-const SERVER_ONLY_REGRESSION = [
+const NON_RENDERING_REGRESSION = [
+  'apps/ios/Jovie/Core/ChatRepository.swift',
+  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
+  'apps/ios/JovieTests/ChatRepositoryTests.swift',
   'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
   'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
@@ -80,8 +83,8 @@ const SERVER_ONLY_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('server-only changes do not request unrelated or nonexistent screenshots', () => {
-  assert.deepEqual(routeChangedFiles(SERVER_ONLY_REGRESSION), {
+test('non-rendering server and iOS readback changes do not request screenshots', () => {
+  assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -281,7 +284,7 @@ test('non-rendering inputs cannot hide unsupported admin or native surfaces', ()
     'apps/macos/Jovie/ContactsView.swift',
   ];
   const actual = routeChangedFiles([
-    ...SERVER_ONLY_REGRESSION,
+    ...NON_RENDERING_REGRESSION,
     ...unsupported,
     'apps/web/app/(home)/page.tsx',
   ]);

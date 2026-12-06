@@ -36,6 +36,22 @@ A green daily Web AI workflow run does not clear it.
 
 If multiple channels trigger for the same window, treat the incident as **P0 until proven otherwise**.
 
+### Sentry New Issue alerts with an error-rate title
+
+A `New Issue` rule reports an issue event. Confirm the hourly error rate
+separately, even when the issue title names an errors/hour monitor.
+
+1. Open the exact event linked from Linear. Capture the Sentry project,
+   environment, event timestamp (UTC), exception, release, and affected route
+   or hostname. If the event is inaccessible, record its link and mark the
+   project and affected surface unverified until an authorized on-call can
+   inspect it.
+2. For a confirmed production event, use the matching error-rate monitor
+   above to compare the alert window with a preceding window of the same length
+   and the same project, environment, and host filters. Record both UTC
+   windows, their error counts, and any correlated synthetic or uptime failures.
+   If a window is missing, record the rate change as unknown.
+
 ## Severity Model
 
 - **P0 (Launch blocker)**: Revenue-critical or trust-critical user flow broken in production.

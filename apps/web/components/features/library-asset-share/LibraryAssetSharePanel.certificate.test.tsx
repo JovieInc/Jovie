@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe('LibraryAssetSharePanel certificate', () => {
-  it('shows the placeholder and requests nothing without a profile', async () => {
+  it('explains missing profile context without offering an empty copy action', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const { container } = render(
@@ -44,12 +44,18 @@ describe('LibraryAssetSharePanel certificate', () => {
 
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('Generating link...');
+    ).toHaveTextContent('Select a profile to share');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Share link actions for Take Me Over',
+      })
+    ).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
-  it('reports a failed link request once and keeps the placeholder', async () => {
+  it('shows a retryable failure without claiming it is still generating', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(null, { status: 500 }));
@@ -75,12 +81,78 @@ describe('LibraryAssetSharePanel certificate', () => {
     expect(onShareChange).not.toHaveBeenCalled();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('Generating link...');
+    ).toHaveTextContent('Could not load link');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Retry Share Link' })
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Share link actions for Take Me Over',
+      })
+    ).toBeNull();
     await expectNoA11yViolations(container);
   });
 
-  it('holds the visibility actions when the profile context is missing', async () => {
+  it('keeps pending links inert and recovers through the visible retry action', async () => {
     const user = userEvent.setup();
+    let finishFirstRequest!: (response: Response) => void;
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>(resolve => {
+            finishFirstRequest = resolve;
+          })
+      )
+      .mockResolvedValueOnce(Response.json({ share: privateShare }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onShareChange = vi.fn();
+    render(
+      <LibraryAssetSharePanel
+        asset={asset}
+        profileId='profile-1'
+        artistHandle='tim'
+        disabled={false}
+        initialShare={null}
+        onShareChange={onShareChange}
+      />
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Generating link...');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Retry Share Link' })
+    ).toBeNull();
+
+    finishFirstRequest(new Response(null, { status: 503 }));
+    const retry = await screen.findByRole('button', {
+      name: 'Retry Share Link',
+    });
+    await user.click(retry);
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('library-asset-share-url-release-1')
+      ).toHaveTextContent('jov.ie/p/token-1');
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onShareChange).toHaveBeenCalledExactlyOnceWith(
+      asset.id,
+      privateShare
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Retry Share Link' })
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toHaveFocus();
+  });
+
+  it('allows copying a stored link without offering mutations when profile context is missing', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const onShareChange = vi.fn();
+    const onSharePrivately = vi.fn();
     const { container } = render(
       <LibraryAssetSharePanel
         asset={asset}
@@ -88,21 +160,27 @@ describe('LibraryAssetSharePanel certificate', () => {
         artistHandle='tim'
         disabled={false}
         initialShare={privateShare}
-        onShareChange={vi.fn()}
+        onShareChange={onShareChange}
+        onSharePrivately={onSharePrivately}
       />
     );
 
-    await user.click(
-      screen.getByRole('button', {
+    expect(
+      screen.queryByRole('button', {
         name: 'Share link actions for Take Me Over',
       })
+    ).toBeNull();
+    expect(
+      screen.getByTestId('library-asset-share-url-release-1')
+    ).toHaveTextContent('jov.ie/p/token-1');
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible()
     );
-    expect(
-      screen.getByRole('menuitem', { name: 'Make public' })
-    ).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByRole('menuitem', { name: 'Revoke private link' })
-    ).toHaveAttribute('aria-disabled', 'true');
+    expect(await navigator.clipboard.readText()).toBe(privateShare.shareUrl);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onShareChange).not.toHaveBeenCalled();
+    expect(onSharePrivately).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
@@ -129,7 +207,9 @@ describe('LibraryAssetSharePanel certificate', () => {
         name: 'Share link actions for Take Me Over',
       })
     );
-    await user.click(screen.getByRole('menuitem', { name: 'Make public' }));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Switch to Public Link' })
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

@@ -80,8 +80,7 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
 };
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
-  // dense h-8 row (axe target-size is enabled at WCAG 2.2 AA and cannot be
-  // allowlisted); items-center on the hover link keeps the glyphs centered.
+  // row. EntityHoverLink centers the title within its hit area.
   titleClassName:
     'truncate text-app font-caption text-primary-token leading-[1.2] min-h-6',
   subtitleClassName: 'truncate text-2xs text-tertiary-token leading-[1.3]',
@@ -431,36 +430,37 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
-      <div className='min-w-0 flex-1'>
-        <div className='flex min-w-0 items-center gap-1.5'>
-          <EntityHoverLink
-            entity={releaseEntity}
-            className={cn(
-              shellReleaseRowTypography.titleClassName,
-              'inline-flex min-w-0 hover:no-underline'
-            )}
-          >
-            <span className='min-w-0 truncate'>{release.title}</span>
-          </EntityHoverLink>
-          {syncLabel ? (
-            <span className='inline-flex shrink-0 items-center text-2xs text-accent-blue'>
-              <span aria-hidden='true' className='mr-1 text-quaternary-token'>
-                ·
-              </span>
-              <span className='whitespace-nowrap'>{syncLabel}</span>
-            </span>
-          ) : null}
-        </div>
-        <div
-          className={cn(shellReleaseRowTypography.subtitleClassName, 'min-w-0')}
+      <div className='flex min-w-0 flex-1 items-center gap-1.5'>
+        <EntityHoverLink
+          entity={releaseEntity}
+          className={cn(
+            shellReleaseRowTypography.titleClassName,
+            'inline-flex min-w-0 leading-none hover:no-underline'
+          )}
+        >
+          <span className='min-w-0 truncate'>{release.title}</span>
+        </EntityHoverLink>
+        <span
+          className={cn(
+            shellReleaseRowTypography.subtitleClassName,
+            'min-w-0 shrink-9999 leading-none'
+          )}
           data-testid='shell-release-subtitle'
         >
           {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
-        </div>
+        </span>
+        {syncLabel ? (
+          <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
+            <span aria-hidden='true' className='mr-1 text-quaternary-token'>
+              ·
+            </span>
+            <span className='whitespace-nowrap'>{syncLabel}</span>
+          </span>
+        ) : null}
       </div>
 
       {hiddenColumns?.has('status') ? null : (
-        <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
+        <div className='hidden w-24 shrink-0 items-center justify-start @lg:inline-flex'>
           <StatusBadge status={status} />
         </div>
       )}
@@ -473,7 +473,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       )}
 
       {hiddenColumns?.has('released') ? null : dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-end @3xl:inline-flex'>
+        <div className='hidden w-28 shrink-0 items-center justify-end @3xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (

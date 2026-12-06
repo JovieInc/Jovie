@@ -2,6 +2,45 @@ import Foundation
 import Testing
 @testable import Jovie
 
+/// `Observability` holds one process-global provider. Swift Testing runs suites
+/// in parallel and `.serialized` only orders tests inside one suite, so a suite
+/// could reset the provider while another suite's test asserted on its spy.
+/// Every provider-swapping test runs under this one lock (same FIFO actor type
+/// as the session-store lock, separate instance).
+extension NativeSessionTokenStoreTestLock {
+  static let observabilityProvider = NativeSessionTokenStoreTestLock()
+}
+
+/// Runs `body` while no other test can swap the global `Observability`
+/// provider, starting and ending on the Noop provider.
+func withObservabilityProviderIsolation<T: Sendable>(
+  _ body: @Sendable () async throws -> T
+) async rethrows -> T {
+  try await NativeSessionTokenStoreTestLock.observabilityProvider.withExclusive {
+    Observability.resetForTesting()
+    defer { Observability.resetForTesting() }
+    return try await body()
+  }
+}
+
+struct ObservabilityProviderIsolation: SuiteTrait, TestTrait, TestScoping {
+  var isRecursive: Bool { true }
+
+  func provideScope(
+    for _: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
+  ) async throws {
+    guard testCase != nil else {
+      try await function()
+      return
+    }
+    try await withObservabilityProviderIsolation(function)
+  }
+}
+
+extension Trait where Self == ObservabilityProviderIsolation {
+  static var observabilityProviderIsolation: Self { Self() }
+}
+
 final class RecordingObservabilitySpan: ObservabilitySpan {
   private(set) var finishCount = 0
 
@@ -94,7 +133,7 @@ final class RecordingObservabilityProvider: ObservabilityProvider {
   }
 }
 
-@Suite(.serialized)
+@Suite(.serialized, .observabilityProviderIsolation)
 @MainActor
 struct ObservabilityTests {
   @Test(arguments: [

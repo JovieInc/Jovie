@@ -12,7 +12,7 @@
     "types": "scripts/lib/stats.d.mts",
     "method": "nearest-rank",
     "definition": "Sort the finite values ascending and take the value at 1-indexed rank ceil(p/100 * n), clamped to [1, n]. p is in [0, 100]; an empty sample has no percentile (null). Always an observed value, never interpolated.",
-    "why": "The audit's recommendation (ci-duration-ratchet.mjs computePercentile) and the method most existing jovie callers already use (ci-duration-ratchet, ci-rounds-report, api-quota-report, merge-to-live, certifications/metrics-math, performance-resource-stats). Linear interpolation (deploy_lag.py), floor(n*q) (ci-capacity.mjs, stage_timings.py) and statistics.median (throughput_sentinel.py) are the minority and move here in the paydown.",
+    "why": "The audit's recommendation (ci-duration-ratchet.mjs computePercentile) and the method most existing jovie callers already use (ci-duration-ratchet, ci-rounds-report, api-quota-report, merge-to-live, certifications/metrics-math, performance-resource-stats). Linear interpolation (deploy_lag.py), floor(n*q) (stage_timings.py) and statistics.median (throughput_sentinel.py) are the minority and move here in the paydown.",
     "pythonTwin": "none yet; scripts/lanes/stats.py with the same method is part of the JOV-16611 paydown"
   },
   "families": {
@@ -304,8 +304,7 @@
       "servedAt": "docs/metrics/ci-capacity-latest.json (written by scripts/ci-capacity-slo.mjs)",
       "readers": ["jovie", "summer-config"],
       "signatures": ["\\bdef\\s+pool_waits\\b"],
-      "outputs": ["queueWaitP95Seconds", "queueWaitP50Seconds"],
-      "contested": "ci-capacity.mjs uses floor(n*q) today; it converges on the shared nearest-rank helper in the paydown."
+      "outputs": ["queueWaitP95Seconds", "queueWaitP50Seconds"]
     },
     {
       "id": "golden_path_progress",

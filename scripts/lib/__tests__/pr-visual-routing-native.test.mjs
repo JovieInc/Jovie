@@ -183,3 +183,20 @@ test('fixture classification cannot suppress the actual public profile renderer'
   assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
   assert.equal(result.missingCoverage, undefined);
 });
+
+test('native test-target sources render nothing, app Swift stays gated', () => {
+  const tests = [
+    'apps/ios/JovieTests/ObservabilityTests.swift',
+    'apps/ios/JovieUITests/JovieUITests.swift',
+    'apps/macos/JovieMacTests/AppShellTests.swift',
+  ];
+  assert.equal(routeChangedFiles(tests).shouldReview, false);
+  for (const file of [
+    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/JovieTests/../Jovie/RootView.swift',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...tests, file]).missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
