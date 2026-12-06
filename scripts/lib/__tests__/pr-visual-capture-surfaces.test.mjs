@@ -293,20 +293,24 @@ describe('launch presentation producers', () => {
     return { page: locator('page'), events };
   }
 
-  it('opens the actual key disclosure and requires a populated read-only list', async () => {
+  it('requires the live Account identity and sessions without moving the viewport', async () => {
     const { page, events } = pageFixture();
     expect(await prepareLaunchCapture(page, '/app/settings/account')).toEqual({
-      state: 'account-api-keys-loaded',
-      selectedKey: 'Release planning agent',
+      state: 'account-signed-in',
       presentationOnly: true,
     });
-    expect(events).toEqual(['page/summary']);
-    await expect(
-      prepareLaunchCapture(
-        pageFixture({ missing: 'listitem' }).page,
-        '/app/settings/account'
-      )
-    ).rejects.toThrow('Missing listitem');
+    expect(events).toEqual([]);
+    for (const missing of [
+      'account-identity-email',
+      'session-management-frame',
+    ]) {
+      await expect(
+        prepareLaunchCapture(
+          pageFixture({ missing }).page,
+          '/app/settings/account'
+        )
+      ).rejects.toThrow(`Missing ${missing}`);
+    }
   });
 
   it('selects the actual task and requires an enabled action and current document link', async () => {

@@ -25,27 +25,18 @@ import {
 const visible = locator => locator.filter({ visible: true }).first();
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Real app route, populated read-only provider presentation fixture. */
 async function prepareAccount(page, timeout) {
-  const summary = page.locator('summary').filter({ hasText: /^API Keys$/ });
-  await visible(summary).click({ timeout });
-  const card = visible(page.locator('details[open]').filter({ has: summary }));
-  await card
-    .getByLabel('Key name', { exact: true })
+  const account = visible(page.getByTestId('account-settings-section'));
+  const identity = visible(account.getByTestId('account-identity-summary'));
+  await identity.waitFor({ state: 'visible', timeout });
+  await identity
+    .getByTestId('account-identity-email')
+    .filter({ hasText: /^[^\s@]+@[^\s@]+$/ })
     .waitFor({ state: 'visible', timeout });
-  const row = card.getByRole('listitem').filter({
-    has: page.getByText('Release planning agent', { exact: true }),
-  });
-  await row.waitFor({ state: 'visible', timeout });
-  await row
-    .getByRole('button', { name: 'Revoke Release planning agent', exact: true })
+  await account
+    .getByTestId('session-management-frame')
     .waitFor({ state: 'visible', timeout });
-  await card.scrollIntoViewIfNeeded();
-  return {
-    state: 'account-api-keys-loaded',
-    selectedKey: 'Release planning agent',
-    presentationOnly: true,
-  };
+  return { state: 'account-signed-in', presentationOnly: true };
 }
 
 /** Select the real task row and require the prepared action in its editor. */
@@ -134,8 +125,7 @@ export async function prepareLaunchCapture(
 export function hasLaunchCaptureState(route, observed) {
   if (route === ACCOUNT_CAPTURE_ROUTE)
     return (
-      observed?.state === 'account-api-keys-loaded' &&
-      observed.selectedKey === 'Release planning agent' &&
+      observed?.state === 'account-signed-in' &&
       observed.presentationOnly === true
     );
   if (route === RECORDING_TASK_CAPTURE_ROUTE)

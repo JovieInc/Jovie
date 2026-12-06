@@ -962,7 +962,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.getByTestId('task-document-pane')).toBeVisible();
-    expect(screen.getByText('No task selected')).toBeInTheDocument();
+    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
     expect(screen.getByTestId('task-document-empty-state')).toHaveTextContent(
       'Choose a task from the list to view its details.'
     );
@@ -1024,7 +1024,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
-    expect(screen.getByText('No task selected')).toBeInTheDocument();
+    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     act(() => {
@@ -1069,7 +1069,7 @@ describe('TasksPageClient', () => {
     );
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No task selected')).toBeInTheDocument();
+    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
     expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
       'task-jovie',
     ]);
@@ -2061,7 +2061,7 @@ describe('TasksPageClient', () => {
   it('supports j and k keyboard navigation across visible tasks', () => {
     renderPage();
 
-    expect(screen.getByText('No task selected')).toBeInTheDocument();
+    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
@@ -2256,7 +2256,7 @@ describe('TasksPageClient', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No task selected')).toBeInTheDocument();
+    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
   });
 
   it('keeps task keyboard navigation out of text editors', () => {
