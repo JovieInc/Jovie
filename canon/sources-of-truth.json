@@ -178,6 +178,17 @@
       ]
     },
     {
+      "id": "homepage-profile-measurements",
+      "title": "Measured homepage profile specifications",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/data/product-truth/spec-receipts.gen.json",
+        "note": "Generated from the live profile by pnpm proof:specs. The homepage hides measurements at 14 days."
+      },
+      "derived": ["apps/web/components/homepage/v3/HomepageMeasuredSpecs.tsx"],
+      "liveAuthority": "https://jov.ie/tim, sampled by the Homepage spec receipts workflow"
+    },
+    {
       "id": "automations",
       "title": "Automations (crons, workflows, lanes clocks)",
       "owner": {

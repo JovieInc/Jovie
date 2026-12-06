@@ -1,0 +1,98 @@
+{
+  "ttfbMedian": {
+    "value": 386,
+    "unit": "ms",
+    "method": "curl HTTPS GET, median time_starttransfer",
+    "sampleSize": 20,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "ttfbP75": {
+    "value": 421,
+    "unit": "ms",
+    "method": "curl HTTPS GET, nearest-rank p75 time_starttransfer",
+    "sampleSize": 20,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "edgeRoutingMin": {
+    "value": 62,
+    "unit": "ms",
+    "method": "Minimum Server-Timing middleware duration",
+    "sampleSize": 20,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "edgeRoutingMax": {
+    "value": 153,
+    "unit": "ms",
+    "method": "Maximum Server-Timing middleware duration",
+    "sampleSize": 20,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "edgeCacheHitRate": {
+    "value": 100,
+    "unit": "%",
+    "method": "Share of x-vercel-cache headers equal to HIT",
+    "sampleSize": 20,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "htmlBrotliBytes": {
+    "value": 24405,
+    "unit": "bytes",
+    "method": "Compressed HTML response body with Accept-Encoding: br",
+    "sampleSize": 1,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "musicRecordings": {
+    "value": 21,
+    "unit": "",
+    "method": "MusicRecording nodes in HTML JSON-LD",
+    "sampleSize": 1,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "listenActions": {
+    "value": 5,
+    "unit": "",
+    "method": "ListenAction nodes in HTML JSON-LD",
+    "sampleSize": 1,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "desktopLcp": {
+    "value": 968,
+    "unit": "ms",
+    "method": "Playwright Chromium Desktop Chrome, median of fresh contexts; web-vitals observed 5 seconds after load",
+    "sampleSize": 3,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "desktopCls": {
+    "value": 0,
+    "unit": "",
+    "method": "Playwright Chromium Desktop Chrome, median of fresh contexts; web-vitals observed 5 seconds after load",
+    "sampleSize": 3,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "mobileLcp": {
+    "value": 940,
+    "unit": "ms",
+    "method": "Playwright Chromium Pixel 7, median of fresh contexts; web-vitals observed 5 seconds after load",
+    "sampleSize": 3,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  },
+  "mobileCls": {
+    "value": 0,
+    "unit": "",
+    "method": "Playwright Chromium Pixel 7, median of fresh contexts; web-vitals observed 5 seconds after load",
+    "sampleSize": 3,
+    "vantage": "Local runner (linux, x64)",
+    "measuredAt": "2026-12-06T11:28:35.963Z"
+  }
+}

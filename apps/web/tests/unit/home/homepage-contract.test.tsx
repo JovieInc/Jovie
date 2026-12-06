@@ -116,7 +116,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     );
   });
 
-  it('renders one h1, the locked line, and one h2 per chapter', async () => {
+  it('renders the locked h1, chapter headings, and profile specs heading', async () => {
     const { HOMEPAGE_EDITORIAL_COPY: copy } = await loadCopy();
     await renderHomePage();
 
@@ -129,6 +129,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     ).toEqual([
       copy.profile.headline,
       copy.releases.headline,
+      'Profile Specs',
       copy.claim.headline,
     ]);
   });

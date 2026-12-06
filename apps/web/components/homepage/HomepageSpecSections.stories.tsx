@@ -29,3 +29,30 @@ export const HeroAndClose: Story = {
     ),
   },
 };
+
+export const LongContent: Story = {
+  args: {
+    sections: DEFAULT_HOME_SPEC.sections.map(section =>
+      section.section === 'product-gallery'
+        ? {
+            ...section,
+            copy: {
+              ...section.copy,
+              headline:
+                'Every release gets a page with links for listeners around the world.',
+            },
+          }
+        : section
+    ),
+  },
+};
+
+export const Rtl: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};

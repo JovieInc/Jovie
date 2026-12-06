@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { HOME_SPEC } from '@/components/homepage/v3/home-spec';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { DEFAULT_HOME_SPEC } from '@/lib/content-records/marketing-page';
@@ -59,6 +60,28 @@ describe('HomepageSpecSections', () => {
         name: HOMEPAGE_EDITORIAL_COPY.claim.headline,
       })
     ).toBeTruthy();
+  });
+
+  it('corrects a published streaming service claim using the registry', () => {
+    const { sections } = slottedSpec();
+    const gallery = sections.find(
+      section => section.section === 'product-gallery'
+    );
+    if (!gallery) throw new Error('Missing product gallery');
+    const storedCount = HOME_SPEC.listen + 1;
+    gallery.copy.body = `Listen from ${storedCount} supported streaming services.`;
+    render(<HomepageSpecSections sections={sections} />);
+
+    expect(
+      screen.getByText(
+        `Listen from ${HOME_SPEC.listen} supported streaming services.`
+      )
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
+        `Listen from ${storedCount} supported streaming services.`
+      )
+    ).toBeNull();
   });
 
   it('fills the invitation slots while public signup is closed', () => {

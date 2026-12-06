@@ -18,6 +18,7 @@
     "fleet-rules-evidence.yml",
     "fleet-rules-ready-rerun.yml",
     "help-center-recertification.yml",
+    "homepage-spec-receipts.yml",
     "ios-testflight.yml",
     "lane-fix-relay.yml",
     "legacy-human-hold-scrub.yml",

@@ -1,0 +1,148 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Symphony-Release
+# necessary-trust-boundary: Read-only production browser measurements run without write credentials; a separate main-only job uses the existing bot to propose a receipt-only PR.
+# revisit-trigger: Remove the refresh job when the deployment can consume CI-generated profile receipts directly while enforcing the same freshness rule.
+name: Homepage spec receipts
+
+on:
+  workflow_run:
+    workflows: [Golden Path Nightly]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/homepage-spec-receipts.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homepage-spec-receipts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'schedule' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Record setup start
+        run: echo "SPEC_SETUP_STARTED_AT=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Install Chromium
+        run: pnpm --filter @jovie/web exec playwright install --with-deps chromium
+      - name: Measure the live profile
+        run: |
+          export SPEC_STARTED_AT="$(date -u +%FT%TZ)"
+          result=0
+          pnpm proof:specs || result=$?
+          export SPEC_RESULT="$result"
+          node --input-type=module <<'JS' > "$RUNNER_TEMP/spec-stage-events.ndjson"
+          const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SERVER_URL, GITHUB_REPOSITORY, SPEC_SETUP_STARTED_AT, SPEC_STARTED_AT, SPEC_RESULT } = process.env;
+          const metadata = {
+            schema: 'jovie-stage-event/v1',
+            entityType: 'homepage-spec-receipts',
+            entityId: `homepage-spec-receipts#${GITHUB_RUN_ID}@${GITHUB_RUN_ATTEMPT}`,
+            actor: 'github-actions',
+            sourceReceipt: `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
+          };
+          console.log(JSON.stringify({
+            ...metadata,
+            stage: 'setup',
+            enteredAt: SPEC_SETUP_STARTED_AT,
+            exitedAt: SPEC_STARTED_AT,
+            outcome: 'advanced'
+          }));
+          console.log(JSON.stringify({
+            ...metadata,
+            stage: 'measure',
+            enteredAt: SPEC_STARTED_AT,
+            exitedAt: new Date().toISOString(),
+            outcome: SPEC_RESULT === '0' ? 'completed' : 'failed'
+          }));
+          JS
+          exit "$result"
+      - name: Upload measurement timing
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homepage-spec-timings
+          path: ${{ runner.temp }}/spec-stage-events.ndjson
+      - name: Upload measurement receipts
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homepage-spec-receipts
+          path: apps/web/data/product-truth/spec-receipts.gen.json
+
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: homepage-spec-receipts
+          path: ${{ runner.temp }}/homepage-spec-receipts
+      - name: Check receipt age
+        id: refresh
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const path = 'apps/web/data/product-truth/spec-receipts.gen.json';
+          const published = JSON.parse(readFileSync(path, 'utf8'));
+          const measured = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/homepage-spec-receipts/spec-receipts.gen.json', 'utf8'));
+          const refresh = process.env.GITHUB_EVENT_NAME !== 'workflow_run' ||
+            Object.keys(measured).some(key =>
+              !(Date.now() - Date.parse(published[key]?.measuredAt) < 7 * 24 * 60 * 60 * 1000)
+            );
+          appendFileSync(process.env.GITHUB_OUTPUT, `needed=${refresh}\n`);
+          JS
+      - name: Generate Jovie Bot token
+        if: steps.refresh.outputs.needed == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      # github-token-budget: 20 calls/run - locate and publish one receipt refresh PR
+      - name: Propose refreshed receipts
+        if: steps.refresh.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          existing=$(node packages/api-client/cli.ts gh --priority default -- pr list --state open --base main --search 'in:title refresh homepage spec receipts' --json headRefName --jq '[.[] | select(.headRefName | startswith("bot/homepage-spec-receipts-"))] | length')
+          if [ "$existing" -gt 0 ]; then
+            exit 0
+          fi
+          path=apps/web/data/product-truth/spec-receipts.gen.json
+          cp "$RUNNER_TEMP/homepage-spec-receipts/spec-receipts.gen.json" "$path"
+          branch="bot/homepage-spec-receipts-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name 'jovie-bot[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add "$path"
+          git commit -m 'chore(marketing): refresh homepage spec receipts'
+          gh auth setup-git
+          git push origin "$branch"
+          printf '%s\n' "Generated from the live profile by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}." '' '<!-- customer-changelog/v1 {"releaseWorthy":false} -->' '<!-- jovie-auto-ready: on-green -->' > "$RUNNER_TEMP/spec-receipts-pr.md"
+          node packages/api-client/cli.ts gh --priority default --once -- pr create --draft --base main --head "$branch" --title 'chore(marketing): refresh homepage spec receipts' --body-file "$RUNNER_TEMP/spec-receipts-pr.md"
