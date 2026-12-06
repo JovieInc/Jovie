@@ -13,7 +13,6 @@ import {
 } from '@/lib/ovie/design-candidates.server';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 const ROUTE = '/api/ovie/design-candidates';
 
