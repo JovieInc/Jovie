@@ -24,21 +24,22 @@ export type VisionVerdict = z.infer<typeof visionVerdictSchema>;
 
 export type VisionJudge = (image: Buffer) => Promise<VisionVerdict>;
 
-const VISION_PROMPT = `You are a strict art-director QA judge for marketing imagery. Look at the image and report four independent flags, each with a confidence 0-1 and a one-line note.
-
-- productUiScreenshot: the image is, or contains, a screenshot or mockup of software UI (app windows, dashboards, browser chrome, phone-screen captures). Abstract plates and photography are not.
-- identifiableFace: a human face clear enough to recognise a person (portraits, close-ups). Tiny, blurred or silhouetted figures do not count.
-- visibleCables: visible cables, plugs, power strips or tangled wiring anywhere in frame.
-- textOverText: any text laid over other text, or over artwork that itself contains legible text (cover art, posters, signage).
-
-Answer present=false when unsure and say why in the note.`;
+const VISION_PROMPT = [
+  'You are a strict art-director QA judge for marketing imagery.',
+  'Report four independent flags, each with a confidence from 0 to 1 and a one-line note.',
+  'productUiScreenshot: the image is or contains a screenshot or mockup of software UI, such as app windows, dashboards, browser chrome or phone-screen captures. Abstract plates and photography are not.',
+  'identifiableFace: a human face clear enough to recognise a person. Tiny, blurred or silhouetted figures do not count.',
+  'visibleCables: visible cables, plugs, power strips or tangled wiring anywhere in frame.',
+  'textOverText: any text laid over other text, or over artwork that itself contains legible text.',
+  'Answer present=false when unsure, and say why in the note.',
+].join(' ');
 
 /** Downscaled JPEG keeps the judge call cheap and under payload limits. */
 async function prepareForJudge(bytes: Buffer): Promise<Buffer> {
   return sharp(bytes)
     .rotate()
     .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
-    .flatten({ background: '#000000' })
+    .flatten({ background: { r: 0, g: 0, b: 0 } })
     .jpeg({ quality: 82 })
     .toBuffer();
 }

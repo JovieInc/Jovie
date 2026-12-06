@@ -15,7 +15,7 @@ const asset = {
 
 describe('marketing-media content kind', () => {
   it('is registered with the store', () => {
-    expect(getContentKind('marketing-media')).not.toBeNull();
+    expect(getContentKind('marketing-media')).toBe(MARKETING_MEDIA_KIND);
   });
   it('accepts a linted Blob-hosted asset', () => {
     const r = validateContentRecord(MARKETING_MEDIA_KIND, 'plates', {

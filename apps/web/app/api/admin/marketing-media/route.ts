@@ -1,6 +1,10 @@
 import { put } from '@vercel/blob';
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/admin/middleware';
+import {
+  type OperatorRouteInput,
+  operatorAccess,
+} from '@/lib/api/route-access';
+import { defineRoute } from '@/lib/api/route-pipeline';
 import { captureError } from '@/lib/error-tracking';
 import {
   lintMarketingAsset,
@@ -20,10 +24,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' } as const;
  * the Blob URL plus the lint receipt; referencing it from the live site is a
  * separate publish of the `marketing-media` content record.
  */
-export async function POST(request: Request) {
-  const authError = await requireAdmin();
-  if (authError) return authError;
-
+async function postHandler({ request }: OperatorRouteInput) {
   const form = await request.formData().catch(() => null);
   const file = form?.get('file');
   const kind = String(form?.get('kind') ?? '');
@@ -89,3 +90,11 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = defineRoute(
+  {
+    route: '/api/admin/marketing-media',
+    access: operatorAccess({ session: 'fresh' }),
+  },
+  postHandler
+);

@@ -44,8 +44,7 @@ export const MARKETING_ASSET_MIME_TYPES = [
 ] as const;
 
 /**
- * Brand hues in degrees (design.tokens.json: accent.ion #11afff, accent.ultra
- * #8e56f5, accent.pulse #f52bb5). A pixel passes when it is near-neutral or
+ * Brand hues in degrees (design.tokens.json accent.ion, accent.ultra, accent.pulse, as HSL hue). A pixel passes when it is near-neutral or
  * within HUE_TOLERANCE of one of these.
  */
 export const BRAND_HUES = {
