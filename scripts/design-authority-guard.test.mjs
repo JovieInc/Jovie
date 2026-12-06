@@ -152,6 +152,10 @@ test('large tracked trees still scan product files beyond the default git buffer
     '.agents/skills/gstack/design-canonical/SKILL.md.tmpl',
     '.agents/skills/gstack/design-consultation/SKILL.md.tmpl',
     '.agents/skills/gstack/design-html/SKILL.md.tmpl',
+    '.claude/skills/design-system/SKILL.md',
+    '.claude/figma-design-rules.md',
+    'docs/design/FIGMA_VARIABLES.md',
+    'docs/pen-stills/PEN_VARIABLES.md',
   ])
     write(file, '');
   write('scripts/design-authority-exceptions.json', '{"serif":[]}');

@@ -43,6 +43,8 @@ jobs:
   # runs and jobs with github.token (two API calls and an unprimed setup-node per guard run) and put this file
   # over its workflow-token-budget, which turned PR Fleet Rules red for every PR.
   gate:
+    # Release-event drift observations carry no scheduler heartbeat.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_run') }}
     name: Liveness check due
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -132,6 +134,7 @@ jobs:
     outputs:
       missed_slot: ${{ steps.synthetic-heartbeat.outputs.missed_slot }}
       receipt_coverage_complete: ${{ steps.compare-receipts.outputs.receipt_coverage_complete }}
+      cost_gate_stale: ${{ steps.cost-gate-status.outputs.stale }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -220,6 +223,13 @@ jobs:
       # canon/outcome-coverage-baseline.json (JOV-14467): up to 5 run-list reads per bucket, then one
       # repair issue per red workflow, resolved by its next green.
 
+      - name: Identify stale cost gate heartbeat
+        id: cost-gate-status
+        if: ${{ !cancelled() && github.event_name == 'workflow_run' && hashFiles('liveness/report.json') != '' }}
+        run: |
+          stale="$(jq -r 'any(.results[]; .id == "github:jovie:cost-anomaly-gate" and .status == "stale")' liveness/report.json)"
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+
       # Release-lag dead-man: a green Production Controller run proves nothing because Coalesce can
       # skip the release as superseded. Alerts, naming the blocking step, when production has not
       # advanced in 3h while main has.
@@ -296,6 +306,33 @@ jobs:
             echo '::error title=Automation receipt coverage unknown::Live automation entries have no run receipt. See the Evidence gaps section in the Check automation heartbeats job summary for entries, owners, and measurement gaps.'
             exit 1
           fi
+
+  # JOV-10253: use the existing dead-man cadence and leave the alert open
+  # until a later check sees a completed cost evaluation.
+  cost-anomaly-catchup:
+    name: Catch up stale cost anomaly gate
+    needs: liveness
+    if: ${{ !cancelled() && needs.liveness.outputs.cost_gate_stale == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Recheck heartbeat and request one cost evaluation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/cost-anomaly-catchup.mjs
 
   # JOV-6813: GitHub drops the 00:17 and 12:17 crons before a run exists, so
   # the six-hour canary goes quiet for about twelve hours and this dead-man

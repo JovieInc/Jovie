@@ -21,6 +21,7 @@ import {
   REDIRECT_SINK_ROUTE_KEYS,
 } from '@/lib/profile/route-config';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
+import { probeWithRetry } from './certify-artist-profile-fetch';
 
 const STABLE_ARTIST_ROUTE =
   /^\/artists\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -277,21 +278,6 @@ async function certifyDiscovery(
   }
 }
 
-/** One retry for thrown requests; HTTP and semantic failures remain decisive. */
-async function probeWithRetry(fetcher: typeof fetch, url: string) {
-  const probe = () =>
-    fetcher(url, {
-      signal: AbortSignal.timeout(15_000),
-      redirect: 'manual',
-    });
-  try {
-    return await probe();
-  } catch {
-    await new Promise(resolve => setTimeout(resolve, 1_000));
-    return probe();
-  }
-}
-
 export async function certifyArtistProfile(
   args: string[],
   fetcher: typeof fetch = fetch
@@ -309,11 +295,14 @@ export async function certifyArtistProfile(
   const started = Date.now();
   const observedAt = new Date().toISOString();
   const id = randomUUID();
-  const response = await fetcher(TIM_WHITE_PROFILE.publicProfileUrl, {
-    signal: AbortSignal.timeout(20_000),
-    cache: 'no-store',
-    redirect: 'manual',
-  });
+  const response = await probeWithRetry(
+    fetcher,
+    TIM_WHITE_PROFILE.publicProfileUrl,
+    {
+      timeoutMs: 20_000,
+      cache: 'no-store',
+    }
+  );
   const html = await response.text();
   const deferredSurfaceIds = new Set(exposedDeferredSurfaces(html));
   const dom = new JSDOM(html, { url: TIM_WHITE_PROFILE.publicProfileUrl });

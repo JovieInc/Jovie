@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DemoReleasesExperience } from './DemoReleasesExperience';
+import { HERO_SHELL_RELEASES } from './hero-shell-releases';
 
 const meta = {
   title: 'Features/Demo/DemoReleasesExperience',
@@ -27,5 +28,14 @@ export const InternalDj: Story = {
 export const Founder: Story = {
   args: {
     variant: 'founder',
+  },
+};
+
+/** The homepage hero capture: founder catalog, 44px Work rows with real artwork. */
+export const HeroShell: Story = {
+  args: {
+    variant: 'founder',
+    capturePlayer: true,
+    captureReleases: HERO_SHELL_RELEASES,
   },
 };

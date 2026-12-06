@@ -49,8 +49,8 @@ const control = (
 const update = control();
 const install = { onInstall: vi.fn(), onDismiss: vi.fn() };
 const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll('[data-dock-card]')].map(card =>
-    card.getAttribute('data-dock-card')
+  [...container.querySelectorAll('[data-dock-slot]')].map(card =>
+    card.getAttribute('data-dock-slot')
   );
 
 beforeEach(() => {
@@ -101,9 +101,11 @@ describe('SidebarDock', () => {
       />
     );
     expect(cards(container)).toEqual(['whats-new']);
-    fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Dismiss what's new" })
+    );
     expect(cards(container)).toEqual(['install']);
-    fireEvent.click(screen.getByRole('button', { name: 'Install' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Install' }));
     expect(install.onInstall).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));
@@ -138,16 +140,19 @@ describe('SidebarDock', () => {
     expect(screen.queryByTestId('app-banner')).toBeNull();
   });
 
-  it('persists the release per user and shows a newer release', () => {
+  it('persists the release per user and shows a newer release', async () => {
     const { rerender, unmount } = render(
       <SidebarDock userId='one' release={release} />
     );
-    fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Dismiss what's new" })
+    );
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe(release.id);
     expect(screen.queryByRole('link')).toBeNull();
     rerender(<SidebarDock userId='two' release={release} />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/changelog');
-    expect(screen.getByRole('link')).toHaveAttribute('data-prefetch', 'false');
+    const link = await screen.findByRole('link');
+    expect(link).toHaveAttribute('href', '/changelog');
+    expect(link).toHaveAttribute('data-prefetch', 'false');
     rerender(<SidebarDock userId='one' release={release} />);
     expect(screen.queryByRole('link')).toBeNull();
     unmount();
@@ -156,7 +161,7 @@ describe('SidebarDock', () => {
     next.rerender(
       <SidebarDock userId='one' release={{ ...release, id: 'newer' }} />
     );
-    fireEvent.click(screen.getByRole('link'));
+    fireEvent.click(await screen.findByRole('link'));
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe('newer');
   });
 
@@ -166,14 +171,15 @@ describe('SidebarDock', () => {
         <SidebarDock userId='one' updateControl={control()} />
       );
       expect(cards(container)).toEqual(['update']);
+      const controlButton = await screen.findByRole('button', {
+        name: 'Slotted control',
+      });
       const card = container.querySelector('[data-dock-card="update"]');
       // The panel's fixed 32px row holds the control while its chunk loads.
       expect(card?.querySelector('[data-dock-update-slot]')).toHaveClass('h-8');
       expect(card?.children).toHaveLength(1);
       // The control is the card's only button: no collapse, no dismiss.
-      expect(screen.getAllByRole('button')).toEqual([
-        screen.getByRole('button', { name: 'Slotted control' }),
-      ]);
+      expect(screen.getAllByRole('button')).toEqual([controlButton]);
       await expectNoA11yViolations(container);
     });
 
@@ -245,7 +251,7 @@ describe('SidebarDock', () => {
       <SidebarDock userId='one' release={{ ...release, title }} />
     );
     expect(cards(container)).toEqual(['whats-new']);
-    expect(screen.getByText(title)).toHaveClass('truncate');
+    expect(await screen.findByText(title)).toHaveClass('truncate');
     await expectNoA11yViolations(container);
   });
 
@@ -256,7 +262,7 @@ describe('SidebarDock', () => {
       </div>
     );
     expect(
-      screen.getByRole('button', { name: 'Slotted control' })
+      await screen.findByRole('button', { name: 'Slotted control' })
     ).toBeVisible();
     await expectNoA11yViolations(container);
   });
@@ -381,7 +387,7 @@ describe('SidebarDock', () => {
     );
   });
 
-  it('dismisses in memory when browser storage is unavailable', () => {
+  it('dismisses in memory when browser storage is unavailable', async () => {
     const get = vi
       .spyOn(Storage.prototype, 'getItem')
       .mockImplementation(() => {
@@ -393,7 +399,9 @@ describe('SidebarDock', () => {
         throw new Error('blocked');
       });
     render(<SidebarDock userId='one' release={release} />);
-    fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Dismiss what's new" })
+    );
     expect(screen.queryByRole('link')).toBeNull();
     get.mockRestore();
     set.mockRestore();

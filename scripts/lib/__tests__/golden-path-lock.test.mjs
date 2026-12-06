@@ -65,6 +65,7 @@ describe('golden-path lock test files', () => {
       'lib/__tests__/golden-path-lock.test.mjs',
       'lib/__tests__/golden-path-prod-autofix-workflow-contract.test.mjs',
       'lib/__tests__/golden-path-source-scope.test.mjs',
+      'lib/__tests__/golden-path-source-scope-edges.test.mjs',
     ]);
   });
 });

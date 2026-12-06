@@ -45,10 +45,12 @@ import {
   type WorkFileKind,
 } from '@/lib/library/work-files';
 import { cn } from '@/lib/utils';
+import { LibraryFileVersions } from './LibraryFileVersions';
 import {
   attachElsewhereMessage,
   attachElsewhereRoute,
 } from './library-attach-elsewhere';
+import { workRefForAsset } from './library-file-versions';
 import { StatefulAssetSlot } from './StatefulAssetSlot';
 
 const IMAGE_ACCEPT = SUPPORTED_IMAGE_MIME_TYPES.join(',');
@@ -512,6 +514,11 @@ export function LibraryFilesPanel({
           </button>
         </div>
       </InspectorSection>
+      <LibraryFileVersions
+        workRef={workRefForAsset(asset)}
+        tabIndex={disabledTabIndex}
+        disabled={disabled}
+      />
       {dropOverlay}
     </div>
   );

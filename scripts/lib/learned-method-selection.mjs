@@ -42,12 +42,15 @@ async function evaluate(record, context, owner) {
   )
     return { eligible: false, reason: 'unqualified-compilation' };
 
-  const analysis = await owner.loadAnalysis(compiled.analysisRef, {
+  const currentAnalysis = await owner.loadAnalysis(compiled.analysisRef, {
     signal: context.signal,
   });
   const artifact = await owner.currentArtifact(compiled.artifact.id, {
     signal: context.signal,
   });
+  // Snapshot after the final await so a correction during the artifact read
+  // cannot be hidden by an earlier copy. Dispatch repeats this owner check.
+  const analysis = structuredClone(currentAnalysis);
   const method = compiled.artifact.method;
   const route = [
     context.incumbent.selectedRoute,
@@ -89,6 +92,7 @@ async function evaluate(record, context, owner) {
     );
   });
   const predicates = {
+    analysisUnchanged: compilationDigest(analysis) === compiled.analysisDigest,
     reviewed:
       analysis?.disposition === 'target' &&
       analysis.challenge?.verdict === 'agree' &&

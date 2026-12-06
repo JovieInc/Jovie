@@ -16,7 +16,14 @@ import {
 } from '../prod-cert.mjs';
 import { PEN_IDS } from './fixtures/pen-green-env.mjs';
 
-import { check, fakeFetch, SHA, T } from './fixtures/prod-cert-fakes.mjs';
+import {
+  caseChecks,
+  check,
+  evidence,
+  fakeFetch,
+  SHA,
+  T,
+} from './fixtures/prod-cert-fakes.mjs';
 
 describe('statusFromChecks', () => {
   it('failed beats blocked beats passed, and no checks is never a pass', () => {
@@ -68,6 +75,7 @@ describe('buildReceipt', () => {
 describe('runProductionCertification', () => {
   it('emits one receipt per surface in launch order, bound to the served sha', async () => {
     const { receipts, served } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'not-configured',
     });
@@ -89,6 +97,7 @@ describe('runProductionCertification', () => {
 
   it('fails a surface whose page 500s', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch({ failPath: '/claim' }),
     });
     const claim = receipts.find(r => r.surface === 'claim');
@@ -106,6 +115,7 @@ describe('runProductionCertification', () => {
       startedAt: T,
       endedAt: T,
       summary: 'ok',
+      evidence: evidence(),
     });
     const steps = [
       ...EXPECTED_BROWSER_CHECKS.onboarding.map(id => passed('onboarding', id)),
@@ -116,9 +126,11 @@ describe('runProductionCertification', () => {
         startedAt: T,
         endedAt: T,
         summary: 'no plan control',
+        evidence: evidence(),
       },
     ];
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       steps,
       authStatus: 'passed',
@@ -131,6 +143,7 @@ describe('runProductionCertification', () => {
 
   it('records no evidence for a promoted sha that production is not serving', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch({ sha: 'b'.repeat(40) }),
       expectedSha: SHA,
     });
@@ -154,6 +167,7 @@ describe('quality observations', () => {
       },
     ];
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       steps,
       authStatus: 'passed',
@@ -186,6 +200,7 @@ describe('quality observations', () => {
       },
     ];
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       steps,
       authStatus: 'passed',
@@ -212,6 +227,7 @@ describe('fileSurfaceIssues', () => {
     const upsert = vi.fn(async (/** @type {any} */ _issue) => ({ ok: true }));
     const close = vi.fn(async (/** @type {any} */ _issue) => ({ ok: true }));
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch({ failPath: '/claim' }),
     });
     await fileSurfaceIssues(receipts, { deps: { upsert, close } });
@@ -230,6 +246,9 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
     startedAt: endedAt,
     endedAt,
     summary: status,
+    evidence:
+      caseChecks(surface).find(check => check.id === id)?.evidence ??
+      evidence(),
   });
   const allPassedSteps = Object.entries(EXPECTED_BROWSER_CHECKS).flatMap(
     ([surface, ids]) => ids.map(id => step(surface, id, 'passed', T))
@@ -237,8 +256,10 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
 
   it('keeps the latest attempt of a retried check, so a fail-then-pass passes', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: [
         ...allPassedSteps.filter(s => s.id !== 'checkout-entry-renders'),
         step('checkout', 'checkout-entry-renders', 'failed', T),
@@ -259,8 +280,10 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
 
   it('a pass followed by a failed retry stays failed', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: [
         ...allPassedSteps.filter(s => s.id !== 'first-reply'),
         step('chat', 'first-reply', 'passed', T),
@@ -270,14 +293,20 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
     expect(receipts.find(r => r.surface === 'chat').status).toBe('failed');
   });
 
-  it('certifies only when all eight surfaces pass on the served sha, with no age limit (JOV-14402)', async () => {
+  it('requires all required case proof as well as eight passed surfaces, with no age limit (JOV-14402)', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps,
     });
     expect(receipts.every(r => r.status === 'passed')).toBe(true);
-    expect(certificationVerdict(receipts, { servedSha: SHA })).toEqual({
+    const complete = receipts.map(r => ({
+      ...r,
+      checks: [...r.checks, ...caseChecks(r.surface)],
+    }));
+    expect(certificationVerdict(complete, { servedSha: SHA })).toMatchObject({
       certified: true,
       servedSha: SHA,
       notGreen: [],
@@ -288,21 +317,23 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
     ).toHaveLength(8);
     // A certification belongs to its release: a pass from long ago on the
     // served SHA still certifies it. No clock is read at all.
-    const old = receipts.map(r => ({
+    const old = complete.map(r => ({
       ...r,
       startedAt: '2025-01-01T00:00:00.000Z',
       endedAt: '2025-01-01T00:00:01.000Z',
     }));
-    expect(certificationVerdict(old, { servedSha: SHA }).certified).toBe(true);
+    expect(certificationVerdict(old, { servedSha: SHA }).notGreen).toEqual([]);
     expect(
-      certificationVerdict(receipts.slice(1), { servedSha: SHA }).notGreen
+      certificationVerdict(complete.slice(1), { servedSha: SHA }).notGreen
     ).toEqual([{ surface: 'landing', why: 'no receipt' }]);
   });
 
   it('certifies only the steps it is asked to (JOV-14402 carry)', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps,
       surfaces: ['chat', 'landing'],
     });
@@ -311,8 +342,10 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
 
   it('requires the /start preview and the smartlink capture from the browser run', async () => {
     const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps.filter(
         s => s.id !== 'golden-path-preview-has-release'
       ),
@@ -322,13 +355,12 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
     expect(claim.blocker).toContain('golden-path-preview-has-release');
   });
 
-  it('opens one overall issue when not certified and closes it when certified', async () => {
+  it('keeps the overall issue open until local green has a confirmed persisted readback', async () => {
     const upsert = vi.fn().mockResolvedValue({ ok: true });
     const close = vi.fn().mockResolvedValue({ ok: true });
     await fileOverallIssue(
       {
-        certified: false,
-        servedSha: SHA,
+        ...certificationVerdict([], { servedSha: SHA }),
         notGreen: [{ surface: 'chat', why: 'failed' }],
       },
       { deps: { upsert, close } }
@@ -340,121 +372,20 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       })
     );
     await fileOverallIssue(
-      { certified: true, servedSha: SHA, notGreen: [] },
+      certificationVerdict(
+        SURFACE_IDS.map(surface => ({
+          surface,
+          sha: SHA,
+          status: 'passed',
+          deploymentId: 'dpl_1',
+          checks: caseChecks(surface),
+        })),
+        { servedSha: SHA }
+      ),
       { deps: { upsert, close } }
     );
-    expect(close).toHaveBeenCalledWith(
-      expect.objectContaining({ fingerprint: 'prod-cert-overall' })
-    );
-  });
-});
-
-describe('JOV-9625 outcome rework: per-surface browser evidence', () => {
-  it('folds telemetry and screenshot steps into the surface receipt', async () => {
-    const steps = [
-      {
-        kind: 'telemetry',
-        surface: 'chat',
-        consoleErrors: 2,
-        networkErrors: 1,
-      },
-      {
-        kind: 'screenshot',
-        surface: 'chat',
-        format: 'jpeg',
-        dataUrl: 'data:image/jpeg;base64,abc',
-      },
-    ];
-    const { receipts } = await runProductionCertification({
-      fetchImpl: fakeFetch(),
-      steps,
-      authStatus: 'passed',
-    });
-    const chat = receipts.find(r => r.surface === 'chat');
-    expect(chat.consoleErrorCount).toBe(2);
-    expect(chat.networkErrorCount).toBe(1);
-    expect(chat.screenshot).toEqual({
-      format: 'jpeg',
-      dataUrl: 'data:image/jpeg;base64,abc',
-    });
-    // A surface with no browser evidence records absence, never a zero.
-    const landing = receipts.find(r => r.surface === 'landing');
-    expect(landing.consoleErrorCount).toBeNull();
-    expect(landing.networkErrorCount).toBeNull();
-    expect(landing.screenshot).toBeNull();
-  });
-
-  it('the latest telemetry and screenshot step for a surface wins', async () => {
-    const steps = [
-      {
-        kind: 'telemetry',
-        surface: 'chat',
-        consoleErrors: 5,
-        networkErrors: 5,
-      },
-      {
-        kind: 'screenshot',
-        surface: 'chat',
-        format: 'jpeg',
-        dataUrl: 'data:image/jpeg;base64,first',
-      },
-      {
-        kind: 'telemetry',
-        surface: 'chat',
-        consoleErrors: 0,
-        networkErrors: 0,
-      },
-      {
-        kind: 'screenshot',
-        surface: 'chat',
-        format: 'jpeg',
-        dataUrl: 'data:image/jpeg;base64,second',
-      },
-    ];
-    const { receipts } = await runProductionCertification({
-      fetchImpl: fakeFetch(),
-      steps,
-      authStatus: 'passed',
-    });
-    const chat = receipts.find(r => r.surface === 'chat');
-    expect(chat.consoleErrorCount).toBe(0);
-    expect(chat.networkErrorCount).toBe(0);
-    expect(chat.screenshot.dataUrl).toBe('data:image/jpeg;base64,second');
-  });
-
-  it('folds the admin inventory readback into the landing receipt only (JOV-9625)', async () => {
-    const steps = [
-      {
-        kind: 'readback',
-        status: 'blocked',
-        detail:
-          'GET /api/ovie/certifications returned HTTP 403 — fixture is not an admin',
-      },
-    ];
-    const { receipts } = await runProductionCertification({
-      fetchImpl: fakeFetch(),
-      steps,
-      authStatus: 'passed',
-    });
-    const landing = receipts.find(r => r.surface === 'landing');
-    expect(landing.adminInventoryReadback).toEqual({
-      status: 'blocked',
-      detail:
-        'GET /api/ovie/certifications returned HTTP 403 — fixture is not an admin',
-    });
-    // Evidence only: a blocked readback never turns a surface red.
-    expect(landing.status).toBe('passed');
-    const chat = receipts.find(r => r.surface === 'chat');
-    expect(chat.adminInventoryReadback).toBeNull();
-  });
-
-  it('expects the profile edit readback and the fresh-user onboarding step', () => {
-    expect(EXPECTED_BROWSER_CHECKS['public-profile']).toContain(
-      'profile-edit-save-readback'
-    );
-    expect(EXPECTED_BROWSER_CHECKS.onboarding).toContain(
-      'fresh-user-onboarding-first-value'
-    );
+    expect(close).not.toHaveBeenCalled();
+    expect(upsert).toHaveBeenCalledTimes(2);
   });
 });
 

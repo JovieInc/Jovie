@@ -164,6 +164,26 @@ describe('OpportunityInboxPageClient', () => {
     refreshMock.mockReset();
   });
 
+  it('keeps route notices inside the same scroll pane as the Home content', () => {
+    render(
+      <OpportunityInboxPageClient
+        inbox={{
+          cards: [],
+          availability: HEALTHY_AVAILABILITY,
+          emptyActionCards: [],
+        }}
+        notices={<button type='button'>Send answer</button>}
+      />
+    );
+    const scroll = screen.getByTestId('opportunity-inbox-scroll');
+    expect(scroll).toContainElement(
+      screen.getByRole('button', { name: 'Send answer' })
+    );
+    expect(scroll).toContainElement(
+      screen.getByTestId('opportunity-inbox-content')
+    );
+  });
+
   it('switches to read-only completed work and preserves Needs you context', async () => {
     const user = userEvent.setup();
     render(

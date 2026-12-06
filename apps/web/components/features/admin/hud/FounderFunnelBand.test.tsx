@@ -141,11 +141,13 @@ describe('FounderFunnelBand', () => {
       </QueryClientProvider>
     );
 
-    expect(
-      screen.getByRole('link', {
-        name: /^Accounts created 40 .*; inspect underlying entities$/,
-      })
-    ).toHaveAttribute(
+    const link = screen.getByRole('link', {
+      name: 'Accounts created 40 Account cohort starts here',
+    });
+    expect(link).toHaveAccessibleDescription(
+      'Created an account. Inspect underlying entities.'
+    );
+    expect(link).toHaveAttribute(
       'href',
       '/app/ov/growth?view=leads&funnelStage=accounts_created&funnelRange=30d'
     );
@@ -206,7 +208,7 @@ describe('FounderFunnelBand', () => {
     expect(screen.getByText('7d customer')).toBeInTheDocument();
     expect(screen.getByText('Updating funnel range…')).toBeInTheDocument();
     const oldLink = screen.getByRole('link', {
-      name: /^Accounts created 7 .*; inspect underlying entities$/,
+      name: 'Accounts created 7 Top of funnel',
     });
     expect(
       new URL(oldLink.getAttribute('href')!, 'https://jov.ie').searchParams.get(
@@ -227,7 +229,7 @@ describe('FounderFunnelBand', () => {
     expect(screen.getByText('30d customer')).toBeInTheDocument();
     expect(screen.queryByText('7d customer')).not.toBeInTheDocument();
     const stage = screen.getByRole('link', {
-      name: /^Accounts created 30 .*; inspect underlying entities$/,
+      name: 'Accounts created 30 Top of funnel',
     });
     const href = new URL(stage.getAttribute('href')!, 'https://jov.ie')
       .searchParams;

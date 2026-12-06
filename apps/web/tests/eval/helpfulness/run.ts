@@ -15,10 +15,10 @@
  * Direct Workers AI API (local Doppler / wrangler):
  *   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... \
  *     pnpm --filter @jovie/web eval:helpfulness -- \
- *     --judge strong --out .eval-results/jovie-helpfulness/latest.json
+ *     --calibrate --judge @cf/deepseek-ai/deepseek-v4.1-flash-1017
  *
  * Flags:
- *   --judge strong | cheap | none | <@cf model>  (default cheap)
+ *   --judge cheap | none | <@cf model>           (default cheap)
  *   --model <@cf model>                         subject (default glm-5.3)
  *   --subset ci                                 cheap CI live subset
  *   --case <id>                                 one case (repeatable)
@@ -65,9 +65,10 @@ import {
 } from './scoring';
 import { HELPFULNESS_EVAL_VERSION } from './spec';
 import {
+  resolveWorkersAiJudge,
   type WaiMessage,
   WORKERS_AI_CHEAP_JUDGE,
-  WORKERS_AI_STRONG_JUDGE,
+  WORKERS_AI_CHEAP_JUDGE_FALLBACK,
   WORKERS_AI_SUBJECT_MODEL,
   withCheapJudgeFallback,
   workersAiChat,
@@ -252,37 +253,36 @@ export async function askJovie(
 
 function judgeModel(spec: string): string | null {
   if (spec === 'none') return null;
-  if (spec === 'cheap') return WORKERS_AI_CHEAP_JUDGE;
-  if (spec === 'strong') return WORKERS_AI_STRONG_JUDGE;
-  if (spec.startsWith('@cf/')) return spec;
+  const model = resolveWorkersAiJudge(spec);
+  if (model.startsWith('@cf/')) return model;
   throw new Error(
-    `Unknown judge ${spec}. Use strong, cheap, none or a Workers AI @cf/ model.`
+    `Unknown judge ${spec}. Use cheap, none or a Workers AI @cf/ model.`
   );
 }
 
 async function judge(
   chat: Chat,
   model: string | null,
-  prompt: string
+  prompt: string,
+  allowCheapFallback = true
 ): Promise<JudgeVerdict | null> {
   if (!model) return null;
   // Prefer gpt-oss; one-shot deepseek-v4.1-flash when live relay allowlist
   // still rejects it (ASS-88 / undeployed ASS-17).
-  const result = await withCheapJudgeFallback(
-    model,
-    m =>
-      chat({
-        model: m,
-        messages: [{ role: 'user', content: prompt }],
-        // Reasoning judges spend most of the budget thinking before the JSON.
-        maxTokens: 16_000,
-      }),
-    fallback => {
-      process.stderr.write(
-        `cheap judge allowlist miss for ${model}; falling back to ${fallback}\n`
-      );
-    }
-  );
+  const complete = (judgeModelId: string) =>
+    chat({
+      model: judgeModelId,
+      messages: [{ role: 'user', content: prompt }],
+      // Reasoning judges spend most of the budget thinking before the JSON.
+      maxTokens: 16_000,
+    });
+  const result = allowCheapFallback
+    ? await withCheapJudgeFallback(model, complete, fallback => {
+        process.stderr.write(
+          `cheap judge allowlist miss for ${model}; falling back to ${fallback}\n`
+        );
+      })
+    : await complete(model);
   const verdict = parseJudgeVerdict(result.message.content ?? '');
   if (!verdict) {
     throw new Error(
@@ -342,14 +342,9 @@ interface CalibrationExample {
  */
 async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
   const file = JSON.parse(
-    readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../tests/eval/helpfulness/calibration.json'
-      ),
-      'utf8'
-    )
+    readFileSync(resolve(import.meta.dirname, 'calibration.json'), 'utf8')
   ) as { examples: CalibrationExample[] };
+  let incomplete = false;
   for (const model of judges) {
     const rows = await mapLimit(file.examples, 1, async example => {
       const testCase = HELPFULNESS_CASES.find(c => c.id === example.id);
@@ -363,7 +358,8 @@ async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
           fixture: buildFixture(testCase.fixture, now),
           today: now.toISOString().slice(0, 10),
           reply: example.reply,
-        })
+        }),
+        false
       ).catch(error => {
         process.stderr.write(
           `calibrate ${model} ${example.id}: ${String(error).slice(0, 300)}\n`
@@ -375,15 +371,23 @@ async function calibrate(chat: Chat, judges: readonly string[]): Promise<void> {
       return { id: example.id, want, got };
     });
     const scored = rows.filter(r => r.got !== null);
-    const mae =
-      scored.reduce((sum, r) => sum + Math.abs((r.got ?? 0) - r.want), 0) /
-      Math.max(1, scored.length);
+    const complete = scored.length === rows.length && rows.length > 0;
+    incomplete ||= !complete;
+    const absoluteError = scored.reduce(
+      (sum, row) => sum + Math.abs((row.got ?? 0) - row.want),
+      0
+    );
+    const mae = complete
+      ? (absoluteError / rows.length).toFixed(1)
+      : 'unavailable';
     process.stdout.write(
-      `${model}: MAE ${mae.toFixed(1)} over ${scored.length}/${rows.length} ${rows
+      `${model}: MAE ${mae} over ${scored.length}/${rows.length} ${rows
         .map(r => `${r.id}=${r.got ?? 'x'}/${r.want}`)
         .join(' ')}\n`
     );
   }
+  if (incomplete)
+    throw new Error('Calibration did not score every reference case.');
 }
 
 /** Append this run to the gbrain metric page Summer reads weekly. */
@@ -409,12 +413,16 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   assertNoGatewaySpend(process.env, args.allowGatewaySpend);
   if (process.argv.includes('--calibrate')) {
-    await calibrate(
-      workersAiChat(resolveWorkersAiConfig()),
-      args.judge === 'cheap' || args.judge === 'strong' || args.judge === 'none'
-        ? [WORKERS_AI_STRONG_JUDGE, WORKERS_AI_CHEAP_JUDGE]
-        : args.judge.split(',')
-    );
+    const judges = (
+      args.judge === 'cheap'
+        ? [WORKERS_AI_CHEAP_JUDGE, WORKERS_AI_CHEAP_JUDGE_FALLBACK]
+        : args.judge.split(',').map(spec => spec.trim())
+    ).map(spec => {
+      const model = judgeModel(spec);
+      if (!model) throw new Error('Calibration requires a Workers AI judge.');
+      return model;
+    });
+    await calibrate(workersAiChat(resolveWorkersAiConfig()), judges);
     return;
   }
   if (!args.model.startsWith('@cf/')) {

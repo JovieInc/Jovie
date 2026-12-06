@@ -1,4 +1,6 @@
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
 import { DashboardAudienceTableUnified } from './DashboardAudienceTableUnified';
@@ -128,7 +130,7 @@ export const Empty: Story = {
   },
 };
 
-/** Linear-parity density: compact rows, quiet status, no row numbers, no empty columns. */
+/** Primary 44px rows: quiet status, no row numbers, no empty columns. */
 export const Populated: Story = {
   args: {
     mode: 'members',
@@ -142,5 +144,12 @@ export const Populated: Story = {
     onFiltersChange: () => undefined,
     filters: DEFAULT_AUDIENCE_FILTERS,
     subscriberCount: 2,
+  },
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('tbody tr[data-index]');
+    await expect(rows).toHaveLength(POPULATED_ROWS.length);
+    for (const row of rows) {
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+    }
   },
 };

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { CertificationRecordBackend } from '@/lib/agent-os/certification-cas';
+import { caseChecks } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import {
   certifiedProdGoldenPathSurfaces,
   isProdGoldenPathReceipt,
@@ -41,21 +42,16 @@ function receipt(
     surface: 'landing',
     status: 'passed',
     sha: SHA,
-    deploymentId: null,
+    deploymentId: 'dpl_1',
     startedAt: '2026-10-28T20:00:00.000Z',
     endedAt: '2026-10-28T20:00:05.000Z',
     runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
     screenIds: ['web.homepage'],
     identity: 'anonymous',
-    checks: [
-      {
-        id: 'landing-renders',
-        status: 'passed',
-        startedAt: '2026-10-28T20:00:00.000Z',
-        endedAt: '2026-10-28T20:00:05.000Z',
-        summary: 'ok',
-      },
-    ],
+    checks: caseChecks(
+      overrides.surface ?? 'landing',
+      overrides.carriedFrom?.sha ?? overrides.sha ?? SHA
+    ) as ProdGoldenPathReceipt['checks'],
     blocker: null,
     issueUrl: null,
     observations: [],
@@ -156,7 +152,7 @@ describe('prod golden-path ledger', () => {
     const chat = files[4].packet.operational?.runtimeDogfood?.[0];
     expect(chat?.status).toBe('blocked');
     expect(chat?.sourceSha).toBe(SHA);
-    expect(chat?.summary).toContain('Not exercised on production');
+    expect(chat?.summary).toContain('Release proof blocked');
   });
 
   it('emits certified / expired / missing lifecycle states per surface, bound to the release (JOV-14402)', async () => {
@@ -250,11 +246,11 @@ describe('prod golden-path ledger', () => {
     // so exercised failures are never conflated with absence.
     const chatDogfood = chat?.packet.operational?.runtimeDogfood?.[0];
     expect(chatDogfood?.status).toBe('blocked');
-    expect(chatDogfood?.summary).toContain('Not exercised on production');
+    expect(chatDogfood?.summary).toContain('Release proof blocked');
     expect(chatDogfood?.summary).not.toMatch(/\bstate=/);
     const smartlinkDogfood = smartlink?.packet.operational?.runtimeDogfood?.[0];
     expect(smartlinkDogfood?.status).toBe('failed');
-    expect(smartlinkDogfood?.summary).toContain('Failed on production');
+    expect(smartlinkDogfood?.summary).toContain('Release proof failed');
     expect(smartlinkDogfood?.summary).not.toMatch(/\bstate=/);
   });
 

@@ -241,26 +241,35 @@ export async function runFreshness({
           record.status = 'fresh';
           continue;
         }
-        // A reviewed hold: someone read this exact upstream head and chose
-        // not to take it yet. It lapses on its date or when upstream moves.
+        // A reviewed hold expires on its date or when the reviewed content changes.
         const today = now.toISOString().slice(0, 10);
-        if (pack.hold?.head === head && pack.hold.reviewBy >= today) {
+        const activeHold = pack.hold?.reviewBy >= today ? pack.hold : undefined;
+        if (activeHold?.head === head) {
           record.status = 'held';
           record.detail = `held until ${pack.hold.reviewBy}: ${pack.hold.reason}`;
           continue;
         }
-        if (pack.hold) record.holdLapsed = pack.hold;
-        const trees = readTrees(
-          pack.source,
-          [pack.ref, head],
-          pack.upstreamPath,
-          scratch,
-          {
-            [pack.ref]: pack.basePath ?? pack.upstreamPath,
-          }
-        );
+        const refs = [pack.ref, head];
+        if (activeHold && SHA.test(activeHold.head)) refs.push(activeHold.head);
+        const trees = readTrees(pack.source, refs, pack.upstreamPath, scratch, {
+          [pack.ref]: pack.basePath ?? pack.upstreamPath,
+        });
         const fullBase = trees[pack.ref];
         const fullTheirs = trees[head];
+        const reviewed = activeHold && trees[activeHold.head];
+        if (
+          fullTheirs.size > 0 &&
+          reviewed?.size === fullTheirs.size &&
+          [...fullTheirs].every(([file, entry]) => {
+            const prior = reviewed.get(file);
+            return prior?.mode === entry.mode && same(prior, entry);
+          })
+        ) {
+          record.status = 'held';
+          record.detail = `reviewed tree unchanged, held until ${activeHold.reviewBy}: ${activeHold.reason}`;
+          continue;
+        }
+        if (pack.hold) record.holdLapsed = pack.hold;
         if (fullTheirs.size === 0) {
           record.status = 'moved';
           const leaf = (pack.basePath ?? pack.upstreamPath).split('/').pop();

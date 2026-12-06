@@ -192,9 +192,12 @@ describe('O guard: one transport', () => {
         !file.endsWith(path.join('shell', 'SidebarBottomNowPlaying.tsx')) &&
         !file.endsWith(path.join('shell', 'SidebarNowPlaying.tsx'))
     );
+    // The Pen footer's 44px playback row is drawn by SidebarOPresence itself,
+    // in place of the account row, so the O presence stays the one sidebar
+    // transport. No other live file may mount it.
     expect(
       filesWith(/import[^;]*\bSidebarBottomNowPlaying(Bridge)?\b/, live)
-    ).toEqual([]);
+    ).toEqual(['components/shell/SidebarOPresence.tsx']);
   });
 });
 

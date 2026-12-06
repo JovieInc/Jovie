@@ -93,6 +93,15 @@ class ClockTest(unittest.TestCase):
         self.assertEqual(self.tick()["status"], "cooldown")
         self.assertEqual(len(self.calls), 3)
 
+    def test_auto_ready_clock_filters_both_reads_to_missed_draft_sweep_runs(self):
+        sweep = next(entry for entry in clock.CLOCKS if entry.name == "autoReadyGreenDrafts")
+        self.assertEqual(sweep.interval_s, 1200)
+        self.rows = [run_row(1200, event="repository_dispatch")]
+        result = self.tick(clocks=(sweep,))
+        self.assertEqual(result["clocks"]["autoReadyGreenDrafts"]["status"], "dispatch-requested")
+        self.assertTrue(all("&event=repository_dispatch" in call[-1] for call in self.calls[:2]))
+        self.assertEqual(self.calls[2][-1], "event_type=clock_auto_ready_green_drafts")
+
     def test_historical_workflow_run_trigger_does_not_block_current_clock_recovery(self):
         # PR19436 removed workflow_run, but GitHub still returns those old runs.
         self.rows = [run_row(), run_row(172800, event="workflow_run")]

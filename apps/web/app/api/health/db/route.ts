@@ -13,11 +13,13 @@ import {
   HEALTH_DETAIL_HEADERS,
   publicHealthLiveness,
 } from '@/lib/health/detail-access';
+import { getDeployedBuildInfo } from '@/lib/observability/build-info';
 import {
   createRateLimitHeaders,
   getClientIP,
   healthLimiter,
 } from '@/lib/rate-limit';
+import { createPreviewDatabaseIsolationProof } from '@/lib/startup/database-isolation-proof';
 import { validateDatabaseEnvironment } from '@/lib/startup/environment-validator';
 import { logger } from '@/lib/utils/logger';
 
@@ -27,6 +29,7 @@ export const dynamic = 'force-dynamic';
 interface HealthDetails {
   databaseUrlOk: boolean;
   databaseUrlValid: boolean;
+  previewIsolation?: ReturnType<typeof createPreviewDatabaseIsolationProof>;
   latency?: number;
   error?: string;
   config?: ReturnType<typeof getDbConfig>;
@@ -83,6 +86,10 @@ export async function GET(request: Request) {
 
   const authorized = await canReadHealthDetail(request, '/api/health/db');
   const rateHeaders = createRateLimitHeaders(rateLimitResult);
+  const previewIsolation =
+    authorized && env.VERCEL_ENV === 'preview'
+      ? createPreviewDatabaseIsolationProof(await getDeployedBuildInfo())
+      : undefined;
 
   // Validate database environment
   const dbValidation = validateDatabaseEnvironment();
@@ -101,6 +108,7 @@ export async function GET(request: Request) {
       details: {
         databaseUrlOk,
         databaseUrlValid: dbValidation.valid,
+        ...(previewIsolation ? { previewIsolation } : {}),
         error: databaseUrlOk
           ? 'DATABASE_URL validation failed'
           : 'DATABASE_URL not configured',
@@ -142,6 +150,7 @@ export async function GET(request: Request) {
     details: {
       databaseUrlOk,
       databaseUrlValid: dbValidation.valid,
+      ...(previewIsolation ? { previewIsolation } : {}),
       latency: healthResult.latency,
       checks: healthResult.details,
       circuitBreaker: dbCircuitBreaker.getStats(),

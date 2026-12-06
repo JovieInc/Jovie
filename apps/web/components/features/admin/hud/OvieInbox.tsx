@@ -1,13 +1,13 @@
 'use client';
 
-import { LoadingSkeleton, Textarea } from '@jovie/ui';
-import { useEffect, useState } from 'react';
+import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
+import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { APP_ROUTES } from '@/constants/routes';
 import { decisionCardView } from '@/lib/ovie/decision-card-view';
+import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import {
   redactFilesystemPaths,
   summarizeSourceIssues,
@@ -18,6 +18,7 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { useNowMinute } from './useNowMinute';
 import {
   isSwipeDecision,
   type OvieInboxFailure,
@@ -32,48 +33,42 @@ const FOUNDER_NOTE_TARGET = {
   category: 'note',
 } as const;
 
-/** Opens Ovie chat with a Summer conversation about one inbox decision. */
-export function discussDecisionHref(caseId: string): string {
-  return `${APP_ROUTES.ADMIN_CHAT}?discuss=${encodeURIComponent(caseId)}`;
-}
-
-/** Minute-resolution clock for deadline countdowns. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 export function OvieInbox({
   caseId,
   showHeading = true,
+  showQueue = false,
 }: {
   readonly caseId?: string;
   readonly showHeading?: boolean;
+  readonly showQueue?: boolean;
 }) {
+  const [selection, setSelection] = useState<string | null>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const buyerNoteId = useId();
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
-    useOvieInboxDecisions();
-  // Only a refresh the operator asked for disables controls. Background polls
-  // must not toggle disabled ink every interval: axe samples buttons mid-fade
-  // (JOV-8068) and the HUD screenshot gate failed on Refresh at 2.92:1.
+    useOvieInboxDecisions({ includeLinear: showQueue });
+  // Only a refresh the operator asked for disables controls. Background
+  // refetches (window focus) must not toggle disabled ink: axe samples
+  // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
+  // Refresh at 2.92:1.
   const [refreshing, setRefreshing] = useState(false);
   const busy = submitting || refreshing;
   function refresh() {
     setRefreshing(true);
     void query.refetch().finally(() => setRefreshing(false));
   }
-  // A requested case stays bound to the current source response. Never
-  // substitute a different actionable card when it disappears or is stale.
+  const cases = query.data?.cases ?? [];
+  const selectedId = selection === undefined ? caseId : selection;
+  // A requested case stays bound to the current response, even if it disappears.
+  const selectedIndex = cases.findIndex(entry => entry.id === selectedId);
   const item =
-    caseId === undefined
-      ? query.data?.cases[0]
-      : query.data?.cases.find(entry => entry.id === caseId);
+    !showQueue && selectedId === undefined ? cases[0] : cases[selectedIndex];
+  function skip() {
+    const nextIndex = (selectedIndex + 1) % cases.length;
+    setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
+  }
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
@@ -88,13 +83,22 @@ export function OvieInbox({
     <ContentSurfaceCard data-testid='ovie-inbox'>
       <div
         data-testid='ovie-inbox-scrollport'
-        className='flex h-64 flex-col overflow-hidden p-4'
+        className={
+          showQueue
+            ? 'flex min-h-64 flex-col p-4'
+            : 'flex h-64 flex-col overflow-hidden p-4'
+        }
       >
         <div className='flex shrink-0 items-center justify-between gap-3'>
           {showHeading ? (
             <h2 className='whitespace-nowrap text-sm font-semibold text-primary-token'>
               Inbox
             </h2>
+          ) : null}
+          {showQueue && query.isSuccess ? (
+            <p role='status' className='text-app text-secondary-token'>
+              {cases.length} open {cases.length === 1 ? 'case' : 'cases'}
+            </p>
           ) : null}
           <DrawerButton
             type='button'
@@ -106,8 +110,52 @@ export function OvieInbox({
             Refresh
           </DrawerButton>
         </div>
-        <div className='mt-3 min-h-0 flex-1 overflow-y-auto'>
-          <div className='space-y-3' aria-busy={query.isPending || submitting}>
+        <div
+          className={
+            showQueue
+              ? 'mt-3 grid gap-x-4 md:grid-cols-2'
+              : 'mt-3 min-h-0 flex-1 overflow-y-auto'
+          }
+        >
+          {showQueue && query.isSuccess && cases.length > 0 ? (
+            <ul
+              aria-label='Open Cases'
+              className='min-w-0 divide-y divide-subtle'
+            >
+              {cases.map(entry => (
+                <li key={entry.id} className='py-2'>
+                  <Button
+                    type='button'
+                    variant={entry.id === item?.id ? 'secondary' : 'ghost'}
+                    aria-current={entry.id === item?.id ? 'true' : undefined}
+                    className='w-full justify-start text-left'
+                    disabled={busy}
+                    onClick={() => setSelection(entry.id)}
+                  >
+                    <span className='min-w-0 break-words'>{entry.title}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div
+            className={
+              showQueue && (!query.isSuccess || cases.length === 0)
+                ? 'min-w-0 space-y-3 md:col-span-2'
+                : 'min-w-0 space-y-3'
+            }
+            aria-busy={query.isPending || submitting}
+          >
+            {showQueue && item && query.isSuccess ? (
+              <DrawerButton
+                type='button'
+                tone='secondary'
+                disabled={busy}
+                onClick={skip}
+              >
+                Skip
+              </DrawerButton>
+            ) : null}
             {query.isPending ? (
               <div role='status' aria-label='Loading Decisions…'>
                 <LoadingSkeleton announce={false} height='h-5' width='w-48' />
@@ -137,14 +185,33 @@ export function OvieInbox({
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
-                  onApprove={() => void decideNow(item, 'approve')}
-                  onReject={() => void decideNow(item, 'reject')}
+                  approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
+                  rejectLabel={item.buyerScreenshot ? 'No' : undefined}
+                  onApprove={() => void decideNow(item, 'approve', notes)}
+                  onReject={() => void decideNow(item, 'reject', notes)}
                   onRetry={
                     failure?.item.id === item.id
-                      ? () => void decideNow(item, failure.decision)
+                      ? () => void decideNow(item, failure.decision, notes)
                       : undefined
                   }
-                />
+                >
+                  {item.buyerScreenshot ? (
+                    <label
+                      htmlFor={buyerNoteId}
+                      className='flex flex-col gap-1 text-xs text-secondary-token'
+                    >
+                      Note (optional)
+                      <Textarea
+                        id={buyerNoteId}
+                        textareaSize='sm'
+                        rows={2}
+                        maxLength={2000}
+                        value={notes}
+                        onChange={event => setNotes(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                </DecisionCard>
               </div>
             ) : item ? (
               <article data-testid='ovie-inbox-decision' key={item.id}>
@@ -245,7 +312,8 @@ export function OvieInbox({
                   </p>
                 )}
               </article>
-            ) : caseId !== undefined ? (
+            ) : selectedId != null &&
+              (!showQueue || selection === undefined) ? (
               <EmptyState
                 presentation='quiet'
                 heading='This decision is not in the current inbox. Refresh to check its status.'
@@ -254,7 +322,7 @@ export function OvieInbox({
                   onClick: refresh,
                 }}
               />
-            ) : (
+            ) : cases.length === 0 ? (
               <EmptyState
                 presentation='quiet'
                 heading={
@@ -263,7 +331,7 @@ export function OvieInbox({
                     : 'Summer has nothing for you right now.'
                 }
               />
-            )}
+            ) : null}
             {receipt ? (
               <p
                 role='status'
@@ -271,7 +339,13 @@ export function OvieInbox({
                 data-testid='ovie-inbox-receipt'
               >
                 <span className='text-secondary-token'>
-                  {receipt.decision === 'approve' ? 'Approved' : 'Rejected'}
+                  {receipt.item.buyerScreenshot
+                    ? receipt.decision === 'approve'
+                      ? 'Yes'
+                      : 'No'
+                    : receipt.decision === 'approve'
+                      ? 'Approved'
+                      : 'Rejected'}
                 </span>{' '}
                 {receipt.item.title}
               </p>
@@ -286,7 +360,7 @@ export function OvieInbox({
             ) : null}
           </div>
           <details
-            className='mt-4 border-t border-subtle pt-3'
+            className='mt-4 border-t border-subtle pt-3 md:col-span-2'
             onToggle={event => setCaptureOpen(event.currentTarget.open)}
           >
             <summary className='cursor-pointer text-xs text-secondary-token'>

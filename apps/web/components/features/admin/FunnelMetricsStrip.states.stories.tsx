@@ -19,14 +19,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: no activity and no revenue yet; runway asks for a bank balance. */
+/** Empty: no activity and no revenue yet; zero cash available at the measured burn rate. */
 export const EmptyNoActivity: Story = {
   args: { metrics: FUNNEL_METRICS_EMPTY },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('No balance')).toBeVisible();
     await expect(
-      canvas.getByText('Add bank balance to calculate')
+      canvas.getByText('No cash available at the current burn rate')
     ).toBeVisible();
   },
 };
@@ -36,7 +36,20 @@ export const PartialStripeDisconnected: Story = {
   args: { metrics: FUNNEL_METRICS_NO_STRIPE },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText('Connect Stripe to calculate')
+      within(canvasElement).getByText(
+        'Requires Stripe revenue and measured Mercury burn'
+      )
+    ).toBeVisible();
+  },
+};
+
+export const PartialMercuryUnavailable: Story = {
+  args: { metrics: { ...FUNNEL_METRICS_FIXTURE, runwayAvailable: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('$500.00')).toBeVisible();
+    await expect(
+      canvas.getByText('Requires Stripe revenue and measured Mercury burn')
     ).toBeVisible();
   },
 };

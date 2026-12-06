@@ -15,7 +15,13 @@ import {
   RightPanelProvider,
   useRightPanel,
 } from '@/contexts/RightPanelContext';
+import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
 import { LIBRARY_CATALOG_FIXTURE_ASSETS } from './LibraryCatalogRenderFixture';
+import {
+  LIBRARY_WORK_FIXTURE_RELEASE_ID,
+  LIBRARY_WORK_FIXTURE_VERSIONS,
+  LIBRARY_WORK_FIXTURE_WORK_REF,
+} from './library-work-versions-fixture';
 
 const FIXTURE_ARTIST = 'Fixture Artist';
 
@@ -75,14 +81,30 @@ const [FIXTURE_VIDEO_ASSET] = buildLibraryYouTubeAssets(
 // so the Work rows open the public release render, a page this build serves.
 export const LIBRARY_WORK_FIXTURE_SMART_LINK = '/renders/streams-latest';
 
+// The selected release carries a uuid so the Files tab resolves its version
+// stack, which the fixture client seeds into its cache, so no request runs.
+const FIXTURE_SELECTED_TITLE = 'Take Me Over';
+
 export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   ...LIBRARY_CATALOG_FIXTURE_ASSETS.map(asset => ({
     ...asset,
+    ...(asset.title === FIXTURE_SELECTED_TITLE
+      ? { id: LIBRARY_WORK_FIXTURE_RELEASE_ID }
+      : {}),
     smartLinkPath: LIBRARY_WORK_FIXTURE_SMART_LINK,
   })),
   ...(FIXTURE_MERCH_ASSET ? [FIXTURE_MERCH_ASSET] : []),
   ...(FIXTURE_VIDEO_ASSET ? [FIXTURE_VIDEO_ASSET] : []),
 ];
+
+/** A client whose cache already holds the selected work's version stack. */
+function createFixtureQueryClient(): QueryClient {
+  const client = new QueryClient();
+  const key = workVersionsQueryKey(LIBRARY_WORK_FIXTURE_WORK_REF);
+  client.setQueryDefaults(key, { staleTime: Number.POSITIVE_INFINITY });
+  client.setQueryData(key, LIBRARY_WORK_FIXTURE_VERSIONS);
+  return client;
+}
 
 /** Where the app shell paints the registered Work inspector. */
 function WorkInspectorSlot() {
@@ -104,7 +126,7 @@ function WorkInspectorSlot() {
  * approval request is ever made.
  */
 export function LibraryWorkRenderFixture() {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(createFixtureQueryClient);
   return (
     <div
       data-testid='library-work-render-fixture'

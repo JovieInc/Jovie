@@ -33,6 +33,7 @@ const FIXTURE_PAGE_SOURCES: Record<
     | '/renders/[state]'
     | '/renders/profile-admission'
     | '/renders/surfaces/[surface]'
+    | '/renders/onboarding/[surface]'
   >,
   string
 > = {
@@ -41,7 +42,9 @@ const FIXTURE_PAGE_SOURCES: Record<
   '/renders/profile-admission':
     'app/(profile-admission)/renders/profile-admission/page.tsx',
   '/renders/surfaces/[surface]':
-    'app/(marketing)/renders/surfaces/[surface]/page.tsx',
+    'app/(dynamic)/renders/surfaces/[surface]/page.tsx',
+  '/renders/onboarding/[surface]':
+    'app/(dynamic)/renders/onboarding/[surface]/page.tsx',
 };
 
 const PROFILE_MODE_RENDER_PAGE =
@@ -54,6 +57,7 @@ describe('render fixture route contract (JOV-5813)', () => {
       '/renders/[state]': '/renders/catalog',
       '/renders/profile-admission': '/renders/profile-admission',
       '/renders/surfaces/[surface]': '/renders/surfaces/profile',
+      '/renders/onboarding/[surface]': '/renders/onboarding/picker',
       '/{username}/profile-mode-render/{profileMode}/{marker}':
         '/some-handle/profile-mode-render/listen/__profile-mode-alias',
     };
@@ -185,6 +189,7 @@ describe('render fixture route contract (JOV-5813)', () => {
       '/renders/catalog',
       '/renders/profile-admission',
       '/renders/surfaces/profile',
+      '/renders/onboarding/picker',
     ];
     for (const url of fixtureUrls) {
       expect(isSitemapIndexableMarketingRoute({ url, status: 'active' })).toBe(
@@ -196,7 +201,7 @@ describe('render fixture route contract (JOV-5813)', () => {
     }
   });
 
-  it('registers every renders glob as internal in the route manifest ledger', () => {
+  it('keeps marketing fixtures internal without admitting the neutral surface page', () => {
     const ledger = new Map(
       MARKETING_ROUTE_DISPOSITION_LEDGER.map(entry => [entry.key, entry])
     );
@@ -204,13 +209,20 @@ describe('render fixture route contract (JOV-5813)', () => {
       '(marketing)/renders/page.tsx',
       '(marketing)/renders/[state]/page.tsx',
       '(profile-admission)/renders/profile-admission/page.tsx',
-      '(marketing)/renders/surfaces/[surface]/page.tsx',
     ];
     for (const glob of manifestGlobs) {
       const entry = ledger.get(glob);
       expect(entry, glob).toBeTruthy();
       expect(entry?.disposition, glob).toBe('internal');
     }
+
+    const neutralFixtureGlob = FIXTURE_PAGE_SOURCES[
+      '/renders/surfaces/[surface]'
+    ].replace(/^app\//, '');
+    expect(ledger.has(neutralFixtureGlob)).toBe(false);
+    expect(
+      MARKETING_ROUTE_MANIFEST.some(entry => entry.glob === neutralFixtureGlob)
+    ).toBe(false);
 
     for (const entry of MARKETING_ROUTE_MANIFEST) {
       if (isRenderFixturePathname(entry.url)) {

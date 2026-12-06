@@ -1,8 +1,8 @@
 'use client';
 
+import { DspStatusBadgeStack } from '@/components/atoms/DspBadge';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
-import { DspAvatarStack } from '@/components/shell/DspAvatarStack';
 import { StatusBadge } from '@/components/shell/StatusBadge';
 import { TypeBadge } from '@/components/shell/TypeBadge';
 import { ExpandButton } from '@/features/dashboard/organisms/release-provider-matrix/components/ExpandButton';
@@ -159,7 +159,7 @@ export function createRightMetaCellRenderer(
             </div>
           ) : null}
           <div className='hidden shrink-0 sm:inline-flex'>
-            <DspAvatarStack dsps={releaseToDspItems(release)} />
+            <DspStatusBadgeStack entries={releaseToDspItems(release)} />
           </div>
           <PopularityIcon popularity={release.spotifyPopularity} />
         </div>

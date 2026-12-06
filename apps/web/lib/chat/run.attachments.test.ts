@@ -7,6 +7,8 @@ import type { ArtistContext } from '@/lib/chat/types';
 
 const mocks = vi.hoisted(() => ({
   model: undefined as MockLanguageModelV3 | undefined,
+  // The boundary tests drive a file-capable model; the text-only case flips it.
+  fileInput: true,
   knowledge: vi.fn().mockResolvedValue(''),
   harness: vi.fn(),
   fetchTrap: vi.fn(() => {
@@ -21,6 +23,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/ai/sdk', async () => ({
   streamText: (await vi.importActual<typeof import('ai')>('ai')).streamText,
   gateway: () => mocks.model,
+}));
+vi.mock('@/lib/chat/attachment-policy', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/chat/attachment-policy')>(
+    '@/lib/chat/attachment-policy'
+  )),
+  chatModelsAcceptFileInput: () => mocks.fileInput,
 }));
 vi.mock('@/lib/observability/langfuse', () => ({
   startChatTurnLangfuseTrace: vi.fn().mockResolvedValue(null),
@@ -113,6 +121,7 @@ function model(supportedUrls: Record<string, RegExp[]> = { '*/*': [/.*/] }) {
 const fetchTrap = mocks.fetchTrap;
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.fileInput = true;
   mocks.model = model();
   mocks.harness.mockResolvedValue({
     trace: {
@@ -219,5 +228,38 @@ describe('chat attachment boundary with the real AI SDK', () => {
     expect(mocks.model.doStreamCalls).toHaveLength(0);
     expect(fetchTrap).not.toHaveBeenCalled();
     expect(mocks.dnsTrap).not.toHaveBeenCalled();
+  });
+
+  it('hands a text-only model a note for each attachment, never the file', async () => {
+    mocks.fileInput = false;
+    const videoUrl =
+      'https://test-store.public.blob.vercel-storage.com/jovie/files/chat/user/clip.mov';
+    const turn = await executeChatTurn({
+      ...input(),
+      uiMessages: [
+        {
+          id: 'm1',
+          role: 'user',
+          parts: [
+            { type: 'text', text: 'Use these for the promo' },
+            {
+              type: 'file',
+              mediaType: 'video/quicktime',
+              url: videoUrl,
+              filename: 'clip.mov',
+            },
+            { type: 'file', mediaType: 'image/png', url: blobUrl },
+          ],
+        },
+      ],
+    });
+    await expect(turn.streamResult.text).resolves.toBe('ok');
+    const prompt = JSON.stringify(mocks.model?.doStreamCalls[0].prompt);
+    expect(prompt).not.toContain('"type":"file"');
+    expect(prompt).toContain(
+      `attached a video \\"clip.mov\\" (video/quicktime) at ${videoUrl}`
+    );
+    expect(prompt).toContain(`attached an image (image/png) at ${blobUrl}`);
+    expect(fetchTrap).not.toHaveBeenCalled();
   });
 });

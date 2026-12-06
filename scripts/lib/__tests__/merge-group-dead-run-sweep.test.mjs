@@ -269,20 +269,20 @@ describe('Merge Group Dead Run Sweep workflow', () => {
     expect(workflow.permissions).toEqual({});
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
     expect(job['timeout-minutes']).toBeLessThanOrEqual(3);
-    expect(job.permissions).toEqual({ actions: 'write', contents: 'read' });
+    expect(job.permissions).toEqual({ contents: 'read' });
   });
 
-  it('reads on the Jovie Bot token and cancels on GITHUB_TOKEN', () => {
+  it('uses the Jovie Bot installation for reads and cancels', () => {
     const mint = job.steps.find(s => s.id === 'app-token');
     expect(mint.uses).toMatch(
       /^actions\/create-github-app-token@[0-9a-f]{40}$/
     );
     expect(mint['continue-on-error']).toBeUndefined();
-    expect(mint.with['permission-actions']).toBe('read');
+    expect(mint.with['permission-actions']).toBe('write');
     expect(mint.with['permission-contents']).toBe('read');
     const sweep = job.steps.find(s => s.run?.includes('dead-run-sweep.mjs'));
     expect(sweep.env.READ_TOKEN).toBe('${{ steps.app-token.outputs.token }}');
-    expect(sweep.env.CANCEL_TOKEN).toBe('${{ github.token }}');
+    expect(sweep.env.CANCEL_TOKEN).toBe(sweep.env.READ_TOKEN);
     expect(sweep.run).not.toMatch(/\bsleep\b|\bwhile\b|\buntil\b/);
   });
 

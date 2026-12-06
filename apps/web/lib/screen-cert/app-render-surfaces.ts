@@ -5,11 +5,14 @@
  * the actual source component with presentation-only inputs.
  */
 export const APP_RENDER_SURFACE_IDS = [
+  'home-survey',
   'library-catalog',
   'library-work',
+  'library-approved-photos',
   'metadata-agent',
   'referral-link',
   'presence-connections',
+  'settings-connectors',
 ] as const;
 
 export type AppRenderSurfaceId = (typeof APP_RENDER_SURFACE_IDS)[number];

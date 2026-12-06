@@ -24,6 +24,7 @@ import { decideCarry, producerFiles } from '../golden-path-cert-reuse.mjs';
 import { producerScope } from '../golden-path-step-scope.mjs';
 import { SURFACE_IDS } from '../prod-cert.mjs';
 import * as carry from '../prod-cert-carry.mjs';
+import { caseChecks } from './fixtures/prod-cert-fakes.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SERVED = 'a'.repeat(40);
@@ -38,7 +39,16 @@ const pass = (sha, id = 7) => ({
 const ledgerOn = sha => ({
   servedSha: sha,
   surfaces: Object.fromEntries(
-    SURFACE_IDS.map(id => [id, { lastPassed: pass(sha) }])
+    SURFACE_IDS.map(id => [
+      id,
+      {
+        lastPassed: {
+          ...pass(sha),
+          deploymentId: 'dpl_1',
+          checks: caseChecks(id, sha),
+        },
+      },
+    ])
   ),
 });
 const HEAD = spawnSync('git', ['rev-parse', 'HEAD'], {
@@ -97,7 +107,12 @@ describe('1. a superseded run is skipped-superseded, never green', () => {
 
   it('skips the cert job when the served-release check finds production moved on', () => {
     const check = jobs['golden-path-served'];
-    expect(check?.needs).toEqual(['resolve-target', 'auth-smoke']);
+    expect(check?.needs).toEqual([
+      'resolve-target',
+      'auth-smoke',
+      'preview-certification',
+      'preview-certification-controls',
+    ]);
     expect(check.outputs.superseded).toBe(
       '${{ steps.served.outputs.superseded }}'
     );
@@ -283,9 +298,12 @@ describe('3. a checker change re-certifies steps already certified on the served
         : { code: 1, stdout: '' };
     };
     const ledger = ledgerOn(SERVED);
-    ledger.surfaces.chat.lastPassed = pass(SERVED, 8);
+    ledger.surfaces.chat.lastPassed = {
+      ...ledger.surfaces.chat.lastPassed,
+      ...pass(SERVED, 8),
+    };
     ledger.surfaces.claim.lastPassed = {
-      ...pass(SERVED),
+      ...ledger.surfaces.claim.lastPassed,
       runUrl: 'https://github.com/someone/else/actions/runs/9',
     };
     const runs = await cli.resolveCheckers({ ledger, repository: REPO, run });

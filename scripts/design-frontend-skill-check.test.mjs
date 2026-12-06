@@ -301,3 +301,31 @@ test('seed s04a: uncommitted raw hex in a TSX page is an error', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Eval case (Tim, 2026-12-05, "reshoot, don't grade"): an editorial colour
+// note fixed downstream by grading the finished screen is a failure in its
+// own right. The fix belongs in the DS token, component or Pen frame.
+test('FS-010 flags colour grades and forced colour overrides on finished UI', () => {
+  for (const line of [
+    "<img className='grayscale opacity-60' />",
+    "<div className='hue-rotate-15 bg-surface-1'>",
+    "<div style={{ filter: 'hue-rotate(40deg)' }}>",
+    '  filter: sepia(0.4) brightness(0.9);',
+    '  mix-blend-mode: color;',
+    "<div className='mix-blend-hue'>",
+    '  color: var(--accent-ion) !important;',
+    "<p className='!text-white'>",
+    "<p className='text-white!'>",
+  ])
+    assert.deepEqual(ids(line), ['FS-010'], line);
+  for (const line of [
+    "<p className='text-primary-token'>",
+    "<div className='backdrop-blur-xl backdrop-saturate-150'>",
+    '  --hero-grade: grayscale(1);',
+    "<div className='mix-blend-multiply'>",
+    "<p className='!mt-2'>",
+    'const inverted = invert(x);',
+    "<div className='grayscale'> {/* frontend-skill-allow FS-010: partner logo wall */}",
+  ])
+    assert.deepEqual(ids(line), [], line);
+});

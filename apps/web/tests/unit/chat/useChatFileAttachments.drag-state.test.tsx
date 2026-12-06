@@ -188,6 +188,7 @@ describe('useChatFileAttachments drag state (JOV-5413)', () => {
         type: 'file',
         mediaType: 'text/plain',
         url: 'https://files.example.test/new.txt',
+        filename: 'new.txt',
       },
     ]);
     expect(onError).not.toHaveBeenCalled();

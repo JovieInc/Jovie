@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderKey } from '@/lib/discography/types';
@@ -137,6 +137,22 @@ describe('ReleaseSidebar', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows where it is live first and keeps Details closed by default', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    const live = screen.getByTestId('release-live-card');
+    const details = screen.getByTestId('release-properties-card');
+    expect(
+      live.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: 'Details' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('shows the empty prompt with no release selected, axe-clean', async () => {
     const { container } = renderSidebar({ release: null });
 
@@ -146,16 +162,14 @@ describe('ReleaseSidebar', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('switches to the tasks tab and shows the loading frame', async () => {
+  it('shows the tasks loading frame in the single scroll', async () => {
     mockPlanGate.mockReturnValue({
       canAccessTasksWorkspace: false,
       isLoading: true,
     });
-    const user = userEvent.setup();
+    const _user = userEvent.setup();
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    await user.click(within(tabs).getByRole('tab', { name: /tasks/i }));
     expect(
       await screen.findByTestId('release-tasks-loading-state')
     ).toBeInTheDocument();
@@ -176,25 +190,16 @@ describe('ReleaseSidebar', () => {
     ).toBeInTheDocument();
   });
 
-  it('switches to the Links tab, axe-clean', async () => {
-    const user = userEvent.setup();
+  it('renders the links section in the single scroll, axe-clean', async () => {
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    const dspTab = within(tabs).getByRole('tab', { name: 'Links' });
-    await user.click(dspTab);
-    await waitFor(() =>
-      expect(dspTab).toHaveAttribute('aria-selected', 'true')
-    );
+    expect(screen.getByTestId('release-live-card')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
-  it('shows the plan upgrade on the tasks tab without workspace access', async () => {
-    const user = userEvent.setup();
+  it('shows the plan upgrade in the tasks section without workspace access', async () => {
     const { container } = renderSidebar();
 
-    const tabs = screen.getByRole('tablist', { name: 'Release sidebar tabs' });
-    await user.click(within(tabs).getByRole('tab', { name: /tasks/i }));
     const card = await screen.findByTestId('release-tasks-card');
     expect(
       within(card).queryByTestId('release-tasks-loading-state')

@@ -33,8 +33,6 @@ vi.stubGlobal('navigator', {
 
 function resetRuntimeMarker() {
   document.documentElement.removeAttribute('data-desktop-runtime');
-  document.documentElement.removeAttribute('data-dev-chrome-disabled');
-  document.documentElement.style.removeProperty('--dev-toolbar-height');
   serviceWorkerMocks.unregister.mockClear();
   serviceWorkerMocks.getRegistrations.mockClear();
   serviceWorkerMocks.getRegistrations.mockResolvedValue([
@@ -64,13 +62,6 @@ describe('electron-runtime-init', () => {
       'data-desktop-runtime',
       'electron'
     );
-    expect(document.documentElement).toHaveAttribute(
-      'data-dev-chrome-disabled',
-      '1'
-    );
-    expect(
-      document.documentElement.style.getPropertyValue('--dev-toolbar-height')
-    ).toBe('0px');
   });
 
   it('marks Electron runtime from the desktop user agent', () => {
@@ -89,9 +80,6 @@ describe('electron-runtime-init', () => {
 
     expect(document.documentElement).not.toHaveAttribute(
       'data-desktop-runtime'
-    );
-    expect(document.documentElement).not.toHaveAttribute(
-      'data-dev-chrome-disabled'
     );
     expect(serviceWorkerMocks.getRegistrations).not.toHaveBeenCalled();
   });

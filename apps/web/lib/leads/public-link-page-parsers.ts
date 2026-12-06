@@ -78,14 +78,7 @@ export function parseSmartLinkHtml(
   observedAt: string
 ): ObservedPublicLinkPage | null {
   const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? null;
-  const description =
-    html.match(
-      /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i
-    )?.[1] ??
-    html.match(
-      /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i
-    )?.[1] ??
-    null;
+  const description = readMetaDescription(html);
   const links = [...html.matchAll(/href=["'](https?:\/\/[^"'#]+)["']/gi)]
     .map(match => decodeBasicEntities(match[1] ?? ''))
     .filter(href => !isSmartLinkAsset(href));
@@ -96,6 +89,23 @@ export function parseSmartLinkHtml(
     links,
     observedAt,
   });
+}
+
+function readMetaDescription(html: string): string | null {
+  for (const [tag] of html.matchAll(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
+    const attributes = new Map<string, string>();
+    for (const [, name, doubleQuoted, singleQuoted] of tag
+      .slice(5, -1)
+      .matchAll(/([^\s=/"'<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      if (name) {
+        attributes.set(name.toLowerCase(), doubleQuoted ?? singleQuoted ?? '');
+      }
+    }
+    if (attributes.get('name')?.toLowerCase() === 'description') {
+      return attributes.get('content') ?? null;
+    }
+  }
+  return null;
 }
 
 function asRecord(value: unknown): LooseRecord | null {

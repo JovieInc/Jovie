@@ -23,17 +23,17 @@ export const ONBOARDING_START_STEPS = [
   {
     id: 'find',
     label: 'Find You',
-    hint: 'Your name or a link so we can pull your work in.',
+    hint: 'Find your work by name, or paste a link.',
   },
   {
     id: 'claim',
-    label: 'Claim Your Name',
-    hint: 'The handle people type to reach you.',
+    label: 'Choose Handle',
+    hint: 'Choose the address people will use to find you.',
   },
   {
     id: 'live',
-    label: 'Go Live',
-    hint: 'Your profile, ready to share.',
+    label: 'Next Step',
+    hint: 'Review your profile and confirm your access.',
   },
 ] as const;
 
@@ -54,7 +54,7 @@ export function hasOnboardingIdentity(
 
 /**
  * Derive the quiet step index from builder state already owned by the chat.
- * Find You → Claim Your Name → Go Live.
+ * Find You → Choose Handle → Next Step.
  */
 export function resolveOnboardingStartStepIndex(
   state: OnboardingProfileBuilderState

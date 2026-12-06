@@ -1,9 +1,7 @@
 import 'server-only';
 import { sql as drizzleSql, type SQL } from 'drizzle-orm';
-import {
-  externalAccountSql,
-  notInternalProfileSql,
-} from '@/lib/accounts/internal-account';
+import { notInternalProfileSql } from '@/lib/accounts/internal-account';
+import { signupsSql } from '@/lib/analytics/business-kpi-sql';
 import { db } from '@/lib/db';
 import { PUBLIC_PROFILE_RESERVED_IDENTITY_HANDLES } from '@/lib/profile/public-profile-identity-policy';
 
@@ -19,8 +17,7 @@ function reservedHandlesSql(column: SQL): SQL {
 const QUERIES: Readonly<Record<string, () => SQL>> = {
   accounts_total: () => drizzleSql`
     select count(*)::bigint as value from users
-    where deleted_at is null
-      and ${externalAccountSql(drizzleSql.raw('users.email'), drizzleSql.raw('users.account_class'))}`,
+    where ${signupsSql(drizzleSql.raw('users.deleted_at'), drizzleSql.raw('users.email'), drizzleSql.raw('users.account_class'))}`,
   artists_claimed: () => drizzleSql`
     select count(*)::bigint as value from creator_profiles cp
     where cp.is_claimed = true

@@ -361,6 +361,7 @@ export {
   selectConversationObjectionSchema,
   selectConversationSignalSchema,
 } from './conversation-insights';
+export { creatorCompCardSource, creatorCompCards } from './creator-comp-cards';
 // Private creator documents and exact-revision capture handoffs (JOV-5173)
 export {
   type CreatorDocument,
@@ -1392,6 +1393,13 @@ export {
   selectCreatorSendingReputationSchema,
   selectEmailSendAttributionSchema,
 } from './sender';
+// Unclaimed public Jovie links (`/l/{code}`)
+export {
+  type NewSmartLink,
+  type SmartLink,
+  type SmartLinkProviderRow,
+  smartLinks,
+} from './smart-links';
 // Suppression (Email Suppressions, Webhook Events, Delivery Logs)
 export {
   type CategorySubscription,

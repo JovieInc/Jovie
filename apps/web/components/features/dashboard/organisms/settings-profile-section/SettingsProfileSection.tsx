@@ -1,10 +1,15 @@
 'use client';
 
-import { Input } from '@jovie/ui';
+import { Button, HostDrawnInput, Input } from '@jovie/ui';
 import { AlertCircle } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
-import { DrawerSection } from '@/components/molecules/drawer';
+import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
+import {
+  DrawerEditableTextField,
+  DrawerPropertyRow,
+  DrawerSection,
+} from '@/components/molecules/drawer';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { AvatarUploadable } from '@/components/organisms/AvatarUploadable';
 import { BASE_URL } from '@/constants/app';
@@ -13,7 +18,7 @@ import {
   AVATAR_MAX_FILE_SIZE_BYTES,
   SUPPORTED_IMAGE_MIME_TYPES,
 } from '@/lib/images/config';
-import type { SettingsProfileSectionProps } from './types';
+import type { ProfileFormData, SettingsProfileSectionProps } from './types';
 import { useSettingsProfile } from './useSettingsProfile';
 
 const PROFILE_INPUT_CLASS =
@@ -26,6 +31,29 @@ const PROFILE_LAYOUT_VARS = {
   '--profile-label-column-width': PROFILE_LABEL_COLUMN_WIDTH,
 } as CSSProperties;
 
+const DRAWER_PROFILE_FIELDS: readonly {
+  readonly field: keyof Pick<
+    ProfileFormData,
+    'displayName' | 'username' | 'bio' | 'location' | 'hometown'
+  >;
+  readonly label: string;
+  readonly emptyLabel: string;
+  readonly multiline?: boolean;
+  readonly maxLength?: number;
+}[] = [
+  { field: 'displayName', label: 'Display Name', emptyLabel: 'Add name' },
+  { field: 'username', label: 'Username', emptyLabel: 'Add username' },
+  {
+    field: 'bio',
+    label: 'Bio',
+    emptyLabel: 'Add bio',
+    multiline: true,
+    maxLength: 512,
+  },
+  { field: 'location', label: 'Current Location', emptyLabel: 'Add location' },
+  { field: 'hometown', label: 'Hometown', emptyLabel: 'Add hometown' },
+];
+
 export function SettingsProfileSection({
   artist,
   avatarQuality,
@@ -35,9 +63,6 @@ export function SettingsProfileSection({
 }: SettingsProfileSectionProps) {
   const profileDomain = BASE_URL.replace(/^https?:\/\//, '');
   const inDrawer = presentation === 'drawer';
-  const rowClassName = inDrawer
-    ? 'grid min-w-0 gap-1.5 py-2'
-    : PROFILE_ROW_CLASS;
 
   const {
     formData,
@@ -45,7 +70,6 @@ export function SettingsProfileSection({
     profileSaveStatus,
     setProfileSaveStatus,
     handleAvatarUpload,
-    handleAvatarUpdate,
     saveProfile,
     flushSave,
   } = useSettingsProfile({
@@ -86,23 +110,100 @@ export function SettingsProfileSection({
       careerHighlights: formData.careerHighlights,
       targetPlaylists: formData.targetPlaylists,
     });
-  }, [formData, inDrawer, saveProfile, setProfileSaveStatus]);
+    if (inDrawer) {
+      // Inline edits commit once; enqueue the new form before flushing it.
+      flushSave();
+    }
+  }, [formData, inDrawer, saveProfile, flushSave, setProfileSaveStatus]);
+
+  if (inDrawer) {
+    return (
+      <DrawerSection
+        title='Profile Details'
+        sectionKind='facts'
+        collapsible={false}
+      >
+        <div className='space-y-2'>
+          {DRAWER_PROFILE_FIELDS.map(field => (
+            <DrawerPropertyRow
+              key={field.field}
+              label={field.label}
+              align={field.multiline ? 'start' : 'center'}
+              value={
+                <DrawerEditableTextField
+                  label={field.label}
+                  value={formData[field.field]}
+                  editable
+                  density='inline'
+                  emptyLabel={field.emptyLabel}
+                  multiline={field.multiline}
+                  maxLength={field.maxLength}
+                  copyValue=''
+                  onSave={value => {
+                    if (
+                      (field.field === 'displayName' ||
+                        field.field === 'username') &&
+                      !value?.trim()
+                    ) {
+                      throw new Error(`${field.label} is required`);
+                    }
+                    handleFieldChange(field.field, value ?? '');
+                  }}
+                />
+              }
+            />
+          ))}
+          <DrawerPropertyRow
+            label='Photo'
+            value={<ProfilePhotoAction onUpload={handleAvatarUpload} />}
+          />
+        </div>
+        <div className='flex min-h-7 min-w-0 items-center justify-between gap-2'>
+          <SettingsStatusPill
+            status={profileSaveStatus}
+            className='min-w-0 truncate'
+          />
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            className={
+              profileSaveStatus.error && !profileSaveStatus.saving
+                ? undefined
+                : 'invisible'
+            }
+            disabled={!profileSaveStatus.error || profileSaveStatus.saving}
+            onClick={() => {
+              setProfileSaveStatus(state => ({
+                ...state,
+                success: null,
+                error: null,
+              }));
+              saveProfile(formData);
+              flushSave();
+            }}
+          >
+            Retry Save
+          </Button>
+        </div>
+      </DrawerSection>
+    );
+  }
 
   return (
-    <ProfileEditorSurface
-      inDrawer={inDrawer}
-      status={<SettingsStatusPill status={profileSaveStatus} />}
+    <SettingsPanel
+      title='Identity'
+      description='Display name, username, image, and place details fans see.'
+      actions={<SettingsStatusPill status={profileSaveStatus} />}
     >
-      <div
-        className={inDrawer ? 'space-y-0' : 'space-y-0 px-4 py-4 sm:px-5'}
-        style={PROFILE_LAYOUT_VARS}
-      >
-        <div className={rowClassName}>
+      <div className='space-y-0 px-4 py-4 sm:px-5' style={PROFILE_LAYOUT_VARS}>
+        <div className={PROFILE_ROW_CLASS}>
           <span className='pt-1 text-app text-primary-token'>
             Profile picture
           </span>
           <div className='flex justify-start sm:pt-0.5'>
             <AvatarUploadable
+              key={artist.id}
               src={artist.image_url}
               alt={artist.name || 'Profile photo'}
               name={artist.name || artist.handle}
@@ -110,7 +211,6 @@ export function SettingsProfileSection({
               uploadable
               showHoverOverlay
               onUpload={handleAvatarUpload}
-              onSuccess={handleAvatarUpdate}
               onError={message => toast.error(message)}
               maxFileSize={AVATAR_MAX_FILE_SIZE_BYTES}
               acceptedTypes={SUPPORTED_IMAGE_MIME_TYPES}
@@ -133,7 +233,7 @@ export function SettingsProfileSection({
           </div>
         ) : null}
 
-        <div className={rowClassName}>
+        <div className={PROFILE_ROW_CLASS}>
           <label
             htmlFor='displayName'
             className='pt-2 text-app text-primary-token'
@@ -152,7 +252,7 @@ export function SettingsProfileSection({
           />
         </div>
 
-        <div className={rowClassName}>
+        <div className={PROFILE_ROW_CLASS}>
           <div>
             <label htmlFor='username' className='text-app text-primary-token'>
               Username
@@ -180,27 +280,7 @@ export function SettingsProfileSection({
           </div>
         </div>
 
-        {inDrawer ? (
-          <div className={rowClassName}>
-            <label
-              htmlFor='identity-bio'
-              className='text-app text-primary-token'
-            >
-              Bio
-            </label>
-            <textarea
-              id='identity-bio'
-              value={formData.bio}
-              onChange={event => handleFieldChange('bio', event.target.value)}
-              onBlur={() => flushSave()}
-              rows={3}
-              maxLength={512}
-              className={`min-h-20 resize-y ${PROFILE_INPUT_CLASS}`}
-            />
-          </div>
-        ) : null}
-
-        <div className={rowClassName}>
+        <div className={PROFILE_ROW_CLASS}>
           <div>
             <label htmlFor='location' className='text-app text-primary-token'>
               Current location
@@ -221,7 +301,7 @@ export function SettingsProfileSection({
           />
         </div>
 
-        <div className={rowClassName}>
+        <div className={PROFILE_ROW_CLASS}>
           <div>
             <label htmlFor='hometown' className='text-app text-primary-token'>
               Hometown
@@ -242,67 +322,85 @@ export function SettingsProfileSection({
           />
         </div>
 
-        {!inDrawer ? (
-          <div className={rowClassName}>
-            <div>
-              <label
-                htmlFor='careerHighlights'
-                className='text-app text-primary-token'
-              >
-                Career highlights
-              </label>
-              <p className='mt-0.5 text-app text-secondary-token'>
-                Share your streaming milestones, press coverage, radio play,
-                playlist history, and anything that makes your story unique.
-                This helps Jovie write better pitches and recommendations.
-              </p>
-            </div>
-            <div className={`relative ${PROFILE_FIELD_COLUMN_CLASS}`}>
-              <textarea
-                name='careerHighlights'
-                id='careerHighlights'
-                value={formData.careerHighlights}
-                onChange={e =>
-                  handleFieldChange('careerHighlights', e.target.value)
-                }
-                onBlur={() => flushSave()}
-                placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play on KCRW...' // ui-casing-allow: example placeholder with E.g.
-                rows={4}
-                maxLength={2000}
-                className={`w-full resize-y ${PROFILE_INPUT_CLASS}`}
-              />
-              <span className='absolute bottom-2 right-3 text-2xs text-tertiary-token'>
-                {formData.careerHighlights.length}/2000
-              </span>
-            </div>
+        <div className={PROFILE_ROW_CLASS}>
+          <div>
+            <label
+              htmlFor='careerHighlights'
+              className='text-app text-primary-token'
+            >
+              Career highlights
+            </label>
+            <p className='mt-0.5 text-app text-secondary-token'>
+              Share your streaming milestones, press coverage, radio play,
+              playlist history, and anything that makes your story unique. This
+              helps Jovie write better pitches and recommendations.
+            </p>
           </div>
-        ) : null}
+          <div className={`relative ${PROFILE_FIELD_COLUMN_CLASS}`}>
+            <textarea
+              name='careerHighlights'
+              id='careerHighlights'
+              value={formData.careerHighlights}
+              onChange={e =>
+                handleFieldChange('careerHighlights', e.target.value)
+              }
+              onBlur={() => flushSave()}
+              placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play...' // ui-casing-allow: example placeholder with E.g.
+              rows={4}
+              maxLength={2000}
+              className={`w-full resize-y ${PROFILE_INPUT_CLASS}`}
+            />
+            <span className='absolute bottom-2 right-3 text-2xs text-tertiary-token'>
+              {formData.careerHighlights.length}/2000
+            </span>
+          </div>
+        </div>
       </div>
-    </ProfileEditorSurface>
+    </SettingsPanel>
   );
 }
 
-function ProfileEditorSurface({
-  children,
-  inDrawer,
-  status,
-}: Readonly<{ children: ReactNode; inDrawer: boolean; status: ReactNode }>) {
-  return inDrawer ? (
-    <DrawerSection
-      title='Profile Details'
-      sectionKind='facts'
-      collapsible={false}
-      actions={status}
-    >
-      {children}
-    </DrawerSection>
-  ) : (
-    <SettingsPanel
-      title='Identity'
-      description='Display name, username, image, and place details fans see.'
-      actions={status}
-    >
-      {children}
-    </SettingsPanel>
+function ProfilePhotoAction({
+  onUpload,
+}: Readonly<{
+  onUpload: (file: File) => Promise<string>;
+}>) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isUploading, handleFileUpload } = useAvatarUpload({
+    onUpload,
+    onError: message => toast.error(message),
+    maxFileSize: AVATAR_MAX_FILE_SIZE_BYTES,
+    acceptedTypes: SUPPORTED_IMAGE_MIME_TYPES,
+  });
+
+  return (
+    <>
+      <Button
+        type='button'
+        variant='link'
+        size='sm'
+        disabled={isUploading}
+        aria-busy={isUploading || undefined}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        {isUploading ? 'Updating Photo…' : 'Change Photo'}
+      </Button>
+      <HostDrawnInput
+        ref={fileInputRef}
+        type='file'
+        accept={SUPPORTED_IMAGE_MIME_TYPES.join(',')}
+        visuallyHidden
+        tabIndex={-1}
+        aria-label='Choose Profile Photo File'
+        disabled={isUploading}
+        onChange={event => {
+          const file = event.target.files?.[0];
+          if (file) {
+            void handleFileUpload(file);
+          }
+          event.target.value = '';
+        }}
+      />
+    </>
   );
 }

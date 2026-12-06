@@ -26,7 +26,7 @@ describe('Golden Path nightly dispatch', () => {
     );
     expect(workflow).toContain('source scripts/lib/gh-retry.sh');
     expect(workflow).toContain(
-      'gh_retry workflow run ci.yml --repo "$REPO" --ref main'
+      'gh_retry workflow run golden-path.yml --repo "$REPO" --ref main'
     );
   });
 });

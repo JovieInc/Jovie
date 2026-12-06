@@ -76,18 +76,16 @@ describe('releaseToDspItems', () => {
 
     const deezer = items.find(item => item.id === 'deezer');
     expect(deezer?.status).toBe('live');
-    expect(deezer?.color).toBe(DSP_CONFIGS.deezer.color);
-    expect(deezer?.glyph).toBe('D');
+    expect(deezer?.label).toBe(DSP_CONFIGS.deezer.name);
   });
 
-  it('falls back to PROVIDER_CONFIG accents for providers missing from the DSP registry', () => {
+  it('falls back to PROVIDER_CONFIG labels for providers missing from the DSP registry', () => {
     const items = releaseToDspItems(
       fakeRelease([fakeProvider('yandex', 'Yandex Music')])
     );
 
     const yandex = items.find(item => item.id === 'yandex');
     expect(yandex?.status).toBe('live');
-    expect(yandex?.color).toBe(PROVIDER_CONFIG.yandex.accent);
-    expect(yandex?.label).toBe('Yandex Music');
+    expect(yandex?.label).toBe(PROVIDER_CONFIG.yandex.label);
   });
 });

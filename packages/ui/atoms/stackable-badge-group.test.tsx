@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '../test-utils/a11y';
 
 import {
@@ -9,16 +9,29 @@ import {
 } from './stackable-badge-group';
 
 const ITEMS: readonly StackableBadgeItem[] = [
+  { id: 'spotify', label: 'Spotify', icon: <span>Sp</span> },
+  { id: 'apple', label: 'Apple Music', icon: <span>Am</span> },
   {
-    id: 'spotify',
-    label: 'Spotify for Artists with a deliberately long label',
-    icon: <span>Sp</span>,
-    tone: 'success',
+    id: 'deezer',
+    label: 'Deezer with a deliberately long label',
+    icon: <span>Dz</span>,
   },
-  { id: 'apple', label: 'Apple Music', icon: <span>Am</span>, tone: 'info' },
-  { id: 'apple-duplicate', label: 'Apple Music', icon: <span>Am</span> },
   { id: 'youtube', label: 'YouTube', icon: <span>Yt</span>, disabled: true },
 ];
+
+const entry = (container: HTMLElement, id: string) => {
+  const node = container.querySelector<HTMLElement>(
+    `[data-stack-entry="${id}"]`
+  );
+  if (!node) throw new Error(`missing stack entry ${id}`);
+  return node;
+};
+
+const mouse = { pointerType: 'mouse' } as const;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('StackableBadgeGroup', () => {
   it('returns null for an empty list', () => {
@@ -26,16 +39,17 @@ describe('StackableBadgeGroup', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('keeps a compact fixed table slot and clamps the primary label', () => {
+  it('keeps a compact fixed table slot and truncates the active label', () => {
     render(<StackableBadgeGroup items={ITEMS} />);
 
     const group = screen.getByRole('group');
-    expect(group).toHaveClass('h-5');
-    expect(group).toHaveClass('w-32');
-    expect(group).toHaveClass('overflow-visible');
+    expect(group).toHaveClass('h-5', 'w-32', 'overflow-visible');
     expect(group).toHaveAttribute('data-density', 'dense');
     expect(group).toHaveAttribute('data-width', 'compact');
-    expect(screen.getByText(ITEMS[0].label)).toHaveClass('truncate');
+    expect(screen.getByText(ITEMS[2].label)).toHaveClass(
+      'truncate',
+      'max-w-24'
+    );
   });
 
   it('keeps the consumer-selected standard slot stable as item counts change', () => {
@@ -48,32 +62,73 @@ describe('StackableBadgeGroup', () => {
     expect(screen.getByRole('group')).toHaveClass('w-40');
   });
 
-  it('preserves input order and supports duplicate icons and labels', async () => {
-    const user = userEvent.setup();
-    render(<StackableBadgeGroup items={ITEMS} maxVisible={2} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'Show 2 more badges' })
-    );
-
-    const rows = screen.getAllByRole('listitem');
-    ITEMS.forEach((item, index) => {
-      expect(within(rows[index]).getByText(item.label)).toBeInTheDocument();
-    });
-    expect(screen.getAllByText('Am')).toHaveLength(3);
+  it('hugs its content with the auto width', () => {
+    render(<StackableBadgeGroup items={ITEMS} width='auto' />);
+    const group = screen.getByRole('group');
+    expect(group).not.toHaveClass('w-32');
+    expect(group).not.toHaveClass('w-40');
   });
 
-  it('caps visible entries and discloses the exact overflow count', () => {
+  it('labels the last visible entry at rest and stacks the rest as marks', () => {
+    const { container } = render(<StackableBadgeGroup items={ITEMS} />);
+
+    expect(entry(container, 'deezer')).toHaveAttribute('data-expanded', 'true');
+    expect(entry(container, 'spotify')).not.toHaveAttribute('data-expanded');
+    expect(entry(container, 'apple')).not.toHaveAttribute('data-expanded');
+    expect(entry(container, 'apple')).toHaveClass('-ms-1.5');
+    expect(entry(container, 'spotify')).not.toHaveClass('-ms-1.5');
+  });
+
+  it('slides out the hovered name and tucks the resting one away', () => {
+    const { container } = render(<StackableBadgeGroup items={ITEMS} />);
+
+    fireEvent.pointerEnter(entry(container, 'apple'), mouse);
+    expect(entry(container, 'apple')).toHaveAttribute('data-expanded', 'true');
+    expect(entry(container, 'deezer')).not.toHaveAttribute('data-expanded');
+
+    fireEvent.pointerLeave(screen.getByRole('group'), mouse);
+    expect(entry(container, 'deezer')).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('rests muted and restores color on group hover or focus', () => {
+    const { container, rerender } = render(
+      <StackableBadgeGroup items={ITEMS} />
+    );
+
+    const group = screen.getByRole('group');
+    expect(group).toHaveClass('group/muted');
+    expect(group).toHaveAttribute('data-muted', 'true');
+    const mark = entry(container, 'spotify');
+    expect(mark).toHaveClass('saturate-30', 'opacity-70');
+    expect(mark).toHaveClass('group-hover/muted:saturate-100');
+    expect(mark).toHaveClass('group-focus-within/muted:saturate-100');
+
+    rerender(<StackableBadgeGroup items={ITEMS} muted={false} />);
+    expect(entry(container, 'spotify')).not.toHaveClass('saturate-30');
+  });
+
+  it('preserves input order and supports duplicate icons and labels', async () => {
+    const user = userEvent.setup();
+    const items = [
+      ...ITEMS,
+      { id: 'apple-duplicate', label: 'Apple Music', icon: <span>Am</span> },
+    ];
+    render(<StackableBadgeGroup items={items} maxVisible={2} />);
+
+    await user.click(screen.getByRole('button', { name: 'Show 3 more' }));
+
+    const rows = screen.getAllByRole('listitem');
+    items.forEach((item, index) => {
+      expect(within(rows[index]).getByText(item.label)).toBeInTheDocument();
+    });
+  });
+
+  it('caps visible entries and shows the exact overflow count', () => {
     render(<StackableBadgeGroup items={ITEMS} maxVisible={2} />);
 
-    const trigger = screen.getByRole('button', { name: 'Show 2 more badges' });
-    expect(trigger).toHaveTextContent('+2 more');
-    expect(trigger).toHaveClass(
-      'before:h-full',
-      'before:min-h-11',
-      'before:min-w-11'
-    );
-    expect(trigger).not.toHaveClass('before:h-11');
+    const trigger = screen.getByRole('button', { name: 'Show 2 more' });
+    expect(trigger).toHaveTextContent('+2');
+    expect(trigger).not.toHaveTextContent('more');
     expect(trigger.className).toContain('before:min-w-11');
   });
 
@@ -82,10 +137,7 @@ describe('StackableBadgeGroup', () => {
       <StackableBadgeGroup items={ITEMS} maxVisible={2} />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Show 2 more badges' });
-    // The Button `sm` size contract enforces `min-h-7` (28px), which would
-    // protrude past the h-5 dense slot. The group must clear the visible
-    // minimum while keeping the invisible 44px hit target.
+    const trigger = screen.getByRole('button', { name: 'Show 2 more' });
     expect(trigger).toHaveClass('min-h-0', 'h-5');
     expect(trigger).not.toHaveClass('min-h-7');
 
@@ -93,26 +145,61 @@ describe('StackableBadgeGroup', () => {
       <StackableBadgeGroup items={ITEMS} maxVisible={2} density='standard' />
     );
     expect(trigger).toHaveClass('min-h-0', 'h-6');
-    expect(trigger).not.toHaveClass('min-h-7');
   });
 
   it('does not render a disclosure when every item is visible', () => {
     render(<StackableBadgeGroup items={ITEMS} maxVisible={4} />);
-    expect(
-      screen.queryByRole('button', { name: /show .* more badges/i })
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /show .* more/i })).toBeNull();
   });
 
-  it('uses logical overlap and retains RTL direction on the group', () => {
-    render(<StackableBadgeGroup dir='rtl' items={ITEMS} maxVisible={2} />);
+  it('opens the full list on mouse hover and closes after leaving', () => {
+    vi.useFakeTimers();
+    render(<StackableBadgeGroup items={ITEMS} maxVisible={1} />);
 
-    const group = screen.getByRole('group');
-    expect(group).toHaveAttribute('dir', 'rtl');
-    expect(screen.getByTitle('Apple Music')).toHaveClass('-ms-1.5');
+    const trigger = screen.getByRole('button', { name: 'Show 3 more' });
+    fireEvent.pointerEnter(trigger, mouse);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.getByRole('list', { name: 'All items' })).toBeInTheDocument();
+
+    fireEvent.pointerLeave(trigger, mouse);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole('list', { name: 'All items' })).toBeNull();
+  });
+
+  it('pins a hover-opened list when the trigger is pressed', () => {
+    vi.useFakeTimers();
+    render(<StackableBadgeGroup items={ITEMS} maxVisible={1} />);
+
+    const trigger = screen.getByRole('button', { name: 'Show 3 more' });
+    fireEvent.pointerEnter(trigger, mouse);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.click(trigger);
+    fireEvent.pointerLeave(trigger, mouse);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('list', { name: 'All items' })).toBeInTheDocument();
+  });
+
+  it('lists every entry inside a fading scroll body', async () => {
+    const user = userEvent.setup();
+    render(<StackableBadgeGroup items={ITEMS} maxVisible={1} />);
+
+    await user.click(screen.getByRole('button', { name: 'Show 3 more' }));
+    const list = screen.getByRole('list', { name: 'All items' });
+    expect(
+      list.closest('[data-slot="common-dropdown-scroll-body"]')
+    ).not.toBeNull();
   });
 
   it('renders selected and disabled states with shared token classes', () => {
-    render(
+    const { container } = render(
       <StackableBadgeGroup
         items={[
           { id: 'selected', label: 'Selected', selected: true },
@@ -122,13 +209,13 @@ describe('StackableBadgeGroup', () => {
       />
     );
 
-    expect(screen.getByTitle('Selected')).toHaveClass('ring-1');
-    expect(screen.getByTitle('Disabled')).toHaveClass('text-tertiary-token');
-    expect(screen.getByTitle('Selected')).toHaveAttribute(
+    expect(entry(container, 'selected')).toHaveClass('ring-1');
+    expect(entry(container, 'selected')).toHaveAttribute(
       'data-selected',
       'true'
     );
-    expect(screen.getByTitle('Disabled')).toHaveAttribute(
+    expect(entry(container, 'disabled')).toHaveClass('text-tertiary-token');
+    expect(entry(container, 'disabled')).toHaveAttribute(
       'data-disabled',
       'true'
     );
@@ -152,14 +239,13 @@ describe('StackableBadgeGroup', () => {
       />
     );
 
-    await user.click(
-      screen.getByRole('button', { name: 'Show 2 more badges' })
-    );
-    expect(screen.getByText('Selected').closest('li')).toHaveAttribute(
+    await user.click(screen.getByRole('button', { name: 'Show 2 more' }));
+    const list = screen.getByRole('list', { name: 'All items' });
+    expect(within(list).getByText('Selected').closest('li')).toHaveAttribute(
       'aria-current',
       'true'
     );
-    expect(screen.getByText('Disabled').closest('li')).toHaveAttribute(
+    expect(within(list).getByText('Disabled').closest('li')).toHaveAttribute(
       'aria-disabled',
       'true'
     );
@@ -169,22 +255,36 @@ describe('StackableBadgeGroup', () => {
     const user = userEvent.setup();
     render(<StackableBadgeGroup items={ITEMS} maxVisible={1} />);
 
-    const trigger = screen.getByRole('button', { name: 'Show 3 more badges' });
+    const trigger = screen.getByRole('button', { name: 'Show 3 more' });
     await user.tab();
     expect(trigger).toHaveFocus();
     await user.keyboard('{Enter}');
 
-    expect(
-      screen.getByRole('list', { name: 'All badges' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'All items' })).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('list', { name: 'All badges' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'All items' })).toBeNull();
+  });
+});
+
+describe('StackableBadgeGroup descriptions', () => {
+  it('shows each description in the full list, never in the stack', async () => {
+    const user = userEvent.setup();
+    render(
+      <StackableBadgeGroup
+        items={ITEMS.map(item => ({ ...item, description: `${item.id} note` }))}
+        maxVisible={1}
+      />
+    );
+    expect(screen.queryByText('spotify note')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show 3 more' }));
+    const list = screen.getByRole('list', { name: 'All items' });
+    expect(within(list).getByText('youtube note')).toBeInTheDocument();
   });
 });
 
 describe('StackableBadgeGroup state stories', () => {
   it('uses error tone tokens for failed items', () => {
-    render(
+    const { container } = render(
       <StackableBadgeGroup
         items={[
           { id: 'sync', label: 'Sync failed', tone: 'error' },
@@ -196,11 +296,11 @@ describe('StackableBadgeGroup state stories', () => {
     expect(screen.getByRole('group', { name: 'Sync failed, Spotify' })).toBe(
       screen.getByRole('group')
     );
-    expect(screen.getByTitle('Sync failed').className).toMatch(/error/);
+    expect(entry(container, 'sync').className).toMatch(/error/);
   });
 
   it('falls back to dot marks for items without icons', () => {
-    render(
+    const { container } = render(
       <StackableBadgeGroup
         items={[
           { id: 'spotify', label: 'Spotify' },
@@ -209,12 +309,13 @@ describe('StackableBadgeGroup state stories', () => {
       />
     );
 
-    const stacked = screen.getByTitle('Tidal');
-    expect(stacked.querySelector('.rounded-full.bg-current')).not.toBeNull();
+    expect(
+      entry(container, 'tidal').querySelector('.rounded-full.bg-current')
+    ).not.toBeNull();
   });
 
   it('overlaps stacked items at the logical start edge for RTL', () => {
-    render(
+    const { container } = render(
       <div dir='rtl'>
         <StackableBadgeGroup
           items={[
@@ -225,8 +326,8 @@ describe('StackableBadgeGroup state stories', () => {
       </div>
     );
 
-    expect(screen.getByTitle('سبوتيفاي')).toHaveClass('-ms-1.5');
-    expect(screen.getByText('أنغامي')).toHaveClass('truncate');
+    expect(entry(container, 'spotify')).toHaveClass('-ms-1.5');
+    expect(screen.getByText('سبوتيفاي')).toHaveClass('truncate');
   });
 });
 
@@ -255,14 +356,12 @@ describe('StackableBadgeGroup accessibility', () => {
 
     await expectNoA11yViolations(container);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Show 2 more badges' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Show 2 more' }));
     const disclosure = await screen.findByRole('dialog', {
-      name: 'All badges',
+      name: 'All items',
     });
     expect(
-      within(disclosure).getByRole('list', { name: 'All badges' })
+      within(disclosure).getByRole('list', { name: 'All items' })
     ).toBeVisible();
     await expectNoA11yViolations(disclosure);
   });

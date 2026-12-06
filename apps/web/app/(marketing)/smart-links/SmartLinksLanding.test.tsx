@@ -1,5 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
+import { getMarketingPageContractForPathname } from '@/data/marketing/pageContracts';
+import {
+  getSmartLinkCreateIntent,
+  SMART_LINK_CREATE_STARTER_PROMPT,
+} from '@/data/marketingCtaIntents';
+import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import { SmartLinksLanding } from './SmartLinksLanding';
 
 vi.mock('next/image', () => ({
@@ -73,5 +80,34 @@ describe('SmartLinksLanding', () => {
         name: 'Open live Smart Link with Apple Music',
       })
     ).toHaveAttribute('href', '/tim/the-deep-end?noredirect=1');
+  });
+
+  it('keeps header, hero, and footer Create CTAs on one truthful /start starter', () => {
+    const create = getSmartLinkCreateIntent();
+    const header = getMarketingPageContractForPathname(
+      APP_ROUTES.SMART_LINKS
+    )?.primaryCta;
+    expect(header).toEqual({ href: create.href, label: create.label });
+
+    render(<SmartLinksLanding />);
+    const links = screen.getAllByRole('link', { name: create.label });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', create.href);
+    }
+
+    const parsed = new URL(create.href, 'https://jov.ie');
+    expect(parsed.pathname).toBe(APP_ROUTES.START);
+    expect(parsed.searchParams.get('intent')).toBeNull();
+    expect(parsed.searchParams.get('source')).toBe('smart-links');
+    expect(parsed.searchParams.get('starter_prompt')).toBe(
+      SMART_LINK_CREATE_STARTER_PROMPT
+    );
+    expect(
+      resolveStartEntryHandoff(Object.fromEntries(parsed.searchParams))
+    ).toEqual({
+      kind: 'prompt',
+      prompt: SMART_LINK_CREATE_STARTER_PROMPT,
+    });
   });
 });

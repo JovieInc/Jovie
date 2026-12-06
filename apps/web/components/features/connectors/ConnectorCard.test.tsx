@@ -143,9 +143,43 @@ describe('ConnectorCard certificate', () => {
       'Connection is unavailable. Try again later.'
     );
     expect(
-      screen.getByRole('button', { name: 'Reconnect Gmail' })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: /Connect Gmail|Reconnect Gmail/ })
+    ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('hides Connect when setup is unavailable and keeps Disconnect for existing accounts', async () => {
+    const onDisconnect = vi.fn();
+    const { rerender } = render(
+      <ConnectorCard
+        provider='gmail'
+        status='not_connected'
+        available={false}
+        unavailableReason='Connection setup is unavailable. This connector cannot be connected yet.'
+        onConnect={vi.fn()}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Connect Gmail' })
+    ).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    rerender(
+      <ConnectorCard
+        provider='gmail'
+        status='error'
+        available={false}
+        accountLabel='artist@example.com'
+        unavailableReason='Connection setup is unavailable. This connector cannot be connected yet.'
+        onConnect={vi.fn()}
+        onDisconnect={onDisconnect}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Disconnect Gmail' }));
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole('button', { name: /Connect Gmail|Reconnect Gmail/ })
+    ).not.toBeInTheDocument();
   });
 
   it('marks pending work busy and labels the pending action', async () => {

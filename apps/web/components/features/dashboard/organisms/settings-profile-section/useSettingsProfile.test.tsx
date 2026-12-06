@@ -1,13 +1,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import type { Artist } from '@/types/db';
 
 import { useSettingsProfile } from './useSettingsProfile';
 
 const mockSaveProfile = vi.fn();
+const mockUploadAvatar = vi.fn();
+const mockUpdateProfile = vi.fn();
 const mockOnRefresh = vi.fn();
 const mockOnArtistUpdate = vi.fn();
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 vi.mock('@/lib/hooks/useNotifications', () => ({
   useNotifications: () => ({
@@ -22,10 +27,10 @@ vi.mock('@/lib/queries', () => ({
     mutateAsync: mockSaveProfile,
   }),
   useUserAvatarMutation: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: mockUploadAvatar,
   }),
   useProfileMutation: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: mockUpdateProfile,
   }),
 }));
 
@@ -52,6 +57,10 @@ function makeArtist(overrides: Partial<Artist> = {}): Artist {
 describe('useSettingsProfile autosave binding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUploadAvatar.mockResolvedValue('https://example.com/new-avatar.jpg');
+    mockUpdateProfile.mockResolvedValue({
+      profile: { avatarUrl: 'https://example.com/new-avatar.jpg' },
+    });
     mockSaveProfile.mockResolvedValue({
       profile: {
         username: 'alice',
@@ -215,5 +224,186 @@ describe('useSettingsProfile autosave binding', () => {
     expect(result.current.formData.displayName).not.toBe('Older');
     expect(result.current.profileSaveStatus.saving).toBe(false);
     expect(result.current.profileSaveStatus.success).not.toBe(true);
+  });
+
+  it('keeps saving active through an automatic retry until the write settles', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    const randomValues = vi
+      .spyOn(globalThis.crypto, 'getRandomValues')
+      .mockImplementation(array => {
+        if (array instanceof Uint32Array) array.fill(0x80000000);
+        return array;
+      });
+    let rejectFirst: ((error: Error) => void) | undefined;
+    const firstRequest = new Promise((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    let resolveRetry: ((value: unknown) => void) | undefined;
+    const retryRequest = new Promise(resolve => {
+      resolveRetry = resolve;
+    });
+    mockSaveProfile
+      .mockImplementationOnce(() => firstRequest)
+      .mockImplementationOnce(() => retryRequest);
+    const artist = makeArtist();
+    const { result, unmount } = renderHook(() =>
+      useSettingsProfile({ artist, onRefresh: mockOnRefresh })
+    );
+
+    try {
+      await act(async () => {
+        result.current.saveProfile({
+          ...result.current.formData,
+          displayName: 'Alice Updated',
+        });
+        result.current.flushSave();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledOnce();
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+
+      await act(async () => {
+        rejectFirst?.(new TypeError('Network request failed'));
+        await Promise.resolve();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledOnce();
+      // Per-attempt failure must not enable a parallel manual retry.
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+      expect(result.current.profileSaveStatus.success).not.toBe(true);
+      expect(mockOnRefresh).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersToNextTimerAsync();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledTimes(2);
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+
+      await act(async () => {
+        resolveRetry?.({
+          profile: {
+            username: 'alice',
+            displayName: 'Alice Updated',
+            location: 'NYC',
+            settings: { hometown: 'Boston' },
+          },
+        });
+        await retryRequest;
+      });
+      expect(result.current.profileSaveStatus).toMatchObject({
+        saving: false,
+        success: true,
+        error: null,
+      });
+      expect(mockOnRefresh).toHaveBeenCalledOnce();
+      expect(mockSaveProfile).toHaveBeenCalledTimes(2);
+    } finally {
+      unmount();
+      randomValues.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the avatar pending until the profile acknowledges the new photo', async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    mockUpdateProfile.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveUpdate = resolve;
+        })
+    );
+    const artist = makeArtist({
+      image_url: 'https://example.com/original.jpg',
+    });
+    const { result } = renderHook(() => {
+      const profile = useSettingsProfile({
+        artist,
+        onArtistUpdate: mockOnArtistUpdate,
+        onRefresh: mockOnRefresh,
+      });
+      return useAvatarUpload({
+        src: artist.image_url,
+        onUpload: profile.handleAvatarUpload,
+      });
+    });
+    let upload: Promise<void> | undefined;
+
+    await act(async () => {
+      upload = result.current.handleFileUpload(
+        new File(['photo'], 'portrait.jpg', { type: 'image/jpeg' })
+      );
+      await Promise.resolve();
+    });
+
+    expect(mockUpdateProfile).toHaveBeenCalledWith({
+      profileId: artist.id,
+      updates: { avatarUrl: 'https://example.com/new-avatar.jpg' },
+    });
+    expect(result.current.uploadStatus).toBe('uploading');
+    expect(mockOnArtistUpdate).not.toHaveBeenCalled();
+    expect(mockOnRefresh).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveUpdate?.({
+        profile: { avatarUrl: 'https://example.com/saved-avatar.jpg' },
+      });
+      await upload;
+    });
+
+    expect(result.current.uploadStatus).toBe('success');
+    expect(result.current.previewUrl).toBe(
+      'https://example.com/saved-avatar.jpg'
+    );
+    expect(mockOnArtistUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: artist.id,
+        image_url: 'https://example.com/saved-avatar.jpg',
+      })
+    );
+    expect(mockOnRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('restores the original avatar and allows retry when profile persistence fails', async () => {
+    const failure = new Error('Could not save profile photo');
+    mockUpdateProfile.mockRejectedValueOnce(failure);
+    const onError = vi.fn();
+    const artist = makeArtist({
+      image_url: 'https://example.com/original.jpg',
+    });
+    const { result } = renderHook(() => {
+      const profile = useSettingsProfile({
+        artist,
+        onArtistUpdate: mockOnArtistUpdate,
+        onRefresh: mockOnRefresh,
+      });
+      return useAvatarUpload({
+        src: artist.image_url,
+        onUpload: profile.handleAvatarUpload,
+        onError,
+      });
+    });
+    const file = new File(['photo'], 'portrait.jpg', { type: 'image/jpeg' });
+
+    await act(async () => {
+      await result.current.handleFileUpload(file);
+    });
+
+    expect(result.current.uploadStatus).toBe('error');
+    expect(result.current.isUploading).toBe(false);
+    expect(result.current.previewUrl ?? artist.image_url).toBe(
+      artist.image_url
+    );
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure.message);
+    expect(mockOnArtistUpdate).not.toHaveBeenCalled();
+    expect(mockOnRefresh).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.handleFileUpload(file);
+    });
+
+    expect(result.current.uploadStatus).toBe('success');
+    expect(result.current.previewUrl).toBe(
+      'https://example.com/new-avatar.jpg'
+    );
+    expect(mockOnRefresh).toHaveBeenCalledOnce();
   });
 });

@@ -6,7 +6,12 @@ const OWN_PROFILE_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_PROFILE_ID = '33333333-3333-4333-8333-333333333333';
 
 const mocks = vi.hoisted(() => ({
+  getDashboardDataEssential: vi.fn(),
+  redirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
   getReleasesFromDb: vi.fn(),
+  getReleaseForProfileById: vi.fn(),
   getWeeklyReleaseClickCounts: vi.fn(),
   cacheStore: new Map<string, unknown>(),
   withDbSessionTx: vi.fn(),
@@ -26,9 +31,9 @@ vi.mock('next/cache', () => ({
     };
   },
 }));
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
-  getDashboardDataEssential: vi.fn(),
+  getDashboardDataEssential: mocks.getDashboardDataEssential,
 }));
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: vi.fn().mockResolvedValue({ userId: APP_USER_ID }),
@@ -44,10 +49,11 @@ vi.mock('@/lib/db/queries/shared', () => ({
 }));
 vi.mock('@/lib/discography/queries', () => ({
   getReleasesForProfile: mocks.getReleasesFromDb,
-  getReleaseForProfileById: vi.fn(),
+  getReleaseForProfileById: mocks.getReleaseForProfileById,
 }));
 vi.mock('@/lib/db/queries/analytics', () => ({
   getWeeklyReleaseClickCounts: mocks.getWeeklyReleaseClickCounts,
+  getWeeklyReleaseClickSeries: vi.fn().mockResolvedValue(new Map()),
 }));
 vi.mock('@/lib/discography/view-models', () => ({
   buildProviderLabels: () => ({}),
@@ -90,7 +96,76 @@ describe('release matrix ownership (JOV-6267)', () => {
     );
   });
 
-  it('denies own userId + other profileId on cache miss and hit', async () => {
+  it('keeps the route onboarding redirect out of passive owned catalog reads', async () => {
+    const { loadReleaseMatrix, loadReleaseMatrixForProfile } = await import(
+      '@/lib/releases/release-matrix-loader'
+    );
+    mocks.getDashboardDataEssential.mockResolvedValue({
+      needsOnboarding: true,
+      selectedProfile: null,
+      creatorProfiles: [],
+    });
+    mocks.getAuthenticatedProfile.mockResolvedValue({
+      id: OWN_PROFILE_ID,
+      usernameNormalized: 'canonical-handle',
+    });
+    mocks.getReleasesFromDb.mockResolvedValue([{ id: 'release-1' }]);
+
+    await expect(
+      loadReleaseMatrixForProfile({ profileId: OWN_PROFILE_ID })
+    ).resolves.toMatchObject([{ id: 'release-1', profileId: OWN_PROFILE_ID }]);
+    expect(mocks.getDashboardDataEssential).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+
+    await expect(loadReleaseMatrix(OWN_PROFILE_ID)).rejects.toThrow(
+      'NEXT_REDIRECT:/start'
+    );
+  });
+
+  it('reads owned release detail and rejects revoked ownership before a cached result', async () => {
+    const { loadReleaseEntity, loadReleaseEntityForProfile } = await import(
+      '@/lib/releases/release-matrix-loader'
+    );
+    const params = { profileId: OWN_PROFILE_ID, releaseId: 'release-1' };
+    mocks.getAuthenticatedProfile.mockResolvedValue({
+      id: OWN_PROFILE_ID,
+      usernameNormalized: 'canonical-handle',
+    });
+    mocks.getReleaseForProfileById.mockResolvedValue({ id: params.releaseId });
+
+    await expect(loadReleaseEntityForProfile(params)).resolves.toMatchObject({
+      id: params.releaseId,
+      smartLinkPath: '/canonical-handle/release-1',
+    });
+    const selectedProfile = {
+      id: OWN_PROFILE_ID,
+      username: 'canonical-handle',
+    };
+    mocks.getDashboardDataEssential.mockResolvedValue({
+      needsOnboarding: false,
+      selectedProfile,
+      creatorProfiles: [selectedProfile],
+    });
+    await expect(loadReleaseEntity(params)).resolves.toMatchObject({
+      id: params.releaseId,
+      smartLinkPath: '/canonical-handle/release-1',
+    });
+    expect(mocks.getReleaseForProfileById).toHaveBeenCalledTimes(1);
+
+    mocks.getReleaseForProfileById.mockResolvedValueOnce(null);
+    await expect(
+      loadReleaseEntityForProfile({ ...params, releaseId: 'missing' })
+    ).resolves.toBeNull();
+    mocks.getAuthenticatedProfile.mockResolvedValue(null);
+
+    await expect(loadReleaseEntityForProfile(params)).rejects.toThrow(
+      'Unauthorized'
+    );
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.getReleaseForProfileById).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns an empty matrix for an unowned profile and keeps archived reads strict', async () => {
     const { loadReleaseMatrixForProfile, loadArchivedReleaseMatrixForProfile } =
       await import('@/lib/releases/release-matrix-loader');
 
@@ -105,7 +180,7 @@ describe('release matrix ownership (JOV-6267)', () => {
     mocks.getAuthenticatedProfile.mockResolvedValue(null);
     await expect(
       loadReleaseMatrixForProfile(context(OTHER_PROFILE_ID))
-    ).rejects.toThrow('Unauthorized');
+    ).resolves.toEqual([]);
     await expect(
       loadArchivedReleaseMatrixForProfile(context(OTHER_PROFILE_ID))
     ).rejects.toThrow('Unauthorized');

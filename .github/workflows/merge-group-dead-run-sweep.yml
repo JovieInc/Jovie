@@ -1,5 +1,5 @@
 name: Merge Group Dead Run Sweep
-# github-token-budget: 100 calls/run - only the cancel requests spend GITHUB_TOKEN (one per dead merge-group run, capped at 100); every read uses the Jovie Bot app token.
+# github-token-budget: 0 calls/run - the sweep uses the Jovie Bot installation token for reads and cancel requests.
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub keeps every workflow's merge_group runs queued or running after their queue group's ref is deleted (dequeued or rebuilt), and merge_group concurrency cannot key on the queued PR.
@@ -35,16 +35,15 @@ jobs:
     runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-24.04"') }}
     timeout-minutes: 3
     permissions:
-      actions: write
       contents: read
     steps:
-      - name: Generate Jovie Bot read token
+      - name: Generate Jovie Bot sweep token
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
-          permission-actions: read
+          permission-actions: write
           permission-contents: read
 
       - name: Checkout trusted sweep policy
@@ -70,7 +69,7 @@ jobs:
       - name: Cancel merge-group runs whose queue ref is gone
         env:
           READ_TOKEN: ${{ steps.app-token.outputs.token }}
-          CANCEL_TOKEN: ${{ github.token }}
+          CANCEL_TOKEN: ${{ steps.app-token.outputs.token }}
           REPOSITORY: ${{ github.repository }}
           GIT_SERVER: ${{ github.server_url }}
         run: |

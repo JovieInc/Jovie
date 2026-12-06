@@ -4,6 +4,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  hasPublicExports,
+  UI_PUBLIC_INDEX_PATH,
+} from './agent/pen-code-registry.mjs';
 import { selectDesignConformanceChecks } from './design-conformance-paths.mjs';
 
 export const MANIFEST_PATH =
@@ -260,6 +264,14 @@ export function validateDesignConformance({
     }
     if (!Number.isInteger(component.revision) || component.revision < 1) {
       add('invalid-component-revision', component.id);
+    }
+    if (
+      component.publicExports !== undefined &&
+      (!safeRepoPath(component.source) ||
+        !tracked.has(UI_PUBLIC_INDEX_PATH) ||
+        !hasPublicExports(repoRoot, component))
+    ) {
+      add('component-public-export-mismatch', component.id);
     }
     const penRootId = component.penRootId ?? null;
     if (penRootId !== null && !PEN_ROOT_PATTERN.test(penRootId)) {

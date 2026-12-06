@@ -690,7 +690,7 @@ describe('limiters.ts', () => {
       );
     });
 
-    it('degrades a first touch to the first-touch decision when the session limiter backend is unavailable (JOV-6579)', async () => {
+    it('denies a first touch when the durable session limiter is unavailable', async () => {
       mockLimit.mockImplementation((key: string) =>
         Promise.resolve(
           key.startsWith('session:')
@@ -713,9 +713,8 @@ describe('limiters.ts', () => {
         isFirstTouch: true,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.degraded).toBe(true);
-      expect(result.unavailable).not.toBe(true);
+      expect(result.success).toBe(false);
+      expect(result.unavailable).toBe(true);
       expect(mockLimit.mock.calls.map(call => call[0])).toEqual([
         'first_touch:203.0.113.10',
         'session:sess-new',
@@ -806,19 +805,6 @@ describe('limiters.ts', () => {
       );
       expect(mockLimit).toHaveBeenCalledTimes(1);
       expect(mockLimit).toHaveBeenCalledWith('ip:203.0.113.10');
-    });
-
-    it('keeps the first-touch allowance off requireRedis so a Redis outage degrades instead of dead-ending', async () => {
-      const { anonymousOnboardingChatFirstTouchLimiter } = await import(
-        '@/lib/rate-limit/limiters'
-      );
-      const options = (
-        anonymousOnboardingChatFirstTouchLimiter as unknown as {
-          options?: { requireRedis?: boolean };
-        }
-      ).options;
-
-      expect(options?.requireRedis).toBeFalsy();
     });
 
     it('caps the first-touch budget at the sustained per-IP hourly rate so cookie resets cannot buy extra throughput', async () => {

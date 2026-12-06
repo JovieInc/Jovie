@@ -39,9 +39,33 @@ describe('BookLandingPage', () => {
     );
   });
 
+  it('uses readable metadata text on the fallback when the cover is missing', () => {
+    render(
+      <BookLandingPage
+        {...DEMO_BOOK_LANDING}
+        book={{ ...DEMO_BOOK_LANDING.book, coverUrl: null }}
+      />
+    );
+
+    expect(
+      screen.getByText('Northlight · 2025 · Hardcover, Ebook, Audiobook')
+    ).toHaveClass('text-white/60');
+  });
+
   it('shows an empty state when no store has the book', () => {
     render(<BookLandingPage {...DEMO_BOOK_LANDING} stores={[]} />);
     expect(screen.getByText('No store links yet.')).toBeInTheDocument();
+  });
+
+  it('draws the store glyph in the button text colour, not a muted grey', () => {
+    render(<BookLandingPage {...DEMO_BOOK_LANDING} />);
+    const button = screen.getByRole('link', { name: /^Get the Book with / });
+    const glyphs = button.querySelectorAll('svg');
+    expect(glyphs.length).toBeGreaterThan(0);
+    for (const glyph of glyphs)
+      expect(glyph.getAttribute('class') ?? '').not.toContain(
+        'text-muted-foreground'
+      );
   });
 
   it('formats the meta line from what is known', () => {

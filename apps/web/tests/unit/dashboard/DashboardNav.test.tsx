@@ -20,9 +20,9 @@ vi.mock('@/app/app/(shell)/chat/ChatPageClient', () => ({
 
 const CANONICAL_NAV = [
   ['Home', APP_ROUTES.DASHBOARD],
-  ['Identity', APP_ROUTES.PRESENCE],
   ['Work', APP_ROUTES.LIBRARY],
   ['Audience', APP_ROUTES.CONTACTS_AUDIENCE],
+  ['Profile', APP_ROUTES.PRESENCE],
 ] as const;
 
 const FORBIDDEN_PRIMARY_LABELS = [
@@ -33,7 +33,6 @@ const FORBIDDEN_PRIMARY_LABELS = [
   'Links',
   'Products',
   'Releases',
-  'Tasks',
   'Videos',
 ] as const;
 
@@ -44,7 +43,9 @@ function primaryLinks(container: HTMLElement) {
   const sections = container.querySelectorAll('[data-nav-section]');
   expect(sections.length).toBeGreaterThan(0);
   return [
-    ...container.querySelectorAll<HTMLAnchorElement>('[data-nav-section] a'),
+    ...container.querySelectorAll<HTMLAnchorElement>(
+      '[data-nav-section="primary"] a'
+    ),
   ];
 }
 
@@ -83,12 +84,17 @@ describe('DashboardNav', () => {
       ])
     ).toEqual(CANONICAL_NAV);
 
+    // Tasks sits under Follow-up, not in the primary places.
+    expect(
+      container.querySelector('[data-nav-section="follow-up"] a')
+    ).toHaveAttribute('href', APP_ROUTES.TASKS);
+
     for (const label of FORBIDDEN_PRIMARY_LABELS) {
       expect(queryByRole('link', { name: label })).toBeNull();
       expect(queryByRole('button', { name: label })).toBeNull();
     }
 
-    expect(getByRole('link', { name: 'Identity' })).toHaveAttribute(
+    expect(getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
     );
@@ -122,7 +128,7 @@ describe('DashboardNav', () => {
     );
   });
 
-  it('shows Identity without any rollout override', () => {
+  it('shows Profile without any rollout override', () => {
     const { container, getByRole } = renderDashboardNav({
       renderFn: fastRender,
     });
@@ -133,7 +139,7 @@ describe('DashboardNav', () => {
         link.getAttribute('href'),
       ])
     ).toEqual(CANONICAL_NAV);
-    expect(getByRole('link', { name: 'Identity' })).toHaveAttribute(
+    expect(getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
     );
@@ -226,6 +232,7 @@ describe('DashboardNav', () => {
   });
 
   it('keeps the approved flat navigation when multiple profiles exist', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     const selectedProfile = {
       id: 'profile_123',
       displayName: 'Tim White',
@@ -257,7 +264,7 @@ describe('DashboardNav', () => {
       'aria-expanded',
       'false'
     );
-    expect(getByRole('link', { name: 'Identity' })).toHaveAttribute(
+    expect(getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
     );
@@ -355,6 +362,7 @@ describe('DashboardNav', () => {
   });
 
   it('maps real conversation metadata into unread and running thread rows', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     localStorage.setItem(
       'jovie:sidebar-thread-read-at',
       JSON.stringify({

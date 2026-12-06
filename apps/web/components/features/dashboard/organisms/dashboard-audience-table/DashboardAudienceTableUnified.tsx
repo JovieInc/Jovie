@@ -352,34 +352,31 @@ export const DashboardAudienceTableUnified = memo(
       [actionAdapter, defaultViewProfile]
     );
 
-    const defaultSendNotification = React.useCallback(
-      (member: AudienceMember) => {
-        const contact = canShareContactOut(member)
-          ? (member.email ?? member.phone)
-          : null;
-        if (!contact) {
+    const defaultCopyContact = React.useCallback((member: AudienceMember) => {
+      const contact = canShareContactOut(member)
+        ? (member.email ?? member.phone)
+        : null;
+      if (!contact) {
+        return;
+      }
+
+      void copyTextToClipboard(contact).then(success => {
+        if (!success) {
+          toast.error('Unable to copy contact details');
           return;
         }
 
-        void copyTextToClipboard(contact).then(success => {
-          if (!success) {
-            toast.error('Unable to copy contact details');
-            return;
-          }
+        toast.success('Contact copied');
+      });
+    }, []);
 
-          toast.success('Contact copied and ready for notification');
-        });
-      },
-      []
-    );
-
-    const handleSendNotification = React.useCallback(
+    const handleCopyContact = React.useCallback(
       (member: AudienceMember) => {
         const callback =
-          actionAdapter?.onSendNotification ?? defaultSendNotification;
+          actionAdapter?.onSendNotification ?? defaultCopyContact;
         callback(member);
       },
-      [actionAdapter, defaultSendNotification]
+      [actionAdapter, defaultCopyContact]
     );
 
     const handleBlockMember = React.useCallback(
@@ -576,7 +573,7 @@ export const DashboardAudienceTableUnified = memo(
     const getContextMenuItems = React.useCallback(
       (member: AudienceMember): ContextMenuItemType[] => {
         return buildAudienceActions(member, {
-          onViewDetails: setSelectedMember,
+          onViewDetails: handleViewProfile,
           onCopyEmail: m => {
             if (m.email && canShareContactOut(m)) {
               void copyTextToClipboard(m.email).then(success => {
@@ -599,7 +596,6 @@ export const DashboardAudienceTableUnified = memo(
               });
             }
           },
-          onSendNotification: handleSendNotification,
           onExportVCard: handleExportMember,
           onBlock: m => {
             handleBlockMember(m);
@@ -611,9 +607,8 @@ export const DashboardAudienceTableUnified = memo(
         actionAdapter?.onBlockMember,
         handleBlockMember,
         handleExportMember,
-        handleSendNotification,
+        handleViewProfile,
         profileId,
-        setSelectedMember,
       ]
     );
 
@@ -650,7 +645,7 @@ export const DashboardAudienceTableUnified = memo(
         onExportMember: handleExportMember,
         onBlockMember: handleBlockMember,
         onViewProfile: handleViewProfile,
-        onSendNotification: handleSendNotification,
+        onSendNotification: handleCopyContact,
         getTouringCity,
         hiddenMetadataColumns,
       }),
@@ -661,7 +656,7 @@ export const DashboardAudienceTableUnified = memo(
         handleExportMember,
         handleBlockMember,
         handleViewProfile,
-        handleSendNotification,
+        handleCopyContact,
         getTouringCity,
         hiddenMetadataColumns,
       ]
@@ -900,8 +895,8 @@ export const DashboardAudienceTableUnified = memo(
                       rows={rows}
                       mode={mode}
                       selectedMemberId={selectedMember?.id ?? null}
-                      onTap={setSelectedMember}
-                      onAction={handleSendNotification}
+                      onTap={handleViewProfile}
+                      onAction={handleCopyContact}
                       hasNextPage={hasNextPage}
                       isFetchingNextPage={isFetchingNextPage}
                       onLoadMore={onLoadMore}
@@ -928,7 +923,7 @@ export const DashboardAudienceTableUnified = memo(
                       getRowId={row => row.id}
                       enableVirtualization={true}
                       enableKeyboardNavigation={true}
-                      rowMode='dense'
+                      rowMode='list'
                       rowSelection={rowSelectionState}
                       onToggleRowSelection={toggleMemberSelection}
                       onSelectRowRange={selectRows}

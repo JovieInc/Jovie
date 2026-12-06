@@ -44,9 +44,10 @@ describe('buildCompanyTiles', () => {
       target: 'Default dead · $23 cash',
     });
     expect(byKey.mrr).toMatchObject({
-      value: '$0',
+      value: '$0 after exclusions',
       was: '$0 7d ago',
       tone: 'bad',
+      target: '0 paying after exclusions',
     });
     expect(byKey.users).toMatchObject({
       value: '4',
@@ -55,7 +56,7 @@ describe('buildCompanyTiles', () => {
       tone: 'good',
     });
     expect(byKey['golden-path']).toMatchObject({
-      value: '2 of 2 pass in prod',
+      value: '2 of 2 pass checks',
       target: '0 of 2 founder-certified',
       tone: 'warn',
     });
@@ -67,7 +68,7 @@ describe('buildCompanyTiles', () => {
       funnel: null,
       goldenPath: [flow('working', 'failed'), flow('shipped', 'passed')],
     }).find(tile => tile.key === 'golden-path');
-    expect(golden).toMatchObject({ value: '1 of 2 pass in prod', tone: 'bad' });
+    expect(golden).toMatchObject({ value: '1 of 2 pass checks', tone: 'bad' });
   });
 
   it('never shows stub finance or a missing source as a real number', () => {
@@ -95,10 +96,30 @@ describe('buildCompanyTiles', () => {
         goldenPath: null,
       }).map(tile => [tile.key, tile])
     );
-    expect(byKey.mrr).toMatchObject({ value: '$0', measured: true });
+    expect(byKey.mrr).toMatchObject({
+      value: '$0 after exclusions',
+      measured: true,
+    });
     expect(byKey.runway).toMatchObject({
       value: 'Not measured',
       measured: false,
+    });
+  });
+
+  it('annotates zero new accounts when public signup is closed', () => {
+    const users = buildCompanyTiles({
+      overview: null,
+      funnel: {
+        stages: [{ key: 'accounts_created', count: 0, drillDownHref: null }],
+      },
+      goldenPath: null,
+      publicSignupClosed: true,
+    }).find(tile => tile.key === 'users');
+    expect(users).toMatchObject({
+      value: '0 · signup closed',
+      target: 'Public signup closed (waitlist / invite)',
+      measured: true,
+      tone: 'bad',
     });
   });
 });

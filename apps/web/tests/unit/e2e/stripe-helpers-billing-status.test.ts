@@ -110,28 +110,38 @@ describe('getBillingStatus request routing', () => {
     expect(requested).toEqual(['/api/billing/status']);
   });
 
-  it('navigated page keeps the in-page same-origin fetch (public-origin path)', async () => {
-    let evaluated = 0;
-    const page = {
-      url: () => 'https://jov.ie/billing/success',
-      evaluate: async () => {
-        evaluated += 1;
-        return {
-          ok: true,
-          status: 200,
-          contentType: 'application/json',
-          text: JSON.stringify(freeStatus),
-        };
-      },
-      request: {
-        get: async () => {
-          throw new Error('must not use page.request on a navigated page');
+  it.each([
+    'https://jov.ie/billing/success',
+    'https://exact-deployment.vercel.app/app/billing',
+  ])(
+    'reads billing from the authenticated origin during navigation: %s',
+    async pageUrl => {
+      const requested: string[] = [];
+      const page = {
+        url: () => pageUrl,
+        evaluate: async () => {
+          throw new Error(
+            'Execution context was destroyed, most likely because of a navigation'
+          );
         },
-      },
-    } as unknown as Page;
-    await expect(getBillingStatus(page)).resolves.toEqual(freeStatus);
-    expect(evaluated).toBe(1);
-  });
+        request: {
+          get: async (url: string) => {
+            requested.push(url);
+            return {
+              ok: () => true,
+              status: () => 200,
+              headers: () => ({ 'content-type': 'application/json' }),
+              text: async () => JSON.stringify(freeStatus),
+            };
+          },
+        },
+      } as unknown as Page;
+      await expect(getBillingStatus(page)).resolves.toEqual(freeStatus);
+      expect(requested).toEqual([
+        `${new URL(pageUrl).origin}/api/billing/status`,
+      ]);
+    }
+  );
 
   it('fail-closed: an SSO HTML soft-200 from page.request still rejects', async () => {
     const page = {

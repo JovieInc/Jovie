@@ -36,6 +36,13 @@ describe('LyricRow', () => {
     render(<LyricRow {...baseProps} editing />);
     const input = screen.getByLabelText('Lyric line 3') as HTMLInputElement;
     expect(input.value).toBe('You were humming a tune I forgot');
+    // Keyboard focus rings the whole line (grip, stamp, text), not the bare
+    // text box: the input sits in the canonical CompositeField frame.
+    const frame = input.closest("[data-component='composite-field']");
+    expect(frame).not.toBeNull();
+    expect(frame).toContainElement(screen.getByTitle(/Stamp this line/));
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toContain('outline-none');
     expect(screen.getByTitle(/Stamp this line/)).toBeInTheDocument();
     expect(screen.getByText('0:30')).toBeInTheDocument();
   });

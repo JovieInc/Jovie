@@ -431,7 +431,7 @@ jobs:
               !candidate.draft && candidate.head.repo?.full_name === `${owner}/${repo}` &&
               !candidate.labels.some(l => BLOCKING.has(l.name.toLowerCase()));
             // Read one current PR. The roster never authorizes enqueue.
-            const readPr = async number => (await github.graphql(`
+            const queryPr = async number => (await github.graphql(`
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
@@ -458,6 +458,18 @@ jobs:
                     }
                   }
                 }`, { owner, repo, number })).repository.pullRequest;
+            const readPr = async number => {
+              try {
+                return await queryPr(number);
+              } catch (error) {
+                // A transient gateway error can interrupt the sweep. Retry
+                // only this read, since a queue mutation could have committed.
+                if (![502, 503, 504].includes(error.status) || overBudget()) throw error;
+                core.warning(`#${number} GraphQL read returned HTTP ${error.status}; retrying once`);
+                await sleep(retryMs);
+                return queryPr(number);
+              }
+            };
             if (sweep) {
               prs = prs.filter(ownCandidate).sort((a, b) =>
                 Number(!a.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) -

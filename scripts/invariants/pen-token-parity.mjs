@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Fail when Pen color variables diverge from design.tokens.json.
+ * Check Pen variables against design.tokens.json.
  *
  * The live .pen file is not in the repo. CI compares the committed export at
  * docs/pen-stills/pen-variables.json. Dark is the only mode that is compared.
- * Pre-existing finding ids in the baseline stay green; a new id fails.
+ * The committed coverage floor advances with the live export.
  *
  *   node scripts/invariants/pen-token-parity.mjs
  *   node scripts/invariants/pen-token-parity.mjs \
  *     --pen "/path/to/file.pen" \
  *     --write-export docs/pen-stills/pen-variables.json
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { colorToHex } from '../design/design-token-export.mjs';
 
 export const EXPORT_SCHEMA = 'pen-variables-export/v1';
 export const ALIAS_SCHEMA = 'pen-token-aliases/v1';
@@ -126,83 +127,123 @@ export function toExportDocument(doc, source = {}) {
   };
 }
 
-/** @param {any} tokens @param {string} alias */
-export function readTokenColor(tokens, alias) {
-  const dot = alias.indexOf('.');
-  if (dot < 0) return null;
-  const node = tokens[alias.slice(0, dot)]?.[alias.slice(dot + 1)];
-  if (!node || node.$type !== 'color') return null;
-  return node.$value ?? null;
+const GROUPS = {
+  color: 'atom',
+  space: 'space',
+  fontSize: 'text',
+  radius: 'radius',
+  logoSize: 'logo',
+};
+
+/** @param {any} tokens @param {Record<string, string>} aliases */
+export function desiredVariables(tokens, aliases) {
+  const names = new Map(
+    Object.entries(aliases).map(([name, token]) => [token, name])
+  );
+  const variables = Object.entries(GROUPS).flatMap(([group, prefix]) =>
+    Object.entries(tokens[group] ?? {}).map(([key, node]) => {
+      const token = `${group}.${key}`;
+      const name = names.get(token) ?? `${prefix}-${key.replaceAll('.', '-')}`;
+      const value = node.$value;
+      if (group === 'color') {
+        return { name, type: 'color', modes: { dark: colorToHex(value) } };
+      }
+      if (!/^-?\d+(?:\.\d+)?px$/.test(value)) {
+        throw new Error(`Invalid pixel dimension for ${token}`);
+      }
+      return {
+        name,
+        type: 'number',
+        modes: { dark: Number.parseFloat(value) },
+      };
+    })
+  );
+  const desiredNames = new Set(variables.map(variable => variable.name));
+  if (desiredNames.size !== variables.length || variables.length === 0) {
+    throw new Error(
+      'Desired Pen variables must have unique names and be nonempty'
+    );
+  }
+  if (Object.keys(aliases).some(name => !desiredNames.has(name))) {
+    throw new Error('A Pen alias has no unique design token');
+  }
+  return variables.sort((a, b) =>
+    a.name < b.name ? -1 : Number(a.name > b.name)
+  );
 }
 
-function isColorVariable(variable) {
-  if (variable.type === 'color') return true;
-  if (variable.type && variable.type !== 'color') return false;
-  return parseColor(String(variable.modes.dark ?? '')) !== null;
+/** @param {ReturnType<typeof desiredVariables>} variables */
+export function serializeDesired(variables) {
+  const entries = variables.map(({ name, type, modes }) => [
+    name,
+    { type, value: modes.dark },
+  ]);
+  const doc = {
+    schema: 'pen-variables-desired/v1',
+    primaryMode: 'dark',
+    variables: Object.fromEntries(entries),
+  };
+  return JSON.stringify(doc, null, 2) + '\n';
 }
 
 /**
- * @param {{doc: any, tokens: any, aliases: Record<string, string>}} input
+ * @param {any} doc
+ * @param {ReturnType<typeof desiredVariables>} desired
+ * @param {{exported: number, desired: number}} minimum
  */
-export function comparePenTokens({ doc, tokens, aliases }) {
+export function comparePenTokens(doc, desired, minimum) {
   /** @type {Array<{id: string, detail: string}>} */
   const findings = [];
-  if (
-    doc?.schema === EXPORT_SCHEMA &&
-    doc.primaryMode &&
-    doc.primaryMode !== 'dark'
-  ) {
+  if (doc?.primaryMode && doc.primaryMode !== 'dark') {
     findings.push({
       id: 'primary-mode',
       detail: 'Pen variable export primaryMode must be dark',
     });
   }
-  if ((doc?.schema === EXPORT_SCHEMA ? doc.coverage : 'full') !== 'full') {
+  const targets = new Map(desired.map(variable => [variable.name, variable]));
+  const seen = new Set();
+  let exported = 0;
+  for (const { name, type, modes } of variableEntries(doc)) {
+    if (seen.has(name)) {
+      findings.push({
+        id: `duplicate:${name}`,
+        detail: 'Pen variable appears more than once',
+      });
+      continue;
+    }
+    seen.add(name);
+    const target = targets.get(name);
+    if (!target) {
+      findings.push({
+        id: `unmapped:${name}`,
+        detail: 'Pen variable has no design token',
+      });
+      continue;
+    }
+    exported += 1;
+    const expected = target.modes.dark;
+    const actual = modes.dark;
+    const equal =
+      target.type === 'color'
+        ? colorsEqual(actual, expected)
+        : actual === expected;
+    if ((type && type !== target.type) || !equal) {
+      findings.push({
+        id: `value:${name}:dark`,
+        detail: `Expected ${target.type} ${expected}, got ${type ?? 'value'} ${actual}`,
+      });
+    }
+  }
+  const coverage = { exported, desired: desired.length };
+  const comparison =
+    exported * minimum.desired - minimum.exported * desired.length;
+  if (comparison < 0) {
     findings.push({
-      id: 'incomplete-export',
-      detail: 'Pen variable export is a seed, not the live .pen file',
+      id: 'coverage',
+      detail: `Coverage fell below ${minimum.exported}/${minimum.desired}`,
     });
   }
-  for (const variable of variableEntries(doc)) {
-    if (!isColorVariable(variable)) continue;
-    const alias = aliases[variable.name];
-    if (!alias) {
-      findings.push({
-        id: `unmapped:${variable.name}`,
-        detail: `${variable.name} has no design token alias`,
-      });
-      continue;
-    }
-    const token = readTokenColor(tokens, alias);
-    const dark = variable.modes.dark;
-    if (token == null || dark == null) {
-      findings.push({
-        id: `missing:${variable.name}`,
-        detail: `${variable.name} → ${alias} is missing a dark color`,
-      });
-      continue;
-    }
-    if (!colorsEqual(dark, token)) {
-      findings.push({
-        id: `value:${variable.name}:dark`,
-        detail: `${variable.name} dark ${dark} != ${alias} ${token}`,
-      });
-    }
-  }
-  return findings;
-}
-
-/**
- * @param {Array<{id: string, detail: string}>} findings
- * @param {{allowed?: string[]}} baseline
- */
-export function ratchet(findings, baseline) {
-  const allowed = new Set(baseline.allowed ?? []);
-  const fresh = findings.filter(finding => !allowed.has(finding.id));
-  const stale = [...allowed].filter(
-    id => !findings.some(finding => finding.id === id)
-  );
-  return { ok: fresh.length === 0, fresh, stale };
+  return { findings, coverage, grew: comparison > 0 };
 }
 
 function readJson(path) {
@@ -242,34 +283,55 @@ function loadPen(path) {
   }
 }
 
-export function checkPaths(root = REPO_ROOT) {
-  const doc = readJson(join(root, 'docs/pen-stills/pen-variables.json'));
+function loadDesired(root) {
   const aliasDoc = readJson(
     join(root, 'docs/pen-stills/pen-variable-aliases.json')
   );
-  const baseline = readJson(
-    join(root, 'docs/pen-stills/pen-variable-baseline.json')
-  );
-  const tokens = readJson(join(root, 'design.tokens.json'));
   if (aliasDoc.schema !== ALIAS_SCHEMA) {
     throw new Error(`aliases schema must be ${ALIAS_SCHEMA}`);
   }
-  if (baseline.schema !== BASELINE_SCHEMA) {
-    throw new Error(`baseline schema must be ${BASELINE_SCHEMA}`);
+  return desiredVariables(
+    readJson(join(root, 'design.tokens.json')),
+    aliasDoc.aliases
+  );
+}
+
+export function checkPaths(root = REPO_ROOT) {
+  const doc = readJson(join(root, 'docs/pen-stills/pen-variables.json'));
+  const baseline = readJson(
+    join(root, 'docs/pen-stills/pen-variable-baseline.json')
+  );
+  const minimum = baseline.minimumCoverage;
+  if (
+    baseline.schema !== BASELINE_SCHEMA ||
+    !Number.isSafeInteger(minimum?.exported) ||
+    !Number.isSafeInteger(minimum?.desired) ||
+    minimum.desired <= 0 ||
+    minimum.exported < 0 ||
+    minimum.exported > minimum.desired
+  ) {
+    throw new Error('Invalid Pen coverage baseline');
   }
-  const findings = comparePenTokens({
-    doc,
-    tokens,
-    aliases: aliasDoc.aliases ?? {},
-  });
-  return { findings, ...ratchet(findings, baseline) };
+  const desired = loadDesired(root);
+  const result = comparePenTokens(doc, desired, minimum);
+  const path = join(root, 'docs/pen-stills/pen-variables.desired.json');
+  if (
+    !existsSync(path) ||
+    readFileSync(path, 'utf8') !== serializeDesired(desired)
+  ) {
+    result.findings.push({
+      id: 'stale-desired',
+      detail: 'Run pen-token-parity.mjs --write-desired',
+    });
+  }
+  return result;
 }
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     process.stdout.write(
-      'usage: pen-token-parity.mjs [--pen file.pen --write-export out.json] [--write-baseline out.json]\n'
+      'usage: pen-token-parity.mjs [--pen file.pen --write-export out.json] [--check | --write-desired | --write-baseline out.json]\n'
     );
     return;
   }
@@ -289,31 +351,34 @@ function main() {
     );
     return;
   }
-  const result = checkPaths(REPO_ROOT);
-  if (args['write-baseline']) {
-    const baseline = {
-      schema: BASELINE_SCHEMA,
-      allowed: result.findings.map(finding => finding.id),
-    };
+  if (args['write-desired']) {
+    writeFileSync(
+      join(REPO_ROOT, 'docs/pen-stills/pen-variables.desired.json'),
+      serializeDesired(loadDesired(REPO_ROOT))
+    );
+    return;
+  }
+  const { coverage, findings, grew } = checkPaths(REPO_ROOT);
+  const percent = ((coverage.exported / coverage.desired) * 100).toFixed(2);
+  process.stdout.write(
+    `Pen coverage: ${coverage.exported}/${coverage.desired} (${percent}%)\n`
+  );
+  if (findings.length) {
+    for (const finding of findings)
+      process.stderr.write(`${finding.id}: ${finding.detail}\n`);
+    process.exitCode = 1;
+  } else if (args['write-baseline']) {
+    const baseline = { schema: BASELINE_SCHEMA, minimumCoverage: coverage };
     writeFileSync(
       resolve(String(args['write-baseline'])),
       `${JSON.stringify(baseline, null, 2)}\n`
     );
-    process.stdout.write(`wrote baseline ${args['write-baseline']}\n`);
-    return;
+  } else if (grew) {
+    process.stderr.write(
+      'Increase the committed floor with --write-baseline docs/pen-stills/pen-variable-baseline.json\n'
+    );
+    process.exitCode = 1;
   }
-  for (const stale of result.stale) {
-    process.stdout.write(`warning: baseline id not seen: ${stale}\n`);
-  }
-  if (!result.ok) {
-    for (const finding of result.fresh) {
-      process.stderr.write(`${finding.id}: ${finding.detail}\n`);
-    }
-    process.exit(1);
-  }
-  process.stdout.write(
-    `pen token parity ok (${result.findings.length} baselined finding${result.findings.length === 1 ? '' : 's'})\n`
-  );
 }
 
 const isMain =

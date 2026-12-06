@@ -45,12 +45,13 @@ describe('FooterNavigation', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('moves keyboard focus through each link in order', async () => {
+  it('moves keyboard focus through named links in order', async () => {
     const user = userEvent.setup();
     render(
       <FooterNavigation
         links={[
           { href: '/legal/privacy', label: 'Privacy' },
+          { href: '/legal/unavailable', label: ' ' },
           { href: '/legal/terms', label: 'Terms' },
         ]}
       />

@@ -1,5 +1,5 @@
 {
-  "_comment": "JOV-INV-047 shrink-only ratchet. Raw <nav>/<aside> outside registered chrome owners, and plate-rail RouteSegmentControl in app routes. Lower counts by moving chrome into the shell primitives, then run node scripts/invariants/shell-ia.mjs --update.",
+  "_comment": "JOV-INV-047 shrink-only ratchet. Raw <nav>/<aside> outside registered chrome owners, and plate-rail RouteSegmentControl in app routes. Lower counts by moving chrome into the shell primitives, then run node scripts/invariants/shell-ia.mjs --update. Three-screen app shell exceptions are tracked by app and rule.",
   "rawChrome": {
     "apps/web/app/(dynamic)/legal/loading.tsx": 1,
     "apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx": 1,
@@ -35,5 +35,12 @@
   },
   "plateSubNav": {
     "apps/web/app/app/(shell)/contacts/page.tsx": 1
+  },
+  "threeScreen": {
+    "ios:tab-independent-swipe": 1,
+    "ios:three-screen-ui-test": 1,
+    "macos:rail-owner": 1,
+    "macos:sidebar-owner": 1,
+    "mobile-web:swipe-both-panes": 1
   }
 }

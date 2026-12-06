@@ -65,6 +65,31 @@ test('remaining lane inputs select the remaining twin', () => {
     selectMqParityScope(['scripts/ci-fast-lanes.mjs']).remaining,
     true
   );
+  assert.equal(
+    selectMqParityScope(['scripts/invariants/pen-token-parity.mjs']).remaining,
+    true
+  );
+  assert.equal(
+    selectMqParityScope(['scripts/pen-review/foo.test.mjs']).remaining,
+    true
+  );
+});
+
+test('scripts-only non-design paths skip Aff remaining (stories-scripts owns scripts-typecheck)', () => {
+  assert.equal(
+    selectMqParityScope(['scripts/lib/script-contract-affected.mjs']).remaining,
+    false
+  );
+  assert.equal(
+    selectMqParityScope([
+      'scripts/lib/__tests__/script-contract-affected.test.mjs',
+    ]).remaining,
+    false
+  );
+  assert.equal(
+    selectMqParityScope(['scripts/typecheck-scripts.mjs']).remaining,
+    false
+  );
 });
 
 test('source-validation wires typecheck and remaining twins onto Affected Unit Tests', () => {
@@ -79,6 +104,11 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
   assert.ok(typecheck, 'typecheck lane parity step missing');
   assert.equal(typecheck.run, 'node scripts/ci-fast-lanes.mjs');
   assert.equal(typecheck.env.CI_FAST_LANE_GROUP, 'typecheck');
+  assert.equal(typecheck.env.CI_FAST_LANE_SHARD, '${{ matrix.parity_shard }}');
+  assert.equal(
+    typecheck.env.CI_FAST_LANE_BASE,
+    '${{ needs.source-base.outputs.sha }}'
+  );
   assert.match(String(typecheck.if), /mq-parity\.outputs\.typecheck == 'true'/);
 
   const remaining = steps.find(
@@ -89,7 +119,17 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
   assert.equal(remaining.env.CI_FAST_LANE_GROUP, 'remaining');
   assert.equal(remaining.env.CI_FAST_SKIP_STRUCTURAL, 'true');
   assert.match(String(remaining.if), /mq-parity\.outputs\.remaining == 'true'/);
-  assert.match(String(remaining.if), /matrix\.shard == '1\/4'/);
+  assert.match(String(remaining.if), /matrix\.parity_group == 'remaining'/);
+  assert.equal(remaining.env.CI_FAST_LANE_SHARD, '${{ matrix.parity_shard }}');
+  assert.equal(
+    remaining.env.CI_FAST_LANE_BASE,
+    '${{ needs.source-base.outputs.sha }}'
+  );
+  assert.equal(
+    steps.some(step => step.name === 'Run scripts typecheck twin'),
+    false,
+    'Aff contracts scripts-typecheck twin must stay off (stories-scripts covers it)'
+  );
   const exclusions = parseSkipLaneIds(remaining.env.CI_FAST_SKIP_LANE_IDS);
   assert.deepEqual([...exclusions], ['source-guards']);
   const nativeLanes = selectLanes('remaining').map(lane => lane.id);
@@ -108,7 +148,7 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
   assert.ok(guard);
   assert.equal(
     guard.if,
-    "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
   );
   assert.equal(guard.env.CI_FAST_SKIP_LANE_IDS, undefined);
   assert.equal(workflow.env?.CI_FAST_SKIP_LANE_IDS, undefined);
@@ -126,7 +166,7 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
     // Execute the shipped fan-in with all other checks green. A failed or
     // absent required unit outcome can never inherit a passing parity result.
     const result = spawnSync('/bin/bash', ['-c', fanIn.run], {
-      env: { RESULTS: results },
+      env: { RESULTS: results, SOURCE_BASE_SHA: 'a'.repeat(40) },
       encoding: 'utf8',
     });
     assert.equal(result.status, unitResult === 'success' ? 0 : 1, unitResult);
@@ -186,6 +226,7 @@ test('older PR heads load new parity tools from trusted base without dirtying th
         GITHUB_OUTPUT: output,
         GITHUB_ENV: join(dir, 'env'),
         BASE_REF: 'main',
+        SOURCE_BASE_SHA: git('rev-parse', 'refs/remotes/origin/main'),
       },
     });
     assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -241,6 +282,7 @@ test('older PR heads skip the twin when base also lacks MQ parity tools', () => 
         GITHUB_OUTPUT: output,
         GITHUB_ENV: join(dir, 'env'),
         BASE_REF: 'main',
+        SOURCE_BASE_SHA: git('rev-parse', 'refs/remotes/origin/main'),
       },
     });
     assert.equal(result.status, 0, result.stdout + result.stderr);

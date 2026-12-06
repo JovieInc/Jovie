@@ -20,6 +20,7 @@ import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
 import { FetchHttpError } from '@/lib/queries/fetch';
 import { formatTimestampUTC } from '@/lib/utils/date-formatting';
 import type { HudMetrics } from '@/types/hud';
+import { useHudShippingStateQuery } from './useHudShippingStateQuery';
 
 const KPI_VALUE_CLASS =
   'text-2xl font-[620] leading-none tracking-[-0.03em] tabular-nums sm:text-3xl';
@@ -36,10 +37,6 @@ function deltaPercent(current: number, prior: number): number | null {
     return null;
   }
   return ((current - prior) / prior) * 100;
-}
-
-function sumMerged(buckets: readonly DailyBucket[]): number {
-  return buckets.reduce((total, bucket) => total + bucket.merged, 0);
 }
 
 function dailyMergeHours({ mergeP50Hours }: DailyBucket): number | null {
@@ -161,6 +158,8 @@ export function HudKpiSubgrid({
     refetchOnWindowFocus: true,
   });
 
+  const { view } = useHudShippingStateQuery(null);
+  const { mergesPerDay7d, wowGrowth } = view.delivery.merges;
   const observation = velocityQuery.data?.observation;
   const status =
     velocityQuery.error instanceof FetchHttpError
@@ -178,9 +177,6 @@ export function HudKpiSubgrid({
   const buckets = hasVelocityData ? (velocityQuery.data?.data ?? []) : [];
   const last7 = buckets.slice(-7);
   const prior7 = buckets.slice(-14, -7);
-  const mergedLast7 = sumMerged(last7);
-  const velocityDelta =
-    prior7.length === 7 ? deltaPercent(mergedLast7, sumMerged(prior7)) : null;
 
   const mergeTimeLast7 = medianDailyMergeHours(last7);
   const mergeTimePrior7 = medianDailyMergeHours(prior7);
@@ -196,14 +192,17 @@ export function HudKpiSubgrid({
   }> = [
     {
       label: 'Ship Velocity',
-      value: hasVelocityData ? mergedLast7.toLocaleString('en-US') : '—',
+      value: mergesPerDay7d?.toFixed(1) ?? '—',
       subtitle: (
         <MetricSubtitle>
-          <span>PRs merged, last 7d</span>
-          <DeltaLine deltaPct={velocityDelta} polarity='higher-is-better' />
+          <span>Org PR merges per day, last 7d</span>
+          <DeltaLine
+            deltaPct={wowGrowth == null ? null : wowGrowth * 100}
+            polarity='higher-is-better'
+          />
           <DailyTrend
             points={buckets.map(bucket => bucket.merged)}
-            label='Daily Merged Pull Requests'
+            label='Daily Jovie Pull Request Merges'
           />
         </MetricSubtitle>
       ),

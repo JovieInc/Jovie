@@ -13,7 +13,7 @@ export function isLooksCheck(check) {
 
 export function statusFromChecks(checks) {
   if (checks.some(c => c.status === 'failed')) return 'failed';
-  if (checks.length === 0 || checks.some(c => c.status === 'blocked')) {
+  if (checks.length === 0 || checks.some(c => c.status !== 'passed')) {
     return 'blocked';
   }
   return 'passed';

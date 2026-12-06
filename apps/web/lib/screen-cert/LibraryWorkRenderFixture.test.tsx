@@ -63,6 +63,9 @@ describe('Work render fixture for PR visual capture', () => {
     expect(
       within(surface).getByTestId('library-view-mode-slider')
     ).toBeInTheDocument();
+    expect(
+      within(surface).getByRole('searchbox', { name: 'Search Work' })
+    ).toHaveValue('');
     for (const title of WORK_TITLES)
       expect(
         within(surface).getAllByText(title, { exact: true }).length
@@ -74,10 +77,10 @@ describe('Work render fixture for PR visual capture', () => {
   it('links every release to a page the capture build serves', () => {
     // A production build prefetches the inspector's Open link; a made-up
     // smart link 404s and fails the capture.
-    const releases = LIBRARY_WORK_FIXTURE_ASSETS.filter(asset =>
-      asset.id.startsWith('fixture-release-')
+    const releases = LIBRARY_WORK_FIXTURE_ASSETS.filter(
+      asset => (asset.itemKind ?? 'release') === 'release'
     );
-    expect(releases.length).toBeGreaterThan(0);
+    expect(releases).toHaveLength(3);
     for (const release of releases)
       expect(release.smartLinkPath).toBe(LIBRARY_WORK_FIXTURE_SMART_LINK);
   });
@@ -97,6 +100,12 @@ describe('Work render fixture for PR visual capture', () => {
     expect(
       within(inspector).getByTestId('library-files-panel')
     ).toBeInTheDocument();
+    const versions = within(inspector).getByTestId('library-file-versions');
+    expect(versions).toHaveTextContent('v3 · Master');
+    expect(versions).toHaveTextContent('v2 · Mix');
+    expect(versions).toHaveTextContent('v1 · Mix');
+    expect(versions).toHaveTextContent('Drums');
+    expect(versions).toHaveTextContent('Vocals');
     expect(inspector.textContent).not.toMatch(DEAD_END);
     expect(fetchSpy).not.toHaveBeenCalled();
   });

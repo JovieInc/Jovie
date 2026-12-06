@@ -111,4 +111,13 @@ describe('production auth dashboard navigation', () => {
     );
     expect(productionNavigationLocation('invalid-url')).toBe('unavailable');
   });
+
+  it.each([
+    'data:text/plain,private-payload',
+    'file:///private/local/path',
+    'blob:https://exact-build.example.com/private-object',
+    'about:blank',
+  ])('omits non-web locations from navigation diagnostics (%s)', url => {
+    expect(productionNavigationLocation(url)).toBe('unavailable');
+  });
 });

@@ -6,6 +6,8 @@
  * inspector's Files tab on a release, so the toolbar, every row state and the
  * Files panel are all in the screenshot.
  */
+export const APPROVED_PHOTOS_CAPTURE_ROUTE =
+  '/renders/surfaces/library-approved-photos';
 export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
 
 // Direct children of the Work route folder. Stories keep their own story
@@ -23,13 +25,29 @@ const NOT_PAINTED_BY_WORK =
 
 // Shared Work components LibrarySurface paints in the captured state.
 const WORK_COMPONENT_FILES = new Set([
+  // The real Work toolbar renders this search, including its URL lifecycle.
+  'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
+  // The Files tab Versions section: its component and stories here, and its
+  // row labels, stack read and the fixture's seeded stack further down. The
+  // Add Version row paints at the foot of that section.
+  'apps/web/components/features/library/LibraryAddVersion.stories.tsx',
+  'apps/web/components/features/library/LibraryAddVersion.tsx',
+  'apps/web/components/features/library/LibraryFileVersions.stories.tsx',
+  'apps/web/components/features/library/LibraryFileVersions.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.stories.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.tsx',
   // These stories mount the real LibrarySurface that the Work fixture paints.
   'apps/web/components/features/library/LibraryInspector.stories.tsx',
   'apps/web/components/features/library/WorkInspector.stories.tsx',
+  'apps/web/components/features/library/library-file-versions.ts',
   'apps/web/components/features/library/resolve-library-status-glyph.ts',
+  'apps/web/lib/queries/useWorkVersionsQuery.ts',
+  // Row action menu builders, read by the Work route's library-entity-actions
+  // and library-share-action, which already route here.
+  'apps/web/lib/utm/placement-tree.ts',
+  'apps/web/lib/utm/share-menu-items.ts',
   'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
+  'apps/web/lib/screen-cert/library-work-versions-fixture.ts',
 ]);
 
 // Work source that paints only in an inspector state the fixture does not
@@ -66,7 +84,20 @@ const WORK_INSPECTOR_STATES = new Map([
  * The Work capture for a changed file, or null when the file is not Work
  * source. `requiredState` names an inspector state the capture cannot show.
  */
-export function workCaptureRouting(file) {
+export function workCaptureRouting(file, changedFiles = []) {
+  if (
+    file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
+    // The shared loader is covered here when it ships together with the
+    // Approved Photos view. Work loader changes alone still require proof.
+    (file === 'apps/web/app/app/(shell)/library/page.tsx' &&
+      changedFiles.includes(
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx'
+      )) ||
+    /^apps\/web\/app\/app\/\(shell\)\/library\/approved-photos\/(?:ApprovedPhotosView|ApprovedPhotoCard|ApprovedPhotoGrid)\.tsx$/.test(
+      file
+    )
+  )
+    return { route: APPROVED_PHOTOS_CAPTURE_ROUTE };
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };

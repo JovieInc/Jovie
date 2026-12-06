@@ -13,7 +13,7 @@
 #   DRY_RUN=1                 classify and print only; flip no PRs
 #   TARGET_PR                 optional exact PR number
 #   TARGET_HEAD               optional exact 40-character head SHA
-#   MISSED_COHORT             extra already-green drafts to consider (default 0)
+#   MISSED_COHORT             extra drafts to consider: count, all agents, or 0 (default)
 #   RUN_OFFSET                cohort rotation offset (workflow run number)
 set -euo pipefail
 
@@ -186,17 +186,17 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   local n="$1"
   local expected_head="${2:-}"
   if is_protected_pr "$n"; then
-    echo "  #$n  protected special; leaving PR unchanged"
+    echo "    #$n skip: protected special; leaving PR unchanged"
     return 0
   fi
   if [[ "${READY_ATTEMPTED_FOR:-}" == "$n" ]]; then
-    echo "    ~ already considered #$n in this pass"
+    echo "    #$n skip: already considered in this pass"
     return 0
   fi
 
-  local before checks verdict
+  local before checks verdict before_mutation
   if ! before="$(read_settled_state "$n" 2>/dev/null)"; then
-    echo "    ~ could not read live PR state for #$n; leaving PR unchanged"
+    echo "    #$n skip: could not read live PR state; leaving PR unchanged"
     return 0
   fi
   # Pin discovery too: a missed-cohort wake cannot follow a replacement head.
@@ -205,31 +205,31 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   # wakes) is rejected without spending a second API read on its checks.
   verdict="$(classify_live "$n" "$before" '[]' "$expected_head")"
   if [[ "$(jq -r '.reason' <<<"$verdict")" != checks:* ]]; then
-    echo "    ~ green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
+    echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
   if ! checks="$(read_checks "$n")"; then
-    echo "    ~ required check status unavailable for #$n; leaving PR unchanged"
+    echo "    #$n skip: required check status unavailable; leaving PR unchanged"
     return 0
   fi
   verdict="$(classify_live "$n" "$before" "$checks" "$expected_head")"
   if [[ "$(jq -r '.eligible' <<<"$verdict")" != "true" ]]; then
-    echo "    ~ green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
+    echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
 
   if ! before_mutation="$(read_state "$n" 2>/dev/null)"; then
-    echo "    ~ could not re-read live PR state before mutation; leaving PR unchanged"
+    echo "    #$n skip: could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
   fi
   if ! checks="$(read_checks "$n")"; then
-    echo "    ~ required check status raced before mutation; leaving PR unchanged"
+    echo "    #$n skip: required check status raced before mutation; leaving PR unchanged"
     return 0
   fi
   local mutation_verdict
   mutation_verdict="$(classify_live "$n" "$before_mutation" "$checks" "$expected_head")"
   if [[ "$(jq -r '.eligible' <<<"$mutation_verdict")" != "true" ]]; then
-    echo "    ~ provenance changed before mutation ($(jq -r '.reason' <<<"$mutation_verdict")); leaving PR unchanged"
+    echo "    #$n skip: eligibility changed before mutation ($(jq -r '.reason' <<<"$mutation_verdict")); leaving PR unchanged"
     return 0
   fi
 
@@ -259,7 +259,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 1
   fi
 
-  local head_after draft_after state_after held_after merge_after proof_after
+  local head_after draft_after state_after held_after merge_after proof_after review_after
   head_after="$(jq -r '.head // ""' <<<"$after")"
   draft_after="$(jq -r '.draft' <<<"$after")"
   state_after="$(jq -r '.state // "UNKNOWN"' <<<"$after")"
@@ -297,14 +297,17 @@ read_missed_snapshot() {
   # gh pr list requests 100 mergeability records per GraphQL page. That query
   # exceeds GitHub's resource limit on busy repositories. Keep the same 200-PR
   # discovery bound, but read at most 20 records per call. No partial snapshot
-  # reaches cohort selection if any page fails.
+  # reaches cohort selection if any page fails. Inventory reads run three
+  # times an hour (at most 30 pages/hr) instead of on every CI completion.
+  # Only the agent draft subset gets live reads; a normal rejection costs
+  # one state read and at most one check-list read.
   local owner="${REPO%%/*}" name="${REPO#*/}"
   local cursor="" page snapshot='[]' batch
   for ((batch=0; batch<10; batch++)); do
     local cursor_args=()
     [[ -n "$cursor" ]] && cursor_args=(-f endCursor="$cursor")
-    page="$(gh_retry api graphql \
-      -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
+    page="$(GH_RETRY_NON_JSON_READ=1 gh_retry api graphql \
+      -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,baseRefName:"main",orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
       -f owner="$owner" -f name="$name" ${cursor_args[@]+"${cursor_args[@]}"} \
       --jq '.data.repository.pullRequests')" || return 1
     snapshot="$(jq -c --argjson page "$page" '. + [$page.nodes[] | .labels = .labels.nodes]' <<<"$snapshot")" || return 1
@@ -313,6 +316,9 @@ read_missed_snapshot() {
     fi
     cursor="$(jq -er '.pageInfo.endCursor' <<<"$page")" || return 1
   done
+  if ((batch == 10)); then
+    echo "::warning::Auto-ready discovery exceeded the 200-open-main-PR bound" >&2
+  fi
   printf '%s\n' "$snapshot"
 }
 
@@ -351,7 +357,7 @@ resolve_head_pr() {  # resolve_head_pr <sha>
   fi
 }
 
-echo "=== AUTO-READY GREEN-SOURCE: event-driven undraft (no queue enroll) ==="
+echo "=== AUTO-READY GREEN-SOURCE: undraft (no queue enroll) ==="
 echo "protected=$PROTECTED_PRS DRY_RUN=$DRY_RUN TARGET_PR=${TARGET_PR:-none} TARGET_HEAD=${TARGET_HEAD:-none} MISSED_COHORT=$MISSED_COHORT"
 
 if [[ -n "$TARGET_PR" ]]; then
@@ -390,11 +396,12 @@ elif [[ -n "$TARGET_HEAD" ]]; then
   fi
 fi
 
-if [[ "$MISSED_COHORT" =~ ^[1-9][0-9]*$ ]]; then
-  echo "=== MISSED COHORT: up to $MISSED_COHORT already-green drafts (offset $RUN_OFFSET) ==="
+if [[ "$MISSED_COHORT" == "all" || "$MISSED_COHORT" =~ ^[1-9][0-9]*$ ]]; then
+  echo "=== MISSED COHORT: $MISSED_COHORT drafts (offset $RUN_OFFSET) ==="
   SNAP="$(read_missed_snapshot)"
   cohort=()
-  while IFS= read -r _line; do cohort+=("$_line"); done < <(node "$CLASSIFY_LIB" cohort "$MISSED_COHORT" "$RUN_OFFSET" "${TARGET_PR:-0}" <<<"$SNAP")
+  selection="$(node "$CLASSIFY_LIB" cohort "$MISSED_COHORT" "$RUN_OFFSET" "${TARGET_PR:-0}" <<<"$SNAP")"
+  while IFS= read -r _line; do cohort+=("$_line"); done <<<"$selection"
   for n in ${cohort[@]+"${cohort[@]}"}; do
     [[ -z "$n" ]] && continue
     echo "  missed candidate #$n"

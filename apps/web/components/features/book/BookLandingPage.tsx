@@ -144,7 +144,7 @@ export function BookLandingPage({
           href: appendUTMParamsToUrl(store.url, resolvedUtmParams),
           icon: (
             <Glyph
-              className='h-5 w-5 shrink-0 text-muted-foreground'
+              className='h-5 w-5 shrink-0'
               strokeWidth={1.75}
               aria-hidden='true'
             />
@@ -248,7 +248,7 @@ export function BookLandingPage({
             )}
           </p>
           {metaLine ? (
-            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-white/40'>
+            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-white/60'>
               {metaLine}
             </p>
           ) : null}

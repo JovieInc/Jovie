@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { loadReleaseMatrix } from '@/lib/releases/release-matrix-loader';
+import { loadReleaseMatrixForProfile } from '@/lib/releases/release-matrix-loader';
 import { STANDARD_NO_REMOUNT_CACHE } from './cache-strategies';
 import { queryKeys } from './keys';
 
@@ -16,7 +16,7 @@ export function useReleasesQuery(
   return useQuery({
     queryKey: queryKeys.releases.matrix(profileId),
     // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
-    queryFn: () => loadReleaseMatrix(profileId),
+    queryFn: () => loadReleaseMatrixForProfile({ profileId }),
     ...STANDARD_NO_REMOUNT_CACHE,
     // Keep previous data across refetches of the SAME profile to avoid
     // skeleton flash. Drop it on profile switches so users never see

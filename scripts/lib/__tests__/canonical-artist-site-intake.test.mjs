@@ -160,6 +160,28 @@ describe('canonical artist-site intake', () => {
     );
   });
 
+  it('holds open navigation defects whose profile prerequisite is missing', async () => {
+    const { opened, closed } = await filed(
+      certificate({
+        status: 'RED',
+        safeToSend: false,
+        failingChecks: ['profile_modes', 'refresh_back_retry'].map(id => ({
+          id,
+          defectRef: EVIDENCE_INTEGRITY_KEY,
+          detail: 'Canonical profile evidence was unavailable.',
+          evidence: ['run'],
+        })),
+      })
+    );
+    assert.deepEqual(
+      opened.map(issue => issue.fingerprint),
+      [EVIDENCE_INTEGRITY_KEY]
+    );
+    assert.equal(closed.includes(checkKey('profile_modes')), false);
+    assert.equal(closed.includes(checkKey('refresh_back_retry')), false);
+    assert.equal(closed.includes(MISSING_CERTIFICATE_KEY), true);
+  });
+
   it('rejects an unreadable certificate and a failed Linear write', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'jov-6572-intake-'));
     const path = join(directory, 'certificate.json');

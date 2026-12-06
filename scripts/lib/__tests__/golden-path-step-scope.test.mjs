@@ -8,8 +8,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { gitTouched } from '../../golden-path-cert-reuse.mjs';
+import { importClosure } from '../component-import-closure.mjs';
 import { decideCarry } from '../golden-path-cert-reuse.mjs';
 import {
   changedPathsBetween,
@@ -22,6 +23,7 @@ import {
   withTree,
 } from '../golden-path-step-scope.mjs';
 import { SURFACE_IDS } from '../prod-cert.mjs';
+import { caseChecks } from './fixtures/prod-cert-fakes.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -147,7 +149,16 @@ function carryTo(served) {
     ledger: {
       servedSha: shas.base,
       surfaces: Object.fromEntries(
-        SURFACE_IDS.map(id => [id, { lastPassed: { ...pass } }])
+        SURFACE_IDS.map(id => [
+          id,
+          {
+            lastPassed: {
+              ...pass,
+              deploymentId: 'dpl_1',
+              checks: caseChecks(id, pass.sha),
+            },
+          },
+        ])
       ),
     },
     touched: gitTouched({ root: repo, servedSha: served, head: served }),
@@ -155,6 +166,78 @@ function carryTo(served) {
 }
 
 describe('step scope closure (JOV-14402)', () => {
+  it('reads the full Git tree without hydrating unavailable LFS media', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'golden-path-lfs-'));
+    const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${'a'.repeat(64)}\nsize 12345\n`;
+    const source = "import art from './unavailable.png';\nexport { art };\n";
+    const command = (...args) =>
+      spawnSync('git', args, {
+        cwd: fixture,
+        encoding: 'utf8',
+        timeout: 10_000,
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: '0',
+          GIT_LFS_SKIP_SMUDGE: '0',
+        },
+      });
+    const checked = (...args) => {
+      const result = command(...args);
+      expect(result.status, result.stderr).toBe(0);
+      return result.stdout.trim();
+    };
+    try {
+      vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+      vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
+      checked('init', '-q', '-b', 'main');
+      checked('config', 'user.name', 'fixture');
+      checked('config', 'user.email', 'fixture@example.invalid');
+      checked('config', 'core.hooksPath', '.git/no-hooks');
+      checked('config', 'core.attributesFile', '/dev/null');
+      writeFileSync(
+        join(fixture, '.gitattributes'),
+        '*.png filter=lfs diff=lfs merge=lfs -text\n'
+      );
+      writeFileSync(join(fixture, 'unavailable.png'), pointer);
+      writeFileSync(join(fixture, 'scope.ts'), source);
+      checked('add', '.');
+      checked('commit', '-q', '-m', 'LFS fixture');
+      const sha = checked('rev-parse', 'HEAD');
+      // Model LFS's skip-smudge contract using the existing Node toolchain.
+      // The fixture never opens a network connection or requires git-lfs.
+      writeFileSync(
+        join(fixture, '.git/smudge.mjs'),
+        `if (process.env.GIT_LFS_SKIP_SMUDGE !== '1') {
+  process.stderr.write('LFS fixture payload unavailable');
+  process.exit(1);
+}
+process.stdin.pipe(process.stdout);
+`
+      );
+      checked('config', 'filter.lfs.smudge', 'node .git/smudge.mjs');
+      checked('config', 'filter.lfs.required', 'true');
+      const baseline = command('archive', '--format=tar', sha);
+      expect(baseline.status).not.toBe(0);
+      expect(baseline.stderr).toContain('smudge filter lfs failed');
+      withTree(fixture, sha, tree => {
+        expect(readFileSync(join(tree, 'scope.ts'), 'utf8')).toBe(source);
+        expect(readFileSync(join(tree, 'unavailable.png'), 'utf8')).toBe(
+          pointer
+        );
+        expect(readFileSync(join(tree, '.gitattributes'), 'utf8')).toBe(
+          '*.png filter=lfs diff=lfs merge=lfs -text\n'
+        );
+        expect(importClosure(tree, ['scope.ts'])).toMatchObject({
+          files: ['scope.ts', 'unavailable.png'],
+          unresolved: [],
+        });
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+
   it('follows a page through its layouts and imports', () => {
     const landing = stepScope(repo, 'landing');
     expect(landing.unresolved).toEqual([]);
@@ -335,6 +418,8 @@ describe('carry versus re-certify through git', () => {
             {
               lastPassed: {
                 sha: shas.base,
+                deploymentId: 'dpl_1',
+                checks: caseChecks(id, shas.base),
                 endedAt: '2026-11-01T00:00:00.000Z',
                 runUrl: null,
               },

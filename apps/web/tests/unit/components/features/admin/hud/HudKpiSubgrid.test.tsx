@@ -5,6 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HudKpiSubgrid } from '@/components/features/admin/hud/HudKpiSubgrid';
 import type { HudMetrics } from '@/types/hud';
 
+const { shipping } = vi.hoisted(() => ({ shipping: vi.fn() }));
+vi.mock('@/components/features/admin/hud/useHudShippingStateQuery', () => ({
+  useHudShippingStateQuery: shipping,
+}));
+
 const metrics = {
   aiOps: {
     counts: {
@@ -60,6 +65,9 @@ describe('HudKpiSubgrid', () => {
   });
 
   it('keeps last known ship velocity after a refetch error', async () => {
+    shipping.mockReturnValue({
+      view: { delivery: { merges: { mergesPerDay7d: 2, wowGrowth: 1 } } },
+    });
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
@@ -73,7 +81,7 @@ describe('HudKpiSubgrid', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('hud-kpi-ship-velocity')).toHaveTextContent(
-        '14'
+        '2.0'
       );
     });
 
@@ -85,11 +93,14 @@ describe('HudKpiSubgrid', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    expect(screen.getByTestId('hud-kpi-ship-velocity')).toHaveTextContent('14');
+    expect(screen.getByTestId('hud-kpi-ship-velocity')).toHaveTextContent(
+      '2.0'
+    );
     expect(screen.getByTestId('hud-kpi-merge-time')).toHaveTextContent('2.0h');
   });
 
   it('does not show zero velocity when GitHub is not configured', async () => {
+    shipping.mockReturnValue({ view: { delivery: { merges: {} } } });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({

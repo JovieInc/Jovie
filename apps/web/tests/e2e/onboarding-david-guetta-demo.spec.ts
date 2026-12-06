@@ -83,13 +83,6 @@ function textAndToolsStream({
   ]);
 }
 
-async function suppressDevToolbar(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('__dev_toolbar_hidden', '1');
-    document.documentElement?.style.setProperty('--dev-toolbar-height', '0px');
-  });
-}
-
 function commandExists(command: string): boolean {
   return spawnSync(command, ['-version'], { stdio: 'ignore' }).status === 0;
 }
@@ -424,7 +417,6 @@ test('records David Guetta Spotify-first onboarding demo', async ({
     viewport: { width: 1280, height: 720 },
   });
   const emptyPage = await emptyContext.newPage();
-  await suppressDevToolbar(emptyPage);
   await emptyPage.goto('/start', { waitUntil: 'domcontentloaded' });
   await waitForHydration(emptyPage);
   await expect(emptyPage.getByTestId('chat-empty-state-logo')).toHaveCount(0);
@@ -464,7 +456,6 @@ test('records David Guetta Spotify-first onboarding demo', async ({
     ...onboardingDemoRecordingOptions(Boolean(process.env.CI)),
   });
   const page = await context.newPage();
-  await suppressDevToolbar(page);
   await mockDavidGuettaOnboarding(page, artistImage);
 
   await page.goto(`/start?starter_prompt=${encodeURIComponent(prompt)}`, {
