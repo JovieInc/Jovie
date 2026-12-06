@@ -7,6 +7,7 @@ import {
   generateText,
   streamText,
 } from '@/lib/ai/sdk';
+import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import {
   CHAT_MODEL,
   GATEWAY_ALLOWED_MODELS,
@@ -301,9 +302,9 @@ export async function executeWebAiHealthProbe(
     maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
     reasoning: 'low',
     abortSignal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    experimental_telemetry: {
+    experimental_telemetry: buildAiTelemetry({
       functionId: `jovie-web-ai-health-${definition.surface}`,
-    },
+    }),
   } as const;
 
   if (definition.mode === 'stream') {
