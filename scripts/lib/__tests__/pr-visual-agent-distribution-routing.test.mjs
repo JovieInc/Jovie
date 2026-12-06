@@ -16,3 +16,24 @@ test('agent-distribution trust-surface emitter is non-rendering', () => {
     review_status: 'skipped',
   });
 });
+
+test('CLI skill discovery JSON and Markdown do not require visual capture', () => {
+  const files = [
+    'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
+    'apps/web/app/.well-known/agent-skills/index.json/route.ts',
+    'apps/web/lib/agent-ready/discovery.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const unknownPage = 'apps/web/app/.well-known/unmapped/page.tsx';
+  const mixed = routeChangedFiles([...files, unknownPage]);
+  assert.equal(mixed.shouldReview, true);
+  assert.deepEqual(mixed.missingCoverage, [
+    { file: unknownPage, reason: 'unsupported-surface' },
+  ]);
+});

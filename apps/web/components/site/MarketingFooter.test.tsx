@@ -197,6 +197,9 @@ describe('MarketingFooter', () => {
     expect(
       screen.queryByTestId('marketing-footer-cta')
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Footer' })).not.toHaveClass(
+      'mf-columns-nav--with-cta'
+    );
   });
 
   it('keeps the legacy /artist-profile route on the minimal homepage footer treatment', () => {
@@ -313,6 +316,9 @@ describe('MarketingFooter', () => {
 
     expect(screen.getByTestId('marketing-footer-cta')).toBeInTheDocument();
     expect(footerColumnTitle('Product')).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Footer' })).toHaveClass(
+      'mf-columns-nav--with-cta'
+    );
   });
 
   it('uses the canonical public content width for the footer shell', () => {

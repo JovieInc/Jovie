@@ -276,11 +276,11 @@ class Sentry:
     def issue(self, iid: str) -> dict:
         return self._call("GET", f"{SENTRY_API}/organizations/{self.org}/issues/{iid}/")
 
-    def latest_trace(self, iid: str) -> str:
+    def latest_trace(self, iid: str) -> str | None:
         try:
             ev = self._call("GET", f"{SENTRY_API}/organizations/{self.org}/issues/{iid}/events/latest/")
         except Exception:
-            return ""
+            return None
         lines = []
         for entry in ev.get("entries") or []:
             if entry.get("type") != "exception":
@@ -414,14 +414,15 @@ def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = Non
             pass
 
 
-def issue_body(issue: dict, flow: str | None, trace: str, suspects: list[dict], gate: str | None) -> str:
-    sid = issue["id"]
+def issue_body(issue: dict, flow: str | None, trace: str | None, suspects: list[dict], gate: str | None) -> str:
+    missing_trace = ("Latest Sentry event could not be retrieved." if trace is None
+                     else "Latest Sentry event has no exception data. For metric alerts, inspect the underlying errors.")
     lines = [
         f"**Owner:** {OWNER}. Symphony lanes execute the fix only.",
-        f"**Sentry:** {issue.get('permalink', '')} (issue {sid}, {issue.get('userCount')} users, "
+        f"**Sentry:** {issue.get('permalink', '')} (issue {issue['id']}, {issue.get('userCount')} users, "
         f"{issue.get('count')} events, last seen {issue.get('lastSeen')})",
         f"**Golden path:** {flow or 'no'}",
-        "", "```", f"{issue.get('title')}\n{issue.get('culprit') or ''}", trace or "(no stack trace)", "```", "",
+        "", "```", f"{issue.get('title')}\n{issue.get('culprit') or ''}", trace or missing_trace, "```", "",
     ]
     if suspects:
         lines.append("**Suspect merges (6h before first seen):** " + ", ".join(f"#{p['number']}" for p in suspects))
@@ -431,8 +432,7 @@ def issue_body(issue: dict, flow: str | None, trace: str, suspects: list[dict], 
     else:
         lines += ["**Definition of done (all required):**",
                   "1. Root cause in the PR body.", "2. A regression test that fails before the fix.",
-                  "3. CI green.", "4. Preview smoke of the affected route on the PR's Vercel preview.",
-                  "5. Auto-merge armed.",
+                  "3. CI green.", "4. Preview smoke of the affected route on the PR's Vercel preview.", "5. Auto-merge armed.",
                   "Closing is done ONLY by the gem post-deploy verifier after 24h with zero new events. "
                   "Do not mark duplicate/intentional/non-actionable to close it."]
     return "\n".join(lines)
@@ -465,7 +465,7 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
     flow = golden_flow(issue)
     if entry is None:
         trace = sentry.latest_trace(sid)
-        gate = human_gate(issue, trace)
+        gate = human_gate(issue, trace or "")
         first = parse_ts(issue.get("firstSeen")) or at
         suspects = [p for p in merges if 0 <= first - (parse_ts(p.get("mergedAt")) or 0) <= SUSPECT_WINDOW_S]
         labels = [f"sentry:{sid}", "prod-error"] + (["golden-path"] if flow else [])

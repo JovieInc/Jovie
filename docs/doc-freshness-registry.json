@@ -398,7 +398,7 @@
     "CODEX.md": {
       "owner": "@itstimwhite",
       "claim": "Local hooks reference canonical setup and cleanup wrappers, with Node pinned locally.",
-      "documentSha256": "a324500cc3b47e449585de073233e699f7cc34c9fb4fd4b821a863af18f99ea4",
+      "documentSha256": "5377b1d2cc8042c0c9aa3d3fdf67f8b984f5e2e1bf7e017160c00c5281ea4499",
       "sources": [
         {
           "path": ".codex/hooks.json",
