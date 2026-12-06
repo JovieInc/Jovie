@@ -12,9 +12,10 @@ import {
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
-import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+
+import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
@@ -36,6 +37,7 @@ function DocumentEditor({
   onClose,
   onSaved,
   onStageChanged,
+  onReleaseChanged,
   onDraftStateChange,
 }: Readonly<{
   document: CreatorDocumentListItem;
@@ -47,6 +49,7 @@ function DocumentEditor({
     content: CreatorDocumentListItem['content'],
     plainText: string
   ) => void;
+  onReleaseChanged: (releaseId: string | null) => void;
   onStageChanged: (stage: CreatorDocumentListItem['stage']) => void;
   onDraftStateChange: (hasDraft: boolean) => void;
 }>) {
@@ -450,26 +453,10 @@ function DocumentEditor({
             <option value='script'>Script</option>
           </select>
         </label>
-        <div className='grid grid-cols-2 gap-x-3 gap-y-1 border-y border-subtle py-2 text-xs text-secondary-token'>
-          <span>Stage</span>
-          <span className='text-right'>
-            {capitalizeFirst(document.stage.replaceAll('_', ' '))}
-          </span>
-          <span>Revision</span>
-          <span className='text-right'>R{document.currentRevision}</span>
-          <span>Evidence</span>
-          <span className='text-right'>
-            {document.stage === 'private_draft'
-              ? 'Open for review'
-              : 'Ledger frozen'}
-          </span>
-          <span>Capture</span>
-          <span className='text-right'>
-            {document.stage === 'capture_ready'
-              ? `R${document.currentRevision} handed to capture`
-              : 'Not handed off'}
-          </span>
-        </div>
+        <DocumentHeaderMetadata
+          document={document}
+          onReleaseChanged={onReleaseChanged}
+        />
         <RichTextEditor
           content={editorContent}
           onChange={handleEditorChange}
@@ -772,6 +759,7 @@ export function CreatorDocumentsWorkspace({
             })
           }
           onStageChanged={stage => updateSelected({ stage })}
+          onReleaseChanged={releaseId => updateSelected({ releaseId })}
           onDraftStateChange={setHasDocumentDraft}
         />
       ) : null,

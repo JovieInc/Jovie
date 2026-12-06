@@ -18,15 +18,17 @@ import { listCreatorDocuments, saveCreatorDocumentRevision } from './store';
 const owner = '10000000-0000-4000-8000-000000000001';
 const foreign = '10000000-0000-4000-8000-000000000002';
 const userId = 'creator-user';
+const releaseId = '40000000-0000-4000-8000-000000000001';
 const target = '20000000-0000-4000-8000-000000000001';
 
 beforeAll(async () => {
   await database.open!.exec(`
+    create table discog_releases (id uuid primary key, creator_profile_id uuid);
     create table creator_documents (
       id uuid primary key default gen_random_uuid(), creator_profile_id uuid,
       title text, kind text, stage text default 'private_draft',
       current_revision int default 1, created_at timestamptz default now(),
-      updated_at timestamptz default now(), capture_idempotency_key text
+      updated_at timestamptz default now(), capture_idempotency_key text, release_id uuid
     );
     create unique index creator_capture_key on creator_documents
       (creator_profile_id, capture_idempotency_key) where capture_idempotency_key is not null;
@@ -37,15 +39,15 @@ beforeAll(async () => {
     );
   `);
   await database.open!.query(
-    "insert into creator_documents values ($1,$2,'Target','idea','private_draft',2,'2025-01-01',now())",
-    [target, owner]
+    "insert into creator_documents (id, creator_profile_id, title, kind, current_revision, created_at, release_id) values ($1,$2,'Target','idea',2,'2025-01-01',$3)",
+    [target, owner, releaseId]
   );
   await database.open!.query(
-    "insert into creator_documents select gen_random_uuid(),$1,'Other','idea','private_draft',1,now(),now() from generate_series(1,51)",
+    "insert into creator_documents (creator_profile_id, title, kind) select $1,'Other','idea' from generate_series(1,51)",
     [owner]
   );
   await database.open!.exec(
-    "insert into creator_document_revisions select id,current_revision,'{}'::jsonb,title from creator_documents"
+    "insert into creator_document_revisions (document_id, revision, content, plain_text) select id,current_revision,'{}'::jsonb,title from creator_documents"
   );
 });
 afterAll(async () => {
@@ -60,6 +62,7 @@ it('reopens the exact revision beyond 50 documents while preserving the list cur
   expect(reopened.nextCursor).toBe(first.nextCursor);
   expect(reopened.documents.at(-1)).toMatchObject({
     id: target,
+    releaseId,
     currentRevision: 2,
     plainText: 'Target',
     stage: 'private_draft',

@@ -1,14 +1,11 @@
-import { and, desc, sql as drizzleSql, eq, lt, or } from 'drizzle-orm';
+import { sql as drizzleSql } from 'drizzle-orm';
 import {
   hashRevision,
   ideaContent,
   nextRevision,
 } from '@/lib/creator-documents/domain';
-import type {
-  CreatorDocumentListItem,
-  CreatorDocumentPage,
-} from '@/lib/creator-documents/types';
 import { db } from '@/lib/db';
+import { discogReleases } from '@/lib/db/schema/content';
 import {
   type CreatorDocumentContent,
   creatorDocumentRevisions,
@@ -19,7 +16,14 @@ import {
   findCapturedPromotion,
   promotionCaptureSql,
 } from './catalog-promotion';
-import { decodeDocumentCursor, encodeDocumentCursor } from './document-cursor';
+import { VOICE_AND_BRAND_KEY } from './document-queries';
+
+export {
+  listCreatorDocumentReleases,
+  listCreatorDocuments,
+  listReleaseDocuments,
+  setCreatorDocumentRelease,
+} from './document-queries';
 
 export class CreatorDocumentConflictError extends Error {
   constructor(
@@ -48,11 +52,13 @@ export class CreatorDocumentConflictError extends Error {
   }
 }
 
-const CREATOR_DOCUMENT_PAGE_SIZE = 50;
+export class CreatorDocumentReleaseUnavailableError extends Error {
+  constructor() {
+    super('Release is unavailable');
+    this.name = 'CreatorDocumentReleaseUnavailableError';
+  }
+}
 
-// The public capture schema limits keys to 200 characters. Keep the system
-// key outside that namespace and use the existing profile-scoped unique index.
-const VOICE_AND_BRAND_KEY = 'system:voice-and-brand:'.padEnd(201, ':');
 export async function ensureVoiceAndBrandDocument(
   creatorProfileId: string,
   userId: string,
@@ -68,85 +74,13 @@ export async function ensureVoiceAndBrandDocument(
   });
 }
 
-export async function listCreatorDocuments(
-  creatorProfileId: string,
-  options: {
-    readonly cursor?: string | null;
-    readonly documentId?: string;
-    readonly voiceAndBrand?: true;
-  } = {}
-): Promise<CreatorDocumentPage> {
-  const cursor = decodeDocumentCursor(options.cursor);
-  if (options.cursor && !cursor) {
-    throw new Error('Invalid creator document cursor');
-  }
-  const rows = await db
-    .select({
-      id: creatorDocuments.id,
-      title: creatorDocuments.title,
-      kind: creatorDocuments.kind,
-      isVoiceAndBrand: drizzleSql<boolean>`${creatorDocuments.captureIdempotencyKey} = ${VOICE_AND_BRAND_KEY}`,
-      stage: creatorDocuments.stage,
-      currentRevision: creatorDocuments.currentRevision,
-      content: creatorDocumentRevisions.content,
-      plainText: creatorDocumentRevisions.plainText,
-      updatedAt: creatorDocuments.updatedAt,
-      createdAtCursor: drizzleSql<string>`${creatorDocuments.createdAt}::text`,
-    })
-    .from(creatorDocuments)
-    .innerJoin(
-      creatorDocumentRevisions,
-      and(
-        eq(creatorDocumentRevisions.documentId, creatorDocuments.id),
-        eq(creatorDocumentRevisions.revision, creatorDocuments.currentRevision)
-      )
-    )
-    .where(
-      and(
-        eq(creatorDocuments.creatorProfileId, creatorProfileId),
-        options.documentId
-          ? eq(creatorDocuments.id, options.documentId)
-          : options.voiceAndBrand
-            ? eq(creatorDocuments.captureIdempotencyKey, VOICE_AND_BRAND_KEY)
-            : drizzleSql`${creatorDocuments.captureIdempotencyKey} is distinct from ${VOICE_AND_BRAND_KEY}`,
-        cursor
-          ? or(
-              drizzleSql`${creatorDocuments.createdAt} < ${cursor.createdAt}::timestamptz`,
-              and(
-                drizzleSql`${creatorDocuments.createdAt} = ${cursor.createdAt}::timestamptz`,
-                lt(creatorDocuments.id, cursor.id)
-              )
-            )
-          : undefined
-      )
-    )
-    .orderBy(desc(creatorDocuments.createdAt), desc(creatorDocuments.id))
-    .limit(CREATOR_DOCUMENT_PAGE_SIZE + 1);
-
-  const pageRows = rows.slice(0, CREATOR_DOCUMENT_PAGE_SIZE);
-  const documents: CreatorDocumentListItem[] = pageRows.map(
-    ({ createdAtCursor: _createdAtCursor, isVoiceAndBrand, ...row }) => ({
-      ...row,
-      ...(isVoiceAndBrand && { isVoiceAndBrand: true as const }),
-      updatedAt: row.updatedAt.toISOString(),
-    })
-  );
-  const last = pageRows.at(-1);
-  return {
-    documents,
-    nextCursor:
-      rows.length > CREATOR_DOCUMENT_PAGE_SIZE && last
-        ? encodeDocumentCursor(last)
-        : null,
-  };
-}
-
 type CaptureCreatorIdeaInput = {
   readonly creatorProfileId: string;
   readonly userId: string;
   readonly title: string;
   readonly body: string;
   readonly idempotencyKey: string;
+  readonly releaseId?: string;
   readonly catalogSelection?: {
     readonly releaseId: string;
     readonly profileId: string;
@@ -164,6 +98,7 @@ async function captureDocument(
   input: CaptureCreatorIdeaInput
 ): Promise<{ readonly documentId: string; readonly deduplicated: boolean }> {
   const selected = input.catalogSelection;
+  const releaseId = selected?.releaseId ?? input.releaseId ?? null;
   if (selected && selected.profileId !== input.creatorProfileId)
     throw new CatalogSelectionUnavailable();
   const source =
@@ -183,10 +118,15 @@ async function captureDocument(
   }>(drizzleSql`
     with inserted_document as (
       insert into ${creatorDocuments} (
-        "creator_profile_id", "title", "kind", "capture_idempotency_key"
+        "creator_profile_id", "title", "kind", "capture_idempotency_key", "release_id"
       )
-      select ${input.creatorProfileId}, ${input.title}, 'idea', ${key}
+      select ${input.creatorProfileId}, ${input.title}, 'idea', ${key}, ${releaseId}::uuid
       where ${source?.eligible ?? drizzleSql`true`}
+        and (${releaseId}::uuid is null or exists (
+          select 1 from ${discogReleases}
+          where ${discogReleases.id} = ${releaseId}
+            and ${discogReleases.creatorProfileId} = ${input.creatorProfileId}
+        ))
       on conflict ("creator_profile_id", "capture_idempotency_key")
         where "capture_idempotency_key" is not null
       do update set
@@ -225,6 +165,9 @@ async function captureDocument(
     );
     if (!documentId) throw new CatalogSelectionUnavailable();
     return { documentId, deduplicated: true };
+  }
+  if (!result?.documentId && releaseId) {
+    throw new CreatorDocumentReleaseUnavailableError();
   }
   if (!result?.documentId) throw new Error('Idea capture did not persist');
   return { documentId: result.documentId, deduplicated: !result.created };
