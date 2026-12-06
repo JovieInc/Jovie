@@ -306,7 +306,7 @@ export async function POST(request: Request) {
     if (!result.reused && result.messageId) {
       try {
         const wowEnabled = await getAppFlagValue('ONBOARDING_WOW_TASK_QUEUE', {
-          userId: user.clerkId ?? user.id,
+          userId: user.id,
         });
         if (wowEnabled) {
           const seeded = await seedOnboardingPresenceBuild({

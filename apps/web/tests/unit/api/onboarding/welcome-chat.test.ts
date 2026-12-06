@@ -249,6 +249,12 @@ describe('POST /api/onboarding/welcome-chat', () => {
     );
     expect(tx.insert).toHaveBeenCalledTimes(3);
     expect(tx.update).toHaveBeenCalledTimes(1);
+    // Admin role lookup queries users.id (UUID); never pass the Clerk/Better
+    // Auth identifier here (JOVIE-WEB-126).
+    expect(mockGetAppFlagValue).toHaveBeenCalledWith(
+      'ONBOARDING_WOW_TASK_QUEUE',
+      { userId: 'db_user_123' }
+    );
     expect(mockSeedOnboardingPresenceBuild).toHaveBeenCalledWith({
       userId: 'db_user_123',
       profileId: 'profile_123',
