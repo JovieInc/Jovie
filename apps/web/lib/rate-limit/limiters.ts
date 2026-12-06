@@ -112,6 +112,8 @@ export const navigationTelemetryLimiter = createRateLimiter(
 export const onboardingLimiter = createRateLimiter(RATE_LIMITERS.onboarding);
 
 export {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
   handleCheckLimiter,
   publicProfileCaptureDismissalLimiter,
   publicProfilePacEventLimiter,
@@ -1272,14 +1274,9 @@ export async function checkVerificationRequestRateLimit(
   );
 }
 
-// ============================================================================
-// Link Wrapping
-// ============================================================================
+// Link wrapping
 
-/**
- * Rate limiter for wrap-link (authenticated)
- * Limit: 50 requests per hour per user
- */
+/** Authenticated wrap-link limit: 50 requests per user per hour. */
 export const wrapLinkLimiter = createRateLimiter(RATE_LIMITERS.wrapLink);
 
 /**
