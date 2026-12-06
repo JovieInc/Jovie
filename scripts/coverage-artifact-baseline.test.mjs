@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -11,7 +12,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { restoreCoverageBaseline } from './lib/publish-coverage-report.mjs';
-
 /**
  * @typedef {Error & {
  *   status?: number,

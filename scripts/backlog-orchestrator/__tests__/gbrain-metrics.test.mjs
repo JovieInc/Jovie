@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=gbrain-metrics
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

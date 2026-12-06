@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,

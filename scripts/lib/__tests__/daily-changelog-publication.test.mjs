@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,6 @@ import {
   planDailyPublication,
   readCustomerNote,
 } from '../daily-changelog-publication.mjs';
-
 const HEAD = 'a'.repeat(40),
   MERGE = 'b'.repeat(40);
 const observedAt = '2026-10-02T12:00:00Z';

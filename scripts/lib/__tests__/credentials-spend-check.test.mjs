@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +26,6 @@ import {
   validateSpendLedger,
 } from '../credentials-registry.mjs';
 import { runRemediationSweep } from '../remediation-sweep.mjs';
-
 const at = iso => Date.parse(iso);
 const RECOVERY_EXPIRY = '2026-10-18T02:05:12.907Z';
 

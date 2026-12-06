@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-source-scope-edges
 import { execFileSync } from 'node:child_process';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

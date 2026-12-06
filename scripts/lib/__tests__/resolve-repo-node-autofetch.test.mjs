@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // The pre-push resolver falls back to the setup cache, and fetches the pinned
 // Node there (checksum-verified) when no conforming Node is installed.
 import { spawnSync } from 'node:child_process';

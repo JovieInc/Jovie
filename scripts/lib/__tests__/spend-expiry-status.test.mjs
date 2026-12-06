@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { loadRegistry } from '../../credentials-spend-check.mjs';
 import {

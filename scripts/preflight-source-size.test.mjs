@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -102,14 +103,18 @@ test('files outside the changed set do not create size failures', () => {
   );
 });
 
-test('a new scripts test listed in the planner contract list counts as wired', () => {
+test('a new scripts test that declares its ci-lane counts as wired', () => {
   const filename = 'scripts/lib/__tests__/new-planner.test.mjs';
-  const wiring = list =>
+  const wiring = source =>
     companionChecklist([{ filename, status: 'added' }], path =>
-      path === 'scripts/lib/test-planner-contract-tests.mjs' ? list : ''
+      path === filename ? source : ''
     ).find(item => item.item === 'new scripts test wired into a CI lane');
-  assert.equal(wiring(`['${filename}',]`).done, true);
-  assert.equal(wiring("['scripts/lib/__tests__/other.test.mjs',]").done, false);
+  const body = "import test from 'node:test';\n";
+  assert.equal(wiring('// ci-lane: script-contract-node\n' + body).done, true);
+  assert.equal(wiring(body).done, false);
+  const typo = wiring('// ci-lane: script-contract-nod\n' + body);
+  assert.equal(typo.done, false);
+  assert.match(typo.hint, /unknown ci-lane "script-contract-nod"/u);
 });
 
 test('size-500 budgets never rise: a raise or a new entry fails', () => {

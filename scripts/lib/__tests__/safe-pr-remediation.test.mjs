@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -20,7 +21,6 @@ import {
   validateRootRemediationArtifact,
   waitForCommittedPrHead,
 } from '../safe-pr-remediation.mjs';
-
 const HEAD = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
 const REPO = 'JovieInc/Jovie';

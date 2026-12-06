@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 // Contract tests for scripts/security/sarif-upload-gate.mjs (JOV-11801).
 //

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,6 @@ import {
 } from './jev-revision-report.mjs';
 import { main, renderRevisionReport } from './jev-revision-report-cli.mjs';
 import { readWritingSurfacesRegistry } from './writing-surfaces.mjs';
-
 // Synthetic owner projections exercise the contract; they are never human quality evidence.
 function fixture() {
   const texts = [

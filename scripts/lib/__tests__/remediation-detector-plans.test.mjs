@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-sync-intake-breakdown
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -22,7 +23,6 @@ import {
   planDocsDeploy,
 } from '../../docs-deploy-intake.mjs';
 import { decideLoginSignal } from '../remediation-signal.mjs';
-
 const NOW = Date.parse('2026-10-02T00:00:00.000Z');
 
 const MATRIX_SHA = 'a'.repeat(40);

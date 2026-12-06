@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // Regression for run 41227299023 (2026-10-31): the stuck-head path crashed
 // with MergeQueueBackendError 'verifying the native queue mutation actor
 // failed' because the backend spawned `gh` with the exhausted Jovie Bot

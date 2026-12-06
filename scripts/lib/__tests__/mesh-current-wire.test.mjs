@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { test } from 'vitest';
@@ -8,7 +9,6 @@ import {
   validateCurrentPage,
   validateCurrentTaskRecords,
 } from '../../lanes/mesh-current-wire.mjs';
-
 // Ephemeral TEST fixtures only; no credential installation or production key.
 const eve = generateKeyPairSync('ed25519'),
   host = generateKeyPairSync('ed25519');

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';

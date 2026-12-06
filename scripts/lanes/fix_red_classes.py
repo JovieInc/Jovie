@@ -980,28 +980,32 @@ def repair_atomic_state_writes(root: Path, log: str) -> list[str]:
     return changed
 
 
+_CI_LANE_ATTEMPT = re.compile(r"^//\s*ci[-_ ]?lane\s*[:=]", re.IGNORECASE | re.MULTILINE)
+
+
 def wire_ci_fast(root: Path, files: list[str]) -> list[str]:
-    """Append each unwired script test to the matching ci-fast list; return the files added. A file that
-    is missing, already listed or outside scripts/ is left alone (the model path handles it)."""
-    lanes = Path(root) / "scripts/ci-fast-lanes.mjs"
-    try:
-        text = lanes.read_text()
-    except OSError:
-        return []
+    """Declare each unwired script test's ci-fast lane in the test itself (`// ci-lane: script-contract-node`
+    or `// ci-lane: script-contract-vitest`, scripts/lib/ci-lane-pragmas.mjs); return the files changed. A
+    file that is missing, a symlink, outside scripts/ or already declares a lane is left alone (the model
+    path handles it)."""
     added = []
     for rel in files:
-        if not re.fullmatch(r"scripts/[\w./-]+\.test\.(?:mjs|mts|js|ts)", rel) or ".." in rel \
-                or not (Path(root) / rel).is_file() or f"'{rel}'" in text or f"'{rel} " in text:
+        if not re.fullmatch(r"scripts/[\w./-]+\.test\.(?:mjs|mts|js|ts)", rel) or ".." in rel:
             continue
-        source = (Path(root) / rel).read_text(errors="replace")
-        name = "SCRIPT_CONTRACT_VITEST_TESTS" if re.search(r"""from ['"]vitest['"]""", source) else "SCRIPT_CONTRACT_NODE_TESTS"
-        match = re.search(rf"(export const {name} = Object\.freeze\(\[\n(?:.*\n)*?)(\]\);)", text)
-        if not match:
+        path = Path(root) / rel
+        if path.is_symlink() or not path.is_file():
             continue
-        text = text[:match.end(1)] + f"  '{rel}',\n" + text[match.end(1):]
+        source = path.read_text(errors="replace")
+        if _CI_LANE_ATTEMPT.search(source):
+            continue
+        lane = "script-contract-vitest" if re.search(r"""from ['"]vitest['"]""", source) else "script-contract-node"
+        lines = source.split("\n")
+        at = 0
+        while at < len(lines) and re.match(r"#!|// biome-ignore", lines[at]):
+            at += 1
+        lines.insert(at, f"// ci-lane: {lane}")
+        atomic_write_text(path, "\n".join(lines))
         added.append(rel)
-    if added:
-        atomic_write_text(lanes, text)
     return added
 
 

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=metric-owners-guard
 import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,

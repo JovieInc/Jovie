@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,7 +21,6 @@ import {
   rearmDescription,
   trustedRearmRecords,
 } from '../../merge-group-victim-rearm.mjs';
-
 const { load } = createRequire(import.meta.url)('js-yaml');
 const sha = 'a'.repeat(40);
 const other = 'b'.repeat(40);

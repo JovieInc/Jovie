@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,6 @@ import {
   superviseScorecardRun,
   waitForScorecardBuckets,
 } from '../scorecard-credential-guard.mjs';
-
 const repoRoot = resolve(import.meta.dirname, '../../..');
 
 describe('installation 403 detection', () => {

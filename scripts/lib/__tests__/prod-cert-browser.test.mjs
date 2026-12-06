@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-browser
 import { describe, expect, it } from 'vitest';
 import {
   EXPECTED_BROWSER_CHECKS,

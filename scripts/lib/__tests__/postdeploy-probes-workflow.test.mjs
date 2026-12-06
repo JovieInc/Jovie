@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=postdeploy-probes-workflow
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

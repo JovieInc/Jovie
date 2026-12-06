@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=main-release-readiness-pages
 import { describe, expect, it } from 'vitest';
 import {
   findExactQueueProof,

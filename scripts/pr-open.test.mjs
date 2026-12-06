@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-open-priority
 import assert from 'node:assert/strict';
 import {
   chmodSync,
@@ -24,7 +25,6 @@ import {
   main,
   refreshBodyChecks,
 } from './pr-open.mjs';
-
 const file = (filename, status = 'modified') => ({
   filename,
   status,

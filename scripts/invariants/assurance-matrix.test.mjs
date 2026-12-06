@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // JOV-6064: assurance matrix contract tests. Green path accepts the checked-in
 // matrix; deliberate reds prove omission, stale evidence, wrongly inherited
 // certification, and suppressed detectors are detected.
@@ -23,7 +24,6 @@ import {
   validateAssuranceMatrixPolicy,
 } from './assurance-matrix.mjs';
 import { readInvariantRegistry } from './registry.mjs';
-
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }

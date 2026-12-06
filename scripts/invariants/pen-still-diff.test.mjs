@@ -1,5 +1,6 @@
 // biome-ignore-all format: compact tests for the advisory Pen-still diff.
 // biome-ignore-all assist/source/organizeImports: compact tests keep imports together.
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { test } from 'node:test'; import {
 compareImages, evaluateManifest, evaluateManifestWithBrowser, formatComment, frameCaptureUrl, parseManifest,

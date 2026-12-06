@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -23,7 +24,6 @@ import {
   screenProducer,
   specificJudgeFindings,
 } from './screen-audit.mjs';
-
 const registry = [
   {
     id: 'web.marketing-launch',

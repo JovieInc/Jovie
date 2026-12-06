@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { createHash } from 'node:crypto';
 import {
   existsSync,

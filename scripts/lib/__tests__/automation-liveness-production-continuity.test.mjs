@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=automation-liveness-outcome-sweep
 import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { runLiveness } from '../../automation-liveness.mjs';

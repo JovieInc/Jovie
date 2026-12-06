@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -13,7 +14,6 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildAffectedTestPlan } from '../../run-affected-tests.mjs';
-
 const repoRoot = resolve(import.meta.dirname, '../../..');
 
 function sourcedSecurityHelpers() {

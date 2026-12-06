@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // The reviewed redirect aliases (redirect-aliases.mjs) and how the gate
 // counts a load by where it landed (COV-02, prod audit 2026-11-28).
 import assert from 'node:assert/strict';

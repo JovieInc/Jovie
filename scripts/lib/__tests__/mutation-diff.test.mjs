@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-mutation-journeys
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,

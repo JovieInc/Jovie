@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=component-certificate-discovery
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -30,7 +31,6 @@ import {
   snapshotRenderInputs,
 } from '../component-render-inputs.mjs';
 import { moduleKey } from '../mutation-sweep.mjs';
-
 const renderInputs = {
   schema: RENDER_INPUT_SCHEMA,
   digest: 'c'.repeat(64),

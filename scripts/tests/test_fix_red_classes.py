@@ -403,32 +403,31 @@ class AtomicWriteRepairTest(unittest.TestCase):
 
 
 class WireTest(unittest.TestCase):
-    LIST = "export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([\n  'scripts/x.test.mjs',\n]);\nexport const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([\n  'scripts/y.test.mjs',\n]);\n"
-
     def tree(self, tmp):
         root = Path(tmp)
         (root / "scripts").mkdir()
-        (root / "scripts/ci-fast-lanes.mjs").write_text(self.LIST)
         (root / "scripts/n.test.mjs").write_text("import test from 'node:test';\n")
-        (root / "scripts/v.test.mjs").write_text("import { it } from 'vitest';\n")
+        (root / "scripts/v.test.mjs").write_text("// biome-ignore-all format: fixture\nimport { it } from 'vitest';\n")
         return root
 
-    def test_files_land_in_the_matching_list_once(self):
+    def test_files_declare_the_matching_lane_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.tree(tmp)
             self.assertEqual(classes.wire_ci_fast(root, ["scripts/n.test.mjs", "scripts/v.test.mjs"]),
                              ["scripts/n.test.mjs", "scripts/v.test.mjs"])
-            text = (root / "scripts/ci-fast-lanes.mjs").read_text()
-            node, vitest = text.split("SCRIPT_CONTRACT_VITEST_TESTS")
-            self.assertIn("'scripts/n.test.mjs'", node)
-            self.assertIn("'scripts/v.test.mjs'", vitest)
-            self.assertEqual(classes.wire_ci_fast(root, ["scripts/n.test.mjs"]), [], "already listed")
+            self.assertEqual((root / "scripts/n.test.mjs").read_text(),
+                             "// ci-lane: script-contract-node\nimport test from 'node:test';\n")
+            self.assertEqual((root / "scripts/v.test.mjs").read_text().split("\n")[:2],
+                             ["// biome-ignore-all format: fixture", "// ci-lane: script-contract-vitest"])
+            self.assertEqual(classes.wire_ci_fast(root, ["scripts/n.test.mjs"]), [], "already declared")
+            self.assertFalse((root / "scripts/ci-fast-lanes.mjs").exists(), "no shared list is edited")
 
     def test_missing_or_out_of_tree_files_are_left_to_the_model(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.tree(tmp)
+            before = (root / "scripts/n.test.mjs").read_text()
             self.assertEqual(classes.wire_ci_fast(root, ["scripts/gone.test.mjs", "../x.test.mjs", "apps/web/a.test.ts"]), [])
-            self.assertEqual((root / "scripts/ci-fast-lanes.mjs").read_text(), self.LIST)
+            self.assertEqual((root / "scripts/n.test.mjs").read_text(), before)
 
 
 class DomainWriteTest(unittest.TestCase):

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-body-lint
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { draftBody, evidenceFromBody, gate, main } from './pr-open.mjs';

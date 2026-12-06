@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pen-registry-audit
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

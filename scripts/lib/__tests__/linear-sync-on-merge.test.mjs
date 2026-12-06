@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -45,7 +46,6 @@ import {
   receiptComment,
   validClosure,
 } from './fixtures/validation-world.mjs';
-
 const MERGE_URL = 'https://github.com/JovieInc/Jovie/pull/18275';
 const MERGE_SHA = 'eb6a0a68c92750dca7cd378732abf71c24c5558e';
 function stackPull(overrides) {

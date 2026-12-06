@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-staging-gate
 import { describe, expect, it } from 'vitest';
 import {
   auditComment,

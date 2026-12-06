@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +18,6 @@ import {
   evaluateScreenProof,
   SCREEN_REGISTRY,
 } from './screen-certification.mjs';
-
 const HEAD = 'a'.repeat(40);
 const screenId = 'web.public-profile';
 const asset = () => ({

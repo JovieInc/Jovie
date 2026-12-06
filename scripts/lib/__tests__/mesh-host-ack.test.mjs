@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
 import fs, {
@@ -21,7 +22,6 @@ import {
   sealWorkOrder,
 } from '../../../packages/agent-transport-contracts/work-order.ts';
 import { createMeshHostAcknowledgments } from '../../lanes/mesh-host-ack.mjs';
-
 const canonical = value =>
   Array.isArray(value)
     ? `[${value.map(canonical).join(',')}]`

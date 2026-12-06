@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gateMode, judgeWalk, percentile } from './latency-gate.mjs';

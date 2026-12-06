@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // Red main with nothing to revert (2026-11-10, JOV-8737): a test expired by the clock
 // on an unchanged main and failed every merge group from 20:11Z to 04:13Z. plan()
 // returned `none` ("failures-do-not-share-a-signature", job 130279777690) or an alert

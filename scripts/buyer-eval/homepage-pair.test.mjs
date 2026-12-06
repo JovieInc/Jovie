@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=gate
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

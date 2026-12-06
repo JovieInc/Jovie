@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=checks
 /**
  * Unit tests for the production page reviewer's HTML and CSS readers: what a
  * server-rendered page shows, and how production stylesheets parse at the

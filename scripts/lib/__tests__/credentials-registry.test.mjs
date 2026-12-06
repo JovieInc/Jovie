@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import {
   burnRate,
@@ -11,7 +12,6 @@ import {
   validateCredentialsRegistry,
   validateSpendLedger,
 } from '../credentials-registry.mjs';
-
 const at = iso => Date.parse(iso);
 const RECOVERY_EXPIRY = '2026-10-18T02:05:12.907Z';
 

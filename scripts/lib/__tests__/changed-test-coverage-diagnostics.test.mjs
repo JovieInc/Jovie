@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { expect, it } from 'vitest';
 import {
   evaluateChangedLineCoverage,

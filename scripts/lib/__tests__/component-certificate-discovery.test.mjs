@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=component-certificate-discovery
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {

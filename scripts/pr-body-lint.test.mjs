@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-body-lint
 // JOV-13091: pr-body-lint is the one PR-body check. These tests pin that the
 // gate pr-open enforces before any GitHub write is the same implementation the
 // advisory lint lane runs, and that its rules come from the server-side

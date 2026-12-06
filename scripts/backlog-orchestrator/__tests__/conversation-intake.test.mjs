@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -27,7 +28,6 @@ import {
   redactExternalText,
   resumePrivateTask,
 } from '../private-task.mjs';
-
 const request = {
   title: 'Archive stale Jovie reports',
   summary: 'Jovie report cleanup was requested again.',

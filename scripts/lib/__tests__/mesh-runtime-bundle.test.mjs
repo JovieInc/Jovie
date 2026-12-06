@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=backlog-remediation
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -35,7 +36,6 @@ import {
   WORKPAD_HEADING,
   WORKPAD_PREFIX,
 } from '../backlog-remediation.mjs';
-
 const NOW = '2026-08-31T00:00:00.000Z';
 const MAIN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const MODULE = readFileSync(

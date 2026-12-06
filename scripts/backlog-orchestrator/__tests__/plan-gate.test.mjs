@@ -1,4 +1,5 @@
 // biome-ignore-all format: Preserve legacy fixture formatting.
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CONTROL_PLANE_OPTIMIZATION_EXCEPTION } from '../../invariants/optimization-contract.mjs';

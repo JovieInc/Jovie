@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pen-registry-audit
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,6 @@ import {
   renderLedgerLines,
   validateLedgerExport,
 } from './pen-registry-ledger-lib.mjs';
-
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = join(HERE, 'pen-registry-audit.mjs');
 const CURRENT_SHA = 'd16b6ac0000000000000000000000000000000';

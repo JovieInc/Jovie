@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JEV_ROUTE } from '../invariants/jev-gateway.mjs';
@@ -17,7 +18,6 @@ import {
   UNKNOWN,
   verifyOpsReportDelivery,
 } from './ops-report.mjs';
-
 const NOW = Date.parse('2026-10-12T08:00:00.000Z');
 const OBSERVED_AT = '2026-10-12T07:59:30.000Z';
 

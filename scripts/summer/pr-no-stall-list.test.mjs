@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=pr-no-stall-list
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

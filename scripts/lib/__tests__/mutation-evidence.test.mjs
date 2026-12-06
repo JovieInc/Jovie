@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-mutation-journeys
 import { describe, expect, it } from 'vitest';
 import {
   finalizeEvidenceEntry,

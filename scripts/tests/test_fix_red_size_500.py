@@ -98,6 +98,19 @@ class Size500SplitTest(unittest.TestCase):
         self.assertIn("import { delimiter } from 'node:path';", first)
         self.assertNotIn("delimiter", second)
 
+    def test_every_split_file_keeps_the_parents_ci_lane_declaration(self):
+        pragma = "// ci-lane: " + "script-contract-vitest group=demo"
+        text = pragma + "\n" + _over_limit()
+        header = size500.lane_header(text)
+        self.assertEqual(header, pragma + "\n")
+        result = size500.split_test("scripts/lib/__tests__/demo.test.mjs", text, header=header)
+        self.assertEqual(len(result["files"]), 2)
+        for _rel, body in result["files"]:
+            self.assertTrue(body.startswith(pragma + "\n"))
+            self.assertLessEqual(size500.line_count(body), 500)
+        self.assertEqual(size500.lane_header(_over_limit()), "")
+        self.assertEqual(size500.lane_header("import x;\n" + pragma + "\n"), "")
+
     def test_for_of_and_template_interpolation_are_references(self):
         self.assertEqual(
             size500_scan._local_bindings("for (const item of fixtureRoots) {\n  use(item);\n}\n"),
@@ -199,6 +212,26 @@ class Size500FixerTest(unittest.TestCase):
             self.assertEqual(pushed, [["git", "push", "-q", "origin", "HEAD:glm/jov-12692-stale-capture-diagnosis"]])
             self.assertFalse(any("--force" in arg or "--force-with-lease" in arg for args in calls for arg in args))
             self.assertLessEqual(size500.line_count((root / rel).read_text()), 500)
+
+    def test_a_declared_parent_splits_without_editing_the_shared_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rel, _original, calls, sh = self._layout(root, 0)
+            pragma = "// ci-lane: " + "script-contract-vitest"
+            (root / rel).write_text(pragma + "\n" + _over_limit())
+            ci = root / "scripts/ci-fast-lanes.mjs"
+            ci.write_text("export const unrelated = [];\n")
+            fixer = size500.bind(sh, {"Company guards": _UNBASED.replace(
+                "scripts/lib/__tests__/component-story-completion.test.mjs", rel)})
+            receipt = {}
+            result = fixer(object(), pr("Company guards"), {}, root, None, receipt)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(ci.read_text(), "export const unrelated = [];\n")
+            added = [args for args in calls if args[:2] == ["git", "add"]]
+            self.assertEqual(len(added), 1)
+            self.assertNotIn("scripts/ci-fast-lanes.mjs", added[0])
+            sibling = root / "scripts/lib/__tests__/demo.size500-2.test.mjs"
+            self.assertTrue(sibling.read_text().startswith(pragma + "\n"))
 
     def test_a_syntax_failure_restores_the_tree_and_does_not_commit(self):
         with tempfile.TemporaryDirectory() as tmp:

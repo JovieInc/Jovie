@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 // Tests for the security-advisory-intake close-scan and close-runner additions.
 // Split from security-advisory-intake.test.mjs to stay under the size-500
 // guard's default budget; node --test picks both files up.

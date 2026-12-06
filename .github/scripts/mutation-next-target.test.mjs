@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { finalizeEvidenceEntry } from '../../scripts/lib/mutation-evidence.mjs';

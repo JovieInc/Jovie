@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -345,6 +346,7 @@ test('trusted engine/helper conflict paths are rejected by the actual workflow p
     'scripts/lib/product-shot-test-producers.mjs',
     'scripts/lib/art-direction-source-guard.mjs',
     'scripts/ci-fast-lanes.mjs',
+    'scripts/lib/ci-lane-pragmas.mjs',
   ];
   for (const input of paths) {
     const rejected = spawnSync('jq', ['-e', match[1]], {

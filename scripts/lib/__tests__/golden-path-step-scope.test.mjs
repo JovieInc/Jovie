@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-cert-reuse
 import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,

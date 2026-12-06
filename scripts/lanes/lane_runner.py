@@ -7087,12 +7087,12 @@ def atomic_state_fix(host: Host, pr: dict, route: dict, worktree: Path, log, rec
 
 
 def wire_ci_fast_fix(host: Host, pr: dict, route: dict, worktree: Path, log, receipt: dict):
-    """List an unwired script test in ci-fast-lanes.mjs, commit and push, or None when it does not apply."""
+    """Declare an unwired script test's ci-fast lane in the test, commit and push, or None when it does not apply."""
     added = fix_red_classes.wire_ci_fast(worktree, route.get("files") or [])
     if not added:
         return None
     message = "fix(ci): wire " + ", ".join(Path(name).name for name in added)[:80] + " into ci-fast"
-    steps = [["git", "add", "scripts/ci-fast-lanes.mjs"], ["git", "commit", "-q", "-m", message],
+    steps = [["git", "add", "--", *added], ["git", "commit", "-q", "-m", message],
              ["git", "push", "-q", "origin", f"HEAD:{pr['headRefName']}"]]
     for step in steps:
         if sh(step, cwd=worktree, log=log, timeout=900).returncode:

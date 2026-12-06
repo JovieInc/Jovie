@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=billing-mutation-journeys
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestSelector } from '../mutation-diff.mjs';
 import {

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildCanon, check, loadAll } from '../../capacity-registry.mjs';
@@ -10,7 +11,6 @@ import {
   routingOrder,
   validateRegistry,
 } from '../capacity-registry.mjs';
-
 const NOW = Date.parse('2026-10-25T02:00:00Z');
 const base = () => structuredClone(loadAll().registry);
 const spend = () => loadAll().spend;

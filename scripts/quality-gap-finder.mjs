@@ -64,6 +64,7 @@ import {
 import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ownedHere } from './invariants/registry.mjs';
+import { discoverCiLaneTests } from './lib/ci-lane-pragmas.mjs';
 import {
   DETECTION_GAP_CLASSES,
   evaluateEscapedDefectClosure,
@@ -311,6 +312,7 @@ export function readCiSources(repoRoot = DEFAULT_ROOT) {
     ...workflows,
   ]
     .map(rel => readText(repoRoot, rel))
+    .concat(Object.values(discoverCiLaneTests(repoRoot)).flat())
     .join('\n');
 }
 

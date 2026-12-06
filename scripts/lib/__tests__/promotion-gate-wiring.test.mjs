@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -19,7 +20,6 @@ import {
   stripeModeFromKey,
 } from '../journey-evidence-builder.mjs';
 import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
-
 const root = resolve(import.meta.dirname, '../../..');
 const yaml = f =>
   /** @type {any} */ (

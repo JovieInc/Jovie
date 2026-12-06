@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-api-scope
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 

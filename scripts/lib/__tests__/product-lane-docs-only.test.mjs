@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // JOV-12618 slice 1: the docs-only fast path. Merge group run 43632801466
 // (#25544) changed only apps/web/AGENTS.md and docs/REVIEW_BAR.md yet ran 88
 // jobs, including every web lane and the full structural lane.

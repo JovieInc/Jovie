@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=automation-liveness-outcome-sweep
 import { describe, expect, it, vi } from 'vitest';
 import { catchUpCostGate } from '../../cost-anomaly-catchup.mjs';
 

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cone-cases
 import { describe, expect, it } from 'vitest';
 import {
   EXPECTED_BROWSER_CHECKS,

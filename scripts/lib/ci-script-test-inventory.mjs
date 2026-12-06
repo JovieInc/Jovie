@@ -9,7 +9,9 @@
  * the moment a new orphan appears.
  *
  * CI entry points, in the order they are followed:
- *   1. `scripts/ci-fast-lanes.mjs` source (every ci-fast lane command).
+ *   1. `scripts/ci-fast-lanes.mjs` source (every ci-fast lane command), plus
+ *      the script-contract catalogs it derives from `// ci-lane:` declarations
+ *      in the test files themselves (scripts/lib/ci-lane-pragmas.mjs).
  *   2. `run:` blocks of `.github/workflows/*.yml` and `.github/actions/**`.
  *   3. Root `package.json` scripts reachable from 1-2 via `pnpm <name>` /
  *      `pnpm run <name>`, followed transitively. Unreached scripts do not count.
@@ -24,7 +26,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { plannerContractGroupIsWired } from './trusted-test-planner-snapshot.mjs';
+import { CI_LANE_IDS, discoverCiLaneTests } from './ci-lane-pragmas.mjs';
 
 // Lane modules that ci-fast-lanes imports its guard commands from.
 const LANE_MODULES = ['scripts/lib/product-source-guards.mjs'];
@@ -192,13 +194,6 @@ export async function collectCiCommands(repoRoot, options = {}) {
       text: readFileSync(join(repoRoot, source), 'utf8'),
     });
   }
-  if (plannerContractGroupIsWired(laneText)) {
-    const source = 'scripts/lib/test-planner-contract-tests.mjs';
-    sources.push({
-      source,
-      text: readFileSync(join(repoRoot, source), 'utf8'),
-    });
-  }
   // runGuardrails reads its node:test list from this module (it keeps
   // ci-fast-lanes.mjs under its size ratchet), so its entries are lane commands.
   const guardrailSource = 'scripts/lib/guardrail-operations-tests.mjs';
@@ -214,6 +209,12 @@ export async function collectCiCommands(repoRoot, options = {}) {
       .filter(line => !/^\s*(?:\/\/|\*)/u.test(line))
       .map(text => ({ source, text }))
   );
+  // Script contracts declare their lane in the test file; ci-fast-lanes runs
+  // the derived catalogs. A malformed declaration throws here, loudly.
+  const lanes = discoverCiLaneTests(repoRoot);
+  for (const lane of CI_LANE_IDS)
+    for (const entry of lanes[lane])
+      seeds.push({ source: `ci-lane: ${lane}`, text: entry });
   for (const file of [
     ...listYaml(join(repoRoot, '.github/workflows')),
     ...listYaml(join(repoRoot, '.github/actions')),

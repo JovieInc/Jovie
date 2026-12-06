@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   chmodSync,
   mkdirSync,
@@ -17,7 +18,6 @@ import {
   readLocalMergeGroupEvidence,
   trackedBytesFromCatFile,
 } from '../merge-group-local-evidence.mjs';
-
 function git(cwd, args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8' });
 }

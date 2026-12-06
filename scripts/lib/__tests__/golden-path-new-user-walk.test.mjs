@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import flow from '../../golden-path-walk/flow-new-user.mjs';

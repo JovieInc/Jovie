@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=backlog-remediation
 /**
  * JOV-16313 entrypoint proof: production writer (usage_ledger.record_codex_terminal_limit)
  * plus Summer admission reader (readLanesCapacity) must round-trip without synthetic seed.

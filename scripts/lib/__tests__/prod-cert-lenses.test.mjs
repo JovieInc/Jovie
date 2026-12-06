@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=prod-cert-carry
 import { describe, expect, it } from 'vitest';
 import { fileDesignFixIssues } from '../../prod-cert.mjs';
 import { buildReceipt } from '../prod-cert.mjs';

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it, vi } from 'vitest';
 import {
   collectObservationCoverage,
@@ -12,7 +13,6 @@ import {
   formatValidationReceipt,
   parseValidationReceipts,
 } from '../validation-lifecycle.mjs';
-
 const BINDING = 'b'.repeat(40);
 const ARTIFACT = 'a'.repeat(40);
 const DESCENDANT = 'c'.repeat(40);

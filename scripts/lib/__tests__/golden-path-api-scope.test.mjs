@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-api-scope
 import fs, { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';

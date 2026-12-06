@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,6 @@ import {
   summarizeQualificationFlights,
   validateQualificationFingerprintInput,
 } from '../source-qualification-receipt.mjs';
-
 const HEAD = 'b526652cafa6333dbd1eb0fa3d408e84ea05f675';
 const BASE = '4d1e0bfa3d408e84e05f672cafa6333bd1eb0fa3';
 const TREE = '7c31a9f0e2b48d1a6f3c5e9b7d2a4f8c1e0b9d3a';

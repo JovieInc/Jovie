@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -21,7 +22,6 @@ import {
   publishLaneCooldown,
 } from '../linear-cooldown.mjs';
 import { upsertLinearIssueByTitleFingerprint } from '../linear-issue-intake.mjs';
-
 const root = mkdtempSync(join(tmpdir(), 'linear-cooldown-'));
 const previous = {
   dir: process.env.LINEAR_COOLDOWN_STATE_DIR,

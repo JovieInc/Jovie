@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as linearApi from '../../../packages/api-client/linear.ts';
 import {

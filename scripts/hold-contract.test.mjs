@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -21,7 +22,6 @@ import {
   releaseComment,
   sweepHolds,
 } from './hold-contract.mjs';
-
 const HOUR = 3600 * 1000;
 const LABELED = '2026-10-08T05:47:46Z';
 const T0 = Date.parse(LABELED);

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=metric-owners-guard
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 

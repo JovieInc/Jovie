@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=golden-path-cert-reuse
 /**
  * Golden Path certification is truthful: a cert changes only when the code,
  * the checker or the design reference changes, and a green run never claims a

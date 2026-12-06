@@ -1,10 +1,10 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   adaptDependabotWorkflowRunEvent,
   runDependabotWorkflowRunAdapterCli,
 } from '../../dependabot-workflow-run-adapter.mjs';
-
 const REPO = 'jovie/jovie';
 const SHA = 'a'.repeat(40);
 const OTHER_SHA = 'b'.repeat(40);

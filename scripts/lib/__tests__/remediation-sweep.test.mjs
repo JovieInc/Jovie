@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=remediation-description
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { normalizePull } from '../../remediation-sweep.mjs';
@@ -17,7 +18,6 @@ import {
   runRemediationSweep,
   VERCEL_TOKEN_MISSING_WARNING,
 } from '../remediation-sweep.mjs';
-
 const NOW = Date.parse('2026-10-02T22:00:00.000Z');
 const ago = ms => new Date(NOW - ms).toISOString();
 

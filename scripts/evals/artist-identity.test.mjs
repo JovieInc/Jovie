@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +25,6 @@ import {
   calibrateArtistThreshold,
   main,
 } from './artist-identity-report.mjs';
-
 const corpus = buildArtistCorpus('a'.repeat(40));
 const inputFor = () =>
   structuredClone(

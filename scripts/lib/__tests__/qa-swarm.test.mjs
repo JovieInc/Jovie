@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   existsSync,
   mkdirSync,
@@ -33,7 +34,6 @@ import {
   isQaSwarmProposeInput,
   QA_SWARM_RECIPE_IDS,
 } from '../../qa-swarm/types.mjs';
-
 const tempRoots = [];
 
 // Scope the shared Linear cooldown state to a per-suite temp dir (JOV-8909).

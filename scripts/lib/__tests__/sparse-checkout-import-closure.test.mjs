@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import {
   existsSync,
   mkdirSync,
@@ -11,7 +12,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const SCRIPT_EXT = new Set([
   '.mjs',

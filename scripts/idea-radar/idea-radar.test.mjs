@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -12,7 +13,6 @@ import {
   routeEvidence,
   validateRegistry,
 } from './idea-radar.mjs';
-
 const input = {
   problemOpportunity: 'Creators cannot reconcile royalties',
   affectedUser: 'independent artists',

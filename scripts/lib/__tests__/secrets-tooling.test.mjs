@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { expect, it } from 'vitest';
 import { parse, prepare } from '../../pr-comment.mjs';
 import { MARK, redact } from '../../secrets/redact.mjs';

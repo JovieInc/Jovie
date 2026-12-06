@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest group=automation-liveness-lost-state-recovery
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'vitest';

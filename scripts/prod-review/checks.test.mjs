@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node group=checks
 /**
  * Unit tests for the production page reviewer's six rules. Every rule has a
  * clean fixture that must pass and a seeded break that must fail with the

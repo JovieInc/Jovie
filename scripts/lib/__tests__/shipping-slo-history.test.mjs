@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { describe, expect, it } from 'vitest';
 import { buildReport, stageMarkdown } from '../../shipping-slo-report.mjs';
 import {

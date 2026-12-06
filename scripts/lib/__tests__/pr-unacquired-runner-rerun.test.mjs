@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,7 +14,6 @@ import {
   planUnacquiredRerun,
   RERUN_ATTEMPT_CAP,
 } from '../../pr-unacquired-runner-rerun.mjs';
-
 const { load } = createRequire(import.meta.url)('js-yaml');
 const repo = 'JovieInc/Jovie';
 const sha = 'a'.repeat(40);

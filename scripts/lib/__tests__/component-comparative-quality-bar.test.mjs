@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
@@ -29,7 +30,6 @@ import {
   writeAtomMoleculeInventoryRatchet,
 } from '../../component-comparative-quality-bar.mjs';
 import { OUTCOME_INVENTORY } from '../../component-shadcn-outcome-inventory.mjs';
-
 const clone = value => structuredClone(value);
 const details = result => result.findings.map(item => item.detail).join('\n');
 const controlFor = baselineId =>

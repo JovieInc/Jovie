@@ -1,3 +1,4 @@
+// ci-lane: script-contract-node
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,7 +34,6 @@ import {
   redact,
 } from './rubric.mjs';
 import { domConfirms, summarizeScreen } from './screen.mjs';
-
 const STEPS = [
   {
     stepId: '01',

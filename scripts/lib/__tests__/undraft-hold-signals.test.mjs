@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 // JOV-13139 regression coverage: the auto-ready undraft controllers must
 // refuse to flip a draft on any deterministic hold signal — a
 // `needs-outside-review` / `do-not-ready` label, an unresolved must-fix

@@ -1,3 +1,4 @@
+// ci-lane: script-contract-vitest
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,6 @@ import {
   reconcileLearningEvidence,
 } from '../../../packages/agent-transport-contracts/learning-evidence.ts';
 import { bindProviderAttempt } from '../../../packages/agent-transport-contracts/provider-attempt-receipt.ts';
-
 const SHA = 'a'.repeat(40);
 const NEXT_SHA = 'b'.repeat(40);
 const DIGEST = 'c'.repeat(64);
