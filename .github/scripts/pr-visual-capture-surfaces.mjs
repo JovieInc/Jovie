@@ -62,7 +62,7 @@ const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
-const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
+export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
   '/renders/surfaces/chat-tool-result';
