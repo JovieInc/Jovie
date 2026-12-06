@@ -20,7 +20,10 @@ export const DURABLE_HOLD_LABELS = new Set([
 export const CONFLICT_LABEL = 'needs-conflict-resolution';
 export const QUEUE_LABEL = 'merge-queue';
 
+const COMPAT_CHECK_LABEL = 'compat-check';
+const MAJOR_UPDATE_TYPE = 'version-update:semver-major';
 const MINOR_UPDATE_TYPE = 'version-update:semver-minor';
+const PRE_1X_MINOR_REASON = 'pre-1x-minor-requires-review';
 const SEMVER_CORE =
   /^[v=]?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -52,8 +55,7 @@ function minorVersionHoldReason({ updatedDependenciesJson }) {
     const nextMajor = semverMajor(update.newVersion);
     if (previousMajor === null || nextMajor === null)
       return 'minor-version-evidence-unavailable';
-    if (previousMajor === 0 || nextMajor === 0)
-      return 'pre-1x-minor-requires-review';
+    if (previousMajor === 0 || nextMajor === 0) return PRE_1X_MINOR_REASON;
   }
   return foundMinor ? null : 'minor-version-evidence-unavailable';
 }
@@ -101,7 +103,24 @@ export function classifyDependabotUpdate({
     labels.has(label)
   );
 
-  if (updateType === 'version-update:semver-major') {
+  const minorHoldReason =
+    updateType === MINOR_UPDATE_TYPE
+      ? minorVersionHoldReason({ updatedDependenciesJson })
+      : null;
+
+  if (
+    action === 'labeled' &&
+    eventLabelName === COMPAT_CHECK_LABEL &&
+    labels.has(COMPAT_CHECK_LABEL) &&
+    pullRequest.state === 'open' &&
+    !hasDurableHold &&
+    (updateType === MAJOR_UPDATE_TYPE ||
+      minorHoldReason === PRE_1X_MINOR_REASON)
+  ) {
+    return decision('compat-check', 'compatibility-review-requested', labels);
+  }
+
+  if (updateType === MAJOR_UPDATE_TYPE) {
     if (action === 'closed') return noop('major-close-is-terminal');
     if (hasDurableHold) return noop('major-already-held');
     return decision('hold-major', 'major-requires-migration-review', labels);
@@ -111,10 +130,7 @@ export function classifyDependabotUpdate({
     return noop('update-type-not-auto-eligible');
   }
 
-  if (updateType === MINOR_UPDATE_TYPE) {
-    const holdReason = minorVersionHoldReason({ updatedDependenciesJson });
-    if (holdReason) return noop(holdReason);
-  }
+  if (minorHoldReason) return noop(minorHoldReason);
 
   if (action === 'closed') {
     if (pullRequest?.merged === true) return noop('merged');

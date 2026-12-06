@@ -6,11 +6,19 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import {
+  BILLING_SUCCESS_CAPTURE_FILES,
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+} from './pr-visual-capture-billing-success.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
+import {
+  NATIVE_UI_FILE,
+  nativeVisualSurfaceForFile,
+} from './pr-visual-native-surfaces.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
@@ -93,24 +101,11 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
 ]);
 const SIGNIN_CAPTURE_FILE =
   /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
-const NATIVE_UI_FILE =
-  /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
-// Operator surfaces (admin, console, ops) have no deterministic capture. Match
-// the word as a path segment, a file-name part ("admin-panel.tsx") or a
-// CamelCase word ("AdminTable.tsx", "DevConsole.tsx"), never as letters inside
-// another word: "ProfileDesktopSurface.tsx" contains "ops" and is not one.
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
-// Changes to the session boundary can leave a public route perfectly healthy
-// while making every authenticated surface unusable. Keep this deliberately
-// narrow: these are the files that establish the app-shell session and route
-// guard, including raw profile readiness, not every page under the auth group.
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
 
-// Ordinary colocated tests are not a rendered surface. Stories and visual-QA
-// specs remain candidates; this does not remove their actual component source.
-// Web unit tests and native test targets (JovieTests, JovieUITests) never ship.
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -234,11 +229,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
-  [
-    // The checkout success CTA label renders on the public success page.
-    new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
-    '/billing/success',
-  ],
+  [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [
     // Reads the product-shot manifest and sizes <ProductShot>; the shots render
     // on the artist-profiles marketing page (see each spec's placements).
@@ -348,6 +339,7 @@ export function routeChangedFiles(files) {
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
+        nativeVisualSurfaceForFile(file) ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
         /(^|\/)DESIGN\.md$/.test(file))
@@ -360,8 +352,14 @@ export function routeChangedFiles(files) {
       review_status: 'skipped',
     };
   const routes = new Set();
+  const nativeScreens = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const nativeScreen = nativeVisualSurfaceForFile(file);
+    if (nativeScreen) {
+      nativeScreens.add(nativeScreen);
+      continue;
+    }
     const story = storyCaptureRoute(file);
     if (story) {
       routes.add(story);
@@ -490,6 +488,7 @@ export function routeChangedFiles(files) {
   return {
     shouldReview: true,
     routes: [...routes].sort((a, b) => a.localeCompare(b)),
+    ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
     reason: 'ui-change',
     review_status: missingCoverage.length ? 'unavailable' : 'advisory',
     ...(missingCoverage.length ? { missingCoverage } : {}),

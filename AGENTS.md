@@ -44,7 +44,7 @@ Context: [agent context](docs/agent-context/README.md).
 
 | Task | Read |
 |---|---|
-| Goals | [FLEET](canon/FLEET.md#current-bottleneck), [PRODUCT](canon/PRODUCT.md) |
+| Goals | [TRUTH](canon/TRUTH.md), [FLEET](canon/FLEET.md#current-bottleneck) |
 | Libraries | [docs first](docs/agent-context/LIBRARY_DOCS.md) |
 | Environment/tooling | [environment](.claude/rules/environment.md) |
 | TypeScript, React, boundaries, prior art | [code-style](.claude/rules/code-style.md) |

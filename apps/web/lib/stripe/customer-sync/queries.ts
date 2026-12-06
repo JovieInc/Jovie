@@ -5,7 +5,7 @@
  */
 
 import 'server-only';
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -256,9 +256,13 @@ export async function fetchUserBillingDataByIdentity<
 >(options: {
   userIdentity: string;
   fields?: T;
+  stripeSubscription?: { customerId: string | null; subscriptionId: string };
 }): Promise<FetchUserBillingDataResult<T>> {
-  const { userIdentity, fields = BILLING_FIELDS_FULL as unknown as T } =
-    options;
+  const {
+    userIdentity,
+    fields = BILLING_FIELDS_FULL as unknown as T,
+    stripeSubscription,
+  } = options;
 
   const legacyResult = await fetchUserBillingData({
     clerkUserId: userIdentity,
@@ -268,10 +272,37 @@ export async function fetchUserBillingDataByIdentity<
     return legacyResult;
   }
 
-  return fetchUserBillingDataByAppId({
-    appUserId: userIdentity,
-    fields,
-  });
+  if (!stripeSubscription) {
+    return fetchUserBillingDataByAppId({ appUserId: userIdentity, fields });
+  }
+
+  // Clerk identities cannot be passed to the UUID column. Check stored
+  // provider links as well before treating a stale metadata identity as absent.
+  if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(userIdentity)) {
+    const appResult = await fetchUserBillingDataByAppId({
+      appUserId: userIdentity,
+      fields,
+    });
+    if (appResult.success || appResult.error !== 'User not found') {
+      return appResult;
+    }
+  }
+
+  const { customerId, subscriptionId } = stripeSubscription;
+  const [owner] = await db
+    .select(buildSelectObject(fields))
+    .from(users)
+    .where(
+      or(
+        customerId ? eq(users.stripeCustomerId, customerId) : undefined,
+        eq(users.stripeSubscriptionId, subscriptionId)
+      )
+    )
+    .limit(1);
+
+  return owner
+    ? { success: true, data: owner as BillingFieldsResult<T> }
+    : legacyResult;
 }
 
 /**

@@ -101,6 +101,7 @@ describe('Contacts surface route', () => {
         'apps/web/app/api/stripe/webhooks/route.ts',
         'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/stripe/customer-sync/queries.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
         'apps/web/lib/stripe/webhooks/base-handler.ts',
@@ -174,13 +175,15 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     loadYaml(readFileSync('.github/workflows/pr-visual-review.yml', 'utf8'))
   );
   const steps = workflow.jobs.capture.steps;
-  const route = steps.find(step => step.id === 'route');
+  const route = workflow.jobs.route.steps.find(step => step.id === 'route');
   const chromium = steps.find(
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
     expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
-    expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
+    expect(
+      steps.findIndex(step => step.name === 'Restore changed files')
+    ).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');
     const head = 'a'.repeat(40);
@@ -223,7 +226,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
           ['build', 'server', 'routed_capture'].includes(step.id)
         ),
       ]) {
-        expect(step.if).toContain("steps.route.outputs.has_routes == 'true'");
+        expect(step.if).toContain("needs.route.outputs.has_routes == 'true'");
       }
       const gate = steps.find(
         step => step.name === 'Enforce visual evidence (fail-closed)'

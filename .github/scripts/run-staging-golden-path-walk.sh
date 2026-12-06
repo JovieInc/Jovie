@@ -24,7 +24,7 @@
 # is written there. Exit 0 for passed/superseded, 1 for failed.
 #
 # Secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, DOPPLER_TOKEN,
-# PLAYWRIGHT_VERCEL_BYPASS_SECRET) arrive through the caller's env only and are
+# STAGING_DOPPLER_TOKEN, PLAYWRIGHT_VERCEL_BYPASS_SECRET) arrive through the caller's env only and are
 # never printed.
 # Callers run this with `bash -e`; every failure below is handled explicitly so
 # that it lands in the result file instead of aborting the script.
@@ -249,9 +249,18 @@ if wants claim-checkout; then
     echo "::error::Stripe TEST custody (STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET) is missing in this environment."
     fail claim-checkout
   fi
+  # staging.jov.ie runs on the isolated stg database, so its sign-in OTP is
+  # written there. Reading it from prd timed out every run (JOV-16647).
+  # run-staging-canary.ts keeps prd DATABASE_URL only as the independent host
+  # reference, loads stg DATABASE_URL with the existing staging Doppler
+  # custody, proves the alias serves the exact deploy-staging deployment on
+  # that database, then strips every Doppler token before the browser runs.
   # Stripe TEST fixtures match claim-checkout-dogfood.yml (not Doppler):
   # price + test account are public fixtures; keys come from GH secrets.
-  # Doppler holds CRON_SECRET + DATABASE_URL for canary reset only.
+  if [ -n "$WALK_EXPECTED_SHA" ] && { [ -z "${STAGING_DOPPLER_TOKEN:-}" ] || [ -z "${PROD_CERT_DEPLOYMENT_ID:-}" ]; }; then
+    echo "::error::Staging DB custody (STAGING_DOPPLER_TOKEN) or the exact staging deployment ID (PROD_CERT_DEPLOYMENT_ID) is missing; the OTP read cannot be bound to staging."
+    fail claim-checkout
+  fi
   run_playwright_step claim-checkout \
     doppler run --project jovie-web --config prd \
       --only-secrets=CRON_SECRET,DATABASE_URL \
@@ -260,13 +269,17 @@ if wants claim-checkout; then
         EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$CANARY_BASE_URL" \
         EXPECTED_VERCEL_ENVIRONMENT=preview \
         EXPECTED_COMMIT_SHA="$bound_sha" \
+        PROD_CERT_DEPLOYMENT_ID="${PROD_CERT_DEPLOYMENT_ID:-}" \
+        STAGING_DOPPLER_TOKEN="${STAGING_DOPPLER_TOKEN:-}" \
+        STAGING_CANARY_KEEP_RESET_BEARER=1 \
         PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$TMP_DIR/playwright-dynamic-cookie-values" \
         STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:-}" \
         STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-}" \
         STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
         STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
-        node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-          pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --no-deps --reporter=line,json --workers=1
+        node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" -- \
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --no-deps --reporter=line,json --workers=1
   if [ $? -ne 0 ]; then
     if alias_moved_on; then state=superseded; finish; fi
     fail claim-checkout

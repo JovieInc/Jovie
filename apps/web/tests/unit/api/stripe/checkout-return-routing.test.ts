@@ -163,6 +163,33 @@ describe('In-app checkout return routing', () => {
     );
   });
 
+  it('carries a saved chat thread through the receipt and returns directly on cancel', async () => {
+    const threadId = 'e2346d43-612a-4adc-8771-8bff98aa33c4';
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_chat',
+      url: 'https://checkout.stripe.com/pay/cs_chat',
+    });
+    const request = new NextRequest('http://localhost/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        priceId: 'price_123',
+        source: 'in_app',
+        returnTo: `/app/chat/${threadId}?panel=profile`,
+        humanConfirmed: true,
+      }),
+    });
+
+    expect((await POST(request)).status).toBe(200);
+    const [checkout] = mockCreateCheckoutSession.mock.calls[0];
+    expect(checkout.returnChatThreadId).toBe(threadId);
+    expect(checkout.successUrl).toContain(
+      '/billing/success?session_id={CHECKOUT_SESSION_ID}'
+    );
+    expect(new URL(checkout.cancelUrl).pathname).toBe(`/app/chat/${threadId}`);
+    expect(new URL(checkout.cancelUrl).search).toBe('?panel=profile');
+  });
+
   it('shows a verified receipt after checkout from an unpublished onboarding profile', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockCreateCheckoutSession.mockResolvedValue({
