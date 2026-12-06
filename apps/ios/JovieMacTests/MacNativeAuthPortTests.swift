@@ -82,6 +82,32 @@ final class MacNativeAuthPortTests: XCTestCase {
     XCTAssertEqual(state.pendingCount, 0)
   }
 
+  @MainActor
+  func testDeniedApprovalReadRemovesThePreviousCountAndSelection() async throws {
+    let state = MacApprovalPreviewState(workspace: .ovie)
+    let snapshot = try MacApprovalsClient.observation(from: payload(), workspace: .ovie, sequence: 1)
+    XCTAssertTrue(state.receive(snapshot))
+    XCTAssertEqual(state.selectedID, "card-1")
+    XCTAssertEqual(state.pendingCount, 1)
+
+    await state.refresh { _ in throw APIClientError.requestFailed(statusCode: 503) }.value
+    XCTAssertEqual(state.status, .stale)
+    XCTAssertEqual(state.selectedID, "card-1")
+    XCTAssertEqual(state.pendingCount, 1)
+
+    await state.refresh { _ in throw MacApprovalAccessDenied() }.value
+    XCTAssertEqual(state.status, .restricted)
+    XCTAssertNil(state.pendingCount)
+    XCTAssertNil(state.selectedID)
+    XCTAssertTrue(state.cards.isEmpty)
+    XCTAssertFalse(state.needsForegroundRefresh())
+
+    let recovered = try MacApprovalsClient.observation(from: payload(), workspace: .ovie, sequence: 2)
+    await state.refresh { _ in recovered }.value
+    XCTAssertEqual(state.status, .current)
+    XCTAssertEqual(state.pendingCount, 1)
+  }
+
   private func payload(
     count: Int = 1, state: String = "open", itemWorkspace: String = "ov",
     screenshot: String = "/api/admin/hud/visual-qa/run/surface/after"

@@ -37,8 +37,12 @@ struct MacApprovalsClient: Sendable {
   func approvals(workspace: MobileWorkspaceMode, sequence: Int) async throws -> MacApprovalPreviewObservation {
     let url = baseURL.appending(path: "/api/mobile/v1/approvals")
       .appending(queryItems: [.init(name: "workspace", value: workspace.rawValue)])
-    let data = try await read(url, accepting: "application/json")
-    return try Self.observation(from: data, workspace: workspace, sequence: sequence)
+    do {
+      let data = try await read(url, accepting: "application/json")
+      return try Self.observation(from: data, workspace: workspace, sequence: sequence)
+    } catch APIClientError.requestFailed(statusCode: 403) {
+      throw MacApprovalAccessDenied()
+    }
   }
 
   static func observation(
