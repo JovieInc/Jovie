@@ -25,13 +25,17 @@ import {
   marketingMismatches,
 } from './design-token-marketing.mjs';
 
+import { compareSnapshot, MODES } from './figma-snapshot-check.mjs';
+
+export { compareSnapshot, MODES };
+
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CSS_PATH = join(REPO_ROOT, 'apps/web/styles/design-system.css');
 const ZIAWI_PATH = join(REPO_ROOT, 'apps/web/design/ziawi-color-sot.json');
 const TOKENS_PATH = join(REPO_ROOT, 'design.tokens.json');
 const OUT_DIR = join(REPO_ROOT, 'docs/design/figma');
+export const SYNC_BASELINE_PATH = join(OUT_DIR, 'figma-sync-baseline.json');
 export const SNAPSHOT_PATH = join(OUT_DIR, 'figma-variables.snapshot.json');
-export const MODES = /** @type {const} */ (['light', 'dark']);
 export const FILE_FOR_MODE = {
   light: join(OUT_DIR, 'generated/light.tokens.json'),
   dark: join(OUT_DIR, 'generated/dark.tokens.json'),
@@ -402,52 +406,6 @@ export function flatExport() {
   return flat;
 }
 
-/**
- * Compare the code export with the committed Figma snapshot.
- * @param {any} snapshot parsed figma-variables.snapshot.json
- * @param {ReturnType<typeof flatExport>} flat
- * Only modes present in the snapshot are compared. A code variable that is not
- * in Figma yet is a warning, not drift; a Figma variable that code does not
- * export, or a different value, is drift.
- * @returns {{status: 'no-snapshot'|'in-sync'|'drift', findings: string[], warnings: string[]}}
- */
-export function compareSnapshot(snapshot, flat) {
-  const vars = snapshot?.variables ?? {};
-  if (!snapshot?.figmaFileKeyEnv || Object.keys(vars).length === 0) {
-    return { status: 'no-snapshot', findings: [], warnings: [] };
-  }
-  /** @type {string[]} */
-  const findings = [];
-  /** @type {string[]} */
-  const warnings = [];
-  const modes = MODES.filter(m => (snapshot.modes ?? MODES).includes(m));
-  for (const m of MODES) {
-    if (!modes.includes(m)) warnings.push(`mode not in Figma yet: ${m}`);
-  }
-  const pending = [];
-  for (const [name, want] of Object.entries(flat)) {
-    const got = vars[name];
-    if (!got) {
-      pending.push(name);
-      continue;
-    }
-    for (const mode of modes) {
-      const a = lower(got.values?.[mode]);
-      const b = lower(want.values[mode]);
-      if (a !== b) findings.push(`${name} (${mode}): Figma ${a}, code ${b}`);
-    }
-  }
-  if (pending.length) {
-    warnings.push(
-      `${pending.length} code variables not in Figma yet: ${pending.join(', ')}`
-    );
-  }
-  for (const name of Object.keys(vars)) {
-    if (!(name in flat)) findings.push(`in Figma, not in code export: ${name}`);
-  }
-  return { status: findings.length ? 'drift' : 'in-sync', findings, warnings };
-}
-
 function main() {
   const outputs = buildAll();
   if (!process.argv.includes('--check')) {
@@ -473,7 +431,8 @@ function main() {
   const snapshot = existsSync(SNAPSHOT_PATH) ? readJson(SNAPSHOT_PATH) : null;
   const { status, findings, warnings } = compareSnapshot(
     snapshot,
-    flatExport()
+    flatExport(),
+    readJson(SYNC_BASELINE_PATH)
   );
   for (const w of warnings) console.warn(`warning: ${w}`);
   if (status === 'drift') {
@@ -488,8 +447,8 @@ function main() {
     process.exit(1);
   }
   console.log(
-    status === 'no-snapshot'
-      ? 'Figma variable files are in sync with code tokens. No Figma snapshot yet; drift check skipped.'
+    warnings.length
+      ? 'Figma variable files match code tokens. Figma snapshot is within the sync baseline.'
       : 'Figma variable files and the Figma snapshot are in sync with code tokens.'
   );
 }
