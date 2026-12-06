@@ -1,14 +1,21 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
   getSessionContext,
   captureCreatorIdea,
+  setCreatorDocumentRelease,
+  listCreatorDocumentReleases,
+  listReleaseDocuments,
   listCreatorDocuments,
   loadFirstLibraryDocumentPage,
   requireCreatorDocumentAccess,
 } = vi.hoisted(() => ({
   getSessionContext: vi.fn(),
   captureCreatorIdea: vi.fn(),
+  setCreatorDocumentRelease: vi.fn(),
+  listCreatorDocumentReleases: vi.fn(),
+  listReleaseDocuments: vi.fn(),
   listCreatorDocuments: vi.fn(),
   loadFirstLibraryDocumentPage: vi.fn(),
   requireCreatorDocumentAccess: vi.fn(),
@@ -20,7 +27,11 @@ vi.mock('@/lib/auth/session', () => ({
     error instanceof Error && error.message === 'Unauthorized',
 }));
 vi.mock('@/lib/db/creator-documents/store', () => ({
+  CreatorDocumentReleaseUnavailableError: class extends Error {},
   captureCreatorIdea,
+  setCreatorDocumentRelease,
+  listCreatorDocumentReleases,
+  listReleaseDocuments,
   listCreatorDocuments,
 }));
 vi.mock('@/lib/db/creator-documents/library-page', () => ({
@@ -31,6 +42,7 @@ vi.mock('@/lib/creator-documents/access', () => ({
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
+import { GET as getReleases, PATCH as patchRelease } from './releases/route';
 import { GET, POST } from './route';
 
 describe('/api/library/documents privacy boundary', () => {
@@ -170,5 +182,71 @@ describe('/api/library/documents privacy boundary', () => {
     );
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe('release attachment authorization', () => {
+  const profileId = '22222222-2222-4222-8222-222222222222';
+  const documentId = '11111111-1111-4111-8111-111111111111';
+  const releaseId = '33333333-3333-4333-8333-333333333333';
+  function request() {
+    return new NextRequest('https://jov.ie/api/library/documents/releases', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        documentId,
+        releaseId,
+        creatorProfileId: 'forged',
+      }),
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSessionContext.mockResolvedValue({
+      profile: { id: profileId },
+      user: { id: 'user_1' },
+    });
+  });
+
+  it('lists only release options for the verified profile', async () => {
+    const releases = [{ id: releaseId, title: 'Release' }];
+    listCreatorDocumentReleases.mockResolvedValueOnce(releases);
+    const response = await getReleases(
+      new NextRequest(
+        'https://jov.ie/api/library/documents/releases?profileId=forged'
+      )
+    );
+    expect(await response.json()).toEqual({ releases });
+    expect(listCreatorDocumentReleases).toHaveBeenCalledWith(profileId);
+  });
+
+  it('scopes the summaries to the requested release and verified profile', async () => {
+    listReleaseDocuments.mockResolvedValueOnce([]);
+    const response = await getReleases(
+      new NextRequest(
+        `https://jov.ie/api/library/documents/releases?releaseId=${releaseId}`
+      )
+    );
+    expect(await response.json()).toEqual({ documents: [] });
+    expect(listReleaseDocuments).toHaveBeenCalledWith(profileId, releaseId);
+  });
+
+  it('uses the verified profile for a move', async () => {
+    setCreatorDocumentRelease.mockResolvedValueOnce(true);
+    const response = await patchRelease(request());
+    expect(response.status).toBe(200);
+    expect(setCreatorDocumentRelease).toHaveBeenCalledWith({
+      documentId,
+      releaseId,
+      creatorProfileId: profileId,
+    });
+  });
+
+  it('does not update an attachment if profile access is denied', async () => {
+    requireCreatorDocumentAccess.mockRejectedValueOnce(
+      new Error('Unauthorized')
+    );
+    expect((await patchRelease(request())).status).toBe(401);
+    expect(setCreatorDocumentRelease).not.toHaveBeenCalled();
   });
 });

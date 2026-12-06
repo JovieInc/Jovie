@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
   render as renderUi,
@@ -45,7 +46,10 @@ import {
 
 // LibrarySurface keeps its search in the URL through nuqs.
 function render(ui: Parameters<typeof renderUi>[0]) {
-  return renderUi(ui, { wrapper: NuqsAdapter });
+  return renderUi(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+    { wrapper: NuqsAdapter }
+  );
 }
 
 Element.prototype.scrollIntoView = vi.fn();

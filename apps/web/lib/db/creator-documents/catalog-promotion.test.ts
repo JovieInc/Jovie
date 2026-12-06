@@ -22,7 +22,9 @@ import {
 import {
   captureCreatorIdea,
   listCreatorDocuments,
+  listReleaseDocuments,
   saveCreatorDocumentRevision,
+  setCreatorDocumentRelease,
 } from './store';
 
 const owner = '10000000-0000-4000-8000-000000000001';
@@ -44,15 +46,18 @@ describe('private promotion capture with an isolated PostgreSQL catalog', () => 
       create table library_relationships (creator_profile_id uuid, kind text, subject_type text, subject_id text, object_type text,
         object_id text, status text, evidence jsonb);
     `);
-    await database.open!.exec(
-      await readFile(
-        new URL(
-          '../../../drizzle/migrations/0197_creator_document_revision_authorship.sql',
-          import.meta.url
-        ),
-        'utf8'
-      )
-    );
+    // Apply both migrations to exercise PostgreSQL's release foreign key and revision authorship.
+    for (const migration of [
+      '0197_creator_document_release.sql',
+      '0198_creator_document_revision_authorship.sql',
+    ]) {
+      await database.open!.exec(
+        await readFile(
+          new URL(`../../../drizzle/migrations/${migration}`, import.meta.url),
+          'utf8'
+        )
+      );
+    }
     await database.open!.query(
       "insert into discog_releases (id, creator_profile_id,title,slug,deleted_at,status) values ($1,$2,'Same title','one',null,'released'),($3,$4,'Same title','two',null,'released'),($5,$2,'Same title','alternate',null,'released')",
       [work, owner, namesake, other, alternateRecording]
@@ -60,6 +65,85 @@ describe('private promotion capture with an isolated PostgreSQL catalog', () => 
   }, 20_000);
   afterAll(async () => {
     await database.open?.close();
+  });
+
+  it('sets, moves, and clears the release while preserving the private revision', async () => {
+    const capture = {
+      creatorProfileId: owner,
+      userId: 'fixture',
+      title: 'Release notes',
+      body: 'A draft from this release',
+      idempotencyKey: 'release-document',
+      releaseId: work,
+    };
+    await expect(
+      captureCreatorIdea({ ...capture, releaseId: namesake })
+    ).rejects.toThrow('Release is unavailable');
+    const { documentId } = await captureCreatorIdea(capture);
+    const attachment = { creatorProfileId: owner, documentId };
+    const summary = {
+      id: documentId,
+      title: capture.title,
+      kind: 'idea',
+      stage: 'private_draft',
+    };
+    expect(await listReleaseDocuments(owner, work)).toContainEqual(summary);
+    expect(await listReleaseDocuments(other, work)).toEqual([]);
+    expect(
+      await setCreatorDocumentRelease({ ...attachment, releaseId: namesake })
+    ).toBe(false);
+    expect(
+      await setCreatorDocumentRelease({
+        ...attachment,
+        creatorProfileId: other,
+        releaseId: namesake,
+      })
+    ).toBe(false);
+
+    expect(
+      await setCreatorDocumentRelease({
+        ...attachment,
+        releaseId: alternateRecording,
+      })
+    ).toBe(true);
+    expect(await listReleaseDocuments(owner, work)).not.toContainEqual(summary);
+    expect(await listReleaseDocuments(owner, alternateRecording)).toEqual([
+      summary,
+    ]);
+    expect(await captureCreatorIdea(capture)).toEqual({
+      documentId,
+      deduplicated: true,
+    });
+    expect(await listReleaseDocuments(owner, alternateRecording)).toEqual([
+      summary,
+    ]);
+    await database.open!.query('delete from discog_releases where id = $1', [
+      alternateRecording,
+    ]);
+
+    const { documents } = await listCreatorDocuments(owner, { documentId });
+    expect(documents).toMatchObject([
+      {
+        id: documentId,
+        releaseId: null,
+        currentRevision: 1,
+        plainText: capture.body,
+      },
+    ]);
+    expect(
+      await setCreatorDocumentRelease({ ...attachment, releaseId: work })
+    ).toBe(true);
+    expect(
+      await setCreatorDocumentRelease({ ...attachment, releaseId: null })
+    ).toBe(true);
+    expect(await listReleaseDocuments(owner, work)).not.toContainEqual(summary);
+    await database.open!.query('delete from creator_documents where id = $1', [
+      documentId,
+    ]);
+    await database.open!.query(
+      "insert into discog_releases (id, creator_profile_id,title,slug,deleted_at,status) values ($1,$2,'Same title','alternate',null,'released')",
+      [alternateRecording, owner]
+    );
   });
 
   it('captures only the selected release, deduplicates, then reloads the edited private revision', async () => {
@@ -102,6 +186,7 @@ describe('private promotion capture with an isolated PostgreSQL catalog', () => 
     expect(page.documents).toHaveLength(1);
     expect(page.documents[0]).toMatchObject({
       id: saved.documentId,
+      releaseId: work,
       currentRevision: 2,
       plainText: 'Revised caption',
       stage: 'private_draft',

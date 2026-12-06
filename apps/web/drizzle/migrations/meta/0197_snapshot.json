@@ -1,5 +1,5 @@
 {
-  "id": "96d03c7b-9aca-4d30-97db-99669d020c51",
+  "id": "3aa70185-6db7-4713-b02d-8d0adfec011b",
   "prevId": "2e33b7f8-795b-4f09-9b61-2f8aad9aea16",
   "version": "7",
   "dialect": "postgresql",
@@ -12353,14 +12353,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "author_kind": {
-          "name": "author_kind",
-          "type": "creator_document_author_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'creator'"
-        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "text",
@@ -12461,6 +12453,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "release_id": {
+          "name": "release_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "title": {
           "name": "title",
@@ -12575,6 +12573,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "creator_documents_release_id_discog_releases_id_fk": {
+          "name": "creator_documents_release_id_discog_releases_id_fk",
+          "tableFrom": "creator_documents",
+          "tableTo": "discog_releases",
+          "columnsFrom": [
+            "release_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -46686,15 +46697,6 @@
       "schema": "public",
       "values": [
         "instagram"
-      ]
-    },
-    "public.creator_document_author_kind": {
-      "name": "creator_document_author_kind",
-      "schema": "public",
-      "values": [
-        "creator",
-        "jovie",
-        "automation"
       ]
     },
     "public.creator_document_kind": {

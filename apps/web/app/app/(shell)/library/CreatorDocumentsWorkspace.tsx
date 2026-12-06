@@ -13,13 +13,12 @@ import {
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
-import {
-  CreatorDocumentEvidenceFields,
-  CreatorDocumentStage,
-} from './CreatorDocumentEvidenceFields';
+import { CreatorDocumentEvidenceFields } from './CreatorDocumentEvidenceFields';
 import { CreatorDocumentHistory } from './CreatorDocumentHistory';
 import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+
+import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
@@ -41,6 +40,7 @@ function DocumentEditor({
   onClose,
   onSaved,
   onStageChanged,
+  onReleaseChanged,
   onDraftStateChange,
 }: Readonly<{
   document: CreatorDocumentListItem;
@@ -52,6 +52,7 @@ function DocumentEditor({
     content: CreatorDocumentListItem['content'],
     plainText: string
   ) => void;
+  onReleaseChanged: (releaseId: string | null) => void;
   onStageChanged: (stage: CreatorDocumentListItem['stage']) => void;
   onDraftStateChange: (hasDraft: boolean) => void;
 }>) {
@@ -536,7 +537,10 @@ function DocumentEditor({
             <option value='script'>Script</option>
           </select>
         </label>
-        <CreatorDocumentStage document={document} />
+        <DocumentHeaderMetadata
+          document={document}
+          onReleaseChanged={onReleaseChanged}
+        />
         <RichTextEditor
           content={editorContent}
           onChange={handleEditorChange}
@@ -772,6 +776,7 @@ export function CreatorDocumentsWorkspace({
             })
           }
           onStageChanged={stage => updateSelected({ stage })}
+          onReleaseChanged={releaseId => updateSelected({ releaseId })}
           onDraftStateChange={setHasDocumentDraft}
         />
       ) : null,

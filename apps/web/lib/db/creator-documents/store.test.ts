@@ -199,12 +199,12 @@ describe('creator document persistence boundaries', () => {
 
   it('uses stable cursor pagination instead of truncating the library', async () => {
     const source = await readFile(
-      join(process.cwd(), 'lib/db/creator-documents/store.ts'),
+      join(process.cwd(), 'lib/db/creator-documents/document-queries.ts'),
       'utf8'
     );
     const listing = source.slice(
       source.indexOf('export async function listCreatorDocuments'),
-      source.indexOf('export async function captureCreatorIdea')
+      source.indexOf('export function listCreatorDocumentReleases')
     );
 
     expect(listing).toContain('CREATOR_DOCUMENT_PAGE_SIZE + 1');

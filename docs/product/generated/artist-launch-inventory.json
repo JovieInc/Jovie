@@ -3849,6 +3849,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/library/documents/releases/route.ts",
+      "kind": "handler",
+      "route": "/api/library/documents/releases",
+      "methods": ["GET", "PATCH"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/library/documents/route.ts",
       "kind": "handler",
       "route": "/api/library/documents",

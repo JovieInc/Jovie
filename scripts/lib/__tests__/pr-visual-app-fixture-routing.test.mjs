@@ -19,7 +19,7 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
-    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/costs/page.tsx';
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
         routes: [FOUNDER_FUNNEL_ROUTE],
@@ -42,6 +42,26 @@ describe('app render fixture routing', () => {
       routes: ['/iframe.html?id=admin-growth-board--desktop&viewMode=story'],
       review_status: 'advisory',
     });
+  });
+
+  it('routes the Costs page, ledger and reader changes to the same alert story', () => {
+    const costsFiles = [
+      'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
+      'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+      'apps/web/app/app/(shell)/admin/costs/page.tsx',
+      'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
+      'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+    ];
+    for (const file of costsFiles) {
+      const result = routeChangedFiles([file]);
+      expect(result).toMatchObject({
+        routes: [
+          '/iframe.html?id=admin-costs-company-burn-ledger--with-alerts&viewMode=story',
+        ],
+        review_status: 'advisory',
+      });
+      expect(result.missingCoverage).toBeUndefined();
+    }
   });
 
   it('routes the metric UI to actual fixtures without treating backend reads as UI', () => {
@@ -336,6 +356,21 @@ describe('app render fixture routing', () => {
       routes: [],
       review_status: 'unavailable',
       missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+
+  it('captures the document workspace and release picker in their respective fixtures', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+        'apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx',
+      ])
+    ).toMatchObject({
+      routes: [
+        '/iframe.html?id=app-library-release-document-attachment--attached-draft&viewMode=story',
+        '/renders/surfaces/library-documents',
+      ],
+      review_status: 'advisory',
     });
   });
 

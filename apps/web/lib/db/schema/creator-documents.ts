@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import type { RichTextDocument } from '@/lib/rich-text/document';
+import { discogReleases } from './content';
 import { memorySourceRecords } from './memory';
 import { creatorProfiles } from './profiles';
 
@@ -55,6 +56,9 @@ export const creatorDocuments = pgTable(
     creatorProfileId: uuid('creator_profile_id')
       .notNull()
       .references(() => creatorProfiles.id, { onDelete: 'cascade' }),
+    releaseId: uuid('release_id').references(() => discogReleases.id, {
+      onDelete: 'set null',
+    }),
     title: text('title').notNull(),
     kind: creatorDocumentKindEnum('kind').notNull().default('idea'),
     stage: creatorDocumentStageEnum('stage').notNull().default('private_draft'),

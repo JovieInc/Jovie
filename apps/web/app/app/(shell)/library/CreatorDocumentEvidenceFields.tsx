@@ -1,34 +1,5 @@
 import { Button } from '@jovie/ui';
 import type { EvidenceClaim } from '@/lib/creator-documents/domain';
-import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
-import { capitalizeFirst } from '@/lib/utils/string-utils';
-
-export function CreatorDocumentStage({
-  document,
-}: Readonly<{ document: CreatorDocumentListItem }>) {
-  return (
-    <div className='grid grid-cols-2 gap-x-3 gap-y-1 border-y border-subtle py-2 text-xs text-secondary-token'>
-      <span>Stage</span>
-      <span className='text-right'>
-        {capitalizeFirst(document.stage.replaceAll('_', ' '))}
-      </span>
-      <span>Revision</span>
-      <span className='text-right'>R{document.currentRevision}</span>
-      <span>Evidence</span>
-      <span className='text-right'>
-        {document.stage === 'private_draft'
-          ? 'Open for review'
-          : 'Ledger frozen'}
-      </span>
-      <span>Capture</span>
-      <span className='text-right'>
-        {document.stage === 'capture_ready'
-          ? `R${document.currentRevision} handed to capture`
-          : 'Not handed off'}
-      </span>
-    </div>
-  );
-}
 
 export function CreatorDocumentEvidenceFields({
   claimText,
