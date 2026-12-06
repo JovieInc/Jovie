@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import {
   IDLE_VIDEO_STATE,
+  type MediaCanvasItem,
   type MediaCanvasViewerProps,
   type VideoPlaybackState,
 } from './media-canvas-types';
