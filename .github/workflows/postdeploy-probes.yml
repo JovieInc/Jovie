@@ -1571,6 +1571,7 @@ jobs:
         id: pen-export
         if: ${{ needs.resolve-target.outputs.cert_recertify != '' || needs.resolve-target.outputs.cert_plan_b64 == '' }}
         env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           PEN_CLI_KEY: ${{ secrets.PEN_CLI_KEY }}
           PEN_GOLDEN_PATH_FILE_URL: ${{ secrets.PEN_GOLDEN_PATH_FILE_URL }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
@@ -1589,7 +1590,16 @@ jobs:
               echo "::warning::Pen capture session not established; auth-required frames will record capture-auth-missing."
           fi
           if [ -s "$auth_state" ]; then state_args=(--storage-state "$auth_state"); fi
-          node scripts/invariants/pen-golden-path.mjs --record --out "${RUNNER_TEMP}/pen-golden-path" --base-url https://jov.ie --github-output "$GITHUB_OUTPUT" "${state_args[@]}"
+          node scripts/invariants/pen-golden-path.mjs --record --out "${RUNNER_TEMP}/pen-golden-path" --base-url https://jov.ie --expected-sha "$EXPECTED_COMMIT_SHA" --github-output "$GITHUB_OUTPUT" "${state_args[@]}"
+
+      - name: Append production Pen eval batch
+        if: ${{ always() && steps.pen-export.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pen-eval-batch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pen-golden-path/pen-eval-batch.json
+          retention-days: 30
+          if-no-files-found: ignore
 
       # JOV-6038 / JOV-11623: keep Pen|render|diff triptychs + receipt inspectable after
       # the job ends. Same out dir the comparator already writes; not a second cert path.

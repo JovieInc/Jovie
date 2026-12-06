@@ -79,6 +79,20 @@ itself on the first run where every judged surface matches.
 8. **Stand down.** When the issue closes, the loop goes quiet until the next
    drift.
 
+## Production eval evidence
+
+Each production Pen comparison contributes one immutable
+`pen-eval-batch-<run ID>-<attempt>` artifact to the rolling eval ledger.
+Its `jovie.pen-eval-batch/v1` payload records the served SHA and every frame
+verdict, including passing frames and unavailable captures. A missing metric
+is recorded as null. Box error is the absolute difference between the section
+height ratio and 1. The existing Pen pair artifact contains the comparison
+images. Both artifacts have a 30-day retention window.
+
+The producer checks the served build before and after capture and publishes a
+batch only when both responses identify the expected SHA and agree on the
+deployment ID.
+
 ## What stays Tim's
 
 Which frame is locked for a route or surface, and any taste call between two

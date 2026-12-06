@@ -43,6 +43,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyAccepted, loadAccepted } from '../design/pen-accepted.mjs';
+import { recordProductionPenEval } from './pen-eval-ledger.mjs';
 import { validateManifest } from './pen-still-diff.mjs';
 import {
   hasRepoPen,
@@ -301,12 +302,13 @@ export async function installPlaywrightBrowser({ root, run, log }) {
 /**
  * `report` gets each workflow output as soon as it is known, so an export
  * that finished still reports itself when the diff after it throws.
- * @param {{ out: string, baseUrl?: string, storageState?: string, surfaceIds?: readonly string[], env?: NodeJS.ProcessEnv, root?: string, run?: typeof defaultRun, fetchImpl?: typeof fetch, log?: (line: string) => void, fetchOnly?: boolean, report?: (name: string, value: string) => void, accepted?: readonly any[] }} options
+ * @param {{ out: string, baseUrl?: string, storageState?: string, expectedSha?: string, surfaceIds?: readonly string[], env?: NodeJS.ProcessEnv, root?: string, run?: typeof defaultRun, fetchImpl?: typeof fetch, log?: (line: string) => void, fetchOnly?: boolean, report?: (name: string, value: string) => void, accepted?: readonly any[] }} options
  */
 export async function runGoldenPathPen({
   out,
   baseUrl = 'https://jov.ie',
   storageState,
+  expectedSha,
   surfaceIds = GOLDEN_PATH_SURFACES,
   env = process.env,
   root = REPO_ROOT,
@@ -415,21 +417,31 @@ export async function runGoldenPathPen({
     // of times — each attempt re-runs apt's own fetch retries — and still
     // fail red if the browser never installs.
     await installPlaywrightBrowser({ root, run, log });
-    run(
-      'node',
-      [
-        'scripts/invariants/pen-still-diff.mjs',
-        '--manifest',
-        MANIFEST,
-        '--out',
+    const capture = () =>
+      run(
+        'node',
+        [
+          'scripts/invariants/pen-still-diff.mjs',
+          '--manifest',
+          MANIFEST,
+          '--out',
+          out,
+          '--base-url',
+          baseUrl,
+          ...(storageState ? ['--storage-state', storageState] : []),
+          '--strict',
+        ],
+        { cwd: root, stdio: 'inherit' }
+      );
+    if (expectedSha)
+      await recordProductionPenEval({
         out,
-        '--base-url',
-        baseUrl,
-        ...(storageState ? ['--storage-state', storageState] : []),
-        '--strict',
-      ],
-      { cwd: root, stdio: 'inherit' }
-    );
+        origin: baseUrl,
+        expectedSha,
+        capture,
+        fetchImpl,
+      });
+    else capture();
   }
   return {
     exported,
@@ -460,7 +472,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = arg('out');
   if (!out) {
     process.stderr.write(
-      'usage: pen-golden-path.mjs --out DIR [--base-url URL] [--storage-state FILE] [--fetch-only] [--validate-only] [--github-output FILE]\n'
+      'usage: pen-golden-path.mjs --out DIR [--base-url URL] [--expected-sha SHA] [--storage-state FILE] [--fetch-only] [--validate-only] [--github-output FILE]\n'
     );
     process.exit(64);
   }
@@ -470,6 +482,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await runGoldenPathPen({
       out: resolve(out),
       baseUrl: arg('base-url'),
+      expectedSha: arg('expected-sha'),
       storageState: storageState ? resolve(storageState) : undefined,
       fetchOnly: argv.includes('--fetch-only'),
       report: (name, value) => {
