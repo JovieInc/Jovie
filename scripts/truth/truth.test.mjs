@@ -53,6 +53,31 @@ test('a founder line cannot change without newer founder words', () => {
   assert.deepEqual(compareToBase(truth, head), []);
 });
 
+test('a second answer on the same day changes a line when it carries its time', () => {
+  const base = clone(truth);
+  base.entries[0].words.push({
+    text: 'first',
+    verbatim: true,
+    date: '2099-01-01',
+    where: 'call',
+  });
+  const head = clone(base);
+  head.entries[0].statement = 'Changed the same day.';
+  head.entries[0].words.push({
+    text: 'take it out',
+    verbatim: true,
+    date: '2099-01-01',
+    where: 'chat',
+  });
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+  head.entries[0].words.at(-1).date = '2099-01-01T05:20Z';
+  assert.deepEqual(compareToBase(base, head), []);
+  assert.deepEqual(validateTruth(head), []);
+});
+
 test('a founder line cannot be removed or turned into signal', () => {
   const removed = clone(truth);
   removed.entries.shift();

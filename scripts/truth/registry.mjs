@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 
 export const TRUTH_PATH = 'canon/truth.jsonl';
 export const RENDER_PATH = 'canon/TRUTH.md';
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A day, or a day and UTC time when Tim decides twice on one day (the later
+// answer must sort after the earlier one for the ratchet).
+const DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}Z)?$/;
 const ID = /^[a-z-]+\.[a-z0-9-]+$/;
 const STATUSES = new Set(['live', 'open', 'retired']);
 
@@ -61,7 +63,9 @@ export function validateTruth({ header, entries }) {
         if (typeof w.text !== 'string' || !w.text.trim())
           errors.push(`${at}: empty words`);
         if (!DATE.test(w.date ?? ''))
-          errors.push(`${at}: words need a YYYY-MM-DD date`);
+          errors.push(
+            `${at}: words need a YYYY-MM-DD date (or YYYY-MM-DDTHH:MMZ)`
+          );
         if (typeof w.verbatim !== 'boolean')
           errors.push(`${at}: words need verbatim true|false`);
         if (typeof w.where !== 'string' || !w.where)
