@@ -97,6 +97,11 @@ describe('release alerts page', () => {
     });
 
     expect(meta.title).toBe('Get release alerts from Tim White');
+    expect(meta.description).toBe(
+      'New music, tour dates, and major announcements from Tim White as soon as they go live. Reply stop to opt out.'
+    );
+    expect(meta.openGraph?.description).toBe(meta.description);
+    expect(meta.twitter?.description).toBe(meta.description);
     expect(meta.alternates?.canonical).toMatch(/\/tim\/alerts$/);
   });
 
