@@ -10,7 +10,7 @@ import {
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import { extractVenmoUsername } from '@/features/profile/utils/venmo';
 
-const ARTIST = HOMEPAGE_PROFILE_PREVIEW_ARTIST;
+const fixtureArtist = HOMEPAGE_PROFILE_PREVIEW_ARTIST;
 // Same derivation as the profile's pay drawer (ProfileUnifiedDrawer).
 const VENMO_LINK =
   HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS.find(link => link.platform === 'venmo')
@@ -27,7 +27,7 @@ export function PayHeroDevice() {
   return (
     <MarketingDevice
       decorative
-      label={`Pay sheet on a Jovie profile: pick an amount and pay ${ARTIST.name} with Venmo`}
+      label={`Pay sheet on a Jovie profile: pick an amount and pay ${fixtureArtist.name} with Venmo`}
       testId='pay-hero-product'
       className='md:mr-0'
     >
@@ -42,11 +42,11 @@ export function PayHeroDevice() {
         onOpenChange={noop}
         presentation='embedded'
         navigationLevel='direct'
-        title={`Pay ${ARTIST.name}`}
+        title={`Pay ${fixtureArtist.name}`}
         dataTestId='pay-hero-sheet'
       >
         <PaySection
-          handle={ARTIST.handle}
+          handle={fixtureArtist.handle}
           venmoLink={VENMO_LINK ?? undefined}
           venmoUsername={extractVenmoUsername(VENMO_LINK)}
         />

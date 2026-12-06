@@ -3,7 +3,7 @@
   "mode": "warn",
   "issue": "design-feedback-rules-20261205",
   "tighten": "auto",
-  "count": 31,
+  "count": 30,
   "violations": [
     "apps/web/app/(home)/home.css :: off-cinematic-aspect :: 1",
     "apps/web/app/(home)/home.css :: off-cinematic-aspect :: 1.6",
@@ -20,7 +20,6 @@
     "apps/web/app/(home)/home.css :: off-cinematic-aspect :: 430 / 950 #2",
     "apps/web/app/(marketing)/download/download.css :: off-cinematic-aspect :: 3 / 2",
     "apps/web/app/(marketing)/download/download.css :: off-cinematic-aspect :: 2880 / 1800",
-    "apps/web/app/(marketing)/smart-links/SmartLinksDemo.tsx :: off-cinematic-aspect :: square",
     "apps/web/components/homepage/hero-light/HomepageHeroCanvas.css :: off-cinematic-aspect :: 780 / 1264",
     "apps/web/components/homepage/hero-light/HomepageHeroCanvas.css :: off-cinematic-aspect :: 780 / 1264 #2",
     "apps/web/components/homepage/hero-light/HomepageHeroLight.css :: off-cinematic-aspect :: 1.7",

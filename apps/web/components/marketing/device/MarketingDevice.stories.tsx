@@ -16,7 +16,9 @@ const meta = {
   args: {
     label: 'Tim White profile on a phone',
     width: 320,
-    children: <HomeProfileShowcaseSurface stateId='profile' hideMoreMenu />,
+    children: (
+      <HomeProfileShowcaseSurface stateId='streams-latest' hideMoreMenu />
+    ),
   },
 } satisfies Meta<typeof MarketingDevice>;
 

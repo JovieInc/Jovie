@@ -1,0 +1,35 @@
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { PayHeroDevice } from './PayHeroDevice';
+
+describe('PayHeroDevice', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the real pay sheet without touching the page or the checkout API', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    document.body.style.overflow = '';
+
+    const { container } = render(<PayHeroDevice />);
+
+    const device = screen.getByRole('img', {
+      name: 'Pay sheet on a Jovie profile: pick an amount and pay Tim White with Venmo',
+    });
+    const sheet = within(device).getByTestId('pay-hero-sheet');
+    expect(sheet).toHaveTextContent('Pay Tim White');
+    expect(sheet).toHaveTextContent('$10');
+    expect(sheet).toHaveTextContent('Venmo');
+    // Inert, still render: no focusable controls exposed, no scroll lock,
+    // no capability fetch to /api/tips/create-checkout.
+    expect(screen.getByTestId('pay-hero-product-content')).toHaveAttribute(
+      'inert'
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(document.body.style.overflow).toBe('');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+});
