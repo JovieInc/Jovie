@@ -3568,10 +3568,29 @@ ${selectedGateScript}`,
     expect(mergeGroupWorkflows).toEqual([
       'ci.yml',
       'company-guards.yml',
+      'merge-group-proof-shadow.yml',
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
     ]);
+    const shadowSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
+      'utf8'
+    );
+    const shadow =
+      /** @type {{permissions: Record<string, string>, jobs: Record<string, {permissions: Record<string, string>}>}} */ (
+        load(shadowSource)
+      );
+    expect(shadow.permissions).toEqual({ actions: 'read', contents: 'read' });
+    expect(Object.keys(shadow.jobs)).toEqual(['merge-group-proof-shadow']);
+    expect(shadow.jobs['merge-group-proof-shadow'].permissions).toEqual(
+      shadow.permissions
+    );
+    expect(shadowSource).toContain(
+      'ref: ${{ github.event.merge_group.base_sha }}'
+    );
+    expect(shadowSource).toContain('persist-credentials: false');
+    expect(shadowSource).not.toMatch(/secrets\.[A-Z0-9_]+|secrets:\s*inherit/);
     const privateGuardSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/private-data-guard.yml'),
       'utf8'
