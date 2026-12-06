@@ -60,7 +60,7 @@ describe('DecisionCard', () => {
     });
     const images = screen.getByTestId('decision-card-images');
     expect(images.querySelectorAll('img')).toHaveLength(2);
-    expect(screen.getByAltText('New Frame')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New Frame' })).toBeInTheDocument();
     expect(
       images.compareDocumentPosition(screen.getByRole('heading')) &
         Node.DOCUMENT_POSITION_FOLLOWING

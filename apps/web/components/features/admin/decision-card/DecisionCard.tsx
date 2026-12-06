@@ -236,7 +236,8 @@ export function DecisionCard({
             >
               <Image
                 src={image.href}
-                alt={image.label}
+                // The caption names the image; a repeated alt is noise.
+                alt=''
                 width={640}
                 height={400}
                 unoptimized
