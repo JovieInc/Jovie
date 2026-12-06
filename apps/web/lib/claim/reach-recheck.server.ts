@@ -20,6 +20,7 @@ import 'server-only';
 
 import { and, sql as drizzleSql, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { isUniqueViolation } from '@/lib/db/errors';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
@@ -186,7 +187,7 @@ async function linkHeldArtist(
       if (!current) return null;
       const [owner] = current.profile.userId
         ? await tx
-            .select({ isAdmin: users.isAdmin })
+            .select({ isAdmin: effectiveIsAdmin })
             .from(users)
             .where(eq(users.id, current.profile.userId))
             .limit(1)
@@ -273,7 +274,7 @@ export async function processClaimReachRecheckJob(
       spotifyId: creatorProfiles.spotifyId,
       isClaimed: creatorProfiles.isClaimed,
       userId: creatorProfiles.userId,
-      isAdmin: users.isAdmin,
+      isAdmin: effectiveIsAdmin,
     })
     .from(creatorProfiles)
     .leftJoin(users, eq(users.id, creatorProfiles.userId))
