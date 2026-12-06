@@ -4,10 +4,11 @@ import { setTestAuthBypassSession } from '../helpers/auth';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test.skip(
-  process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
-  'Requires E2E_USE_TEST_AUTH_BYPASS=1'
-);
+test.beforeAll(() => {
+  if (process.env.E2E_USE_TEST_AUTH_BYPASS !== '1') {
+    throw new Error('Profile table certification requires the QA persona');
+  }
+});
 
 for (const width of [320, 390]) {
   test(`Profile table contains its header at ${width}px`, async ({ page }) => {
