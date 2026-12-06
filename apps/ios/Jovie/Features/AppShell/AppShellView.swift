@@ -173,6 +173,7 @@ struct AppShellView<
   @State private var railDragOffset: CGFloat = 0
   @State private var navigationPath = NavigationPath()
   @State private var railSwipeExclusionStore = AppShellRailSwipeExclusionStore()
+  @State private var isRailGestureActive = false
   @State private var isKeyboardVisible = false
   @State private var didOpenLaunchSettings = false
   @State private var chatDraft = ""
@@ -1046,6 +1047,7 @@ struct AppShellView<
         !isRailSwipeExcluded(at: start) && railDestination(for: translation) != nil
       },
       onChange: { translation in
+        if !isRailGestureActive { isRailGestureActive = true }
         guard let destination = railDestination(for: translation) else {
           resetRailDragOffsets()
           return
@@ -1065,6 +1067,7 @@ struct AppShellView<
         }
       },
       onEnd: { translation, velocityX in
+        defer { isRailGestureActive = false }
         // Project a short flick while retaining the existing distance thresholds.
         let predictedX = translation.width + velocityX * 0.2
         guard let destination = railDestination(for: translation),
@@ -1075,7 +1078,10 @@ struct AppShellView<
         }
         applyOpenPane(destination)
       },
-      onCancel: settleRailDragOffsets
+      onCancel: {
+        isRailGestureActive = false
+        settleRailDragOffsets()
+      }
     )
   }
 
