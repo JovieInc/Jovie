@@ -35,6 +35,10 @@
       "revision": 17,
       "platforms": ["web"],
       "source": "packages/ui/atoms/button.tsx",
+      "publicExports": {
+        "component": "Button",
+        "props": "ButtonProps"
+      },
       "contractSource": "packages/ui/atoms/button-contract.ts",
       "tokenSources": ["packages/ui/theme/tokens.ts"],
       "storySources": ["packages/ui/atoms/button.stories.tsx"],
@@ -52,6 +56,10 @@
       "revision": 3,
       "platforms": ["web"],
       "source": "packages/ui/atoms/input.tsx",
+      "publicExports": {
+        "component": "Input",
+        "props": "InputProps"
+      },
       "tokenSources": ["packages/ui/theme/tokens.ts"],
       "storySources": ["packages/ui/atoms/input.stories.tsx"],
       "testSources": ["packages/ui/atoms/input.test.tsx"],

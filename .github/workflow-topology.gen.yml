@@ -1333,6 +1333,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gate
     jobCount: 1
+  - name: Privacy Audit
+    path: .github/workflows/privacy-audit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Private Data Guard
     path: .github/workflows/private-data-guard.yml
     active: true

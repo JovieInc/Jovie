@@ -1,6 +1,9 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
+import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+
+import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 
@@ -9,6 +12,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  ...AI_BACKEND_FILES,
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -83,36 +87,6 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
-  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
-  'apps/web/lib/ovie/mcp/oauth.ts',
-  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
-  // scripts/connector-outcome-probe.ts proves them against production.
-  'apps/web/app/api/connectors/google/authorize/route.ts',
-  'apps/web/app/api/connectors/spotify/authorize/route.ts',
-  'apps/web/app/api/connectors/youtube/authorize/route.ts',
-  // Settings Connections loaders/availability/token vault/types: server-only
-  // data. ConnectorsClient + ConnectorCard capture the painted surface.
-  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
-  'apps/web/lib/connectors/availability.server.ts',
-  'apps/web/lib/connectors/token-vault.ts',
-  'apps/web/lib/connectors/types.ts',
-  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
-  // Daily billing receipts and payment follow-through affect the ledger.
-  'apps/web/app/api/cron/daily-maintenance/route.ts',
-  'apps/web/lib/billing/subscription-conversion.server.ts',
-  'apps/web/lib/billing/trial-analytics.server.ts',
-  'apps/web/lib/stripe/webhooks/post-activation.ts',
-  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
-  'apps/web/app/api/cron/process-workflow-runs/route.ts',
-  'apps/web/app/api/dashboard/first-ready/route.ts',
-  'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
-  'apps/web/app/api/stripe/cancel/route.ts',
-  'apps/web/app/api/stripe/checkout/route.ts',
-  'apps/web/lib/stripe/checkout-return-origin.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -144,13 +118,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
-  'apps/web/lib/ai/routing.json',
-  'apps/web/lib/ai/workers-ai.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
@@ -178,18 +145,6 @@ export const NON_RENDERING_FILES = new Set([
   // capture the painted mount/upgrade surface on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
-  'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
-  'apps/web/lib/chat/attachment-policy.ts',
-  'apps/web/lib/constants/ai-models.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
@@ -262,6 +217,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-turn-admission.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
+  ...CONNECTOR_BILLING_FILES,
   ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',

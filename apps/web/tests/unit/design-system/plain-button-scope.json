@@ -230,7 +230,6 @@
     "components/shell/CuesPanel.tsx",
     "components/shell/DrawerHero.tsx",
     "components/shell/DrawerTabStrip.tsx",
-    "components/shell/DspAvatarStack.tsx",
     "components/shell/EntityPopover.tsx",
     "components/shell/EntityThreadGlyph.tsx",
     "components/shell/HeaderSearchSurface.tsx",
