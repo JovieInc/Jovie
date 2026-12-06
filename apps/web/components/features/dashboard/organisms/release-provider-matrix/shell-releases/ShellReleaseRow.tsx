@@ -309,20 +309,7 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
 
 // ── Main row component ─────────────────────────────────────────────────────────
 
-/**
- * Linear-style release row for the canonical production path. Replaces the legacy
- * provider-matrix cells with: artwork (+ agent pulse when syncing) + title
- * + type badge + artists (+ inline sync status) + status + drop date +
- * DSP avatar stack + smart link + more menu.
- *
- * The outer row is a `role="listitem"` inside the parent `role="list"`
- * (ShellReleasesView). It deliberately is NOT a `role="option"`: an
- * option's children must be presentational (axe nested-interactive), but
- * this row legitimately owns per-cell controls (play preview, title hover
- * link, smart link, actions menu). The row stays the click + keyboard
- * target; inner interactive elements stop propagation so they don't
- * double-fire selection — the standard pattern across shell-v1.
- */
+// The native list item keeps its preview, links, and overflow menu independently accessible.
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
   isSelected,
