@@ -285,190 +285,19 @@ struct AppShellView<
 
   var body: some View {
     NavigationStack {
-      GeometryReader { proxy in
-        let openOffset = drawerOpenOffset(safeAreaLeading: proxy.safeAreaInsets.leading)
-        let isDrawerPresented = appShellDrawerIsPresented(
-          isShowingDrawer: isShowingDrawer,
-          drawerDragOffset: drawerDragOffset
-        )
-
-        // Layer stack (bottom → top): drawer rail → home → right rail → overlays.
-        ZStack(alignment: .leading) {
-          AppShellLeftDrawer(
-            isPresented: isDrawerPresented,
-            profile: profile,
-            chatEnabled: chatEnabled,
-            audienceEnabled: audienceEnabled,
-            selectedTab: selectedTab,
-            recentConversations: recentConversations,
-            isLoadingConversations: isLoadingConversations,
-            activeConversationID: activeConversationID,
-            drawerWidth: drawerWidth,
-            onSelectTab: { tab in
-              closeDrawerThenSelect(tab)
-            },
-            onStartNewChat: {
-              closeDrawer()
-              startNewChat()
-            },
-            onSelectConversation: { conversationID in
-              closeDrawer()
-              onSelectConversation(conversationID)
-              selectTab(.chat)
-            },
-            onOpenSettings: {
-              closeDrawer()
-              // Commit the pane dismissal before asking SwiftUI to present
-              // the full-screen cover. Presenting in the same transaction as
-              // the animated drawer close can drop the cover request.
-              DispatchQueue.main.async {
-                isShowingSettings = true
-              }
-            },
-            onTalk: {
-              closeDrawer()
-              openTalkOverlay()
-            },
-            onOpenPublicProfile: {
-              openPublicProfile()
-            },
-            onOpenProfileQR: {
-              openProfileQR()
-            }
-          )
-          .opacity(
-            appShellDrawerBasePlaneOpacity(
-              isShowingDrawer: isShowingDrawer,
-              drawerDragOffset: drawerDragOffset
-            )
-          )
-          .animation(drawerAnimation, value: isShowingDrawer)
-          .accessibilityHidden(!isDrawerPresented)
-
-          shellContent
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
-            .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingDrawer)
-            .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
-
-          AppShellRightRail(
-            item: lastEntityContext,
-            onTalk: openTalkOverlay,
-            onEditInChat: { prompt in
-              applyOpenPane(.none)
-              chatDraft = prompt
-              selectTab(.chat)
-            },
-            onClose: { applyOpenPane(.none) }
-          )
-          .frame(width: railWidth)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-          .offset(x: rightRailOffset(railOpenOffset: railWidth))
-          .opacity(
-            appShellRightRailOpacity(
-              isShowing: isShowingRightRail,
-              dragOffset: isReduceMotionEnabled ? 0 : railDragOffset
-            )
-          )
-          .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
-          .accessibilityHidden(!isShowingRightRail && railDragOffset == 0)
-          .allowsHitTesting(isShowingRightRail)
-
-          if isShowingTalkOverlay, chatEnabled || talkUnavailableMessage != nil {
-            TalkOverlayView(
-              voiceCaptureService: talkVoiceService,
-              onCancel: {
-                isShowingTalkOverlay = false
-                talkAutoSubmit = false
-                talkUnavailableMessage = nil
-                eyesFreeLaunch = nil
-              },
-              onInsertDraft: { transcript in
-                // Recovery-only handoff: a failed direct completion may preserve
-                // the transcript as an editable composer draft (#10380).
-                let handoff = VoiceMemoActionDraft.shellHandoff(fromTranscript: transcript)
-                isShowingTalkOverlay = false
-                talkAutoSubmit = false
-                selectTab(.chat)
-                chatDraft = handoff.chatDraft
-                // Recovery drafts never auto-send.
-              },
-              autoSubmit: talkAutoSubmit,
-              unavailableMessage: talkUnavailableMessage,
-              listeningCue: eyesFreeLaunch?.destination.listeningCue
-                ?? EyesFreeCaptureDestination.jovie.listeningCue,
-              onSubmit: { transcript in
-                let launch = eyesFreeLaunch ?? EyesFreeCaptureLaunch(
-                  destination: .jovie,
-                  spokenText: transcript,
-                  idempotencyKey: UUID().uuidString
-                )
-                isShowingTalkOverlay = false
-                talkAutoSubmit = false
-                talkUnavailableMessage = nil
-                selectTab(.chat)
-                onEyesFreeSubmit(launch, transcript)
-              }
-            )
-            .transition(.opacity)
-            .zIndex(10)
-          }
-
-          if let teleprompterProposal {
-            TeleprompterOverlayView(
-              viewModel: teleprompterViewModel(for: teleprompterProposal),
-              onClose: {
-                self.teleprompterProposal = nil
-              }
-            )
-            .transition(.opacity)
-            .zIndex(11)
-          }
-
-#if DEBUG
-          if isReduceMotionUITest {
-            Text("Reduce Motion Active")
-              .font(.system(size: 1))
-              .frame(width: 1, height: 1)
-              .clipped()
-              .accessibilityIdentifier("shell-reduce-motion-status")
-              .accessibilityValue(
-                didExposeInteractiveRailProgressForUITest
-                  ? "Interactive progress exposed"
-                  : "Interactive progress hidden"
-              )
-              .allowsHitTesting(false)
-          }
-#endif
+      shellSurface(detail: nil)
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $selectedLibraryAsset) { asset in
+          shellSurface(detail: asset)
+            .toolbar(.visible, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .simultaneousGesture(
-          edgeRailGesture(
-            openOffset: openOffset,
-            containerWidth: proxy.size.width
-          )
-        )
-        .coordinateSpace(name: "app-shell")
-        .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
-          railSwipeExclusionStore.frames = frames
-        }
-        .onChange(of: isRailGestureActive) { _, isActive in
-          guard !isActive else { return }
-          // GestureState resets on both completion and cancellation. Defer the
-          // cleanup so onEnded can still inspect the latched eligibility bit.
-          DispatchQueue.main.async {
-            guard !isRailGestureActive else { return }
-            isRailGestureBlockedForCurrentDrag = false
-            resetRailDragOffsets()
-          }
-        }
-        .onChange(of: drawerDragOffset) { _, offset in
-          recordInteractiveRailProgressForUITest(offset)
-        }
-        .onChange(of: railDragOffset) { _, offset in
-          recordInteractiveRailProgressForUITest(offset)
-        }
+    }
+    .onChange(of: selectedLibraryAsset) {
+      if selectedLibraryAsset == nil {
+        railSwipeExclusionStore.detailFrames = []
+        applyOpenPane(.none)
       }
-      .navigationBarHidden(true)
     }
     .background(JovieColor.backgroundBase)
     .sheet(item: $entityContext) { item in
@@ -575,6 +404,194 @@ struct AppShellView<
     }
   }
 
+  private func shellSurface(detail: LibraryAsset?) -> some View {
+    GeometryReader { proxy in
+      let openOffset = drawerOpenOffset(safeAreaLeading: proxy.safeAreaInsets.leading)
+      let isDrawerPresented = appShellDrawerIsPresented(
+        isShowingDrawer: isShowingDrawer,
+        drawerDragOffset: drawerDragOffset
+      )
+
+      // Layer stack (bottom → top): drawer rail → home → right rail → overlays.
+      ZStack(alignment: .leading) {
+        AppShellLeftDrawer(
+          isPresented: isDrawerPresented,
+          profile: profile,
+          chatEnabled: chatEnabled,
+          audienceEnabled: audienceEnabled,
+          selectedTab: selectedTab,
+          recentConversations: recentConversations,
+          isLoadingConversations: isLoadingConversations,
+          activeConversationID: activeConversationID,
+          drawerWidth: drawerWidth,
+          onSelectTab: { tab in
+            closeDrawerThenSelect(tab)
+          },
+          onStartNewChat: {
+            closeDrawer()
+            startNewChat()
+          },
+          onSelectConversation: { conversationID in
+            closeDrawer()
+            onSelectConversation(conversationID)
+            selectTab(.chat)
+          },
+          onOpenSettings: {
+            closeDrawer()
+            // Commit the pane dismissal before asking SwiftUI to present
+            // the full-screen cover. Presenting in the same transaction as
+            // the animated drawer close can drop the cover request.
+            DispatchQueue.main.async {
+              isShowingSettings = true
+            }
+          },
+          onTalk: {
+            closeDrawer()
+            openTalkOverlay()
+          },
+          onOpenPublicProfile: {
+            openPublicProfile()
+          },
+          onOpenProfileQR: {
+            openProfileQR()
+          }
+        )
+        .opacity(
+          appShellDrawerBasePlaneOpacity(
+            isShowingDrawer: isShowingDrawer,
+            drawerDragOffset: drawerDragOffset
+          )
+        )
+        .animation(drawerAnimation, value: isShowingDrawer)
+        .accessibilityHidden(!isDrawerPresented)
+
+        shellContent(detail: detail)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
+          .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingDrawer)
+          .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
+
+        AppShellRightRail(
+          item: lastEntityContext,
+          onTalk: openTalkOverlay,
+          onEditInChat: { prompt in
+            applyOpenPane(.none)
+            chatDraft = prompt
+            selectTab(.chat)
+          },
+          onClose: { applyOpenPane(.none) }
+        )
+        .frame(width: railWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .opacity(
+          appShellRightRailOpacity(
+            isShowing: isShowingRightRail,
+            dragOffset: isReduceMotionEnabled ? 0 : railDragOffset
+          )
+        )
+        .animation(isReduceMotionEnabled ? JovieMotion.subtle : nil, value: isShowingRightRail)
+        .offset(x: rightRailOffset(railOpenOffset: railWidth))
+        .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
+        .accessibilityHidden(!isShowingRightRail && railDragOffset == 0)
+        .allowsHitTesting(isShowingRightRail)
+
+        if isShowingTalkOverlay, chatEnabled || talkUnavailableMessage != nil {
+          TalkOverlayView(
+            voiceCaptureService: talkVoiceService,
+            onCancel: {
+              isShowingTalkOverlay = false
+              talkAutoSubmit = false
+              talkUnavailableMessage = nil
+              eyesFreeLaunch = nil
+            },
+            onInsertDraft: { transcript in
+              // Recovery-only handoff: a failed direct completion may preserve
+              // the transcript as an editable composer draft (#10380).
+              let handoff = VoiceMemoActionDraft.shellHandoff(fromTranscript: transcript)
+              isShowingTalkOverlay = false
+              talkAutoSubmit = false
+              selectTab(.chat)
+              chatDraft = handoff.chatDraft
+              // Recovery drafts never auto-send.
+            },
+            autoSubmit: talkAutoSubmit,
+            unavailableMessage: talkUnavailableMessage,
+            listeningCue: eyesFreeLaunch?.destination.listeningCue
+              ?? EyesFreeCaptureDestination.jovie.listeningCue,
+            onSubmit: { transcript in
+              let launch = eyesFreeLaunch ?? EyesFreeCaptureLaunch(
+                destination: .jovie,
+                spokenText: transcript,
+                idempotencyKey: UUID().uuidString
+              )
+              isShowingTalkOverlay = false
+              talkAutoSubmit = false
+              talkUnavailableMessage = nil
+              selectTab(.chat)
+              onEyesFreeSubmit(launch, transcript)
+            }
+          )
+          .transition(.opacity)
+          .zIndex(10)
+        }
+
+        if let teleprompterProposal {
+          TeleprompterOverlayView(
+            viewModel: teleprompterViewModel(for: teleprompterProposal),
+            onClose: {
+              self.teleprompterProposal = nil
+            }
+          )
+          .transition(.opacity)
+          .zIndex(11)
+        }
+
+#if DEBUG
+        if isReduceMotionUITest {
+          Text("Reduce Motion Active")
+            .font(.system(size: 1))
+            .frame(width: 1, height: 1)
+            .clipped()
+            .accessibilityIdentifier("shell-reduce-motion-status")
+            .accessibilityValue(
+              didExposeInteractiveRailProgressForUITest
+                ? "Interactive progress exposed"
+                : "Interactive progress hidden"
+            )
+            .allowsHitTesting(false)
+        }
+#endif
+      }
+      .simultaneousGesture(
+        edgeRailGesture(openOffset: openOffset, navigationDepth: detail == nil ? 0 : 1)
+      )
+      .coordinateSpace(name: "app-shell")
+      .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
+        if detail == nil {
+          railSwipeExclusionStore.frames = frames
+        } else {
+          railSwipeExclusionStore.detailFrames = frames
+        }
+      }
+      .onChange(of: isRailGestureActive) { _, isActive in
+        guard !isActive else { return }
+        // GestureState resets on both completion and cancellation. Defer the
+        // cleanup so onEnded can still inspect the latched eligibility bit.
+        DispatchQueue.main.async {
+          guard !isRailGestureActive else { return }
+          isRailGestureBlockedForCurrentDrag = false
+          resetRailDragOffsets()
+        }
+      }
+      .onChange(of: drawerDragOffset) { _, offset in
+        recordInteractiveRailProgressForUITest(offset)
+      }
+      .onChange(of: railDragOffset) { _, offset in
+        recordInteractiveRailProgressForUITest(offset)
+      }
+    }
+  }
+
   private var canConsiderReview: Bool {
     scenePhase == .active && !isOffline && workspaceMode == .jovie && !isReviewInteractionActive
       && !isShowingSettings && !isShowingDrawer && !isShowingRightRail
@@ -590,7 +607,7 @@ struct AppShellView<
 
   // Elevated content plane: toolbar + page ride together so the drawer
   // transform reads as one spatial move. No bottom tab bar (JOV-5201).
-  private var shellContent: some View {
+  private func shellContent(detail: LibraryAsset?) -> some View {
     let isElevated = isShowingDrawer || drawerDragOffset != 0
       || isShowingRightRail || railDragOffset != 0
 
@@ -598,7 +615,7 @@ struct AppShellView<
       ZStack {
         JovieColor.backgroundBase.ignoresSafeArea()
 
-        pagedContent
+        mainContent(detail: detail)
           .transition(pageTransition)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .clipped()
@@ -610,7 +627,7 @@ struct AppShellView<
       .accessibilityHidden(isElevated || isShowingTalkOverlay || teleprompterProposal != nil)
 
       if isElevated {
-        Color.clear
+        JovieColor.backgroundBase.opacity(0.18)
           .contentShape(Rectangle())
           .onTapGesture { closeDrawer() }
           .accessibilityHidden(true)
@@ -826,7 +843,7 @@ struct AppShellView<
   }
 
   private var drawerAnimation: Animation {
-    isReduceMotionEnabled ? JovieMotion.subtle : JovieMotion.cinematic
+    isReduceMotionEnabled ? JovieMotion.subtle : JovieMotion.spring()
   }
 
   private var isReduceMotionEnabled: Bool {
@@ -874,7 +891,7 @@ struct AppShellView<
 
   private func rightRailOffset(railOpenOffset: CGFloat) -> CGFloat {
     if isShowingRightRail {
-      return min(0, railDragOffset)
+      return min(railOpenOffset, max(0, railDragOffset))
     }
     return railOpenOffset + min(0, railDragOffset)
   }
@@ -954,7 +971,7 @@ struct AppShellView<
     case .chat:
       profileContent
     case .library:
-      libraryPagedContent
+      libraryContent(presentEntityFromLibrary, $libraryHome)
     case .calendar:
       calendarContent(openAudienceChat)
     case .inbox:
@@ -967,28 +984,16 @@ struct AppShellView<
   }
 
   @ViewBuilder
-  private var libraryPagedContent: some View {
-    ZStack {
-      libraryContent(presentEntityFromLibrary, $libraryHome)
-        .opacity(selectedLibraryAsset == nil ? 1 : 0)
-        .allowsHitTesting(selectedLibraryAsset == nil)
-        .accessibilityHidden(selectedLibraryAsset != nil)
-
-      if let asset = selectedLibraryAsset {
-        LibraryItemScreen(
-          asset: asset,
-          onBack: {
-            selectedLibraryAsset = nil
-          },
-          onEditInChat: { prompt in
-            selectedLibraryAsset = nil
-            applyOpenPane(.none)
-            chatDraft = prompt
-            selectTab(.chat)
-          }
-        )
-        .id(asset.id)
+  private func mainContent(detail: LibraryAsset?) -> some View {
+    if let asset = detail {
+      LibraryItemScreen(asset: asset) { prompt in
+        applyOpenPane(.none)
+        chatDraft = prompt
+        selectTab(.chat)
       }
+      .id(asset.id)
+    } else {
+      pagedContent
     }
   }
 
@@ -1017,33 +1022,38 @@ struct AppShellView<
     }
   }
 
-  private func isRailSwipeExcluded(at startLocation: CGPoint) -> Bool {
-    guard AppShellGesturePolicy.appliesSubviewExclusion(
-      selectedTab: selectedTab,
-      isShowingDrawer: isShowingDrawer,
-      isShowingRightRail: isShowingRightRail
-    ) else { return false }
-    return railSwipeExclusionStore.frames.contains(where: { $0.contains(startLocation) })
+  private var openPane: AppShellOpenPane {
+    if isShowingDrawer { return .sidebar }
+    if isShowingRightRail { return .rail }
+    return .none
   }
 
-  /// Chat-home pans open rails (JOV-5201). Other surfaces keep edge drags.
-  /// Horizontal pans never page between tabs.
-  private func edgeRailGesture(openOffset: CGFloat, containerWidth: CGFloat) -> some Gesture {
+  private func isRailSwipeExcluded(at startLocation: CGPoint, navigationDepth: Int) -> Bool {
+    AppShellGesturePolicy.isExcluded(
+      start: startLocation,
+      frames: navigationDepth == 0 ? railSwipeExclusionStore.frames : railSwipeExclusionStore.detailFrames,
+      pane: openPane
+    )
+  }
+
+  private func edgeRailGesture(openOffset: CGFloat, navigationDepth: Int) -> some Gesture {
     DragGesture(minimumDistance: 8, coordinateSpace: .named("app-shell"))
       .updating($isRailGestureActive) { _, isActive, _ in
         isActive = true
       }
       .onChanged { value in
-        guard !isRailGestureBlockedForCurrentDrag else {
-          resetRailDragOffsets()
-          return
-        }
+        guard !isRailGestureBlockedForCurrentDrag else { return }
 
         guard AppShellGesturePolicy.allowsEdgeRailDrag(
           reduceMotion: isReduceMotionEnabled,
           isKeyboardVisible: isKeyboardVisible,
           isShowingTalkOverlay: isShowingTalkOverlay,
           hasTeleprompterProposal: teleprompterProposal != nil
+        ), !isRailSwipeExcluded(at: value.startLocation, navigationDepth: navigationDepth),
+        AppShellGesturePolicy.allowsDrag(
+          translation: value.translation,
+          pane: openPane,
+          navigationDepth: navigationDepth
         ) else {
           isRailGestureBlockedForCurrentDrag = true
           resetRailDragOffsets()
@@ -1052,113 +1062,53 @@ struct AppShellView<
 
         guard AppShellGesturePolicy.showsInteractiveRailProgress(
           reduceMotion: isReduceMotionEnabled
-        ) else {
-          resetRailDragOffsets()
-          return
-        }
+        ) else { return }
 
-        guard !isRailSwipeExcluded(at: value.startLocation) else {
-          isRailGestureBlockedForCurrentDrag = true
-          resetRailDragOffsets()
-          return
-        }
-
-        if isShowingDrawer {
-          drawerDragOffset = min(0, value.translation.width)
-          railDragOffset = 0
-        } else if isShowingRightRail {
-          drawerDragOffset = 0
-          railDragOffset = max(0, value.translation.width)
-        } else if AppShellGesturePolicy.shouldFollowLeadingDrag(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          translationX: value.translation.width,
-          translationY: value.translation.height
-        ) {
-          followLeadingRailDrag(translationX: value.translation.width, openOffset: openOffset)
-        } else if AppShellGesturePolicy.shouldFollowTrailingDrag(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          containerWidth: containerWidth,
-          translationX: value.translation.width,
-          translationY: value.translation.height
-        ) {
-          followTrailingRailDrag(translationX: value.translation.width)
-        } else {
-          resetRailDragOffsets()
+        let horizontal = value.translation.width
+        switch openPane {
+        case .sidebar:
+          drawerDragOffset = max(-openOffset, horizontal)
+        case .rail:
+          railDragOffset = min(railWidth, horizontal)
+        case .none:
+          if horizontal > 0 {
+            followLeadingRailDrag(translationX: horizontal, openOffset: openOffset)
+          } else {
+            followTrailingRailDrag(translationX: horizontal)
+          }
         }
       }
       .onEnded { value in
         defer { isRailGestureBlockedForCurrentDrag = false }
 
-        guard !isRailGestureBlockedForCurrentDrag else {
+        guard !isRailGestureBlockedForCurrentDrag,
+              AppShellGesturePolicy.allowsEdgeRailDrag(
+                reduceMotion: isReduceMotionEnabled,
+                isKeyboardVisible: isKeyboardVisible,
+                isShowingTalkOverlay: isShowingTalkOverlay,
+                hasTeleprompterProposal: teleprompterProposal != nil
+              ),
+              !isRailSwipeExcluded(at: value.startLocation, navigationDepth: navigationDepth),
+              AppShellGesturePolicy.allowsDrag(
+                translation: value.translation,
+                pane: openPane,
+                navigationDepth: navigationDepth
+              ),
+              AppShellGesturePolicy.reachesSettleThreshold(
+                translationX: value.translation.width,
+                predictedX: value.predictedEndTranslation.width
+              )
+        else {
           settleRailDragOffsets()
           return
         }
 
-        guard AppShellGesturePolicy.allowsEdgeRailDrag(
-          reduceMotion: isReduceMotionEnabled,
-          isKeyboardVisible: isKeyboardVisible,
-          isShowingTalkOverlay: isShowingTalkOverlay,
-          hasTeleprompterProposal: teleprompterProposal != nil
-        ) else {
-          settleRailDragOffsets()
-          return
+        switch openPane {
+        case .sidebar, .rail:
+          applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
+        case .none:
+          applyOpenPane(value.translation.width > 0 ? .sidebar : .rail)
         }
-
-        guard !isRailSwipeExcluded(at: value.startLocation) else {
-          settleRailDragOffsets()
-          return
-        }
-
-        let predicted = value.predictedEndTranslation.width
-        if isShowingDrawer {
-          if value.translation.width < -AppShellGesturePolicy.openDistance
-            || predicted < -AppShellGesturePolicy.openPredicted
-          {
-            applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
-          } else {
-            settleRailDragOffsets()
-          }
-          return
-        }
-
-        if isShowingRightRail {
-          if AppShellGesturePolicy.isRightEdgeClose(
-            isRailOpen: true,
-            translationX: value.translation.width,
-            predictedX: predicted
-          ) {
-            applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
-          } else {
-            settleRailDragOffsets()
-          }
-          return
-        }
-
-        if AppShellGesturePolicy.isLeadingSwipeOpen(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          translationX: value.translation.width,
-          predictedX: predicted,
-          translationY: value.translation.height
-        ) {
-          applyOpenPane(AppShellPanePolicy.paneAfterLeadingSwipe(current: .none))
-          return
-        }
-
-        if AppShellGesturePolicy.isTrailingSwipeOpen(
-          selectedTab: selectedTab,
-          startX: value.startLocation.x,
-          containerWidth: containerWidth,
-          translationX: value.translation.width,
-          predictedX: predicted,
-          translationY: value.translation.height
-        ) {
-          applyOpenPane(AppShellPanePolicy.paneAfterTrailingSwipe(current: .none))
-          return
-        }
-        settleRailDragOffsets()
       }
   }
 

@@ -1248,45 +1248,6 @@ final class JovieUITests: XCTestCase {
     )
   }
 
-  func testNonChatSurfaceKeepsRailGesturesAtTheEdges() {
-    let app = launchMockApp(
-      launchArgument: "-ui-testing-library",
-      expectedElementDescription: "\"library-surface\""
-    ) {
-      $0.descendants(matching: .any)["library-surface"]
-    }
-
-    let centerLeadingStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.42))
-    let centerLeadingEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.42))
-    centerLeadingStart.press(forDuration: 0.05, thenDragTo: centerLeadingEnd)
-    XCTAssertFalse(app.descendants(matching: .any)["shell-drawer"].isHittable)
-
-    let leftEdgeStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.42))
-    let leftEdgeEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.42))
-    leftEdgeStart.press(forDuration: 0.05, thenDragTo: leftEdgeEnd)
-    let profileSurface = app.buttons["shell-drawer-surface-shell-tab-profile"]
-    XCTAssertTrue(
-      waitForHittable(profileSurface, timeout: 3),
-      "A valid Library edge swipe did not open the drawer.\n\(app.debugDescription)"
-    )
-
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
-    XCTAssertTrue(waitForNotHittable(profileSurface, timeout: 3))
-
-    let centerTrailingStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.42))
-    let centerTrailingEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.42))
-    centerTrailingStart.press(forDuration: 0.05, thenDragTo: centerTrailingEnd)
-    XCTAssertFalse(app.descendants(matching: .any)["shell-right-rail"].isHittable)
-
-    let rightEdgeStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.42))
-    let rightEdgeEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.42))
-    rightEdgeStart.press(forDuration: 0.05, thenDragTo: rightEdgeEnd)
-    XCTAssertTrue(
-      waitForHittable(app.descendants(matching: .any)["shell-right-rail"], timeout: 3),
-      "A valid Library trailing-edge swipe did not open the right rail.\n\(app.debugDescription)"
-    )
-  }
-
   func testAdminSettingsWorkspaceSwitchUpdatesOvieAndRestoresJovie() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-chat-all-components",
@@ -1673,7 +1634,7 @@ final class JovieUITests: XCTestCase {
       "Existing left rail must stay reachable on the item screen.\n\(app.debugDescription)"
     )
     XCTAssertTrue(
-      app.buttons["library-item-back"].exists,
+      app.navigationBars.buttons.firstMatch.exists,
       "Item screen must expose back to the library list.\n\(app.debugDescription)"
     )
 
@@ -1683,6 +1644,13 @@ final class JovieUITests: XCTestCase {
       "Item screen must reuse the existing sidebar, not a new nav.\n\(app.debugDescription)"
     )
     attachScreenshot(named: "library-item-screen", app: app)
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+    XCTAssertTrue(waitForHittable(app.buttons["shell-drawer-open"], timeout: 3))
+
+    let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.80, dy: 0.55))
+    edge.press(forDuration: 0.05, thenDragTo: end)
+    XCTAssertTrue(waitForHittable(asset, timeout: 3), "System back swipe must return to Work")
   }
 
   func testLibraryEmptyLaunchShowsEmptyFilterCopy() {
@@ -2443,7 +2411,7 @@ final class JovieUITests: XCTestCase {
     return nil
   }
 
-  private func launchMockApp(
+  func launchMockApp(
     launchArgument: String,
     additionalLaunchArguments: [String] = [],
     expectedElementDescription: String,
@@ -2528,7 +2496,7 @@ final class JovieUITests: XCTestCase {
     start.press(forDuration: 0.05, thenDragTo: end)
   }
 
-  private func waitForHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+  func waitForHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
 
     while Date() < deadline {
@@ -2720,7 +2688,7 @@ final class JovieUITests: XCTestCase {
     _ = app.wait(for: .notRunning, timeout: 5)
   }
 
-  private func attachScreenshot(named name: String, app: XCUIApplication) {
+  func attachScreenshot(named name: String, app: XCUIApplication) {
     let screenshot = app.screenshot()
     let attachment = XCTAttachment(screenshot: screenshot)
     attachment.name = "iOS \(name)"

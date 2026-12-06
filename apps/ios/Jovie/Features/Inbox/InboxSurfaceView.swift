@@ -226,7 +226,6 @@ private struct InboxActionCard: View {
           .opacity(dragOffset < -20 ? 1 : 0)
       }
       .padding(.horizontal, JovieSpacing.large)
-
       cardBody
         .offset(x: reduceMotion ? 0 : dragOffset)
         .gesture(swipeGesture)
@@ -244,6 +243,7 @@ private struct InboxActionCard: View {
           }
         }
     }
+    .appShellRailSwipeExcluded()
     .accessibilityIdentifier("inbox-item-\(item.id)")
     .accessibilityHint(
       item.summerCard == nil
