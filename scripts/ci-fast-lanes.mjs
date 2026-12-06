@@ -1187,6 +1187,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/merge-group-victim-rearm.test.mjs',
   'scripts/lib/__tests__/pr-unacquired-runner-rerun.test.mjs scripts/lib/__tests__/main-release-runner-rerun.test.mjs',
   'scripts/automation-liveness-gate.test.mjs',
+  'scripts/liveness-run-list-cache.test.mjs',
   'scripts/dequeue-held-reason.test.mjs',
   'scripts/lib/__tests__/self-hosted-jobs.test.mjs',
   'scripts/release-lag-check.test.mjs',
