@@ -320,7 +320,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
   // Repository guidance; no rendered route or application import consumes it.
-  'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
