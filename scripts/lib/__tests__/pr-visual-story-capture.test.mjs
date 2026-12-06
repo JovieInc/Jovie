@@ -163,3 +163,41 @@ describe('footer interaction proof follows the theme switching flag', () => {
     expect(footer).toContain('NEXT_PUBLIC_FEATURE_THEME_SWITCHING');
   });
 });
+
+const story = id => `/iframe.html?id=${id}&viewMode=story`;
+
+describe('story capture for pages and fan-facing templates', () => {
+  it.each([
+    [
+      'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
+      'internal-chatuiplayground--catalog',
+    ],
+    [
+      'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
+      'pages-dashboard-release-plan--empty',
+    ],
+    [
+      'apps/web/lib/email/templates/release-day-notification.ts',
+      'pages-fan-notifications--release-day',
+    ],
+    [
+      'apps/web/lib/notifications/client.ts',
+      'pages-fan-notifications--subscribe-confirmation',
+    ],
+    [
+      'apps/web/components/features/library-share/LibraryShareDropSurface.tsx',
+      'public-routes-librarysharedrop-states--expired',
+    ],
+  ])('captures %s through its story', (file, id) => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.routes).toEqual([story(id)]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it('still fails closed for an unmapped admin page', () => {
+    const file = 'apps/web/app/app/(shell)/admin/other/page.tsx';
+    expect(routeChangedFiles([file]).missingCoverage).toEqual([
+      { file, reason: 'unsupported-surface' },
+    ]);
+  });
+});

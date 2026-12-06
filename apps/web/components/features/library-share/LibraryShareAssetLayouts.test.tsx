@@ -33,7 +33,7 @@ describe('LibraryShareAssetLayouts', () => {
     );
 
     expect(screen.getByTestId('library-share-empty')).toHaveTextContent(
-      'No assets in this drop yet.'
+      'No assets in this share yet.'
     );
     await expectNoA11yViolations(container);
   });

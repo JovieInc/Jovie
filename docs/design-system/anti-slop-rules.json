@@ -1883,6 +1883,27 @@
     },
     {
       "id": "ASR-064",
+      "title": "Editorial media follows the scene palette",
+      "statement": "Rank media by measured pixels. A frame must be at least 90% grayscale, blue, purple or pink. A set uses one scene accent. Red and green details require semantic intent and a blue, purple or pink accent in the set.",
+      "rationale": "Album covers, demos and other editorial media share the palette of the page and the pieces shown beside them.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "JOV-16666",
+        "quote": "Never show two pieces that clash side by side."
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "planned",
+        "check": "scripts/invariants/art-direction/media-color-fit.mjs",
+        "evidence": []
+      }
+    },
+    {
+      "id": "ASR-065",
       "title": "Freshly steamed wardrobe",
       "statement": "Clothes look freshly steamed, with natural drape, rolls and soft folds. Exclude sharp storage fold lines, closet creases and unironed wrinkle patterns.",
       "rationale": "Wardrobe should look prepared for the shoot.",
@@ -1902,7 +1923,7 @@
       }
     },
     {
-      "id": "ASR-065",
+      "id": "ASR-066",
       "title": "Distinct people in generated media",
       "statement": "Compare people within the shot and across the character set. Give each distinct adult character their own build, proportions, posture, clothing fit and standout feature. Preserve returning identities.",
       "rationale": "Repeated silhouettes and poses make people look cloned.",
@@ -1922,7 +1943,7 @@
       }
     },
     {
-      "id": "ASR-066",
+      "id": "ASR-067",
       "title": "No foreground bare soles toward the lens",
       "statement": "When a bare foot is clearly nearer the camera than the head, elongate the pose so the top leads and the flat sole faces away. Allow shoes and heels or curled toes at roughly head depth.",
       "rationale": "Lens-facing soles dominate feet-first compositions.",

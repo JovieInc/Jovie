@@ -57,7 +57,7 @@ const OFFER_HIGHLIGHTS = [
   {
     icon: Mail,
     label: 'Release Emails',
-    detail: 'Email your verified subscribers when new music drops',
+    detail: 'Email your verified subscribers when new music launches',
   },
   {
     icon: BarChart3,

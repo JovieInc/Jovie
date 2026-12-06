@@ -16,7 +16,7 @@ import {
 } from '@/lib/release-planning/demo-plan';
 
 const RELEASE_PLAN_SUBTITLE =
-  "Four tracks. We'll generate the singles, remix, visualizer, acoustic, lyric video, merch drop, tour tie-in, media moment, and anniversary - Friday-locked.";
+  "Four tracks. We'll generate the singles, remix, visualizer, acoustic, lyric video, merch launch, tour tie-in, media moment, and anniversary - Friday-locked.";
 
 export default function ReleasePlanPage() {
   const enabled = useAppFlag('RELEASE_PLAN_DEMO');

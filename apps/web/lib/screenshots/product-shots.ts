@@ -178,9 +178,9 @@ export const PRODUCT_SHOTS = [
       '[data-testid="profile-identity-header"]',
       '[data-testid="profile-pac"]',
     ],
-    padding: 48,
+    padding: { top: 40, right: 48, bottom: 48, left: 48 },
     frame: 'bare',
-    displayWidth: 820,
+    displayWidth: 912,
     sources: [
       'apps/web/lib/tim-white.ts',
       'apps/web/components/features/home/home-surface-seed.ts',
