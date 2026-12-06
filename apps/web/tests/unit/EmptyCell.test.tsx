@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { TooltipProvider } from '@jovie/ui';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
 
@@ -46,12 +47,20 @@ describe('EmptyCell', () => {
       expect(spans.length).toBe(1);
     });
 
-    // Note: Tooltip tests require TooltipProvider wrapper from @jovie/ui
-    // These tests focus on the basic rendering behavior
-    it('accepts tooltip prop', () => {
-      // Component should accept tooltip prop without errors in type checking
-      const component = <EmptyCell tooltip='No release date set' />;
-      expect(component.props.tooltip).toBe('No release date set');
+    it('explains the missing value when the marker receives focus', async () => {
+      render(
+        <TooltipProvider delayDuration={0}>
+          <EmptyCell tooltip='No release date set' />
+        </TooltipProvider>
+      );
+
+      const marker = screen.getByText('—');
+      fireEvent.focus(marker);
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'No release date set'
+      );
+      expect(marker).toHaveAccessibleDescription('No release date set');
     });
   });
 
