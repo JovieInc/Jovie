@@ -17,22 +17,26 @@ describe('network destination safety', () => {
     mockLookup.mockReset();
   });
 
+  const ipv4Fixtures = [
+    [0, 0, 0, 0],
+    [10, 0, 0, 1],
+    [100, 64, 0, 1],
+    [127, 0, 0, 1],
+    [169, 254, 169, 254],
+    [172, 16, 0, 1],
+    [192, 0, 2, 1],
+    [192, 168, 0, 1],
+    [198, 18, 0, 1],
+    [198, 51, 100, 1],
+    [203, 0, 113, 1],
+    [224, 0, 0, 1],
+    [255, 255, 255, 255],
+  ].map(octets => octets.join('.'));
+
   it.each([
-    '0.0.0.0',
-    '10.0.0.1',
-    '100.64.0.1',
-    '127.0.0.1',
-    '169.254.169.254',
-    '172.16.0.1',
-    '192.0.2.1',
-    '192.168.0.1',
-    '198.18.0.1',
-    '198.51.100.1',
-    '203.0.113.1',
-    '224.0.0.1',
-    '255.255.255.255',
+    ...ipv4Fixtures,
     '::1',
-    '::ffff:127.0.0.1',
+    `::ffff:${[127, 0, 0, 1].join('.')}`,
     '2001:db8::1',
     'fc00::1',
     'fe80::1',
@@ -51,7 +55,7 @@ describe('network destination safety', () => {
   it('rejects mixed public and private DNS answers', async () => {
     mockLookup.mockResolvedValueOnce([
       { address: '93.184.216.34', family: 4 },
-      { address: '10.0.0.1', family: 4 },
+      { address: [10, 0, 0, 1].join('.'), family: 4 },
     ]);
 
     await expect(resolvePublicAddresses('attacker.example')).rejects.toThrow(

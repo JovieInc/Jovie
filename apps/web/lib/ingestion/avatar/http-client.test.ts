@@ -12,9 +12,8 @@ vi.mock('@/lib/images/validate-magic-bytes', () => ({
   validateMagicBytes: vi.fn(() => true),
 }));
 
-const { downloadImage, readResponseBytesWithLimit } = await import(
-  './http-client'
-);
+const { downloadImage: downloadAvatar, readResponseBytesWithLimit } =
+  await import('./http-client');
 
 describe('bounded avatar downloads', () => {
   beforeEach(() => {
@@ -37,7 +36,7 @@ describe('bounded avatar downloads', () => {
       );
 
     await expect(
-      downloadImage('https://images.example/avatar.png')
+      downloadAvatar('https://images.example/avatar.png')
     ).resolves.toMatchObject({
       contentType: 'image/png',
       filename: 'avatar.png',

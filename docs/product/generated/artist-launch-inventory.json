@@ -7702,27 +7702,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/onboarding/actions/avatar.ts",
-      "kind": "action",
-      "export": "getSafeUploadUrl",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/onboarding/actions/avatar.ts",
-      "kind": "action",
-      "export": "handleBackgroundAvatarUpload",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/onboarding/actions/avatar.ts",
-      "kind": "action",
-      "export": "uploadRemoteAvatar",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/onboarding/actions/connect-spotify.ts",
       "kind": "action",
       "export": "connectOnboardingSpotifyArtist",
