@@ -2815,10 +2815,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-mode-card-accent: var(--noir-ion-pulse);
 }
 
-.profile-mode-card[data-accent="orange"] {
-  --profile-mode-card-accent: var(--noir-ion-orange);
-}
-
 .profile-mode-card[data-accent-strength="art"] {
   --profile-mode-card-chroma: 0.38;
 }

@@ -1,0 +1,29 @@
+import 'server-only';
+
+import {
+  SUMMER_UNAVAILABLE_ISSUE,
+  summerCardApproval,
+} from '@/lib/ovie/summer-approval-producer';
+import { listSummerCards } from '@/lib/ovie/summer-cards.server';
+import { type ApprovalProducer, createApprovalQueue } from './queue';
+import { dbApprovalQueueStore } from './queue-store.server';
+
+/**
+ * Summer cards waiting on the founder: the queue's first producer. Later
+ * sources (`design`, `would-you-buy`, `taste`, creator approvals) are new
+ * producers in this list; the queue core does not change for them.
+ */
+export const summerApprovalProducer: ApprovalProducer = {
+  source: 'summer',
+  workspace: 'ov',
+  unavailableIssue: SUMMER_UNAVAILABLE_ISSUE,
+  async produce() {
+    const cards = await listSummerCards({ status: 'pending' });
+    return cards.map(summerCardApproval);
+  },
+};
+
+export const approvalQueue = createApprovalQueue({
+  store: dbApprovalQueueStore,
+  producers: [summerApprovalProducer],
+});

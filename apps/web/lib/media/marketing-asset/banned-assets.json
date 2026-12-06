@@ -1,0 +1,6 @@
+{
+  "$comment": "Config-driven banned-asset list. Match is exact after normalising (lowercase, alphanumerics only). Seeded empty: no release title in the repo's copy or asset lints is banned by name, so none is invented here. Add entries through a reviewed PR.",
+  "titles": [],
+  "filenameFragments": [],
+  "sha256": []
+}

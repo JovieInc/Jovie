@@ -5,9 +5,11 @@
  *
  * - Background only: the accent tints a card's background gradient. Text,
  *   glyphs, and CTAs stay neutral, and the focus/link accent never rotates.
- * - Visual order: Ion (blue) → Ultra (purple) → Pulse (pink). Orange enters
- *   only after those three have been used on the surface. Adjacent cards never
- *   share an accent.
+ * - Brand hues only: Ion (blue), Ultra (purple), Pulse (pink), as thin edges
+ *   or glows. Nothing earth-toned or orange; green and red are semantic only
+ *   and never decorative (Tim, 2026-12-05).
+ * - Visual order: Ion → Ultra → Pulse, wrapping. Adjacent cards never share an
+ *   accent.
  * - Image anchor: a card carrying artwork or a photo may name the accent that
  *   complements its art. That anchor wins (unless it would repeat the previous
  *   card), the rotation continues from it, and the card is desaturated
@@ -21,17 +23,9 @@ export const PROFILE_CARD_ACCENTS = Object.freeze([
   'ion',
   'ultra',
   'pulse',
-  'orange',
 ] as const);
 
 export type ProfileCardAccent = (typeof PROFILE_CARD_ACCENTS)[number];
-
-/** The three accents that rotate before orange may enter. */
-const PRIMARY_ROTATION: readonly ProfileCardAccent[] = [
-  'ion',
-  'ultra',
-  'pulse',
-];
 
 /**
  * `text` cards keep more chroma. `art` cards sit behind artwork or a photo and
@@ -53,11 +47,10 @@ export interface ProfileCardAccentAssignment {
 
 /**
  * Default anchor for release artwork until per-artwork palette data exists.
- * Ultra is the Pen-approved choice for the featured Listen card: violet sits
- * beside both cool artwork and skin tones without clashing, where pink and
- * orange fight faces. Callers with real palette data pass their own anchor.
+ * Pulse is the choice for the featured Listen card so Events (Ion) and Get
+ * updates (Ultra) keep their own hue. Callers with real palette data pass their own anchor.
  */
-export const DEFAULT_ARTWORK_ACCENT: ProfileCardAccent = 'ultra';
+export const DEFAULT_ARTWORK_ACCENT: ProfileCardAccent = 'pulse';
 
 function nextInCycle(
   cycle: readonly ProfileCardAccent[],
@@ -87,22 +80,18 @@ export function resolveProfileCardAccents(
 
   for (const card of cards) {
     const anchor = card.imageAnchor ?? null;
-    let accent: ProfileCardAccent;
-
-    if (anchor && anchor !== previous) {
-      accent = anchor;
-    } else {
-      const hasUnusedPrimary = PRIMARY_ROTATION.some(item => !used.has(item));
-      accent =
-        (hasUnusedPrimary
-          ? nextInCycle(PRIMARY_ROTATION, previous, item => !used.has(item))
-          : null) ??
-        (used.has('orange') || previous === 'orange' ? null : 'orange') ??
-        // Every accent is spent: keep cycling all four, never repeating the
-        // previous card.
-        nextInCycle(PROFILE_CARD_ACCENTS, previous, () => true) ??
-        'ion';
-    }
+    const accent: ProfileCardAccent =
+      anchor && anchor !== previous
+        ? anchor
+        : (nextInCycle(
+            PROFILE_CARD_ACCENTS,
+            previous,
+            item => !used.has(item)
+          ) ??
+          // Every accent is spent: keep cycling, never repeating the
+          // previous card.
+          nextInCycle(PROFILE_CARD_ACCENTS, previous, () => true) ??
+          'ion');
 
     used.add(accent);
     previous = accent;
@@ -116,20 +105,28 @@ export function resolveProfileCardAccents(
 }
 
 /**
- * Mode cards on the public profile, in visual (tab) order: the featured
- * Listen card on Home, Events, Payments on About, then Stay close. Each mode
- * renders one card at a time, so rotating across the whole sequence keeps
- * every card's accent distinct from its neighbours as the visitor moves
- * between tabs.
+ * Mode cards on the public profile, in desktop visual order: the featured
+ * Selected work (Listen) card, Events, Get updates, then Payments. Each kind
+ * has a fixed hue so a card keeps its identity across surfaces, and neighbours
+ * in this order never share one.
  */
 export const PROFILE_MODE_CARD_ORDER = Object.freeze([
   'listen',
   'events',
-  'payments',
   'stay-close',
+  'payments',
 ] as const);
 
 export type ProfileModeCardKind = (typeof PROFILE_MODE_CARD_ORDER)[number];
+
+const MODE_CARD_ACCENT: Readonly<
+  Record<ProfileModeCardKind, ProfileCardAccent>
+> = Object.freeze({
+  listen: 'pulse',
+  events: 'ion',
+  'stay-close': 'ultra',
+  payments: 'ion',
+});
 
 export function resolveProfileModeCardAccents(
   options: Readonly<{
@@ -137,18 +134,22 @@ export function resolveProfileModeCardAccents(
     readonly listenArtworkAccent?: ProfileCardAccent | null;
   }> = {}
 ): Readonly<Record<ProfileModeCardKind, ProfileCardAccentAssignment>> {
-  const listenAnchor = options.listenArtworkAccent ?? null;
-  const assignments = resolveProfileCardAccents(
-    PROFILE_MODE_CARD_ORDER.map(kind =>
-      kind === 'listen'
-        ? { imageAnchor: listenAnchor, hasImage: Boolean(listenAnchor) }
-        : {}
-    )
-  );
+  const anchor = options.listenArtworkAccent ?? null;
+  // An anchor equal to the Events hue would repeat on the neighbouring card.
+  const listen: ProfileCardAccent =
+    anchor && anchor !== MODE_CARD_ACCENT.events
+      ? anchor
+      : MODE_CARD_ACCENT.listen;
 
   return Object.freeze(
     Object.fromEntries(
-      PROFILE_MODE_CARD_ORDER.map((kind, index) => [kind, assignments[index]])
+      PROFILE_MODE_CARD_ORDER.map(kind => [
+        kind,
+        {
+          accent: kind === 'listen' ? listen : MODE_CARD_ACCENT[kind],
+          strength: kind === 'listen' && anchor ? 'art' : 'text',
+        },
+      ])
     ) as Record<ProfileModeCardKind, ProfileCardAccentAssignment>
   );
 }

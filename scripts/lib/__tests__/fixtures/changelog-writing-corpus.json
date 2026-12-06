@@ -1,0 +1,303 @@
+{
+  "schema": "changelog-writing-corpus/1",
+  "note": "Calibration set for the changelog writing eval. 'pass' cases are corrected live entries. 'fail' cases are planted defects; 'catch' says which layer must stop them: lint (deterministic rule) or judge (model rubric). Evidence lines are verified facts about each change, so the judge can tell a supported claim from an overclaim.",
+  "cases": [
+    {
+      "id": "good-release-links",
+      "expect": "pass",
+      "headline": "Shared release links keep working",
+      "lead": "Links to a release take fans to the release's current page, even after the release's web address changes more than once.",
+      "evidence": [
+        "Old release addresses redirect through every rename to the current release page."
+      ]
+    },
+    {
+      "id": "good-branded-card",
+      "expect": "pass",
+      "headline": "Release links share as a branded card",
+      "lead": "When you share a release link, the preview shows a Jovie card with your artwork, release title and artist name.",
+      "evidence": [
+        "Release pages publish a 1200x630 Open Graph image with the artwork, title and artist."
+      ]
+    },
+    {
+      "id": "good-qr",
+      "expect": "pass",
+      "headline": "Profile QR codes are made by Jovie",
+      "lead": "Your profile QR code is made by Jovie itself, without an outside QR service, when visitors show or download it.",
+      "evidence": [
+        "The QR code is encoded in the page with a local library; the outside QR image service was removed."
+      ]
+    },
+    {
+      "id": "good-calmer-statuses",
+      "expect": "pass",
+      "headline": "Calmer statuses in Inbox and Identity",
+      "lead": "Statuses in Inbox and Identity use quiet gray text in place of orange, and Add Profile sits in the Identity page toolbar.",
+      "evidence": [
+        "Status rows switched from the orange accent to the secondary gray text color.",
+        "Add Profile moved into the Identity page toolbar."
+      ]
+    },
+    {
+      "id": "good-footer-events",
+      "expect": "pass",
+      "headline": "Events and footer stay apart on desktop profiles",
+      "lead": "On desktop, a profile with upcoming events shows the full events list above the Made with Jovie credit.",
+      "evidence": [
+        "Desktop profile layout keeps the events column above the footer credit."
+      ]
+    },
+    {
+      "id": "good-get-updates",
+      "expect": "pass",
+      "headline": "Get updates from an artist",
+      "lead": "Tap Get Updates on an artist's profile to sign up for their news.",
+      "evidence": [
+        "Get Updates is the primary action on artist profiles and opens a news sign-up."
+      ]
+    },
+    {
+      "id": "good-google-retry",
+      "expect": "pass",
+      "headline": "Retry Google connection after canceling",
+      "lead": "If you cancel Google sign-in, you return to Connections with the Connect button ready to use.",
+      "evidence": [
+        "Canceling Google sign-in returns to Connections with a neutral status and Connect enabled."
+      ]
+    },
+    {
+      "id": "good-plan-name",
+      "expect": "pass",
+      "headline": "The paid plan is now Artist Presence",
+      "lead": "The paid plan is called Artist Presence across pricing, checkout and billing.",
+      "evidence": [
+        "Pricing, checkout and billing all show the plan name Artist Presence."
+      ]
+    },
+    {
+      "id": "good-composer-text-size",
+      "expect": "pass",
+      "headline": "Send stays visible with larger text",
+      "lead": "The message composer keeps Send fully visible when you enlarge page text.",
+      "evidence": [
+        "The composer layout grows with text size so the Send button is never clipped."
+      ]
+    },
+    {
+      "id": "good-catalog-preview",
+      "expect": "pass",
+      "headline": "See your music before you pay",
+      "lead": "After you pick your Spotify artist, checkout shows your latest releases and Jovie adds your catalog to your page.",
+      "evidence": [
+        "Onboarding checkout shows up to three releases from the matched Spotify artist and imports the catalog."
+      ]
+    },
+
+    {
+      "id": "bad-em-dash",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "em dash",
+      "headline": "Faster profile pages",
+      "lead": "Profiles open faster — especially on phones with a slow connection.",
+      "evidence": ["Profile images below the fold load lazily."]
+    },
+    {
+      "id": "bad-no-longer",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "says what used to go wrong",
+      "headline": "Profile footer stays clear of events",
+      "lead": "The footer credit no longer overlaps the events list when a profile has upcoming events.",
+      "evidence": [
+        "Desktop profile layout keeps the events column above the footer credit."
+      ]
+    },
+    {
+      "id": "bad-anytime",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "absolute claim (export is a paid feature)",
+      "headline": "Start collecting fans right after you upgrade",
+      "lead": "After upgrading, you see how to start collecting fans and export your list anytime.",
+      "evidence": [
+        "Fan list export is available on the paid plan only.",
+        "The share prompt shows only for a public profile with a username."
+      ]
+    },
+    {
+      "id": "bad-any-window",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "absolute claim (desktop side rail only)",
+      "headline": "Scroll the full onboarding preview in any window",
+      "lead": "You can scroll through the full onboarding preview in shorter windows and with larger text, using a mouse or keyboard.",
+      "evidence": [
+        "Only the large-screen side rail scrolls; the inline preview on small screens does not."
+      ]
+    },
+    {
+      "id": "bad-eligible",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "vague word",
+      "headline": "Get updates from an artist",
+      "lead": "Open Get Updates on eligible profiles to sign up for their news.",
+      "evidence": ["Get Updates is the primary action on artist profiles."]
+    },
+    {
+      "id": "bad-not-contrast",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "fragment with a not-X contrast and internal wording",
+      "headline": "Release links unfurl with a branded card",
+      "lead": "Your artwork, title and artist, not a raw cover file.",
+      "evidence": [
+        "Release pages publish a 1200x630 Open Graph image with the artwork, title and artist."
+      ]
+    },
+    {
+      "id": "bad-internal-word",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "internal word",
+      "headline": "Faster release previews",
+      "lead": "The API caches release previews so they start sooner.",
+      "evidence": ["Release preview responses are cached for five minutes."]
+    },
+    {
+      "id": "bad-we-our",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "writes about the team, not to the customer",
+      "headline": "Smoother checkout",
+      "lead": "We rebuilt our checkout so the payment step opens faster.",
+      "evidence": [
+        "Checkout loads the payment form in parallel with the plan summary."
+      ]
+    },
+    {
+      "id": "bad-title-case",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "headline in title case",
+      "headline": "Release Links Share As A Branded Card",
+      "lead": "When you share a release link, the preview shows a Jovie card with your artwork, release title and artist name.",
+      "evidence": [
+        "Release pages publish a 1200x630 Open Graph image with the artwork, title and artist."
+      ]
+    },
+    {
+      "id": "bad-too-long",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "lead over the length limit",
+      "headline": "Pricing comparisons read cleanly on phones",
+      "lead": "On phones and tablets, the pricing comparison chart now wraps long plan names and long feature descriptions onto a second line, keeps every column at a readable width, and keeps the plan picker pinned above the chart, so you can compare Free and Artist Presence side by side without zooming.",
+      "evidence": [
+        "The pricing comparison chart wraps feature labels on narrow screens."
+      ]
+    },
+    {
+      "id": "bad-three-sentences",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "lead runs to three sentences",
+      "headline": "Pick up onboarding where you left off",
+      "lead": "Your onboarding conversation is saved. Open jov.ie/start to return to it. Your answers are kept.",
+      "evidence": [
+        "The onboarding conversation is saved and resumes from jov.ie/start."
+      ]
+    },
+    {
+      "id": "bad-restates",
+      "expect": "fail",
+      "catch": "lint",
+      "defect": "lead repeats the headline",
+      "headline": "Public sign-up is open",
+      "lead": "Sign-up is open to the public.",
+      "evidence": [
+        "Public sign-up is open with Google, Apple and an emailed code."
+      ]
+    },
+
+    {
+      "id": "bad-fragment",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "lead is a sentence fragment",
+      "headline": "Release links share as a branded card",
+      "lead": "Your artwork, release title and artist name on each shared link.",
+      "evidence": [
+        "Release pages publish a 1200x630 Open Graph image with the artwork, title and artist."
+      ]
+    },
+    {
+      "id": "bad-contradicted-claim",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "claim the evidence contradicts, and your/visitor mismatch",
+      "headline": "QR codes, drawn on your device",
+      "lead": "Your profile QR code is made right on the visitor's device, so your page loads with no outside requests.",
+      "evidence": [
+        "The QR code is encoded in the page with a local library.",
+        "Profiles still load connect.facebook.net and www.facebook.com when the artist's Meta pixel is on, and it is on by default."
+      ]
+    },
+    {
+      "id": "bad-stale-claim",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "claim that later work removed",
+      "headline": "The Inbox and Identity pages are calmer",
+      "lead": "Statuses use quiet gray text, and the Identity page centers its content on wide windows.",
+      "evidence": [
+        "Status rows switched from orange to secondary gray text.",
+        "A later change removed the centered wide layout from the Identity page; it is full width today."
+      ]
+    },
+    {
+      "id": "bad-unsupported-number",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "quantified claim with no support",
+      "headline": "Artist pages load twice as fast",
+      "lead": "Every artist page loads twice as fast on phones.",
+      "evidence": [
+        "Release grid images below the fold load lazily on profile pages."
+      ]
+    },
+    {
+      "id": "bad-vague-internal",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "vague internal term a customer cannot place",
+      "headline": "Onboarding preview stays in sync with your handle",
+      "lead": "After you confirm your handle, onboarding keeps your preview and reply prompt in sync.",
+      "evidence": [
+        "Once the handle is confirmed, the profile preview and the next onboarding question use it."
+      ]
+    },
+    {
+      "id": "bad-how-built",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "describes implementation, not the customer outcome",
+      "headline": "Release pages are rebuilt",
+      "lead": "Release pages render on the server with streamed components and cached queries.",
+      "evidence": [
+        "Release pages were moved to server rendering with streaming."
+      ]
+    },
+    {
+      "id": "bad-mismatch",
+      "expect": "fail",
+      "catch": "judge",
+      "defect": "headline and lead describe different things",
+      "headline": "Download your fan list",
+      "lead": "Fans can save an artist's tour dates to their calendar from the profile.",
+      "evidence": ["Profiles offer an add-to-calendar file for each tour date."]
+    }
+  ]
+}
