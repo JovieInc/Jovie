@@ -351,9 +351,8 @@ Every escape is traced by `scripts/review-escapes.mjs` and feeds
 After any correction from a human reviewer:
 
 1. **Identify the root cause** — what rule or assumption led to the mistake?
-2. **Add a rule** to the relevant `.claude/rules/*.md` file (or skill file) that prevents the same mistake from recurring.
-3. **Add a lesson** to `LESSONS.md` with the pattern and fix.
-4. **Never repeat the same mistake** — the correction should be the last time that error occurs.
+2. **Encode it first** as the smallest lint rule, type, test or hook that blocks the mistake, and clean up existing instances so agents stop copying them.
+3. **Add prose only for judgment** a check cannot hold: a rule line in `.claude/rules/*.md` names its enforcer or is marked `<!-- judgment -->` (`scripts/anti-slop/prose-ratchet.mjs`). A lesson in `LESSONS.md` names its guard in `LESSONS.guards.json`.
 
 If you realize mid-task that you've made an assumption that turned out wrong, document it immediately without being asked.
 
