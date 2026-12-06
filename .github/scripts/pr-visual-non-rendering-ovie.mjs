@@ -1,6 +1,8 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // JOV-16860: authenticated approval queue JSON, proven by the route suite.
+  'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
   // the decision route return data; a minute clock hook has no markup. The
   // Ovie inbox and composer dock capture separately.

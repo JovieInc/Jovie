@@ -4009,6 +4009,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/approvals/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/approvals",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/audience/highlights/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/audience/highlights",

@@ -1,0 +1,248 @@
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET } from '@/app/api/mobile/v1/approvals/route';
+import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
+import type { QueuedApproval } from '@/lib/approvals/queue';
+
+const mocks = vi.hoisted(() => ({
+  resolveProfile: vi.fn(),
+  isAdmin: vi.fn(),
+  authorizeFounder: vi.fn(),
+  listOpen: vi.fn(),
+  captureError: vi.fn(),
+}));
+
+vi.mock('@/lib/mobile/ready-profile-route', () => ({
+  resolveMobileReadyProfile: mocks.resolveProfile,
+}));
+vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
+vi.mock('@/lib/ovie/summer-founder-auth', () => ({
+  authorizeFounderSummerUser: mocks.authorizeFounder,
+}));
+vi.mock('@/lib/approvals/queue-store.server', () => ({
+  dbApprovalQueueStore: { listOpen: mocks.listOpen },
+}));
+vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
+
+function makeRequest(workspace?: string) {
+  const url = new URL('https://jov.ie/api/mobile/v1/approvals');
+  if (workspace !== undefined) url.searchParams.set('workspace', workspace);
+  return new NextRequest(url, {
+    headers: {
+      Authorization: 'Bearer test-session',
+      Cookie: 'unrelated=browser',
+    },
+  });
+}
+
+const approval: QueuedApproval = {
+  contract: APPROVAL_CONTRACT,
+  id: 'approval-1',
+  recipientUserId: 'creator-1',
+  workspace: 'customer',
+  source: 'profile-approval',
+  sourceRef: 'profile-approval-1',
+  revision: 'revision-1',
+  dedupeKey: 'dedupe-1',
+  title: 'Review the profile artwork?',
+  recommendation: 'Keep the current crop.',
+  facts: ['The crop matches the approved version.'],
+  risk: 'low',
+  screenshotUrl: null,
+  deepLink: '/app/inbox',
+  decisionDefault: null,
+  state: 'open',
+  createdAt: '2026-12-06T00:00:00.000Z',
+  decidedAt: null,
+  decision: null,
+  decidedVia: null,
+  rank: 2,
+  payload: { internal: 'not for the client' },
+  claimedBy: 'internal-lease-owner',
+  leaseExpiresAt: null,
+};
+
+describe('GET /api/mobile/v1/approvals', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.resolveProfile.mockResolvedValue({
+      ok: true,
+      context: { clerkUserId: 'creator-1' },
+    });
+    mocks.isAdmin.mockResolvedValue(false);
+    mocks.authorizeFounder.mockReturnValue('forbidden');
+    mocks.listOpen.mockResolvedValue([]);
+  });
+
+  it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
+    const second = { ...approval, id: 'approval-2', rank: 3 };
+    mocks.listOpen.mockResolvedValue([approval, second]);
+
+    const request = makeRequest();
+    const response = await GET(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    const sessionRequest = mocks.resolveProfile.mock.calls[0]?.[0] as Request;
+    expect(sessionRequest.url).toBe(request.url);
+    expect(sessionRequest.headers.get('authorization')).toBe(
+      'Bearer test-session'
+    );
+    expect(sessionRequest.headers.has('cookie')).toBe(false);
+    expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
+      workspace: 'customer',
+      recipientUserId: 'creator-1',
+    });
+    expect(mocks.authorizeFounder).not.toHaveBeenCalled();
+    expect(body).toMatchObject({
+      contract: APPROVAL_CONTRACT,
+      workspace: 'customer',
+      pendingCount: 2,
+      items: [
+        { id: 'approval-1', title: approval.title },
+        { id: 'approval-2', title: approval.title },
+      ],
+    });
+    for (const item of body.items) {
+      expect(item).not.toHaveProperty('payload');
+      expect(item).not.toHaveProperty('rank');
+      expect(item).not.toHaveProperty('claimedBy');
+      expect(item).not.toHaveProperty('leaseExpiresAt');
+    }
+  });
+
+  it('refuses browser-only requests before resolving a mobile session', async () => {
+    const request = new NextRequest('https://jov.ie/api/mobile/v1/approvals', {
+      headers: { Cookie: 'unrelated=browser' },
+    });
+    expect((await GET(request)).status).toBe(401);
+    expect(mocks.resolveProfile).not.toHaveBeenCalled();
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+  });
+
+  it('requires a session before workspace or queue lookup', async () => {
+    mocks.resolveProfile.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      ),
+    });
+
+    expect((await GET(makeRequest('ov'))).status).toBe(401);
+    expect(mocks.isAdmin).not.toHaveBeenCalled();
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid workspaces and non-admin access before reading the founder queue', async () => {
+    expect((await GET(makeRequest('other'))).status).toBe(400);
+    expect((await GET(makeRequest('ov'))).status).toBe(403);
+    expect(mocks.authorizeFounder).not.toHaveBeenCalled();
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+  });
+
+  it('denies another admin access to the reserved founder partition', async () => {
+    mocks.isAdmin.mockResolvedValue(true);
+
+    expect((await GET(makeRequest('ov'))).status).toBe(403);
+    expect(mocks.authorizeFounder).toHaveBeenCalledWith('creator-1');
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+  });
+
+  it('reads only the existing founder partition for its authorized operator', async () => {
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+
+    const response = await GET(makeRequest('ov'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
+      workspace: 'ov',
+      recipientUserId: 'ov:founder',
+    });
+    await expect(response.json()).resolves.toEqual({
+      contract: APPROVAL_CONTRACT,
+      workspace: 'ov',
+      pendingCount: 0,
+      items: [],
+    });
+  });
+
+  it('projects only validated founder image paths through the existing protected route', async () => {
+    const buyerScreenshot = {
+      screenId: 'web/home',
+      screenName: 'Home',
+      capturedAt: '2026-12-06T00:00:00.000Z',
+      runId: 'run-1',
+      surfaceId: 'home',
+    };
+    const summer = {
+      ...approval,
+      workspace: 'ov',
+      source: 'summer',
+      recipientUserId: 'ov:founder',
+    };
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.listOpen.mockResolvedValue([
+      { ...summer, payload: { buyerScreenshot } },
+      {
+        ...summer,
+        id: 'bad',
+        payload: { buyerScreenshot: { ...buyerScreenshot, runId: '../other' } },
+      },
+      { ...summer, id: 'no-source', payload: null },
+      { ...summer, id: 'bad-source', payload: 'invalid' },
+      {
+        ...summer,
+        id: 'other-producer',
+        source: 'linear',
+        payload: { buyerScreenshot },
+      },
+    ]);
+    const payload = await (await GET(makeRequest('ov'))).json();
+    expect(
+      payload.items.map(
+        (item: { protectedScreenshotPath: string | null }) =>
+          item.protectedScreenshotPath
+      )
+    ).toEqual([
+      '/api/admin/hud/visual-qa/run-1/home/after',
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(payload.items[0]).not.toHaveProperty('payload');
+
+    mocks.listOpen.mockResolvedValue([
+      { ...summer, workspace: 'customer', payload: { buyerScreenshot } },
+    ]);
+    const customer = await (await GET(makeRequest('customer'))).json();
+    expect(customer.items[0].protectedScreenshotPath).toBeNull();
+  });
+
+  it('distinguishes an unavailable founder configuration from an empty queue', async () => {
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('unconfigured');
+
+    const response = await GET(makeRequest('ov'));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+  });
+
+  it('returns an unavailable response when the queue read fails', async () => {
+    mocks.listOpen.mockRejectedValue(new Error('database unavailable'));
+
+    const response = await GET(makeRequest());
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Approvals unavailable',
+    });
+    expect(mocks.captureError).toHaveBeenCalledOnce();
+  });
+});
