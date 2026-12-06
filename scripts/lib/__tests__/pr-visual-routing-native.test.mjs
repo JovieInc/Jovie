@@ -192,11 +192,35 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   ];
   assert.equal(routeChangedFiles(tests).shouldReview, false);
   for (const file of [
-    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
     'apps/ios/JovieTests/../Jovie/RootView.swift',
   ]) {
     assert.deepEqual(routeChangedFiles([...tests, file]).missingCoverage, [
       { file, reason: 'unsupported-surface' },
     ]);
   }
+});
+
+test('routes iOS shell changes to the simulator and preserves mixed web coverage', () => {
+  const files = [
+    'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
+    'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
+    'apps/ios/Jovie/Features/Chat/MobileChatMerchOptionsView.swift',
+    'apps/ios/Jovie/Features/Inbox/InboxSurfaceView.swift',
+    'apps/ios/Jovie/Features/Library/LibraryModels.swift',
+    'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
+  ];
+  for (const file of files) {
+    const route = routeChangedFiles([file]);
+    assert.equal(route.shouldReview, true);
+    assert.equal(route.iosShell, true);
+    assert.deepEqual(route.routes, []);
+    assert.equal(route.missingCoverage, undefined);
+  }
+  const mixed = routeChangedFiles([
+    ...files,
+    'apps/web/app/[username]/page.tsx',
+  ]);
+  assert.equal(mixed.iosShell, true);
+  assert.deepEqual(mixed.routes, ['/demo/showcase/public-profile']);
 });

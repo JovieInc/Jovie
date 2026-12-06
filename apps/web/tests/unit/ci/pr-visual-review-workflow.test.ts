@@ -11,7 +11,7 @@ const workflowPath = resolve(
 );
 
 function jobBlock(workflow: string, jobId: string) {
-  const start = workflow.indexOf(`  ${jobId}:`);
+  const start = workflow.indexOf(`\n  ${jobId}:\n`);
   expect(start, `missing ${jobId} job`).toBeGreaterThanOrEqual(0);
   return workflow.slice(start);
 }
@@ -66,11 +66,35 @@ describe('PR visual review workflow', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  ios-shell:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');
     expect(workflow).toContain('name: Upload visual evidence');
     expect(workflow).toContain('if-no-files-found: error');
+  });
+
+  it('requires real simulator capture for routed iOS shell changes', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const native = jobBlock(workflow, 'ios-shell');
+    const script = readFileSync(
+      resolve(repoRoot, '.github/scripts/capture-ios-shell.sh'),
+      'utf8'
+    );
+
+    expect(native).toContain("if: needs.capture.outputs.ios-shell == 'true'");
+    expect(native).toContain('runs-on: macos-26');
+    expect(native).not.toContain('continue-on-error');
+    expect(native).toContain('run: bash .github/scripts/capture-ios-shell.sh');
+    expect(native).toContain('if-no-files-found: error');
+    expect(script).toContain('test "$(git rev-parse HEAD)" = "$HEAD_SHA"');
+    expect(script).toContain('testEveryRootOpensBothPanesFromMidScreen');
+    expect(script).toContain('testLibraryAssetTapOpensDedicatedItemScreen');
+    expect(script).toContain(
+      'for root in home work identity audience inbox calendar'
+    );
+    expect(script).toContain('for pane in main sidebar rail');
+    expect(script).toContain('if [[ ! -s "$screenshot" ]]');
   });
 
   it('fails capture closed on missing visual evidence (JOV-5459)', () => {

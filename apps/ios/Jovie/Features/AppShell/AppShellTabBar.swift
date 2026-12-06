@@ -1,4 +1,70 @@
 import SwiftUI
+import UIKit
+
+/// UIKit's scroll view pans can recognize alongside this directional recognizer.
+struct AppShellRailPan: UIGestureRecognizerRepresentable {
+  let canStart: (CGPoint, CGSize) -> Bool
+  let onProgress: (CGFloat) -> Void
+  let onFinish: (CGSize, CGFloat) -> Void
+  let onCancel: () -> Void
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+    Coordinator(converter: converter, canStart: canStart)
+  }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.maximumNumberOfTouches = 1
+    pan.cancelsTouchesInView = false
+    pan.delegate = context.coordinator
+    return pan
+  }
+
+  func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    context.coordinator.canStart = canStart
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    let delta = recognizer.translation(in: recognizer.view)
+    switch recognizer.state {
+    case .began, .changed:
+      onProgress(delta.x)
+    case .ended:
+      let velocity = recognizer.velocity(in: recognizer.view)
+      onFinish(CGSize(width: delta.x, height: delta.y), delta.x + velocity.x * 0.2)
+    case .cancelled, .failed:
+      onCancel()
+    default:
+      break
+    }
+  }
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    let converter: CoordinateSpaceConverter
+    var canStart: (CGPoint, CGSize) -> Bool
+
+    init(converter: CoordinateSpaceConverter, canStart: @escaping (CGPoint, CGSize) -> Bool) {
+      self.converter = converter
+      self.canStart = canStart
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+      let location = converter.location(in: .named("app-shell"))
+      let delta = pan.translation(in: pan.view)
+      let velocity = pan.velocity(in: pan.view)
+      let start = CGPoint(x: location.x - delta.x, y: location.y - delta.y)
+      return canStart(start, CGSize(width: velocity.x, height: velocity.y))
+    }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+      otherGestureRecognizer.view is UIScrollView
+    }
+  }
+}
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
   static var defaultValue: [CGRect] = []

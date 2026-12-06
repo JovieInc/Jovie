@@ -172,8 +172,7 @@ struct AppShellView<
   @State private var isShowingRightRail = false
   @State private var railDragOffset: CGFloat = 0
   @State private var railSwipeExclusionStore = AppShellRailSwipeExclusionStore()
-  @State private var isRailGestureBlockedForCurrentDrag = false
-  @GestureState private var isRailGestureActive = false
+  @State private var isRailGestureActive = false
   @State private var isKeyboardVisible = false
   @State private var didOpenLaunchSettings = false
   @State private var chatDraft = ""
@@ -571,16 +570,6 @@ struct AppShellView<
           railSwipeExclusionStore.frames = frames
         } else {
           railSwipeExclusionStore.detailFrames = frames
-        }
-      }
-      .onChange(of: isRailGestureActive) { _, isActive in
-        guard !isActive else { return }
-        // GestureState resets on both completion and cancellation. Defer the
-        // cleanup so onEnded can still inspect the latched eligibility bit.
-        DispatchQueue.main.async {
-          guard !isRailGestureActive else { return }
-          isRailGestureBlockedForCurrentDrag = false
-          resetRailDragOffsets()
         }
       }
       .onChange(of: drawerDragOffset) { _, offset in
@@ -1033,68 +1022,49 @@ struct AppShellView<
   }
 
   private func edgeRailGesture(openOffset: CGFloat, navigationDepth: Int) -> some Gesture {
-    DragGesture(minimumDistance: 8, coordinateSpace: .named("app-shell"))
-      .updating($isRailGestureActive) { _, isActive, _ in
-        isActive = true
-      }
-      .onChanged { value in
-        guard !isRailGestureBlockedForCurrentDrag else { return }
-
-        guard AppShellGesturePolicy.allowsEdgeRailDrag(
+    AppShellRailPan(
+      canStart: { startLocation, intent in
+        AppShellGesturePolicy.allowsEdgeRailDrag(
           reduceMotion: isReduceMotionEnabled,
           isKeyboardVisible: isKeyboardVisible,
           isShowingTalkOverlay: isShowingTalkOverlay,
           hasTeleprompterProposal: teleprompterProposal != nil
-        ), !isRailSwipeExcluded(at: value.startLocation, navigationDepth: navigationDepth),
-        AppShellGesturePolicy.allowsDrag(
-          translation: value.translation,
-          pane: openPane,
-          navigationDepth: navigationDepth
-        ) else {
-          isRailGestureBlockedForCurrentDrag = true
-          resetRailDragOffsets()
-          return
-        }
-
+        ) && !isRailSwipeExcluded(at: startLocation, navigationDepth: navigationDepth)
+          && AppShellGesturePolicy.allowsDrag(
+            translation: intent,
+            pane: openPane,
+            navigationDepth: navigationDepth
+          )
+      },
+      onProgress: { horizontal in
+        isRailGestureActive = true
         guard AppShellGesturePolicy.showsInteractiveRailProgress(
           reduceMotion: isReduceMotionEnabled
         ) else { return }
 
-        let horizontal = value.translation.width
         switch openPane {
         case .sidebar:
-          drawerDragOffset = max(-openOffset, horizontal)
+          drawerDragOffset = max(-openOffset, min(0, horizontal))
         case .rail:
-          railDragOffset = min(railWidth, horizontal)
+          railDragOffset = min(railWidth, max(0, horizontal))
         case .none:
-          if horizontal > 0 {
+          if horizontal > 0 && navigationDepth == 0 {
             followLeadingRailDrag(translationX: horizontal, openOffset: openOffset)
           } else {
-            followTrailingRailDrag(translationX: horizontal)
+            followTrailingRailDrag(translationX: min(0, horizontal))
           }
         }
-      }
-      .onEnded { value in
-        defer { isRailGestureBlockedForCurrentDrag = false }
-
-        guard !isRailGestureBlockedForCurrentDrag,
-              AppShellGesturePolicy.allowsEdgeRailDrag(
-                reduceMotion: isReduceMotionEnabled,
-                isKeyboardVisible: isKeyboardVisible,
-                isShowingTalkOverlay: isShowingTalkOverlay,
-                hasTeleprompterProposal: teleprompterProposal != nil
-              ),
-              !isRailSwipeExcluded(at: value.startLocation, navigationDepth: navigationDepth),
-              AppShellGesturePolicy.allowsDrag(
-                translation: value.translation,
-                pane: openPane,
-                navigationDepth: navigationDepth
-              ),
-              AppShellGesturePolicy.reachesSettleThreshold(
-                translationX: value.translation.width,
-                predictedX: value.predictedEndTranslation.width
-              )
-        else {
+      },
+      onFinish: { translation, predictedX in
+        isRailGestureActive = false
+        guard AppShellGesturePolicy.allowsDrag(
+          translation: translation,
+          pane: openPane,
+          navigationDepth: navigationDepth
+        ), AppShellGesturePolicy.reachesSettleThreshold(
+          translationX: translation.width,
+          predictedX: predictedX
+        ) else {
           settleRailDragOffsets()
           return
         }
@@ -1103,9 +1073,14 @@ struct AppShellView<
         case .sidebar, .rail:
           applyOpenPane(AppShellPanePolicy.paneAfterDismiss())
         case .none:
-          applyOpenPane(value.translation.width > 0 ? .sidebar : .rail)
+          applyOpenPane(translation.width > 0 ? .sidebar : .rail)
         }
+      },
+      onCancel: {
+        isRailGestureActive = false
+        settleRailDragOffsets()
       }
+    )
   }
 
   private var shellToolbar: some View {

@@ -39,12 +39,17 @@ export function evaluateVisualEvidence({
   }
 
   let shouldReview = false;
+  let nativeOnly = false;
   if (!existsSync(routingPath)) {
     missingEvidence.push('routing.json');
   } else {
     try {
       const routing = JSON.parse(readFileSync(routingPath, 'utf8'));
       shouldReview = Boolean(routing.shouldReview);
+      nativeOnly =
+        routing.iosShell === true &&
+        Array.isArray(routing.routes) &&
+        routing.routes.length === 0;
       for (const missing of Array.isArray(routing.missingCoverage)
         ? routing.missingCoverage
         : []) {
@@ -62,7 +67,8 @@ export function evaluateVisualEvidence({
     }
   }
 
-  if (shouldReview && !existsSync(manifestPath)) {
+  // The reusable workflow requires the simulator capture job for this route.
+  if (shouldReview && !nativeOnly && !existsSync(manifestPath)) {
     missingEvidence.push('manifest.json');
   }
 

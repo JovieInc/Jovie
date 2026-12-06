@@ -20,6 +20,12 @@ import {
 } from './pr-visual-presence-route.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
+  IOS_SHELL_CAPTURE_FILES,
+  NATIVE_UI_FILE,
+  OPERATOR_SURFACE_FILE,
+  UNIT_TEST_FILE,
+} from './pr-visual-ui-files.mjs';
+import {
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
@@ -93,26 +99,12 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
 ]);
 const SIGNIN_CAPTURE_FILE =
   /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
-const NATIVE_UI_FILE =
-  /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
-// Operator surfaces (admin, console, ops) have no deterministic capture. Match
-// the word as a path segment, a file-name part ("admin-panel.tsx") or a
-// CamelCase word ("AdminTable.tsx", "DevConsole.tsx"), never as letters inside
-// another word: "ProfileDesktopSurface.tsx" contains "ops" and is not one.
-const OPERATOR_SURFACE_FILE =
-  /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 // Changes to the session boundary can leave a public route perfectly healthy
 // while making every authenticated surface unusable. Keep this deliberately
 // narrow: these are the files that establish the app-shell session and route
 // guard, including raw profile readiness, not every page under the auth group.
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
-
-// Ordinary colocated tests are not a rendered surface. Stories and visual-QA
-// specs remain candidates; this does not remove their actual component source.
-// Web unit tests and native test targets (JovieTests, JovieUITests) never ship.
-const UNIT_TEST_FILE =
-  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
@@ -361,7 +353,12 @@ export function routeChangedFiles(files) {
     };
   const routes = new Set();
   const missingCoverage = [];
+  let iosShell = false;
   for (const file of changed) {
+    if (IOS_SHELL_CAPTURE_FILES.has(file)) {
+      iosShell = true;
+      continue;
+    }
     const story = storyCaptureRoute(file);
     if (story) {
       routes.add(story);
@@ -491,6 +488,7 @@ export function routeChangedFiles(files) {
     shouldReview: true,
     routes: [...routes].sort((a, b) => a.localeCompare(b)),
     reason: 'ui-change',
+    ...(iosShell ? { iosShell } : {}),
     review_status: missingCoverage.length ? 'unavailable' : 'advisory',
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };

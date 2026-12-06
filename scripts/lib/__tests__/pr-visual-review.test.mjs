@@ -440,6 +440,7 @@ describe('bounded PR visual review contract', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  ios-shell:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');
