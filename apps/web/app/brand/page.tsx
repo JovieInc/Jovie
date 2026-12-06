@@ -58,7 +58,6 @@ const BRAND_SCHEMA = {
     knowsAbout: [...COMPANY_IDENTITY.knowsAbout],
   },
   keywords: ['Jovie', 'artist OS', 'music marketing'],
-  dateModified: new Date().toISOString(),
 };
 
 const sectionShell = 'public-container system-b-brand-section';

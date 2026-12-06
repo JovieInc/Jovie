@@ -158,6 +158,18 @@ describe('MarketingFooter', () => {
     expect(footerColumnTitle('Resources')).toBeInTheDocument();
   });
 
+  it.each(['expanded', 'minimal'] as const)(
+    'links to the brand page from the %s footer',
+    variant => {
+      render(<MarketingFooter variant={variant} />);
+
+      expect(screen.getByRole('link', { name: 'Brand' })).toHaveAttribute(
+        'href',
+        '/brand'
+      );
+    }
+  );
+
   it('keeps developer resources discoverable in the minimal homepage footer', () => {
     mockUsePathname.mockReturnValue('/');
 

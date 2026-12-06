@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "9eda6e26d21aea47687507584f99503138ea6762099f78d4a79116dc589f1769",
-  "at": "2026-12-05T21:33:53.164Z",
-  "ref": "JOV-14114: moved the existing footer grid and spacing to its stylesheet. Chromium rendered /pricing at 1440px and 390px on the local Next dev server (HTTP 200, no horizontal overflow or uncaught page errors); capture.json and full-page PNGs are in the cloud worktree evidence directory."
+  "sha256": "4382c153633b9970a6d2cbd59adf89a40ce42d480869b1284c142e0d95f9341b",
+  "at": "2026-12-06T09:03:19.856Z",
+  "ref": "JOV-16559: checked the rendered /pricing footer at 390px and 1440px in Chromium. Brand link stayed in the viewport and held its position on focus and hover."
 }
