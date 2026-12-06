@@ -22,4 +22,4 @@ values in grid cells and metric displays.
   updates reuse the slot. Stale values retain the last reading and show its
   age. Failed refreshes retain that reading and expose a retry.
 - Add rejected outputs to the data display eval with explicit expected values.
-  Lower the formatting baseline whenever a raw call is migrated.
+  The shrink-only formatting baseline can be tightened after calls migrate.

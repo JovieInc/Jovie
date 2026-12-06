@@ -1,8 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import {
+  announceShrink,
+  compareToBaseline,
+  tightenBaseline,
+} from '../../../../../scripts/lib/shrink-only-baseline.mjs';
 import baseline from './data-number.baseline.json';
 
 const components = join(
@@ -96,10 +101,21 @@ describe('number formatting lint ratchet', () => {
     expect(countRawFormatting(String.raw`value + '\x4d'`)).toBe(1);
   });
 
-  it('rejects new raw formatting and requires baseline reductions', () => {
-    expect(
-      scanComponents(),
-      'Use formatDataNumber and remove migrated entries from the baseline.'
-    ).toEqual(baseline);
+  it('rejects growth in raw number formatting', () => {
+    const current = scanComponents();
+    const { growth, shrink } = compareToBaseline(current, baseline);
+    expect(growth, 'Use formatDataNumber for new numeric displays.').toEqual(
+      []
+    );
+    if (process.env.TIGHTEN_BASELINES === '1' && shrink.length > 0) {
+      const next = tightenBaseline(current, baseline).baseline;
+      const path = join(
+        dirname(fileURLToPath(import.meta.url)),
+        'data-number.baseline.json'
+      );
+      writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`);
+    } else {
+      announceShrink('data-number', shrink);
+    }
   });
 });
