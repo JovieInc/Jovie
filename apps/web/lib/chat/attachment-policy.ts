@@ -139,7 +139,7 @@ export function describeAttachmentsForTextOnlyModel(
       const where = reference ? ` at ${reference}` : '';
       return {
         type: 'text' as const,
-        text: `[The user attached ${/^[aeiou]/iu.test(kind) ? 'an' : 'a'} ${kind}${name} (${mediaType})${where}. You cannot view its contents; respond to what the user says about it.]`,
+        text: `Attachment note: the user attached ${/^[aeiou]/iu.test(kind) ? 'an' : 'a'} ${kind}${name} (${mediaType})${where}. You cannot view its contents; respond to what the user says about it.`,
       };
     });
     return changed ? ({ ...message, content } as ModelMessage) : message;

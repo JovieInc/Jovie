@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { resetAudioChromeSnapshot } from '@/components/organisms/audio-chrome-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { VideoAttachmentChip } from './VideoAttachmentChip';
@@ -8,18 +8,7 @@ const url =
   'https://store.public.blob.vercel-storage.com/jovie/files/chat/u/clip.mp4';
 
 describe('VideoAttachmentChip', () => {
-  const originalShowModal = HTMLDialogElement.prototype.showModal;
-
-  beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = vi.fn(function (
-      this: HTMLDialogElement
-    ) {
-      this.setAttribute('open', '');
-    });
-  });
-
   afterEach(() => {
-    HTMLDialogElement.prototype.showModal = originalShowModal;
     resetAudioChromeSnapshot();
   });
 
@@ -35,7 +24,7 @@ describe('VideoAttachmentChip', () => {
     );
 
     const viewer = await screen.findByTestId('media-canvas-viewer');
-    expect(viewer).toHaveAttribute('open');
+    expect(viewer).toHaveAttribute('role', 'dialog');
     expect(viewer.querySelector('video')).toHaveAttribute('src', url);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Viewer' }));

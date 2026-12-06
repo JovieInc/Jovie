@@ -217,7 +217,7 @@ describe('describeAttachmentsForTextOnlyModel', () => {
         { type: 'text', text: 'hi' },
         {
           type: 'text',
-          text: `[The user attached a video "a.mp4" (video/mp4) at ${upload}. You cannot view its contents; respond to what the user says about it.]`,
+          text: `Attachment note: the user attached a video "a.mp4" (video/mp4) at ${upload}. You cannot view its contents; respond to what the user says about it.`,
         },
       ],
     });
