@@ -87,6 +87,7 @@
       "playwright-core": "1.60.0",
       "@apidevtools/json-schema-ref-parser>js-yaml": "^5.2.2",
       "promptfoo>js-yaml": "^5.2.2",
+      "natural>mongoose": "9.12.2",
       "@peculiar/asn1-schema": "2.9.5",
       "zod@4.1.11": "4.6.7",
       "zod@4.3.6": "4.6.7",
