@@ -60,18 +60,25 @@ export interface UseHandleAvailabilityQueryOptions {
  * - Automatic retry on failure
  *
  * @example
+ * import { useDebouncedValue } from '@tanstack/react-pacer';
+ * import { PACER_TIMING } from '@/lib/pacer/hooks/timing';
+ *
  * function HandleInput() {
  *   const [handle, setHandle] = useState('');
- *   const { data, isLoading, isFetching } = useHandleAvailabilityQuery({
- *     handle: handle.length >= 3 ? handle : null,
+ *   const [debouncedHandle] = useDebouncedValue(handle, {
+ *     wait: PACER_TIMING.VALIDATION_DEBOUNCE_MS,
  *   });
+ *   const { data, isFetching } = useHandleAvailabilityQuery({
+ *     handle: debouncedHandle,
+ *   });
+ *   const checking = handle !== debouncedHandle || isFetching;
  *
  *   return (
  *     <div>
  *       <input value={handle} onChange={e => setHandle(e.target.value)} />
- *       {isFetching && <Spinner />}
- *       {data?.available && <CheckIcon />}
- *       {data?.error && <ErrorText>{data.error}</ErrorText>}
+ *       {checking && <Spinner />}
+ *       {!checking && data?.available && <CheckIcon />}
+ *       {!checking && data?.error && <ErrorText>{data.error}</ErrorText>}
  *     </div>
  *   );
  * }

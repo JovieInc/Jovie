@@ -14,7 +14,6 @@ import {
 } from '@/lib/onboarding/handle-availability';
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import { hostnameFor } from '@/lib/onboarding/tool-artifact-format';
-import { useHandleAvailabilityQuery } from '@/lib/queries/useHandleAvailabilityQuery';
 import { cn } from '@/lib/utils';
 import { OnboardingToolField } from './OnboardingToolField';
 import {
@@ -24,6 +23,7 @@ import {
   type SocialLinkOutput,
   type ToolArtifactProps,
 } from './onboardingToolArtifactTypes';
+import { useDebouncedHandleCheck } from './useDebouncedHandleCheck';
 
 export function StatusShell({
   icon,
@@ -93,14 +93,11 @@ export function OnboardingHandleCheckCard({
   }, [editing]);
   const outputConfirmed = output?.action === 'handle_confirmed';
   const normalizedDraft = draftHandle.replace(/^@/, '').trim().toLowerCase();
-  const availabilityQuery = useHandleAvailabilityQuery({
-    handle: normalizedDraft || null,
-    enabled:
-      Boolean(normalizedDraft) &&
-      !isRunning(state) &&
-      !isFailed(state) &&
-      !outputConfirmed,
-  });
+  const { data, loading } = useDebouncedHandleCheck(
+    normalizedDraft,
+    handle,
+    !isRunning(state) && !isFailed(state) && !outputConfirmed
+  );
 
   useEffect(() => {
     setDraftHandle(handle ?? '');
@@ -144,12 +141,11 @@ export function OnboardingHandleCheckCard({
     );
   }
 
-  const loading = availabilityQuery.isLoading || availabilityQuery.isFetching;
   const availability = toHandleAvailabilityResult({
     handle: normalizedDraft || handle || '',
-    available: loading ? null : (availabilityQuery.data?.available ?? null),
-    error: availabilityQuery.data?.error,
-    suggestedAlternatives: availabilityQuery.data?.suggestedAlternatives,
+    available: loading ? null : (data?.available ?? null),
+    error: data?.error,
+    suggestedAlternatives: data?.suggestedAlternatives,
     checking: loading,
   });
   const available =

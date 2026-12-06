@@ -38,6 +38,9 @@ describe('OnboardingToolStatusCards', () => {
     await user.clear(input);
     await user.type(input, 'alex.example');
     expect(input).toHaveValue('alex.example');
+    expect(screen.getByTestId('onboarding-handle-status')).toHaveTextContent(
+      'is being checked'
+    );
     await expectNoA11yViolations(container);
   });
 
