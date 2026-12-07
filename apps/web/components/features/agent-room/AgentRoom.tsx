@@ -1,108 +1,172 @@
+'use client';
+
 import type {
+  AgentRoomAgentView,
   AgentRoomEventView,
   AgentRoomView,
 } from '@jovie/agent-transport-contracts/agent-room';
-import { UserAvatar } from '@jovie/ui';
-import type { ReactNode } from 'react';
+import { Button, NativeSelect } from '@jovie/ui';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import { AgentRoster } from './AgentRoster';
-
-/**
- * The agent room, built once: Ovie renders the company fleet with it, and a
- * Jovie customer's own agents can render through it later. Presentational
- * only. It takes the projected view and never fetches, so the same view
- * always draws the same room. Relative times use the view's own clock.
- * Render the roster and feed on the server; interactive children keep their
- * own client boundaries without shipping this presentation code to the browser.
- *
- * Scroll ownership (JOV-12641): the room fills the bounded canvas its host
- * gives it; each pane owns its own scrolling, so the shared navigation and
- * the pane headers stay put while rosters and feeds grow.
- */
-
-function EventRow({
-  event,
-  now,
-}: Readonly<{ event: AgentRoomEventView; now: string }>) {
-  const thread = event.thread.url ? (
-    <a
-      className='font-medium text-secondary-token hover:text-primary-token'
-      href={event.thread.url}
-      target='_blank'
-      rel='noreferrer'
-    >
-      {event.thread.ref}
-    </a>
-  ) : (
-    <span className='font-medium text-secondary-token'>{event.thread.ref}</span>
-  );
-  return (
-    <li
-      className='flex items-start gap-3 px-3 py-3'
-      data-testid='agent-room-event'
-      data-kind={event.kind}
-    >
-      <UserAvatar name={event.agentName} size='sm' />
-      <div className='min-w-0 flex-1'>
-        <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-2xs'>
-          <span className='text-app font-semibold text-primary-token'>
-            {event.agentName}
-          </span>
-          {event.toName ? (
-            <span className='text-tertiary-token'>to {event.toName}</span>
-          ) : null}
-          <span className='text-tertiary-token'>in</span>
-          {thread}
-          <time
-            className='ml-auto tabular-nums text-tertiary-token'
-            dateTime={event.at}
-          >
-            {roomTimeAgo(event.at, now)}
-          </time>
-        </div>
-        {event.thread.title ? (
-          <p className='truncate text-2xs text-tertiary-token'>
-            {event.thread.title}
-          </p>
-        ) : null}
-        <p
-          className={
-            event.kind === 'error'
-              ? 'mt-1 text-app text-primary-token break-words'
-              : 'mt-1 text-app text-secondary-token break-words'
-          }
-        >
-          {event.kind === 'error' ? (
-            <span className='mr-2 inline-block align-middle'>
-              <HudStatusPill label='Failed' tone='bad' />
-            </span>
-          ) : null}
-          {event.excerpt}
-        </p>
-      </div>
-    </li>
-  );
-}
+import { UnifiedTable } from '@/components/organisms/table/organisms/UnifiedTable';
+import type { ColumnDef } from '@/lib/tanstack-table';
+import { cn } from '@/lib/utils';
+import {
+  AgentRoomComposer,
+  type AgentRoomComposerProps,
+} from './AgentRoomComposer';
+import { AGENT_PRESENCE_LABEL, AGENT_PRESENCE_TONE } from './AgentRoster';
 
 export function roomTimeAgo(at: string | null, now: string): string {
   if (!at) return 'never';
-  const seconds = Math.max(0, (Date.parse(now) - Date.parse(at)) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.parse(now) - Date.parse(at)) / 60_000)
+  );
+  if (minutes < 1) return 'just now';
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+function RoomTime({
+  at,
+  now,
+}: {
+  readonly at: string | null;
+  readonly now: string;
+}) {
+  return at ? <time dateTime={at}>{roomTimeAgo(at, now)}</time> : 'never';
+}
+
+function eventParticipants(event: AgentRoomEventView) {
+  return event.toName
+    ? `${event.agentName} → ${event.toName}`
+    : event.agentName;
+}
+
+function eventSubject(event: AgentRoomEventView) {
+  return [event.thread.ref, event.thread.title].filter(Boolean).join(' · ');
+}
+
+function activityColumns(now: string): ColumnDef<AgentRoomEventView>[] {
+  return [
+    {
+      id: 'participants',
+      accessorFn: eventParticipants,
+      header: 'From → To',
+      size: 145,
+    },
+    {
+      id: 'subject',
+      accessorFn: eventSubject,
+      header: 'Issue',
+      size: 170,
+      cell: ({ row }) => (
+        <span className='block truncate'>{eventSubject(row.original)}</span>
+      ),
+    },
+    {
+      accessorKey: 'excerpt',
+      header: 'Message',
+      size: 220,
+      cell: ({ row }) => (
+        <span className='block truncate'>
+          {row.original.kind === 'error' ? 'Failed · ' : ''}
+          {row.original.excerpt}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'at',
+      header: 'Time',
+      size: 100,
+      cell: ({ row }) => <RoomTime at={row.original.at} now={now} />,
+    },
+  ];
+}
+
+function agentColumns(now: string): ColumnDef<AgentRoomAgentView>[] {
+  return [
+    { accessorKey: 'name', header: 'Agent', size: 140 },
+    { accessorKey: 'role', header: 'Role', size: 160 },
+    {
+      accessorKey: 'presence',
+      header: 'Status',
+      size: 110,
+      cell: ({ row }) => {
+        const presence = row.original.presence;
+        return (
+          <HudStatusPill
+            label={AGENT_PRESENCE_LABEL[presence]}
+            tone={AGENT_PRESENCE_TONE[presence]}
+          />
+        );
+      },
+    },
+    {
+      id: 'work',
+      accessorFn: agent =>
+        agent.lastThread?.title ?? agent.lastThread?.ref ?? 'No Activity',
+      header: 'Latest Work',
+      size: 210,
+    },
+    {
+      accessorKey: 'lastAt',
+      header: 'Last Seen',
+      size: 100,
+      cell: ({ row }) => <RoomTime at={row.original.lastAt} now={now} />,
+    },
+  ];
+}
+
+function ThreadLink({
+  thread,
+  eventId,
+}: {
+  readonly thread: AgentRoomEventView['thread'];
+  readonly eventId?: string;
+}) {
+  const commentId = eventId?.split(':')[1];
+  return thread.url ? (
+    <a
+      className='text-primary-token underline underline-offset-2'
+      href={
+        commentId
+          ? `${thread.url.split('#')[0]}#comment-${encodeURIComponent(commentId)}`
+          : thread.url
+      }
+      target='_blank'
+      rel='noreferrer'
+    >
+      {thread.ref}
+    </a>
+  ) : (
+    <span>{thread.ref}</span>
+  );
+}
+
+type RoomComposer = Omit<
+  AgentRoomComposerProps,
+  'agents' | 'initialAgentId'
+> & {
+  readonly agents: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly threadRef: string;
+  }>;
+};
+
 export interface AgentRoomProps {
   readonly view: AgentRoomView;
-  /** Shown when the store could not be read; the roster still renders. */
   readonly unavailableReason?: string | null;
-  /** Optional composer under the feed; the room itself never sends. */
-  readonly composer?: ReactNode;
+  readonly composer?: RoomComposer | null;
 }
+
+type RoomSelection =
+  | { readonly kind: 'activity' | 'agent'; readonly id: string }
+  | { readonly kind: 'compose' };
 
 export function AgentRoom({
   view,
@@ -110,75 +174,264 @@ export function AgentRoom({
   composer,
 }: Readonly<AgentRoomProps>) {
   const now = view.generatedAt;
+  const rosterColumns = useMemo(() => agentColumns(now), [now]);
+  const feedColumns = useMemo(() => activityColumns(now), [now]);
+  const [showRoster, setShowRoster] = useState(false);
+  const [agentFilter, setAgentFilter] = useState('');
+  const [selection, setSelection] = useState<RoomSelection | null>(null);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  const restoreRow = useRef<string>(null);
+  const newMessage = useRef<HTMLButtonElement>(null);
+  const restoreCompose = useRef(false);
+
+  const event =
+    selection?.kind === 'activity'
+      ? view.events.find(entry => entry.id === selection.id)
+      : undefined;
+  const agent =
+    selection?.kind === 'agent'
+      ? view.agents.find(entry => entry.id === selection.id)
+      : undefined;
+  const composing = selection?.kind === 'compose' && composer;
+  const detailOpen = Boolean(event || agent || composing);
+  const replyTo =
+    event &&
+    composer?.agents.find(
+      entry =>
+        entry.id === event.agentId && entry.threadRef === event.thread.ref
+    );
+  const activity = view.events.filter(
+    entry =>
+      !agentFilter || entry.agentId === agentFilter || entry.to === agentFilter
+  );
+
+  useLayoutEffect(() => {
+    if (selection) {
+      detailTitle.current?.focus();
+      return;
+    }
+    if (restoreCompose.current) {
+      restoreCompose.current = false;
+      newMessage.current?.focus();
+    }
+    if (restoreRow.current) {
+      const row = Array.from(
+        grid.current?.querySelectorAll<HTMLElement>('[data-testid]') ?? []
+      ).find(element => element.dataset.testid === restoreRow.current);
+      restoreRow.current = null;
+      row?.focus();
+    }
+  }, [selection]);
+
+  function closeDetail() {
+    if (selection?.kind === 'compose') restoreCompose.current = true;
+    else if (selection) restoreRow.current = `room-row-${selection.id}`;
+    setSelection(null);
+    setReplyOpen(false);
+  }
+
+  function switchGrid(roster: boolean) {
+    setSelection(null);
+    setReplyOpen(false);
+    setShowRoster(roster);
+  }
+
   return (
     <div
-      className='grid min-h-0 flex-1 gap-3 overflow-y-auto lg:grid-cols-3 lg:overflow-hidden'
+      className='flex min-h-0 flex-1 flex-col'
       data-testid='agent-room'
       data-room-id={view.roomId}
     >
-      <ContentSurfaceCard
-        surface='details'
-        as='section'
-        aria-label='Agents'
-        className='flex min-w-0 flex-col overflow-hidden'
-      >
-        <div className='flex shrink-0 items-center justify-between gap-2 px-3 pt-3'>
-          <h2 className='text-2xs font-semibold text-balance text-tertiary-token'>
-            Agents
-          </h2>
-          <p className='text-2xs tabular-nums text-tertiary-token'>
-            {view.counts.active} active
-            {view.counts.blocked > 0 ? ` · ${view.counts.blocked} blocked` : ''}
-          </p>
-        </div>
-        <AgentRoster
-          agents={view.agents}
-          className='min-h-0 flex-1 overflow-y-auto'
-        />
-      </ContentSurfaceCard>
-
-      <ContentSurfaceCard
-        surface='details'
-        as='section'
-        aria-label='Activity'
-        className='flex min-w-0 flex-col overflow-hidden lg:col-span-2'
-      >
-        <div className='flex shrink-0 items-center justify-between gap-2 px-3 pt-3'>
-          <h2 className='text-2xs font-semibold text-balance text-tertiary-token'>
-            Activity
-          </h2>
-          <p className='text-2xs tabular-nums text-tertiary-token'>
-            {view.counts.events24h} in the last 24 hours
-          </p>
-        </div>
-        {unavailableReason ? (
-          <p
-            className='shrink-0 px-3 py-3 text-2xs text-secondary-token'
-            role='status'
-          >
-            {unavailableReason}
-          </p>
-        ) : null}
-        {view.events.length === 0 && !unavailableReason ? (
-          <p
-            className='shrink-0 px-3 py-6 text-app text-secondary-token'
-            role='status'
-          >
-            No fleet messages yet. Agents appear here when they post in a fleet
-            Linear thread and name who the message is from and to.
-          </p>
-        ) : (
-          <ol
-            className='min-h-0 flex-1 divide-y divide-subtle overflow-y-auto py-1'
-            data-testid='agent-room-feed'
-          >
-            {view.events.map(event => (
-              <EventRow key={event.id} event={event} now={now} />
-            ))}
-          </ol>
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2 pb-3',
+          detailOpen && 'hidden lg:flex'
         )}
-        {composer ? <div className='shrink-0'>{composer}</div> : null}
-      </ContentSurfaceCard>
+      >
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-pressed={!showRoster}
+          onClick={() => switchGrid(false)}
+        >
+          Activity
+        </Button>
+        <Button
+          size='sm'
+          variant='ghost'
+          aria-pressed={showRoster}
+          onClick={() => switchGrid(true)}
+        >
+          Roster
+        </Button>
+        {!showRoster && (
+          <NativeSelect
+            aria-label='Filter By Agent'
+            className='w-auto max-w-full'
+            placeholder='All agents'
+            options={view.agents.map(entry => ({
+              value: entry.id,
+              label: entry.name,
+            }))}
+            value={agentFilter}
+            onChange={change => {
+              setSelection(null);
+              setReplyOpen(false);
+              setAgentFilter(change.target.value);
+            }}
+          />
+        )}
+        {composer && (
+          <Button
+            ref={newMessage}
+            size='sm'
+            className='ml-auto'
+            onClick={() => {
+              setReplyOpen(false);
+              setSelection({ kind: 'compose' });
+            }}
+          >
+            New Message
+          </Button>
+        )}
+      </div>
+      {unavailableReason && (
+        <p role='status' className='pb-3 text-app text-secondary-token'>
+          {unavailableReason}
+        </p>
+      )}
+      <div className='flex min-h-0 flex-1'>
+        <div
+          ref={grid}
+          className={cn(
+            'min-w-0 flex-1 overflow-hidden',
+            detailOpen && 'hidden lg:block'
+          )}
+        >
+          {showRoster ? (
+            <UnifiedTable
+              key='roster'
+              data={[...view.agents]}
+              columns={rosterColumns}
+              containerClassName='h-full'
+              getRowId={entry => entry.id}
+              getRowTestId={entry => `room-row-${entry.id}`}
+              isRowSelected={entry => entry.id === agent?.id}
+              onRowClick={entry =>
+                setSelection({ kind: 'agent', id: entry.id })
+              }
+              caption='Agent roster'
+              columnSizing='schema'
+              rowMode='dense'
+              columnSnap={false}
+              enableVirtualization={false}
+              emptyState={<p role='status'>No agents in the roster.</p>}
+            />
+          ) : (
+            <UnifiedTable
+              key='activity'
+              data={activity}
+              columns={feedColumns}
+              containerClassName='h-full'
+              getRowId={entry => entry.id}
+              getRowTestId={entry => `room-row-${entry.id}`}
+              isRowSelected={entry => entry.id === event?.id}
+              onRowClick={entry => {
+                setReplyOpen(false);
+                setSelection({ kind: 'activity', id: entry.id });
+              }}
+              caption='Fleet activity'
+              columnSizing='schema'
+              rowMode='dense'
+              columnSnap={false}
+              enableVirtualization={false}
+              emptyState={
+                unavailableReason ? (
+                  <span />
+                ) : (
+                  <p role='status'>
+                    {agentFilter
+                      ? 'No activity for this agent.'
+                      : 'No fleet messages yet.'}
+                  </p>
+                )
+              }
+            />
+          )}
+        </div>
+        {detailOpen && (
+          <section
+            aria-label='Room Detail'
+            className='min-w-0 flex-1 overflow-y-auto lg:w-96 lg:flex-none lg:border-l lg:border-subtle'
+          >
+            <div className='space-y-3 px-3 pb-3'>
+              <Button size='sm' variant='ghost' onClick={closeDetail}>
+                <span className='lg:hidden'>Back</span>
+                <span className='hidden lg:inline'>Close Detail</span>
+              </Button>
+              <h2
+                ref={detailTitle}
+                tabIndex={-1}
+                className='break-words text-balance text-app font-semibold'
+              >
+                {event ? eventSubject(event) : (agent?.name ?? 'New Message')}
+              </h2>
+              {event && (
+                <>
+                  <p className='text-app text-secondary-token'>
+                    {eventParticipants(event)} ·{' '}
+                    <RoomTime at={event.at} now={view.generatedAt} />
+                  </p>
+                  {event.kind === 'error' && (
+                    <HudStatusPill label='Failed' tone='bad' />
+                  )}
+                  <p className='whitespace-pre-wrap break-words text-app'>
+                    {event.body ?? event.excerpt}
+                  </p>
+                  <ThreadLink thread={event.thread} eventId={event.id} />
+                  {replyTo && !replyOpen && (
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      onClick={() => setReplyOpen(true)}
+                    >
+                      Reply
+                    </Button>
+                  )}
+                </>
+              )}
+              {agent && (
+                <>
+                  <p className='text-app text-secondary-token'>{agent.role}</p>
+                  <HudStatusPill
+                    label={AGENT_PRESENCE_LABEL[agent.presence]}
+                    tone={AGENT_PRESENCE_TONE[agent.presence]}
+                  />
+                  <p className='text-app text-secondary-token'>
+                    Last Seen{' '}
+                    <RoomTime at={agent.lastAt} now={view.generatedAt} />
+                  </p>
+                  {agent.lastExcerpt && (
+                    <p className='break-words text-app'>{agent.lastExcerpt}</p>
+                  )}
+                  {agent.lastThread && <ThreadLink thread={agent.lastThread} />}
+                </>
+              )}
+            </div>
+            {composer && (composing || (replyOpen && replyTo)) && (
+              <AgentRoomComposer
+                key={composing ? 'new' : event?.id}
+                action={composer.action}
+                maxChars={composer.maxChars}
+                agents={composing ? composer.agents : replyTo ? [replyTo] : []}
+                initialAgentId={composing ? undefined : replyTo?.id}
+              />
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

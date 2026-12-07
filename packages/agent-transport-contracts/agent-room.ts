@@ -17,6 +17,7 @@ export const AGENT_ROOM_MAX_EVENTS = 500;
 /** Events a view renders. */
 export const AGENT_ROOM_VIEW_EVENTS = 100;
 export const AGENT_ROOM_EXCERPT_CHARS = 280;
+export const AGENT_ROOM_BODY_CHARS = 32_000;
 /** An agent that spoke within this window reads as active. */
 export const AGENT_ROOM_ACTIVE_MS = 30 * 60_000;
 /** An agent that spoke within this window reads as recent. */
@@ -39,6 +40,10 @@ export const agentRoomEventSchema = z.object({
   to: z.string().max(80).nullable(),
   kind: z.enum(['message', 'error']),
   excerpt: z.string().max(AGENT_ROOM_EXCERPT_CHARS + 1),
+  body: z
+    .string()
+    .max(AGENT_ROOM_BODY_CHARS + 1)
+    .optional(),
   thread: z.object({
     ref: z.string().min(1).max(64),
     title: z.string().max(240).nullable(),

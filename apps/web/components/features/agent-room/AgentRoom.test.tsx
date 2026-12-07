@@ -1,128 +1,111 @@
 import { render, screen, within } from '@testing-library/react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-import { AgentRoom, roomTimeAgo } from './AgentRoom';
-import { fleetRoomFixtureView } from './fixtures';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { AgentRoom } from './AgentRoom';
+import { FLEET_ROOM_FIXTURE_EVENTS, fleetRoomFixtureView } from './fixtures';
 
 describe('AgentRoom', () => {
-  it('includes the full roster, activity, and composer in server HTML before hydration', () => {
-    const view = fleetRoomFixtureView();
-    const html = renderToStaticMarkup(
-      <AgentRoom
-        view={view}
-        composer={
-          <form>
-            <button type='submit'>Send</button>
-          </form>
-        }
-      />
-    );
-    const root = document.createElement('div');
-    root.innerHTML = html;
-    const server = within(root);
-
-    expect(
-      server
-        .getAllByTestId('agent-room-agent')
-        .map(agent => agent.dataset.agentId)
-    ).toEqual(view.agents.map(agent => agent.id));
-    expect(server.getAllByTestId('agent-room-event')).toHaveLength(
-      view.events.length
-    );
-    expect(server.getByRole('button', { name: 'Send' })).toHaveAttribute(
-      'type',
-      'submit'
-    );
-  });
-
-  it('shows every roster agent with presence and the feed newest first', () => {
-    render(<AgentRoom view={fleetRoomFixtureView()} />);
-    const agents = screen.getAllByTestId('agent-room-agent');
-    expect(agents.map(a => a.dataset.agentId).slice(0, 3)).toEqual([
-      'codex', // blocked: its last message is a failure
-      'elsa', // active within 30 minutes
-      'summer', // recent, and first in roster order
-    ]);
-    expect(agents[0].dataset.presence).toBe('blocked');
-    expect(within(agents[0]).getByText('Blocked')).toBeInTheDocument();
-    const events = screen.getAllByTestId('agent-room-event');
-    expect(events).toHaveLength(6);
-    expect(events[0].dataset.kind).toBe('error');
-    expect(within(events[1]).getByText('to Fleet')).toBeInTheDocument();
-    expect(
-      within(events[1]).getByRole('link', { name: 'JOV-12296' })
-    ).toHaveAttribute('href', 'https://linear.app/jovie/issue/JOV-12296');
-  });
-
-  it('keeps the roster and states why when activity is unavailable', () => {
+  it('opens activity with the keyboard, drafts a reply, and restores row focus on close', async () => {
+    const user = userEvent.setup();
+    const [, message] = FLEET_ROOM_FIXTURE_EVENTS;
+    const body = 'A full message with details beyond the preview.';
+    const action = vi.fn(async () => ({ status: 'idle' as const }));
     render(
       <AgentRoom
-        view={fleetRoomFixtureView([])}
-        unavailableReason='Activity could not be read just now.'
+        view={fleetRoomFixtureView([
+          FLEET_ROOM_FIXTURE_EVENTS[0],
+          { ...message, body },
+        ])}
+        composer={{
+          agents: [{ id: 'elsa', name: 'Elsa', threadRef: 'JOV-12296' }],
+          action,
+        }}
       />
     );
-    expect(screen.getAllByTestId('agent-room-agent').length).toBeGreaterThan(0);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Activity could not be read just now.'
+
+    expect(
+      screen.queryByRole('region', { name: 'Room Detail' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const first = screen.getByTestId('room-row-linear-comment:f79d0e91');
+    const row = screen.getByTestId('room-row-linear-comment:272f1c92');
+    await user.click(screen.getByRole('button', { name: 'Activity' }));
+    first.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(row).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(row).toHaveAttribute('aria-selected', 'true');
+
+    const detail = screen.getByRole('region', { name: 'Room Detail' });
+    expect(within(detail).getByRole('heading')).toHaveFocus();
+    expect(within(detail).getByText(body)).toBeInTheDocument();
+    expect(
+      within(detail).getByRole('link', { name: 'JOV-12296' })
+    ).toHaveAttribute(
+      'href',
+      'https://linear.app/jovie/issue/JOV-12296#comment-272f1c92'
     );
-    expect(screen.queryAllByTestId('agent-room-event')).toHaveLength(0);
-  });
 
-  it('renders an empty room with the posting convention', () => {
-    render(<AgentRoom view={fleetRoomFixtureView([])} />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'name who the message is from and to'
+    await user.click(within(detail).getByRole('button', { name: 'Reply' }));
+    expect(within(detail).getByRole('combobox', { name: 'To' })).toHaveValue(
+      'elsa'
     );
-  });
-
-  it('formats relative time from the view clock, not the wall clock', () => {
-    const now = '2026-11-11T20:00:00.000Z';
-    expect(roomTimeAgo('2026-11-11T19:59:30.000Z', now)).toBe('just now');
-    expect(roomTimeAgo('2026-11-11T19:15:00.000Z', now)).toBe('45m ago');
-    expect(roomTimeAgo('2026-11-11T10:00:00.000Z', now)).toBe('10h ago');
-    expect(roomTimeAgo('2026-11-08T20:00:00.000Z', now)).toBe('3d ago');
-    expect(roomTimeAgo(null, now)).toBe('never');
-  });
-
-  it('renders a composer slot under the feed when given one', () => {
-    render(
-      <AgentRoom
-        view={fleetRoomFixtureView([])}
-        composer={<form data-testid='slot-composer' />}
-      />
+    await user.type(
+      within(detail).getByRole('textbox', { name: 'Message' }),
+      'Draft only'
     );
-    expect(screen.getByTestId('slot-composer')).toBeInTheDocument();
+    expect(within(detail).getByRole('textbox')).toHaveValue('Draft only');
+    expect(action).not.toHaveBeenCalled();
+
+    await user.click(
+      within(detail).getByRole('button', { name: /Back|Close Detail/ })
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Room Detail' })
+    ).not.toBeInTheDocument();
+    expect(row).toHaveFocus();
   });
 
-  it('gives each pane its own scroll container so the room fills the canvas', () => {
+  it('filters by sender or recipient and exposes the roster as its own grid', async () => {
+    const user = userEvent.setup();
     const view = fleetRoomFixtureView();
     render(<AgentRoom view={view} />);
 
-    // The room itself is bounded by its host and never asks the page to
-    // scroll on desktop; each pane owns a scrolling region instead.
-    const room = screen.getByTestId('agent-room');
-    expect(room).toHaveClass('overflow-y-auto', 'lg:overflow-hidden');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Filter By Agent' }),
+      'elsa'
+    );
+    expect(screen.getAllByTestId(/^room-row-/)).toHaveLength(3);
 
-    const roster = within(room).getByTestId('agent-roster');
-    expect(roster).toHaveClass('overflow-y-auto');
-    const rosterRows = within(roster).getAllByTestId('agent-room-agent');
-    expect(rosterRows).toHaveLength(view.agents.length);
-
-    const feed = within(room).getByTestId('agent-room-feed');
-    expect(feed).toHaveClass('overflow-y-auto');
-    const feedEvents = within(feed).getAllByTestId('agent-room-event');
-    expect(feedEvents).toHaveLength(view.events.length);
+    await user.click(screen.getByRole('button', { name: 'Roster' }));
+    expect(screen.getAllByTestId(/^room-row-/)).toHaveLength(
+      view.agents.length
+    );
+    const codex = screen.getByTestId('room-row-codex');
+    expect(within(codex).getByText('Blocked')).toBeInTheDocument();
+    await user.click(codex);
+    expect(
+      within(screen.getByRole('region', { name: 'Room Detail' })).getByText(
+        /couldn't start a task/
+      )
+    ).toBeInTheDocument();
   });
 
-  it('pins the composer outside the scrolling feed', () => {
+  it('opens and closes a new message from its toolbar button', async () => {
+    const user = userEvent.setup();
     render(
       <AgentRoom
-        view={fleetRoomFixtureView()}
-        composer={<form data-testid='slot-composer' />}
+        view={fleetRoomFixtureView([])}
+        composer={{
+          agents: [{ id: 'elsa', name: 'Elsa', threadRef: 'JOV-12296' }],
+          action: async () => ({ status: 'idle' }),
+        }}
       />
     );
-    const room = screen.getByTestId('agent-room');
-    const feed = within(room).getByTestId('agent-room-feed');
-    expect(feed).not.toContainElement(screen.getByTestId('slot-composer'));
+    const open = screen.getByRole('button', { name: 'New Message' });
+    await user.click(open);
+    expect(screen.getByRole('combobox', { name: 'To' })).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: /Back|Close Detail/ }));
+    expect(open).toHaveFocus();
   });
 });

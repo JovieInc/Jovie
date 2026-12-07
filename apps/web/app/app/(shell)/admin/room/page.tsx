@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { AgentRoom } from '@/components/features/agent-room/AgentRoom';
-import { AgentRoomComposer } from '@/components/features/agent-room/AgentRoomComposer';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { OVIE_FLEET_ROSTER } from '@/lib/ovie/fleet-room';
 import { readOvieFleetRoom } from '@/lib/ovie/fleet-room.server';
@@ -20,9 +19,11 @@ export const metadata: Metadata = {
 export const runtime = 'nodejs';
 
 /** Agents with a Linear home thread can be messaged; Linear agent apps cannot. */
-const MESSAGEABLE_AGENTS = OVIE_FLEET_ROSTER.agents
-  .filter(agent => agent.kind === 'agent' && agent.homeThread)
-  .map(agent => ({ id: agent.id, name: agent.name }));
+const MESSAGEABLE_AGENTS = OVIE_FLEET_ROSTER.agents.flatMap(agent =>
+  agent.kind === 'agent' && agent.homeThread
+    ? [{ id: agent.id, name: agent.name, threadRef: agent.homeThread.ref }]
+    : []
+);
 
 // Without a room store the feed is empty and the roster still renders; only a
 // failed read gets a line, because a refresh can fix it.
@@ -56,13 +57,13 @@ export default async function AdminRoomPage() {
             : null
         }
         composer={
-          fleetRoomCanSend() ? (
-            <AgentRoomComposer
-              agents={MESSAGEABLE_AGENTS}
-              action={sendFleetRoomMessageAction}
-              maxChars={FLEET_ROOM_MESSAGE_MAX_CHARS}
-            />
-          ) : null
+          fleetRoomCanSend()
+            ? {
+                agents: MESSAGEABLE_AGENTS,
+                action: sendFleetRoomMessageAction,
+                maxChars: FLEET_ROOM_MESSAGE_MAX_CHARS,
+              }
+            : null
         }
       />
     </AdminPage>

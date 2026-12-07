@@ -1,4 +1,5 @@
 import {
+  AGENT_ROOM_BODY_CHARS,
   AGENT_ROOM_EVENT_SCHEMA,
   type AgentRoomEvent,
   type AgentRoomRoster,
@@ -73,6 +74,7 @@ export function linearCommentToRoomEvent(
     speakerLabel = agent.name;
   }
 
+  const body = text.replace(/<!--[\s\S]*?(?:-->|$)/gu, '').trim();
   return {
     schema: AGENT_ROOM_EVENT_SCHEMA,
     id: `linear-comment:${comment.id}`,
@@ -84,6 +86,10 @@ export function linearCommentToRoomEvent(
     to: to?.slice(0, 80) ?? null,
     kind: classifyMessageKind(text),
     excerpt: roomExcerpt(text),
+    body:
+      body.length > AGENT_ROOM_BODY_CHARS
+        ? `${body.slice(0, AGENT_ROOM_BODY_CHARS)}…`
+        : body,
     thread: {
       ref: comment.issue.identifier.slice(0, 64),
       title: comment.issue.title?.slice(0, 240) ?? null,

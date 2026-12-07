@@ -1,7 +1,6 @@
 import '@/app/globals.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { AgentRoom } from './AgentRoom';
-import { AgentRoomComposer } from './AgentRoomComposer';
 import { fleetRoomFixtureView } from './fixtures';
 
 const meta = {
@@ -28,14 +27,12 @@ export const ActivityUnavailable: Story = {
 
 export const WithComposer: Story = {
   args: {
-    composer: (
-      <AgentRoomComposer
-        agents={[
-          { id: 'summer', name: 'Summer' },
-          { id: 'chloe', name: 'Chloe' },
-        ]}
-        action={async () => ({ status: 'idle' })}
-      />
-    ),
+    composer: {
+      agents: [
+        { id: 'summer', name: 'Summer', threadRef: 'JOV-12296' },
+        { id: 'chloe', name: 'Chloe', threadRef: 'JOV-7998' },
+      ],
+      action: async () => ({ status: 'idle' }),
+    },
   },
 };
