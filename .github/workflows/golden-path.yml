@@ -126,6 +126,15 @@ jobs:
           GIT_BRANCH: pr-${{ github.event.pull_request.number }}
           ALLOW_PROD_MIGRATIONS: 'true'
 
+      - name: Reset inherited Golden Path catalog fixtures (ephemeral branch only)
+        run: pnpm --filter=@jovie/web exec tsx scripts/prepare-golden-path-catalog-fixture.ts
+        env:
+          NODE_OPTIONS: --conditions=react-server
+          NODE_ENV: test
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          GOLDEN_PATH_NEON_BRANCH_ID: ${{ steps.neon-branch.outputs.branch_id }}
+          GOLDEN_PATH_NEON_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
+
       - name: Seed required premade profile claim fixture
         run: pnpm --filter=@jovie/web run seed:test-data
         env: { DATABASE_URL: "${{ env.DATABASE_URL }}", NODE_ENV: test }
