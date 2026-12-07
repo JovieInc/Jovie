@@ -11,10 +11,19 @@ import {
   OVIE_FOUNDER_QUEUE,
   type QueuedApproval,
 } from '@/lib/approvals/queue';
+import {
+  DESIGN_CANDIDATE_IMAGE_NAME,
+  DESIGN_CANDIDATE_IMAGE_ROUTE,
+  designCandidateIdempotencyKey,
+  designCandidateImagePath,
+  designCandidateStatusQuerySchema,
+} from '@/lib/ovie/design-candidates';
 import { privacyErrorResponse } from '@/lib/ovie/privacy-lock/access';
 import { assertOviePrivacyUnlocked } from '@/lib/ovie/privacy-lock/server';
 import { supportsNativeSummerDecision } from '@/lib/ovie/summer-card-decision-policy';
+import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
+  type SummerCard,
   summerBuyerScreenshotHref,
   summerBuyerScreenshotSchema,
 } from '@/lib/ovie/summer-cards';
@@ -100,6 +109,68 @@ function protectedScreenshotPath(item: QueuedApproval): string | null {
   return capture.success ? summerBuyerScreenshotHref(capture.data) : null;
 }
 
+/** Resolve a frame attached to this exact Pen candidate. The ref is never fetched. */
+export function mobileDesignFrame(
+  item: QueuedApproval,
+  payload = item.payload
+) {
+  if (
+    item.workspace !== OVIE_FOUNDER_QUEUE.workspace ||
+    item.recipientUserId !== OVIE_FOUNDER_QUEUE.recipientUserId ||
+    item.state !== 'open' ||
+    item.source !== 'summer' ||
+    !payload ||
+    typeof payload !== 'object'
+  ) {
+    return null;
+  }
+
+  const card = payload as Partial<SummerCard>;
+  if (
+    card.id !== item.sourceRef ||
+    card.kind !== 'taste' ||
+    card.product !== 'jov' ||
+    card.status !== 'pending' ||
+    !Array.isArray(card.evidence)
+  ) {
+    return null;
+  }
+
+  for (const ref of card.evidence) {
+    if (typeof ref !== 'string') continue;
+    const url = URL.parse(ref);
+    if (
+      !url ||
+      !['https://jov.ie', 'https://staging.jov.ie'].includes(url.origin) ||
+      !url.pathname.startsWith(DESIGN_CANDIDATE_IMAGE_ROUTE)
+    ) {
+      continue;
+    }
+
+    const [requestId = '', candidate = '', image] = url.pathname
+      .slice(DESIGN_CANDIDATE_IMAGE_ROUTE.length)
+      .split('/');
+    if (
+      !designCandidateStatusQuerySchema.safeParse({ requestId, candidate })
+        .success ||
+      !image?.startsWith('frame-') ||
+      !DESIGN_CANDIDATE_IMAGE_NAME.test(image)
+    ) {
+      continue;
+    }
+    const key = designCandidateIdempotencyKey(requestId, candidate);
+    if (
+      card.idempotencyKey === key &&
+      item.sourceRef === summerCardId(key) &&
+      ref === url.origin + designCandidateImagePath(requestId, candidate, image)
+    ) {
+      return { requestId, candidate, image };
+    }
+  }
+
+  return null;
+}
+
 export function isNativeDecisionSupported(item: QueuedApproval): boolean {
   return (
     item.workspace === 'ov' &&
@@ -112,6 +183,7 @@ export function isNativeDecisionSupported(item: QueuedApproval): boolean {
 /** Keep producer payloads and queue bookkeeping server-side. */
 function mobileApproval(item: QueuedApproval): ApprovalItem & {
   readonly protectedScreenshotPath: string | null;
+  readonly hasProtectedDesignFrame: boolean;
   readonly availableDecisions: readonly ApprovalDecision[];
 } {
   return {
@@ -129,6 +201,7 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
     risk: item.risk,
     screenshotUrl: item.screenshotUrl,
     protectedScreenshotPath: protectedScreenshotPath(item),
+    hasProtectedDesignFrame: mobileDesignFrame(item) !== null,
     availableDecisions: isNativeDecisionSupported(item)
       ? ['approve', 'reject']
       : [],
