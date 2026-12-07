@@ -20,6 +20,33 @@ test('captures public pricing when either feature copy source changes', () => {
   }
 });
 
+test('public metadata cache paths preserve the release OG capture route', () => {
+  const cacheFiles = [
+    'apps/web/app/api/featured-creators/route.ts',
+    'apps/web/app/api/revalidate/featured-creators/route.ts',
+    'apps/web/app/api/share/story/blog/route.tsx',
+    'apps/web/app/api/share/story/playlist/route.tsx',
+    'apps/web/app/api/share/story/release/route.tsx',
+    'apps/web/app/sitemap.ts',
+    'apps/web/lib/cache/index.ts',
+    'apps/web/lib/cache/tags.ts',
+    'apps/web/lib/featured-creators.ts',
+  ];
+  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
+  const originalRoute = routeChangedFiles([releaseImage]);
+  assert.equal(originalRoute.shouldReview, true);
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, releaseImage]),
+    originalRoute
+  );
+
+  const unknown = 'apps/web/app/api/share/story/new-image/route.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
   const homepage = 'apps/web/data/homepageEditorialCopy.ts';

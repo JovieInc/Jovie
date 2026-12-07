@@ -5,6 +5,7 @@ import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 
@@ -15,8 +16,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  // The private document APIs, persistence and data contracts emit no markup.
-  // The Library editor and release panel have dedicated rendered stories.
+  // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
@@ -238,6 +238,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   ...CONNECTOR_BILLING_FILES,
+  ...PUBLIC_METADATA_CACHE_FILES,
   ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',
