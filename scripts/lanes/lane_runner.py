@@ -179,7 +179,7 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
               "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py",
-              "scripts/tests/test_preserved_locations.py", "scripts/tests/test_workspace_placement.py"]
+              "scripts/tests/test_preserved_locations.py", "scripts/tests/test_workspace_placement.py", "scripts/tests/test_preserved_identity.py"]
 # Dependencies outside scripts/lanes for source admission and HUD PROMOTION (JOV-6836).
 RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh", "scripts/hooks/configure-git-hooks.sh", "scripts/hooks/verify-git-hooks.sh",
                   "scripts/lib/api-quota-report.mjs", "scripts/lib/api-quota-tally.mjs",
@@ -7558,7 +7558,6 @@ def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
 
 def preserved_run(host: Host, *, pr=None, issue=None):
     """Recover only from an ended ledger receipt; a marker alone is not ownership."""
-    root = host.state / "worktrees"
     try:
         lines = (host.state / "runs/ledger.jsonl").read_text().splitlines()
     except OSError:
@@ -7610,7 +7609,7 @@ def preserved_run(host: Host, *, pr=None, issue=None):
     if not matches:
         return None
     path, marker = matches[0]
-    if len(matches) != 1 or path.resolve().parent != root.resolve():
+    if len(matches) != 1 or not workspace_placement.valid_preserved_location(host.state, path, RecoveryHandoff):
         raise RecoveryHandoff("ambiguous-preserved-work", path)
     try:
         rows, malformed = ledger_read.rows(host.state / "runs/ledger.jsonl")
