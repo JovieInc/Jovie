@@ -37,15 +37,6 @@ export const CACHE_TAGS = {
   // Dashboard data caches
   DASHBOARD_DATA: 'dashboard-data',
 
-  // Featured creators list
-  FEATURED_CREATORS: 'featured-creators',
-
-  // Public /artists directory catalog
-  ARTISTS_DIRECTORY: 'artists-directory',
-
-  // Billing/subscription data
-  BILLING_DATA: 'billing-data',
-
   // Audience data caches
   AUDIENCE_DATA: 'audience-data',
 
@@ -73,28 +64,6 @@ export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
  */
 export function createProfileTag(usernameNormalized: string): string {
   return `profile:${usernameNormalized}`;
-}
-
-/**
- * Create a profile-specific social links cache tag.
- * Used for targeted invalidation when social links change.
- *
- * @param profileId - The profile UUID
- * @returns The cache tag string
- */
-export function createSocialLinksTag(profileId: string): string {
-  return `social-links:${profileId}`;
-}
-
-/**
- * Create a user-specific avatar cache tag.
- * Used for targeted invalidation when avatar changes.
- *
- * @param userId - The user UUID or clerk ID
- * @returns The cache tag string
- */
-export function createAvatarTag(userId: string): string {
-  return `avatar:${userId}`;
 }
 
 export function createSmartLinkContentTag(profileId: string): string {

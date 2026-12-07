@@ -3129,14 +3129,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/api/featured-creators/route.ts",
-      "kind": "handler",
-      "route": "/api/featured-creators",
-      "methods": ["GET"],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/api/feedback/route.ts",
       "kind": "handler",
       "route": "/api/feedback",
@@ -4756,14 +4748,6 @@
       "source": "apps/web/app/api/report/route.ts",
       "kind": "handler",
       "route": "/api/report",
-      "methods": ["POST"],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/api/revalidate/featured-creators/route.ts",
-      "kind": "handler",
-      "route": "/api/revalidate/featured-creators",
       "methods": ["POST"],
       "surface": "deferred",
       "classification": "C"
