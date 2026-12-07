@@ -24,6 +24,8 @@ vi.mock('@/lib/security/content-security-policy', () => ({
   }) => `script-src 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''}`,
 }));
 
+import customerManifest from '../web/app/manifest';
+import ovieManifest from './app/manifest';
 import { proxy } from './proxy';
 
 function request(
@@ -53,6 +55,52 @@ const protectedRequests = [
   ['/signin', 'POST', { 'next-action': 'action-id' }],
   ['/api/auth/get-session', 'POST', { 'next-action': 'action-id' }],
 ] as const;
+
+describe('private installed entry', () => {
+  it('identifies Ovie separately and launches the shared operator home', async () => {
+    const entry = ovieManifest();
+    expect(entry).toMatchObject({
+      name: 'Ovie',
+      short_name: 'Ovie',
+      id: '/app/ov',
+      start_url: '/app/ov',
+      scope: '/',
+      display: 'standalone',
+    });
+    expect(entry.id).not.toBe(customerManifest().id);
+
+    const launch = await proxy(request(entry.start_url));
+    const signIn = new URL(launch.headers.get('location')!);
+    expect(signIn.pathname).toBe('/signin');
+    expect(signIn.searchParams.get('redirect_url')).toBe(entry.start_url);
+
+    mocks.getSession.mockResolvedValue({ user: { id: 'ba-user-id' } });
+    const denied = await proxy(request(entry.start_url));
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get('x-middleware-next')).toBeNull();
+
+    mocks.isAdmin.mockResolvedValue(true);
+    const allowed = await proxy(request(entry.start_url));
+    expect(allowed.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it.each([
+    '/manifest.webmanifest',
+    '/apple-touch-icon.png',
+    ...ovieManifest().icons.map(icon => icon.src),
+  ])('exposes only read requests for install metadata at %s', async path => {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await proxy(request(path, method));
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    }
+    expect(mocks.getSession).not.toHaveBeenCalled();
+
+    const post = await proxy(request(path, 'POST'));
+    expect(post.status).toBe(401);
+    const action = await proxy(request(path, 'GET', { 'next-action': 'id' }));
+    expect(action.status).toBe(401);
+  });
+});
 
 describe('private Ovie request gate', () => {
   it.each(protectedRequests)(

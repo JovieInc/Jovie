@@ -5,7 +5,7 @@
     "ovie": {
       "surface": "web",
       "shell": "apps/web /app/ov on the shared Jovie/Ovie shell",
-      "decision": "Tim White 2026-10-28: the native Ovie Mac app shouldn't exist; one Ovie, web, shared shell",
+      "decision": "One Ovie on the shared web shell; JOV-16905 permits private Mac/iOS launch entries for the hosted deploy",
       "forbiddenRepos": ["JovieInc/ovie"],
       "forbiddenTrackedPaths": [
         "^tools/shipping-menu-bar/",
