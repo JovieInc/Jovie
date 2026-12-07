@@ -242,6 +242,21 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     expect(mocks.sourceDecision).not.toHaveBeenCalled();
   });
 
+  it('leaves the Pen design candidate decision with its existing authority', async () => {
+    mocks.find.mockResolvedValue({
+      ...queuedTaste,
+      payload: {
+        kind: 'taste',
+        idempotencyKey: 'design-loop_promotion_candidate',
+      },
+    });
+    const response = await decide();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'decision_not_supported' });
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+  });
+
   it.each([
     [403, { ...queuedTaste, risk: 'spend' }],
     [404, { ...queuedTaste, recipientUserId: 'another-user' }],

@@ -104,6 +104,7 @@ describe('native Summer taste decision at the source', () => {
     [{ kind: 'outbound' }, 'unsupported'],
     [{ kind: 'decision' }, 'unsupported'],
     [{ idempotencyKey: 'claim-verification_fixture' }, 'unsupported'],
+    [{ idempotencyKey: 'design-loop_promotion_candidate' }, 'unsupported'],
     [{ decideBy: '2026-09-26T10:00:00.000Z' }, 'closed'],
     [{ decideBy: 'not-a-date' }, 'closed'],
     [{ status: 'rejected' }, 'closed'],

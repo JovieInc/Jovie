@@ -211,6 +211,29 @@ describe('GET /api/mobile/v1/approvals', () => {
     }
   );
 
+  it('keeps Pen candidates visible but exposes no native decision action', async () => {
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.listOpen.mockResolvedValue([
+      {
+        ...approval,
+        workspace: 'ov',
+        recipientUserId: 'ov:founder',
+        source: 'summer',
+        payload: {
+          kind: 'taste',
+          idempotencyKey: 'design-loop_promotion_candidate',
+        },
+      },
+    ]);
+    const response = await GET(makeRequest('ov'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      pendingCount: 1,
+      items: [{ id: approval.id, availableDecisions: [] }],
+    });
+  });
+
   it('projects only validated founder image paths through the existing protected route', async () => {
     const buyerScreenshot = {
       screenId: 'web/home',

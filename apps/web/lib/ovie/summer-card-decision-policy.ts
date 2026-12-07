@@ -1,4 +1,5 @@
 import { CLAIM_VERIFICATION_CARD_PREFIX } from '@/lib/claim/claim-verification';
+import { DESIGN_CANDIDATE_CARD_PREFIX } from './design-candidates';
 import { summerCardRevision } from './summer-card-digest';
 import { isFreshSummerBuyerScreenshot, type SummerCard } from './summer-cards';
 
@@ -9,7 +10,8 @@ export function supportsNativeSummerDecision(value: unknown): boolean {
   return (
     kind === 'taste' &&
     typeof idempotencyKey === 'string' &&
-    !idempotencyKey.startsWith(CLAIM_VERIFICATION_CARD_PREFIX)
+    !idempotencyKey.startsWith(CLAIM_VERIFICATION_CARD_PREFIX) &&
+    !idempotencyKey.startsWith(DESIGN_CANDIDATE_CARD_PREFIX)
   );
 }
 
