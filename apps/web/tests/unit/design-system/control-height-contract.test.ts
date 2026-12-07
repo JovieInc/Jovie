@@ -18,7 +18,6 @@ function source(relativePath: string): string {
 // 28px (--app-shell-control-height-sm), with the 44px pseudo hit target on
 // mobile. These files each carried their own 32px contract before JOV-12567.
 const CONTROL_SOURCES = [
-  'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
   'components/features/dashboard/tasks/TasksPageClient.tsx',
   'components/features/dashboard/tasks/TaskBoard.tsx',
   'components/molecules/tab-bar/TabBar.tsx',
