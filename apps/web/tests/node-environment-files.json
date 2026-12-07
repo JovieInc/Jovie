@@ -323,6 +323,7 @@
   "scripts/performance-route-resolvers.test.ts",
   "scripts/performance-surface-comparator.test.ts",
   "scripts/png-optimization.test.ts",
+  "scripts/prepare-golden-path-catalog-fixture.test.ts",
   "scripts/public-route-qa-output.test.ts",
   "scripts/reconcile-vercel-build-env.test.ts",
   "scripts/resolve-package-json.test.mjs",
