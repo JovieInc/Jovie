@@ -26,6 +26,17 @@ export const nativeVisualSurfaces = {
     test: MAC_APPROVAL_VISUAL_TEST,
     attachment: 'Inbox seven sample approvals',
   },
+  'ios-auth': {
+    files: [
+      'App/MobileAuthReturn.swift',
+      'App/MobileBrowserAuthURLBuilder.swift',
+      'Core/AuthTokenExchange.swift',
+      'Core/NativeSessionRevoker.swift',
+      'Features/Auth/MobileAuthCoordinator.swift',
+    ],
+    test: 'JovieUITests/testSignedOutLaunchShowsAuthScreen',
+    attachment: 'signed-out',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
@@ -53,15 +64,22 @@ export const nativeVisualSurfaces = {
 };
 
 export function nativeVisualSurfacesForFile(file) {
-  const prefix = 'apps/ios/Jovie/Features/';
+  const iosPrefix = 'apps/ios/Jovie/';
+  const featurePrefix = 'Features/';
+  const iosPath = file.startsWith(iosPrefix)
+    ? file.slice(iosPrefix.length)
+    : null;
+  const legacyFeaturePath = iosPath?.startsWith(featurePrefix)
+    ? iosPath.slice(featurePrefix.length)
+    : null;
   return Object.keys(nativeVisualSurfaces).filter(screen => {
     const surface = nativeVisualSurfaces[screen];
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
-    return surface.files.includes(
-      surface.platform === 'macos'
-        ? file
-        : file.startsWith(prefix) && file.slice(prefix.length)
+    if (surface.platform === 'macos') return surface.files.includes(file);
+    return (
+      surface.files.includes(iosPath) ||
+      surface.files.includes(legacyFeaturePath)
     );
   });
 }

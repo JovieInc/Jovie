@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { profileIdFromClaimCardKey } from '@/lib/claim/claim-verification-review.server';
+import { CUSTOMER_VOICE_REPLY_PURPOSE } from '@/lib/customer-voice/approval-key';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -45,12 +46,14 @@ function json(body: Readonly<Record<string, unknown>>, status: number) {
  * Summer path may close them: they would skip those effects. 409, and Summer keeps them out of
  * its iMessage queue.
  */
-async function claimVerificationGuard(id: string) {
+async function ovieDecisionGuard(id: string) {
   const card = await getSummerCard(id);
-  return card?.status === 'pending' &&
-    profileIdFromClaimCardKey(card.idempotencyKey)
-    ? json({ error: 'claim_verification_requires_ovie' }, 409)
-    : null;
+  if (card?.status !== 'pending') return null;
+  if (profileIdFromClaimCardKey(card.idempotencyKey))
+    return json({ error: 'claim_verification_requires_ovie' }, 409);
+  if (card.idempotencyKey.startsWith(`${CUSTOMER_VOICE_REPLY_PURPOSE}-`))
+    return json({ error: 'customer_voice_reply_requires_ovie' }, 409);
+  return null;
 }
 
 export async function POST(
@@ -72,8 +75,8 @@ export async function POST(
   if (!input.success) return json({ error: 'invalid_body' }, 400);
 
   try {
-    const claimGuard = await claimVerificationGuard(id);
-    if (claimGuard) return claimGuard;
+    const ovieGuard = await ovieDecisionGuard(id);
+    if (ovieGuard) return ovieGuard;
     const { decision, receipt, comment } = input.data;
     const result = await decideSummerCard({
       id,

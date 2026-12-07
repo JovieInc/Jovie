@@ -707,6 +707,14 @@ Unset preserves existing placement. To roll back, remove only those three
 drop-ins and reload the user systemd configuration; active workers keep their
 existing environment until they finish. Security scans and disk guards are unchanged.
 
+Gem's SSH preflight runner also supports a dedicated workspace volume. Put a
+canonical absolute path in the owner-only `~/.config/jovie-lanes/remote-preflight-root`
+file (mode `600`), pointing to an existing directory on a separate filesystem
+owned by the runner user (mode `700`). Bundle uploads, checkouts, and temporary
+files share that root. The host-wide slot covers checkout, dependency installation,
+and checks. An unavailable volume or insufficient reserve returns the existing
+backend-handoff result, so the same checks can run on another backend.
+
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and
 Claude-disabled policies therefore follow the same source files. The installer

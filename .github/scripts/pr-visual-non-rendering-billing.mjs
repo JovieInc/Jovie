@@ -4,6 +4,8 @@
 export const CONNECTOR_BILLING_FILES = [
   // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
   'apps/web/lib/ovie/mcp/oauth.ts',
+  // Server startup checks validate deployment configuration before any render.
+  'apps/web/lib/env-validation-rules.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
