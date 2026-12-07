@@ -135,6 +135,8 @@
   --z-index-sheet: 65;
   --z-index-modal: 70;
   --z-index-popover: 80;
+  /* The focused skip link clears the fixed site header (100). */
+  --z-index-skip-link: 110;
   --z-index-tooltip: 150;
   /* Shadow tokens — register design-system.css shadows as Tailwind utilities */
   --shadow-sm: var(--shadow-sm);
