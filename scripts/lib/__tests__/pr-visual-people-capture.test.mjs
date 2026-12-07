@@ -47,16 +47,41 @@ test('the producer rejects wrong mode, wrong actual row height, and empty tables
     { heights: [40] },
     { heights: [44, 32] },
     { heights: [] },
+    { heights: [0, 0] },
     { heights: [Number.NaN] },
   ]) {
     await assert.rejects(
       preparePeopleCapture(
         pageFixture(options).page,
-        PEOPLE_CAPTURE_ROUTES.audience
+        PEOPLE_CAPTURE_ROUTES.audience,
+        { timeout: 20 }
       ),
       /Primary people/
     );
   }
+});
+
+test('Contacts re-reads row geometry when the mobile table is replaced during capture', async () => {
+  const fixture = pageFixture({
+    rowHeightSamples: [Array(20).fill(0), [44, 44]],
+  });
+
+  const observed = await prepareContactsCapture(fixture.page, { timeout: 300 });
+  assert.deepEqual(observed.rowHeights, [44, 44]);
+});
+
+test('Contacts rejects a measurable wrong row after the table is replaced', async () => {
+  const fixture = pageFixture({
+    rowHeightSamples: [
+      [0, 0],
+      [44, 40],
+    ],
+  });
+
+  await assert.rejects(
+    prepareContactsCapture(fixture.page, { timeout: 300 }),
+    /did not render at 44px/
+  );
 });
 
 test('Audience mobile uses its existing cards and loading rows without imposing desktop geometry', async () => {
@@ -319,7 +344,7 @@ test('Contacts requires actual 44px rows before selecting a contact', async () =
   ]) {
     const fixture = pageFixture(options);
     await assert.rejects(
-      prepareContactsCapture(fixture.page),
+      prepareContactsCapture(fixture.page, { timeout: 20 }),
       /Primary people/
     );
     assert.equal(fixture.events.includes('select-existing-contact'), false);

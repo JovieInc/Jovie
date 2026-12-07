@@ -1,6 +1,7 @@
 export function createContactsCapturePage({
   rowMode = 'list',
   heights = [44, 44],
+  rowHeightSamples = [heights],
   mobileCount = 3,
   loaded = true,
   matchingRail = true,
@@ -13,6 +14,11 @@ export function createContactsCapturePage({
 } = {}) {
   const events = [];
   const railWaits = [];
+  let rowSample = 0;
+  const measureRows = () =>
+    rowHeightSamples[Math.min(rowSample++, rowHeightSamples.length - 1)].map(
+      height => ({ getBoundingClientRect: () => ({ height }) })
+    );
   const locator = path => ({
     filter: options =>
       locator(`${path}:${options.hasText ? 'loaded' : 'filtered'}`),
@@ -26,35 +32,34 @@ export function createContactsCapturePage({
     getAttribute: async name =>
       name === 'data-table-row-mode' ? rowMode : null,
     count: async () => mobileCount,
-    evaluate: async measure =>
-      measure({
-        getBoundingClientRect: () => ({
-          left: 0,
-          right: toolbarWidth,
-          width: toolbarWidth,
-          height: 80,
-        }),
-        scrollWidth: toolbarScrollWidth,
-        querySelectorAll: () =>
-          [0, 1, 2].map(index => ({
-            getBoundingClientRect: () => ({
-              left: index * tabWidth,
-              right: (index + 1) * tabWidth,
-            }),
-            querySelector: () => ({
-              getBoundingClientRect: () => ({
-                left: index * tabWidth + 12,
-                right: index * tabWidth + 12 + tabLabelWidth,
-                width: tabLabelWidth,
-              }),
-            }),
-          })),
-      }),
-    evaluateAll: async measure =>
+    evaluate: async (measure, arg) =>
       measure(
-        heights.map(height => ({
-          getBoundingClientRect: () => ({ height }),
-        }))
+        {
+          getBoundingClientRect: () => ({
+            left: 0,
+            right: toolbarWidth,
+            width: toolbarWidth,
+            height: 80,
+          }),
+          scrollWidth: toolbarScrollWidth,
+          querySelectorAll: selector =>
+            selector === 'tbody tr.system-b-table-row-height'
+              ? measureRows()
+              : [0, 1, 2].map(index => ({
+                  getBoundingClientRect: () => ({
+                    left: index * tabWidth,
+                    right: (index + 1) * tabWidth,
+                  }),
+                  querySelector: () => ({
+                    getBoundingClientRect: () => ({
+                      left: index * tabWidth + 12,
+                      right: index * tabWidth + 12 + tabLabelWidth,
+                      width: tabLabelWidth,
+                    }),
+                  }),
+                })),
+        },
+        arg
       ),
     waitFor: async options => {
       if (!authenticated && path.includes('contacts-workspace'))
