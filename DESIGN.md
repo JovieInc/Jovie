@@ -46,9 +46,10 @@ Unmapped Pen nodes aren't source-backed until mapped to the registry with
 save/readback evidence. One master or family per source concept; states are
 variants, used as instances.
 
-Founder review shows only canonical masters and intentional variants, never filler.
-Put receipts, mappings, duplicates, status and process notes in operator artifacts.
-Use [scoped review requests](docs/design-system/DETAILS.md#requests-for-design-review).
+Founder-facing review surfaces contain only canonical masters and intentional
+variants. Receipts, mappings, duplicate explorations, status copy, and process
+notes belong in operator artifacts. Placeholder or explanatory filler is not
+review content.
 
 ### Do not fuck with art (founder-locked 2026-08-13)
 
