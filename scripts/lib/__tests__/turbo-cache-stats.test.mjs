@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPS, collectRunRows, turboLogJobs } from '../ci-timing-collector.mjs';
 import {
   laneName,
+  parseTurboCacheBackend,
   parseTurboCacheLog,
   summarizeHitRate,
 } from '../turbo-cache-stats.mjs';
@@ -49,6 +50,19 @@ describe('parseTurboCacheLog', () => {
       tasksTotal: 0,
       backend: null,
     });
+  });
+
+  it('ignores set -x echo lines and reads the final probe result', () => {
+    const log = [
+      '  echo "turbo-cache: backend=legacy (no Cloudflare credentials)"',
+      'turbo-cache: backend=cloudflare-r2 role=rw signed=yes',
+      'Cached:    0 cached, 1 total',
+    ].join('\n');
+    expect(parseTurboCacheBackend(log)).toEqual({
+      backend: 'cloudflare-r2',
+      role: 'rw',
+    });
+    expect(parseTurboCacheLog(log).backend).toBe('cloudflare-r2');
   });
 });
 
