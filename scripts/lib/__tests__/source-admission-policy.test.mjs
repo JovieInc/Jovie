@@ -22,6 +22,7 @@ import {
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
+import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -792,6 +793,8 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           expected = `matrix.proof == 'coverage' && ${gate} && steps.coverage_plan.outputs.selection != 'not-selected'`;
         } else if (step.uses === './.github/actions/setup-node-pnpm') {
           expected = `${gate} && ((matrix.proof == 'coverage' && steps.coverage_plan.outputs.selection != 'not-selected') || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))`;
+        } else if (step.name === 'Retain route JS attribution') {
+          expected = "failure() && steps.route-js-budget.outcome == 'failure'";
         } else if (buildProofs.includes(step.name)) {
           expected = `matrix.proof == 'build' && ${gate} && steps.scope.outputs.build == 'true'`;
         }
@@ -873,6 +876,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
             }
         continue;
       }
+      if (assertPrivacyListAdmissionStep(job, step, gate)) continue;
       assert.ok(
         step.if === gate ||
           (job === 'coverage' &&

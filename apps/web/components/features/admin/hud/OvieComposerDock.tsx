@@ -4,27 +4,18 @@ import { Button } from '@jovie/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   decisionCardThumbnail,
   decisionCardView,
 } from '@/lib/ovie/decision-card-view';
 import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
+import { useNowMinute } from './useNowMinute';
 import {
   isSwipeDecision,
   useOvieInboxDecisions,
 } from './useOvieInboxDecisions';
-
-/** Minute clock so the deadline countdown stays honest while chat is open. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 function Thumbnail({ src }: Readonly<{ readonly src: string }>) {
   const [broken, setBroken] = useState(false);
@@ -60,11 +51,9 @@ function Thumbnail({ src }: Readonly<{ readonly src: string }>) {
 export function OvieComposerDock() {
   const now = useNowMinute();
   const [collapsed, setCollapsed] = useState(false);
-  const { query, failure, decideNow } = useOvieInboxDecisions({
-    pollMs: 60_000,
-  });
+  const { query, failure, decideNow } = useOvieInboxDecisions();
   const pending: readonly OvieInboxCase[] = (query.data?.cases ?? []).filter(
-    isSwipeDecision
+    item => isSwipeDecision(item) && !item.buyerScreenshot
   );
   const item = pending[0];
   if (!item) return null;

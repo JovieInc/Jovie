@@ -1,0 +1,59 @@
+'use client';
+
+import '@/styles/system-b-app.css';
+
+import { CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME } from '@/components/jovie/chat-layout';
+import { ChatMessage } from '@/components/jovie/components/ChatMessage';
+import { toolEventToMessagePart } from '@/lib/chat/tool-events';
+import { buildRevenueChartCard } from '@/lib/ovie/summer-chart-cards';
+
+const revenueCard = buildRevenueChartCard(
+  {
+    isAvailable: true,
+    mrrUsd: 2500,
+    mrrUsd7dAgo: 2000,
+    mrrUsd30dAgo: 1250,
+    activeSubscribers: 2,
+  },
+  new Date('2026-11-28T18:00:00.000Z')
+);
+
+const revenueToolPart = toolEventToMessagePart({
+  schemaVersion: 2,
+  toolCallId: 'fixture-revenue-card',
+  toolName: 'get_company_metric_chart',
+  state: 'succeeded',
+  uiHint: 'artifact',
+  output: { success: true, summary: revenueCard.title, card: revenueCard },
+});
+
+const messages = [
+  {
+    id: 'fixture-chat-user',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Show me the revenue trend.' }],
+  },
+  {
+    id: 'fixture-chat-assistant',
+    role: 'assistant',
+    parts: [revenueToolPart],
+  },
+] as const;
+
+/** A saved chat turn rendered with synthetic metrics in the reserved route. */
+export function ChatToolResultRenderFixture() {
+  return (
+    <main
+      className='min-h-dvh bg-base px-4 py-5 sm:px-5'
+      data-testid='chat-tool-result-render-fixture'
+    >
+      <div className={CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME}>
+        {messages.map(message => (
+          <div key={message.id} className='pb-4'>
+            <ChatMessage {...message} skipEntrance />
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}

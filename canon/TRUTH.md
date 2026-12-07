@@ -51,10 +51,12 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
 - **Tim is customer number one: keep showing him the product and asking whether he would buy.**
   - "you should just be asking me like all the time... would you buy" — 2026-12-05, founder chat (project memory)
-- **Rights checks on everything. Jovie works under layered constraints: platform rules, the people in the frame, and every other variable. In vlog or collab mode you invite a collaborator by tapping phones; once they accept, everything you both shoot that day lands in a shared library, and posting asks them to sign off unless a talent release already covers it. Jovie eventually handles the releases too.**
+- **Rights checks on everything, and they are non-negotiable because one lawsuit could end a one-person company with limited cash. Jovie works under layered constraints: platform rules, the people in the frame, and every other variable. In vlog or collab mode you invite a collaborator by tapping phones; once they accept, everything you both shoot that day lands in a shared library, and posting asks them to sign off unless a talent release already covers it. Jovie eventually handles the releases too.**
   - "the rights thing is a part of our is a part of our system too, and I would check that right. We have rights checks um, on everything" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "Jovie has multiple levels of constraints. There's platform constraints, and then there's constraints on people, and then there's like all variables" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "you request your collaborator join vlog mode with you by tapping phones, and if they accept, now all the content that you guys shoot in vlog in collab mode for that day gets into your shared library. And then when you guys go to post, it asks for an approval so that, that they can sign off on it, unless you've done like a, a talent release or something. And Jovie should eventually handle all that too" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+  - "I'm one person with limited cash; I can't afford a lawsuit" — 2026-10-28, canon/COMPLIANCE.md source line
+  - "10 yes" — 2026-12-06, Tim's answer on the dream pass list (Linear JOV-16743), Dec 5 8:18 PM PT
 - **At release Jovie lists the faces in a video with and without approvals. An unapproved face is swapped for a synthetic person, or removed if that is the better creative call, or its owner gets a one-click digital talent release: accept to be in it, and with no answer in three days the video goes live without you. Jovie holds and replaces that scene until approval, and if they accept later, future renders use the approved version.**
   - "here's three faces we have approvals on. We don't have approvals on these faces. And then it should automatically face swap them with fake people. with AI so that it's clean. Or remove them entirely if that's a better creative direction" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "if you want to be in it like just click this button to accept if i don't hear from you in three days the video goes live w- without you in it and we'll just edit you out" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
@@ -90,9 +92,10 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Two visual languages: precision product (Linear, Raycast, Rekordbox dark) and cinematic lifestyle (over the shoulder, no faces, your moment).**
   - (paraphrase) two languages: precision product (Linear/Raycast/Rekordbox dark) and cinematic lifestyle (over-the-shoulder, no faces, "your moment") — 2026-12-05, founder call (project memory)
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
-- **Every viewport is a composed frame: one accent, one focal point, balanced, composed like a DP would.**
+- **Every viewport is a composed frame: one accent, one focal point, balanced, composed like a DP would, and the whole chain matches lensing from capture to the rendered frame.**
   - "every viewport... a frame" — 2026-12-05, founder call (project memory)
   - "the whole chain has to match lensing" — 2026-12-05, founder call (project memory)
+  - "6 yes" — 2026-12-06, Tim's answer on the dream pass list (Linear JOV-16743), Dec 5 8:18 PM PT
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
 - **Editorial cards are 2.40:1, fully rounded, full bleed, no borders.**
   - "just frame" — 2026-12-05, founder call (project memory)
@@ -164,11 +167,16 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Standing test: if we launched an app today, could Summer build its MVP from scratch faster and better than what we built over the last year? It is yes today and must stay yes tomorrow.**
   - "the answer right now is definitely yes, right? But then tomorrow it needs to also be yes" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **The Mac app is migrating from Electron to Swift: when a Swift option would be more complete for about the same time, pick Swift over an Electron one.**
+  - "intention to migrate to swfit should be recorded so we dont pick an electron prop when a swift alterative would be more complete for the same time" — 2026-12-06, Tim on the timeline, Dec 5 8:20 PM PT
+  - detail: [.claude/rules/macos.md](../.claude/rules/macos.md)
 
 ## How we never operate
 
-- **Nothing waits on a human; Tim's asks are one swipeable inbox with a default and a deadline.**
+- **Nothing waits on a human; Tim's asks go to one place, Ovie: one swipeable inbox, each ask with a default and a deadline.**
   - "There shouldn't be any reason that anything gets held by a human." — 2026-10-28, canon/OPERATING_SYSTEM.md EVENT
+  - "I should have one place to approve and certify things, and that's Ovie: one inbox I can swipe on." — 2026-10-28, canon/OPERATING_SYSTEM.md EVENT
+  - "9 yes" — 2026-12-06, Tim's answer on the dream pass list (Linear JOV-16743), Dec 5 8:18 PM PT
   - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
 - **Never ask Tim to do what an agent can do.**
   - "sotp asking me to do things you can do" — 2026-11-22, founder chat (project memory)
@@ -190,10 +198,11 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Default alive in life (financial freedom) comes first, and fast; once you're there, Jovie maximizes your value to the world while you stay in flow.**
   - "with a prerequisite being you have to be default alive first" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "how does Jovie let you stay in flow while maximizing your value to the world" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
-- **In the end Jovie works like an autonomous record label, entertainment and media company: talent hands over their persona and Jovie finds the paths to the most income and the most devoted following, possibly for a share of income. The ethos is YC for creators, not a literal accelerator.**
+- **In the end Jovie works like an autonomous record label, entertainment and media company: talent hands over their persona and Jovie finds the paths to the most income and the most devoted following, Whether Jovie takes a share of income is undecided and being pressure-tested; no number is set. The ethos is YC for creators, not a literal accelerator.**
   - "Jovie's almost like an autonomous like fucking record label, entertainment industry, and media company" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "give us 7% of everything you make and we'll make sure that everything you make you know has 100x the impact" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "i don't literally want to start an accelerator" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
+  - "there i s no current decion on income share. this should be pressure tested and id consult the yc ahent as well" — 2026-12-06, Tim on the timeline, Dec 5 8:19 PM PT
 - **Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.**
   - "you can command $10,000 a month even if you stop using Jovie" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **Interface disappears: you talk to Jovie in full-duplex voice or images anywhere at home, it pulls up a review surface on any nearby screen, and everything runs through binary review decisions until well-defined constraints mean you do nothing.**

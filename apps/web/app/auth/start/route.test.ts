@@ -571,6 +571,7 @@ describe('GET /auth/start', () => {
   it.each([
     ['ios', ''],
     ['ios', 'short'],
+    ['macos', 'short'],
     ['ios', 'a'.repeat(44)],
     ['ios', `${'a'.repeat(43)}&native_attempt=${'a'.repeat(43)}`],
     ['electron', 'a'.repeat(43)],
@@ -588,42 +589,41 @@ describe('GET /auth/start', () => {
     }
   );
 
-  it('stores correlation once and ignores an account-choice form override', async () => {
-    const nativeAttempt = 'a'.repeat(43);
-    const state = 'state_1234567890123456';
-    hoisted.createStoredAuthState.mockResolvedValue({ state });
-    hoisted.readStoredAuthState.mockResolvedValue({
-      state,
-      client: 'ios',
-      intent: 'sign_in',
-      nativeAttempt,
-    });
-    const response = await GET(
-      new Request(
-        `https://jov.ie/auth/start?client=ios&intent=sign_in&return_to=%2Fapp&code_challenge=c&code_challenge_method=S256&native_attempt=${nativeAttempt}`
-      )
-    );
-    expect(response.status).toBe(200);
-    expect(hoisted.createStoredAuthState).toHaveBeenCalledWith(
-      expect.objectContaining({ nativeAttempt })
-    );
-    const continued = await POST(
-      new Request('https://jov.ie/auth/start', {
-        method: 'POST',
-        headers: { origin: 'https://jov.ie' },
-        body: new URLSearchParams({
-          auth_state: state,
-          intent: 'sign_in',
-          choice: 'continue',
-          native_attempt: 'b'.repeat(43),
-        }),
-      })
-    );
-    expect(continued.status).toBe(303);
-    expect(continued.headers.get('location')).toBe(
-      `https://jov.ie/auth/callback?state=${state}`
-    );
-    expect(hoisted.readStoredAuthState).toHaveBeenCalledWith({ state });
-    expect(hoisted.createStoredAuthState).toHaveBeenCalledTimes(1);
-  });
+  it.each(['ios', 'macos'] as const)(
+    'stores %s correlation once and ignores an account-choice form override',
+    async client => {
+      const nativeAttempt = 'a'.repeat(43);
+      const state = 'state_1234567890123456';
+      hoisted.createStoredAuthState.mockResolvedValue({ state });
+      hoisted.readStoredAuthState.mockResolvedValue({
+        state,
+        client,
+        intent: 'sign_in',
+        nativeAttempt,
+      });
+      const url = `https://jov.ie/auth/start?client=${client}&intent=sign_in&return_to=%2Fapp&code_challenge=c&code_challenge_method=S256&native_attempt=${nativeAttempt}`;
+      const response = await GET(new Request(url));
+      expect(response.status).toBe(200);
+      const continued = await POST(
+        new Request('https://jov.ie/auth/start', {
+          method: 'POST',
+          headers: { origin: 'https://jov.ie' },
+          body: new URLSearchParams({
+            auth_state: state,
+            intent: 'sign_in',
+            choice: 'continue',
+            native_attempt: 'b'.repeat(43),
+          }),
+        })
+      );
+      expect(continued.status).toBe(303);
+      expect(continued.headers.get('location')).toBe(
+        `https://jov.ie/auth/callback?state=${state}`
+      );
+      expect(hoisted.readStoredAuthState).toHaveBeenCalledWith({ state });
+      expect(hoisted.createStoredAuthState).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ client, nativeAttempt })
+      );
+    }
+  );
 });

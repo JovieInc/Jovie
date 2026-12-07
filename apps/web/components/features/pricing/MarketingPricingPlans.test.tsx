@@ -82,9 +82,7 @@ describe('MarketingPricingPlans', () => {
     expect(proBullets).toEqual([...getPaidPlanAdditionNames()]);
     expect(proBullets.length).toBeGreaterThan(0);
     expect(proBullets).toContain('Pre-release & countdown pages');
-    expect(proBullets).toContain(
-      'Release notifications (email to your audience)'
-    );
+    expect(proBullets).toContain('Release emails to subscribers who opted in');
     const freeCard = screen.getByTestId('marketing-pricing-plan-free');
     for (const bullet of proBullets) {
       expect(freeCard.textContent).not.toContain(bullet);

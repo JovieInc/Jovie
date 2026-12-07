@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PlainButton } from '@jovie/ui';
+import { AVATAR_PERSON_RADIUS_CLASSNAME, Button, PlainButton } from '@jovie/ui';
 import React, { useCallback } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
@@ -99,7 +99,8 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
 
       <div
         className={cn(
-          'pointer-events-none relative z-0 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums self-center',
+          'pointer-events-none relative z-0 flex h-10 w-10 shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
+          AVATAR_PERSON_RADIUS_CLASSNAME,
           tone
         )}
         aria-hidden='true'

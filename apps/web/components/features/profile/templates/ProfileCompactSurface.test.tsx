@@ -11,6 +11,7 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import {
   COMPACT_PROFILE_ARTIST as artist,
   DISCORD_PROFILE_LINK,
@@ -348,7 +349,7 @@ describe('ProfileCompactSurface', () => {
     });
     expect(link).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
   });
 
@@ -679,11 +680,11 @@ describe('ProfileCompactSurface', () => {
     });
 
     const rail = screen.getByTestId('mock-profile-home-rail');
-    expect(rail).toHaveAttribute('data-featured-accent', 'ultra');
+    expect(rail).toHaveAttribute('data-featured-accent', 'pulse');
     expect(rail).toHaveAttribute('data-featured-strength', 'art');
   });
 
-  it('rotates positionally and mounts the About panel without a payments card', () => {
+  it('uses fixed brand hues and mounts the About panel without a payments card', () => {
     // JOV-7810: the pay surface lives on the pay intent URL, not the About tab.
     renderSurface({
       activeMode: 'about',
@@ -700,8 +701,8 @@ describe('ProfileCompactSurface', () => {
     });
 
     const panel = screen.getByTestId('mock-primary-tab-panel-about');
-    // No release art and no photo: no image anchor, plain visual order.
-    expect(panel).toHaveAttribute('data-accents', 'ion,ultra,pulse,orange');
+    // No release art and no photo: each card keeps its fixed brand hue.
+    expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
   });
 

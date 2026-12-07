@@ -6,6 +6,9 @@ const h = vi.hoisted(() => ({
   bound: vi.fn(),
   albums: vi.fn(),
   upsertRelease: vi.fn(),
+  resolveOwnership: vi.fn(),
+  reserveIdentities: vi.fn(),
+  bindIdentities: vi.fn(),
   upsertProviderLink: vi.fn(),
   slug: vi.fn(),
   insertValues: vi.fn(),
@@ -20,9 +23,6 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn() },
-}));
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: h.available,
   getArtistAlbums: h.albums,
@@ -34,6 +34,11 @@ vi.mock('./queries', () => ({
   upsertRelease: h.upsertRelease,
   upsertProviderLink: h.upsertProviderLink,
   fillMissingReleaseFields: h.fill,
+}));
+vi.mock('@/lib/works/shared-works.server', () => ({
+  resolveIngestOwnership: h.resolveOwnership,
+  reserveWorkIdentities: h.reserveIdentities,
+  bindWorkIdentities: h.bindIdentities,
 }));
 vi.mock('./slug', () => ({ generateUniqueSlug: h.slug }));
 vi.mock('@/lib/library/approval-status.server', () => ({
@@ -103,6 +108,7 @@ describe('importMissingAppleMusicReleases', () => {
     vi.clearAllMocks();
     h.selectCalls = 0;
     h.available.mockReturnValue(true);
+    h.resolveOwnership.mockReset().mockResolvedValue({ kind: 'create' });
     h.bound.mockResolvedValue('859547284');
     h.slug.mockImplementation(async (_p: string, t: string) =>
       t.toLowerCase().replace(/\W+/g, '-')
@@ -183,7 +189,17 @@ describe('importMissingAppleMusicReleases', () => {
   });
 
   it('treats an Apple album already linked to a release as present', async () => {
-    h.library.mockReturnValue([{ id: 'r9', title: 'Renamed', upc: null }]);
+    h.library.mockReturnValue([
+      {
+        id: 'r9',
+        title: 'Renamed',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: new Date('2015-08-14T00:00:00Z'),
+        artworkUrl: 'https://img/all-this-noise.jpg',
+      },
+    ]);
     h.links.mockReturnValue([
       {
         releaseId: 'r9',
@@ -196,6 +212,19 @@ describe('importMissingAppleMusicReleases', () => {
     const result = await importMissingAppleMusicReleases(profileId);
     expect(result.status).toBe('up_to_date');
     expect(h.upsertRelease).not.toHaveBeenCalled();
+    const identities = [
+      { kind: 'upc', value: '0859712345678' },
+      { kind: 'apple_music_album', value: '1031580711' },
+    ];
+    expect(h.reserveIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      identities,
+    });
+    expect(h.bindIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      releaseId: 'r9',
+      identities,
+    });
   });
 
   it('adds Apple-only releases with an Apple link and records the run', async () => {
@@ -232,6 +261,14 @@ describe('importMissingAppleMusicReleases', () => {
         metadata: { providerExternalId: '1031580711' },
       })
     );
+    expect(h.bindIdentities).toHaveBeenCalledWith(expect.anything(), {
+      ownerProfileId: profileId,
+      releaseId: 'rel-all-this-noise',
+      identities: [
+        { kind: 'upc', value: '0859712345678' },
+        { kind: 'apple_music_album', value: '1031580711' },
+      ],
+    });
     // Published like a Spotify import, or the public profile filters it out.
     expect(h.publish).toHaveBeenCalledWith({
       creatorProfileId: profileId,
@@ -247,6 +284,28 @@ describe('importMissingAppleMusicReleases', () => {
       })
     );
   });
+
+  it.each(['shared', 'in_flight'])(
+    'skips a %s album without writing a duplicate release or provider link',
+    async kind => {
+      h.albums.mockResolvedValue([appleAlbum('1031580711', 'All This Noise')]);
+      h.resolveOwnership.mockResolvedValueOnce({ kind });
+
+      const result = await importMissingAppleMusicReleases(profileId);
+
+      expect(result).toMatchObject({ status: 'up_to_date', imported: [] });
+      expect(h.resolveOwnership).toHaveBeenCalledWith(expect.anything(), {
+        profileId,
+        identities: [
+          { kind: 'upc', value: '0859712345678' },
+          { kind: 'apple_music_album', value: '1031580711' },
+        ],
+      });
+      expect(h.upsertRelease).not.toHaveBeenCalled();
+      expect(h.upsertProviderLink).not.toHaveBeenCalled();
+      expect(h.publish).not.toHaveBeenCalled();
+    }
+  );
 
   it('records no authority so the weekly batch can move on', async () => {
     h.bound.mockResolvedValue(null);

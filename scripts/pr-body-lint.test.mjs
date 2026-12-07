@@ -16,6 +16,29 @@ const file = (filename, status = 'modified') => ({ filename, status });
 const ok = data => ({ status: 0, stdout: JSON.stringify(data), stderr: '' });
 const okText = stdout => ({ status: 0, stdout, stderr: '' });
 
+test('a repair body keeps only failure evidence inside its Markdown fence', () => {
+  const fence = '```';
+  const body = draftBody({
+    title: 'fix(pr-open): preserve failure evidence',
+    files: [file('scripts/pr-open.mjs')],
+    failingCommand: 'node --test scripts/pr-body-lint.test.mjs',
+    failingLog: [
+      'PASS unrelated test',
+      '\u001b[31m❯ 1 failed\u001b[0m',
+      'Error: expected ' + fence,
+    ].join('\n'),
+  });
+  assert.ok(
+    body.includes(
+      [fence + 'text', 'FAIL ❯ 1 failed', 'Error: expected ~~~', fence].join(
+        '\n'
+      )
+    )
+  );
+  assert.ok(!body.includes('PASS unrelated test'));
+  assert.ok(!body.includes('\u001b'));
+});
+
 const VALID_BODY = [
   'Chore summary.',
   '',
@@ -35,6 +58,40 @@ test('a valid body passes the gate', () => {
       files: [file('scripts/x.mjs')],
     }).errors,
     []
+  );
+});
+
+test('homepage changes require a pack entry in the reference pack section', () => {
+  const id = 'a'.repeat(64);
+  const entry = `- homepage: ${id}`;
+  const error = (body, files) =>
+    gate({ title: 'chore: update', body, files }).errors.find(message =>
+      message.startsWith('reference-pack:')
+    );
+  const homepage = 'apps/web/components/homepage/HomepageHero.tsx';
+  assert.match(error(VALID_BODY, [file(homepage)]), /## Reference pack/);
+  assert.ok(error(`${VALID_BODY}\n${entry}`, [file(homepage)]));
+  assert.ok(
+    error(`${VALID_BODY}\n### Reference pack\n${entry}`, [file(homepage)])
+  );
+  assert.ok(
+    error(`${VALID_BODY}\n## Reference pack\n\`\`\`\n${entry}\n\`\`\``, [
+      file(homepage),
+    ])
+  );
+  assert.equal(
+    error(`${VALID_BODY}\n## Reference pack\n${entry}`, [file(homepage)]),
+    undefined
+  );
+  assert.equal(
+    error(VALID_BODY, [file('apps/web/lib/agent/homepage-markdown.ts')]),
+    undefined
+  );
+  assert.match(
+    error(VALID_BODY, [
+      { ...file('archive.txt', 'renamed'), previous_filename: homepage },
+    ]),
+    /## Reference pack/
   );
 });
 

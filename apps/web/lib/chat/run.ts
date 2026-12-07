@@ -3,7 +3,6 @@ import {
   type LanguageModel,
   type ModelMessage,
   pruneMessages,
-  type SystemModelMessage,
   stepCountIs,
   type ToolSet,
   type UIMessage,
@@ -25,11 +24,15 @@ import { gateway, streamText } from '@/lib/ai/sdk';
 import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import type { ChatAccountContext } from '@/lib/chat/account-context';
 import {
+  ATTACHMENT_TRUST_BOUNDARY_PROMPT,
+  chatMessagesContainAttachments,
   chatModelsAcceptFileInput,
   describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
   validateChatMessageParts,
 } from '@/lib/chat/attachment-policy';
+import { buildCachedSystemMessages } from '@/lib/chat/cached-system-messages';
+import { restrictToolsForAttachmentContext } from '@/lib/chat/chat-tool-inventory';
 import { copyFloorRepairTransform } from '@/lib/chat/copy-floor-repair';
 import {
   buildGroundingFacts,
@@ -189,28 +192,7 @@ export function pruneStaleToolHistory(
   return messages;
 }
 
-/**
- * The stable prompt goes first with an Anthropic cache breakpoint, so tools
- * plus the stable prompt are read from cache on later turns. Per-turn context
- * follows as a separate, uncached system block.
- */
-export function buildCachedSystemMessages(
-  parts: SystemPromptParts
-): SystemModelMessage[] {
-  const messages: SystemModelMessage[] = [
-    {
-      role: 'system',
-      content: parts.stable,
-      providerOptions: {
-        anthropic: { cacheControl: { type: 'ephemeral' } },
-      },
-    },
-  ];
-  if (parts.dynamic) {
-    messages.push({ role: 'system', content: parts.dynamic });
-  }
-  return messages;
-}
+export { buildCachedSystemMessages } from '@/lib/chat/cached-system-messages';
 
 export interface ExecuteChatTurnInput {
   /** Server-approved, post-confirmation text-only pilot. Never accept from request JSON. */
@@ -385,6 +367,7 @@ export async function executeChatTurn(
     const partsError = validateChatMessageParts(message.parts);
     if (partsError) throw new Error(partsError);
   }
+  const hasAttachmentContext = chatMessagesContainAttachments(uiMessages);
 
   const disclosureProbeText =
     lastUserText ?? extractLastUserText(uiMessages) ?? '';
@@ -430,6 +413,14 @@ export async function executeChatTurn(
   }
   if (writingPilot) {
     systemPromptParts = { ...systemPromptParts, dynamic: writingPilot.prompt };
+  }
+  if (hasAttachmentContext && !writingPilot) {
+    systemPromptParts = {
+      ...systemPromptParts,
+      dynamic: [systemPromptParts.dynamic, ATTACHMENT_TRUST_BOUNDARY_PROMPT]
+        .filter(Boolean)
+        .join('\n\n'),
+    };
   }
   const systemPrompt = joinSystemPromptParts(systemPromptParts);
 
@@ -525,9 +516,12 @@ export async function executeChatTurn(
         supportedUrls: gateway(selectedModel).supportedUrls,
       };
 
+  const effectiveTools = hasAttachmentContext
+    ? restrictToolsForAttachmentContext(tools)
+    : tools;
   const toolNames = writingPilot
     ? []
-    : Object.keys(tools).sort((a, b) => a.localeCompare(b));
+    : Object.keys(effectiveTools).sort((a, b) => a.localeCompare(b));
   const toolStepLimit = resolveChatToolStepLimit(
     planLimits.booleans.aiCanUseTools
   );
@@ -617,7 +611,7 @@ export async function executeChatTurn(
         }
       : {}),
     experimental_download: writingPilot ? undefined : downloadChatAttachments,
-    tools: blockedForDisclosure || writingPilot ? undefined : tools,
+    tools: blockedForDisclosure || writingPilot ? undefined : effectiveTools,
     stopWhen:
       blockedForDisclosure || writingPilot
         ? undefined

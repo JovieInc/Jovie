@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
   render as renderUi,
@@ -45,7 +46,10 @@ import {
 
 // LibrarySurface keeps its search in the URL through nuqs.
 function render(ui: Parameters<typeof renderUi>[0]) {
-  return renderUi(ui, { wrapper: NuqsAdapter });
+  return renderUi(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+    { wrapper: NuqsAdapter }
+  );
 }
 
 Element.prototype.scrollIntoView = vi.fn();
@@ -1832,9 +1836,9 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /View DSP Distribution Details/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Spotify' })).toHaveAttribute(
+      'data-dsp-badge-stack'
+    );
 
     // Metrics the production schema does not carry are not offered at all.
     for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {
@@ -2001,6 +2005,7 @@ describe('LibrarySurface', () => {
       {
         access: 'public',
         handleUploadUrl: '/api/library/audio/upload-token',
+        onUploadProgress: expect.any(Function),
         contentType: 'audio/mpeg',
       }
     );

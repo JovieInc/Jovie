@@ -16,6 +16,7 @@ export const LINEAR_PRIORITY = Object.freeze({
   medium: 3,
 });
 const HOUR_MS = 3_600_000;
+const RENEWAL_WINDOW_MS = 7 * 24 * HOUR_MS;
 
 export function advisoryFingerprint(ghsaId, packageName) {
   const slug = String(packageName)
@@ -118,6 +119,15 @@ export function planAdvisories({
   const awaitingDeploy = [];
   const breaches = [];
   const expiredExceptions = [];
+  const pairKey = (ghsa, name) => JSON.stringify([ghsa?.toLowerCase(), name]);
+  const openPairs = new Set(
+    alerts
+      .filter(a => a.state === 'open')
+      .map(a =>
+        pairKey(a.security_advisory?.ghsa_id, a.dependency?.package?.name)
+      )
+  );
+  const renewals = new Map();
   for (const g of groups) {
     if (!(g.severity in SLA_HOURS)) continue;
     const dueAt = slaDueAt(g);
@@ -151,9 +161,23 @@ export function planAdvisories({
     }
   }
   for (const e of exceptions) {
-    if (Date.parse(e.expires) <= now.getTime()) expiredExceptions.push(e);
+    const remaining = Date.parse(e.expires) - now.getTime();
+    if (remaining <= 0) expiredExceptions.push(e);
+    if (!(remaining > 0 && remaining <= RENEWAL_WINDOW_MS && e.reason?.trim()))
+      continue;
+    const key = pairKey(e.ghsa, e.package);
+    if (!openPairs.has(key) || renewals.has(key)) continue;
+    const fingerprint = `advisory-renewal-${createHash('sha256').update(key).digest('hex').slice(0, 24)}`;
+    renewals.set(key, { fingerprint, exception: e });
   }
-  return { upserts, closes, awaitingDeploy, breaches, expiredExceptions };
+  return {
+    upserts,
+    closes,
+    awaitingDeploy,
+    breaches,
+    expiredExceptions,
+    renewals: [...renewals.values()],
+  };
 }
 
 export function issueTitle(g) {

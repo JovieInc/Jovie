@@ -207,6 +207,18 @@ nodes:
       - workflow_call
     terminalReceipt: job:canary-health-gate
     jobCount: 1
+  - name: Changelog Writing Eval
+    path: .github/workflows/changelog-writing-eval.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_dispatch
+    terminalReceipt: job:changelog-writing-eval
+    jobCount: 1
   - name: Chat first-token sample
     path: .github/workflows/chat-first-token-sample.yml
     active: true
@@ -298,11 +310,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 3
+    jobCount: 2
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -444,6 +454,7 @@ nodes:
       - telemetry-aggregation
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request_target
       - repository_dispatch
       - workflow_run
     terminalReceipt: job:receipt
@@ -946,6 +957,7 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:land
@@ -974,14 +986,24 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:sweep
     jobCount: 1
+  - name: Merge Group Proof Shadow
+    path: .github/workflows/merge-group-proof-shadow.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - merge_group
+    terminalReceipt: job:merge-group-proof-shadow
+    jobCount: 1
   - name: Merge Queue Green Enroll
     path: .github/workflows/merge-queue-green-enroll.yml
     active: true
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers:
-      - Main Red Eject
+    allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
       - push
@@ -1321,6 +1343,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gate
     jobCount: 1
+  - name: Privacy Audit
+    path: .github/workflows/privacy-audit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Private Data Guard
     path: .github/workflows/private-data-guard.yml
     active: true
@@ -1553,6 +1587,17 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 5
+  - name: Sample label copy (advisory)
+    path: .github/workflows/sample-label-copy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+    terminalReceipt: job:sample-label-copy
+    jobCount: 1
   - name: Product Screenshots
     path: .github/workflows/screenshots.yml
     active: true
@@ -2129,9 +2174,6 @@ edges:
     to: Main Red Eject
     type: workflow_run
   - from: Main Health
-    to: Main Red Eject
-    type: workflow_run
-  - from: Merge Queue Green Enroll
     to: Main Red Eject
     type: workflow_run
   - from: Source Validation

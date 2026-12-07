@@ -1,6 +1,18 @@
 import { RATE_LIMITERS } from './config';
 import { createRateLimiter } from './rate-limiter';
 
+/** Per-IP acquisition write budget. Fails closed without durable Redis. */
+export const acquisitionCaptureIpLimiter = createRateLimiter(
+  RATE_LIMITERS.acquisitionCaptureIp,
+  { requireRedis: true }
+);
+
+/** Global acquisition write budget. Fails closed without durable Redis. */
+export const acquisitionCaptureGlobalLimiter = createRateLimiter(
+  RATE_LIMITERS.acquisitionCaptureGlobal,
+  { requireRedis: true }
+);
+
 /**
  * Handle availability checks: 30/minute per IP. Fail-closed without Redis so
  * cold starts cannot reset the enumeration budget.

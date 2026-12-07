@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { parseTrackedRegularTree } from './merge-group-member-policy.mjs';
 import {
   HYGIENE_LIMITS,
+  logTrackedBytesBudgetWarnings,
   trackedBytesBudgetWarnings,
 } from './repo-hygiene-limits.mjs';
 
@@ -138,6 +139,17 @@ export function enforceProjectedTreeBudget({
   return { baseBytes: base.bytes, bytes, delta };
 }
 
+export function reportPushedTreeBudget({
+  headSha,
+  git = localGit,
+  log = console.log,
+}) {
+  requireSha(headSha, 'GITHUB_SHA');
+  const { bytes } = measureGitTree(headSha, git);
+  logTrackedBytesBudgetWarnings(bytes, log, 'Pushed main tree: ');
+  log(`Pushed main tree: ${bytes} tracked regular-file bytes (${headSha}).`);
+}
+
 export function runProjectedTreeBudget({
   env = process.env,
   git = localGit,
@@ -180,12 +192,20 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const pushedTree = process.argv.includes('--pushed-tree');
   try {
-    runProjectedTreeBudget({ local: process.argv.includes('--local') });
+    if (pushedTree) {
+      reportPushedTreeBudget({ headSha: process.env.GITHUB_SHA });
+    } else {
+      runProjectedTreeBudget({ local: process.argv.includes('--local') });
+    }
   } catch (error) {
-    console.error(
-      `::error::${error instanceof Error ? error.message : String(error)}`
-    );
-    process.exitCode = 1;
+    const message = error instanceof Error ? error.message : String(error);
+    if (pushedTree) {
+      console.warn(`::warning::Could not measure pushed main tree: ${message}`);
+    } else {
+      console.error(`::error::${message}`);
+      process.exitCode = 1;
+    }
   }
 }

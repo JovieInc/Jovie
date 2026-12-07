@@ -1,4 +1,7 @@
 {
   "schema": "pen-token-parity-baseline/v1",
-  "allowed": ["incomplete-export"]
+  "minimumCoverage": {
+    "exported": 3,
+    "desired": 89
+  }
 }

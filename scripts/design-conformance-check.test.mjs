@@ -86,6 +86,16 @@ test('atom.input is source-bound without claiming unavailable Pen evidence', () 
   );
 });
 
+test('pilot exports must resolve to the recorded shared UI source', () => {
+  const input = fixture();
+  const component = input.manifest.components.find(
+    entry => entry.id === 'atom.input'
+  );
+  component.publicExports.props = 'ButtonProps';
+
+  assert.ok(issueCodes(input).includes('component-public-export-mismatch'));
+});
+
 test('atom.input fails closed when its registry entry is missing', () => {
   const input = fixture();
   input.componentRegistrySource = input.componentRegistrySource

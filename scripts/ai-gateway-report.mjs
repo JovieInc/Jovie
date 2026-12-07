@@ -7,6 +7,7 @@
  * environment and never prints it. Feeds the capacity/spend loop.
  */
 import { pathToFileURL } from 'node:url';
+import { CHAT_MODEL_LIGHT } from '../apps/web/lib/constants/ai-models.ts';
 import { createApiClient } from '../packages/api-client/client.ts';
 import { providerSpec } from '../packages/api-client/contract.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
@@ -38,6 +39,10 @@ export function summarize(rows, days) {
 export async function fetchRows(groupBy, days, apiKey, fetchImpl = fetch) {
   const day = ms => new Date(Date.now() + ms).toISOString().slice(0, 10);
   const url = `${BASE}?start_date=${day(-days * 864e5)}&end_date=${day(864e5)}&group_by=${groupBy}`;
+  return requestReport(url, apiKey, fetchImpl);
+}
+
+async function requestReport(url, apiKey, fetchImpl) {
   // Every provider call goes through the shared client layer (budget, retry, ledger).
   const client = createApiClient({
     provider: 'ai-gateway',
@@ -55,11 +60,61 @@ export async function fetchRows(groupBy, days, apiKey, fetchImpl = fetch) {
   return /** @type {{ results?: object[] }} */ (res.json()).results ?? [];
 }
 
+export async function flashUsageReport(
+  apiKey,
+  fetchImpl = fetch,
+  now = new Date()
+) {
+  // Gateway accepts inclusive UTC dates, so use the last complete 24-hour bucket.
+  const date = new Date(now.getTime() - 864e5).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    start_date: date,
+    end_date: date,
+    model: CHAT_MODEL_LIGHT,
+    group_by: 'tag',
+  });
+  const tags = await requestReport(`${BASE}?${params}`, apiKey, fetchImpl);
+  params.set('group_by', 'model');
+  const [total] = await requestReport(`${BASE}?${params}`, apiKey, fetchImpl);
+  const rows = [];
+  for (const row of tags) {
+    const match = /^usage:web:(real|test|dogfood|system):(.+)$/u.exec(
+      row.tag ?? ''
+    );
+    if (!match) continue;
+    rows.push({
+      functionId: match[2],
+      accountClass: match[1],
+      calls: row.request_count ?? 0,
+      costUsd: row.total_cost ?? 0,
+    });
+  }
+  rows.sort((a, b) => b.costUsd - a.costUsd);
+  const attributedCalls = rows.reduce((sum, row) => sum + row.calls, 0);
+  const totalCalls = total?.request_count ?? 0;
+  return {
+    date,
+    totalCalls,
+    totalCostUsd: total?.total_cost ?? 0,
+    attributedCalls,
+    attributedPercent: totalCalls ? (100 * attributedCalls) / totalCalls : null,
+    rows,
+  };
+}
+
 export async function main(argv = process.argv.slice(2), env = process.env) {
   const apiKey = env.AI_GATEWAY_API_KEY;
   if (!apiKey) {
     console.error('ai-gateway-report: AI_GATEWAY_API_KEY is not set');
     return 1;
+  }
+  if (argv[0] === '--usage') {
+    if (argv.length !== 3 || argv[1] !== '--since' || argv[2] !== '24h') {
+      console.error('Usage: pnpm ai:usage-report --since 24h');
+      return 1;
+    }
+    console.log(JSON.stringify(await flashUsageReport(apiKey), null, 2));
+    return 0;
   }
   const i = argv.indexOf('--days');
   const days = i >= 0 ? Number(argv[i + 1]) || 7 : 7;
