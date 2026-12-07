@@ -113,7 +113,7 @@ describe('production freshness build-info retry (JOV-9997)', () => {
         githubClient: createApiClient({
           provider: 'github',
           credential: 'test',
-          fetch: () => new Response('{}', { status: 404 }),
+          fetch: async () => new Response('{}', { status: 404 }),
           store: new MemoryLedgerStore(),
           now: () => NOW,
           sleep: async () => {},
@@ -147,7 +147,7 @@ describe('production freshness build-info retry (JOV-9997)', () => {
         githubClient: createApiClient({
           provider: 'github',
           credential: 'test',
-          fetch: () => new Response('{}', { status: 404 }),
+          fetch: async () => new Response('{}', { status: 404 }),
           store: new MemoryLedgerStore(),
           now: () => NOW,
           sleep: async () => {},
@@ -179,7 +179,7 @@ describe('production freshness build-info retry (JOV-9997)', () => {
         githubClient: createApiClient({
           provider: 'github',
           credential: 'test',
-          fetch: () => new Response('{}', { status: 404 }),
+          fetch: async () => new Response('{}', { status: 404 }),
           store: new MemoryLedgerStore(),
           now: () => NOW,
           sleep: async () => {},
