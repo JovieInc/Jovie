@@ -131,6 +131,10 @@
     {
       "reason": "Not migrated: typecheck-scripts.mjs fails on entries for errors that no longer exist. Can fail a combined head.",
       "baselines": ["scripts/typecheck-baseline.json"]
+    },
+    {
+      "reason": "Not migrated: pnpm design:tokens-export:check uses figma-snapshot-check.mjs to allow named missing modes/variables and fails on stale entries when a gap closes. Can fail a combined head.",
+      "baselines": ["docs/design/figma/figma-sync-baseline.json"]
     }
   ],
   "unreviewed": {

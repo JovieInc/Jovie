@@ -219,7 +219,7 @@ jobs:
           retention-days: 1
 
   native:
-    name: Capture changed iOS screens (iPhone, dark)
+    name: Capture changed native screens (iPhone and Mac, dark)
     needs: route
     if: ${{ !cancelled() && needs.route.result == 'success' && needs.route.outputs.native_screens != '[]' }}
     # The optional reuse job can be skipped even when routing succeeds.
@@ -265,7 +265,7 @@ jobs:
         run: |
           bash apps/ios/scripts/ensure-configuration.sh
           node .github/scripts/pr-visual-native-capture.mjs
-      - name: Upload iOS captures
+      - name: Upload native captures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-visual-ios-${{ github.event.pull_request.head.sha }}

@@ -11,24 +11,21 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  link,
-  mkdir,
-  open,
-  readdir,
-  readFile,
-  rename,
-  unlink,
-} from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { mkdir, readdir, readFile, rename } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import {
   policyDigest,
   readPrLifecycleContract,
 } from '../invariants/pr-lifecycle-contract.mjs';
+import { atomicPersist } from '../lib/atomic-json-receipt.mjs';
 import {
   FX_BACKSTOP_FAILURES,
   fxBackstopRoute,
 } from '../lib/rolling-ci-handoff.mjs';
+import {
+  githubLifecycleReceipt,
+  persistThreadLifecycleEvent,
+} from '../lib/thread-lifecycle-events.mjs';
 import { validateDoneReceipt } from '../pr-fleet-rules.mjs';
 import {
   classifyAndOpenFromDelivery,
@@ -681,6 +678,9 @@ export function normalizeDeliveryEvent(raw = {}) {
     event: nonEmpty(payload.event) || nonEmpty(raw.action) || 'changed',
     issue: nonEmpty(payload.issue_identifier) || nonEmpty(payload.issue),
     pr,
+    ...(nonEmpty(payload.branch ?? payload.head_ref)
+      ? { branch: nonEmpty(payload.branch ?? payload.head_ref) }
+      : {}),
     headSha,
     failure,
     externalAction: nonEmpty(payload.external_action),
@@ -879,34 +879,6 @@ export function buildStackHealthReceipt(
   );
 }
 
-async function atomicPersist(destination, value) {
-  const directory = dirname(destination);
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  const temporary = join(directory, `.${randomUUID()}.tmp`);
-  try {
-    const handle = await open(temporary, 'wx', 0o600);
-    try {
-      await handle.writeFile(`${JSON.stringify(value)}\n`, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await link(temporary, destination);
-    return { status: 'created', path: destination, value };
-  } catch (error) {
-    if (error?.code !== 'EEXIST') throw error;
-    return {
-      status: 'duplicate',
-      path: destination,
-      value: JSON.parse(await readFile(destination, 'utf8')),
-    };
-  } finally {
-    await unlink(temporary).catch(error => {
-      if (error?.code !== 'ENOENT') throw error;
-    });
-  }
-}
-
 /** Persist a receipt and, when appropriate, a formal Gem-to-Symphony task. */
 export async function persistDeliveryOutcome(
   receipt,
@@ -952,9 +924,14 @@ export async function persistDeliveryOutcome(
     queueLockHeld,
     loopRecords,
   });
+  const threadLifecycle = await persistThreadLifecycleEvent(
+    persistedReceipt.value,
+    join(stateDir, 'thread-lifecycle')
+  );
   return {
     status: persistedReceipt.status,
     receipt: persistedReceipt.value,
+    threadLifecycle,
     receiptPath: receiptDestination,
     task: persistedTask?.value || null,
     taskPath: taskDestination,
@@ -1386,6 +1363,22 @@ async function main() {
     } catch (error) {
       if (error?.code !== 'ENOENT') throw error;
     }
+  }
+  if (eventFile && process.argv.includes('--pr-lifecycle')) {
+    const payload = JSON.parse(await readFile(eventFile, 'utf8'));
+    const receipt = githubLifecycleReceipt(
+      payload,
+      process.env.GITHUB_RUN_ID,
+      new Date().toISOString()
+    );
+    const result = process.argv.includes('--dry-run')
+      ? { status: 'dry-run', receipt }
+      : await persistThreadLifecycleEvent(
+          receipt,
+          join(stateDir, 'thread-lifecycle')
+        );
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    return;
   }
   const receipt = reconcile
     ? reconcileDeliveryHeartbeat(heartbeat)

@@ -39,6 +39,32 @@ describe('app render fixture routing', () => {
     });
   });
 
+  it.each([
+    [
+      'apps/web/components/features/presence/presence-workspace.module.css',
+      ['/renders/surfaces/presence-connections'],
+    ],
+    [
+      'apps/web/components/organisms/table/atoms/AudienceMobileCard.tsx',
+      ['/demo/audience?capture=crm'],
+    ],
+    [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
+      ['/demo/showcase/releases'],
+    ],
+    [
+      'apps/web/lib/utils/date-formatting.ts',
+      [
+        '/renders/surfaces/chat-tool-result',
+        '/renders/surfaces/settings-connectors',
+      ],
+    ],
+  ])('captures the populated state that paints %s', (file, routes) => {
+    const plan = routeChangedFiles([file]);
+    expect(plan.routes).toEqual(routes);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Growth Board to its populated story', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])

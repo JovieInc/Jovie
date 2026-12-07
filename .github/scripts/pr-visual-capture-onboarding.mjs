@@ -5,6 +5,11 @@ export const ONBOARDING_CAPTURE_ROUTES = [
 ].map(state => `/renders/onboarding/${state}`);
 
 export const ONBOARDING_CHECKOUT_CAPTURE_ROUTE = '/onboarding/checkout';
+const MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE = '/auth/macos/complete';
+const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
+const MAC_SIGNIN_HANDBACK_FILE =
+  'apps/web/app/(auth)/auth/macos/complete/page.tsx';
+
 const CHECKOUT_CLIENT_FILE =
   'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
 
@@ -62,6 +67,10 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (file === MAC_SIGNIN_HANDBACK_FILE)
+    return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
+  if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
+    return ['/auth/native-return'];
   if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
@@ -132,6 +141,17 @@ export async function installOnboardingCapture(page, route) {
 }
 
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
+  if (route === MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE) {
+    await page
+      .getByRole('heading', { name: 'Return to Jovie' })
+      .waitFor({ state: 'visible', timeout });
+    await page
+      .getByText('This sign-in link is missing required information.', {
+        exact: false,
+      })
+      .waitFor({ state: 'visible', timeout });
+    return { state: MAC_SIGNIN_HANDBACK_RECOVERY, presentationOnly: true };
+  }
   if (!isOnboardingCaptureRoute(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
@@ -209,6 +229,11 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
 }
 
 export function hasOnboardingCaptureState(route, observed) {
+  if (route === MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE)
+    return (
+      observed?.state === MAC_SIGNIN_HANDBACK_RECOVERY &&
+      observed.presentationOnly === true
+    );
   return (
     !isOnboardingCaptureRoute(route) ||
     (observed?.state === `onboarding-${route.split('/').at(-1)}` &&

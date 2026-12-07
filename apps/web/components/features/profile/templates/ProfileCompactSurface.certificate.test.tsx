@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicRelease } from '@/features/profile/releases/types';
+import { track } from '@/lib/analytics';
+import { detectPlatform } from '@/lib/utils/platform-detection';
+import { TIKTOK_PROFILE_LINK } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   PROFILE_STORY_ARTIST,
@@ -19,6 +22,8 @@ vi.mock('@/lib/acquisition/proof-claim-client', () => ({
   emitProofClaimEvent: (...args: unknown[]) => emitProofClaimEvent(...args),
   rememberProofClaimAttribution: vi.fn(),
 }));
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 const RELEASE: PublicRelease = {
   id: 'release-1',
@@ -104,6 +109,38 @@ describe('ProfileCompactSurface states', () => {
       expect.objectContaining({ destination: '/start', label: 'Claim yours' })
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('renders Subs as a public destination and records only its outbound click', async () => {
+    const { normalizedUrl } = detectPlatform(
+      'https://subs.com/TimWhite?utm_source=share#profile'
+    );
+    const user = userEvent.setup();
+    renderSurface({
+      socialLinks: [
+        {
+          ...TIKTOK_PROFILE_LINK,
+          id: 'subs-1',
+          platform: 'subs',
+          url: normalizedUrl,
+        },
+      ],
+    });
+
+    const link = screen.getByRole('link', { name: 'Follow Tim White on Subs' });
+    expect(link).toHaveAttribute('href', 'https://subs.com/timwhite');
+    vi.mocked(track).mockClear();
+    await user.click(link);
+    expect(track).toHaveBeenCalledOnce();
+    expect(track).toHaveBeenCalledWith('social_click', {
+      artist_id: PROFILE_STORY_ARTIST.id,
+      profile_id: PROFILE_STORY_ARTIST.id,
+      profile_slug: PROFILE_STORY_ARTIST.handle,
+      handle: PROFILE_STORY_ARTIST.handle,
+      current_route_tab: 'home',
+      platform: 'subs',
+      target_url: 'https://subs.com/timwhite',
+    });
   });
 
   it('shares the profile from the header', async () => {

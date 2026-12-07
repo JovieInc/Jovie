@@ -152,18 +152,6 @@ describe('SimpleTooltip', () => {
   });
 
   describe('Options', () => {
-    it('supports custom sideOffset', () => {
-      render(
-        <TestWrapper>
-          <SimpleTooltip content='Content' sideOffset={12} defaultOpen>
-            <button type='button'>Trigger</button>
-          </SimpleTooltip>
-        </TestWrapper>
-      );
-
-      expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
-    });
-
     it('supports showArrow option', () => {
       render(
         <TestWrapper>

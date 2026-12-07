@@ -102,6 +102,7 @@
       },
       "sources": [
         "apps/web/app/(auth)/auth/ios/complete/page.tsx",
+        "apps/web/app/(auth)/auth/macos/complete/page.tsx",
         "apps/web/app/(auth)/auth/native-complete/page.tsx",
         "apps/web/app/(auth)/auth/native-return/page.tsx",
         "apps/web/app/(auth)/identity/page.tsx",
@@ -927,6 +928,13 @@
       "to": "holdout",
       "at": "2026-12-01T06:00:00Z",
       "evidence": "JOV-7663 claim path for unclaimed /l/{code} links; SMART_LINK_MVP default off; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/(auth)/auth/macos/complete/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-06T21:29:00Z",
+      "evidence": "JOV-16861 registers the Swift Mac sign-in handback under the existing auth surface. Browser recovery and protocol handback have separate checks."
     }
   ]
 }

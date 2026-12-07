@@ -1431,6 +1431,7 @@ function LibraryToolbar({
       // it, so tabs scroll instead of clipping beside the action group.
       className='flex-wrap sm:flex-nowrap'
       startClassName='basis-full sm:basis-auto'
+      endClassName='max-sm:w-full max-sm:flex-wrap max-sm:justify-start'
       tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
       filters={
         <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>

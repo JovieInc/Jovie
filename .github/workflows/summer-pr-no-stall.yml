@@ -18,15 +18,18 @@ on:
       apply:
         description: 'Empty-bump admission-deadlock heads (true/false)'
         required: false
-        default: 'true'
+        default: true
+        type: boolean
       limit:
         description: 'Max empty-bumps this run'
         required: false
-        default: '5'
+        default: 5
+        type: number
       idle_hours:
         description: 'Idle hours before a head is stall-classified'
         required: false
-        default: '6'
+        default: 6
+        type: number
 
 permissions:
   contents: write
@@ -59,6 +62,24 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
+      - name: Validate dispatch inputs
+        id: dispatch-inputs
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '5' }}
+          IDLE_HOURS: ${{ github.event.inputs.idle_hours || '6' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$LIMIT" =~ ^[0-5]$ ]]; then
+            echo "::error::limit must be an integer from 0 to 5"
+            exit 1
+          fi
+          if [[ ! "$IDLE_HOURS" =~ ^([1-9]|[1-9][0-9]|1[0-5][0-9]|16[0-8])$ ]]; then
+            echo "::error::idle_hours must be an integer from 1 to 168"
+            exit 1
+          fi
+          printf 'limit=%s\n' "$LIMIT" >> "$GITHUB_OUTPUT"
+          printf 'idle_hours=%s\n' "$IDLE_HOURS" >> "$GITHUB_OUTPUT"
+
       # github-token-budget: 8 calls/run - shared by open-PR pages, retries,
       # and up to six check-rollup reads. Apply uses the app token.
       - name: Inventory (report)
@@ -66,9 +87,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          IDLE: ${{ steps.dispatch-inputs.outputs.idle_hours }}
         run: |
           set -euo pipefail
-          IDLE="${{ github.event.inputs.idle_hours || '6' }}"
           # Inventory exits 0 even when deadlocks>0 (counts live in JSON). Tolerate
           # legacy exit 75 so Apply still runs if an older tip is checked out.
           set +e
@@ -87,7 +108,7 @@ jobs:
       - name: Generate Jovie Bot token
         id: app-token
         if: >-
-          (github.event_name == 'push' || github.event.inputs.apply != 'false') &&
+          (github.event_name == 'push' || inputs.apply) &&
           steps.inventory.outputs.deadlocks != '0'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
@@ -96,26 +117,26 @@ jobs:
 
       - name: Apply empty-head bumps (bounded)
         if: >-
-          (github.event_name == 'push' || github.event.inputs.apply != 'false') &&
+          (github.event_name == 'push' || inputs.apply) &&
           steps.inventory.outputs.deadlocks != '0'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          LIMIT: ${{ steps.dispatch-inputs.outputs.limit }}
+          IDLE: ${{ steps.dispatch-inputs.outputs.idle_hours }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git remote set-url origin "$remote"
           git config user.name "jovie-bot[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          LIMIT="${{ github.event.inputs.limit || '5' }}"
-          IDLE="${{ github.event.inputs.idle_hours || '6' }}"
           node scripts/summer/pr-no-stall.mjs --apply --limit="$LIMIT" --idle-hours="$IDLE" --json | tee "$RUNNER_TEMP/no-stall-apply.json"
           jq -e '.applied | length >= 0' "$RUNNER_TEMP/no-stall-apply.json" >/dev/null
 
       # Old-PR rule (Tim 2026-11-22, JOV-INV-011 v5): one last repair try at 7 days, close at 10.
       - name: Generate Jovie Bot token for the old-PR rule
         id: age-token
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event.inputs.apply != 'false') }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.apply) }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
@@ -124,7 +145,7 @@ jobs:
       # github-token-budget: 0 calls/run - the old-PR rule uses the Jovie Bot token: 2 list pages,
       # then at most 3 calls per last try (5) and 1 per close (15)
       - name: Apply the old-PR rule (bounded)
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event.inputs.apply != 'false') }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.apply) }}
         env:
           GH_TOKEN: ${{ steps.age-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
