@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { fingerprintObservabilityReport } from '../../../scripts/lib/observability-fingerprint.mjs';
+import { readBoundedRequestText } from '../../mesh-hub/src/bounded-request-text.ts' with {
+  type: 'javascript',
+};
 import worker, {
   MAX_INGEST_BODY_BYTES,
   recordOccurrence,
@@ -9,9 +12,6 @@ import worker, {
   verifySignature,
 } from './index.ts' with { type: 'javascript' };
 import { parseObservabilityReport } from './report.ts' with {
-  type: 'javascript',
-};
-import { readBoundedRequestText } from './request-body.ts' with {
   type: 'javascript',
 };
 
