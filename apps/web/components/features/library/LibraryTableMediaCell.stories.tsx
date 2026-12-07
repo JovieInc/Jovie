@@ -20,7 +20,7 @@ const [asset] = buildLibraryReleaseAssets([
     releaseType: 'single',
     isExplicit: false,
     totalTracks: 1,
-    previewUrl: '/fixtures/audio-preview.mp3',
+    previewUrl: 'https://example.invalid/audio-preview.mp3',
     previewVerification: 'verified',
   },
 ]);
