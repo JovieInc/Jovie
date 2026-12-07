@@ -68,80 +68,30 @@ describe('iMessage decision route', () => {
     expect(hoisted.decide).not.toHaveBeenCalled();
   });
 
-  it('records the founder decision with its receipt', async () => {
-    hoisted.decide.mockResolvedValue({
-      outcome: 'decided',
-      card: card('approved'),
-    });
-    const res = await decision.POST(
-      post('decision', { decision: 'approve', receipt }),
-      ctx()
-    );
-    expect(res.status).toBe(200);
-    expect(hoisted.decide).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: ID,
+  it('never treats authenticated Summer receipts as founder authorization', async () => {
+    const attempts = [
+      { decision: 'approve', receipt },
+      { decision: 'reject', receipt },
+      {
         decision: 'approve',
-        decidedBy: 'founder:imessage',
-        resolution: 'founder',
-        comment: 'imessage K7Q2 msg-1 2026-10-31T22:05:00Z',
-      })
-    );
-  });
+        receipt: {
+          ...receipt,
+          messageId: 'invented-message',
+          at: '2020-01-01T00:00:00Z',
+        },
+      },
+    ];
 
-  it('is idempotent for the same decision and refuses a different one', async () => {
-    hoisted.decide.mockResolvedValue({
-      outcome: 'already_decided',
-      card: card('approved'),
-    });
-    expect(
-      (
-        await decision.POST(
-          post('decision', { decision: 'approve', receipt }),
-          ctx()
-        )
-      ).status
-    ).toBe(200);
-    expect(
-      (
-        await decision.POST(
-          post('decision', { decision: 'reject', receipt }),
-          ctx()
-        )
-      ).status
-    ).toBe(409);
-  });
+    for (const attempt of attempts) {
+      const response = await decision.POST(post('decision', attempt), ctx());
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toEqual({
+        error: 'founder_authorization_required',
+      });
+    }
 
-  it('only accepts approve or reject, a card id and a full receipt', async () => {
-    expect(
-      (
-        await decision.POST(
-          post('decision', { decision: 'defer', receipt }),
-          ctx()
-        )
-      ).status
-    ).toBe(400);
-    expect(
-      (await decision.POST(post('decision', { decision: 'approve' }), ctx()))
-        .status
-    ).toBe(400);
-    expect(
-      (
-        await decision.POST(
-          post('decision', { decision: 'approve', receipt }),
-          ctx('nope')
-        )
-      ).status
-    ).toBe(400);
-    hoisted.decide.mockResolvedValue({ outcome: 'not_found' });
-    expect(
-      (
-        await decision.POST(
-          post('decision', { decision: 'approve', receipt }),
-          ctx()
-        )
-      ).status
-    ).toBe(404);
+    expect(hoisted.getCard).not.toHaveBeenCalled();
+    expect(hoisted.decide).not.toHaveBeenCalled();
   });
 });
 
@@ -219,16 +169,17 @@ describe('claim-verification cards stay with Ovie', () => {
     idempotencyKey: 'claim-verification_profile-1',
   };
 
-  it('the iMessage decision route refuses them with 409 and records nothing', async () => {
+  it('the iMessage decision route refuses them without reading the card', async () => {
     hoisted.getCard.mockResolvedValue(claimCard);
     const res = await decision.POST(
       post('decision', { decision: 'approve', receipt }),
       ctx()
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
-      error: 'claim_verification_requires_ovie',
+      error: 'founder_authorization_required',
     });
+    expect(hoisted.getCard).not.toHaveBeenCalled();
     expect(hoisted.decide).not.toHaveBeenCalled();
   });
 

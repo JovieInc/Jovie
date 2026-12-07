@@ -259,7 +259,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
       data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -308,9 +308,8 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   );
 });
 
-// ── Main row component ─────────────────────────────────────────────────────────
-
-// The native list item keeps its preview, links, and overflow menu independently accessible.
+// The native list item keeps the preview, links, and overflow menu focusable.
+// Child controls stop propagation so they do not also open the release.
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
   isSelected,
@@ -360,13 +359,8 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   // QueryClientProvider, where intent prefetch must simply no-op.
   const queryClient = useContext(QueryClientContext);
 
-  /**
-   * Genuine row intent → warm the release's track list so opening the detail
-   * sidebar does not waterfall `useReleaseTracksQuery` behind the drawer
-   * mount. Scoped to releases with tracks; TanStack dedupes repeat intent
-   * while data is fresh, so sweeping rows cannot storm. Touch entry never
-   * fires intent — selection still works without it.
-   */
+  // Prefetch tracks for pointer intent so the drawer can open without a waterfall.
+  // TanStack deduplicates while data is fresh. Touch still selects without prefetching.
   const handleIntent = useCallback(() => {
     if (!queryClient || release.totalTracks <= 0) return;
     void prefetchReleaseTracks(queryClient, release.id);
@@ -390,10 +384,13 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   };
 
   function handleKeyDown(e: KeyboardEvent<HTMLLIElement>) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect();
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target !== e.currentTarget) {
+      e.stopPropagation();
+      return;
     }
+    e.preventDefault();
+    onSelect();
   }
 
   return (

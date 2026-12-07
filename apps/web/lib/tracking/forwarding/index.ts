@@ -11,7 +11,6 @@
 
 import { and, sql as drizzleSql, eq, inArray, lte, or } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import {
   type CreatorPixel,
   creatorPixels,
@@ -19,8 +18,10 @@ import {
   type PixelForwardingStatus,
   pixelEvents,
 } from '@/lib/db/schema/pixels';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { checkBoolean } from '@/lib/entitlements/registry';
+import {
+  getBatchCreatorEntitlements,
+  getCreatorEntitlements,
+} from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { logger } from '@/lib/utils/logger';
 import { decryptPII } from '@/lib/utils/pii-encryption';
@@ -232,23 +233,16 @@ async function forwardToCreatorPixels(
   if (creatorConfigMap) {
     creatorConfig = creatorConfigMap.get(profileId);
   } else {
-    // Fetch pixel config and join to users to verify plan entitlement.
-    // Only forward creator pixels for users on a paid plan (canAccessAdPixels).
+    const { entitlements } = await getCreatorEntitlements(profileId);
+    if (!entitlements.booleans.canAccessAdPixels) return [];
+
     const [result] = await db
-      .select({ pixels: creatorPixels, plan: users.plan })
+      .select()
       .from(creatorPixels)
-      .innerJoin(
-        creatorProfiles,
-        eq(creatorProfiles.id, creatorPixels.profileId)
-      )
-      .innerJoin(users, eq(users.id, creatorProfiles.userId))
       .where(eq(creatorPixels.profileId, profileId))
       .limit(1);
 
-    if (!result || !checkBoolean(result.plan, 'canAccessAdPixels')) {
-      return [];
-    }
-    creatorConfig = result.pixels;
+    creatorConfig = result;
   }
 
   if (!creatorConfig?.enabled) {
@@ -475,22 +469,26 @@ async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
 async function fetchCreatorConfigMap(
   profileIds: string[]
 ): Promise<Map<string, CreatorPixel>> {
+  const entitlementsByProfileId = await getBatchCreatorEntitlements(profileIds);
+  const entitledProfileIds = profileIds.filter(
+    profileId =>
+      entitlementsByProfileId.get(profileId)?.entitlements.booleans
+        .canAccessAdPixels
+  );
+  if (entitledProfileIds.length === 0) {
+    return new Map();
+  }
+
   const creatorConfigRows = await db
-    .select({ pixels: creatorPixels, plan: users.plan })
+    .select()
     .from(creatorPixels)
-    .innerJoin(creatorProfiles, eq(creatorProfiles.id, creatorPixels.profileId))
-    .innerJoin(users, eq(users.id, creatorProfiles.userId))
     .where(
       and(
-        inArray(creatorPixels.profileId, profileIds),
+        inArray(creatorPixels.profileId, entitledProfileIds),
         eq(creatorPixels.enabled, true)
       )
     );
-  return new Map(
-    creatorConfigRows
-      .filter(r => checkBoolean(r.plan, 'canAccessAdPixels'))
-      .map(r => [r.pixels.profileId, r.pixels])
-  );
+  return new Map(creatorConfigRows.map(row => [row.profileId, row]));
 }
 
 /**

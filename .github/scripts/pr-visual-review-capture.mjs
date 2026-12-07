@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { assertAuthCapture } from './pr-visual-auth-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
@@ -71,9 +72,7 @@ const exactHead = (() => {
       const event = JSON.parse(readFileSync(eventPath, 'utf8'));
       const pullRequestHead = event?.pull_request?.head?.sha;
       if (isExactSha(pullRequestHead)) return pullRequestHead;
-    } catch {
-      // Fall through to the runner SHA when the event payload is unavailable.
-    }
+    } catch {}
   }
 
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
@@ -332,6 +331,7 @@ try {
         result.assertion.expectedOutcome =
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
+      await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
       await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
       if (route === '/app/contacts') {

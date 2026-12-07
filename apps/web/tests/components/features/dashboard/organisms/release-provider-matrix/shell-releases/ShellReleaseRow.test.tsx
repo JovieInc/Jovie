@@ -92,8 +92,10 @@ describe('ShellReleaseRow audio affordance', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the smart link without prefetching or selecting the row', async () => {
+  it('opens a focused smart link and keeps row keyboard activation separate', async () => {
+    const user = userEvent.setup();
     const onSelect = vi.fn();
+    const onOpenLink = vi.fn((event: MouseEvent) => event.preventDefault());
     render(
       <ShellReleaseRow
         release={fakeRelease({ id: 'r1', title: 'Lost in the Light' })}
@@ -107,8 +109,24 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(link).toHaveAttribute('href', '/lost-in-the-light');
     expect(link).toHaveAttribute('data-prefetch', 'false');
     expect(link).toHaveAttribute('target', '_blank');
-    await userEvent.click(link);
+    link.addEventListener('click', onOpenLink);
+
+    const ambientKeyDown = vi.fn();
+    window.addEventListener('keydown', ambientKeyDown);
+    try {
+      link.focus();
+      await user.keyboard('{Enter}');
+      expect(ambientKeyDown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', ambientKeyDown);
+    }
+    await user.click(link);
+    expect(onOpenLink).toHaveBeenCalledTimes(2);
     expect(onSelect).not.toHaveBeenCalled();
+
+    screen.getByRole('listitem', { name: 'Lost in the Light' }).focus();
+    await user.keyboard('{Enter} ');
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it('uses shared row state tokens for selected releases', () => {

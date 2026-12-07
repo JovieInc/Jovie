@@ -56,6 +56,10 @@ describe('public-url hygiene', () => {
     expect(publicPlatformDisplayName('tiktok')).toBe('TikTok');
     expect(publicPlatformDisplayName('youtube')).toBe('YouTube');
     expect(publicPlatformDisplayName('instagram')).toBe('Instagram');
+    expect(publicPlatformDisplayName(' SoundCloud ')).toBe('SoundCloud');
+    expect(publicPlatformDisplayName('venmo')).toBe('Venmo');
+    expect(publicPlatformDisplayName('website')).toBe('Website');
+    expect(publicPlatformDisplayName('paypal')).toBe('PayPal');
     // Unknown ids keep the sentence-case fallback (no registry entry).
     expect(publicPlatformDisplayName('twitter')).toBe('Twitter');
     expect(publicPlatformDisplayName('threads')).toBe('Threads');

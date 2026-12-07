@@ -707,6 +707,14 @@ Unset preserves existing placement. To roll back, remove only those three
 drop-ins and reload the user systemd configuration; active workers keep their
 existing environment until they finish. Security scans and disk guards are unchanged.
 
+Gem's SSH preflight runner also supports a dedicated workspace volume. Put a
+canonical absolute path in the owner-only `~/.config/jovie-lanes/remote-preflight-root`
+file (mode `600`), pointing to an existing directory on a separate filesystem
+owned by the runner user (mode `700`). Bundle uploads, checkouts, and temporary
+files share that root. The host-wide slot covers checkout, dependency installation,
+and checks. An unavailable volume or insufficient reserve returns the existing
+backend-handoff result, so the same checks can run on another backend.
+
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and
 Claude-disabled policies therefore follow the same source files. The installer
@@ -819,11 +827,15 @@ admission ceiling, account scope, service, or purchasing policy changes here.
 (default 2) detached worktrees per repository, each installed and with a warm web
 `tsbuildinfo`, under `$JOVIE_CACHE_ROOT/worktree-pool/<hash of git common dir>/`
 (default `~/.cache/jovie`). Taking a slot is `git worktree move` + checkout of the new
-branch + an incremental install. A fill is one detached process per pool (flock), runs
-after every take, rebuilds slots older than 3 days, and never builds below
-`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30). `disk_guard` drains idle slots once free
-space is under that same floor, so a sweep and a refill never fight. Disk-cleanup agents
-must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
+branch + an incremental install. Detached fills serialize across repositories sharing
+one cache root. A fill rebuilds slots older than three days and adds one slot at a time.
+The actual pool filesystem must retain the larger of
+`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30 GiB) and the dispatcher's disk floor plus
+1 GiB. A fresh slot also requires a 7 GiB build reserve before allocation. The filler
+checks retention again before publishing readiness and discards an unpublished slot if
+a concurrent writer spent the margin. Recycle and the disk pressure sweep use the
+retention floor, so a newly built slot can remain available when another refill cannot
+safely start. Disk-cleanup agents must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
 `scripts/agent/worktree-new --drain` to reclaim pool space. Tests and
 `JOVIE_WORKTREE_POOL=0` never touch the pool.
 Per-slot directory locks span claim/move and recycle/ready publication; stale fill

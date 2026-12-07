@@ -1483,9 +1483,7 @@ export function TasksPageClient() {
       }),
     };
   }, [assigneeFilter, boardData]);
-  const taskSubviewBaseTasks = useMemo(() => {
-    return data?.tasks ?? boardTasks;
-  }, [boardTasks, data?.tasks]);
+  const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
   const taskSubviewOptions = useMemo<readonly TaskSubviewOption[]>(
     () => [
       { id: 'all', label: 'All', count: taskSubviewBaseTasks.length },
@@ -2327,6 +2325,7 @@ export function TasksPageClient() {
         className='absolute inset-0 overflow-hidden'
         surfaceClassName='p-0'
         data-testid='tasks-workspace'
+        data-interactive-ready={isTaskLayoutReady}
         toolbar={
           <TaskWorkspaceHeaderBar
             mode={headerMode}
@@ -2401,11 +2400,13 @@ export function TasksPageClient() {
                     className='flex h-full min-h-0 flex-col overflow-hidden'
                     data-testid='mobile-task-list'
                   >
-                    <div className='flex items-center justify-between gap-3 px-4 pb-1 pt-3'>
-                      <p className='text-xs text-secondary-token'>
-                        {mobileScopeCounts.all} total tasks
-                      </p>
-                    </div>
+                    <p className='px-4 pb-1 pt-3 text-xs text-secondary-token'>
+                      {
+                        taskSubviewOptions.find(
+                          option => option.id === activeTaskSubview
+                        )?.label
+                      }
+                    </p>
                     <MobileTaskScopeTabs
                       scope={mobileScope}
                       counts={mobileScopeCounts}

@@ -65,6 +65,10 @@ CLOCKS = (
     # workflow_run is historical: PR19436 removed it, but GitHub still returns those runs.
     Clock("continuity", "production-continuity.yml", "clock_production_continuity", 300,
           "continuity-clock.json", frozenset({"workflow_run"})),
+    # Queue-head dwell can expire without a CI or Main Health verdict.
+    Clock("mainRedEject", "main-red-eject.yml", "clock_main_red_eject", 300,
+          "main-red-eject-clock.json", github_cron=False,
+          run_event="repository_dispatch"),
     # An offline self-hosted runner emits no event; the queued heartbeat is the signal.
     Clock("runnerHeartbeat", "runner-heartbeat.yml", "clock_runner_heartbeat", 600,
           "runner-heartbeat-clock.json", frozenset({"push"})),
