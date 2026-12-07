@@ -62,12 +62,27 @@ final class PhotoSwipeModel {
       return
     }
     keptTotal = ledger.keptCount
+    refreshAccess(opening: true)
+  }
+
+  func refreshAccess(opening: Bool = false) {
+    guard storage != nil, !isSaving else { return }
     let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    let changed = isLimited != (status == .limited)
     isLimited = status == .limited
     switch status {
     case .authorized, .limited:
-      loadDeck()
+      if opening || changed || phase == .denied || phase == .needsAccess {
+        canUndo = false
+        loadDeck()
+      }
     case .denied, .restricted:
+      loadTask?.cancel()
+      loadGeneration = UUID()
+      loadTask = nil
+      deck = []
+      index = 0
+      canUndo = false
       phase = .denied
     default:
       phase = .needsAccess
@@ -133,7 +148,10 @@ final class PhotoSwipeModel {
     guard phase == .deck, let candidate = current, !isSaving else { return }
     isSaving = true
     saveFailed = false
-    defer { isSaving = false }
+    defer {
+      isSaving = false
+      refreshAccess()
+    }
     let now = Date()
     let key = ledger.assetKey(for: candidate.id)
     var pending: PhotoSwipePendingKeep?
@@ -197,7 +215,10 @@ final class PhotoSwipeModel {
     }
     isSaving = true
     saveFailed = false
-    defer { isSaving = false }
+    defer {
+      isSaving = false
+      refreshAccess()
+    }
     let snapshot = updated
     let file = undone.fileToDelete
     do {
@@ -231,6 +252,7 @@ struct PhotoSwipeView: View {
   @State private var drag: CGSize = .zero
   @State private var showsOriginal = false
   @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var scenePhase
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private let commitDistance: CGFloat = 110
@@ -314,6 +336,9 @@ struct PhotoSwipeView: View {
       }
     }
     .task { await model.start() }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { model.refreshAccess() }
+    }
     .accessibilityIdentifier("photo-swipe")
   }
 
