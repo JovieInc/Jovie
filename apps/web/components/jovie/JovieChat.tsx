@@ -229,6 +229,8 @@ export function JovieChat({
     [setChatError]
   );
 
+  const focusInput = useCallback(() => inputRef.current?.focus(), [inputRef]);
+
   const {
     pendingFiles,
     isDragOver,
@@ -799,7 +801,7 @@ export function JovieChat({
       isPro={isProUser}
       onRemoveFile={removeFile}
       onRetryFile={retryFile}
-      onEmptyFileFocus={() => inputRef.current?.focus()}
+      onEmptyFileFocus={focusInput}
       onCollapseManifest={collapseManifest}
       onExpandManifest={expandManifest}
     />
