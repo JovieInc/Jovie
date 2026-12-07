@@ -10,12 +10,15 @@ Features, polish, experiments, and roadmap items are valid only insofar as they 
 
 ---
 
-## Current homepage MVP
+## Current product priority
 
-EVENT: JOV-5885 under JOV-5881 scopes `/` to `youtube-artist-closed-loop-mvp-v1`.
-[The scoped brief](../docs/marketing/YOUTUBE_ARTIST_MVP.md) owns the YouTube artist
-promise, four capabilities, and evidence limits. Atoms stay; machine surface
-certification precedes deployed Tim Taste. Source checks prove neither.
+See the [JOV-9709 offer record](https://linear.app/jovie/issue/JOV-9709/single-source-offer-record-pricing-and-plan-display-as-audited-data).
+
+## Artist-profile homepage
+
+See the [homepage recipe](../docs/marketing/RECIPE_CATALOG.md#recipe-homepage)
+for the artist-profile homepage brief. The [YouTube artist MVP brief](../docs/marketing/YOUTUBE_ARTIST_MVP.md)
+covers the YouTube solution page.
 
 ## Product Goal
 
@@ -69,15 +72,11 @@ If these fields cannot be answered, the next product task is evidence gathering.
 
 ---
 
-## YouTube first; APIs/MCPs are a core product line
+## APIs and MCPs are a core product line
 
 **EVENT:** Tim White's September 3, 2026 lock ([JOV-5891](https://linear.app/jovie/issue/JOV-5891))
 makes APIs/MCPs a core Jovie product line serving the same artist outcome.
-The #1 priority remains `youtube-artist-closed-loop-mvp-v1`
-([JOV-5881](https://linear.app/jovie/issue/JOV-5881)): regularly uploading music
-artists connect a YouTube channel, improve titles/descriptions/thumbnails, and
-insert Jovie links. Use official APIs only. The homepage stays person-first
-“Find me”; this line does not turn it into a waitlist or API-docs entry point.
+Use official APIs only. The homepage stays person-first with “Find me”.
 
 Continue the existing agent-native, MCP action, API/CLI, connector-directory,
 and Tim-channel dogfood workstream. The API and CLI share the MCP contract;
