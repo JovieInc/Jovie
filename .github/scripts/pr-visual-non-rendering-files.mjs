@@ -6,6 +6,7 @@ import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.m
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -470,9 +471,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
@@ -487,4 +485,5 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...EXTENSION_BACKEND_FILES,
 ]);
