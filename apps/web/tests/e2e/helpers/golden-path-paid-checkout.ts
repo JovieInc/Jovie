@@ -53,8 +53,17 @@ export function paidTasksWorkspace(page: Page) {
  * The synthetic webhook controls remain in golden-path-billing/canary specs.
  */
 export async function completeCertifiedPaidJourney(
-  context: GoldenPathBillingContext
+  context: GoldenPathBillingContext & {
+    readonly attachArtifact?: (
+      name: string,
+      attachment: { contentType: string; body: string }
+    ) => Promise<void>;
+    readonly onPaidOutcome?: (proof: { taskTitle: string }) => Promise<void>;
+  }
 ) {
+  const attachArtifact =
+    context.attachArtifact ??
+    ((name, attachment) => test.info().attach(name, attachment));
   const {
     page,
     browser,
@@ -133,7 +142,7 @@ export async function completeCertifiedPaidJourney(
           appSha: process.env.EXPECTED_COMMIT_SHA,
           deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID,
           record: receipt =>
-            test.info().attach('stripe-provider-route.json', {
+            attachArtifact('stripe-provider-route.json', {
               contentType: 'application/json',
               body: JSON.stringify(receipt),
             }),
@@ -173,7 +182,7 @@ export async function completeCertifiedPaidJourney(
       }
     );
     const ids = assertOriginalCheckoutProof(proof, expected);
-    await test.info().attach('original-checkout-provider-proof.json', {
+    await attachArtifact('original-checkout-provider-proof.json', {
       contentType: 'application/json',
       body: JSON.stringify({
         ...ids,
@@ -317,6 +326,9 @@ export async function completeCertifiedPaidJourney(
         await expectOwnedContext();
       }
     );
+    // Shared recording happens while the same paid actor still owns the
+    // authenticated page, before this helper resets its run-owned fixtures.
+    await context.onPaidOutcome?.({ taskTitle });
   } catch (error) {
     primaryError = error;
     for (const [surface, ids] of Object.entries(PAID_CHECKS)) {

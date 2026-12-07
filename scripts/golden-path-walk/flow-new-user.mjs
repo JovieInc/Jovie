@@ -3,14 +3,29 @@ import assert from 'node:assert/strict';
 /**
  * Record the signed-out claim through first value. The public profile must
  * belong to the artist and handle selected in this run.
- * @param {{
+ * @typedef {{
  *   page: import('playwright').Page,
- *   snap: (title: string, extra?: object) => Promise<void>,
+ *   snap: (title: string, extra?: object) => Promise<unknown>,
  *   otp: (startedAt: number) => Promise<string>,
- *   email: string, ARTIST: string, ARTIST_SPOTIFY: string, ORIGIN: string
- * }} ctx
+ *   email: string, ARTIST: string, ARTIST_SPOTIFY: string, ORIGIN: string,
+ *   onClaimed?: (claim: {origin: string, email: string, handle: string, profileId: string, conversationId: string}) => Promise<void>
+ * }} LegacyWalkContext
  */
-export default async function flow({
+/** @param {LegacyWalkContext | import('./flow-certified-web.mjs').SharedWalkContext} context */
+export default async function flow(context) {
+  if ('baseUrl' in context || 'account' in context) {
+    const { default: sharedFlow } = await import('./flow-certified-web.mjs');
+    return sharedFlow(
+      /** @type {import('./flow-certified-web.mjs').SharedWalkContext} */ (
+        /** @type {unknown} */ (context)
+      )
+    );
+  }
+  return legacyNewUserFlow(context);
+}
+
+/** @param {LegacyWalkContext} context */
+export async function legacyNewUserFlow({
   page,
   snap,
   otp,
@@ -18,6 +33,7 @@ export default async function flow({
   ARTIST,
   ARTIST_SPOTIFY,
   ORIGIN,
+  onClaimed,
 }) {
   const origin = new URL(ORIGIN).origin;
   const timeout = 60_000;
@@ -134,6 +150,13 @@ export default async function flow({
       'Claim did not keep the chosen handle'
     );
     assert.ok(result.profile?.profileId, 'Claim did not materialize a profile');
+    await onClaimed?.({
+      origin,
+      email,
+      handle,
+      profileId: result.profile.profileId,
+      conversationId: result.conversationId,
+    });
     await snap('signed in and onboarding claimed');
 
     const profilePath = `/${handle}`;
