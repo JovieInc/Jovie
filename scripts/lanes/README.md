@@ -723,6 +723,10 @@ dispatcher reconciles interrupted permits. Old directories count toward the
 cap and are drained through approved operator manifests. Query current checkout
 directory pressure without creating anything with
 `python3 ~/.local/state/jovie-lanes/current/checkout_capacity.py observe`.
+For release proof, Gem can restore the pinned compiler packages under
+`/srv/cache/<runner>/jovie-release-dependencies/<pnpm-lock-sha256>` using an
+immutable Git export and a frozen pnpm install. The updater checks the owner,
+path, both lockfiles, tool versions and package pins before using this cache.
 
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and

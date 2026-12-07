@@ -1,4 +1,5 @@
 import concurrent.futures
+import hashlib
 from pathlib import Path
 import subprocess
 import sys
@@ -65,6 +66,21 @@ class CheckoutCapacityTest(unittest.TestCase):
         del self.alive[10]
         self.assertEqual(self.capacity.adopt_interrupted(23), (self.repo, worktree))
         self.assertIsNone(self.capacity.adopt_interrupted(23))
+
+    def test_release_cache_requires_exact_private_lockfile_directory(self):
+        lock = b'fixture lockfile'
+        home = self.root / 'runner'
+        path = home / 'jovie-release-dependencies' / hashlib.sha256(lock).hexdigest()
+        path.mkdir(parents=True, mode=0o700)
+        cache_lock = path / 'pnpm-lock.yaml'
+        with patch.object(Path, 'home', return_value=home), patch.object(Path, 'is_mount', return_value=True):
+            cache_lock.write_bytes(b'different lock')
+            self.assertIsNone(permits.release_dependency_root(lock, volume=self.root))
+            cache_lock.write_bytes(lock)
+            self.assertEqual(permits.release_dependency_root(lock, volume=self.root), path)
+            self.assertIsNone(permits.release_dependency_root(b'different lock', volume=self.root))
+            path.chmod(0o755)
+            self.assertIsNone(permits.release_dependency_root(lock, volume=self.root))
 
 
 class CheckoutRecoveryTest(unittest.TestCase):

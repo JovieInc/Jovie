@@ -31,6 +31,20 @@ def state_root():
     return Path.home() / '.local/state/jovie-lanes/checkout-capacity'
 
 
+def release_dependency_root(lock, *, volume=Path('/srv/cache')):
+    """Find an owner-private, lockfile-addressed install with no Git worktree."""
+    cache = volume / Path.home().name / 'jovie-release-dependencies' / hashlib.sha256(lock).hexdigest()
+    try:
+        info = cache.lstat()
+        if (volume.is_mount() and cache.resolve() == cache and stat.S_ISDIR(info.st_mode)
+                and info.st_uid == os.geteuid() and not info.st_mode & 0o077
+                and (cache / 'pnpm-lock.yaml').read_bytes() == lock):
+            return cache
+    except OSError:
+        pass
+    return None
+
+
 def _process_identity(pid):
     try:
         return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[19]

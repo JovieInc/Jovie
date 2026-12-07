@@ -11100,6 +11100,12 @@ def mesh_dependency_roots(host: Host, source_root: Path | None = None) -> list[P
     # mesh pins remain compatible; only the compiler may admit that fallback.
     candidates = ([host.repo] if host_installed else []) + installed_slots
     matching = [root for root in candidates if restored_for_source(root)]
+    if checkout_capacity.enabled() and source_lock is not None:
+        cache = checkout_capacity.release_dependency_root(source_lock)
+        # A filtered pnpm install can have a distinct virtual-store lock. The
+        # compiler verifies the pinned package, snapshot, binary and exports.
+        if cache is not None and installed(cache):
+            matching.insert(0, cache)
     return matching + [root for root in candidates if root not in matching]
 
 
