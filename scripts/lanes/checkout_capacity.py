@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 
 LIMIT = 10
+OVERFLOW_KEY = "checkout-capacity-exceeded"
 HOST = socket.gethostname().split('.')[0]
 
 
@@ -228,6 +229,34 @@ def owned(repo, checkout, pid=None):
         return False
 
 
+def observe():
+    physical = len(_gem_inventory())
+    return dict(physical=physical, limit=LIMIT, held=physical >= LIMIT)
+
+
+def observe_if_enabled() -> dict | None:
+    if enabled():
+        try:
+            return observe()
+        except (CheckoutCapacityError, OSError, ValueError):
+            # A missing mount or unreadable inventory cannot establish recovery.
+            pass
+    return None
+
+
+def overflow_alert(checkouts, previous):
+    if checkouts is None:
+        prior = previous or {}
+        prior_alarm = (prior.get("alerts") or {}).get(OVERFLOW_KEY)
+        issue = (prior.get("issues") or {}).get(OVERFLOW_KEY)
+        if prior_alarm or (issue and issue.get("closedAt") is None):
+            return prior_alarm or "checkout inventory unavailable after a reported overflow"
+    elif checkouts["physical"] > checkouts["limit"]:
+        return (f"{checkouts['physical']} mutable checkouts exceed the host cap of "
+                f"{checkouts['limit']}; reconcile abandoned checkouts through the lane owner")
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('reserve', 'release', 'retire', 'observe'))
@@ -237,8 +266,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == 'observe':
-            physical = _gem_inventory()
-            print(json.dumps(dict(physical=len(physical), limit=LIMIT, held=len(physical) >= LIMIT)))
+            print(json.dumps(observe()))
         elif args.repo is None or args.checkout is None:
             parser.error('repo and checkout are required')
         elif args.action == 'reserve':
