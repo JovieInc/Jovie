@@ -10,13 +10,18 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Input,
   UserAvatar,
 } from '@jovie/ui';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   ChevronDown,
   FileText,
   Layers,
+  Plus,
+  Settings2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -35,6 +40,7 @@ import {
 } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
+import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { ReleaseTaskDueBadge } from '@/components/features/dashboard/release-tasks/ReleaseTaskDueBadge';
 import {
@@ -54,6 +60,7 @@ import {
 } from '@/components/jovie/hooks/useTextareaAutosize';
 import { EntitySidebarShell } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { TableFilterDropdown } from '@/components/molecules/filters';
 import {
   TOOLBAR_MENU_CONTENT_CLASS,
   TOOLBAR_MENU_SEPARATOR_CLASS,
@@ -67,9 +74,12 @@ import {
 } from '@/components/organisms/RichTextEditor';
 import { ReleaseSidebar } from '@/components/organisms/release-sidebar';
 import {
+  PageToolbar,
+  PageToolbarActionButton,
   ShellListRowButton,
   TableEmptyState,
 } from '@/components/organisms/table';
+import { DisplayMenuDropdown } from '@/components/organisms/table/molecules/DisplayMenuDropdown';
 import {
   isFormElement,
   resolveTableNavAction,
@@ -126,11 +136,6 @@ import type {
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskBoard } from './TaskBoard';
-import {
-  type TaskSubviewId,
-  type TaskSubviewOption,
-  TaskWorkspaceHeaderBar,
-} from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
@@ -177,6 +182,30 @@ const NOOP_TASK_ASSIGNEE_UPDATE = (
 
 const TASK_WORKSPACE_PANE_CLASSNAME = 'min-h-0 overflow-hidden';
 const TASK_VIEW_MODES: Array<'board' | 'list'> = ['board', 'list'];
+
+type TaskSubviewId = 'all' | 'mine' | 'jovie';
+
+interface TaskSubviewOption {
+  readonly id: TaskSubviewId;
+  readonly label: string;
+  readonly count: number;
+}
+
+const TASK_CREATE_FORM_ID = 'task-workspace-create-form';
+
+const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
+  'sm:before:h-7 sm:before:min-w-0';
+
+const TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME = cn(
+  'h-7 px-2.5',
+  TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME
+);
+
+const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
+  'h-7 w-7 px-0',
+  TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME,
+  'sm:before:w-7'
+);
 
 type MobileTaskScope = 'all' | 'open' | 'done';
 type TaskEditorSaveStatus =
@@ -1066,6 +1095,59 @@ function MobileTaskScopeTabs({
   );
 }
 
+function TaskSubviewTabs({
+  subviews,
+  activeSubview,
+  onSubviewChange,
+  taskCount,
+  className,
+}: Readonly<{
+  subviews: ReadonlyArray<TaskSubviewOption>;
+  activeSubview: TaskSubviewId;
+  onSubviewChange: (subview: TaskSubviewId) => void;
+  taskCount?: number;
+  className?: string;
+}>) {
+  if (subviews.length === 0) {
+    return (
+      <div className={cn('flex h-full items-center', className)}>
+        {typeof taskCount === 'number' ? (
+          <span className='text-3xs font-semibold text-tertiary-token'>
+            {taskCount === 1 ? '1 Task' : `${taskCount} Tasks`}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  const activeSubviewIsEmpty = subviews.some(
+    subview => subview.id === activeSubview && subview.count === 0
+  );
+
+  return (
+    <AppSegmentControl<TaskSubviewId>
+      value={activeSubview}
+      onValueChange={onSubviewChange}
+      aria-label='Task Subviews'
+      layout='hug'
+      className={className}
+      options={subviews.map(subview => ({
+        value: subview.id,
+        label: (
+          <span className='inline-flex min-w-0 items-center gap-1.5'>
+            <span>{subview.label}</span>
+            {subview.id !== 'all' || !activeSubviewIsEmpty ? (
+              <span className='text-3xs tabular-nums opacity-70'>
+                {subview.count}
+              </span>
+            ) : null}
+          </span>
+        ),
+      }))}
+    />
+  );
+}
+
 function MobileTaskSection({
   title,
   tasks,
@@ -1348,6 +1430,13 @@ export function TasksPageClient() {
     '(min-width: 1720px)'
   );
   const [headerMode, setHeaderMode] = useState<'default' | 'create'>('default');
+  const draftInputRef = useRef<HTMLInputElement>(null);
+
+  // Entering create mode is the explicit user action (New Task), so focus
+  // moves to the draft field then, not on every mount.
+  useEffect(() => {
+    if (headerMode === 'create') draftInputRef.current?.focus();
+  }, [headerMode]);
   const [pills, setPills] = useState<FilterPill[]>([]);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>(
@@ -2310,6 +2399,145 @@ export function TasksPageClient() {
   const activeIsError = isBoardMode ? isBoardError : isError;
   const refetchActiveTasks = isBoardMode ? refetchBoard : refetch;
 
+  // JOV-16949: the route toolbar is a direct PageToolbar composition on the
+  // canonical shell pattern (DashboardHeader owns the page name; this row is
+  // only sub-nav start + controls end). No second header-bar component.
+  // Height stays on the unified header token per founder lock 2026-09-25.
+  const taskToolbar =
+    headerMode === 'create' ? (
+      <PageToolbar
+        data-testid='tasks-workspace-subheader'
+        start={
+          <form
+            id={TASK_CREATE_FORM_ID}
+            onSubmit={handleCreateTask}
+            className='flex min-w-0 flex-1 items-center gap-2'
+          >
+            <Input
+              ref={draftInputRef}
+              value={draftTitle}
+              onChange={event => setDraftTitle(event.target.value)}
+              placeholder='Draft press release, update bio, pitch sync supervisor...'
+              aria-label='New Task Name'
+              className='h-7 max-w-lg min-w-0'
+            />
+          </form>
+        }
+        end={
+          <>
+            <Button
+              type='submit'
+              size='sm'
+              form={TASK_CREATE_FORM_ID}
+              disabled={createTaskMutation.isPending || !draftTitle.trim()}
+              className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
+            >
+              Create
+            </Button>
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              onClick={() => {
+                setDraftTitle('');
+                setHeaderMode('default');
+              }}
+              className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
+            >
+              Cancel
+            </Button>
+          </>
+        }
+        className='h-(--app-shell-header-height) min-h-(--app-shell-header-height) max-sm:px-4'
+        startClassName='overflow-visible'
+        endClassName='gap-0.5'
+      />
+    ) : (
+      <PageToolbar
+        data-testid='tasks-workspace-subheader'
+        start={
+          <TaskSubviewTabs
+            subviews={taskSubviewOptions}
+            activeSubview={activeTaskSubview}
+            onSubviewChange={setTaskSubview}
+            taskCount={
+              isBoardMode ? visibleBoardTaskCount : visibleTasks.length
+            }
+          />
+        }
+        end={
+          <>
+            <TableFilterDropdown
+              categories={taskFilterCategories}
+              onClearAll={clearFilters}
+              iconOnly
+              align='end'
+              shortcutHint='S'
+              buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+            />
+            <Button
+              type='button'
+              size='sm'
+              onClick={() => setHeaderMode('create')}
+              className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
+            >
+              <Plus className='h-3.5 w-3.5' aria-hidden='true' />
+              New Task
+            </Button>
+            <DisplayMenuDropdown
+              viewMode={viewMode}
+              availableViewModes={['board', 'list']}
+              onViewModeChange={setViewMode}
+              availableColumns={[{ id: 'cancelled', label: 'Cancelled' }]}
+              columnVisibility={{ cancelled: showCancelledColumn }}
+              onColumnVisibilityChange={(columnId, visible) => {
+                if (columnId === 'cancelled') {
+                  setShowCancelledColumn(visible);
+                }
+              }}
+              trigger={
+                <PageToolbarActionButton
+                  ariaLabel='Display Options'
+                  label='Display Options'
+                  tooltipLabel='Display'
+                  iconOnly
+                  icon={<Settings2 className='h-3.5 w-3.5' />}
+                  className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+                />
+              }
+            />
+            {!isBoardMode && isDesktopTaskLayout && Boolean(selectedTask) ? (
+              <div className='flex items-center gap-0.5'>
+                <PageToolbarActionButton
+                  ariaLabel='Previous Task'
+                  label='Previous Task'
+                  onClick={selectPreviousTask}
+                  tooltipLabel='Previous Task'
+                  disabled={!canSelectPrevious}
+                  iconOnly
+                  icon={<ArrowUp className='h-3.5 w-3.5' />}
+                  className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+                />
+                <PageToolbarActionButton
+                  ariaLabel='Next Task'
+                  label='Next Task'
+                  onClick={selectNextTask}
+                  tooltipLabel='Next Task'
+                  disabled={!canSelectNext}
+                  iconOnly
+                  icon={<ArrowDown className='h-3.5 w-3.5' />}
+                  className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+                />
+              </div>
+            ) : null}
+          </>
+        }
+        className='h-(--app-shell-header-height) min-h-(--app-shell-header-height) max-sm:px-4'
+        startClassName='overflow-visible'
+        endClassName='gap-0.5'
+      />
+    );
+
   return (
     <>
       <NavigationDestinationReady
@@ -2326,39 +2554,7 @@ export function TasksPageClient() {
         surfaceClassName='p-0'
         data-testid='tasks-workspace'
         data-interactive-ready={isTaskLayoutReady}
-        toolbar={
-          <TaskWorkspaceHeaderBar
-            mode={headerMode}
-            draftTitle={draftTitle}
-            taskCount={
-              isBoardMode ? visibleBoardTaskCount : visibleTasks.length
-            }
-            subviews={taskSubviewOptions}
-            activeSubview={activeTaskSubview}
-            onSubviewChange={setTaskSubview}
-            onDraftTitleChange={setDraftTitle}
-            onCancelCreate={() => {
-              setDraftTitle('');
-              setHeaderMode('default');
-            }}
-            onSubmitCreate={handleCreateTask}
-            createPending={createTaskMutation.isPending}
-            filterCategories={taskFilterCategories}
-            onClearFilters={clearFilters}
-            onCreateTask={() => setHeaderMode('create')}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            showCancelledColumn={showCancelledColumn}
-            onShowCancelledColumnChange={setShowCancelledColumn}
-            showTaskNavigation={
-              !isBoardMode && isDesktopTaskLayout && Boolean(selectedTask)
-            }
-            canSelectPrevious={canSelectPrevious}
-            canSelectNext={canSelectNext}
-            onSelectPrevious={selectPreviousTask}
-            onSelectNext={selectNextTask}
-          />
-        }
+        toolbar={taskToolbar}
       >
         <section
           className={cn(
