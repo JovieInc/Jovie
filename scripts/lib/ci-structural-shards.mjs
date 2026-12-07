@@ -272,6 +272,7 @@ export const LANES_PYTEST_SHARD_EXPRESSION =
 
 const LANES_RUNNER_FILE = 'scripts/tests/test_lane_runner.py';
 const LANES_SHARD_C_FILES = Object.freeze([
+  'scripts/tests/test_checkout_capacity.py',
   'scripts/tests/test_remediation.py',
   'scripts/tests/test_execution_attempt.py',
   'scripts/tests/test_execution_attempt_matrix.py',

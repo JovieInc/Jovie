@@ -167,6 +167,28 @@ while [ -z "$slot" ]; do
   fi
 done
 verify_storage_headroom
+GEM_CHECKOUT=0
+if [ "$(hostname -s)" = gem ]; then
+  GEM_CHECKOUT=1
+  REPO="$ROOT/.mirror"
+  DIR="$ROOT/job-${slug}-$$"
+  permit="$HOME/.local/state/jovie-lanes/current/checkout_capacity.py"
+  if [ ! -r "$permit" ] || ! python3 "$permit" reserve "$REPO" "$DIR" --pid "$$"; then
+    echo '[preflight:remote] Gem checkout capacity unavailable' >&2
+    exit ${SLOTS_BUSY_EXIT}
+  fi
+  finish_gem_preflight() {
+    rc=$?
+    trap - EXIT
+    cd "$ROOT"
+    python3 "$permit" retire "$REPO" "$DIR" --pid "$$" || echo '[preflight:remote] Gem checkout held for recovery' >&2
+    exit "$rc"
+  }
+  trap finish_gem_preflight EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+fi
 # 2. worktree (serialised: git worktree/branch config races under parallel runs)
 exec 8>"$ROOT/.git.lock"; flock 8
 ${
@@ -177,7 +199,11 @@ ${
 fi`
     : ''
 }
-if [ ! -d "$REPO/.git" ]; then
+if [ "$GEM_CHECKOUT" = 1 ] && [ ! -f "$REPO/HEAD" ]; then
+  clone_url=${q(originUrl)}
+  if [ "$DEDICATED" = 1 ]; then clone_url=${q(configuredCloneUrl)}; fi
+  git clone --quiet --bare --filter=blob:none "$clone_url" "$REPO"
+elif [ "$GEM_CHECKOUT" = 0 ] && [ ! -d "$REPO/.git" ]; then
   clone_url=${q(originUrl)}
   # Configured Gem storage is bootstrapped with the host's existing HTTPS Git transport.
   if [ "$DEDICATED" = 1 ]; then clone_url=${q(configuredCloneUrl)}; fi
@@ -185,9 +211,9 @@ if [ ! -d "$REPO/.git" ]; then
 fi
 ${
   bundle
-    ? `git -C "$REPO" fetch --quiet --no-tags origin main
+    ? `git -C "$REPO" fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
 git -C "$REPO" fetch --quiet --no-tags "$ROOT/.bundles/${sha}.bundle" ${q(`+HEAD:refs/preflight/${slug}`)}`
-    : `git -C "$REPO" fetch --quiet --no-tags origin ${q(`+refs/heads/${branch}:refs/remotes/origin/${branch}`)} main`
+    : `git -C "$REPO" fetch --quiet --no-tags origin ${q(`+refs/heads/${branch}:refs/remotes/origin/${branch}`)} '+refs/heads/main:refs/remotes/origin/main'`
 }
 if [ -d "$DIR" ]; then
   git -C "$DIR" checkout --quiet --force --detach ${q(sha)}
@@ -209,7 +235,7 @@ stamp="$(sha256sum pnpm-lock.yaml | cut -c1-16)-$(node -v)"
 if [ ! -d node_modules ] || [ "$(cat .remote-preflight-stamp 2>/dev/null)" != "$stamp" ]; then
   echo "[preflight:remote] pnpm install ($stamp)" >&2
   pnpm install --frozen-lockfile --prefer-offline --reporter=silent
-  echo "$stamp" > .remote-preflight-stamp
+  if [ "$GEM_CHECKOUT" = 0 ]; then echo "$stamp" > .remote-preflight-stamp; fi
 fi
 # 4. body file
 body_args=()

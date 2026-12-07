@@ -1,0 +1,138 @@
+import concurrent.futures
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lanes'))
+import checkout_capacity as permits
+import checkout_recovery as recovery
+
+
+class CheckoutCapacityTest(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.root = Path(self.scratch.name).resolve()
+        self.repo = self.root / 'repo'
+        self.registered = set()
+        self.alive = {10: 'original'}
+        self.inventory = set()
+        self.capacity = permits.Capacity(self.root / 'state', self.inventory.copy,
+                                         self.alive.get, lambda _: self.registered)
+
+    def reserve(self, index):
+        self.capacity.reserve(self.repo, self.root / str(index), 10)
+
+    def test_ten_slots_serialize_admission(self):
+        def try_reserve(index):
+            try:
+                self.reserve(index)
+                return True
+            except permits.CheckoutCapacityError:
+                return False
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            self.assertEqual(sum(pool.map(try_reserve, range(12))), 10)
+
+    def test_legacy_inventory_blocks_even_with_no_records(self):
+        self.inventory.update(map(str, range(11)))
+        with self.assertRaisesRegex(permits.CheckoutCapacityError, '11/10'):
+            self.reserve(0)
+        self.assertEqual(list((self.root / 'state').glob('*.json')), [])
+
+    def test_crash_does_not_free_registered_checkout(self):
+        for index in range(10):
+            self.reserve(index)
+        checkout = self.root / '0'
+        checkout.mkdir()
+        self.registered.add(str(checkout))
+        self.alive[10] = 'reused-pid'
+        self.assertFalse(self.capacity.release(self.repo, checkout))
+        self.reserve(11)
+        checkout.rmdir()
+        self.assertFalse(self.capacity.release(self.repo, checkout))
+        self.registered.clear()
+        self.assertTrue(self.capacity.release(self.repo, checkout))
+
+    def test_only_a_dead_worker_is_reconciled_once(self):
+        self.reserve(0)
+        worktree = self.root / '0'
+        worktree.mkdir()
+        self.alive[23] = 'reconciler'
+        self.assertIsNone(self.capacity.adopt_interrupted(23))
+        del self.alive[10]
+        self.assertEqual(self.capacity.adopt_interrupted(23), (self.repo, worktree))
+        self.assertIsNone(self.capacity.adopt_interrupted(23))
+
+
+class CheckoutRecoveryTest(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.root = Path(self.scratch.name).resolve()
+        self.repo = self.root / 'repo'
+        self.repo.mkdir()
+        recovery._git(self.repo, 'init', '-q')
+        recovery._git(self.repo, 'config', 'user.email', 'fixture@example.invalid')
+        recovery._git(self.repo, 'config', 'user.name', 'fixture')
+        (self.repo / 'source').write_text('initial\n')
+        recovery._git(self.repo, 'add', 'source')
+        recovery._git(self.repo, 'commit', '-qm', 'base')
+        recovery._git(self.repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.checkout = self.root / 'job'
+        recovery._git(self.repo, 'worktree', 'add', '-q', '--detach', str(self.checkout))
+        self.destination = self.root / 'recovery'
+        self.destination.mkdir(mode=0o700)
+
+    def test_archive_replays_dirty_and_unpublished_git_work(self):
+        path = self.checkout / 'source'
+        path.write_bytes(b'unpushed\x00commit\n')
+        recovery._git(self.checkout, 'commit', '-qam', 'unpublished')
+        path.write_bytes(b'staged\x00value\n')
+        recovery._git(self.checkout, 'add', 'source')
+        path.write_bytes(b'unstaged\x00value\n')
+        (self.checkout / 'new').write_bytes(b'untracked\x00value\n')
+        archived = recovery.archive(self.repo, self.checkout, self.destination)
+        restored = self.root / 'restored'
+        subprocess.run(['git', 'clone', '-q', str(self.repo), str(restored)], check=True)
+        recovery._git(restored, 'fetch', str(archived / 'source.bundle'), 'HEAD')
+        recovery._git(restored, 'checkout', '-q', '--detach', 'FETCH_HEAD')
+        recovery._git(restored, 'apply', '--index', str(archived / 'staged.patch'))
+        recovery._git(restored, 'apply', str(archived / 'working.patch'))
+        self.assertEqual((restored / 'source').read_bytes(), path.read_bytes())
+        self.assertEqual(recovery._git(restored, 'show', ':source'), b'staged\x00value\n')
+        self.assertEqual((archived / 'file-0').read_bytes(), b'untracked\x00value\n')
+        self.assertTrue((archived / 'verified.json').is_file())
+
+    def test_only_owned_published_checkout_can_retire(self):
+        with patch.object(permits, 'owned', return_value=False):
+            self.assertFalse(recovery.retire(self.repo, self.checkout)[0])
+        self.assertTrue(self.checkout.exists())
+        with (patch.object(permits, 'owned', return_value=True),
+              patch.object(permits, 'release', return_value=True) as release,
+              patch.object(recovery.disk_guard, 'mount_points', return_value=set()),
+              patch.object(recovery.disk_guard, 'busy_reason', return_value=None),
+              patch.object(recovery, '_published', return_value=True),
+              patch.object(recovery.git_housekeeping, 'quiesce')):
+            self.assertTrue(recovery.retire(self.repo, self.checkout)[0])
+        self.assertFalse(self.checkout.exists())
+        self.assertNotIn(str(self.checkout), permits._registered(self.repo))
+        release.assert_called_once_with(self.repo, self.checkout)
+
+    def test_unverified_worktree_remains_charged(self):
+        with (patch.object(permits, 'owned', return_value=True),
+              patch.object(permits, 'release') as release,
+              patch.object(recovery.disk_guard, 'mount_points', return_value=set()),
+              patch.object(recovery.disk_guard, 'busy_reason', return_value=None),
+              patch.object(recovery, '_published', return_value=True),
+              patch.object(recovery.git_housekeeping, 'quiesce'),
+              patch.object(recovery.git_housekeeping, 'remove_linked_worktree', return_value=(False, 'busy'))):
+            self.assertEqual(recovery.retire(self.repo, self.checkout), (False, 'busy'))
+        self.assertTrue(self.checkout.exists())
+        release.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()
