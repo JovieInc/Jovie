@@ -308,4 +308,6 @@ function RecoveryFixture() {
 }
 
 /** Real manifest controls; network lifecycle is verified separately in hook tests. */
-export const Recovery: Story = { render: () => <RecoveryFixture /> };
+export const Recovery: StoryObj<typeof RecoveryFixture> = {
+  render: () => <RecoveryFixture />,
+};
