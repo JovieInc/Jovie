@@ -75,6 +75,7 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.marketing-smart-links': '/smart-links',
   'web.marketing-launch': '/launch',
   'web.marketing-about': '/about',
+  'web.marketing-values': '/values',
   'web.marketing-support': '/support',
   'web.marketing-integrations': '/integrations',
   'web.developers': '/developers',
@@ -164,6 +165,7 @@ export const SCREEN_PROOF_ROUTES = Object.freeze({
   // — see apps/web/lib/screen-cert/app-shell-fixture-gate.ts.
   'web.tasks': '/app/tasks',
   'web.contacts': '/app/contacts',
+  'web.links': '/app/links',
   // JOV-8170: anonymous public screens share one multi-screen producer —
   // tests/product-screenshots/public-screens-proof.spec.ts captures every
   // route below in a single run, then the workflow emits and uploads one

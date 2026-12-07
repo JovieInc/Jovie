@@ -93,19 +93,34 @@ export function isIncompleteAdvanceMessage(text: string): boolean {
  * Free-text that means “lock in the shown handle” while Keep is visible.
  * Live walk (2026-11-20): visitors type claim / sign me up and miss the
  * primary button; the engine re-ran handle-checking copy. Handle-by-default
- * also accepts keep / keep this draft.
+ * also accepts keep / keep this draft / keep this handle.
+ *
+ * Staging probe 2026-12-01: short forms advanced; natural compounds
+ * (“keep this handle”, “keep this handle and sign me up”) did not — the
+ * matcher only allowed “keep this draft” and rejected `and`-joined intents.
  *
  * Acks (“ok” / “k”) stay non-advancing. Bare typed handles still swap/check.
  */
 const HANDLE_CONFIRM_INTENT_PATTERN =
-  /^(?:i\s+(?:want\s+to|wanna)\s+)?(?:claim(?:\s+(?:it|this|my(?:\s+(?:handle|profile|page))?))?|sign(?:\s+me)?\s*[-]?\s*up|confirm(?:\s+(?:it|handle|this))?|keep(?:\s+(?:it|this(?:\s+draft)?|my(?:\s+(?:handle|profile|page|draft))?))?|lock(?:\s+it(?:\s+in)?)?|take\s+it|use\s+(?:this|it)|that'?s\s+(?:me|fine)|this\s+(?:one|is\s+(?:fine|good)))(?:\s+please)?$/i;
+  /^(?:i\s+(?:want\s+to|wanna)\s+)?(?:claim(?:\s+(?:it|this|my(?:\s+(?:handle|profile|page))?))?|sign(?:\s+me)?\s*[-]?\s*up|confirm(?:\s+(?:it|handle|this))?|keep(?:\s+(?:it|this(?:\s+(?:draft|handle|one))?|my(?:\s+(?:handle|profile|page|draft))?))?|lock(?:\s+it(?:\s+in)?)?|take\s+it|use\s+(?:this|it)|that'?s\s+(?:me|fine)|this\s+(?:one|is\s+(?:fine|good)))(?:\s+please)?$/i;
+
+function matchesHandleConfirmIntentCore(core: string): boolean {
+  if (HANDLE_CONFIRM_INTENT_PATTERN.test(core)) return true;
+  // “keep this handle and sign me up” — honor if any `and`-clause matches.
+  const clauses = core
+    .split(/\s+and\s+/i)
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (clauses.length < 2) return false;
+  return clauses.some(clause => HANDLE_CONFIRM_INTENT_PATTERN.test(clause));
+}
 
 export function isHandleConfirmIntent(text: string): boolean {
   const trimmed = text.replaceAll(/\s+/g, ' ').trim();
   if (!trimmed || isIncompleteAdvanceMessage(trimmed)) return false;
   const core = trimmed.replace(/[.!]+$/g, '').trim();
   if (!core) return false;
-  return HANDLE_CONFIRM_INTENT_PATTERN.test(core);
+  return matchesHandleConfirmIntentCore(core);
 }
 
 /** Minimum length for free-text waitlist intake answers on required steps. */

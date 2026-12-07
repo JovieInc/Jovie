@@ -197,8 +197,7 @@ function ArtistResultRow({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
-  // Followers + exact-name cue; never Spotify's opaque "popularity" score
-  // (2026-10-31 golden-path walk + JOV-7823 wrong-match guard).
+  // Followers + Exact name / Similar cue — never Spotify popularity (JOV-7823).
   const meta = formatArtistPickerDifferentiator(artist, query);
 
   return (
@@ -259,9 +258,7 @@ export function OnboardingSpotifyArtistPickerCard({
   const fieldId = useId();
   const [query, setQuery] = useState(initialQuery);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Pen R6As7U: the agent proposes its top match with one confirm; the full
-  // list and search sit behind "Not Me". Low-confidence / lookalike tops skip
-  // proposal and open the three to five candidate list (JOV-7823 / JOV-8051).
+  // Proposal first; list behind Not Me. Weak/lookalike tops skip (JOV-7823).
   const [browsing, setBrowsing] = useState(false);
   const [rejectedIds, setRejectedIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -273,7 +270,6 @@ export function OnboardingSpotifyArtistPickerCard({
   });
   const { search, searchImmediate, clear } = artistSearch;
 
-  // Keep the field prefilled when the tool re-opens with a new query from chat.
   useEffect(() => {
     setQuery(initialQuery);
   }, [initialQuery]);
@@ -313,9 +309,8 @@ export function OnboardingSpotifyArtistPickerCard({
   if (selectedId !== null) return null;
 
   const hasQuery = query.trim().length > 0;
-  const results = hasQuery ? artistSearch.results : [];
-  // Query identity also covers the render before the debounced hook observes
-  // a keystroke. Previous-query data must never become a selectable identity.
+  const rawResults = hasQuery ? artistSearch.results : [];
+  // Hold prior-query rows until the debounce observes this keystroke.
   const isSearching =
     selectedId === null &&
     hasQuery &&
@@ -329,9 +324,17 @@ export function OnboardingSpotifyArtistPickerCard({
   };
   const matchAssessment = assessArtistPickerMatch({
     query,
-    results,
+    results: rawResults,
     rejectedIds,
   });
+  // Name-matched rows only (ONB-66). Pending search keeps prior rows disabled.
+  const matchedResults = matchAssessment.candidates.map(
+    candidate => candidate.artist
+  );
+  const results = isSearching ? rawResults : matchedResults;
+  const hasExactNameMatch = matchAssessment.candidates.some(
+    candidate => candidate.exactName
+  );
   const proposal =
     matchAssessment.decision === 'propose' ? matchAssessment.proposal : null;
   const forceDisambiguate =
@@ -340,9 +343,7 @@ export function OnboardingSpotifyArtistPickerCard({
     !artistSearch.error &&
     results.length > 0 &&
     matchAssessment.decision === 'disambiguate';
-  // Hold the proposal frame while the prefilled query resolves so the card
-  // does not swap layouts under the reader. Never propose a weak / lookalike
-  // top hit — that path mints a full draft too easily (live walk + Boardy).
+  // Hold proposal while prefilled query resolves; never propose a weak top.
   const proposing =
     !browsing &&
     !forceDisambiguate &&
@@ -380,7 +381,9 @@ export function OnboardingSpotifyArtistPickerCard({
         </p>
         <p className='mt-1 min-h-5 text-xs leading-5 text-secondary-token'>
           {forceDisambiguate
-            ? 'Check the name and photo before choosing a match.'
+            ? hasExactNameMatch
+              ? 'Check the name and photo before choosing a match.'
+              : 'Similar names only. Check the photo before choosing.'
             : 'Search by artist name as it appears on Spotify.'}
         </p>
       </div>
@@ -392,8 +395,6 @@ export function OnboardingSpotifyArtistPickerCard({
           id={fieldId}
           value={query}
           onChange={event => {
-            // Typing is browsing: the proposal swap is for the agent's
-            // prefilled query only, never for keystrokes in this field.
             setBrowsing(true);
             setQuery(event.target.value);
           }}
@@ -405,16 +406,15 @@ export function OnboardingSpotifyArtistPickerCard({
         />
       </OnboardingToolField>
 
-      <div className='relative mt-3 min-h-40' aria-busy={isSearching}>
-        {isSearching ? (
-          <div
-            className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'
-            role='status'
-          >
-            <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
-            Searching Spotify
-          </div>
-        ) : null}
+      <div className='relative mt-3 min-h-40'>
+        <div role='status'>
+          {isSearching ? (
+            <div className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'>
+              <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
+              Searching Spotify
+            </div>
+          ) : null}
+        </div>
 
         {!isSearching && artistSearch.error ? (
           <div
@@ -445,7 +445,7 @@ export function OnboardingSpotifyArtistPickerCard({
           </div>
         ) : null}
 
-        {!isSearching && !artistSearch.error && results.length === 0 ? (
+        {!isSearching && !artistSearch.error && matchedResults.length === 0 ? (
           <div className='px-2 py-3 text-xs leading-5 text-secondary-token'>
             {hasQuery
               ? 'No exact match yet. Try the artist name from Spotify.'
@@ -484,7 +484,7 @@ export function OnboardingSpotifyArtistPickerCard({
           className='w-full'
           data-testid='onboarding-artist-none-of-these'
         >
-          {!isSearching && results.length > 0
+          {!isSearching && matchedResults.length > 0
             ? NONE_OF_THESE_CTA_LABEL
             : CONTINUE_WITHOUT_SPOTIFY_COPY}
         </Button>

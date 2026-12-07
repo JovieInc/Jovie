@@ -2,11 +2,17 @@ import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
+import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import { fixtureInventory } from '@/lib/ovie/certifications/fixtures';
 import type { OvieInbox as Inbox } from '@/lib/ovie/inbox';
-import { projectOvieInbox } from '@/lib/ovie/inbox';
+import { projectOvieInbox, projectSummerInbox } from '@/lib/ovie/inbox';
 import type { SummerCard } from '@/lib/ovie/summer-cards';
 import { OvieInbox } from './OvieInbox';
+import {
+  OVIE_INBOX_QUERY_KEY,
+  OVIE_OPERATOR_INBOX_QUERY_KEY,
+} from './useOvieInboxDecisions';
 
 const pending: Inbox = {
   cases: [
@@ -42,12 +48,27 @@ const pending: Inbox = {
   issues: [],
 };
 
-function Fixture({ children, data }: { children: ReactNode; data: Inbox }) {
+function Fixture({
+  children,
+  data,
+  linear,
+}: {
+  children: ReactNode;
+  data: Inbox;
+  linear?: TimActionsResponse;
+}) {
   const [client] = useState(() => {
     const result = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    result.setQueryData(['ovie', 'inbox'], data);
+    result.setQueryData(OVIE_INBOX_QUERY_KEY, data);
+    if (linear) {
+      const operatorAsks = projectOvieInbox([], [], null, [], linear);
+      result.setQueryData(OVIE_OPERATOR_INBOX_QUERY_KEY, {
+        cases: [...operatorAsks.cases, ...data.cases],
+        issues: [...data.issues, ...operatorAsks.issues],
+      });
+    }
     return result;
   });
   useEffect(() => {
@@ -60,13 +81,21 @@ function Fixture({ children, data }: { children: ReactNode; data: Inbox }) {
     const previous = apiWindow.__jovieApiMock;
     apiWindow.__jovieApiMock = ({ url, init }) => {
       if (url.pathname === '/api/ovie/inbox') return Response.json(data);
+      if (
+        linear &&
+        url.pathname === '/api/admin/hud/tim-actions' &&
+        !init?.method
+      )
+        return Response.json(linear);
+      if (linear && url.pathname === '/api/admin/design-lab/proposals')
+        return Response.json({ proposals: [] });
       if (init?.method === 'POST') return new Response('{}', { status: 503 });
       return previous?.({ url, init });
     };
     return () => {
       apiWindow.__jovieApiMock = previous;
     };
-  }, [data]);
+  }, [data, linear]);
   return (
     <QueryClientProvider client={client}>
       <div className='max-w-3xl p-4'>{children}</div>
@@ -81,10 +110,13 @@ const meta = {
 } satisfies Meta<typeof OvieInbox>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-function withInbox(data: Inbox): NonNullable<Story['decorators']> {
+function withInbox(
+  data: Inbox,
+  linear?: TimActionsResponse
+): NonNullable<Story['decorators']> {
   return [
     Story => (
-      <Fixture data={data}>
+      <Fixture data={data} linear={linear}>
         <Story />
       </Fixture>
     ),
@@ -161,5 +193,101 @@ export const SummerContractCard: Story = {
       ],
       null
     )
+  ),
+};
+
+const buyerNow = new Date(Date.now());
+const buyerCard = liveCard({
+  kind: 'taste',
+  title: 'Would you buy this?',
+  body: 'Review the claim screen.',
+  recommendation: 'Answer Yes or No.',
+  defaultIfSilent: 'Move to the next check.',
+  defaultDecision: 'none',
+  evidence: [],
+  buyerScreenshot: {
+    screenId: 'claim/claim',
+    screenName: 'Claim',
+    capturedAt: buyerNow.toISOString(),
+    runId: 'fixture',
+    surfaceId: 'claim',
+  },
+});
+const buyerInbox = projectSummerInbox([buyerCard], buyerNow);
+
+export const BuyerCheck: Story = {
+  args: { showQueue: true, caseId: `summer-card:${buyerCard.id}` },
+  decorators: withInbox(
+    {
+      ...buyerInbox,
+      cases: buyerInbox.cases.map(item => ({
+        ...item,
+        // Use the published product-shot fixture in Storybook. The live card
+        // still resolves captures through the operator-only Visual QA route.
+        buyerScreenshot: {
+          href: '/product-shots/setup-claim-handle.webp',
+          label: 'Claim',
+        },
+      })),
+    },
+    {
+      available: true,
+      observation: 'ok',
+      fetchedAt: buyerCard.createdAt,
+      errorMessage: null,
+      issues: [],
+    }
+  ),
+  play: async ({ canvas }) => {
+    const screenshot = canvas
+      .getByRole('link', { name: 'Claim' })
+      .querySelector('img');
+    await waitFor(() =>
+      expect(screenshot?.naturalWidth ?? 0).toBeGreaterThan(0)
+    );
+    await expect(canvas.getByRole('button', { name: 'Yes' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'No' })).toBeVisible();
+    await expect(
+      canvas.getByRole('textbox', { name: 'Note (optional)' })
+    ).toBeVisible();
+  },
+};
+
+export const FullQueue: Story = {
+  args: { showQueue: true, showHeading: false },
+  decorators: withInbox(
+    projectSummerInbox(
+      Array.from({ length: 6 }, (_, index) =>
+        liveCard({
+          id: `triage-${index + 1}`,
+          idempotencyKey: `triage-${index + 1}`,
+          title: `Triage held for issue ${index + 1}`,
+          body: 'Summer held the issue for review.',
+          recommendation: 'Review the issue before rerunning triage.',
+          defaultIfSilent: null,
+          defaultDecision: 'none',
+          evidence: [],
+        })
+      )
+    ),
+    {
+      available: true,
+      observation: 'ok',
+      fetchedAt: '2026-10-03T12:00:00Z',
+      errorMessage: null,
+      issues: [
+        {
+          id: 'waiting-on-you',
+          identifier: 'JOV-1',
+          title: 'Waiting on you',
+          url: 'https://example.com/ask',
+          priority: 0,
+          priorityLabel: 'None',
+          createdAt: '2026-10-02T12:00:00Z',
+          daysOld: 1,
+          stateType: 'backlog',
+        },
+      ],
+    }
   ),
 };

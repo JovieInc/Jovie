@@ -485,5 +485,5 @@ const APP_LABEL = 'Jovie Alerts';
 const PROOF_POINTS = [
   'New music the moment it drops',
   'Tour dates and presale windows',
-  'Merch drops and major announcements',
+  'Merch launches and major announcements',
 ] as const;

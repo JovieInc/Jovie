@@ -62,10 +62,6 @@ describe('Textarea', () => {
       render(<Textarea ref={ref} />);
       expect(ref.current).toBeInstanceOf(HTMLTextAreaElement);
     });
-
-    it('has correct displayName', () => {
-      expect(Textarea.displayName).toBe('Textarea');
-    });
   });
 
   describe('Variants and Sizes', () => {

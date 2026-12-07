@@ -408,7 +408,12 @@ export function UnifiedSidebar({
         <SidebarContent className='min-h-0 flex-1 overflow-anchor-none px-0 pb-(--space-2-5) pt-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
           <SidebarGroup
             className={cn(
-              'flex min-h-0 flex-1 flex-col pb-1',
+              'flex min-h-0 flex-col pb-1',
+              // Primary links keep their intrinsic height beside setup cards;
+              // SidebarContent scrolls the combined content on short screens.
+              isOperatorSection || isRouteSidebar
+                ? 'flex-1'
+                : 'flex-auto shrink-0',
               penRail && 'pt-0'
             )}
           >
@@ -458,7 +463,6 @@ export function UnifiedSidebar({
         >
           <SidebarDockBridge
             userId={user?.id ?? ''}
-            showEditorial={!isInSettings}
             penRail={penRail}
             profileHref={profileHref}
             userState={{ hasClaimedHandle: Boolean(dockProfile?.username) }}

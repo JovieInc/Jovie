@@ -22,6 +22,8 @@ One Ovie (founder decision 2026-10-28, `canon/PRODUCT.md`): web, at `/app/ov` on
 
 All Mac app work defaults to SwiftUI. Do not add new Electron, AppKit-only, or other non-SwiftUI Mac surfaces unless Tim explicitly overrides this for that task. The long-term goal is a fully SwiftUI Mac app.
 
+Decision rule (Tim, 2026-12-06, `operate.swift-over-electron` in [the truth](../../canon/TRUTH.md)): the Mac app is migrating from Electron to Swift, so when a Swift option would be more complete for about the same time, pick it over an Electron one, including props, fixes and dependencies inside `apps/desktop`.
+
 - New native Mac surfaces go in `apps/macos` (for example `apps/macos/MenuMonitor`). MenuMonitor stays an operator accessory: do not fold product UI into it.
 - `apps/desktop` (Electron) is maintenance-only: fixes and migrations out, not new surfaces.
 - Production runs full screen on an ultrawide monitor. That view, Ovie, is where Tim works, and anything that needs his attention lands there. Design and test Mac layouts at ultrawide full screen first.

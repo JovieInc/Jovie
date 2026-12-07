@@ -69,18 +69,47 @@ const REFRESH_LOCK_DURATION_MS = 60_000;
 export async function storeTokens(params: StoreTokensParams): Promise<void> {
   const { connectorAccountId, accessToken, refreshToken, expiresAt } = params;
 
-  // Encrypt tokens — encryptPII throws in prod if PII_ENCRYPTION_KEY is missing.
-  const encryptedAccessToken = encryptPII(accessToken);
-  const encryptedRefreshToken = refreshToken ? encryptPII(refreshToken) : null;
+  const encryptedAccessToken = encryptPII(accessToken, [
+    'connector_accounts',
+    connectorAccountId,
+    'access_token',
+  ]);
+  if (!encryptedAccessToken) {
+    throw new Error('storeTokens: access token encryption produced no value');
+  }
+  // Omit refreshToken to preserve the stored refresh token (providers often
+  // return only a new access token on refresh). Callers that rotate must pass
+  // the new non-empty value.
+  const patch: {
+    encryptedAccessToken: string;
+    encryptedRefreshToken?: string;
+    tokenExpiresAt: Date;
+    updatedAt: Date;
+  } = {
+    encryptedAccessToken,
+    tokenExpiresAt: expiresAt,
+    updatedAt: new Date(),
+  };
+  if (refreshToken !== undefined) {
+    if (refreshToken.length === 0) {
+      throw new Error('storeTokens: refreshToken must be non-empty when set');
+    }
+    const encryptedRefreshToken = encryptPII(refreshToken, [
+      'connector_accounts',
+      connectorAccountId,
+      'refresh_token',
+    ]);
+    if (!encryptedRefreshToken) {
+      throw new Error(
+        'storeTokens: refresh token encryption produced no value'
+      );
+    }
+    patch.encryptedRefreshToken = encryptedRefreshToken;
+  }
 
   const updated = await db
     .update(connectorAccounts)
-    .set({
-      encryptedAccessToken,
-      encryptedRefreshToken,
-      tokenExpiresAt: expiresAt,
-      updatedAt: new Date(),
-    })
+    .set(patch)
     .where(eq(connectorAccounts.id, connectorAccountId))
     .returning({ id: connectorAccounts.id });
 
@@ -119,14 +148,22 @@ export async function loadDecryptedToken(
 
   const row = rows[0];
 
-  const accessToken = decryptPII(row.encryptedAccessToken);
+  const accessToken = decryptPII(row.encryptedAccessToken, [
+    'connector_accounts',
+    connectorAccountId,
+    'access_token',
+  ]);
   if (!accessToken) {
     // Decryption failure — treat as no token (triggers reauth path).
     return null;
   }
 
   const refreshToken = row.encryptedRefreshToken
-    ? decryptPII(row.encryptedRefreshToken)
+    ? decryptPII(row.encryptedRefreshToken, [
+        'connector_accounts',
+        connectorAccountId,
+        'refresh_token',
+      ])
     : null;
 
   const expiresAt = row.tokenExpiresAt ?? new Date(0);

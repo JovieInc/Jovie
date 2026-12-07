@@ -8,17 +8,26 @@
  *   pnpm --filter web design-refs intake [--surface homepage] [--dry] [--staging]
  *   pnpm --filter web design-refs directions
  *
- * See canon/design-refs/README.md. Pixels go to the local cache only.
+ * See canon/design-refs/README.md. Pixels go to storage outside git.
  */
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, extname, join, resolve } from 'node:path';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  basename,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 import { ingestDesignReference } from '@/lib/agent-os/design-reference-corpus/corpus';
+import { isScheduledIntakeEnabled } from '@/lib/agent-os/design-reference-corpus/intake/config';
 import { assertIntakeCapturePassesAntiCopyGuard } from '@/lib/agent-os/design-reference-corpus/intake/guard';
 import { ScoutSeedsSchema } from '@/lib/agent-os/design-reference-corpus/intake/seeds';
 import {
@@ -435,14 +444,52 @@ export async function runDesignRefs(
   }
 }
 
+function cliCaptureDir(argv: readonly string[]): string {
+  const [command, ...args] = argv;
+  const flags = parseFlags(args);
+  if (
+    command !== 'intake' ||
+    flags.switches.has('dry') ||
+    ((flags.switches.has('scheduled') || flags.switches.has('cron')) &&
+      !isScheduledIntakeEnabled())
+  ) {
+    return designRefsCacheDir();
+  }
+
+  const configured = process.env.DESIGN_REFS_CACHE;
+  if (!configured || !isAbsolute(configured)) {
+    throw new Error(
+      'Set DESIGN_REFS_CACHE to an existing persistent directory outside the checkout.'
+    );
+  }
+  const captureDir = realpathSync(configured);
+  const checkout = realpathSync(
+    fileURLToPath(new URL('../../..', import.meta.url))
+  );
+  const fromCheckout = relative(checkout, captureDir);
+  if (
+    !fromCheckout ||
+    (!isAbsolute(fromCheckout) &&
+      fromCheckout !== '..' &&
+      !fromCheckout.startsWith(`..${sep}`))
+  ) {
+    throw new Error('DESIGN_REFS_CACHE must be outside the checkout.');
+  }
+  return captureDir;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  runDesignRefs(process.argv.slice(2), {
-    dir: designRefsDir(),
-    cacheDir: designRefsCacheDir(),
-    captureUrl: createUrlCapture(),
-    now: () => new Date(),
-    log: line => console.log(line),
-  })
+  const argv = process.argv.slice(2);
+  Promise.resolve()
+    .then(() =>
+      runDesignRefs(argv, {
+        dir: designRefsDir(),
+        cacheDir: cliCaptureDir(argv),
+        captureUrl: createUrlCapture(),
+        now: () => new Date(),
+        log: line => console.log(line),
+      })
+    )
     .then(code => {
       process.exitCode = code;
     })

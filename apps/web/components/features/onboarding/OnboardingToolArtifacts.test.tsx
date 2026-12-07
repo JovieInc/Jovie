@@ -72,7 +72,7 @@ describe('OnboardingToolArtifacts', () => {
     );
     expect(screen.getByPlaceholderText('Search Spotify artists')).toBe(input);
     expect(input).toHaveValue('Alex Example');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(
       screen.getByText(/No exact match yet/, { exact: false })
     ).toBeInTheDocument();

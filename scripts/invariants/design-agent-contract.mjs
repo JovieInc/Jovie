@@ -6,6 +6,9 @@ export const DESIGN_AGENT_CONTRACT_INVARIANT_ID = 'JOV-INV-019';
 export const DESIGN_AGENT_CONTRACT_POLICY_KEY =
   'design.agent-contract.invariants';
 export const DESIGN_AGENT_CONTRACT_SCHEMA = 'jovie.design-agent-contract/v1';
+/** Shared across DESIGN.md, llms manifest, design-system skill — bump on Step N reconcile. */
+export const DESIGN_AUTHORITY_ARTIFACT_VERSION =
+  'jovie.design-authority-artifact/step2-2026-12-05';
 
 const DEFAULT_REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DESIGN_INVARIANT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
+import { WEB_TEST_TYPECHECK_OOM } from './lib/ci-fast-annotations.mjs';
 import {
   parseWebTestTypecheckMetrics,
   WEB_TEST_BUILDINFO,
@@ -47,6 +48,8 @@ function fixture(t) {
   for (const file of [
     'scripts/typecheck-web-tests.mjs',
     'scripts/typecheck-scripts.mjs',
+    'scripts/lib/ci-fast-annotations.mjs',
+    'scripts/lib/optional-destructured-dependency-repair.mjs',
     'scripts/lib/web-test-selectors.mjs',
     'scripts/lib/web-test-typecheck-diagnostics.mjs',
     'apps/web/tsconfig.test.json',
@@ -74,6 +77,10 @@ process.stdout.write(process.env.FIXTURE_TSC_OUTPUT);
 if (args.includes('--extendedDiagnostics') && status !== 137) {
   process.stdout.write(${JSON.stringify(`${METRICS}\n`)});
 }
+if (process.env.FIXTURE_TSC_ABORT === '1') {
+  fs.writeSync(2, 'FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory\\n');
+  process.kill(process.pid, 'SIGABRT');
+}
 process.exit(status);
 `
   );
@@ -82,7 +89,7 @@ process.exit(status);
   return {
     root,
     cache,
-    /** @param {{ output?: string, status?: number, count?: number, enabled?: string, cacheBefore?: string | null, override?: boolean }} [options] */
+    /** @param {{ output?: string, status?: number, count?: number, enabled?: string, cacheBefore?: string | null, override?: boolean, abort?: boolean }} [options] */
     run(options = {}) {
       const baselineText = JSON.stringify({
         schemaVersion: 1,
@@ -108,6 +115,7 @@ process.exit(status);
         NODE_OPTIONS: '--max-old-space-size=256',
         FIXTURE_TSC_STATUS: String(options.status ?? 2),
         FIXTURE_TSC_OUTPUT: options.output ?? ERROR,
+        FIXTURE_TSC_ABORT: options.abort ? '1' : '0',
       };
       for (const key of Object.keys(env)) {
         if (key.startsWith('GIT_') || key.startsWith('WEB_TEST_TYPECHECK_'))
@@ -206,7 +214,7 @@ for (const scenario of [
       '--extendedDiagnostics',
     ]);
     assert.equal(on.compiler.nodeOptions, off.compiler.nodeOptions);
-    assert.match(on.compiler.nodeOptions, /--max-old-space-size=8192/);
+    assert.match(on.compiler.nodeOptions, /--max-old-space-size=12288/);
     assert.deepEqual(off.receipts, []);
     assert.equal(on.receipts.length, 2);
     assert.deepEqual(on.receipts[0], {
@@ -333,4 +341,11 @@ test('observation failures never replace success, compiler failure or a thrown c
     () => run({ tsconfig: 'fixture.json' }),
     thrown => thrown === error
   );
+});
+
+test('compiler heap exhaustion is an infrastructure failure even after diagnostics', t => {
+  const result = fixture(t).run({ abort: true, enabled: '1' });
+  assert.equal(result.status, 75);
+  assert.match(result.stderr, /FATAL ERROR: .*JavaScript heap out of memory/);
+  assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
 });

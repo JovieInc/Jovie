@@ -6,9 +6,20 @@
     "url": "https://jov.ie"
   },
   "homepage": "https://jov.ie/cli",
+  "privacyPolicyUrl": "https://jov.ie/legal/privacy",
   "repository": "https://github.com/JovieInc/Jovie",
   "license": "Apache-2.0",
-  "keywords": ["music", "artists", "spotify", "link-in-bio", "mcp"],
+  "keywords": [
+    "music",
+    "artists",
+    "spotify",
+    "link-in-bio",
+    "mcp",
+    "smart-link",
+    "isrc",
+    "music-links",
+    "release"
+  ],
   "network": {
     "hosts": ["jov.ie", "registry.npmjs.org"]
   }

@@ -20,8 +20,9 @@ same-repository PR:
    for every PR left labeled `lane-fix-conflict`.
 
 Safety:
-- Resolver code comes from trusted main and PR code never runs: git only (no hooks,
-  no pnpm, no regenerators), and the syntax checks only parse.
+- Resolver code comes from trusted main. The lockfile resolver runs pinned pnpm
+  with scripts and pnpmfile hooks disabled in a temporary metadata-only workspace.
+  Other resolvers use git without hooks, and syntax checks only parse.
 - No union for generated state, migrations or manifests (NO_UNION_PATHS), or when
   both sides add the same line.
 - The push is a plain fast-forward of the PR branch (never forced), and a live lane
@@ -50,12 +51,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fix_red_classes  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 from atomic_state import atomic_write_text  # noqa: E402
+from conflict_sweep_lockfiles import regenerate_lockfiles  # noqa: E402
 import fix_red_source_edits  # noqa: E402
 from fix_red_conflict_resolvers import merge_additive_quoted_entries  # noqa: E402
 
 HOLD_LABELS = frozenset({"do-not-ready", "queue-poison", "wip-override", "needs-outside-review"})
 CONFLICT_LABEL = "lane-fix-conflict"
+# These writers need a PR build or curated registry input, respectively.
+GENERATED_WITHOUT_SWEEP_INPUTS = frozenset({
+    "apps/web/scripts/route-js-budgets.json",
+    "docs/design-system/cert-screens.json",
+})
 
 _TEST_PATH = r"[\w@.()\[\]/-]+\.(?:test|spec)\.[cm]?[jt]sx?"
 _PATH_RUN = re.compile(rf"(?<![\w@.()\[\]/-])(?P<paths>{_TEST_PATH}(?: {_TEST_PATH})*)(?![\w@.()\[\]/-])")
@@ -253,16 +261,17 @@ def resolve_file_text(path: str, text: str) -> tuple[str, set[str]] | None:
 
 def tree_merge(repo: Path, head: str, main: str = "origin/main") -> tuple[str, list[str]] | None:
     """(tree with markers, conflicted paths) from merge-tree; None on error, (tree, []) when clean."""
-    out = git_only([*MERGE_TREE, "--name-only", main, head], cwd=repo)
+    out = git_only([*MERGE_TREE, "--name-only", "-z", main, head], cwd=repo)
     if out.returncode not in (0, 1):
         return None
-    lines = out.stdout.splitlines()
-    return lines[0], [line for line in lines[1:] if line]
+    tree, _, paths = out.stdout.partition("\0")
+    return (tree, [path for path in paths.split("\0") if path]) if tree else None
 
 
-def resolve_tree(repo: Path, head: str, main_sha: str, message: str) -> tuple[str, list[str]] | None:
+def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
+                 merged: tuple[str, list[str]] | None = None) -> tuple[str, list[str]] | None:
     """A merge commit (parents head, main) that resolves every conflict hunk, or None."""
-    merged = tree_merge(repo, head, main_sha)
+    merged = merged or tree_merge(repo, head, main_sha)
     if merged is None or not merged[1]:
         return None
     tree, files = merged
@@ -281,26 +290,29 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str) -> tuple[st
         out = resolve_file_text(path, text)
         if out is None:
             return None
-        resolved[path] = (listed[0], out[0])
+        resolved[path] = (listed[0], out[0].encode())
         used |= out[1]
+    return _commit_resolution(repo, head, main_sha, message, tree, resolved, used)
+
+
+def _commit_resolution(repo, head, main_sha, message, tree, resolved, used):
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
         if git_only(["git", "read-tree", tree], cwd=repo, env=env).returncode:
             return None
         for path, (mode, text) in resolved.items():
             blob = subprocess.run(["git", "hash-object", "-w", "--stdin", "--no-filters"], cwd=repo,
-                                  input=text.encode(), capture_output=True, check=False)
+                                  input=text, capture_output=True, check=False)
             sha = blob.stdout.decode().strip()
             if blob.returncode or git_only(["git", "update-index", "--cacheinfo", f"{mode},{sha},{path}"],
                                            cwd=repo, env=env).returncode:
                 return None
         new_tree = git_only(["git", "write-tree"], cwd=repo, env=env).stdout.strip()
     commit = git_only(["git", "commit-tree", new_tree, "-p", head, "-p", main_sha, "-m",
-                       f"{message}\n\nConflict sweep (no model): {', '.join(sorted(used))} in {', '.join(files)}"],
+                       f"{message}\n\nConflict sweep (no model): {', '.join(sorted(used))} in {', '.join(resolved)}"],
                       cwd=repo)
     sha = commit.stdout.strip()
     return (sha, sorted(used)) if commit.returncode == 0 and sha else None
-
 
 
 def _ladder():
@@ -364,20 +376,42 @@ def _deliver(cwd: Path, pr: dict, commit: str, cls: str, files: list[str], *, pu
 def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, ladder: bool = True) -> dict:
     """Tree tier first (no checkout, about a second); the worktree ladder only when asked."""
     number, branch, sha = pr["number"], pr["headRefName"], pr["headRefOid"]
-    files = conflicted_files(repo, sha)
-    if files is None:
+    main_sha = git_only(["git", "rev-parse", "origin/main"], cwd=repo).stdout.strip()
+    merged = tree_merge(repo, sha, main_sha)
+    if merged is None:
         return {"pr": number, "result": "error", "detail": "merge-tree failed"}
+    merged_tree, files = merged
     if not files:
         return {"pr": number, "result": "clean"}
-    main_sha = git_only(["git", "rev-parse", "origin/main"], cwd=repo).stdout.strip()
-    tree = resolve_tree(repo, sha, main_sha, f"Merge origin/main into {branch}")
+    message = f"Merge origin/main into {branch}"
+    unresolved = {"pr": number, "result": "unresolved", "files": files}
+    if GENERATED_WITHOUT_SWEEP_INPUTS.intersection(files):
+        return {**unresolved, "reason": "generated-inputs-unavailable"}
+    if any(Path(path).name == "pnpm-lock.yaml" for path in files):
+        if any(Path(path).name != "pnpm-lock.yaml" for path in files):
+            return {**unresolved, "reason": "mixed-lockfile-conflict"}
+        resolver = "lockfile-regen"
+        resolved = regenerate_lockfiles(repo, merged_tree, sha, main_sha, files, git_only=git_only)
+        if resolved:
+            commit = _commit_resolution(repo, sha, main_sha, message, merged_tree,
+                                        resolved, {resolver})
+            if commit:
+                return _deliver(repo, pr, commit[0], resolver, files, push=push, claimed=claimed)
+        return {**unresolved, "class": resolver, "reason": "lockfile-regen-failed"}
+    tree = resolve_tree(repo, sha, main_sha, message, merged)
     if tree is not None:
         return _deliver(repo, pr, tree[0], "tree:" + "+".join(tree[1]), files, push=push, claimed=claimed)
     if not ladder:
-        return {"pr": number, "result": "unresolved", "files": files}
+        return unresolved
     worktree = repo.parent / f"conflict-sweep-{number}"
-    git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    if not checkout_capacity.enabled():
+        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    try:
+        checkout_capacity.reserve(repo, worktree)
+    except checkout_capacity.CheckoutCapacityError as error:
+        return {**unresolved, "reason": str(error)}
     if git_only(["git", "worktree", "add", "--detach", str(worktree), sha], cwd=repo).returncode:
+        checkout_capacity.release(repo, worktree)
         return {"pr": number, "result": "error", "detail": "worktree", "files": files}
     try:
         for name, resolver in _ladder():
@@ -397,7 +431,12 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
             return _deliver(worktree, pr, "HEAD", name, files, push=push, claimed=claimed)
         return {"pr": number, "result": "unresolved", "files": files}
     finally:
-        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+        if checkout_capacity.enabled():
+            removed, detail = checkout_recovery.retire(repo, worktree)
+            if not removed:
+                log.write(f"Gem worktree cleanup held: {detail}\n")
+        else:
+            git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
 
 
 def lane_claimed(pr: dict) -> bool:
@@ -422,24 +461,18 @@ def main(argv=None) -> int:
     prs.sort(key=lambda pr: -int(pr["number"]))  # newest first: freshest work, likeliest to land
     claimed = lane_claimed if args.push else (lambda _pr: False)
 
-    def note(row):
-        print(json.dumps(row, sort_keys=True), file=sys.stderr, flush=True)
-        return row
-
-    # Pass 1: the tree tier on every conflicting PR (no checkout), so one slow PR never starves the rest.
-    first = [note(repair(args.repo, pr, sys.stderr, push=args.push, claimed=claimed, ladder=False)) for pr in prs]
-    results = [row for row in first if row["result"] != "clean"]
-    # Pass 2: the lane ladder (needs a worktree) on what is left, newest first, inside the budget.
-    by_number = {pr["number"]: pr for pr in prs}
-    for index, row in enumerate(results):
-        if row["result"] != "unresolved" or args.tree_only:
+    # Run the tree and lockfile resolvers before spending the worktree ladder budget.
+    rows = [repair(args.repo, pr, sys.stderr, push=args.push, claimed=claimed, ladder=False) for pr in prs]
+    for index, row in enumerate(rows):
+        if args.tree_only or row["result"] != "unresolved" or row.get("reason"):
             continue
         if time.monotonic() - started > args.budget_seconds:
-            results[index] = {**row, "result": "deferred"}
+            rows[index] = {**row, "result": "deferred"}
             continue
-        results[index] = note(repair(args.repo, by_number[row["pr"]], sys.stderr, push=args.push, claimed=claimed))
-    for row in results:
-        print(json.dumps(row, sort_keys=True))
+        rows[index] = repair(args.repo, prs[index], sys.stderr, push=args.push, claimed=claimed)
+    for row in rows:
+        print(json.dumps(row, sort_keys=True), flush=True)
+    results = [row for row in rows if row["result"] != "clean"]
     if args.receipt:
         atomic_write_text(args.receipt, json.dumps(results, indent=2, sort_keys=True) + "\n")
     return 0

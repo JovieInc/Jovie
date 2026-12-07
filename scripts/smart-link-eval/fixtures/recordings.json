@@ -1,0 +1,5 @@
+{
+  "$schema": "jovie.smart-link-eval.recordings/v1",
+  "note": "Minimized live provider responses (IDs, URLs, identity fields). Never full payloads. Empty until a run with network access: node scripts/smart-link-eval/run.mjs --live --record.",
+  "responses": {}
+}

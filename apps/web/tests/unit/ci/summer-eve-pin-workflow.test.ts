@@ -26,8 +26,7 @@ const workflow = readFileSync(
 
 describe('summer eve identity workflow', () => {
   it('stays read-only, rejects deployment pins, and checks source-bound identity', () => {
-    // PR-time identity check on every PR (no path filter), an hourly
-    // clock and manual dispatch.
+    // Keep the pin guard on every PR. The authenticated check runs on main.
     const on = workflowTriggers(workflow);
     expect(triggerNames(on)).toEqual([
       'pull_request',
@@ -63,7 +62,7 @@ describe('summer eve identity workflow', () => {
 
   // Git fixture merges are I/O-heavy; keep above the fast-suite 12s default so
   // web-source-read selection (e.g. workflows README edits) does not flake.
-  it('boots the identity runner only for non-PR events or a Summer bridge diff', () => {
+  it('limits the authenticated identity runner to trusted main events', () => {
     const doc = parseYaml(workflow) as {
       jobs: Record<
         string,
@@ -71,6 +70,7 @@ describe('summer eve identity workflow', () => {
           if?: string;
           needs?: string;
           outputs?: Record<string, string>;
+          permissions?: Record<string, string>;
           steps: Array<{ id?: string; run?: string; with?: object }>;
         }
       >;
@@ -79,8 +79,10 @@ describe('summer eve identity workflow', () => {
     expect(guard.outputs?.identity).toBe('${{ steps.scope.outputs.identity }}');
     expect(check.needs).toBe('guard');
     expect(check.if).toBe(
-      "${{ always() && needs.guard.outputs.identity == 'true' }}"
+      "${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}"
     );
+    expect(check.permissions?.['id-token']).toBe('write');
+    expect(guard.permissions?.['id-token']).toBeUndefined();
     expect(guard.steps[0].with).toMatchObject({ 'fetch-depth': 2 });
     const scopeIndex = guard.steps.findIndex(step => step.id === 'scope');
     const pinIndex = guard.steps.findIndex(step =>
@@ -143,5 +145,5 @@ describe('summer eve identity workflow', () => {
     git(root, 'add', '.');
     git(root, 'commit', '-qm', 'only');
     expect(run(root, 'pull_request')).toBe('identity=true');
-  }, 60_000);
+  }, 120_000);
 });

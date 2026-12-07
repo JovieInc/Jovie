@@ -9,6 +9,7 @@ import {
   exitCodeForPenLiveCanvasPersist,
   PEN_LIVE_CANVAS_PERSIST_SCHEMA,
 } from './pen-live-canvas-persist-lib.mjs';
+import { assertWritableProfile } from './pen-workspace-profiles.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROFILE_PATH = join(HERE, 'pen-workspace-locks.json');
@@ -80,6 +81,7 @@ function resolveProfile(profileName) {
       `Unknown Pen workspace profile: ${profileName || '<missing>'}`
     );
   }
+  assertWritableProfile(profileName, profile);
   return profile.canonical_path.replace(/^\$HOME(?=\/)/, homedir());
 }
 

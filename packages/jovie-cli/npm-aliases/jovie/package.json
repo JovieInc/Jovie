@@ -1,7 +1,7 @@
 {
   "name": "jovie",
   "version": "26.11.6",
-  "description": "Alias for @jovie/cli: runs the jovie command.",
+  "description": "Make free smart links from an ISRC or music URL. Create artist profiles and look up public data. Alias for @jovie/cli.",
   "license": "Apache-2.0",
   "homepage": "https://jov.ie/cli",
   "repository": {

@@ -1,8 +1,10 @@
+import { readBoundedRequestText } from '../../mesh-hub/src/bounded-request-text.ts';
 import { fingerprintObservabilityReport } from './fingerprint.ts';
 import {
   type ObservabilityReport,
   parseObservabilityReport,
 } from './report.ts';
+import { isSha256SignatureHeader } from './request-body.ts';
 
 export interface Env {
   readonly GH_DISPATCH_TOKEN: string;
@@ -19,6 +21,7 @@ interface DispatchState {
 }
 
 const DEFAULT_COOLDOWN_MS = 60_000;
+export const MAX_INGEST_BODY_BYTES = 512 * 1024;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -31,13 +34,19 @@ export default {
       return json({ error: 'Not found' }, 404);
     }
 
-    const bodyText = await request.text();
     const signature = request.headers.get('x-observability-signature');
+    if (!isSha256SignatureHeader(signature, env.INGEST_HMAC_SECRET)) {
+      return json({ error: 'Invalid signature' }, 401);
+    }
 
-    if (
-      !signature ||
-      !(await verifySignature(bodyText, signature, env.INGEST_HMAC_SECRET))
-    ) {
+    const bodyText = await readBoundedRequestText(
+      request,
+      MAX_INGEST_BODY_BYTES
+    );
+    if (bodyText === null) {
+      return json({ error: 'Payload too large' }, 413);
+    }
+    if (!(await verifySignature(bodyText, signature, env.INGEST_HMAC_SECRET))) {
       return json({ error: 'Invalid signature' }, 401);
     }
 

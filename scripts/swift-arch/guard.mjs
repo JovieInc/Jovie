@@ -113,8 +113,8 @@ export const RULES = Object.freeze([
     id: 'per-call-formatter-or-regex',
     scope: 'any',
     pattern:
-      /\b(?:DateFormatter|NumberFormatter|ISO8601DateFormatter|RelativeDateTimeFormatter|DateComponentsFormatter|MeasurementFormatter|ByteCountFormatter)\(\)|\bNSRegularExpression\(/,
-    fix: 'Formatters and regexes are expensive to build. Hoist to a `static let` (or use FormatStyle: `.formatted(...)`) instead of allocating per call or per render.',
+      /\b(?:DateFormatter|NumberFormatter|RelativeDateTimeFormatter|DateComponentsFormatter|MeasurementFormatter|ByteCountFormatter)\(\)|(?<iso8601Constructor>\bISO8601DateFormatter(?:\.init)?\s*\(\s*\))|\bNSRegularExpression\(/,
+    fix: 'Formatters and regexes are expensive to build. Hoist to a `static let` (or use FormatStyle: `.formatted(...)`) instead of allocating per call or per render. On the main actor, use Date.ISO8601Format() to avoid lazy formatter initialization.',
   },
   {
     id: 'gcd-main-hop',
@@ -282,9 +282,7 @@ export function scanSwiftSource(
     const codeTrim = code.trim();
     if (!codeTrim) continue;
 
-    const enclosingMain = scopes.length
-      ? scopes[scopes.length - 1].main
-      : false;
+    const enclosingMain = scopes.at(-1)?.main ?? false;
 
     // Attribute-only line (`@MainActor`) applies to the next declaration.
     if (
@@ -329,18 +327,20 @@ export function scanSwiftSource(
       pendingScope = { main: true, ttl: 1 };
     }
 
-    const lineMain = (() => {
-      // A one-line body (`func f() { ... }`) evaluates with its own scope.
-      if (pendingScope && code.includes('{')) return pendingScope.main;
-      return enclosingMain;
-    })();
+    // A one-line body (`func f() { ... }`) evaluates with its own scope.
+    const lineMain =
+      pendingScope && code.includes('{') ? pendingScope.main : enclosingMain;
 
     if (!skipped) {
       for (const rule of RULES) {
         if (rule.scope === 'main' && !lineMain) continue;
-        if (!rule.pattern.test(code)) continue;
+        const match = rule.pattern.exec(code);
+        if (!match) continue;
+        // Static and lazy formatters can still initialize on the main actor
+        // when the property is first accessed.
         if (
           rule.id === 'per-call-formatter-or-regex' &&
+          !(lineMain && match.groups?.iso8601Constructor) &&
           isHoistedInitializer(lines, index, code)
         )
           continue;

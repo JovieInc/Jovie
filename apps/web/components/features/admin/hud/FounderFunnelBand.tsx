@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
 import { HudObservationStatus } from '@/components/features/admin/hud/HudObservationStatus';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
@@ -144,17 +144,8 @@ function FunnelStageTile({
   readonly index: number;
   readonly isBiggestLeak: boolean;
 }>) {
+  const descriptionId = useId();
   const footer = founderFunnelStageFooter(stage, index, isBiggestLeak);
-  // The accessible name starts with the visible text, in visible order
-  // (WCAG 2.5.3 label in name), then adds the drill-down hint.
-  const visibleText = [
-    stage.label,
-    stage.count.toLocaleString('en-US'),
-    footer,
-    stage.identifiable ? null : 'Anonymous · aggregate only',
-  ]
-    .filter(Boolean)
-    .join(' ');
   const content = (
     <>
       <p className='text-2xs font-semibold text-tertiary-token'>
@@ -197,15 +188,20 @@ function FunnelStageTile({
   }
 
   return (
-    <Link
-      href={stage.drillDownHref}
-      className={tileClass}
-      data-testid={`founder-funnel-stage-${stage.key}`}
-      title={stage.description}
-      aria-label={`${visibleText}; inspect underlying entities`}
-    >
-      {content}
-    </Link>
+    <>
+      <Link
+        href={stage.drillDownHref}
+        className={tileClass}
+        data-testid={`founder-funnel-stage-${stage.key}`}
+        title={stage.description}
+        aria-describedby={descriptionId}
+      >
+        {content}
+      </Link>
+      <span id={descriptionId} hidden>
+        {stage.description}. Inspect underlying entities.
+      </span>
+    </>
   );
 }
 

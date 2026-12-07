@@ -24,6 +24,29 @@ export function stepPassed(receipt: M2Receipt | null, name: string): boolean {
   return receipt?.steps?.some(step => step.name === name && step.ok) ?? false;
 }
 
+export function canonicalNavigationCheck(
+  passed: boolean,
+  profileEvidenceAvailable: boolean,
+  revisionDeferralDetail?: string
+) {
+  if (!profileEvidenceAvailable) {
+    return {
+      passed: false,
+      detail:
+        'Live profile navigation was not evaluated because passing profile evidence was unavailable.',
+      defectRef: 'canonical-artist-site-evidence-integrity',
+    };
+  }
+  return {
+    passed,
+    detail: passed
+      ? 'Live mobile and desktop Events → Home → 15-second wait → reload and Back/Forward passed on the observed profile revision.'
+      : (revisionDeferralDetail ??
+        'Live mobile/desktop profile navigation failed, was skipped, or lacks bound profile evidence.'),
+    defectRef: 'canonical-artist-site-refresh-back-retry',
+  };
+}
+
 export function canonicalJourneyChecks(
   journeyReportPath: string | undefined,
   goldenPassed: boolean

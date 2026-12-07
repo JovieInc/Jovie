@@ -234,7 +234,7 @@ describe('page content sits on the 12px seam', () => {
   it.each([
     [
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx',
-      "className='py-1.5 space-y-px'",
+      "className='divide-y divide-subtle'",
     ],
     [
       'components/features/dashboard/tasks/TaskDataTable.tsx',

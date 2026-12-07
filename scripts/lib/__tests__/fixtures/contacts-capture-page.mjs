@@ -1,8 +1,15 @@
 export function createContactsCapturePage({
+  rowMode = 'list',
+  heights = [44, 44],
+  mobileCount = 3,
   loaded = true,
   matchingRail = true,
   authenticated = true,
   railPhase = 'open',
+  toolbarWidth = 390,
+  toolbarScrollWidth = toolbarWidth,
+  tabWidth = 88,
+  tabLabelWidth = 64,
 } = {}) {
   const events = [];
   const railWaits = [];
@@ -16,6 +23,39 @@ export function createContactsCapturePage({
     getByText: text => locator(`${path}/match:${text}`),
     innerText: async () => 'Priya Anand',
     click: async () => events.push('select-existing-contact'),
+    getAttribute: async name =>
+      name === 'data-table-row-mode' ? rowMode : null,
+    count: async () => mobileCount,
+    evaluate: async measure =>
+      measure({
+        getBoundingClientRect: () => ({
+          left: 0,
+          right: toolbarWidth,
+          width: toolbarWidth,
+          height: 80,
+        }),
+        scrollWidth: toolbarScrollWidth,
+        querySelectorAll: () =>
+          [0, 1, 2].map(index => ({
+            getBoundingClientRect: () => ({
+              left: index * tabWidth,
+              right: (index + 1) * tabWidth,
+            }),
+            querySelector: () => ({
+              getBoundingClientRect: () => ({
+                left: index * tabWidth + 12,
+                right: index * tabWidth + 12 + tabLabelWidth,
+                width: tabLabelWidth,
+              }),
+            }),
+          })),
+      }),
+    evaluateAll: async measure =>
+      measure(
+        heights.map(height => ({
+          getBoundingClientRect: () => ({ height }),
+        }))
+      ),
     waitFor: async options => {
       if (!authenticated && path.includes('contacts-workspace'))
         throw new Error('Authenticated Contacts workspace unavailable');

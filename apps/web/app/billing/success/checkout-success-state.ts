@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import {
   getLimit,
@@ -164,7 +165,9 @@ export function getPaidSuccessPrimaryLabel(input: {
 }): string {
   if (input.isOnboardingUpgrade) return 'Explore your dashboard';
   if (input.needsProfile) return 'Claim your link';
-  return isArtistVisibilityPlan(input.plan) ? 'Open Identity' : 'Go to chat';
+  return isArtistVisibilityPlan(input.plan)
+    ? `Open ${PRODUCT_ONTOLOGY.identity.label}`
+    : 'Go to chat';
 }
 
 export function shouldCelebratePaidSuccess(

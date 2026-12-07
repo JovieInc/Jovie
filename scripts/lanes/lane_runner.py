@@ -55,6 +55,8 @@ import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status  # noqa: E402
 import disk_guard  # noqa: E402  (sibling module of the release)
+import checkout_capacity  # noqa: E402
+import checkout_recovery  # noqa: E402
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import fleet_gate_emitter  # noqa: E402
 import doctor  # noqa: E402  (sibling module of the release)
@@ -80,6 +82,7 @@ import linear_sync, urgent_sla  # noqa: E402  (local issue mirror, claim ledger,
 import escalation_reconcile  # noqa: E402  (lane-fix-escalating is consumed, never parked)
 import board_intake  # noqa: E402  (mesh board work for codex, closed on verified outcomes)
 import ownership  # noqa: E402  (started-state live-owner invariant)
+from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
 import empty_review, pr_events  # noqa: E402
@@ -168,12 +171,14 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_continuity_clock.py",
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
               "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
+              "scripts/tests/test_checkout_capacity.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
               "scripts/tests/test_capacity_limit.py", "scripts/tests/test_capacity_registry.py", "scripts/tests/test_fleet_gate_emitter.py",
               "scripts/tests/test_claude_lane.py", "scripts/tests/test_issue_routing.py", "scripts/tests/test_pool_feed.py", "scripts/tests/test_release_fixtures.py",
               "scripts/tests/test_epics.py",
+              "scripts/tests/test_ownership_history.py",
               "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
               "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py"]
@@ -208,6 +213,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/merge-group-ahead-attribution.mjs",
                   "scripts/lib/merge-group-admission.mjs",
                   "scripts/lib/source-admission-policy.mjs", "scripts/pr-fleet-rules.mjs", "scripts/lib/wins-ledger.mjs",
+                  "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
+                  "scripts/lib/usage-ledger-store.mjs", "scripts/lib/usage-ledger-admission.mjs",
                   "scripts/lib/wins-measure/classify.mjs",
                   "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
                   "scripts/lib/pr-size-exclusions.mjs",
@@ -223,7 +230,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/backlog-orchestrator/ownership-inventory.json",
                   # The doctor CLI must prepare/recheck deterministic receipts in an
                   # immutable release without checkout files or installed SDKs.
-                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/writing-quality.ts",
+                  "packages/copy/lint.ts", "packages/copy/rules.ts", "packages/copy/vocabulary.ts",
+                  "packages/copy/writing-quality.ts",
                   "scripts/invariants/jev-gateway.mjs", "scripts/invariants/jev-shadow.mjs",
                   "scripts/invariants/jev-writing-quality.mjs", "scripts/invariants/run-outcome.mjs",
                   "scripts/invariants/writing-surfaces.mjs", "scripts/invariants/writing-surfaces-registry.json",
@@ -1584,13 +1592,16 @@ def sensitive_review(host: Host, pr: dict, worktree: Path, log, pass_fds=()) -> 
 
 # ---------------------------------------------------------------- plumbing
 
-def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=()):
+def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
     """Run and record. `stream=True` writes output to the log as it happens, so a timeout
     shows where the command was, instead of losing everything it printed."""
     # Git 2.55 detaches `maintenance run --auto` after ordinary commands. Lane git
     # must not leave that writer holding `.git/objects` for the next status or delete.
     if args and Path(args[0]).name == "git":
         env = git_housekeeping.apply_housekeeping_env(os.environ if env is None else env)
+        if verify_push_hooks and args[:2] == ["git", "push"]:
+            verifier = Path(__file__).resolve().parents[1] / "hooks" / "verify-git-hooks.sh"
+            args = ["bash", str(verifier), "--push", *args[2:]]
     if pass_fds:
         # The helper owns the locks across worker death and reuses run_agent's tracked
         # descendant cleanup. Command wrappers may close inherited file descriptors.
@@ -2609,45 +2620,6 @@ def template(args: list[str], values: dict) -> list[str]:
     return [arg.format(**{"here": str(HERE), **values}) for arg in args]
 
 
-def process_group_alive(group: int) -> bool:
-    permission_error = None
-    try:
-        os.killpg(group, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError as error:
-        permission_error = error
-    # A successful signal probe also sees zombie-only groups on Linux; Darwin
-    # can report EPERM for an empty group. Neither proves a live member remains.
-    try:
-        members = subprocess.run(["ps", "-axo", "pgid=,stat="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        if permission_error is not None:
-            raise permission_error
-        return True  # unreadable membership cannot prove drainage
-    rows = [line.split() for line in (members.stdout or "").splitlines() if line.strip()] if members.returncode == 0 else []
-    # ps includes itself, so an empty or partially parsed table is unknown.
-    # Preserve Linux/BSD state modifiers instead of mistaking them for rows to drop.
-    valid = rows and all(len(fields) == 2 and re.fullmatch(r"[0-9]+", fields[0])
-                         and re.fullmatch(r"[DIRSTUWZXIt][<NLsl+>AEVWXJKCP]*", fields[1]) for fields in rows)
-    if not valid:
-        if permission_error is not None:
-            raise permission_error
-        return True
-    return any(fields[0] == str(group) and not fields[1].startswith("Z")
-               for fields in rows)
-
-
-def process_snapshot() -> dict:
-    """Only process identity/parent/group metadata; never commands or environments."""
-    result = subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="],
-                            capture_output=True, text=True, timeout=5)
-    if result.returncode:
-        raise RuntimeError("process-ownership-unavailable")
-    return {int(parts[0]): (int(parts[1]), int(parts[2]), parts[3], parts[4])
-            for line in result.stdout.splitlines() if len(parts := line.split(None, 4)) == 5}
-
-
 class AgentProcesses:
     """Remember observed descendants across setsid/reparenting; reject reused PIDs."""
     def __init__(self, pid):
@@ -2669,7 +2641,8 @@ class AgentProcesses:
 
     def stop(self, proc):
         import signal
-        for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+        term_grace, kill_grace = process_stop_signal_grace()
+        for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
             rows = self.observe()
             # Signal individual proven identities: a detached child's group may also
             # contain unrelated processes. Refresh identity immediately before each kill.
@@ -3202,7 +3175,8 @@ def run_agent(cmd: list[str], cwd: Path, log, timeout: int, *, guard=None,
             # `--timeout 600` trufflehog gate lived 2d17h). Re-verify drainage afterwards.
             stop_failure = failure
         finally:
-            for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+            term_grace, kill_grace = process_stop_signal_grace()
+            for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
                 # A reaped leader's PID/PGID may now belong to an unrelated job.
                 # Observed descendants are handled by their start identities above.
                 if proc.poll() is not None:
@@ -3685,7 +3659,7 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
             elif agent.returncode != 0 and receipt.get("verdict") == "no-change":
                 # The provider never worked the issue (auth, quota, crash): its fault, not the issue's.
                 receipt.update(verdict="provider-error", reasons=[f"agent-exit:{agent.returncode}"])
-        except DiskAdmissionError as error:
+        except (DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
             receipt.update(verdict="disk-held", reasons=[str(error)])
         except PublicationRevoked as error:
             receipt.update(verdict="revoked", reasons=[str(error)], revocation=error.receipt)
@@ -3694,7 +3668,10 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
         except Exception as error:  # a broken run must still leave a receipt and free its issue
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            if receipt.get("verdict") in {"disk-held", "pr-readback-pending"}:
+            if checkout_capacity.enabled():
+                if finalize_gem_checkout(host.repo, worktree, receipt):
+                    sh(["git", "branch", "-D", branch], cwd=host.repo)
+            elif receipt.get("verdict") in {"disk-held", "pr-readback-pending"}:
                 preserve_repair(worktree, receipt)
             else:
                 reap_run_processes(worktree, receipt)
@@ -3776,7 +3753,8 @@ def verify_and_land(host: Host, issue: Issue, branch: str, worktree: Path, log, 
             return {"verdict": "no-change", "reasons": ["no-pr-and-no-commits"]}
         require_publishable(host, branch, "before-push")
         try:
-            pushed = sh(["git", "push", "-q", "-u", "origin", branch], cwd=worktree, log=log)
+            pushed = sh(["git", "push", "-q", "-u", "origin", branch],
+                        cwd=worktree, log=log, verify_push_hooks=True)
         except (subprocess.TimeoutExpired, OSError):
             return pending("pr-publication-unconfirmed")
         if pushed.returncode:
@@ -5282,9 +5260,9 @@ def deterministic_conflict_pass(host: Host, prs: list[dict], now: float | None =
             preserve, added = False, False
             try:
                 fetched = sh(["git", "fetch", "-q", "origin", "main", pr["headRefName"]], cwd=host.repo, timeout=600)
-                added = fetched.returncode == 0 and sh(
-                    ["git", "worktree", "add", "-q", "--detach", str(worktree), f"origin/{pr['headRefName']}"],
-                    cwd=host.repo).returncode == 0
+                if fetched.returncode == 0:
+                    add_worktree(host, ["--detach", str(worktree), f"origin/{pr['headRefName']}"], None)
+                    added = True
                 if added and sh(["git", "rev-parse", "HEAD"], cwd=worktree).stdout.strip() == pr["headRefOid"]:
                     with open(os.devnull, "a") as log:
                         guard = lambda: require_fix_target(pr, "deterministic-conflict", worktree=worktree, repair=True)
@@ -5292,8 +5270,12 @@ def deterministic_conflict_pass(host: Host, prs: list[dict], now: float | None =
                             worktree, pr["headRefName"], log, guard=guard) else "failed"
             except RepairStopped:
                 preserve, outcome = True, "target-changed"
+            except (WorktreeUnavailable, checkout_capacity.CheckoutCapacityError):
+                outcome = "checkout-unavailable"
             finally:
-                if added and not preserve:
+                if checkout_capacity.enabled():
+                    finalize_gem_checkout(host.repo, worktree, {"runId": worktree.name})
+                elif added and not preserve:
                     sh(["git", "worktree", "remove", "--force", str(worktree)], cwd=host.repo)
                 repair_lock.release()
             acted.append(pr["number"])
@@ -7186,6 +7168,9 @@ def stamp_fleet_body(host: Host, pr: dict) -> str | None:
 
 def deterministic_route_taken(host: Host, pr: dict, route: dict | None) -> str | None:
     """Run the no-model action for a routed class once per head; the reason on success (None: use the model)."""
+    if route and route.get("designRatchet"):
+        # The ordinary early update-branch route cannot prove color identities or run preflight.
+        return None
     if reason := fix_red_classes.first_route_reason(host, pr, route, claim_route):
         return reason
     if not route or route["action"] not in {
@@ -7877,6 +7862,8 @@ def archive_unresumable_preserved(host: Host, path: Path, reason: str, *, observ
     index, so the checkout's own index and the shared stash are untouched), stored at
     refs/jovie-preserved/<run>. Returns the ref, or None when anything is unproven: then the
     checkout stays preserved and the handoff stands."""
+    if checkout_capacity.enabled():
+        return None  # The operator owns disposal of pre-rollout worktrees on Gem.
     root = (host.state / "worktrees").resolve()
     marker_path = path / disk_guard.PRESERVED_REPAIR
     if reason not in UNRESUMABLE_PRESERVED or path.resolve().parent != root or not marker_path.exists():
@@ -8149,9 +8136,18 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
 
             def boundary(stage="repair-command", allow_local_push=False):
                 require_disk(host, stage)
-                verify_target(pr, stage, worktree=worktree if allow_local_push else None)
+                return verify_target(pr, stage, worktree=worktree if allow_local_push else None)
             resolved_name = None
-            if pr.get("mergeStateStatus") == "DIRTY":
+            if route and route.get("designRatchet"):
+                import fix_red_design_ratchet
+
+                def charge_design_merge():
+                    execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
+                                               {"spend": 0, "mutations": 1}, coordination=coordination,
+                                               boundary_id="repair-design-ratchet")
+                if fix_red_design_ratchet.repair(THIS, host, pr, worktree, log, receipt, boundary, charge_design_merge):
+                    resolved_name = "stale-target-design-ratchet"
+            elif pr.get("mergeStateStatus") == "DIRTY":
                 for boundary_id, resolver, resolution in conflict_resolvers():
                     execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
                                                {"spend": 0, "mutations": 1}, coordination=coordination, boundary_id=boundary_id)
@@ -8165,6 +8161,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                 boundary("before-install")
                 install_dependencies(host, worktree, log)
                 excerpt = failure_excerpt(pr)
+                if proof := receipt.get("designRatchet"):
+                    excerpt += f"\n\nLive design ratchet diagnosis: {proof['status']}\n{proof.get('beforeStderr', '')}"
                 try:
                     pr_events.ensure_red_before_green(pr, excerpt)
                 except (OSError, subprocess.SubprocessError, ValueError):
@@ -8266,7 +8264,9 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            if preserved:
+            if checkout_capacity.enabled():
+                finalize_gem_checkout(host.repo, worktree, receipt)
+            elif preserved:
                 if not retire_completed_repair(host, worktree, receipt):
                     preserve_repair(worktree, receipt)
             elif receipt.get("verdict") in INTERRUPTED_VERDICTS:
@@ -8385,8 +8385,11 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            reap_run_processes(worktree, receipt)
-            remove_worktree(host, worktree)
+            if checkout_capacity.enabled():
+                finalize_gem_checkout(host.repo, worktree, receipt)
+            else:
+                reap_run_processes(worktree, receipt)
+                remove_worktree(host, worktree)
     receipt["endedAt"] = now_iso()
     receipt["result"] = {"verdict": receipt.get("verdict"), "commit": receipt.get("headSha"),
                          "pr": receipt.get("pr")}
@@ -10064,6 +10067,8 @@ def run_doctor(host: Host) -> int:
 def dispatch(host: Host) -> int:
     lifecycle.HEARTBEAT = host.state / "tick-heartbeat"
     lifecycle.beat()
+    if checkout_capacity.enabled():
+        host_maintenance(host, lambda current: checkout_recovery.reconcile_interrupted(current.state))
     try:
         spawn_doctor_if_stale(host)
     except Exception:  # a doctor that cannot start never blocks dispatch
@@ -10361,89 +10366,24 @@ class WorktreeUnavailable(Exception):
 
 
 def add_worktree(host: Host, args: list[str], log) -> None:
+    checkout_capacity.reserve(host.repo, Path(args[-2]))
     added = sh(["git", "worktree", "add", "-q", *args], cwd=host.repo, log=log)
     if added.returncode != 0:
-        raise WorktreeUnavailable((added.stderr or f"git exit {added.returncode}").strip()[:200])
+        raise WorktreeUnavailable((getattr(added, "stderr", None) or f"git exit {added.returncode}").strip()[:200])
 
 
-def record_worktree_disposition(host: Host, worktree: Path, verdict: str, reason: str | None = None) -> None:
-    """Receipt for every cleanup decision — the journal is the audit, not the act."""
-    try:
-        runs = host.state / "runs"
-        runs.mkdir(parents=True, exist_ok=True)
-        with open(runs / "worktree-removals.jsonl", "a") as out:
-            out.write(json.dumps({"schema": "jovie-worktree-removal/v1", "worktree": str(worktree),
-                                  "verdict": verdict, "reason": reason, "owner": HOST,
-                                  "at": now_iso()}) + "\n")
-    except OSError:
-        pass
+def finalize_gem_checkout(repo: Path, worktree: Path, receipt: dict) -> bool:
+    return checkout_recovery.finalize_gem_checkout(THIS, repo, worktree, receipt)
 
 
 def remove_worktree(host: Host, worktree: Path) -> bool:
-    """True only when clean, published source retired; retained work keeps its branch."""
-    if not worktree.exists() or (worktree / disk_guard.PRESERVED_REPAIR).exists():
-        return False
-    # A maintenance child started before this config was in effect still holds
-    # index.lock. Wait for it to leave; do not treat that writer as unpublished source.
-    git_housekeeping.quiesce(worktree)
-    busy = worktree_busy(worktree)
-    if busy:
-        record_worktree_disposition(host, worktree, "preserved", busy)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [f"cleanup-not-idle:{busy}"]})
-        return False
-    status = sh(["git", "status", "--porcelain", *disk_guard.SOURCE_PATHSPEC], cwd=worktree)
-    if status.returncode or status.stdout.strip():
-        record_worktree_disposition(host, worktree, "preserved", "source-unverified")
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": ["cleanup-source-unverified"]})
-        return False
-    reason = "publication-unverified"
-    try:
-        # Local refs (including HEAD itself) are not publication. Refresh every
-        # origin branch atomically and prune deleted refs before trusting ancestry.
-        fetched = sh(["git", "fetch", "-q", "--atomic", "--prune", "--no-tags",
-                      "--no-recurse-submodules", "origin", "+refs/heads/*:refs/remotes/origin/*"],
-                     cwd=worktree, timeout=30)
-        head = (sh(["git", "rev-parse", "--verify", "HEAD"], cwd=worktree, timeout=30)
-                if fetched.returncode == 0 else None)
-        unpushed = (sh(["git", "rev-list", "--count", head.stdout.strip(), "--not", "--remotes=origin"],
-                       cwd=worktree, timeout=30)
-                    if head is not None and head.returncode == 0 and head.stdout.strip() else None)
-        if unpushed is not None and unpushed.returncode == 0:
-            count = unpushed.stdout.strip()
-            if count == "0":
-                reason = None
-            elif count.isdecimal():
-                reason = "unpublished-work"
-    except (OSError, subprocess.SubprocessError):
-        pass  # unknown publication is never permission to destroy source
-    if reason:
-        record_worktree_disposition(host, worktree, "preserved", reason)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [f"cleanup-{reason}"]})
-        return False
-    # The origin read may have taken time; recheck live ownership and source.
-    git_housekeeping.quiesce(worktree)
-    busy = worktree_busy(worktree)
-    status = sh(["git", "status", "--porcelain", *disk_guard.SOURCE_PATHSPEC], cwd=worktree)
-    current_head = sh(["git", "rev-parse", "--verify", "HEAD"], cwd=worktree, timeout=30)
-    if (busy or status.returncode or status.stdout.strip() or current_head.returncode or
-            current_head.stdout.strip() != head.stdout.strip()):
-        reason = f"cleanup-not-idle:{busy}" if busy else "cleanup-source-unverified"
-        record_worktree_disposition(host, worktree, "preserved", reason)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [reason]})
-        return False
-    # Proven clean and published: hand it to the next run installed, instead of spending
-    # minutes deleting ~230k node_modules files (JOV-7723).
-    slot = worktree_pool.recycle(host.repo, worktree)
-    record_worktree_disposition(host, worktree, "recycled" if slot else "removed", slot)
-    if not slot:
-        removed, _error = git_housekeeping.remove_linked_worktree(
-            lambda args: sh(["git", *args], cwd=host.repo, timeout=120), worktree)
-        return removed
-    return True
+    return checkout_recovery.remove_worktree(THIS, host, worktree)
 
 
 def prune_worktrees(host: Host, max_age_s: int = 6 * 3600) -> None:
     """Garbage-collect worktrees a crashed worker left behind; never touch young ones."""
+    if checkout_capacity.enabled():
+        return  # Durable permits own new work; older work needs exact approval.
     root = host.state / "worktrees"
     if not root.exists():
         return
@@ -11158,6 +11098,12 @@ def mesh_dependency_roots(host: Host, source_root: Path | None = None) -> list[P
     # mesh pins remain compatible; only the compiler may admit that fallback.
     candidates = ([host.repo] if host_installed else []) + installed_slots
     matching = [root for root in candidates if restored_for_source(root)]
+    if checkout_capacity.enabled() and source_lock is not None:
+        cache = checkout_capacity.release_dependency_root(source_lock)
+        # A filtered pnpm install can have a distinct virtual-store lock. The
+        # compiler verifies the pinned package, snapshot, binary and exports.
+        if cache is not None and installed(cache):
+            matching.insert(0, cache)
     return matching + [root for root in candidates if root not in matching]
 
 

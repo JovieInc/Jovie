@@ -73,6 +73,8 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChatWeeklyPro: mandatoryDeny,
   aiChatWeeklyMax: mandatoryDeny,
   onboarding: mandatoryDenyFixed,
+  acquisitionCaptureIp: mandatoryDenyFixed,
+  acquisitionCaptureGlobal: mandatoryDenyFixed,
   anonymousOnboardingChatIp: mandatoryDenyFixed,
   anonymousOnboardingChatAsn: mandatoryDenyFixed,
   // Fail-open /start unverified budgets: an outage denies (retryable check).
@@ -80,9 +82,7 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   anonymousOnboardingChatUnverifiedGlobal: mandatoryDenyFixed,
   syntheticPassageToken: mandatoryDenyFixed,
   anonymousOnboardingChatSession: mandatoryDenyFixed,
-  // Fresh-session allowance only (Turnstile-gated); memory-degrades on Redis
-  // outage so a new visitor's first message never hard-fails (JOV-6114).
-  anonymousOnboardingChatFirstTouch: advisoryAllow,
+  anonymousOnboardingChatFirstTouch: mandatoryDenyFixed,
   adminImpersonate: mandatoryDeny,
   deployPromote: mandatoryDeny,
   accountDelete: mandatoryDeny,
@@ -90,6 +90,10 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   agentCreatorLookup: mandatoryDenyFixed,
   agentProfileCreate: mandatoryDenyFixed,
   agentWriteGlobal: mandatoryDenyFixed,
+  // Degrade, not die: POST /api/links falls back to a per-instance memory
+  // limit; the anonymous monthly quota still holds atomically in Postgres.
+  smartLinkCreate: advisoryAllow,
+  smartLinkCreateGlobal: advisoryAllow,
   general: mandatoryDenyFixed,
   changelogSubscribe: mandatoryDenyFixed,
   waitlistJoin: mandatoryDenyFixed,
@@ -165,6 +169,10 @@ export interface RedisDataConsumerPolicy {
 }
 
 export const REDIS_DATA_CONSUMERS = {
+  'ovie/oauth-grants': {
+    class: 'mandatory',
+    recovery: 'Deny code issuance, exchange, refresh, and revocation',
+  },
   'auth/rate-limit': {
     class: 'mandatory',
     recovery:

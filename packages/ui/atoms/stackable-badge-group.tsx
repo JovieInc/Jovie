@@ -1,9 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import { MUTED_UNTIL_HOVER_CLASS } from '../lib/muted-until-hover';
 import { cn } from '../lib/utils';
 import { badgeVariants } from './badge';
 import { Button } from './button';
+import { MenuScrollBody } from './common-dropdown-scroll-body';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
 export type StackableBadgeTone =
@@ -18,11 +20,13 @@ export type StackableBadgeTone =
 export interface StackableBadgeItem {
   /** Stable identity. Labels and icons may repeat. */
   readonly id: string;
-  /** Exposed in the primary badge and the full-list disclosure. */
+  /** Shown beside the active entry and in the full-list disclosure. */
   readonly label: string;
-  /** Optional brand or semantic mark. Lower stack entries render icon-only. */
+  /** Tiny brand or semantic mark. Without one the entry shows a dot. */
   readonly icon?: React.ReactNode;
   readonly tone?: StackableBadgeTone;
+  /** Trailing note in the full list, such as a status. Never in the stack. */
+  readonly description?: string;
   readonly selected?: boolean;
   readonly disabled?: boolean;
 }
@@ -30,135 +34,218 @@ export interface StackableBadgeItem {
 export interface StackableBadgeGroupProps
   extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'children'> {
   readonly items: readonly StackableBadgeItem[];
-  /** Includes the labelled primary item. A minimum of one remains visible. */
+  /** Entries drawn in the stack, overflow aside. A minimum of one remains. */
   readonly maxVisible?: number;
   /** Compact table geometry is the default; standard uses the same fixed slot. */
   readonly density?: 'dense' | 'standard';
   /**
    * Fixed inline slot selected by the consumer. Compact is table-first; every
-   * item count uses the same slot so adjacent columns never move.
+   * item count uses the same slot so adjacent columns never move. `auto` hugs
+   * the content for inline metadata outside tables.
    */
-  readonly width?: 'compact' | 'standard';
+  readonly width?: 'compact' | 'standard' | 'auto';
+  /**
+   * Rest every colored mark at the shared muted-until-hover desaturation.
+   * On by default: color returns while the group is hovered or focused.
+   */
+  readonly muted?: boolean;
   /** Override the list announcement when the item labels alone are insufficient. */
   readonly ariaLabel?: string;
 }
 
+const HOVER_OPEN_DELAY_MS = 300;
+const HOVER_CLOSE_DELAY_MS = 200;
+
 const visibleCap = (maxVisible: number) => Math.max(1, maxVisible);
 
-const itemClasses = (item: StackableBadgeItem) =>
+const markClasses = (item: StackableBadgeItem, muted: boolean) =>
   cn(
     badgeVariants({ size: 'sm', tone: item.tone ?? 'neutral' }),
-    'h-5 shrink-0 justify-center border-2 border-surface-0 transition-colors duration-fast ease-interactive motion-reduce:transition-none',
+    'relative h-5 shrink-0 justify-start gap-0 whitespace-nowrap border-2 border-surface-0 px-0.5 text-start',
+    'transition-muted-mark duration-fast ease-interactive motion-reduce:transition-none',
+    'group-hover/badge-stack:bg-surface-2 group-focus-within/badge-stack:bg-surface-2',
+    muted && MUTED_UNTIL_HOVER_CLASS,
     item.selected && 'ring-1 ring-accent/40',
-    item.disabled && 'text-tertiary-token',
-    'group-hover/badge-stack:bg-surface-2 group-focus-within/badge-stack:bg-surface-2'
+    item.disabled && 'text-tertiary-token'
   );
 
-/**
- * Compact, fixed-width badge stack for dense table cells and metadata rows.
- *
- * The first item carries its label. Remaining visible entries show only their
- * icons and overlap at the logical inline-start edge. Overflow is always an
- * accessible Radix disclosure containing the complete, input-ordered list.
- * The consumer selects a fixed compact or standard slot; changes in item count
- * never move adjacent table columns.
- */
-export function StackableBadgeGroup({
-  items,
-  maxVisible = 3,
-  density = 'dense',
-  width = 'compact',
-  ariaLabel,
-  className,
-  ...props
-}: StackableBadgeGroupProps) {
-  if (items.length === 0) return null;
-
-  const visible = items.slice(0, visibleCap(maxVisible));
-  const overflowCount = Math.max(0, items.length - visible.length);
-  const primary = visible[0];
-  const itemLabel = items
-    .map(item => item.label.trim())
-    .filter(Boolean)
-    .join(', ');
-  const groupLabel = ariaLabel?.trim() || itemLabel || 'Badges';
-
+function BadgeMark({ item }: { readonly item: StackableBadgeItem }) {
   return (
-    <fieldset
-      aria-label={groupLabel}
-      className={cn(
-        'group/badge-stack m-0 inline-flex h-5 max-w-full min-w-0 items-center overflow-visible border-0 p-0',
-        width === 'compact' ? 'w-32' : 'w-40',
-        density === 'standard' && 'h-6',
-        className
-      )}
-      data-slot='stackable-badge-group'
-      data-density={density}
-      data-width={width}
-      {...props}
+    <span
+      aria-hidden='true'
+      className='grid size-3.5 shrink-0 place-items-center'
     >
+      {item.icon ?? <span className='size-1.5 rounded-full bg-current' />}
+    </span>
+  );
+}
+
+interface StackEntryProps {
+  readonly item: StackableBadgeItem;
+  readonly index: number;
+  readonly expanded: boolean;
+  readonly muted: boolean;
+  readonly density: 'dense' | 'standard';
+  readonly onActivate: (id: string) => void;
+}
+
+/**
+ * One overlapped entry. Its name slides out of a collapsed max-width track,
+ * so only the active entry carries a label and the slot width never grows.
+ */
+function StackEntry({
+  item,
+  index,
+  expanded,
+  muted,
+  density,
+  onActivate,
+}: StackEntryProps) {
+  return (
+    <span
+      className={cn(
+        markClasses(item, muted),
+        index > 0 && '-ms-1.5',
+        expanded ? 'z-10 min-w-0 shrink' : 'shrink-0',
+        density === 'standard' && 'h-6 px-1'
+      )}
+      style={{ zIndex: expanded ? undefined : index }}
+      data-expanded={expanded || undefined}
+      data-selected={item.selected || undefined}
+      data-disabled={item.disabled || undefined}
+      data-stack-entry={item.id}
+      onPointerEnter={() => onActivate(item.id)}
+    >
+      <BadgeMark item={item} />
       <span
         className={cn(
-          itemClasses(primary),
-          'min-w-0 max-w-32 flex-1 gap-1 px-1.5',
-          density === 'standard' && 'h-6'
+          'min-w-0 truncate transition-inline-reveal duration-fast ease-interactive motion-reduce:transition-none',
+          expanded ? 'max-w-24 ps-1 pe-0.5 opacity-100' : 'max-w-0 opacity-0'
         )}
-        title={primary.label}
-        data-selected={primary.selected || undefined}
-        data-disabled={primary.disabled || undefined}
       >
-        {primary.icon && (
-          <span aria-hidden='true' className='grid shrink-0 place-items-center'>
-            {primary.icon}
-          </span>
-        )}
-        <span className='min-w-0 truncate'>{primary.label}</span>
+        {item.label}
       </span>
+    </span>
+  );
+}
 
-      <span aria-hidden='true' className='flex shrink-0 items-center'>
-        {visible.slice(1).map(item => (
-          <span
-            key={item.id}
-            className={cn(
-              itemClasses(item),
-              '-ms-1.5 w-5 p-0',
-              density === 'standard' && 'h-6 w-6'
-            )}
-            title={item.label}
-            data-selected={item.selected || undefined}
-            data-disabled={item.disabled || undefined}
-          >
-            <span className='grid shrink-0 place-items-center'>
-              {item.icon ?? (
-                <span className='h-1.5 w-1.5 rounded-full bg-current' />
-              )}
-            </span>
-          </span>
-        ))}
-      </span>
+function useHoverDisclosure() {
+  const [open, setOpen] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openedByHover = React.useRef(false);
 
-      {overflowCount > 0 && (
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              aria-label={`Show ${overflowCount} more badges`}
-              className={cn(
-                'ms-1 h-5 min-h-0 shrink-0 px-1.5 text-3xs font-medium tabular-nums',
-                density === 'standard' && 'h-6'
-              )}
-              size='sm'
-              variant='ghost'
+  const clear = React.useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+
+  const schedule = React.useCallback(
+    (next: boolean, delay: number) => {
+      clear();
+      timer.current = setTimeout(() => {
+        openedByHover.current = next;
+        setOpen(next);
+      }, delay);
+    },
+    [clear]
+  );
+
+  React.useEffect(() => clear, [clear]);
+
+  const isMouse = (event: React.PointerEvent) => event.pointerType === 'mouse';
+
+  return {
+    open,
+    openedByHover,
+    onOpenChange: (next: boolean) => {
+      clear();
+      openedByHover.current = false;
+      setOpen(next);
+    },
+    triggerHandlers: {
+      onPointerEnter: (event: React.PointerEvent) => {
+        if (isMouse(event)) schedule(true, HOVER_OPEN_DELAY_MS);
+      },
+      onPointerLeave: (event: React.PointerEvent) => {
+        if (isMouse(event) && openedByHover.current) {
+          schedule(false, HOVER_CLOSE_DELAY_MS);
+        } else if (isMouse(event) && !open) {
+          clear();
+        }
+      },
+      onClick: (event: React.MouseEvent) => {
+        // A click on a hover-opened list pins it instead of closing it.
+        event.preventDefault();
+        clear();
+        const pinned = openedByHover.current;
+        openedByHover.current = false;
+        setOpen(current => (pinned ? true : !current));
+      },
+    },
+    contentHandlers: {
+      onPointerEnter: clear,
+      onPointerLeave: (event: React.PointerEvent) => {
+        if (isMouse(event) && openedByHover.current) {
+          schedule(false, HOVER_CLOSE_DELAY_MS);
+        }
+      },
+    },
+  };
+}
+
+interface OverflowDisclosureProps {
+  readonly items: readonly StackableBadgeItem[];
+  readonly overflowCount: number;
+  readonly density: 'dense' | 'standard';
+}
+
+function OverflowDisclosure({
+  items,
+  overflowCount,
+  density,
+}: OverflowDisclosureProps) {
+  const disclosure = useHoverDisclosure();
+  const listRef = React.useRef<HTMLUListElement>(null);
+
+  return (
+    <Popover open={disclosure.open} onOpenChange={disclosure.onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          aria-label={`Show ${overflowCount} more`}
+          className={cn(
+            'ms-1 h-5 min-h-0 shrink-0 px-1.5 text-3xs font-medium tabular-nums text-tertiary-token',
+            density === 'standard' && 'h-6'
+          )}
+          size='sm'
+          variant='ghost'
+          {...disclosure.triggerHandlers}
+        >
+          +{overflowCount}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align='start'
+        aria-label='All items'
+        className='flex w-56 flex-col p-0'
+        side='bottom'
+        onOpenAutoFocus={event => {
+          // Hover peeks keep focus put; a press moves focus into the list so
+          // PageDown, End and arrow keys scroll it natively.
+          event.preventDefault();
+          if (!disclosure.openedByHover.current) listRef.current?.focus();
+        }}
+        {...disclosure.contentHandlers}
+      >
+        {/* The popover caps itself at the space the viewport leaves; this
+            caps the list at 16rem inside that, so long lists scroll. */}
+        <div className='flex max-h-64 min-h-0 flex-col'>
+          <MenuScrollBody>
+            <ul
+              ref={listRef}
+              aria-label='All items'
+              className='grid gap-0.5'
+              tabIndex={-1}
             >
-              +{overflowCount} more
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align='end'
-            aria-label='All badges'
-            className='w-56 p-1'
-            side='bottom'
-          >
-            <ul aria-label='All badges' className='grid gap-0.5'>
               {items.map(item => (
                 <li
                   key={item.id}
@@ -170,20 +257,102 @@ export function StackableBadgeGroup({
                     item.disabled && 'text-tertiary-token'
                   )}
                 >
-                  <span
-                    aria-hidden='true'
-                    className={cn(itemClasses(item), 'h-4 w-4 p-0 text-3xs')}
-                  >
-                    {item.icon ?? (
-                      <span className='h-1.5 w-1.5 rounded-full bg-current' />
-                    )}
-                  </span>
+                  <BadgeMark item={item} />
                   <span className='min-w-0 truncate'>{item.label}</span>
+                  {item.description && (
+                    <span className='ms-auto shrink-0 text-tertiary-token'>
+                      {item.description}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
-          </PopoverContent>
-        </Popover>
+          </MenuScrollBody>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Canonical compact badge stack for table cells and metadata rows.
+ *
+ * Entries overlap as tiny marks at the logical inline-start edge; the last
+ * visible entry carries its name. Hovering any mark slides its name out and
+ * tucks the previous one away, so exactly one label shows and the fixed slot
+ * never moves adjacent columns. Every colored mark rests muted and returns to
+ * full color while the group is hovered or focused. Overflow is a `+N`
+ * disclosure that opens on hover (mouse) or press (touch, keyboard) and lists
+ * every entry in input order inside a scroll body with edge fades.
+ */
+export function StackableBadgeGroup({
+  items,
+  maxVisible = 3,
+  density = 'dense',
+  width = 'compact',
+  muted = true,
+  ariaLabel,
+  className,
+  onPointerLeave,
+  ...props
+}: StackableBadgeGroupProps) {
+  const [activeId, setActiveId] = React.useState<string | null>(null);
+
+  if (items.length === 0) return null;
+
+  const visible = items.slice(0, visibleCap(maxVisible));
+  const overflowCount = Math.max(0, items.length - visible.length);
+  const restingId = visible[visible.length - 1].id;
+  const expandedId =
+    activeId && visible.some(item => item.id === activeId)
+      ? activeId
+      : restingId;
+  const itemLabel = items
+    .map(item => item.label.trim())
+    .filter(Boolean)
+    .join(', ');
+  const groupLabel = ariaLabel?.trim() || itemLabel || 'Badges';
+
+  return (
+    <fieldset
+      aria-label={groupLabel}
+      className={cn(
+        'group/badge-stack group/muted m-0 inline-flex h-5 max-w-full min-w-0 items-center overflow-visible border-0 p-0',
+        width === 'compact' && 'w-32',
+        width === 'standard' && 'w-40',
+        density === 'standard' && 'h-6',
+        className
+      )}
+      data-slot='stackable-badge-group'
+      data-density={density}
+      data-width={width}
+      data-muted={muted || undefined}
+      onPointerLeave={event => {
+        setActiveId(null);
+        onPointerLeave?.(event);
+      }}
+      {...props}
+    >
+      <span aria-hidden='true' className='flex min-w-0 items-center'>
+        {visible.map((item, index) => (
+          <StackEntry
+            key={item.id}
+            item={item}
+            index={index}
+            expanded={item.id === expandedId}
+            muted={muted}
+            density={density}
+            onActivate={setActiveId}
+          />
+        ))}
+      </span>
+
+      {overflowCount > 0 && (
+        <OverflowDisclosure
+          items={items}
+          overflowCount={overflowCount}
+          density={density}
+        />
       )}
     </fieldset>
   );

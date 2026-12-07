@@ -54,6 +54,7 @@ import {
 } from './fixtures/merge-group-noop-paths.mjs';
 
 import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-history.mjs';
+import { registerForkPrGateSecurityTests } from './fork-pr-gate-contract.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -411,6 +412,13 @@ describe('merge_group workflow contract', () => {
       expect(job, jobId).toContain('ci-merge-group-workspace');
       expect(job, jobId).toContain("reuse_merge_group_workspace: 'true'");
     }
+    // Regression: light Node (actions/setup-node only, no pnpm workspace) fails
+    // UpdateTest mesh proofs that need apps/desktop/node_modules
+    // (MG run 46546853291 shards a/d). Keep setup-node-pnpm + workspace reuse.
+    const lanes = getJobBlock(CI_WORKFLOW, 'ci-fast-structural-lanes-shards');
+    expect(lanes).toMatch(/uses: \.\/\.github\/actions\/setup-node-pnpm/);
+    expect(lanes).toContain("reuse_merge_group_workspace: 'true'");
+    expect(lanes).not.toMatch(/uses:\s*actions\/setup-node@/);
 
     for (const fragment of [
       'key: pnpm-node-modules-v5-',
@@ -3174,6 +3182,8 @@ ${selectedGateScript}`,
     expect(POSTDEPLOY_PROBES_WORKFLOW).toContain('#alerts-production');
   });
 
+  registerForkPrGateSecurityTests();
+
   it('revalidates submitted and dismissed reviews for main-bound forks', () => {
     const controller = getJobBlock(FORK_GATE_WORKFLOW, 'fork-gate');
     const jobCondition = controller.match(
@@ -3561,10 +3571,29 @@ ${selectedGateScript}`,
     expect(mergeGroupWorkflows).toEqual([
       'ci.yml',
       'company-guards.yml',
+      'merge-group-proof-shadow.yml',
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
     ]);
+    const shadowSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
+      'utf8'
+    );
+    const shadow =
+      /** @type {{permissions: Record<string, string>, jobs: Record<string, {permissions: Record<string, string>}>}} */ (
+        load(shadowSource)
+      );
+    expect(shadow.permissions).toEqual({ actions: 'read', contents: 'read' });
+    expect(Object.keys(shadow.jobs)).toEqual(['merge-group-proof-shadow']);
+    expect(shadow.jobs['merge-group-proof-shadow'].permissions).toEqual(
+      shadow.permissions
+    );
+    expect(shadowSource).toContain(
+      'ref: ${{ github.event.merge_group.base_sha }}'
+    );
+    expect(shadowSource).toContain('persist-credentials: false');
+    expect(shadowSource).not.toMatch(/secrets\.[A-Z0-9_]+|secrets:\s*inherit/);
     const privateGuardSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/private-data-guard.yml'),
       'utf8'
@@ -3577,7 +3606,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@a26a5e2b62ec427b4d1bf465662adac0627b5102'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/

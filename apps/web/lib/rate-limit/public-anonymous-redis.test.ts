@@ -30,14 +30,14 @@ import type { RateLimitConfig } from './types';
  * Everything else with trafficClass anonymous must set requireRedis.
  */
 const ANONYMOUS_REQUIRE_REDIS_EXCEPTIONS = new Set<RateLimiterName>([
-  // JOV-6114: Turnstile-gated first touch may memory-degrade on Redis outage.
-  'anonymousOnboardingChatFirstTouch',
   // localOnly probes — deliberately preferRedis:false, no Upstash.
   'health',
   'spotifyPublicSearch',
 ]);
 
 const names = [
+  'acquisitionCaptureIp',
+  'acquisitionCaptureGlobal',
   'handleCheck',
   'publicProfileCaptureDismissal',
   'publicProfilePacEvent',
@@ -54,6 +54,12 @@ describe('public anonymous Redis durability (SEC-04)', () => {
     const instances = await import('./public-anonymous-limiters');
     const central = await import('./limiters');
     const publicApi = await import('./index');
+    expect(central.acquisitionCaptureIpLimiter).toBe(
+      instances.acquisitionCaptureIpLimiter
+    );
+    expect(central.acquisitionCaptureGlobalLimiter).toBe(
+      instances.acquisitionCaptureGlobalLimiter
+    );
     expect(central.handleCheckLimiter).toBe(instances.handleCheckLimiter);
     expect(central.publicProfileCaptureDismissalLimiter).toBe(
       instances.publicProfileCaptureDismissalLimiter
@@ -62,6 +68,15 @@ describe('public anonymous Redis durability (SEC-04)', () => {
       instances.publicProfilePacEventLimiter
     );
     expect(publicApi.handleCheckLimiter).toBe(instances.handleCheckLimiter);
+    expect(publicApi.acquisitionCaptureIpLimiter).toBe(
+      instances.acquisitionCaptureIpLimiter
+    );
+    expect(publicApi.acquisitionCaptureGlobalLimiter).toBe(
+      instances.acquisitionCaptureGlobalLimiter
+    );
+    expect(central.getAllLimiters().acquisitionCaptureGlobal).toBe(
+      instances.acquisitionCaptureGlobalLimiter
+    );
     expect(central.getAllLimiters().handleCheck).toBe(
       instances.handleCheckLimiter
     );
@@ -82,6 +97,21 @@ describe('public anonymous Redis durability (SEC-04)', () => {
     expect(missing).toEqual([]);
   });
 
+  it('caps acquisition writes per address and across all addresses', () => {
+    expect(RATE_LIMITERS.acquisitionCaptureIp).toMatchObject({
+      limit: 120,
+      window: '1 h',
+      prefix: 'public:acquisition-capture:ip',
+      requireRedis: true,
+    });
+    expect(RATE_LIMITERS.acquisitionCaptureGlobal).toMatchObject({
+      limit: 10_000,
+      window: '1 d',
+      prefix: 'public:acquisition-capture:global',
+      requireRedis: true,
+    });
+  });
+
   it.each(names)(
     'keeps %s on its canonical durable public-anonymous policy',
     name => {
@@ -99,16 +129,19 @@ describe('public anonymous Redis durability (SEC-04)', () => {
     'preserves allowed and throttled Redis outcomes for %s',
     async name => {
       const {
+        acquisitionCaptureGlobalLimiter,
+        acquisitionCaptureIpLimiter,
         handleCheckLimiter,
         publicProfileCaptureDismissalLimiter,
         publicProfilePacEventLimiter,
       } = await import('./public-anonymous-limiters');
-      const limiter =
-        name === 'handleCheck'
-          ? handleCheckLimiter
-          : name === 'publicProfileCaptureDismissal'
-            ? publicProfileCaptureDismissalLimiter
-            : publicProfilePacEventLimiter;
+      const limiter = {
+        acquisitionCaptureIp: acquisitionCaptureIpLimiter,
+        acquisitionCaptureGlobal: acquisitionCaptureGlobalLimiter,
+        handleCheck: handleCheckLimiter,
+        publicProfileCaptureDismissal: publicProfileCaptureDismissalLimiter,
+        publicProfilePacEvent: publicProfilePacEventLimiter,
+      }[name];
       const reset = Date.now() + 60_000;
       mocks.limit
         .mockResolvedValueOnce({
@@ -143,16 +176,19 @@ describe('public anonymous Redis durability (SEC-04)', () => {
     'denies %s without memory fallback when production Redis fails',
     async name => {
       const {
+        acquisitionCaptureGlobalLimiter,
+        acquisitionCaptureIpLimiter,
         handleCheckLimiter,
         publicProfileCaptureDismissalLimiter,
         publicProfilePacEventLimiter,
       } = await import('./public-anonymous-limiters');
-      const limiter =
-        name === 'handleCheck'
-          ? handleCheckLimiter
-          : name === 'publicProfileCaptureDismissal'
-            ? publicProfileCaptureDismissalLimiter
-            : publicProfilePacEventLimiter;
+      const limiter = {
+        acquisitionCaptureIp: acquisitionCaptureIpLimiter,
+        acquisitionCaptureGlobal: acquisitionCaptureGlobalLimiter,
+        handleCheck: handleCheckLimiter,
+        publicProfileCaptureDismissal: publicProfileCaptureDismissalLimiter,
+        publicProfilePacEvent: publicProfilePacEventLimiter,
+      }[name];
       const memory = vi.spyOn(MemoryRateLimiter.prototype, 'limit');
       mocks.limit.mockRejectedValue(new Error('fixture backend unavailable'));
 

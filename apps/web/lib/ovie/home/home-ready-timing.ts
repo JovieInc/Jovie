@@ -62,7 +62,7 @@ export function ovieHomeReadySample(
 
 /**
  * Records one sample in the same sinks the app uses for client latency: the
- * local p50/p95 store (dev toolbar), the analytics event stream, and a
+ * local p50/p95 store, the analytics event stream, and a
  * Performance API measure for traces. Each sink fails independently.
  */
 export function recordOvieHomeReady(sample: OvieHomeReadySample): void {

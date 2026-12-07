@@ -32,8 +32,6 @@ import type {
   FilterPill,
 } from '@/components/shell/pill-search.types';
 import { shouldOpenSpotifyCatalogConnection } from '@/constants/routes';
-import { useRegisterHeaderActions } from '@/contexts/HeaderActionsContext';
-import { DashboardHeaderActionGroup } from '@/features/dashboard/atoms/DashboardHeaderActionGroup';
 import {
   buildReleaseActions,
   type ReleaseActionCapabilities,
@@ -51,7 +49,6 @@ import {
   connectSelectedAppleMusicArtist,
 } from '../apple-music-connection';
 import { useImportPolling } from '../hooks/useImportPolling';
-import { NewReleaseHeaderAction } from '../NewReleaseHeaderAction';
 import { ReleaseStateBanners } from '../ReleaseStateBanners';
 import { ReleaseWorkflowOverlays } from '../ReleaseWorkflowOverlays';
 import {
@@ -77,10 +74,12 @@ import {
 } from '../useReleaseRightPanelTableMeta';
 import { releaseStatusToShell } from './release-adapters';
 import {
+  type ShellReleaseColumn,
   ShellReleaseRow,
   type ShellReleaseSyncStatus,
 } from './ShellReleaseRow';
 import { useInitialListPaintGate } from './useInitialListPaintGate';
+import { useReleasesToolbar } from './useReleasesToolbar';
 
 /**
  * Match a release against a single filter value. Field-level operator
@@ -159,6 +158,7 @@ interface ReleasesListContentProps {
   readonly onSync: () => void;
   readonly onSelect: (release: ReleaseViewModel) => void;
   readonly onClearFilters: () => void;
+  readonly hiddenColumns: ReadonlySet<ShellReleaseColumn>;
   /** Ref forwarded to the listbox element for keyboard-nav focus scoping. */
   readonly listboxRef?: RefObject<HTMLUListElement | null>;
 }
@@ -181,6 +181,7 @@ function ReleasesListContent({
   onSync,
   onSelect,
   onClearFilters,
+  hiddenColumns,
   listboxRef,
 }: ReleasesListContentProps) {
   if (showEmptyState) {
@@ -301,7 +302,7 @@ function ReleasesListContent({
       // and role queries. The Radix context-menu trigger's global
       // aria-haspopup on the row's implicit listitem is legal aria.
       aria-label='Releases'
-      className='py-1.5 space-y-px'
+      className='divide-y divide-subtle'
     >
       {visibleReleases.map(r => (
         <TableContextMenu
@@ -321,6 +322,7 @@ function ReleasesListContent({
               isSmartLinkLocked(r.id) ? getSmartLinkLockReason(r.id) : null
             }
             syncStatus={getSyncStatus(r.id)}
+            hiddenColumns={hiddenColumns}
           />
         </TableContextMenu>
       ))}
@@ -943,20 +945,13 @@ export function ShellReleasesView({
     setPills([]);
   }, []);
 
-  const headerActions = useMemo(() => {
-    return (
-      <DashboardHeaderActionGroup>
-        <NewReleaseHeaderAction
-          canCreateManualReleases={canCreateManualReleases}
-          isSyncing={isSyncing}
-          onSyncSpotify={syncAction}
-          onCreateManual={handleNewRelease}
-        />
-      </DashboardHeaderActionGroup>
-    );
-  }, [canCreateManualReleases, handleNewRelease, isSyncing, syncAction]);
-
-  useRegisterHeaderActions(headerActions);
+  const { hiddenColumns } = useReleasesToolbar({
+    releaseCount: rows.length,
+    canCreateManualReleases,
+    isSyncing,
+    onSyncSpotify: syncAction,
+    onCreateManual: handleNewRelease,
+  });
 
   useReleaseRightPanelTableMeta({
     rows,
@@ -1024,7 +1019,7 @@ export function ShellReleasesView({
             onAppleMusicMatchStatusChange={handleMatchStatusChange}
           />
 
-          <div className='flex-1 min-h-0 overflow-y-auto'>
+          <div className='@container flex-1 min-h-0 overflow-y-auto'>
             {!shouldGateListPaint && (
               <ReleasesListContent
                 showEmptyState={showEmptyState}
@@ -1044,6 +1039,7 @@ export function ShellReleasesView({
                 onSync={syncAction}
                 onSelect={handleSelect}
                 onClearFilters={handleClearFilters}
+                hiddenColumns={hiddenColumns}
                 listboxRef={listboxRef}
               />
             )}

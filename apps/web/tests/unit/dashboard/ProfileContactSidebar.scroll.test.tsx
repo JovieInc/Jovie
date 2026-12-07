@@ -151,7 +151,7 @@ describe('ProfileContactSidebar scroll contract', () => {
       screen.getByTestId('profile-smart-link-control')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Manage In Identity' })
+      screen.getByRole('button', { name: 'Manage In Profile' })
     ).toBeInTheDocument();
     expect(screen.queryByText('Your Live Profile')).toBeNull();
   });
@@ -210,10 +210,10 @@ describe('ProfileContactSidebar scroll contract', () => {
     }
   );
 
-  it('hands management off to Identity and closes the rail without a rollout provider', () => {
+  it('hands management off to Profile and closes the rail without a rollout provider', () => {
     render(<ProfileContactSidebar />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manage In Identity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage In Profile' }));
 
     expect(mockState.close).toHaveBeenCalledTimes(1);
     expect(mockState.push).toHaveBeenCalledTimes(1);

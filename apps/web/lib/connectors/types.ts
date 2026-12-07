@@ -79,9 +79,15 @@ export interface ConnectorCapability {
   readonly availability: 'available' | 'planned' | 'blocked';
 }
 
+/** Machine-readable availability cause. Never includes credential names or values. */
+export type ConnectorAvailabilityReasonCode =
+  | 'deployment_setup'
+  | 'schema_unavailable';
+
 export interface ConnectorAvailability {
   readonly available: boolean;
   readonly reason?: string;
+  readonly reasonCode?: ConnectorAvailabilityReasonCode;
 }
 
 export type ConnectorIconKey = 'mail' | 'calendar' | 'spotify' | 'youtube';

@@ -225,7 +225,10 @@ test('dashboard color ratchet permits legacy only and requires shrinking', () =>
   execFileSync('git', ['init', '-q', root]);
   execFileSync('git', ['add', '.'], { cwd: root });
   put(root, LEGACY_PATH, JSON.stringify({ files: [] }));
-  assert.match(checkDashboardColor(root)[0], /ASR-041: color a delta/u);
+  assert.match(
+    checkDashboardColor(root)[0],
+    /ASR-041: keep delta text neutral/u
+  );
   const baseline = `direction-colored ${file}: ${line.trim()}`;
   put(
     root,
@@ -277,4 +280,23 @@ test('brand spelling assertions pass with per-file V8 coverage floors', () => {
   const stdout = stripVTControlCharacters(result.stdout);
   assert.match(stdout, /Tests\s+\d+ passed/u);
   assert.match(stdout, /Coverage report from v8/u);
+});
+
+test('dashboard metric ratchet rejects the former release accent and a green delta', () => {
+  const root = repo();
+  const chart =
+    'apps/web/components/features/dashboard/ReleaseClicksSparkline.tsx';
+  const delta = 'apps/web/components/molecules/ContentMetricDelta.tsx';
+  put(root, chart, "<LineChart series={[{ id: 'clicks', emphasis: true }]} />");
+  put(root, delta, "<span className='text-success-text'>+12%</span>");
+  put(root, LEGACY_PATH, JSON.stringify({ files: [] }));
+  execFileSync('git', ['init', '-q', root]);
+  execFileSync('git', ['add', '.'], { cwd: root });
+  assert.match(checkDashboardColor(root).join('\n'), /pass a metric type/u);
+  assert.match(checkDashboardColor(root).join('\n'), /use neutral text/u);
+  put(root, chart, "<path stroke='#11afff' />");
+  assert.match(checkDashboardColor(root).join('\n'), /paint the data series/u);
+  put(root, chart, "<path stroke='var(--metric-clicks)' />");
+  put(root, delta, "<span className='text-tertiary-token'>+12%</span>");
+  assert.deepEqual(checkDashboardColor(root), []);
 });

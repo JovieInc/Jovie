@@ -175,8 +175,8 @@ export function ReleasesView({
                     alt=''
                     fill
                     sizes='44px'
-                    priority={index === 0}
-                    loading={index === 0 ? undefined : 'lazy'}
+                    loading='lazy'
+                    fetchPriority='low'
                     className={ARTWORK_FIT_CLASSNAME}
                     fallbackVariant='release'
                   />

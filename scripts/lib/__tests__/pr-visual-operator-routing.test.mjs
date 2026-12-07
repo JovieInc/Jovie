@@ -31,6 +31,40 @@ describe('operator surface and brand routing', () => {
     ]);
   });
 
+  it('classifies Fleet Room server data without exempting the operator page', () => {
+    const serverFiles = [
+      'apps/web/lib/ovie/fleet-room.server.ts',
+      'apps/web/lib/ovie/linear-coordination-live.ts',
+    ];
+    expect(routeChangedFiles(serverFiles)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+
+    const operatorPage = 'apps/web/app/admin/page.tsx';
+    expect(routeChangedFiles([...serverFiles, operatorPage])).toEqual(
+      routeChangedFiles([operatorPage])
+    );
+  });
+
+  it('classifies the Summer decision relay without exempting neighboring UI', () => {
+    const relay =
+      'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/route.ts';
+    const neighbor =
+      'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/panel.tsx';
+    expect(routeChangedFiles([relay])).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+    expect(routeChangedFiles([relay, neighbor])).toEqual(
+      routeChangedFiles([neighbor])
+    );
+  });
+
   it('captures the public /brand page', () => {
     expect(routeChangedFiles(['apps/web/app/brand/page.tsx'])).toEqual({
       shouldReview: true,

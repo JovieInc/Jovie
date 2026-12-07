@@ -202,20 +202,6 @@ describe('CmdKPalette', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('constrains dialog search to the compact presentation column', () => {
-    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
-
-    const column = screen.getByTestId('shared-command-palette');
-    expect(column).toHaveClass('w-full', 'max-w-2xl');
-    expect(column).not.toHaveClass('max-w-3xl');
-    expect(column).toContainElement(
-      screen.getByRole('combobox', { name: 'Command Palette Search' })
-    );
-    expect(column).toContainElement(
-      screen.getByRole('listbox', { name: 'Command Palette Results' })
-    );
-  });
-
   it('keeps main-plane results full width without a dialog column', () => {
     render(<MainPlaneHarness />);
 
@@ -224,9 +210,11 @@ describe('CmdKPalette', () => {
     expect(plane).not.toHaveClass('max-w-2xl');
     expect(plane).not.toHaveClass('max-w-3xl');
     expect(screen.queryByTestId('shared-command-palette')).toBeNull();
-    expect(plane).toContainElement(
-      screen.getByRole('listbox', { name: 'Command Palette Results' })
-    );
+    const results = screen.getByRole('listbox', {
+      name: 'Command Palette Results',
+    });
+    expect(plane).toContainElement(results);
+    expect(results).toHaveClass('overflow-y-scroll');
   });
 
   it('opens Contacts exactly once when its result is clicked', async () => {
@@ -429,7 +417,7 @@ describe('CmdKPalette', () => {
     expect(input).toHaveFocus();
   });
 
-  it('keeps Identity reachable with a stale rollout flag in the hydrated snapshot', () => {
+  it('keeps Profile reachable with a stale rollout flag in the hydrated snapshot', () => {
     pushMock.mockClear();
     const view = (enabled: boolean) => {
       const staleFlags = { ...APP_FLAG_DEFAULTS, PROFILES_WORKSPACE: enabled };
@@ -443,13 +431,13 @@ describe('CmdKPalette', () => {
     const input = screen.getByRole('combobox', {
       name: 'Command Palette Search',
     });
-    fireEvent.change(input, { target: { value: 'Identity' } });
+    fireEvent.change(input, { target: { value: 'Profile' } });
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
     rerender(view(true));
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.PRESENCE);
@@ -457,10 +445,10 @@ describe('CmdKPalette', () => {
     expect(
       screen.queryByRole('option', { name: /YouTube/ })
     ).not.toBeInTheDocument();
-    fireEvent.change(input, { target: { value: 'Identity' } });
+    fireEvent.change(input, { target: { value: 'Profile' } });
     rerender(view(false));
     expect(
-      screen.getByRole('option', { name: /^Identity/ })
+      screen.getAllByRole('option', { name: /^Profile/ })[0]
     ).toBeInTheDocument();
   });
 

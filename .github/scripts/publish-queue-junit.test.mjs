@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   junitFailureCount,
   prepareQueueJUnit,
@@ -230,6 +231,7 @@ test('a GitHub quota 403 defers with exit 75 and the marker, never a verdict', (
         env: {
           ...process.env,
           PATH: `${root}:${process.env.PATH}`,
+          JOVIE_API_STATE_DIR: root,
           GITHUB_EVENT_NAME: 'workflow_run',
           GITHUB_EVENT_PATH: eventPath,
         },
@@ -237,6 +239,66 @@ test('a GitHub quota 403 defers with exit 75 and the marker, never a verdict', (
     );
     assert.equal(result.status, 75);
     assert.match(result.stderr, /github-quota-deferred/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('queue publisher retries an HTTP 503 and publishes the same verified attempt', () => {
+  const root = mkdtempSync(join(tmpdir(), 'queue-junit-retry-'));
+  try {
+    const { run, artifact, event } = fixture(root);
+    writeFileSync(join(root, 'event.json'), JSON.stringify(event));
+    writeFileSync(join(root, 'test-report.1.junit.xml'), failed);
+    execFileSync('zip', ['-q', 'reports.zip', 'test-report.1.junit.xml'], {
+      cwd: root,
+    });
+    writeFileSync(
+      join(root, 'gh'),
+      `#!/bin/sh
+case "${'$'}{3:-$2}" in
+  */runs/12)
+    if [ ! -e first-read ]; then
+      touch first-read
+      echo 'gh: HTTP 503' >&2
+      exit 1
+    fi
+    printf 'HTTP/1.1 200 OK\\r\\n\\r\\n%s' '${JSON.stringify(run)}'
+    ;;
+  */runs/12/artifacts\\?*)
+    printf 'HTTP/1.1 200 OK\\r\\n\\r\\n%s' '${JSON.stringify({ total_count: 1, artifacts: [artifact] })}'
+    ;;
+  */artifacts/4/zip) cat reports.zip ;;
+  *) exit 2 ;;
+esac
+`,
+      { mode: 0o755 }
+    );
+    const result = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./publish-queue-junit.mjs', import.meta.url))],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${root}:${process.env.PATH}`,
+          JOVIE_API_STATE_DIR: root,
+          GITHUB_EVENT_NAME: 'workflow_run',
+          GITHUB_EVENT_PATH: join(root, 'event.json'),
+          GITHUB_OUTPUT: join(root, 'outputs'),
+        },
+        timeout: 15_000,
+      }
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(existsSync(join(root, 'first-read')));
+    assert.match(readFileSync(join(root, 'outputs'), 'utf8'), /^upload=true$/m);
+    assert.equal(
+      readFileSync(join(root, 'queue-junit/report-0.junit.xml'), 'utf8'),
+      failed
+    );
+    assert.equal(JSON.parse(result.stdout).headSha, sha);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -278,6 +340,16 @@ test('the existing report publishes trusted queue evidence and keeps secrets off
   );
   assert.equal(checkout.with['persist-credentials'], false);
   assert.equal(checkout.with.ref, undefined); // Trusted workflow revision, never artifact source.
+  const readToken = publisher.steps.find(step => step.id === 'read-token');
+  const reports = publisher.steps.find(step => step.id === 'reports');
+  assert.match(readToken.uses, /^actions\/create-github-app-token@/);
+  assert.equal(readToken.with['permission-actions'], 'read');
+  assert.equal(readToken.with['permission-contents'], 'read');
+  assert.ok(!readToken['continue-on-error']);
+  assert.ok(
+    publisher.steps.indexOf(readToken) < publisher.steps.indexOf(reports)
+  );
+  assert.equal(reports.env.GH_TOKEN, '${{ steps.read-token.outputs.token }}');
   const upload = publisher.steps.find(step =>
     step.uses?.startsWith('codecov/test-results-action@')
   );

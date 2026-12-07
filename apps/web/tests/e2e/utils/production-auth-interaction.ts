@@ -207,6 +207,35 @@ export async function waitForCheckoutEntryContent(
   return text.toLowerCase();
 }
 
+/** Submit once through the UI and distinguish verification from landing failures. */
+export async function verifyProductionSignupOtp(
+  page: Page,
+  codeInput: Locator,
+  code: string,
+  expectedOrigin: string
+): Promise<void> {
+  const [verification] = await Promise.all([
+    page.waitForResponse(
+      response => {
+        const url = new URL(response.url());
+        return (
+          url.origin === expectedOrigin &&
+          url.pathname === '/api/auth/sign-in/email-otp' &&
+          response.request().method() === 'POST'
+        );
+      },
+      { timeout: 30_000 }
+    ),
+    codeInput.fill(code),
+  ]);
+
+  if (!verification.ok()) {
+    throw new Error(
+      `Signup OTP verification failed (HTTP ${verification.status()})`
+    );
+  }
+}
+
 /** Wait through the fresh-user redirect chain without starting another navigation. */
 export async function waitForProductionOnboardingLanding(
   page: Page,

@@ -337,7 +337,139 @@ export function isCopyLintApplicable(createdAt) {
  * internal, or predates the lint (older PRs keep their admission contract).
  */
 export function customerNoteCopyProblems(note, createdAt) {
-  return note?.releaseWorthy === true && isCopyLintApplicable(createdAt)
-    ? lintCustomerNoteCopy(note.text)
+  if (note?.releaseWorthy !== true || !isCopyLintApplicable(createdAt))
+    return [];
+  const problems = lintCustomerNoteCopy(note.text);
+  if (!isWritingLintApplicable(createdAt)) return problems;
+  // v2 repeats some v1 checks on the rendered split; report each phrase once.
+  for (const problem of lintCustomerNoteWriting(note.text)) {
+    const phrase = /"([^"]+)"/.exec(problem)?.[1];
+    const repeated = phrase
+      ? problems.some(seen => seen.includes(phrase))
+      : problems.includes(problem);
+    if (!repeated && !problem.startsWith('headline ')) problems.push(problem);
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------
+// Writing rules v2 (2026-11-29): what a customer reads, headline and lead as
+// rendered. Deterministic and dependency-free so the trusted source guard can
+// load it. The model judge in changelog-writing-judge.mjs scores what a rule
+// cannot (fragments, mismatched headline and lead, claims past the evidence).
+// ---------------------------------------------------------------------------
+
+/** Markers in PRs created from this instant also pass the v2 writing rules. */
+export const COPY_LINT_V2_FROM = '2026-11-30T00:00:00Z';
+export const LEAD_MAX = 240;
+const LEAD_MAX_SENTENCES = 2;
+/** A lead must add at least this many content words the headline lacks. */
+const LEAD_MIN_NEW_WORDS = 2;
+
+const STOPWORDS = new Set(
+  'the and for you your with from that this now are can its into onto when after before about than then them they their our out all any was were has have had who what how why where which while also just more most less over under per not but get gets new'.split(
+    ' '
+  )
+);
+
+function contentStems(text) {
+  /** @type {string[]} */
+  const words =
+    String(text)
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(
+    words
+      .filter(word => word.length >= 3 && !STOPWORDS.has(word))
+      .map(word => word.slice(0, 5))
+  );
+}
+
+/**
+ * [pattern, the fix]. Absolute words promise more than one pull request can
+ * prove; vague words make the reader guess.
+ * @type {[RegExp, string][]}
+ */
+const WRITING_PATTERNS = [
+  [/[—–]|\s-\s/, 'no em or en dashes: use a comma, a colon or two sentences'],
+  [/\bno longer\b/i, 'say what works now, not what used to go wrong'],
+  [
+    /\b(?:zero|anytime|instantly|guarantee[sd]?|always|never|everyone|everywhere|anywhere|100 ?%)\b|\bany (?:window|device|screen|browser|size)\b|\b(?:every|all) creators?\b/i,
+    'absolute claim: say exactly what was shipped and where it applies',
+  ],
+  [
+    /\b(?:eligible|seamless(?:ly)?|effortless(?:ly)?|simply|easily|various|robust|powerful|enhanced|improved experience|better experience)\b/i,
+    'vague word: name the thing or the step instead',
+  ],
+  [
+    /,\s+not\s+(?:a|an|the|just|only)\b/i,
+    'say what it does; drop the "not X" contrast',
+  ],
+  [
+    /\b(?:[Ww]e|[Ww]e're|[Ww]e've|[Oo]ur|[Oo]urs|us)\b/,
+    'write to the customer; leave "we" and "our" out',
+  ],
+];
+
+/**
+ * Every v2 writing problem for one rendered entry; empty when it passes.
+ * `lead` may be empty when the whole sentence is the headline.
+ */
+export function changelogWritingProblems({ headline, lead }) {
+  const head = String(headline ?? '').trim();
+  const body = String(lead ?? '').trim();
+  const problems = [];
+  for (const problem of headlineProblems(head))
+    problems.push(`headline ${problem}`);
+  if (body) {
+    if (body.length > LEAD_MAX)
+      problems.push(`lead is ${body.length} characters (max ${LEAD_MAX})`);
+    if (!/^[\p{Lu}\p{N}"“]/u.test(body))
+      problems.push('lead must start with a capital letter');
+    if (!/[.!?]["”]?$/.test(body))
+      problems.push('lead must end as a full sentence, with a period');
+    const sentences = body.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}])/u).length;
+    if (sentences > LEAD_MAX_SENTENCES)
+      problems.push(
+        `lead has ${sentences} sentences (max ${LEAD_MAX_SENTENCES})`
+      );
+    const headStems = contentStems(head);
+    const added = [...contentStems(body)].filter(stem => !headStems.has(stem));
+    if (added.length < LEAD_MIN_NEW_WORDS)
+      problems.push(
+        'lead restates the headline: use it to add what changed, where, or for whom'
+      );
+  }
+  const text = `${head} ${body}`;
+  for (const [pattern, fix] of WRITING_PATTERNS) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`"${match[0].trim() || match[0]}": ${fix}`);
+  }
+  for (const [pattern, fix] of INTERNAL_WORDS) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`internal word "${match[0]}": ${fix}`);
+  }
+  for (const [pattern, fix] of UNFLATTERING_PHRASES) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`unflattering phrasing "${match[0]}": ${fix}`);
+  }
+  if (isInternalEntry(text))
+    problems.push('reads as internal: a vendor or tooling detail leaked in');
+  return problems;
+}
+
+/** v2 problems for a marker's `text`, split the way the page renders it. */
+export function lintCustomerNoteWriting(text) {
+  const split = splitHeadline(text);
+  return split
+    ? changelogWritingProblems({
+        headline: split.headline,
+        lead: split.explanation,
+      })
     : [];
+}
+
+/** True when a PR created at `createdAt` is held to the v2 writing rules. */
+export function isWritingLintApplicable(createdAt) {
+  return Date.parse(createdAt) >= Date.parse(COPY_LINT_V2_FROM);
 }

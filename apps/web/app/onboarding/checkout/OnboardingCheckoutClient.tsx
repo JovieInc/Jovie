@@ -57,7 +57,7 @@ const OFFER_HIGHLIGHTS = [
   {
     icon: Mail,
     label: 'Release Emails',
-    detail: 'Email your verified subscribers when new music drops',
+    detail: 'Email your verified subscribers when new music launches',
   },
   {
     icon: BarChart3,
@@ -382,6 +382,7 @@ export function OnboardingCheckoutClient({
           humanConfirmed: true,
           returnTo,
           source: 'onboarding',
+          ...(!canClaimLive && { showBillingReceipt: true }),
         }),
       });
 
@@ -404,7 +405,15 @@ export function OnboardingCheckoutClient({
       );
       setIsLoading(false);
     }
-  }, [plan, profileId, currentPriceId, interval, isDefaultUpsell, returnTo]);
+  }, [
+    plan,
+    profileId,
+    currentPriceId,
+    interval,
+    isDefaultUpsell,
+    returnTo,
+    canClaimLive,
+  ]);
 
   const handleSkip = useCallback(() => {
     track('onboarding_checkout_skipped', {

@@ -20,6 +20,7 @@ import {
   getConnectorDefinition,
 } from '@/lib/connectors/registry';
 import { cn } from '@/lib/utils';
+import { formatReadableTimestampUTC } from '@/lib/utils/date-formatting';
 
 export type {
   ConnectorProviderId as ConnectorProvider,
@@ -120,6 +121,9 @@ export function ConnectorCard({
     !actionDisabled &&
     !pending &&
     (isConnected || (available && status !== 'unavailable'));
+  // Setup-unavailable must not offer a Connect/Reconnect control. Keep
+  // Disconnect when an account already exists so revocation stays reachable.
+  const showPrimaryAction = available || isConnected;
   const normalizedError = errorMessage?.trim();
   const detailLine =
     actionError ||
@@ -145,13 +149,12 @@ export function ConnectorCard({
       definition.capabilities.filter(
         capability => capability.availability === 'available'
       ).length;
-  const syncedAt = lastSyncAt ? new Date(lastSyncAt) : null;
-  const syncLabel =
-    syncedAt && Number.isFinite(syncedAt.getTime())
-      ? `Last synced ${syncedAt.toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' })} UTC`
-      : definition.syncRunner
-        ? 'No sync completed yet'
-        : 'Sync runs when used';
+  const syncedAt = formatReadableTimestampUTC(lastSyncAt);
+  const syncLabel = syncedAt
+    ? `Last synced ${syncedAt}`
+    : definition.syncRunner
+      ? 'No sync completed yet'
+      : 'Sync runs when used';
 
   return (
     <div
@@ -259,12 +262,12 @@ export function ConnectorCard({
       </div>
 
       <div className='ml-11 flex min-w-0 shrink-0 flex-wrap justify-end gap-2 sm:ml-0'>
-        {missingCapabilities && onConnect && (
+        {missingCapabilities && available && onConnect && (
           <Button
             variant='secondary'
             size='sm'
             onClick={onConnect}
-            disabled={pending || actionDisabled || !available}
+            disabled={pending || actionDisabled}
           >
             Reconnect
           </Button>
@@ -281,21 +284,23 @@ export function ConnectorCard({
             Disconnect
           </Button>
         )}
-        <Button
-          variant={isConnected ? 'tertiary' : 'secondary'}
-          destructive={isConnected}
-          size='sm'
-          onClick={actionHandler}
-          disabled={!canAct}
-          className='w-32'
-        >
-          {pending
-            ? pendingAction === 'disconnect'
-              ? 'Disconnecting…'
-              : 'Connecting…'
-            : actionLabel}{' '}
-          <span className='sr-only'>{definition.label}</span>
-        </Button>
+        {showPrimaryAction && (
+          <Button
+            variant={isConnected ? 'tertiary' : 'secondary'}
+            destructive={isConnected}
+            size='sm'
+            onClick={actionHandler}
+            disabled={!canAct}
+            className='w-32'
+          >
+            {pending
+              ? pendingAction === 'disconnect'
+                ? 'Disconnecting…'
+                : 'Connecting…'
+              : actionLabel}{' '}
+            <span className='sr-only'>{definition.label}</span>
+          </Button>
+        )}
       </div>
     </div>
   );

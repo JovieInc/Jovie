@@ -1,7 +1,7 @@
 import { TasksPageClient } from '@/components/features/dashboard/tasks/TasksPageClient';
 import { TasksWorkspaceUpgradeInterstitial } from '@/components/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { APP_ROUTES } from '@/constants/routes';
-import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { resolveTasksWorkspaceMountAccess } from '@/lib/entitlements/tasks-gate';
 import { captureError } from '@/lib/error-tracking';
 import { queryKeys } from '@/lib/queries';
 import { HydrateClient } from '@/lib/queries/HydrateClient';
@@ -33,8 +33,10 @@ export async function TasksRoute() {
     routeContext.profileId
   );
   if (!isFixtureRequest) {
-    const entitlements = await getCurrentUserEntitlements();
-    if (!entitlements.canAccessTasksWorkspace) {
+    // Fresh session + unavailable retry + Redis stale-Pro reconcile. Do not
+    // fail-closed to the upgrade interstitial when billing/status already
+    // observed Pro for this user (post-checkout activation).
+    if (!(await resolveTasksWorkspaceMountAccess())) {
       return <TasksWorkspaceUpgradeInterstitial />;
     }
   }

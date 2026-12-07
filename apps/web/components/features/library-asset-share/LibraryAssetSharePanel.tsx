@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { IconButton } from '@jovie/ui';
+import { RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
@@ -18,7 +20,6 @@ import {
   buildLibraryAssetShareRequestBody,
   requestLibraryAssetShareMutation,
 } from '@/lib/library/asset-share/client-mutations';
-import { cn } from '@/lib/utils';
 
 export function LibraryAssetSharePanel({
   asset,
@@ -38,7 +39,7 @@ export function LibraryAssetSharePanel({
     assetId: string,
     share: LibraryAssetShareViewModel
   ) => void;
-  /** Private multi-file drop; lives on this link row, not as its own button. */
+  /** Multi-file sharing; lives on this link row, not as its own button. */
   readonly onSharePrivately?: () => void;
 }) {
   const [share, setShare] = useState<LibraryAssetShareViewModel | null>(
@@ -47,10 +48,13 @@ export function LibraryAssetSharePanel({
   const [isEnsuring, setIsEnsuring] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [hasEnsureFailed, setHasEnsureFailed] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const restoreRetryFocus = useRef(false);
 
   useEffect(() => {
     setShare(initialShare ?? null);
-  }, [initialShare]);
+    setHasEnsureFailed(false);
+  }, [initialShare, profileId, artistHandle]);
 
   const applyShare = useCallback(
     (nextShare: LibraryAssetShareViewModel) => {
@@ -61,8 +65,9 @@ export function LibraryAssetSharePanel({
   );
 
   const ensureShare = useCallback(async () => {
-    if (!profileId || !artistHandle) return null;
+    if (!profileId || !artistHandle || disabled) return null;
 
+    setHasEnsureFailed(false);
     setIsEnsuring(true);
     try {
       const nextShare = await requestLibraryAssetShareMutation(
@@ -70,28 +75,34 @@ export function LibraryAssetSharePanel({
         'POST',
         buildLibraryAssetShareRequestBody(asset, profileId)
       );
+      if (!nextShare.shareUrl?.trim()) throw new Error('Missing share URL');
       applyShare(nextShare);
       return nextShare;
     } catch {
+      setHasEnsureFailed(true);
       toast.error('Unable to load share link right now');
       return null;
     } finally {
       setIsEnsuring(false);
     }
-  }, [applyShare, artistHandle, asset, profileId]);
+  }, [applyShare, artistHandle, asset, disabled, profileId]);
 
   useEffect(() => {
-    if (!profileId || !artistHandle || share || isEnsuring || hasEnsureFailed) {
+    if (
+      disabled ||
+      !profileId ||
+      !artistHandle ||
+      share?.shareUrl?.trim() ||
+      isEnsuring ||
+      hasEnsureFailed
+    ) {
       return;
     }
 
-    ensureShare().then(result => {
-      if (!result) {
-        setHasEnsureFailed(true);
-      }
-    });
+    void ensureShare();
   }, [
     artistHandle,
+    disabled,
     ensureShare,
     hasEnsureFailed,
     isEnsuring,
@@ -129,34 +140,53 @@ export function LibraryAssetSharePanel({
         buildLibraryAssetShareRequestBody(asset, profileId)
       );
       applyShare(nextShare);
-      toast.success('Private link revoked and regenerated');
+      toast.success('Previous link disabled. A new link is ready.');
     } catch {
-      toast.error('Unable to revoke private link right now');
+      toast.error('Unable to disable the current share link');
     } finally {
       setIsRevoking(false);
     }
   }, [applyShare, artistHandle, asset, profileId]);
 
   const visibility = share?.visibility ?? DEFAULT_LIBRARY_ASSET_VISIBILITY;
-  const shareUrl = share?.shareUrl ?? '';
-  const displayUrl = shareUrl
-    ? formatLibraryAssetShareDisplayUrl(shareUrl)
-    : 'Generating link...';
-  const overflowBusy = disabled || isEnsuring || isRevoking || !profileId;
+  const hasProfileContext = Boolean(profileId && artistHandle);
+  const shareUrl = share?.shareUrl?.trim() ?? '';
+  const linkStatus = !hasProfileContext
+    ? 'Select a profile to share'
+    : hasEnsureFailed
+      ? 'Could not load link'
+      : 'Generating link...';
+  const overflowBusy = isEnsuring || isRevoking;
+
+  useEffect(() => {
+    if (!restoreRetryFocus.current || isEnsuring) return;
+    const panel = panelRef.current;
+    const activeElement = document.activeElement;
+    if (activeElement === document.body || panel?.contains(activeElement)) {
+      panel?.querySelector<HTMLButtonElement>('button')?.focus();
+    }
+    restoreRetryFocus.current = false;
+  }, [isEnsuring, share]);
 
   const overflowItems = useMemo<OverflowMenuItem[]>(() => {
     const items: OverflowMenuItem[] = [];
+    if (!hasProfileContext) return items;
+
     if (onSharePrivately) {
       items.push({
         id: 'share-privately',
-        label: 'Share Files Privately',
-        disabled,
+        label: 'Share Files',
         onSelect: onSharePrivately,
       });
     }
+    if (!shareUrl) return items;
+
     items.push({
       id: 'visibility',
-      label: visibility === 'public' ? 'Make private' : 'Make public',
+      label:
+        visibility === 'public'
+          ? 'Switch to Link-Only Sharing'
+          : 'Switch to Public Link',
       disabled: overflowBusy,
       onSelect: () => {
         handleVisibilityToggle(visibility !== 'public').catch(() => {
@@ -168,10 +198,10 @@ export function LibraryAssetSharePanel({
     if (visibility === 'private') {
       items.push({
         id: 'revoke',
-        label: isRevoking ? 'Revoking...' : 'Revoke private link',
+        label: isRevoking ? 'Disabling...' : 'Disable Current Share Link',
         variant: 'destructive',
         separatorBefore: true,
-        disabled: overflowBusy || !profileId,
+        disabled: overflowBusy,
         onSelect: () => {
           handleRevoke().catch(() => {});
         },
@@ -180,40 +210,70 @@ export function LibraryAssetSharePanel({
 
     return items;
   }, [
-    disabled,
     handleRevoke,
     handleVisibilityToggle,
+    hasProfileContext,
     isRevoking,
     onSharePrivately,
     overflowBusy,
-    profileId,
+    shareUrl,
     visibility,
   ]);
 
+  if (disabled) return null;
+
   return (
     <div
+      ref={panelRef}
       className='flex items-center gap-1.5'
       data-testid={`library-asset-share-${asset.id}`}
     >
-      <CopyableUrlRow
-        url={shareUrl || ' '}
-        displayValue={displayUrl}
-        size='sm'
-        surface='flat'
-        showOpen={false}
-        valueClassName='font-sans'
-        testId={`library-asset-share-url-${asset.id}`}
-        className={cn(
-          'min-w-0 flex-1',
-          (disabled || isEnsuring) && 'opacity-75'
-        )}
-      />
-      <OverflowMenu
-        label={`Share link actions for ${asset.title}`}
-        items={overflowItems}
-        disabled={disabled}
-        testId={`library-asset-share-overflow-${asset.id}`}
-      />
+      {shareUrl ? (
+        <CopyableUrlRow
+          url={shareUrl}
+          displayValue={formatLibraryAssetShareDisplayUrl(shareUrl)}
+          size='sm'
+          surface='flat'
+          showOpen={false}
+          valueClassName='font-sans'
+          onCopyError={() => toast.error('Could not copy link')}
+          testId={`library-asset-share-url-${asset.id}`}
+          className='min-w-0 flex-1'
+        />
+      ) : (
+        <div
+          className='flex h-6 min-w-0 flex-1 items-center gap-1'
+          data-testid={`library-asset-share-url-${asset.id}`}
+        >
+          <span
+            role='status'
+            className='min-w-0 flex-1 truncate text-xs text-secondary-token'
+          >
+            {linkStatus}
+          </span>
+          {hasEnsureFailed && hasProfileContext ? (
+            <IconButton
+              size='xs'
+              variant='inline'
+              aria-label='Retry Share Link'
+              title='Retry share link'
+              onClick={() => {
+                restoreRetryFocus.current = true;
+                void ensureShare();
+              }}
+            >
+              <RotateCw />
+            </IconButton>
+          ) : null}
+        </div>
+      )}
+      {overflowItems.length > 0 ? (
+        <OverflowMenu
+          label={`Share link actions for ${asset.title}`}
+          items={overflowItems}
+          testId={`library-asset-share-overflow-${asset.id}`}
+        />
+      ) : null}
     </div>
   );
 }

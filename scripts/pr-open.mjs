@@ -8,8 +8,11 @@ import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
+  armShipping,
   runGithub as gh,
+  keepPublicationDraft,
   publicationPriority,
+  publishHead,
   recordPublication,
 } from './lib/pr-publication.mjs';
 import { wipGate, withSessionMarker } from './lib/pr-wip-gate.mjs';
@@ -133,26 +136,29 @@ export function lockedCitation(paths) {
   return { locked, page };
 }
 
-function blastRadius(paths) {
+/** @param {string[]} paths @param {string} [proof] */
+function blastRadius(paths, proof) {
   const tops = commonDirectories(paths);
   const tests = paths.filter(p => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(p));
   return [
     '## Blast radius',
     '',
     `- What could break: consumers of ${tops.join(', ') || 'the changed paths'} outside this diff.`,
-    tests.length
-      ? `- Proof: ${tests
-          .slice(0, 3)
-          .map(t => `\`${t}\``)
-          .join(', ')} cover the changed behaviour.`
-      : '',
+    proof
+      ? `- Proof: ${proof}`
+      : tests.length
+        ? `- Proof: ${tests
+            .slice(0, 3)
+            .map(t => `\`${t}\``)
+            .join(', ')} cover the changed behaviour.`
+        : '',
   ].join('\n');
 }
 
 /** @param {{
  *   title: string, files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>,
  *   labels?: string[], summary?: string, metric?: string, metricAfter?: string, verifyLink?: string, claim?: string, area?: string, theme?: string,
- *   perMerge?: boolean, failingCommand?: string, failingRun?: string, customerVisible?: string, prUrl?: string, number?: string | number, failingLog?: string,
+ *   perMerge?: boolean, failingCommand?: string, failingRun?: string, customerVisible?: string, prUrl?: string, number?: string | number, failingLog?: string, blastRadiusProof?: string,
  * }} input */
 export function draftBody({
   title,
@@ -172,6 +178,7 @@ export function draftBody({
   prUrl = PR_URL_PLACEHOLDER,
   number,
   failingLog,
+  blastRadiusProof,
 }) {
   const paths = files.map(f => f.filename);
   const out = [
@@ -219,7 +226,7 @@ export function draftBody({
         failingLog ? redOutput(failingLog) : '',
       ].join('\n')
     );
-  out.push(blastRadius(paths));
+  out.push(blastRadius(paths, blastRadiusProof));
   const lock = lockedCitation(paths);
   if (lock)
     out.push(
@@ -240,7 +247,10 @@ export function missingEvidence(input) {
     if (!input.failingRun && !input.failingLog)
       needs.push('--failing-run URL or --failing-log PATH (red evidence)');
   }
-  if (!input.files.some(f => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f.filename)))
+  if (
+    !input.blastRadiusProof &&
+    !input.files.some(f => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f.filename))
+  )
     needs.push(
       'Blast radius proof: a test, command or run demonstrating safety (CI advisory)'
     );
@@ -346,6 +356,7 @@ function parse(argv) {
     else if (f === '--base') a.base = v();
     else if (f === '--repo') a.repo = path.resolve(v());
     else if (f === '--summary') a.summary = v();
+    else if (f === '--blast-radius-proof') a.blastRadiusProof = v();
     else if (f === '--label') a.labels.push(v());
     else if (f === '--metric') a.metric = v();
     else if (f === '--metric-after') a.metricAfter = v();
@@ -367,6 +378,7 @@ function parse(argv) {
     else if (f === '--wip-override') a.wipOverride = v();
     else if (f === '--dry-run') a.dryRun = true;
     else if (f === '--no-push') a.noPush = true;
+    else if (f === '--expected-head') a.expectedHead = v() ?? '';
     else if (f === '--no-repair-reserve') a.noRepairReserve = true;
     else if (f.startsWith('--no-repair-reserve='))
       a.priorityError = '--no-repair-reserve takes no value';
@@ -575,11 +587,20 @@ export async function main(
     log(`FAIL  priority: ${a.priorityError}`);
     return 2;
   }
-  const git = (args, options = {}) =>
-    execute('git', args, { cwd: a.repo, ...options });
+  const git = (args, options = {}) => {
+    const opts = { cwd: a.repo, ...options };
+    if (args[0] === 'push') {
+      const verifier = path.join(
+        import.meta.dirname,
+        'hooks/verify-git-hooks.sh'
+      );
+      return execute('bash', [verifier, '--push', ...args.slice(1)], opts);
+    }
+    return execute('git', args, opts);
+  };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (--ready, --auto-merge arm shipping after green gates); --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -587,7 +608,23 @@ export async function main(
     log('FAIL  target: update requires a positive PR number');
     return 2;
   }
+  if (
+    a.expectedHead !== undefined &&
+    (a.cmd !== 'open' || a.number || !/^[0-9a-f]{40}$/.test(a.expectedHead))
+  ) {
+    log(
+      'FAIL  publication-head: --expected-head requires open and a full commit SHA'
+    );
+    return 2;
+  }
   try {
+    if (
+      a.expectedHead &&
+      git(['rev-parse', 'HEAD']).stdout.trim() !== a.expectedHead
+    )
+      throw new Error(
+        'publication-head: checkout does not match --expected-head'
+      );
     let pr;
     if (a.number || (!a.bodyFile && a.cmd !== 'open')) {
       const target =
@@ -611,7 +648,7 @@ export async function main(
       throw new Error('target: GitHub returned a different PR');
     let files,
       subjects = [],
-      head = 'HEAD',
+      head = a.expectedHead ?? 'HEAD',
       baseRef = `origin/${a.base}`;
     if (pr && a.number) {
       const pages = githubJson(
@@ -645,8 +682,8 @@ export async function main(
       }
     } else {
       const { changedFiles } = await import('./preflight-changed.mjs');
-      files = changedFiles(a.repo, baseRef).files;
-      subjects = git(['log', '--format=%s', `origin/${a.base}..HEAD`])
+      files = changedFiles(a.repo, baseRef, a.expectedHead).files;
+      subjects = git(['log', '--format=%s', `${baseRef}..${head}`])
         .stdout.trim()
         .split('\n')
         .filter(Boolean);
@@ -654,7 +691,7 @@ export async function main(
         if (f.status === 'modified' && /\.(?:test|spec)\./.test(f.filename))
           f.patch = git([
             'diff',
-            `origin/${a.base}...HEAD`,
+            `${baseRef}...${head}`,
             '--',
             f.filename,
           ]).stdout;
@@ -788,48 +825,10 @@ export async function main(
     try {
       const bodyFile = path.join(dir, 'body.md');
       writeFileSync(bodyFile, withSessionMarker(body));
-      const branchResult = git(['branch', '--show-current']);
-      const branch = branchResult.stdout.trim();
-      const local = git(['rev-parse', 'HEAD']);
-      const expectedHead = local.stdout.trim();
-      if (
-        branchResult.status !== 0 ||
-        !branch ||
-        local.status !== 0 ||
-        !/^[0-9a-f]{40}$/.test(expectedHead)
-      )
-        throw new Error(
-          'publication-head: cannot resolve the intended branch and commit'
-        );
-      if (!a.noPush) {
-        const push = git(['push', '-u', 'origin', 'HEAD'], {
-          stdio: 'inherit',
-        });
-        if (push.status !== 0) return push.status ?? 1;
-      }
-      // A narrow origin.fetch may not map this branch to @{upstream}: prove the
-      // remote head and name it; never re-push or bypass publication gates.
-      const remoteRef = `refs/heads/${branch}`;
-      const published = git(
-        ['ls-remote', '--exit-code', '--heads', 'origin', remoteRef],
-        { timeout: 30_000 }
-      );
-      if (published.status !== 0)
-        throw new Error(
-          `publication-head: remote head unavailable for ${branch}`
-        );
-      const refs = published.stdout
-        .trim()
-        .split(/\r?\n/)
-        .map(line => line.trim().split(/\s+/));
-      if (
-        refs.length !== 1 ||
-        refs[0][0] !== expectedHead ||
-        refs[0][1] !== remoteRef
-      )
-        throw new Error(
-          `publication-head: remote head does not match the intended commit for ${branch}`
-        );
+      const published = publishHead(git, a);
+      if ('status' in published) return published.status;
+      const { branch } = published;
+      const keepDraft = keepPublicationDraft({ body, branch, title, labels });
       const made = github(
         a.repo,
         [
@@ -845,7 +844,7 @@ export async function main(
           title,
           '--body-file',
           bodyFile,
-          ...(a.draft ? ['--draft'] : []),
+          ...(a.draft || keepDraft ? ['--draft'] : []),
           ...labels.flatMap(l => ['--label', l]),
         ],
         { once: true, priority: capacityPriority }
@@ -865,7 +864,17 @@ export async function main(
         ]);
         if (edited.status !== 0) return edited.status ?? 1;
       }
-      if (made.status === 0 && armShipping(github, a, url, log)) return 1;
+      if (
+        made.status === 0 &&
+        !keepDraft &&
+        armShipping(
+          github,
+          { ...a, ready: a.draft || a.ready, autoMerge: true },
+          url,
+          log
+        )
+      )
+        return 1;
       return made.status ?? 1;
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -874,24 +883,6 @@ export async function main(
     log(`FAIL  ${error.message}`);
     return 1;
   }
-}
-
-/** `--ready` marks the draft ready, `--auto-merge` arms squash auto-merge; both run only after every gate passes. */
-function armShipping(github, a, target, log) {
-  const steps = [];
-  if (a.ready) steps.push(['pr', 'ready', target]);
-  if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
-  for (const step of steps) {
-    const r = github(a.repo, [...step, '--repo', REPOSITORY]);
-    if (r.status !== 0) {
-      log(
-        `FAIL  ${step[1]}: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
-      );
-      return 1;
-    }
-    log(`armed ${step[1]} for ${target}`);
-  }
-  return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

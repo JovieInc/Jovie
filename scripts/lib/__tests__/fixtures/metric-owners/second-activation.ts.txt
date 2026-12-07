@@ -1,0 +1,9 @@
+// A second home for activation: counts users whose profile finished
+// onboarding instead of reading the served funnel stage.
+import { sql } from 'drizzle-orm';
+
+export const activatedCreatorsSql = sql`
+  SELECT count(DISTINCT cp.user_id)
+  FROM creator_profiles cp
+  WHERE cp.onboarding_completed_at IS NOT NULL
+`;

@@ -1,6 +1,6 @@
 ---
 id: api-reference
-title: API Reference
+title: Jovie API Reference
 description: Technical reference for Jovie's public artist profile API and OpenAPI contract.
 documentType: reference
 category: developers
@@ -21,7 +21,7 @@ productSourceRefs:
 launchPath: false
 ---
 
-# API Reference
+# Jovie API Reference
 
 Jovie currently publishes one public API: an anonymous, read-only JSON surface
 for artist profiles. The capability index at
@@ -42,13 +42,13 @@ The human-oriented guide is [`https://jov.ie/developers`](https://jov.ie/develop
 - `GET https://jov.ie/api/v1/openapi.json` -- canonical OpenAPI 3.1 contract.
 - `GET https://jov.ie/openapi.json` -- equivalent conventional discovery URL.
 
-Replace `{username}` with a current public Jovie handle discovered from an
-artist's own profile or the sitemap. The generic example below is deliberately
-not presented as a provisioned fixture:
+Replace `{username}` with a current public Jovie handle from an artist's own
+profile or the sitemap. The quickstart below uses
+[a live public profile](https://jov.ie/api/v1/tim).
 
 ```bash
 curl https://jov.ie/api/v1
-curl https://jov.ie/api/v1/{username}
+curl -i https://jov.ie/api/v1/tim
 ```
 
 Unknown or non-public handles return JSON `404`.
@@ -62,22 +62,28 @@ sensitive information.
 
 ## Rate limits and response headers
 
-Only `GET /api/v1/{username}` consumes the public artist-profile bucket: 100
-requests per client IP in each fixed 60-second window. The bucket is durable
-across application instances through Redis. The static `/api/v1` capability
-index and the OpenAPI discovery routes do not consume this bucket.
+`GET /api/v1/{username}`, `POST /api/v1/music/resolve`, and
+`POST /api/mcp/{username}` share a quota of 100 requests per client IP in each
+fixed 60-second window. Redis tracks the quota across application instances.
+The static `/api/v1` capability index and OpenAPI discovery routes are
+available without using this quota.
 
 The index also returns a `versioning` object with the active `v1` identifier,
 the URL-versioning rules, and the policy URL, so an agent can discover the
 lifecycle contract without guessing or parsing prose.
 
-Successful profile responses, including typed `404` responses, include the
-current IETF HTTPAPI draft fields:
+Profile responses include the IETF HTTPAPI draft-12 fields when the service
+knows the current quota. This includes typed `404` responses.
 
 ```text
 RateLimit-Policy: "public-artist";q=100;w=60
-RateLimit: "public-artist";r=99;t=60
+RateLimit: "public-artist";a=99;w=57
 ```
+
+The policy reports the quota (`q`) and nominal window (`w`) in seconds.
+`RateLimit` reports available requests (`a`) in the effective window (`w`)
+in seconds. Browser clients making anonymous cross-origin profile requests can
+read these fields and `Retry-After`.
 
 `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` remain
 available for compatibility with existing clients. A `429` response includes
@@ -94,22 +100,19 @@ instead of the former one-hour public cache. This intentionally increases
 origin work until a bounded internal cache can safely separate response data
 from caller-specific headers.
 
-The field names follow the current
-[IETF HTTPAPI RateLimit draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-11);
-the `X-RateLimit-*` fields are legacy compatibility fields.
+The new fields follow the current Internet-Draft. [IETF HTTPAPI RateLimit draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-12)
 
 ## Versioning and lifecycle
 
-The `v1` public artist API is active and is not deprecated. Additive changes
-remain within `v1`; a breaking contract requires a new versioned path. Active
-`v1` responses therefore do not emit `Deprecation` or `Sunset` headers.
+The `v1` public artist API is active. Additive changes remain within `v1`.
+Breaking changes require a new versioned path.
 
 The machine-readable OpenAPI contract repeats this policy in its
 `x-jovie-versioning` extension: the strategy is URL versioning, additive
 changes remain within the active version, and breaking changes receive a new
-URL version. `Deprecation` follows RFC 9745 and `Sunset` follows RFC 8594;
-both are inactive until a version is genuinely retired and a dated migration
-policy is published.
+URL version. Jovie sends `Deprecation` under RFC 9745 when it deprecates a
+version and publishes migration guidance. Jovie sends `Sunset` under
+RFC 8594 when it announces a dated retirement for a deprecated version.
 
 Responses expose the owned policy page with a `Link` relation:
 

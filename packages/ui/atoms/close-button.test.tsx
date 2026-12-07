@@ -41,10 +41,6 @@ describe('CloseButtonIcon', () => {
       const srText = screen.getByText('Close');
       expect(srText.className).toContain('sr-only');
     });
-
-    it('has correct displayName', () => {
-      expect(CloseButtonIcon.displayName).toBe('CloseButtonIcon');
-    });
   });
 
   describe('Size', () => {

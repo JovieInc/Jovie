@@ -4,13 +4,30 @@ export const ONBOARDING_CAPTURE_ROUTES = [
   'waitlist-reserved',
 ].map(state => `/renders/onboarding/${state}`);
 
+export const ONBOARDING_CHECKOUT_CAPTURE_ROUTE = '/onboarding/checkout';
+const MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE = '/auth/macos/complete';
+const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
+const MAC_SIGNIN_HANDBACK_FILE =
+  'apps/web/app/(auth)/auth/macos/complete/page.tsx';
+
+const CHECKOUT_CLIENT_FILE =
+  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
   /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
 
+const WAITLIST_RECEIPT_ROUTE = '/renders/onboarding/waitlist-reserved';
+const WAITLIST_RECEIPT_FILES = new Set([
+  'apps/web/lib/auth/provision.ts',
+  'apps/web/lib/auth/waitlist-access.ts',
+]);
+
 function isOnboardingCaptureRoute(route) {
   return (
-    route === WAITLIST_SEARCH_ROUTE || ONBOARDING_CAPTURE_ROUTES.includes(route)
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE ||
+    route === WAITLIST_SEARCH_ROUTE ||
+    ONBOARDING_CAPTURE_ROUTES.includes(route)
   );
 }
 
@@ -21,25 +38,42 @@ const COMPONENTS = new Set([
   'OnboardingSpotifyArtistPickerCard',
   'OnboardingStartStepRail',
   'OnboardingToolField',
+  'OnboardingToolStatusCards',
+  // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
+  'ChatProposeNextStepCard',
+  'chatProposeNextStepCardModel',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
   'WaitlistSuccessView',
 ]);
 const DEPENDENCIES = new Set([
+  'apps/web/app/api/chat/onboarding-handler.ts',
   'apps/web/app/api/onboarding/conversation/route.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
+  'apps/web/lib/onboarding/handle-availability.ts',
   'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
   'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
   'apps/web/lib/render-fixture-policy.ts',
-  ...['artist-search-turn', 'classifier', 'engine', 'route'].map(
-    name => `apps/web/lib/chat/onboarding-script/${name}.ts`
-  ),
+  ...[
+    'artist-search-turn',
+    'classifier',
+    'engine',
+    'respond',
+    'route',
+    'script',
+  ].map(name => `apps/web/lib/chat/onboarding-script/${name}.ts`),
 ]);
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (file === MAC_SIGNIN_HANDBACK_FILE)
+    return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
+  if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
+    return ['/auth/native-return'];
+  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
+  if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
       file
@@ -56,7 +90,11 @@ export function onboardingCaptureRoutes(file) {
 }
 
 export async function installOnboardingCapture(page, route) {
-  if (!isOnboardingCaptureRoute(route)) return;
+  if (
+    !isOnboardingCaptureRoute(route) ||
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
+  )
+    return;
   await page.route('**/api/auth/get-session*', request =>
     request.fulfill({
       json: {
@@ -103,10 +141,29 @@ export async function installOnboardingCapture(page, route) {
 }
 
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
+  if (route === MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE) {
+    await page
+      .getByRole('heading', { name: 'Return to Jovie' })
+      .waitFor({ state: 'visible', timeout });
+    await page
+      .getByText('This sign-in link is missing required information.', {
+        exact: false,
+      })
+      .waitFor({ state: 'visible', timeout });
+    return { state: MAC_SIGNIN_HANDBACK_RECOVERY, presentationOnly: true };
+  }
   if (!isOnboardingCaptureRoute(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
-  await page.getByTestId(state).waitFor({ state: 'visible', timeout });
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
+  if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
+    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    await visible(offer);
+    await visible(
+      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
+    );
+    return { state, presentationOnly: true };
+  }
+  await visible(page.getByTestId(state));
   if (route === WAITLIST_SEARCH_ROUTE) {
     const field = page.getByRole('combobox', {
       name: 'Search Spotify artists',
@@ -172,6 +229,11 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
 }
 
 export function hasOnboardingCaptureState(route, observed) {
+  if (route === MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE)
+    return (
+      observed?.state === MAC_SIGNIN_HANDBACK_RECOVERY &&
+      observed.presentationOnly === true
+    );
   return (
     !isOnboardingCaptureRoute(route) ||
     (observed?.state === `onboarding-${route.split('/').at(-1)}` &&

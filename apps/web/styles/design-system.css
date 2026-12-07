@@ -14,6 +14,15 @@
 @import "./linear-tokens.css";
 /* Generated from design/tokens.json (JOV #12009) — pnpm tokens:build */
 @import "./generated/design-tokens.css";
+
+/* ASR-041: apply metric colour to data marks only. */
+:root {
+  --metric-followers: var(--color-accent-blue-text);
+  --metric-streams: var(--color-success-text);
+  --metric-revenue: var(--color-accent-purple-text);
+  --metric-clicks: var(--color-accent-pink-text);
+  --metric-other: var(--color-accent-purple-text);
+}
 /* DESIGN AGENT: Carbon palette synced to shell-v1 */
 /* Tokens updated: bg-page #06070a, surface0 #0a0b0e, surface1 #101216, 
    surface2 #161a20, contentSurface #0a0c0f, border #171a20 */
@@ -22,6 +31,22 @@
    THEME INPUTS - The only 3 variables needed
    ============================================ */
 :root {
+  --gradient-accent-blue: radial-gradient(
+    circle,
+    var(--color-accent-blue),
+    transparent
+  );
+  --gradient-accent-purple: radial-gradient(
+    circle,
+    var(--color-accent-purple),
+    transparent
+  );
+  --gradient-accent-pink: radial-gradient(
+    circle,
+    var(--color-accent-pink),
+    transparent
+  );
+
   /* Public shell semantic aliases — preserve current public surface values while
      centralizing the contract used by marketing and legal layouts. */
   --public-shell-header-offset: var(--linear-header-height);
@@ -150,6 +175,8 @@
   /* Founder lock 2026-09-25: main content panel is a flat, borderless
      inset — no hairline ring, soft elevation only (see AppShellFrame). */
   --app-shell-shadow: 0 14px 30px rgba(0, 0, 0, 0.045);
+  --sidebar-active-glow: 0 0 20px
+    color-mix(in oklab, var(--color-accent-blue) 14%, transparent);
   --app-shell-sidebar-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.022), 0 14px 28px rgba(0, 0, 0, 0.035);
   --app-shell-card-shadow: none;
@@ -2179,6 +2206,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Founder lock 2026-09-25: main content panel is a flat, borderless
      inset — no hairline ring, soft elevation only (see AppShellFrame). */
   --app-shell-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  --sidebar-active-glow: 0 0 20px
+    color-mix(in oklab, var(--color-accent-blue) 14%, transparent);
   --app-shell-sidebar-shadow:
     0 0 0 1px rgba(168, 176, 195, 0.05), 0 12px 28px rgba(0, 0, 0, 0.18);
   --app-shell-drawer-shadow:
@@ -2692,8 +2721,25 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (max-width: 767px) {
+  /* The mobile rail is content-sized (no dead gap under it), so a bare 100%
+     never resolved: the card fell to its 13rem floor and the art to 48px on
+     every phone, with free space below. Give the rail the reserved card
+     height as its flex basis; it shrinks only when the home region is
+     shorter, which is the one case canon compacts the art. Embedded
+     previews (onboarding, bento) keep their host's scroll contract and the
+     compact card, so they are left out. */
   [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"]
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
+    )
+    [data-testid="profile-home-rail"]:has(> [data-presentation="featured"]) {
+    flex: 0 1 calc(var(--spacing) * 80);
+    min-height: calc(var(--spacing) * 52);
+  }
+
+  [data-testid="profile-compact-surface"]:not(
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
     )
     [data-testid="profile-home-rail"]
     > [data-presentation="featured"] {
@@ -2776,10 +2822,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 
 .profile-mode-card[data-accent="pulse"] {
   --profile-mode-card-accent: var(--noir-ion-pulse);
-}
-
-.profile-mode-card[data-accent="orange"] {
-  --profile-mode-card-accent: var(--noir-ion-orange);
 }
 
 .profile-mode-card[data-accent-strength="art"] {
@@ -3450,6 +3492,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* 40px (was 36px) */
   --text-5xl: 3rem;
   /* 48px */
+  --text-display: 5rem;
+  /* 80px marketing H1 (hero 80/600/-0.045em) */
 
   /* Line heights — must match globals.css @theme values (Tailwind v4 source of truth) */
   --leading-none: 1;
@@ -3515,6 +3559,83 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* 128px */
   --space-40: 10rem;
   /* 160px */
+}
+
+/* ============================================
+   MARKETING TOKENS (--mk-*, --marketing-accent-*, --glow-*)
+   Marketing-only layout, header, card and aspect metrics plus the cinematic
+   accent family and its glow parts. Values come from the 2026-12-04 brand
+   system convergence; colors mirror apps/web/design/ziawi-color-sot.json
+   (marketingAccents, glow) and a test pins the two together. App surfaces
+   keep --ds-public-* and never read --mk-*. Exported to Figma by
+   scripts/design/design-token-export.mjs.
+   ============================================ */
+:root {
+  /* Layout: 1440 desktop, 1248 content, 96 gutter. --ds-public-content-max
+     (1298) stays the outer public max. */
+  --mk-content-max: 1248px;
+  --mk-gutter-desktop: 96px;
+  --mk-gutter-tablet: 40px;
+  --mk-gutter-mobile: 20px;
+  --mk-gutter-small: 16px;
+  --mk-gutter: var(--mk-gutter-mobile);
+  --mk-prose-max: 680px;
+
+  /* Section rhythm */
+  --mk-section-gap: var(--space-32);
+  --mk-closing-gap: var(--space-40);
+  --mk-section-gap-mobile: var(--space-24);
+  --mk-bento-gap: var(--space-4);
+
+  /* Header: 64px bar, 24px wordmark (Tim, 2026-12-04), 44px hit target.
+     --linear-header-height (72px) stays for the app/public shell offset. */
+  --mk-header-height: 64px;
+  --mk-wordmark-height: 24px;
+  --mk-hit-target: 44px;
+  --mk-header-rest-opacity-nav: 0.45;
+  --mk-header-rest-opacity-mark: 0.6;
+  --mk-header-rest-opacity-cta: 0.88;
+
+  /* Cinematic aspect ratios (album art is never cropped to these) */
+  --mk-aspect-cinema-2-1: 2 / 1;
+  --mk-aspect-cinema-2-40: 2.4 / 1;
+  --mk-aspect-fallback-16-9: 16 / 9;
+
+  /* Bento card: neutral two-shade fill (allowed), radius-2xl, inner hairline */
+  --mk-card-fill: linear-gradient(#1a1a1c, #111112);
+  --mk-card-hairline: rgba(255, 255, 255, 0.05);
+  --mk-card-radius: var(--radius-2xl, 20px);
+
+  /* Glow caps: one focal glow per section; bloom core never above 0.25 */
+  --glow-bloom-alpha-max: 0.25;
+  --glow-bloom-alpha-default: 0.18;
+  --glow-halo-alpha: 0.12;
+  --glow-edge-alpha: 0.6;
+  --glow-edge-width: 1px;
+  --glow-dot-size: 6px;
+
+  /* Per accent: edge (1px light), bloom (core), halo (soft) */
+  --glow-ion-edge: rgba(63, 175, 243, 0.6);
+  --glow-ion-bloom: rgba(63, 175, 243, 0.18);
+  --glow-ion-halo: rgba(63, 175, 243, 0.12);
+  --glow-ultra-edge: rgba(167, 137, 240, 0.6);
+  --glow-ultra-bloom: rgba(167, 137, 240, 0.18);
+  --glow-ultra-halo: rgba(167, 137, 240, 0.12);
+  --glow-pulse-edge: rgba(235, 106, 198, 0.6);
+  --glow-pulse-bloom: rgba(235, 106, 198, 0.18);
+  --glow-pulse-halo: rgba(235, 106, 198, 0.12);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --mk-gutter: var(--mk-gutter-tablet);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --mk-gutter: var(--mk-gutter-desktop);
+  }
 }
 
 /* ============================================
@@ -4153,8 +4274,8 @@ html:not(.dark) .smart-link-powered-by {
       0 0 0 2px var(--linear-bg-page),
       0 0 0 4px var(--color-border-focus);
     transition:
-      box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1),
-      border-color 150ms cubic-bezier(0.32, 0.72, 0, 1);
+      box-shadow var(--duration-subtle) var(--ease-drawer),
+      border-color var(--duration-subtle) var(--ease-drawer);
   }
 }
 

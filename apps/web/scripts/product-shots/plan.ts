@@ -5,6 +5,7 @@
  * (scripts/product-shots/plan.test.ts).
  */
 import {
+  PRODUCT_SHOT_DPR,
   PRODUCT_SHOT_MOBILE_SUFFIX,
   type ProductShotSpec,
 } from '../../lib/screenshots/product-shots';
@@ -53,6 +54,80 @@ export interface ShotManifestEntry {
   readonly renderedAt: string;
   readonly sources: readonly string[];
   readonly bytes: { readonly avif: number; readonly webp: number };
+  /** Facts measured at capture time; read by art-direction/product-shots.mjs. */
+  readonly capture?: ShotCaptureFacts;
+}
+
+export interface ShotCaptureFacts {
+  /** Device pixels per CSS px the crop was captured at. */
+  readonly dpr: number;
+  /** CSS px size of the crop. Output pixels are exactly this times dpr. */
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+  /** Smallest computed font-size inside the crop, CSS px; null if no text. */
+  readonly minTextPx: number | null;
+  /** Always empty in a published entry: truncation fails the capture. */
+  readonly truncated: readonly string[];
+  /** Always empty in a published entry: empty art fails the capture. */
+  readonly emptyArt: readonly string[];
+  /** Artwork slot boxes in CSS px relative to the crop (pixel check input). */
+  readonly artSlots: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly h: number;
+  }[];
+}
+
+/** Hero shots are captured at 3x, everything else at the 2x minimum. */
+export const HERO_SHOT_DPR = 3;
+
+export function shotDpr(spec: Pick<ProductShotSpec, 'id' | 'dpr'>): number {
+  const dpr =
+    spec.dpr ??
+    (spec.id.startsWith('home-hero-') ? HERO_SHOT_DPR : PRODUCT_SHOT_DPR);
+  if (
+    dpr < PRODUCT_SHOT_DPR ||
+    (spec.id.startsWith('home-hero-') && dpr < HERO_SHOT_DPR)
+  ) {
+    throw new Error(
+      `${spec.id}: dpr ${dpr} is below the media standard minimum`
+    );
+  }
+  return dpr;
+}
+
+/**
+ * A captured crop is published at its native pixels. Resampling softens
+ * text, so a crop wider than the largest display width is an error to fix in
+ * the spec (tighten the crop or raise displayWidth), and a screenshot whose
+ * pixel size is not exactly cssSize x dpr means the capture DPR was wrong.
+ */
+export function assertNativeCapture(input: {
+  readonly id: string;
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+  readonly displayWidth: number;
+  readonly dpr: number;
+  readonly pixelWidth: number;
+  readonly pixelHeight: number;
+}): void {
+  const { id, cssWidth, cssHeight, displayWidth, dpr } = input;
+  if (cssWidth > displayWidth) {
+    throw new Error(
+      `${id}: crop is ${cssWidth} CSS px wide but displayWidth is ${displayWidth}; publishing would resample the capture. Capture at the display size instead.`
+    );
+  }
+  const expectedWidth = cssWidth * dpr;
+  const expectedHeight = cssHeight * dpr;
+  if (
+    input.pixelWidth !== expectedWidth ||
+    input.pixelHeight !== expectedHeight
+  ) {
+    throw new Error(
+      `${id}: screenshot is ${input.pixelWidth}x${input.pixelHeight} but ${cssWidth}x${cssHeight} CSS px at ${dpr}x is ${expectedWidth}x${expectedHeight}`
+    );
+  }
 }
 
 /**
@@ -91,6 +166,21 @@ export function isShotStale(
       entry.specHash !== hashShotSpec(variant)
     );
   });
+}
+
+/**
+ * Ids of shots whose sources or spec changed since they were rendered. This is
+ * a repair signal read after merge (scripts/product-shots/report-stale.ts),
+ * never a merge gate: a stale image is re-rendered, it does not block a PR.
+ */
+export function staleShotIds(
+  repoRoot: string,
+  shots: readonly ProductShotSpec[],
+  manifest: Readonly<Record<string, ShotManifestEntry | undefined>>
+): string[] {
+  return shots
+    .filter(spec => isShotStale(repoRoot, spec, manifest))
+    .map(spec => spec.id);
 }
 
 /** Shots to render for these args; unknown `--only` ids fail loudly. */

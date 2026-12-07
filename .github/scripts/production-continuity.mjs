@@ -142,11 +142,12 @@ export function aggregateContinuity(observations, { now = new Date() } = {}) {
     unknownTargets: unknown.map(item => item.id),
     unknownReasons: unknown.map(item => item.reason ?? 'unknown'),
     incidentClasses: [...new Set(unhealthy.map(item => item.incidentClass))],
-    requiresFounderNotification: unhealthy.length > 0,
-    // Every unhealthy verdict is admitted to Summer's No Unattended Red queue.
-    // A stale production is a release-pipeline failure, not a provider outage,
-    // so it routes as production-controller-failed (gem investigates) instead
-    // of provider-unavailable. It used to be skipped, so only the founder knew.
+    requiresFounderNotification: unhealthy.some(
+      item =>
+        item.incidentClass !== FRESHNESS_INCIDENT_CLASS ||
+        item.unshippedAgeSeconds >= 7200
+    ),
+    // Independence from founder paging keeps stale production in the release repair queue.
     requiresAgentIngress: unhealthy.length > 0,
     agentIngressFailure: unhealthy.some(
       item => item.incidentClass !== FRESHNESS_INCIDENT_CLASS
@@ -642,6 +643,7 @@ export async function runCli({
         `unknown_targets=${result.unknownTargets.join(',')}`,
         `unknown_reasons=${result.unknownReasons.join(',')}`,
         `incident_key=${incidentKey}`,
+        `requires_founder_notification=${result.requiresFounderNotification}`,
         `requires_agent_ingress=${result.requiresAgentIngress}`,
         `agent_ingress_failure=${result.agentIngressFailure}`,
       ].join('\n') + '\n',

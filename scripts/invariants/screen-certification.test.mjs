@@ -621,10 +621,13 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     ]);
   });
 
-  it('registers the canonical Links workspace and its legacy redirect', () => {
+  it('binds the Links workspace to its rendered proof route', () => {
+    assert.equal(SCREEN_PROOF_ROUTES['web.links'], '/app/links');
     const sources = [
       'apps/web/app/app/(shell)/links/page.tsx',
       'apps/web/app/app/(shell)/dashboard/links/page.tsx',
+      'apps/web/app/app/(shell)/links/links-data.ts',
+      'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
     ];
     const screen = SCREEN_REGISTRY.find(entry => entry.id === 'web.links');
 
@@ -4182,18 +4185,19 @@ if (p.endsWith('/zip')) {
   });
 
   it('registers marketing and neutral render fixture sources for certification', () => {
+    const id = 'web.marketing-renders';
     const source = 'apps/web/app/(marketing)/renders/';
     const neutralSource =
       'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx';
-    const screen = SCREEN_REGISTRY.find(
-      entry => entry.id === 'web.marketing-renders'
-    );
+    const founderFunnelSource =
+      'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx';
+    const screen = SCREEN_REGISTRY.find(entry => entry.id === id);
 
     assert.deepEqual(screen, {
-      id: 'web.marketing-renders',
+      id,
       platform: 'web',
       owner: 'marketing-renders',
-      sources: [source, neutralSource],
+      sources: [source, neutralSource, founderFunnelSource],
       viewports: ['desktop', 'mobile'],
     });
 
@@ -4201,17 +4205,14 @@ if (p.endsWith('/zip')) {
       changedFiles: [
         { path: `${source}page.tsx`, status: 'M' },
         { path: `${source}[state]/page.tsx`, status: 'M' },
-        { path: neutralSource, status: 'A' },
+        { path: neutralSource, status: 'M' },
+        { path: founderFunnelSource, status: 'A' },
       ],
       headSha: HEAD,
     });
     assert.deepEqual(result.issues, []);
     assert.deepEqual(result.changedScreens, [
-      {
-        id: 'web.marketing-renders',
-        verdict: 'evidence-required',
-        findings: [],
-      },
+      { id, verdict: 'evidence-required', findings: [] },
     ]);
   });
 

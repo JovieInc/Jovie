@@ -2,24 +2,14 @@
  * Claim-integrity guard for high-reach artists (taste default, Tim may
  * override; 2026-10-20).
  *
- * Claim proof today is an exact Spotify artist-ID match, so anyone who picks
- * an artist in search could attach that artist's identity to their account.
- * Above a reach threshold the identity is never attached self-serve. The
- * request is stored on the requester's own profile instead:
- *
- *   awaiting_payment ──(checkout.session.completed)──▶ pending_verification
- *   pending_verification ──(operator, follow-up)──▶ verified | rejected
- *
- * Until `verified`, the Spotify identity is not linked to the profile, so no
- * public page, release import or DSP enrichment attributes it to the
- * requester. Payment is never blocked and never grants verification.
- * Below the threshold the self-serve flow is unchanged.
- *
- * Reach signal: Spotify followers. Monthly listeners are not exposed by the
- * Spotify Web API and are not stored anywhere in Jovie (see
- * `post-selection-writing-brief.ts`, always null), so followers are the best
- * signal available at claim time. Unknown reach is not treated as high reach
- * here; callers that must fail closed (the /claim entry) do so explicitly.
+ * A Spotify artist-ID match alone does not prove ownership. Above the follower
+ * threshold, the request stays on the requester's profile and never attaches
+ * the identity before verification. Payment records a paid request, not proof.
+ * Unknown reach is classified by callers: a Spotify outage creates a reach
+ * hold, which keeps both payment and identity decisions pending independently.
+ * Below-threshold self-serve claims retain their separate proof requirement.
+ * Followers are the available reach signal; Spotify does not expose monthly
+ * listeners (see `post-selection-writing-brief.ts`).
  *
  * Pure module: no I/O. Persistence lives in `claim-verification.server.ts`.
  */
@@ -39,6 +29,9 @@ export const CLAIM_VERIFICATION_REACH_SIGNAL = 'spotify_followers' as const;
 
 /** Key under `creator_profiles.settings`. */
 export const CLAIM_VERIFICATION_SETTINGS_KEY = 'claimVerification' as const;
+
+// Summer card key namespace for privileged claim decisions.
+export const CLAIM_VERIFICATION_CARD_PREFIX = 'claim-verification_';
 
 export const CLAIM_VERIFICATION_SCHEMA = 'jovie-claim-verification/v1' as const;
 
@@ -69,6 +62,8 @@ export interface ClaimVerificationRecord {
   /** Stage timestamps (ISO) so request → paid → decided is measurable. */
   readonly requestedAt: string;
   readonly paidAt: string | null;
+  /** Spotify has not confirmed reach; payment never releases this hold. */
+  readonly reachUnknown?: boolean;
   /** Consented funnel journey, when known, so decisions are funnel stages. */
   readonly acquisitionId?: string | null;
   /** Operator decision (verified | rejected). */
@@ -399,16 +394,18 @@ export function isClaimVerificationOpen(
 }
 
 /**
- * Payment transition, applied by the Stripe checkout webhook. Returns null
- * when there is nothing to transition (no request, or already past payment),
- * which keeps webhook retries idempotent.
+ * Record payment on an unpaid open request. An existing
+ * payment or decided claim stays unchanged, keeping webhook retries idempotent.
+ * Reach remains held until Spotify confirms it.
  */
 export function markClaimVerificationPaid(
   record: ClaimVerificationRecord | null,
   paidAt: Date,
   acquisitionId?: string | null
 ): ClaimVerificationRecord | null {
-  if (record?.status !== 'awaiting_payment') return null;
+  if (!record || record.paidAt !== null || !isClaimVerificationOpen(record)) {
+    return null;
+  }
   return {
     ...record,
     status: 'pending_verification',

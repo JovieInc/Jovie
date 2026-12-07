@@ -12,7 +12,7 @@ export interface TitleMenuTriggerProps
 }
 
 const TITLE_MENU_TRIGGER_CLASS = cn(
-  'inline-flex h-7 min-w-0 max-w-full items-center gap-1 rounded-lg px-1.5',
+  'inline-flex h-7 min-w-0 max-w-full items-center gap-1 rounded-lg pe-3',
   'text-primary-token',
   'press',
   'hover:bg-surface-1 aria-expanded:bg-surface-1',

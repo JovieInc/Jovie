@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
   render as renderUi,
@@ -45,7 +46,10 @@ import {
 
 // LibrarySurface keeps its search in the URL through nuqs.
 function render(ui: Parameters<typeof renderUi>[0]) {
-  return renderUi(ui, { wrapper: NuqsAdapter });
+  return renderUi(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+    { wrapper: NuqsAdapter }
+  );
 }
 
 Element.prototype.scrollIntoView = vi.fn();
@@ -362,7 +366,7 @@ describe('LibrarySurface', () => {
     // Details keeps its semantic accent helper.
     expect(source).toContain('LibraryStatusGlyph');
     expect(source).toContain('libraryApprovalStatusDotClasses');
-    expect(source).toContain('PageToolbarTabButton');
+    expect(source).toContain('<AppSegmentControl');
     expect(source).toContain("variant={active ? 'secondary' : 'tertiary'}");
     expect(source).toContain('system-b-library-card--selected');
     expect(source).toContain('system-b-library-table-row-selected');
@@ -1553,30 +1557,31 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('keeps one share link across tabs and opens private file sharing from its menu', async () => {
+  it('keeps one share link across tabs and opens file sharing from its menu', async () => {
     const user = userEvent.setup();
-    renderLibrary([
-      buildAsset({
-        id: 'release-a',
-        title: 'Release A',
-        profileVisibility: 'hidden',
-        share: {
-          assetId: 'release-a',
-          visibility: 'private',
-          shareSlug: 'release-a',
-          accessToken: 'private-a',
-          shareUrl: 'https://jov.ie/p/private-a',
-          tokenRevokedAt: null,
-        },
-      }),
-    ]);
+    renderLibrary(
+      [
+        buildAsset({
+          id: 'release-a',
+          title: 'Release A',
+          profileVisibility: 'hidden',
+          share: {
+            assetId: 'release-a',
+            visibility: 'private',
+            shareSlug: 'release-a',
+            accessToken: 'private-a',
+            shareUrl: 'https://jov.ie/p/private-a',
+            tokenRevokedAt: null,
+          },
+        }),
+      ],
+      { profileId: 'profile-1', artistHandle: 'tim' }
+    );
 
     fireEvent.click(screen.getByTestId('library-release-row-release-a'));
     const drawer = within(screen.getByTestId('library-asset-drawer'));
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
-    expect(
-      drawer.queryByRole('button', { name: 'Share Privately' })
-    ).toBeNull();
+    expect(drawer.queryByRole('button', { name: 'Share Files' })).toBeNull();
     expect(drawer.getAllByTestId('library-asset-share-release-a')).toHaveLength(
       1
     );
@@ -1589,16 +1594,14 @@ describe('LibrarySurface', () => {
     await user.click(
       drawer.getByRole('button', { name: 'Share link actions for Release A' })
     );
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Share Files Privately' })
-    );
+    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
 
     expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     expect(drawer.getByTestId('work-private-share')).toHaveTextContent(
-      'Share files privately'
+      'Share Files'
     );
     expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(
       drawer.getByTestId('work-private-share')
@@ -1607,7 +1610,7 @@ describe('LibrarySurface', () => {
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
 
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
-    expect(drawer.queryByText('Share Files Privately')).toBeNull();
+    expect(drawer.queryByText('Share Files')).toBeNull();
     expect(drawer.queryByTestId('library-share-create-trigger')).toBeNull();
   });
 
@@ -1833,9 +1836,9 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /View DSP Distribution Details/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Spotify' })).toHaveAttribute(
+      'data-dsp-badge-stack'
+    );
 
     // Metrics the production schema does not carry are not offered at all.
     for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {
@@ -2002,6 +2005,7 @@ describe('LibrarySurface', () => {
       {
         access: 'public',
         handleUploadUrl: '/api/library/audio/upload-token',
+        onUploadProgress: expect.any(Function),
         contentType: 'audio/mpeg',
       }
     );
@@ -2365,7 +2369,7 @@ describe('LibrarySurface', () => {
     expect(screen.getByText('Never Say A Word')).toBeInTheDocument();
   });
 
-  it('moves focus and selection through the lifecycle tabs with the keyboard', () => {
+  it('moves focus and selection through the lifecycle tabs with the keyboard', async () => {
     renderLibrary([buildAsset()]);
 
     const allTab = screen.getByRole('tab', { name: 'All' });
@@ -2373,9 +2377,9 @@ describe('LibrarySurface', () => {
     const panel = screen.getByRole('tabpanel');
 
     allTab.focus();
-    fireEvent.keyDown(allTab, { key: 'ArrowRight' });
+    await userEvent.keyboard('{ArrowRight}');
 
-    expect(ideasTab).toHaveFocus();
+    await waitFor(() => expect(ideasTab).toHaveFocus());
     expect(ideasTab).toHaveAttribute('aria-selected', 'true');
     expect(ideasTab).not.toHaveAttribute('aria-pressed');
     expect(panel).toHaveAttribute('aria-labelledby', ideasTab.id);

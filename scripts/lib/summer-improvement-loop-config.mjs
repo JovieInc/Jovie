@@ -200,6 +200,15 @@ export function validateLoopConfig(cfg) {
   }
   if (net?.allow_mcp_servers) err('allow_mcp_servers must be false');
 
+  // Pause: a paused loop must say why and what turns it back on.
+  if (schedule.paused) {
+    if (!String(schedule.paused.reason ?? '').trim())
+      err('paused schedule must give a reason');
+    const when = schedule.paused.reenable_when;
+    if (!Array.isArray(when) || !when.length)
+      err('paused schedule must list reenable_when conditions');
+  }
+
   // Schedule and budget
   const budget = schedule.budget;
   if (budget?.type !== 'limit') err('deployment budget type must be limit');
@@ -306,4 +315,16 @@ export function redactBody(body) {
       r.authorization_token ? { ...r, authorization_token: '<redacted>' } : r
     ),
   };
+}
+
+/** Returns a refusal message when the committed config is paused, else null. */
+export function pausedRefusal(cfg, action) {
+  const paused = cfg?.schedule?.paused;
+  if (!paused) return null;
+  const when = (paused.reenable_when ?? []).map(c => `  - ${c}`).join('\n');
+  return [
+    `summer-improvement-loop is paused since ${paused.since}: ${paused.reason}`,
+    `Refusing ${action}. Remove the paused block in schedule.yaml once:`,
+    when,
+  ].join('\n');
 }

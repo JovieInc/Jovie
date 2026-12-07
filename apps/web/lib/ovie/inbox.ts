@@ -12,13 +12,18 @@ import {
   rankInteractionCases,
 } from './interaction-case';
 import { parseLinearAsk } from './linear-ask';
-import { SUMMER_CARD_ESCALATION_HOURS, type SummerCard } from './summer-cards';
+import {
+  pendingSummerInboxCards,
+  SUMMER_CARD_ESCALATION_HOURS,
+  type SummerCard,
+  summerBuyerScreenshotHref,
+} from './summer-cards';
 
 export type InboxDecisionTarget =
   | { readonly kind: 'visual'; readonly id: string; readonly surfaceId: string }
   | { readonly kind: 'linear'; readonly id: string }
   | { readonly kind: 'design'; readonly id: string; readonly dayBucket: string }
-  | { readonly kind: 'summer'; readonly id: string }
+  | { readonly kind: 'summer'; readonly id: string; readonly buyerCheck?: true }
   | {
       readonly kind: 'certification';
       readonly id: string;
@@ -51,6 +56,7 @@ export interface OvieInboxCase extends InteractionCase {
   /** Present on no-default cards; Home badges and ranks levels 1 and 2 first. */
   readonly escalation?: InboxEscalation | null;
   readonly body: string;
+  readonly buyerScreenshot?: { readonly href: string; readonly label: string };
   /** The 1-3 facts the decision turns on (`jovie.decision-card-copy/v1`). */
   readonly facts?: readonly string[];
   /** One-click answers offered by the asker (Linear `Options:` line). */
@@ -81,10 +87,10 @@ const pending = {
  * from 48h (`SUMMER_CARD_ESCALATION_HOURS`). Level 0 means not yet.
  */
 export function summerCardEscalation(
-  card: Pick<SummerCard, 'defaultDecision' | 'createdAt'>,
+  card: Pick<SummerCard, 'defaultDecision' | 'createdAt' | 'buyerScreenshot'>,
   now: Date
 ): InboxEscalation | null {
-  if (card.defaultDecision !== 'none') return null;
+  if (card.buyerScreenshot || card.defaultDecision !== 'none') return null;
   const created = Date.parse(card.createdAt);
   if (!Number.isFinite(created)) return null;
   const hours = Math.max(0, (now.getTime() - created) / 3_600_000);
@@ -95,7 +101,9 @@ export function summerCardEscalation(
   };
 }
 
-function summerCardDefault(card: SummerCard): InboxDecisionDefault | null {
+export function summerCardDefault(
+  card: SummerCard
+): InboxDecisionDefault | null {
   if (card.defaultDecision === 'none') return null;
   return {
     contract: 'jovie.decision-default/v1',
@@ -165,20 +173,23 @@ export function projectOvieInbox(
         : null,
     });
   }
-  for (const card of cards.filter(item => item.status === 'pending')) {
+  for (const card of pendingSummerInboxCards(cards, now)) {
+    const screenshot = card.buyerScreenshot;
     cases.push({
       ...pending,
       id: `summer-card:${card.id}`,
       kind: card.kind === 'spend' ? 'spend' : 'autonomous_action',
       source: { system: 'summer', id: card.id, revision: null },
-      title: card.title,
+      title: screenshot ? 'Would you buy this?' : card.title,
       body: [
         card.body,
         card.recipient ? `Recipient: ${card.recipient}` : null,
         card.amountUsd !== null ? `Amount: USD ${card.amountUsd}` : null,
-        card.defaultDecision === 'none'
-          ? 'No automatic default: this stays pending and escalates at 24 and 48 hours.'
-          : `If silent by ${card.decideBy}: ${summerCardDefault(card)?.summary}`,
+        screenshot
+          ? null
+          : card.defaultDecision === 'none'
+            ? 'No automatic default: this stays pending and escalates at 24 and 48 hours.'
+            : `If silent by ${card.decideBy}: ${summerCardDefault(card)?.summary}`,
       ]
         .filter(Boolean)
         .join('\n\n'),
@@ -195,7 +206,19 @@ export function projectOvieInbox(
       waitingUntil: card.defaultDecision === 'none' ? null : card.decideBy,
       decisionDefault: summerCardDefault(card),
       escalation: escalationOf(card),
-      decisionTarget: { kind: 'summer', id: card.id },
+      ...(screenshot
+        ? {
+            buyerScreenshot: {
+              href: summerBuyerScreenshotHref(screenshot),
+              label: screenshot.screenName,
+            },
+          }
+        : {}),
+      decisionTarget: {
+        kind: 'summer',
+        id: card.id,
+        ...(screenshot ? { buyerCheck: true } : {}),
+      },
     });
   }
   for (const row of inventory?.rows ?? []) {
@@ -358,82 +381,4 @@ export function projectSummerInbox(
   };
 }
 
-/** Build requests only for known adapters; a case never grants action authority. */
-export function inboxDecisionRequest(
-  target: InboxDecisionTarget,
-  decision: 'approve' | 'reject' | 'modify',
-  notes: string,
-  actionId: string
-) {
-  // Swipe-binary decisions (Tim, Ovie inbox model): rejecting a Summer card,
-  // design proposal or visual change needs no typed reason; Discuss carries
-  // opinions. Certification still records why evidence was refused.
-  if (
-    decision !== 'approve' &&
-    target.kind === 'certification' &&
-    !notes.trim()
-  )
-    throw new Error('Add a reason or requested changes.');
-  switch (target.kind) {
-    case 'linear':
-      // Approve carries the chosen option (or nothing for "Mark done"); a
-      // written reply is the answer itself. Both close the issue after
-      // recording the answer as a comment the asker reads back.
-      return {
-        url: '/api/admin/hud/tim-actions',
-        body: notes.trim()
-          ? { issueId: target.id, answer: notes.trim() }
-          : { issueId: target.id },
-      };
-    case 'visual':
-      if (decision === 'modify')
-        throw new Error('Reject with notes to request changes.');
-      return {
-        url: `/api/admin/hud/visual-qa/${encodeURIComponent(target.id)}/review`,
-        body: {
-          surfaceId: target.surfaceId,
-          decision: decision === 'approve' ? 'accepted' : 'rejected',
-          notes: notes.trim() || undefined,
-        },
-      };
-    case 'design':
-      if (decision === 'modify')
-        throw new Error('Reject with notes to request changes.');
-      return {
-        url: `/api/admin/design-lab/proposals/${encodeURIComponent(target.id)}/review`,
-        body: {
-          dayBucket: target.dayBucket,
-          decision:
-            decision === 'reject'
-              ? 'no'
-              : notes.trim()
-                ? 'yes-with-notes'
-                : 'yes',
-          notes: notes.trim() || null,
-        },
-      };
-    case 'summer':
-      if (decision === 'modify')
-        throw new Error('Request changes by rejecting with a comment.');
-      return {
-        url: `/api/ovie/summer-cards/${encodeURIComponent(target.id)}/decision`,
-        body: { decision, comment: notes.trim() || undefined },
-      };
-    case 'certification':
-      return {
-        url: '/api/ovie/certifications/decisions',
-        body: {
-          rowId: target.id,
-          evidenceDigest: target.evidenceDigest,
-          decision:
-            decision === 'approve'
-              ? 'approved'
-              : decision === 'reject'
-                ? 'rejected'
-                : 'changes_requested',
-          notes: notes.trim() || null,
-          actionId,
-        },
-      };
-  }
-}
+export { inboxDecisionRequest } from './inbox-decision-request';

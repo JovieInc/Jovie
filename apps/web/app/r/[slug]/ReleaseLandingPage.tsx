@@ -7,6 +7,7 @@
  * menu button top-right, streaming platform buttons below.
  */
 
+import { PlainButton } from '@jovie/ui';
 import { Download, Share2, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -19,7 +20,6 @@ import {
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { Icon } from '@/components/atoms/Icon';
 import { CreditList } from '@/components/molecules/CreditList';
-import { APP_ROUTES } from '@/constants/routes';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import {
   AlbumArtworkContextMenu,
@@ -58,6 +58,7 @@ import {
   getReleaseSharePathname,
   resolveReleaseUtmParams,
 } from './release-landing-share';
+import './ReleaseLandingPage.surface.css';
 
 export interface FeaturedArtist {
   readonly name: string;
@@ -96,6 +97,8 @@ interface ReleaseLandingPageProps
     readonly claimBanner?: {
       readonly profileId: string;
       readonly username: string;
+      /** Defaults to the verified `/{handle}/claim` path, never bare signup. */
+      readonly claimHref?: string;
     } | null;
     /** URL to the promo download gate page, shown when promo files exist */
     readonly downloadUrl?: string | null;
@@ -105,7 +108,8 @@ interface ReleaseLandingPageProps
 function SmartLinkClaimBanner({
   profileId,
   username,
-}: Readonly<{ profileId: string; username: string }>) {
+  claimHref,
+}: Readonly<{ profileId: string; username: string; claimHref?: string }>) {
   const dismissalKey = useMemo(
     () => `smartlink:claim-banner:dismissed:${profileId}`,
     [profileId]
@@ -131,12 +135,9 @@ function SmartLinkClaimBanner({
 
   if (isDismissed) return null;
 
-  const encodedRedirect = encodeURIComponent(`/${username}`);
-  const signupUrl = `${APP_ROUTES.SIGNUP}?handle=${encodeURIComponent(username)}&redirect_url=${encodedRedirect}`;
-
   return (
     <div
-      className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-white/10 backdrop-blur-sm'
+      className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-on-media/10 backdrop-blur-sm'
       data-testid='smartlink-claim-banner'
     >
       <div className='flex items-start justify-between gap-3'>
@@ -148,21 +149,22 @@ function SmartLinkClaimBanner({
             Claim this profile to unlock analytics and manage your releases.
           </p>
           <Link
-            href={signupUrl}
+            href={
+              claimHref ?? `/${encodeURIComponent(username)}/claim?next=auth`
+            }
             className='text-foreground/90 hover:text-foreground relative mt-2 inline-flex items-center gap-1 rounded-sm text-2xs font-semibold transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           >
             Claim profile
             <Icon name='ArrowRight' className='h-3 w-3' aria-hidden='true' />
           </Link>
         </div>
-        <button
-          type='button'
+        <PlainButton
           onClick={handleDismiss}
-          className='text-muted-foreground hover:text-foreground relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+          className='release-landing-dismiss relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           aria-label='Dismiss Claim Profile Banner'
         >
           <Icon name='X' className='h-3.5 w-3.5' aria-hidden='true' />
-        </button>
+        </PlainButton>
       </div>
     </div>
   );
@@ -189,14 +191,14 @@ function SmartLinkCreditName({
     return (
       <Link
         href={`/${hrefHandle}`}
-        className='text-white/70 transition-colors hover:text-white/90'
+        className='text-on-media/70 transition-colors hover:text-on-media/90'
       >
         {name}
       </Link>
     );
   }
 
-  return <span className='text-white/70'>{name}</span>;
+  return <span className='text-on-media/70'>{name}</span>;
 }
 
 function creditHandlesByName(artists: readonly FeaturedArtist[]) {
@@ -238,11 +240,11 @@ function SmartLinkArtistLine({
             ownerName={artist.name}
           />
         )}
-        literalClassName='text-white/70'
+        literalClassName='text-on-media/70'
       />
       {hasFeatured ? (
         <>
-          <span className='text-white/40'> feat. </span>
+          <span className='text-on-media/70'> feat. </span>
           <CreditList
             names={featuredArtists.map(entry => entry.name)}
             renderName={name => (
@@ -253,7 +255,7 @@ function SmartLinkArtistLine({
                 ownerName={artist.name}
               />
             )}
-            literalClassName='text-white/40'
+            literalClassName='text-on-media/70'
           />
         </>
       ) : null}
@@ -407,18 +409,11 @@ export function ReleaseLandingPage({
     >
       {/* Content — streaming buttons (scrollable) */}
       <div className='relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3'>
-        <p className='sr-only'>
-          {parentRelease
-            ? `${release.title} by ${artistByline}, from ${parentRelease.title}. Choose a streaming service.`
-            : `${release.title} by ${artistByline}. Choose a streaming service.`}
-        </p>
+        {parentRelease ? (
+          <p className='sr-only'>From {parentRelease.title}.</p>
+        ) : null}
         <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
-          {claimBanner && (
-            <SmartLinkClaimBanner
-              profileId={claimBanner.profileId}
-              username={claimBanner.username}
-            />
-          )}
+          {claimBanner && <SmartLinkClaimBanner {...claimBanner} />}
 
           {clickableProviders.length > 0 && (
             <MusicServiceDial
@@ -453,13 +448,13 @@ export function ReleaseLandingPage({
                     Visit artist profile
                   </Link>
                 ) : null}
-                <button
-                  type='button'
+                <PlainButton
                   onClick={() => setShareOpen(true)}
-                  className='text-secondary-token underline-offset-2 hover:underline focus-ring-themed'
+                  aria-haspopup='dialog'
+                  className='release-landing-text-action text-secondary-token underline-offset-2 focus-ring-themed'
                 >
                   Share release
-                </button>
+                </PlainButton>
               </div>
             </div>
           )}
@@ -481,8 +476,7 @@ export function ReleaseLandingPage({
         dataTestId='release-landing-menu-drawer'
       >
         <div className='flex flex-col gap-0.5'>
-          <button
-            type='button'
+          <PlainButton
             className={SMART_LINK_MENU_ITEM_CLASS}
             onClick={() => {
               setMenuOpen(false);
@@ -491,10 +485,9 @@ export function ReleaseLandingPage({
           >
             <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
             Share
-          </button>
+          </PlainButton>
           {hasCredits ? (
-            <button
-              type='button'
+            <PlainButton
               className={SMART_LINK_MENU_ITEM_CLASS}
               onClick={() => {
                 setMenuOpen(false);
@@ -503,7 +496,7 @@ export function ReleaseLandingPage({
             >
               <Users className={SMART_LINK_MENU_ICON_CLASS} />
               Credits
-            </button>
+            </PlainButton>
           ) : null}
           {downloadUrl ? (
             <Link

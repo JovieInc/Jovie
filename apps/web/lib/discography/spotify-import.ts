@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
-import { and, sql as drizzleSql, eq, inArray, or } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   discogRecordings,
@@ -30,6 +30,12 @@ import {
 import { mapConcurrent } from '@/lib/utils/map-concurrent';
 import { spotifyArtistIdSchema } from '@/lib/validation/schemas/spotify';
 import {
+  bindWorkIdentities,
+  reserveWorkIdentities,
+  resolveIngestOwnership,
+  type WorkIdentity,
+} from '@/lib/works/shared-works.server';
+import {
   parseArtistCredits,
   parseMainArtists,
   type SpotifyArtistInput,
@@ -49,9 +55,9 @@ import {
   upsertRelease,
   upsertReleaseTrack,
 } from './queries';
-import { findExistingRelease } from './release-identity';
 import { classifySpotifyReleaseType } from './release-type';
 import { type GenerateUniqueSlugOptions, generateUniqueSlug } from './slug';
+import { findExistingSpotifyRelease } from './spotify-release-identity.server';
 
 // ============================================================================
 // Constants
@@ -268,14 +274,14 @@ async function importAlbumBatch(
   for (const album of albumsToImport) {
     try {
       const fullAlbum = fullAlbumMap.get(album.id);
-      await importSingleRelease(
+      const imported = await importSingleRelease(
         creatorProfileId,
         album,
         fullAlbum,
         maxTracksPerRelease,
         ownerSpotifyId
       );
-      result.imported++;
+      if (imported) result.imported++;
     } catch (error) {
       result.failed++;
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -963,59 +969,37 @@ async function importSingleRelease(
   fullAlbum: SpotifyAlbumFull | undefined,
   maxTracksPerRelease: number,
   ownerSpotifyId: string
-): Promise<void> {
+): Promise<boolean> {
   const metadata = sanitizeAlbumMetadata(album, fullAlbum);
   const normalizedTitle = normalizeReleaseIdentity(metadata.sanitizedTitle);
 
-  // Spotify IDs can vary by market/edition. Reuse the existing creator release
-  // by provider ID or UPC, or by title only when it is also the same artists on
-  // the same date (a market edition). Title alone never merges releases: a
-  // solo recording and a later collaboration can share a title.
-  const releaseDateForIdentity = parseSpotifyReleaseDate(
-    fullAlbum?.release_date ?? album.release_date,
-    fullAlbum?.release_date_precision ?? album.release_date_precision
-  );
-  const spotifyAlbumLinkExists = drizzleSql<boolean>`EXISTS (
-    SELECT 1 FROM provider_links pl
-    WHERE pl.release_id = ${discogReleases.id}
-      AND pl.owner_type = 'release'
-      AND pl.provider_id = 'spotify'
-      AND pl.url LIKE ${`%/album/${album.id}%`}
-  )`;
-  const candidateReleases = await db
-    .select({
-      id: discogReleases.id,
-      slug: discogReleases.slug,
-      title: discogReleases.title,
-      upc: discogReleases.upc,
-      releaseDate: discogReleases.releaseDate,
-      metadata: discogReleases.metadata,
-      providerLinked: spotifyAlbumLinkExists.as('provider_linked'),
-    })
-    .from(discogReleases)
-    .where(
-      and(
-        eq(discogReleases.creatorProfileId, creatorProfileId),
-        or(
-          drizzleSql`${discogReleases.metadata} ->> 'spotifyId' = ${album.id}`,
-          spotifyAlbumLinkExists,
-          metadata.sanitizedUpc
-            ? eq(discogReleases.upc, metadata.sanitizedUpc)
-            : undefined,
-          drizzleSql`regexp_replace(lower(${discogReleases.title}), '[^a-z0-9]+', '', 'g') = ${normalizedTitle}`
-        )
-      )
-    );
-  const existingRelease = findExistingRelease(
-    {
-      providerAlbumId: album.id,
-      upc: metadata.sanitizedUpc,
-      normalizedTitle,
-      artistIds: album.artists.map(a => a.id),
-      releaseDate: releaseDateForIdentity,
-    },
-    candidateReleases
-  );
+  const existingRelease = await findExistingSpotifyRelease(creatorProfileId, {
+    providerAlbumId: album.id,
+    upc: metadata.sanitizedUpc,
+    normalizedTitle,
+    artistIds: album.artists.map(artist => artist.id),
+    releaseDate: parseSpotifyReleaseDate(
+      fullAlbum?.release_date ?? album.release_date,
+      fullAlbum?.release_date_precision ?? album.release_date_precision
+    ),
+  });
+
+  const identities: WorkIdentity[] = [
+    { kind: 'upc', value: metadata.sanitizedUpc ?? '' },
+    { kind: 'spotify_album', value: album.id },
+  ];
+  if (existingRelease) {
+    await reserveWorkIdentities(db, {
+      ownerProfileId: creatorProfileId,
+      identities,
+    });
+  } else {
+    const ownership = await resolveIngestOwnership(db, {
+      profileId: creatorProfileId,
+      identities,
+    });
+    if (ownership.kind !== 'create') return false;
+  }
 
   const effectiveAlbumType = fullAlbum?.album_type ?? album.album_type;
   const effectiveTotalTracks = fullAlbum?.total_tracks ?? album.total_tracks;
@@ -1113,10 +1097,16 @@ async function importSingleRelease(
     );
   }
 
+  await bindWorkIdentities(db, {
+    ownerProfileId: creatorProfileId,
+    releaseId: release.id,
+    identities,
+  });
   await ensureImportedReleasePublishedByDefault({
     creatorProfileId,
     releaseId: release.id,
   });
+  return true;
 }
 
 /**

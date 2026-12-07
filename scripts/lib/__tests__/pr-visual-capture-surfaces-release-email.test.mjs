@@ -21,6 +21,7 @@ describe('release email server files', () => {
 });
 
 const serverFiles = [
+  'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
 ];
@@ -50,6 +51,25 @@ describe('Checkout server visual routing', () => {
       shouldReview: true,
       review_status: 'unavailable',
       missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});
+
+describe('Today email visual routing', () => {
+  it('uses functional evidence for email HTML and review tokens while still routing neighboring UI', () => {
+    const emailFiles = [
+      'apps/web/lib/content-universe/review-token.ts',
+      'apps/web/lib/content-universe/today-email.ts',
+    ];
+    expect(routeChangedFiles(emailFiles)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+
+    const neighboringUi = 'apps/web/lib/content-universe/review-card.tsx';
+    expect(routeChangedFiles([...emailFiles, neighboringUi])).toMatchObject({
+      shouldReview: true,
+      missingCoverage: [{ file: neighboringUi, reason: 'unsupported-surface' }],
     });
   });
 });

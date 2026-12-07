@@ -55,21 +55,21 @@ const ROUTE_CONTRACTS = [
 ] as const;
 
 describe('public profile missing-state source contract', () => {
-  it('renders the exact shared profile-miss boundary', () => {
+  it('renders the shared public 404 for missing profiles', () => {
     render(<PublicProfileNotFound />);
 
     expect(screen.getByTestId('not-found')).toBeVisible();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Profile not found' })
+      screen.getByRole('heading', {
+        level: 1,
+        name: "We can't find that page.",
+      })
     ).toBeVisible();
-    expect(screen.getByText("This profile doesn't exist.")).toBeVisible();
+    expect(screen.getByTestId('header-nav')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute(
       'href',
       '/'
     );
-    expect(
-      screen.getByRole('link', { name: 'Explore profiles' })
-    ).toHaveAttribute('href', '/artist-profiles');
   });
 
   it('binds each server route only to the inherited missing state', () => {
@@ -93,7 +93,9 @@ describe('public profile missing-state source contract', () => {
         'utf8'
       );
 
-      expect(routeSource).toContain('notFound()');
+      expect(routeSource).toMatch(
+        /notFound\(\)|renderPublicNotFoundResponse\(\)/
+      );
       expect(storySource).toContain(contract.registryId);
       expect(storySource).toContain(`'${contract.storyExport}'`);
     }

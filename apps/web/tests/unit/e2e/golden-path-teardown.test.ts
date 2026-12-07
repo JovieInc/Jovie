@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { teardownGoldenPathRun } from '../../e2e/helpers/claim-dogfood-fixtures';
+import {
+  selectGoldenPathArtist,
+  teardownGoldenPathRun,
+} from '../../e2e/helpers/claim-dogfood-fixtures';
 
 // One Neon branch per CI run is shared by every lane that lists
 // golden-path.spec.ts (E2E Smoke, Extended Smoke, Golden Path). The smoke
@@ -22,6 +25,17 @@ function fakeSql() {
 }
 
 describe('Golden Path teardown scope', () => {
+  it('selects different unbound artists without sweeping either Preview track', async () => {
+    const { queries, sql } = fakeSql();
+    const db = sql as unknown as Parameters<typeof selectGoldenPathArtist>[0];
+    const [paid, controls] = await Promise.all([
+      selectGoldenPathArtist(db, 'paid'),
+      selectGoldenPathArtist(db, 'controls'),
+    ]);
+    expect(paid.id).not.toBe(controls.id);
+    expect(queries).toHaveLength(2);
+    expect(queries.every(query => query.text.includes('SELECT 1'))).toBe(true);
+  });
   it('touches nothing when this run created no identity', async () => {
     const { queries, sql } = fakeSql();
     await teardownGoldenPathRun(

@@ -42,6 +42,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .nvmrc
+            package.json
+            .github/actions/vendor/pnpm-action-setup
             .github/actions/prime-node-toolcache
             scripts/lanes
             scripts/apiclient
@@ -57,6 +59,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Set up pinned pnpm for lockfile regeneration
+        uses: ./.github/actions/vendor/pnpm-action-setup
       # Jovie Bot, not GITHUB_TOKEN: its pushes start the PR's CI, and a merge that brings
       # in main's workflow edits needs the workflows scope (the installation grants it).
       - name: Generate Jovie Bot push token
@@ -85,11 +89,11 @@ jobs:
             | "+refs/pull/\(.number)/head:refs/remotes/pr/\(.number)"' "$RUNNER_TEMP/prs.json")
           git fetch -q --no-tags --filter=blob:none origin "+refs/heads/main:refs/remotes/origin/main" "${refs[@]}"
           python3 scripts/lanes/conflict_sweep.py --repo "$PWD" --prs "$RUNNER_TEMP/prs.json" --tree-only --push \
-            --receipt "$RUNNER_TEMP/sweep.json" > /dev/null
+            --receipt "$RUNNER_TEMP/sweep.json"
           jq -r '"conflict sweep: " + (group_by(.result) | map("\(.[0].result)=\(length)") | join(" "))' "$RUNNER_TEMP/sweep.json"
           {
             echo '| PR | result | how |'; echo '| --- | --- | --- |'
-            jq -r '.[] | "| #\(.pr) | \(.result) | \(.class // (.files // [] | join(" "))) |"' "$RUNNER_TEMP/sweep.json"
+            jq -r '.[] | "| #\(.pr) | \(.result) | \(.reason // .class // (.files // [] | join(" "))) |"' "$RUNNER_TEMP/sweep.json"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Drop the push credential
         if: always()

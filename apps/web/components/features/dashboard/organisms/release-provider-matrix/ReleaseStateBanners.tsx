@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { DspMatch } from '@/lib/queries';
 import { AppleMusicSyncBanner } from './AppleMusicSyncBanner';
@@ -48,20 +49,30 @@ export function ReleaseStateBanners({
   onAppleMusicMatchStatusChange,
 }: ReleaseStateBannersProps) {
   const firstProfileId = rows[0]?.profileId;
+  // Reserve the progress slot only once an import is in play. An import is
+  // known at first paint (server status) or starts from a click, so an idle
+  // catalog never shows an empty band above its rows. Once reserved, the slot
+  // stays mounted so finishing an import does not remount the progress UI.
+  const importInPlay = isImporting || showImportProgress;
+  const [reserveImportSlot, setReserveImportSlot] = useState(importInPlay);
+  if (importInPlay && !reserveImportSlot) setReserveImportSlot(true);
 
   return (
     <>
-      <div
-        className='mx-3 lg:mx-4 mt-3 min-h-15'
-        data-testid='release-import-progress-slot'
-      >
-        <ImportProgressBanner
-          artistName={artistName}
-          importedCount={importedCount}
-          totalCount={totalCount}
-          visible={showImportProgress}
-        />
-      </div>
+      {reserveImportSlot && (
+        <div
+          className='mx-3 lg:mx-4 mt-3 min-h-15'
+          hidden={!showImportProgress}
+          data-testid='release-import-progress-slot'
+        >
+          <ImportProgressBanner
+            artistName={artistName}
+            importedCount={importedCount}
+            totalCount={totalCount}
+            visible={showImportProgress}
+          />
+        </div>
+      )}
 
       {showReleasesTable &&
         firstProfileId &&

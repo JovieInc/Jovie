@@ -25,7 +25,7 @@ function renderHero() {
   return render(
     <HomepageEditorialHero
       headingId='home-hero-heading'
-      headline='Control how the world sees you.'
+      headline='Make your work easy to find.'
       support='Find what the internet knows. Turn it into relationships.'
       search={{ placeholder: 'Search your name', action: 'Find me' }}
     />
@@ -75,7 +75,7 @@ describe('HomepageEditorialHero', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(heading).toHaveTextContent('Control how the world sees you.');
+    expect(heading).toHaveTextContent('Make your work easy to find.');
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'aria-labelledby',
       heading.id

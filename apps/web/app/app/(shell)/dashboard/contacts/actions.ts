@@ -7,6 +7,7 @@ import {
   updateTag,
 } from 'next/cache';
 import { cache } from 'react';
+import { SCREEN_CERT_CONTACTS_FIXTURE } from '@/app/api/dashboard/contacts/_lib/screen-cert-fixture';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { invalidateProfileCache } from '@/lib/cache/profile';
@@ -22,6 +23,7 @@ import {
   creatorProfiles,
 } from '@/lib/db/schema/profiles';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import type { DashboardContact, DashboardContactInput } from '@/types/contacts';
 
 class ContactLimitError extends Error {
@@ -75,6 +77,15 @@ async function fetchContactsCore(
 async function resolveProfileContactsForOwner(
   profileId: string
 ): Promise<DashboardContact[]> {
+  // Screen-cert fixture (contacts producer): serve before auth/DB work.
+  // Product Screenshots prefetches this loader under DATABASE_URL=noop, and
+  // withDbSessionTx has no noop fallback of its own. Same reservation as
+  // GET /api/dashboard/contacts and getTasks — exact profile id + fail-closed
+  // off VERCEL_ENV==='production'.
+  if (isScreenCertAppShellFixtureProfile(profileId)) {
+    return [...SCREEN_CERT_CONTACTS_FIXTURE];
+  }
+
   const { userId } = await getCachedAuth();
   if (!userId) {
     throw new Error('Unauthorized');
@@ -99,6 +110,9 @@ async function resolveProfileContactsForOwner(
 }
 
 export const getProfileContactsForOwner = cache(resolveProfileContactsForOwner);
+
+/** SSR prefetch entry for /app/contacts HydrateClient (same loader). */
+export const loadContactsListForPrefetch = getProfileContactsForOwner;
 
 function responsibilityKey(role: string, customLabel: string | null): string {
   return `${role}:${customLabel ?? ''}`;

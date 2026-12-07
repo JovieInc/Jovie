@@ -183,15 +183,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/admin/ReliabilityCard.tsx": [
       "ds-owner",
       "tokens",
@@ -1906,9 +1897,6 @@
       "loading": "Its loading state is next/dynamic's placeholder while the MetricsChart chunk downloads; it takes no prop and ends when the chunk resolves, so no static story can hold it. MetricsChartClient.test.tsx renders it through a mocked next/dynamic with an axe check.",
       "offline": "It never fetches: it forwards the server page's points to the lazily loaded MetricsChart, and the only network step is that bundled chunk."
     },
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": {
-      "long-content": "It takes no props: every heading, description and toggle label is fixed copy in the source, so no caller or data text can overflow it."
-    },
     "apps/web/components/features/admin/OperatorBanner.tsx": {
       "permission-denied": "The banner has no permission check of its own: the admin and environment gate lives in OperatorBannerWrapper, which returns null for non-admins (its PermissionDeniedNonAdmin story and OperatorBannerWrapper.test.tsx). The detector matched role='alert'."
     },
@@ -2012,6 +2000,9 @@
       "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
       "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
       "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."
+    },
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+      "offline": "SuggestedDspMatches fetch failure is the Error face (ErrorLoadFailed story and the query error branch): Retry calls refetch() whether the browser is offline or the API rejects. There is no separate offline shell."
     },
     "apps/web/components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx": {
       "offline": "The empty state makes no request: generating the plan is the parent checklist's onSetUp, which owns the network call and its failure. The detector matched the isLoading prop, shown in LoadingGeneratingPlan.",
@@ -2273,7 +2264,8 @@
     },
     "apps/web/components/jovie/components/ChatAvatarUploadCard.tsx": {
       "empty": "ChatAvatarUploadCard is a single dropzone for one profile photo and owns no collection that could be empty. The detector matched the items-center layout classes on the dropzone and error rows.",
-      "offline": "Upload network failure is the Error face (ErrorUploadFailed story and the mutation onError path): useAvatarMutation paints the same retry chrome whether the browser is offline or the API rejects. There is no separate offline shell."
+      "offline": "A network error from the avatar mutation uses the same retry UI as other upload errors. The colocated interaction test exercises the network-error and retry path.",
+      "permission-denied": "The role attributes announce upload status and errors. This card does not render a separate permission-denied state. With no selected profile, the picker is disabled, as checked by the colocated test."
     },
     "apps/web/components/jovie/components/ChatDropZoneOverlay.tsx": {
       "permission-denied": "The drop overlay only mirrors an active file drag and has no gated action or permission input; upload limits are enforced by the attachment hook before files reach it, and the detector matched role='status' on the live region."
@@ -2431,6 +2423,9 @@
     },
     "apps/web/components/molecules/MeasuredValue.tsx": {
       "empty": "MeasuredValue renders one reading and owns no collection; a missing reading is its unknown state (the Unknown and NeverSeen stories). The detector matched the items-center class on the unknown branch."
+    },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "permission-denied": "MobileNav only opens and closes the public navigation sheet. It has no permission input or gated action: the authenticated account slot is shown to any signed-in viewer by the parent, and the sheet never refuses a link. The state does not apply; the sheet's signed-out and signed-in faces are covered by the EmptyNavLinks, Partial and MarketingMenu stories."
     },
     "apps/web/components/molecules/ProfileNavButton.tsx": {
       "error": "The button has no error UI: its only catch blocks swallow a failed clipboard write or event dispatch by design (`// clipboard access may fail in certain contexts`), which ProfileNavButton.test.tsx asserts leaves the trigger usable.",
@@ -2650,6 +2645,10 @@
     },
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
+    },
+    "apps/web/components/organisms/media-canvas/MediaCanvasViewer.tsx": {
+      "offline": "The viewer makes no requests of its own; it hands a URL to the browser's video or image element. A file that can't load while offline lands in the error state (ErrorUndecodable story, and the undecodable-media tests in MediaCanvasViewer.test.tsx), which says so and offers the original.",
+      "permission-denied": "Anyone who can see a media item can open it in the viewer; the viewer has no account, role or gated action. The detector matched role='alert' on the error message. A URL the browser is refused shows the error state."
     },
     "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
       "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",

@@ -18,6 +18,7 @@ import {
 } from '@/lib/dsp-enrichment/providers';
 import { isCoreSocialHtmlHost } from '@/lib/ingestion/social-html-policy';
 import { normalizeUrl } from '@/lib/utils/platform-detection';
+import { isSubsUrl } from '@/lib/utils/platform-detection/subs';
 import { extractMetaContent, fetchDocument } from '../strategies/base';
 import {
   extractBeacons,
@@ -299,7 +300,12 @@ export async function extractAvatarCandidateFromLinkUrl(
   url: string
 ): Promise<AvatarCandidate | null> {
   const normalized = normalizeUrl(url);
-  if (isCoreSocialHtmlHost(new URL(normalized).hostname)) return null;
+  if (
+    isSubsUrl(normalized) ||
+    isCoreSocialHtmlHost(new URL(normalized).hostname)
+  ) {
+    return null;
+  }
 
   // Try platform-specific extractors in sequence
   const extractors = [

@@ -69,7 +69,17 @@ function execute(lane, fail = '', nested = false) {
     writeFileSync(contract, script);
     writeFileSync(
       join(dir, 'git'),
-      '#!/bin/sh\n[ "$1" != rev-parse ] || printf "%s" "$EXPECTED_HEAD"\n',
+      `#!/bin/sh
+[ "$1" = rev-parse ] || exit 0
+# CI-106 pin check: workflow expressions collapse to "main" in this fixture.
+if [ "$2" = HEAD ]; then
+  printf '%s' "$EXPECTED_HEAD"
+elif [ "\${2#origin/}" != "$2" ]; then
+  printf '%s' 'main'
+else
+  printf '%s' "$EXPECTED_HEAD"
+fi
+`,
       { mode: 0o755 }
     );
     for (const name of ['node', 'pnpm']) {
@@ -211,7 +221,7 @@ test('hosted control selection cannot narrow nested source-contract regressions'
   }
 });
 
-test('full source-guard mode runs every guard for current and legacy trusted bases', () => {
+test('required source-guard workers cover the complete contract on current and legacy trusted bases', () => {
   const step = workflow.jobs.unit.steps.find(
     step =>
       step.name === 'Validate disk-read source contracts from trusted base'
@@ -244,20 +254,50 @@ test('full source-guard mode runs every guard for current and legacy trusted bas
           SOURCE_GUARD_TRUSTED_REF: 'b'.repeat(40),
         },
       });
-    for (const version of ['1', 'undefined']) {
+    const expected = SOURCE_GUARDS.map(guard => guard.id).sort();
+    const guardIds = result => {
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      return [
+        ...result.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
+      ].map(match => match[1]);
+    };
+    const shards = workflow.jobs.unit.strategy.matrix.shard;
+    assert.deepEqual(
+      shards,
+      Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
+    );
+    const internallySharded = [
+      'merge-group-unit-guards',
+      'merged-with-base-invariants',
+      'script-contracts',
+    ];
+    const atomic = expected.filter(id => !internallySharded.includes(id));
+    for (const supportsSharding of [true, false]) {
       writeFileSync(
         pool,
-        `import { runSourceGuards as run } from ${JSON.stringify(poolUrl)};\nexport const SOURCE_GUARD_SHARD_VERSION = ${version};\nexport const runSourceGuards = (guards, options) => run(guards, { ...options, execute: () => ({ code: 0, output: '' }) });\n`
+        [
+          `import { runSourceGuards as run } from ${JSON.stringify(poolUrl)};`,
+          supportsSharding
+            ? 'export const SOURCE_GUARD_SHARD_VERSION = 1;'
+            : '',
+          "export const runSourceGuards = (guards, options) => run(guards, { ...options, execute: () => ({ code: 0, output: '' }) });",
+        ].join('\n')
       );
-      const full = invoke('1/1');
-      assert.equal(full.status, 0, full.stdout + full.stderr);
-      const guards = [
-        ...full.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
-      ].map(match => match[1]);
-      assert.deepEqual(
-        guards.sort(),
-        SOURCE_GUARDS.map(guard => guard.id).sort()
-      );
+      assert.deepEqual(guardIds(invoke('1/1')).sort(), expected);
+      const hosted = shards.flatMap(shard => {
+        const ids = guardIds(invoke(shard));
+        if (!supportsSharding) {
+          assert.deepEqual(ids.sort(), shard === '1/8' ? expected : []);
+          return ids;
+        }
+        // The heavier runners each own a distinct internal partition per worker.
+        assert.deepEqual(
+          ids.filter(id => internallySharded.includes(id)).sort(),
+          internallySharded
+        );
+        return ids.filter(id => !internallySharded.includes(id));
+      });
+      assert.deepEqual(hosted.sort(), supportsSharding ? atomic : expected);
       for (const invalid of ['', '2/1', '1/2', '1/4', '1/7', '0/8', '9/8']) {
         const rejected = invoke(invalid);
         assert.notEqual(rejected.status, 0, invalid);

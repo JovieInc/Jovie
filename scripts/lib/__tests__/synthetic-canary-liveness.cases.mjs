@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import {
   dispatchSyntheticCanary,
   main,
 } from '../../synthetic-canary-liveness.mjs';
+import { workflowOutcomeProof } from '../workflow-outcome-proof.mjs';
 import {
   githubFor,
   installSplitSuiteHooks,
@@ -76,6 +78,109 @@ describe('watchdog wiring', () => {
       'heartbeat check did not complete'
     );
     expect(intake.if).toBe(alarm.if);
+  });
+
+  it('verifies the recovery streak only after the real scheduled deep job completes', () => {
+    const postrun = producer.jobs['report-outcome'];
+    expect(postrun.needs).toContain('synthetic-test');
+    const recover = postrun.steps.find(
+      step => step.name === 'Resolve the verified synthetic recovery'
+    );
+    expect(recover).toBeDefined();
+    expect(recover?.if).toContain("github.event.schedule == '17 */6 * * *'");
+    expect(recover?.if).toContain("needs.synthetic-test.result == 'success'");
+    expect(recover?.env?.TEST_STATUS).toContain(
+      'needs.synthetic-test.outputs.test_status'
+    );
+    expect(recover?.env?.SYNTHETIC_SCHEDULE_PROOF).toContain(
+      'needs.synthetic-test.outputs.recovery_identity'
+    );
+    expect(recover?.env?.GITHUB_TOKEN).toBeUndefined();
+    expect(postrun.permissions?.actions).toBeUndefined();
+    const deepJob = producer.jobs['synthetic-test'];
+    expect(deepJob.permissions?.actions).toBe('read');
+    expect(deepJob.outputs?.recovery_identity).toContain(
+      'steps.scheduled-deep-proof.outputs.recovery_identity'
+    );
+    const producerStep = deepJob.steps.find(
+      step => step.id === 'scheduled-deep-proof'
+    );
+    expect(producerStep?.if).toContain("outputs.test_status == 'passed'");
+    expect(producerStep?.run).toContain('writeScheduledSyntheticRecoveryProof');
+    const inJobIntake = producer.jobs['synthetic-test'].steps.find(
+      step => step.name === 'File or resolve the synthetic Linear issue'
+    );
+    expect(inJobIntake?.if).toContain("outputs.test_status != 'passed'");
+    expect(recover?.run).toContain(
+      'node scripts/synthetic-monitoring-intake.mjs'
+    );
+  });
+
+  it('passes scheduled deep evidence to the generic workflow recovery path', () => {
+    const postrun = producer.jobs['report-outcome'];
+    const qualify = postrun.steps.find(step => step.id === 'workflow-evidence');
+    expect(qualify?.env?.SCHEDULED_RECOVERY).toContain(
+      'steps.scheduled-deep-recovery.outputs.recovery_qualified'
+    );
+    const report = postrun.steps.find(
+      step => step.uses === './.github/actions/report-outcome'
+    );
+    expect(report?.with?.results).toContain(
+      'steps.workflow-evidence.outputs.results'
+    );
+  });
+
+  it('keeps generic red handling and prevents skipped or single-green recovery', () => {
+    const step = producer.jobs['report-outcome'].steps.find(
+      candidate => candidate.id === 'workflow-evidence'
+    );
+    const temp = mkdtempSync(join(tmpdir(), 'synthetic-workflow-evidence-'));
+    const filterResults = (results, recovery) => {
+      const outputPath = join(temp, 'workflow-outputs');
+      rmSync(outputPath, { force: true });
+      execFileSync('bash', ['-c', step.run], {
+        env: {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          RESULTS: JSON.stringify(results),
+          SCHEDULED_RECOVERY: recovery,
+        },
+      });
+      return readFileSync(outputPath, 'utf8').trim().slice('results='.length);
+    };
+    const deepFailure = {
+      'synthetic-test': { result: 'failure', outputs: {} },
+    };
+    const source = 'synthetic-monitoring.yml';
+    const red = workflowOutcomeProof({
+      cached: '',
+      source,
+      results: filterResults(deepFailure, ''),
+      conclusion: 'failure',
+      identity: { id: 1, number: 1, attempt: 1, sha: 'a'.repeat(40) },
+    });
+    try {
+      expect(red.action).toBe('red');
+      expect(JSON.parse(filterResults(deepFailure, ''))).toEqual(deepFailure);
+      const decide = (results, recovery) =>
+        workflowOutcomeProof({
+          cached: JSON.stringify(red.state),
+          source,
+          results: filterResults(results, recovery),
+          conclusion: 'success',
+          identity: { id: 2, number: 2, attempt: 1, sha: 'b'.repeat(40) },
+        });
+      expect(
+        decide({ 'web-ai-health': { result: 'success' } }, '').action
+      ).toBe('hold');
+      const deepSuccess = {
+        'synthetic-test': { result: 'success', outputs: {} },
+      };
+      expect(decide(deepSuccess, 'false').action).toBe('hold');
+      expect(decide(deepSuccess, 'true').action).toBe('green');
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
 
   it('alerts before preserving failure, using the existing backstop without a cron or flag', () => {

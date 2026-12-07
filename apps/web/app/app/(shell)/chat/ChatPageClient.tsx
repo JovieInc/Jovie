@@ -41,6 +41,7 @@ import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { DASHBOARD_HEADER_ACTION_ICON_BUTTON_CLASS } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
 import { useClipboard } from '@/hooks/useClipboard';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import {
   buildChatThreadRoute,
@@ -62,6 +63,20 @@ import {
 } from '@/lib/queries';
 import { addBreadcrumb, captureMessage } from '@/lib/sentry/client-lite';
 import { getHometownFromSettings } from '@/types/db';
+
+const E2E_CHAT_FALLBACK_PROFILE = {
+  id: E2E_DASHBOARD_PROFILE_ID,
+  userId: '00000000-0000-4000-8000-000000000101',
+  username: 'e2e-chat-smoke',
+  displayName: 'E2E Chat Smoke',
+  avatarUrl: null,
+  spotifyUrl: 'https://open.spotify.com/artist/e2e',
+  spotifyId: 'e2e',
+  appleMusicUrl: null,
+  appleMusicId: null,
+  youtubeUrl: null,
+  youtubeMusicId: null,
+} as NonNullable<DashboardData['selectedProfile']>;
 
 interface ChatPageClientProps {
   readonly conversationId?: string;
@@ -242,24 +257,10 @@ export function ChatPageClient({
   const hasProfilesButNoSelection =
     creatorProfiles.length > 0 && !selectedProfile && !needsOnboarding;
   const fallbackProfile = hasProfilesButNoSelection ? creatorProfiles[0] : null;
-  const e2eFallbackProfile =
-    env.IS_E2E && !selectedProfile && !fallbackProfile
-      ? ({
-          id: '00000000-0000-4000-8000-000000000102',
-          userId: '00000000-0000-4000-8000-000000000101',
-          username: 'e2e-chat-smoke',
-          displayName: 'E2E Chat Smoke',
-          avatarUrl: null,
-          spotifyUrl: 'https://open.spotify.com/artist/e2e',
-          spotifyId: 'e2e',
-          appleMusicUrl: null,
-          appleMusicId: null,
-          youtubeUrl: null,
-          youtubeMusicId: null,
-        } as NonNullable<DashboardData['selectedProfile']>)
-      : null;
   const activeProfile =
-    selectedProfile ?? fallbackProfile ?? e2eFallbackProfile;
+    selectedProfile ??
+    fallbackProfile ??
+    (env.IS_E2E ? E2E_CHAT_FALLBACK_PROFILE : null);
   const hasDashboardLoadFailure = Boolean(dashboardLoadError);
   const isProfileSetupRace =
     hasProfilesButNoSelection && !hasDashboardLoadFailure;
@@ -852,6 +853,7 @@ export function ChatPageClient({
             isFirstSession={isFirstSession || dashboardIsFirstSession || false}
             isProfileComplete={profileCompletion.percentage >= 100}
             chatMode={chatMode}
+            enableDocumentFocus={!chatMode}
             ambientOwnedByShell
           />
         </ChatWorkspaceSurface>

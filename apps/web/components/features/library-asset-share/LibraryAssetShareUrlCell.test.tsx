@@ -62,6 +62,31 @@ describe('LibraryAssetShareUrlCell', () => {
     ).toBeVisible();
   });
 
+  it('copies the smart link of a released release, not its private share page', async () => {
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+    render(
+      <LibraryAssetShareUrlCell
+        asset={{
+          ...asset,
+          status: 'released',
+          smartLinkPath: '/tim/take-me-over',
+        }}
+        share={share}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy share URL for Take Me Over' })
+    );
+
+    const copied = String(writeText.mock.calls[0]?.[0]);
+    expect(new URL(copied).pathname).toBe('/tim/take-me-over');
+    expect(copied).not.toContain('token-1');
+  });
+
   it('keeps the idle copy label when the clipboard write fails', async () => {
     const user = userEvent.setup();
     const writeText = vi

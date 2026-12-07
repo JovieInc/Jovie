@@ -520,6 +520,14 @@ from the measured analysis expense. Event wiring and live commissioning remain
 with JOV-8419 and the JOV-2967 acceptance chain; these fixtures prove source
 behavior only.
 
+Compilation binds the exact reviewed analysis and evidence graph into its
+authorized digest, then rereads the source before qualifying the receipt.
+Learned-method selection checks the current analysis against that binding,
+including the existing check immediately before dispatch. A changed source
+retains the incumbent or holds a pending dispatch; historical receipts remain
+unchanged. Source owners must supply authoritative current records. Durable
+correction events and consumer invalidation remain JOV-8422 commissioning work.
+
 Ship now: expose this bounded owner boundary. Re-evaluate when admitted live
 events supply route/certificate and expense receipts. Then verify those receipts
 through the existing parent commissioning chain.
@@ -559,6 +567,26 @@ freshness, ten-minute escalation deadline, recovery result, next action, and ter
 health proof. A new generation wakes Summer once through Linear and reopens JOV-6004 when
 that invariant had been closed; unknown Linear/pool state remains degraded evidence in the
 status feed even when Linear cannot carry the escalation itself.
+
+### Portfolio delegation misses the ownership SLO
+
+For an `improvement-portfolio-slo` alert with
+`queued-in-todo:no-owner-yet`, open the delegated Linear issue and check its
+current status, assignee, and claim receipt. The 15-minute clock runs from the
+delegation timestamp to **In Progress with an owner**. If a claim already
+exists, record its timestamp and let the current owner continue.
+
+If the issue is still unassigned in Todo, check the latest Gem `tick.json`
+and `doctor.json` for a dispatch attempt, a vacant compatible slot, or an
+admission hold. Route the issue to the fleet coordinator for a direct claim
+through the existing ownership flow. If the issue has returned to Backlog,
+route it to Gem for an admission decision. Include the delegated issue ID,
+delegation timestamp, current Linear status, and any relevant Gem receipt.
+Summer reports the stall. Gem owns admission to Todo.
+
+Record the assignee and In Progress receipt on the stall issue once the
+handoff is accepted. The handoff and the delegated issue's remediation have
+separate completion criteria.
 
 ## Codex lane
 
@@ -679,6 +707,27 @@ Unset preserves existing placement. To roll back, remove only those three
 drop-ins and reload the user systemd configuration; active workers keep their
 existing environment until they finish. Security scans and disk guards are unchanged.
 
+Gem's SSH preflight runner also supports a dedicated workspace volume. Put a
+canonical absolute path in the owner-only `~/.config/jovie-lanes/remote-preflight-root`
+file (mode `600`), pointing to an existing directory on a separate filesystem
+owned by the runner user (mode `700`). Bundle uploads, checkouts, and temporary
+files share that root. The host-wide slot covers checkout, dependency installation,
+and checks. An unavailable volume or insufficient reserve returns the existing
+backend-handoff result, so the same checks can run on another backend.
+
+Gem shares ten checkout permits across lane, binding, maintenance and SSH
+preflight jobs. An idle lane keeps no installed checkout. When a worker exits,
+published work is removed and unpublished source is first verified in private
+recovery on `/srv/cache`. A failed removal keeps the permit occupied. The
+dispatcher reconciles interrupted permits. Old directories count toward the
+cap and are drained through approved operator manifests. Query current checkout
+directory pressure without creating anything with
+`python3 ~/.local/state/jovie-lanes/current/checkout_capacity.py observe`.
+For release proof, Gem can restore the pinned compiler packages under
+`/srv/cache/<runner>/jovie-release-dependencies/<pnpm-lock-sha256>` using an
+immutable Git export and a frozen pnpm install. The updater checks the owner,
+path, both lockfiles, tool versions and package pins before using this cache.
+
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and
 Claude-disabled policies therefore follow the same source files. The installer
@@ -791,11 +840,15 @@ admission ceiling, account scope, service, or purchasing policy changes here.
 (default 2) detached worktrees per repository, each installed and with a warm web
 `tsbuildinfo`, under `$JOVIE_CACHE_ROOT/worktree-pool/<hash of git common dir>/`
 (default `~/.cache/jovie`). Taking a slot is `git worktree move` + checkout of the new
-branch + an incremental install. A fill is one detached process per pool (flock), runs
-after every take, rebuilds slots older than 3 days, and never builds below
-`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30). `disk_guard` drains idle slots once free
-space is under that same floor, so a sweep and a refill never fight. Disk-cleanup agents
-must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
+branch + an incremental install. Detached fills serialize across repositories sharing
+one cache root. A fill rebuilds slots older than three days and adds one slot at a time.
+The actual pool filesystem must retain the larger of
+`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30 GiB) and the dispatcher's disk floor plus
+1 GiB. A fresh slot also requires a 7 GiB build reserve before allocation. The filler
+checks retention again before publishing readiness and discards an unpublished slot if
+a concurrent writer spent the margin. Recycle and the disk pressure sweep use the
+retention floor, so a newly built slot can remain available when another refill cannot
+safely start. Disk-cleanup agents must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
 `scripts/agent/worktree-new --drain` to reclaim pool space. Tests and
 `JOVIE_WORKTREE_POOL=0` never touch the pool.
 Per-slot directory locks span claim/move and recycle/ready publication; stale fill

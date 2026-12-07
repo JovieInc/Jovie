@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -54,6 +54,25 @@ describe('ReleasePropertiesPanel', () => {
     expect(screen.getByText('USRC17607839')).toBeInTheDocument();
     expect(screen.queryByTestId('release-credits-card')).toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('hides unverified ISRC, UPC and label rows instead of showing placeholders', () => {
+    render(
+      <TooltipProvider>
+        <ReleasePropertiesPanel
+          release={buildRelease({ primaryIsrc: null, upc: null, label: null })}
+          isEditable={false}
+          showCredits={false}
+        />
+      </TooltipProvider>
+    );
+
+    const card = screen.getByTestId('release-properties-card');
+    for (const name of ['ISRC', 'UPC', 'Label']) {
+      expect(within(card).queryByText(name)).toBeNull();
+    }
+    expect(card).not.toHaveTextContent('Unknown');
+    expect(card.textContent ?? '').not.toContain('—');
   });
 
   it('saves an edited label through onSaveMetadata', async () => {

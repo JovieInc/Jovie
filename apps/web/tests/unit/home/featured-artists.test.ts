@@ -90,6 +90,51 @@ describe('featured artist slot', () => {
     expect(isDemoArtist(picked)).toBe(false);
   });
 
+  it('rotates stable visitor assignments across every certified opt-in', () => {
+    const artists = [
+      optIn('third', 3),
+      optIn('waiting', 0, { certification: null }),
+      optIn('first', 1),
+      optIn('second', 2),
+    ];
+    const slugs = new Set<string>();
+
+    for (let index = 0; index < 30; index++) {
+      const visitorKey = `visitor-${index}`;
+      const picked = selectFeaturedArtist(
+        artists,
+        DEMO_ARTIST_IVO_LINDQVIST,
+        visitorKey
+      );
+      slugs.add(picked.slug);
+      expect(
+        selectFeaturedArtist(
+          [...artists].reverse(),
+          DEMO_ARTIST_IVO_LINDQVIST,
+          visitorKey
+        )
+      ).toBe(picked);
+    }
+
+    expect(slugs).toEqual(new Set(['first', 'second', 'third']));
+  });
+
+  it('preserves the sole eligible artist and the demo fallback with a visitor key', () => {
+    const eligible = optIn('eligible', 1);
+    const waiting = optIn('waiting', 0, { certification: null });
+
+    expect(
+      selectFeaturedArtist(
+        [waiting, eligible],
+        DEMO_ARTIST_IVO_LINDQVIST,
+        'visitor-1'
+      )
+    ).toBe(eligible.artist);
+    expect(
+      selectFeaturedArtist([waiting], DEMO_ARTIST_IVO_LINDQVIST, 'visitor-1')
+    ).toBe(DEMO_ARTIST_IVO_LINDQVIST);
+  });
+
   it('skips an opt-in whose content is not certified', () => {
     const uncertified = optIn('waiting', 1, { certification: null });
     expect(featuredArtistCertificationFailures(uncertified)).toContain(

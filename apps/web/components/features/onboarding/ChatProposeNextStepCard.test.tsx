@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { resetOnboardingEnrichmentCtaListenersForTests } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   ChatProposeNextStepCard,
@@ -53,6 +55,7 @@ describe('ChatProposeNextStepCard states', () => {
     authState.isSignedIn = false;
     authState.canRenderClerkUi = true;
     trackMock.mockClear();
+    resetOnboardingEnrichmentCtaListenersForTests();
   });
 
   it('renders nothing while the model gathers more information', async () => {
@@ -62,6 +65,25 @@ describe('ChatProposeNextStepCard states', () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(trackMock).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('opens the existing waitlist receipt from a saved draft', async () => {
+    authState.isSignedIn = true;
+    const { container } = render(
+      <OnboardingClaimHandoffProvider status='waitlist-saved'>
+        <ChatProposeNextStepCard payload={payload('waitlist')} />
+      </OnboardingClaimHandoffProvider>
+    );
+
+    expect(screen.getByText(/your profile is saved as a draft/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'View Waitlist Receipt' })
+    ).toHaveAttribute('href', '/waitlist');
+    expect(trackMock).not.toHaveBeenCalledWith(
+      ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED,
+      expect.anything()
+    );
     await expectNoA11yViolations(container);
   });
 
@@ -145,6 +167,7 @@ describe('ChatProposeNextStepCard states', () => {
       'socialUrl'
     );
 
+    // Tap path (ONB-21); free-text CTA: ChatProposeNextStepCard.enrichment-cta.test.tsx (ONB-80).
     await user.click(screen.getByTestId('onboarding-enrichment-audience-chip'));
     await user.click(
       screen.getByTestId('onboarding-enrichment-audience-5k_to_50k')
@@ -447,5 +470,23 @@ describe('ChatProposeNextStepCard states', () => {
           Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true);
+  });
+
+  it('keeps densified Keep→auth stack with one-step rhythm (ONB-70 + design pass)', () => {
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={payload('waitlist')}
+        claimHandle='reservepath'
+      />
+    );
+    const anchor = container.querySelector('[data-onboarding-auth-anchor]');
+    const enrichment = screen.getByTestId('onboarding-post-keep-enrichment');
+    const intro = anchor?.querySelector('p');
+    expect(anchor).toHaveClass('space-y-3');
+    expect(intro).toHaveClass('text-secondary-token');
+    expect(intro).toHaveClass('text-sm');
+    expect(enrichment.className).toMatch(/pt-3/);
+    expect(enrichment.className).toMatch(/pb-1/);
+    expect(enrichment.className).not.toMatch(/\bmt-4\b/);
   });
 });

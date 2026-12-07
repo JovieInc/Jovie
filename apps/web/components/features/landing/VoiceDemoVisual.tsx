@@ -76,7 +76,7 @@ export function VoiceDemoVisual({ className }: Readonly<VoiceDemoVisualProps>) {
       <div className='mt-4 min-h-10 text-center text-xs text-secondary-token'>
         {isPlaying ? (
           <span data-testid='voice-demo-transcript'>
-            “Hey fans — this drop is powered by my Jovie voice clone.”
+            “Hey fans, this launch is powered by my Jovie voice clone.”
           </span>
         ) : playCount > 0 ? (
           <span>

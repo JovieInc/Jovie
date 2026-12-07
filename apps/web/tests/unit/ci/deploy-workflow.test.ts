@@ -44,7 +44,7 @@ function isTrustedGateToolingCheckout(step: CheckoutStep): boolean {
   return (
     step.with?.ref === '${{ job.workflow_sha }}' &&
     step.with?.repository === '${{ job.workflow_repository }}' &&
-    step.with?.path === 'promotion-gate-tooling' &&
+    /^(promotion|staging)-gate-tooling$/.test(step.with?.path ?? '') &&
     step.with?.['persist-credentials'] === false
   );
 }
@@ -905,7 +905,7 @@ describe('deploy workflow Vercel env resolution', () => {
     );
     expect(
       workflow.match(/PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'/g)
-    ).toHaveLength(3);
+    ).toHaveLength(4); // + staging-golden-path-walk (step-scoped, like the others)
     expect(oauthStep).toContain(
       'pnpm exec playwright test tests/e2e/oauth-providers.spec.ts'
     );
@@ -3299,7 +3299,7 @@ describe('CI E2E smoke workflow', () => {
       'resetAuthStatePreservingOnboardingSession(page.context())'
     );
     expect(goldenPathSpec).toMatch(
-      /isPreviewCertification\(\)\s*\? completeCertifiedPaidJourney\s*: completeGoldenPathBillingJourney/u
+      /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
     );
     expect(goldenPathSpec).toContain('await completeBilling({');
     expect(goldenPathSpec).toContain('accounts.google.com');

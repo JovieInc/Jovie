@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
   assertCaptureResponse,
+  assertCaptureSurface,
   isExpectedNotFoundConsoleError,
   NOT_FOUND_CAPTURE_ROUTE,
   PROFILE_NOT_FOUND_CAPTURE_ROUTE,
@@ -105,7 +106,12 @@ test('a not-found route accepts exactly HTTP 404', () => {
 });
 
 test('deliberate red: a normal route that returns 404 still fails', () => {
-  for (const route of ['/', '/signin', '/demo/showcase/public-profile']) {
+  for (const route of [
+    '/',
+    '/signin',
+    '/developers',
+    '/demo/showcase/public-profile',
+  ]) {
     assert.doesNotThrow(() => assertCaptureResponse(route, response(200)));
     assert.throws(
       () => assertCaptureResponse(route, response(404)),
@@ -116,6 +122,67 @@ test('deliberate red: a normal route that returns 404 still fails', () => {
   assert.throws(
     () => assertCaptureResponse(`${NOT_FOUND_CAPTURE_ROUTE}/x`, response(404)),
     /^Error: HTTP 404$/
+  );
+});
+
+function developerGuideFixture({ visible = [], notFound = false } = {}) {
+  return {
+    locator: selector => ({
+      waitFor: async () => {
+        assert.ok(visible.includes(selector), `Missing surface: ${selector}`);
+      },
+    }),
+    getByTestId: id => ({
+      filter: () => ({
+        first: () => ({
+          isVisible: async () => id === 'not-found' && notFound,
+        }),
+      }),
+    }),
+  };
+}
+
+test('developer capture proves the guide rendered even when it documents HTTP 404', async () => {
+  const visible = ['#developers-hero-heading', '#quickstart-heading'];
+  const guide = 'Unknown or non-public profiles return a JSON 404 response.';
+  await assert.doesNotReject(
+    assertCaptureSurface(
+      developerGuideFixture({ visible }),
+      '/developers',
+      guide
+    )
+  );
+  await assert.rejects(
+    assertCaptureSurface(
+      developerGuideFixture({ visible: visible.slice(0, 1) }),
+      '/developers',
+      guide
+    ),
+    /Missing surface: #quickstart-heading/
+  );
+  await assert.rejects(
+    assertCaptureSurface(
+      developerGuideFixture({ visible, notFound: true }),
+      '/developers',
+      guide
+    ),
+    /did not render a meaningful surface/
+  );
+});
+
+test('empty and soft-404 responses still fail normal capture', async () => {
+  const page = developerGuideFixture();
+  await assert.rejects(
+    assertCaptureSurface(page, '/developers', ''),
+    /did not render/
+  );
+  await assert.rejects(
+    assertCaptureSurface(page, '/pricing', '404'),
+    /did not render/
+  );
+  await assert.rejects(
+    assertCaptureSurface(page, '/pricing', 'Content not found'),
+    /did not render/
   );
 });
 
@@ -142,6 +209,7 @@ test('the capture script uses the shared status rule', () => {
   const capture = readSource('.github/scripts/pr-visual-review-capture.mjs');
   for (const call of [
     'assertCaptureResponse(route, response);',
+    'await assertCaptureSurface(page, route, pageText);',
     'isNotFoundCaptureRoute(route)',
     'isExpectedNotFoundConsoleError(',
   ])

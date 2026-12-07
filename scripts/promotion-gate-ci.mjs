@@ -12,6 +12,7 @@
 //     base or the changed paths writes an unknown (fail-closed) artifact.
 //   fetch-evidence --repo owner/name --candidate <sha> --out-dir dir
 //                  [--range range.json --wait-seconds n]
+//                  [--defer-in-flight true]
 //     Downloads the Golden Path evidence artifact for the exact candidate SHA.
 //     Finding nothing is not an error here; the gate blocks on missing evidence.
 //     Golden Path runs beside main CI in golden-path.yml (JOV-16161), so a
@@ -19,10 +20,14 @@
 //     journeys and a Golden Path run for the candidate is still queued or
 //     running, it polls for at most --wait-seconds and logs every wait. With
 //     no run in flight it stops at once, so a missing run still blocks.
+//     --defer-in-flight true with a spent wait budget writes out-dir/.deferred
+//     instead of treating an in-flight run as missing, so a wait-0 preflight
+//     can fail-fast on idle/red evidence without racing a still-running walk.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runGh, splitIncluded } from '../packages/api-client/gh.ts';
-import { journeysRequired } from './lib/promotion-journey-evidence.mjs';
+import { readCommissioningPolicy } from './lib/golden-path-commissioning.mjs';
+import { blockingJourneyEvidenceRequired } from './lib/promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from './lib/release-range-risk.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -243,13 +248,19 @@ export async function awaitEvidenceRunIds({
   sleep = ms => new Promise(done => setTimeout(done, ms)),
   now = () => Date.now(),
   log = message => console.error(message),
+  deferInFlight = false,
 }) {
   const deadline = now() + Math.max(0, waitMs);
   for (;;) {
     const runIds = unexpiredEvidenceRunIds(await listArtifacts(), candidate);
     if (runIds.length > 0) return { runIds, waited: false };
     const left = deadline - now();
-    if (left <= 0) return { runIds, reason: 'wait-budget-spent' };
+    if (left <= 0) {
+      if (!deferInFlight) return { runIds, reason: 'wait-budget-spent' };
+      const inFlight = inFlightGoldenPathRuns(await listRuns(), candidate);
+      if (inFlight.length > 0) return { runIds, reason: 'deferred-in-flight' };
+      return { runIds, reason: 'wait-budget-spent' };
+    }
     const inFlight = inFlightGoldenPathRuns(await listRuns(), candidate);
     if (inFlight.length === 0) return { runIds, reason: 'no-run-in-flight' };
     const pause = Math.min(pollMs, left);
@@ -319,18 +330,26 @@ export async function main(argv) {
       return 0;
     }
     const range = o.range ? jsonObject(readText(o.range)) : null;
-    const waitMs =
-      o.range && !journeysRequired(range)
-        ? 0
-        : waitSeconds(o['wait-seconds']) * 1000;
+    const blocking =
+      !o.range ||
+      blockingJourneyEvidenceRequired(range, readCommissioningPolicy());
+    const waitMs = blocking ? waitSeconds(o['wait-seconds']) * 1000 : 0;
     const runsPath = goldenPathRunsPath(o.repo, o.candidate);
     const { runIds, reason } = await awaitEvidenceRunIds({
       candidate: o.candidate,
       waitMs,
+      deferInFlight: blocking && o['defer-in-flight'] === 'true',
       listArtifacts: async () => jsonObject((await gh(['api', path])) ?? ''),
       listRuns: async () => jsonObject((await gh(['api', runsPath])) ?? ''),
     });
     if (runIds.length === 0) {
+      if (reason === 'deferred-in-flight') {
+        writeFileSync(`${o['out-dir']}/.deferred`, `${reason}\n`);
+        console.error(
+          `::notice::Golden Path is still in flight for ${o.candidate}; deferring to the wait-900 gate.`
+        );
+        return 0;
+      }
       // The journey gate below blocks on missing evidence; say why, loudly.
       const level = waitMs > 0 ? '::error::' : '';
       console.error(

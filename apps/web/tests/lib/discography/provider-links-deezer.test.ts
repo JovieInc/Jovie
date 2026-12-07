@@ -157,6 +157,29 @@ describe('lookupDeezerByIsrc', () => {
     expect(result).toBeNull();
   });
 
+  it('carries Deezer names and playability when the payload has them', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: 1234567,
+        link: 'https://www.deezer.com/track/1234567',
+        title: ' Anti-Hero ',
+        artist: { name: 'Taylor Swift' },
+        readable: false,
+      }),
+    } as unknown as Response);
+
+    const result = await lookupDeezerByIsrc('USUM72212345', {
+      fetcher: fetchMock,
+    });
+
+    expect(result).toMatchObject({
+      title: 'Anti-Hero',
+      artistName: 'Taylor Swift',
+      readable: false,
+    });
+  });
+
   it('handles missing album data gracefully', async () => {
     fetchMock.mockResolvedValue({
       ok: true,

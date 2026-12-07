@@ -10,6 +10,8 @@ export const RUNTIME_DATA_FILES = Object.freeze([
   'CHANGELOG.md',
   'docs/FEATURE_REGISTRY.md',
   'canon/invariants.jsonl',
+  'canon/growth-loops.jsonl',
+  'skills/jovie/SKILL.md',
   'apps/eve-pilot/identities/jovie/instructions.md',
   'apps/eve-pilot/identities/summer/instructions.md',
   // Funnel judge trend for the Ovie outbound readiness checklist.

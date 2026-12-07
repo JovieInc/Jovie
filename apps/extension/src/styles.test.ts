@@ -15,6 +15,10 @@ const sidepanelPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   'sidepanel.ts'
 );
+const sidepanelAccessPath = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  'sidepanel-access.ts'
+);
 const staticCopyPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../scripts/copy-static.mjs'
@@ -30,6 +34,7 @@ const manifestPath = resolve(
 const styles = readFileSync(stylesPath, 'utf8');
 const tokens = readFileSync(tokensPath, 'utf8');
 const sidepanel = readFileSync(sidepanelPath, 'utf8');
+const sidepanelAccess = readFileSync(sidepanelAccessPath, 'utf8');
 const staticCopy = readFileSync(staticCopyPath, 'utf8');
 const sidepanelHtml = readFileSync(sidepanelHtmlPath, 'utf8');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
@@ -209,7 +214,7 @@ describe('extension sidepanel System B styles', () => {
   it('keeps the signed-out sidepanel to one System B sign-in action', () => {
     expect(sidepanel).toContain("title.textContent = 'Sign In To Continue'");
     expect(sidepanel).toContain("createButton('Sign In', 'primary'");
-    expect(sidepanel).toContain("new URL('/sign-in', apiBaseUrl)");
+    expect(sidepanelAccess).toContain("new URL('/sign-in', apiBaseUrl)");
     expect(sidepanel).toContain('resolveApiBaseUrl(state.currentTabUrl)');
     expect(sidepanel).toContain('showTopRail: false');
     expect(sidepanel).toContain('showPromptDock: false');
@@ -229,7 +234,7 @@ describe('extension sidepanel System B styles', () => {
       ])
     );
     expect(manifest.host_permissions).not.toContain('https://app.jov.ie/*');
-    expect(sidepanel).toContain(
+    expect(sidepanelAccess).toContain(
       "const DEFAULT_API_BASE_URL = 'https://jov.ie'"
     );
   });

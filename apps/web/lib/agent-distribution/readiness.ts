@@ -6,9 +6,11 @@
  *                        younger than 24h, toolsListHash equals this package's tools/list hash,
  *                        all checks pass, including persisted claim outcome and fixture cleanup.
  *   trustSurfaceVisual   trust-surface-visual.json (schema trust-surface-visual/v1): zero severe findings at
- *                        390 and 1440 for every trust route. Nothing in the repo emits severity or widths
- *                        yet: scripts/invariants/screen-audit.mjs takes a judge file of
- *                        { principle, finding, evidence } per screen. The critic should emit this schema.
+ *                        390 and 1440 for every trust route. Emit via
+ *                        Emit with `pnpm --filter @jovie/web exec tsx scripts/emit-trust-surface-visual.ts`
+ *                        (adapter over route-DOM / marketing-critic / judge artifacts — see
+ *                        trust-surface-visual.ts). scripts/invariants/screen-audit.mjs remains a
+ *                        different schema (screen-audit/v1).
  *   legalConsistency     computed here from the listing copy, the footer link registry, the legal page
  *                        sources and the legal text. No receipt file.
  *   homepageTasteApproval homepage-taste.json: { schema, cardId (Ovie Summer card id, sc_ + 32 hex), decision

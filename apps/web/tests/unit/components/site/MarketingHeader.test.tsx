@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeaderNav } from '@/components/organisms/HeaderNav';
@@ -353,6 +355,16 @@ describe('MarketingHeader', () => {
     }
   });
 
+  it('pairs with MarketingChrome.css to hide the wordmark once scrolled', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
+    );
+  });
+
   it('keeps the logo reveal guard without a duplicate nav wordmark (JOV-14240)', () => {
     render(<MarketingHeader />);
 
@@ -457,7 +469,7 @@ describe('MarketingHeader', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(
-      screen.getByRole('navigation', { name: 'Mobile Navigation' })
+      screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({
       maxHeight: 'calc(100dvh - env(safe-area-inset-top))',
       overflowY: 'auto',

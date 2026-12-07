@@ -21,11 +21,11 @@
           "review/specialists/targeted.md"
         ]
       },
-      "ref": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
-      "upstreamVersion": "1.104.2.0",
+      "ref": "6749a1b899db97c1bae22faac51b59d48898969a",
+      "upstreamVersion": "1.106.5.0",
       "versionFile": "VERSION",
       "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Only the scope is tracked: the review checklist and specialists, as prose. Everything else upstream is machinery Jovie does not run (browse daemon, telemetry, setup, gstack-* bins), generated from our own templates, or both. Left out on purpose: state-machines.md and targeted.md drive gstack bins we do not ship, and upstream's design-checklist.md and greptile-triage.md now come from its design catalog and review-bot bins. Tracks release tags, not HEAD.",
-      "previousRef": "7ea6ead9fa88ba439002a6dc1d7409649b45e9f5",
+      "previousRef": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
       "resolvedAt": "2026-11-29"
     },
     {
@@ -65,11 +65,11 @@
       "name": "eve",
       "source": "vercel/eve",
       "upstreamPath": "skills/eve",
-      "localPaths": [".claude/skills/eve"],
-      "ref": "e07d99030136003f2cf3d6daa3f86ae8db5a60dd",
+      "localPaths": [".claude/skills/eve", ".agents/skills/eve"],
+      "ref": "399d86a1ee377e42371c384ed853dd2d146eef0c",
       "lockName": "eve",
       "note": "Hand-merged 2026-11-29: took upstream ctx.memo rule and Install heading, kept the Jovie version-scope overlay, dropped a hard-coded release number that had gone stale.",
-      "previousRef": "5cefca61b0dd969cd1988f902006d585ed28d448",
+      "previousRef": "e07d99030136003f2cf3d6daa3f86ae8db5a60dd",
       "resolvedAt": "2026-11-29"
     },
     {
@@ -85,6 +85,121 @@
         "reason": "Reviewed 2026-11-29: this upstream SKILL.md drops its own workflow and tells agents to take instructions from the live, unpinned lavish-axi CLI instead, which moves guidance outside our pin and review. Re-check when upstream moves or by the review date.",
         "reviewBy": "2026-12-13"
       }
+    },
+    {
+      "name": "vercel-agent-guides-reference",
+      "source": "vercel-labs/agent-skills",
+      "upstreamPath": "skills",
+      "localPaths": ["docs/vendor/vercel/agent-skills"],
+      "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "scope": {
+        "include": [
+          "react-view-transitions/**/*.md",
+          "vercel-optimize/**/*.md",
+          "web-design-guidelines/**/*.md",
+          "writing-guidelines/**/*.md"
+        ]
+      },
+      "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported.",
+      "computedHash": "2042ec1a70191382b6ce425be4c6a9cb46105141a50a01df68b1ded7b803bb7b"
+    },
+    {
+      "name": "vercel-platform-reference",
+      "source": "vercel/vercel-plugin",
+      "upstreamPath": "skills",
+      "localPaths": ["docs/vendor/vercel/plugin"],
+      "ref": "6364ee41088f127fc88e96b130869d8e0247c659",
+      "scope": {
+        "include": [
+          "access-protected-vercel-deployment/**/*.md",
+          "ai-gateway/**/*.md",
+          "auth/**/*.md",
+          "bootstrap/**/*.md",
+          "botid/**/*.md",
+          "build-agents/**/*.md",
+          "cdn-caching/**/*.md",
+          "chat-sdk/**/*.md",
+          "client-side-security/**/*.md",
+          "create-a-backend/**/*.md",
+          "custom-metrics/**/*.md",
+          "daemons/**/*.md",
+          "deployments-cicd/**/*.md",
+          "domains/**/*.md",
+          "env-vars/**/*.md",
+          "flags-sdk/**/*.md",
+          "is-agentic/**/*.md",
+          "knowledge-update/**/*.md",
+          "marketplace/**/*.md",
+          "microfrontends/**/*.md",
+          "offload-to-sandbox/**/*.md",
+          "queues/**/*.md",
+          "routing-middleware/**/*.md",
+          "runtime-cache/**/*.md",
+          "vercel-agent/**/*.md",
+          "vercel-ci/**/*.md",
+          "vercel-cli/**/*.md",
+          "vercel-connect/**/*.md",
+          "vercel-firewall/**/*.md",
+          "vercel-flags/**/*.md",
+          "vercel-functions/**/*.md",
+          "vercel-sandbox/**/*.md",
+          "vercel-schedules/**/*.md",
+          "vercel-services/**/*.md",
+          "vercel-storage/**/*.md",
+          "vercel-tracing/**/*.md",
+          "verification/**/*.md",
+          "workflow/**/*.md"
+        ]
+      },
+      "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported. Local overlay: firewall and Sandbox sample IPs use RFC 5737 documentation ranges so private-data checks stay active.",
+      "computedHash": "98a74c103892b1b39c184ebfdea5bc81683595f8ea66ac7143080b9edcd705c5"
+    },
+    {
+      "name": "next-workflows-reference",
+      "source": "vercel/next.js",
+      "upstreamPath": "skills",
+      "localPaths": ["docs/vendor/vercel/next"],
+      "ref": "62f94d4a9a8fc30e79a6295413cfeba462ab75ac",
+      "scope": {
+        "include": [
+          "next-bundle-optimizer/**/*.md",
+          "next-cache-components-adoption/**/*.md",
+          "next-cache-components-optimizer/**/*.md",
+          "next-dev-loop/**/*.md",
+          "next-partial-prefetching-adoption/**/*.md",
+          "next-partial-prefetching-optimizer/**/*.md",
+          "next-performance/**/*.md"
+        ]
+      },
+      "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported.",
+      "track": {
+        "tags": "^v\\d+\\.\\d+\\.\\d+$"
+      },
+      "computedHash": "f6cc6c73b580cd529459e76263a95a614038d02ba16d853f4b429801720c22dd"
+    },
+    {
+      "name": "vercel-web-interface-handbook",
+      "source": "vercel-labs/web-interface-guidelines",
+      "upstreamPath": "",
+      "localPaths": ["docs/vendor/vercel-labs/web-interface-guidelines"],
+      "ref": "434b7f91364665f2f733b310ec54809bf8f37937",
+      "scope": {
+        "include": ["command.md"]
+      },
+      "handbook": "vercel-labs/web-interface-guidelines",
+      "note": "Pinned local handbook; update through the existing skill-packs loop. Jovie design and voice remain authoritative."
+    },
+    {
+      "name": "vercel-writing-handbook",
+      "source": "vercel-labs/writing-guidelines",
+      "upstreamPath": "",
+      "localPaths": ["docs/vendor/vercel-labs/writing-guidelines"],
+      "ref": "83e2316b034cf572400513538e4e4da01c4cc742",
+      "scope": {
+        "include": ["command.md"]
+      },
+      "handbook": "vercel-labs/writing-guidelines",
+      "note": "Pinned local handbook; update through the existing skill-packs loop. Jovie design and voice remain authoritative."
     }
   ],
   "references": [

@@ -372,6 +372,8 @@ export function HeaderNav({
     null
   );
   const [openFlyoutId, setOpenFlyoutId] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isCanonicalMarketing = marketingPathname !== undefined;
   const isMarketingGlass = presentation === 'marketing-glass';
   const isHomepagePresentation = presentation === 'homepage-embedded';
   const isDocked = isMarketingGlass || isHomepagePresentation;
@@ -647,7 +649,6 @@ export function HeaderNav({
             ...style,
           }}
         >
-          {/* Linear-style full-width content container */}
           <nav
             className={cn(
               !isMarketingGlass && 'mx-auto w-full px-5 sm:px-6',
@@ -656,10 +657,10 @@ export function HeaderNav({
                 isMarketingGlass,
               })
             )}
-            aria-label='Primary Navigation'
+            role={mobileMenuOpen ? 'none' : undefined}
+            aria-label={mobileMenuOpen ? undefined : 'Primary Navigation'}
           >
             <div className={containerClass}>
-              {/* Logo section - left aligned with Linear padding */}
               <div className='flex items-center'>
                 <LogoLink
                   logoSize={logoSize}
@@ -719,10 +720,11 @@ export function HeaderNav({
               {hasMobileNavLinks && (
                 <div className='flex lg:hidden items-center'>
                   <MobileNav
-                    navLinks={mobileLinks}
-                    groups={
-                      marketingPathname === undefined ? undefined : flyoutMenus
+                    onOpenChange={
+                      isCanonicalMarketing ? setMobileMenuOpen : undefined
                     }
+                    navLinks={mobileLinks}
+                    groups={isCanonicalMarketing ? flyoutMenus : undefined}
                     includePublicLogin={includePublicLoginInMobileNav}
                     publicCtaHref={publicCta?.href}
                     publicCtaLabel={publicCta?.label}

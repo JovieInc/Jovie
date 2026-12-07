@@ -111,6 +111,7 @@ export async function compileLesson(requestInput, environment) {
       await environment.loadAnalysis(request.analysisRef)
     );
     validateAnalysis(analysis);
+    const analysisDigest = compilationDigest(analysis);
     paths(request.applicability?.surfaces);
     check(
       Object.keys(request.applicability).sort().join() ===
@@ -248,6 +249,7 @@ export async function compileLesson(requestInput, environment) {
     const compilation = {
       status: request.outcome,
       analysisRef: request.analysisRef,
+      analysisDigest,
       sourceRevisions: [
         analysis.attemptGraph.work.revision,
         request.candidateRevision,
@@ -285,6 +287,13 @@ export async function compileLesson(requestInput, environment) {
         text(authorization.actorId) &&
         !analysisActors(analysis).includes(authorization.actorId),
       'independent-promotion-authorization-required'
+    );
+    // Replay and authorization can outlive a source correction. A reference
+    // alone cannot qualify the reviewed evidence that used to live there.
+    check(
+      compilationDigest(await environment.loadAnalysis(request.analysisRef)) ===
+        analysisDigest,
+      'reviewed-analysis-changed'
     );
     const receipt = qualifyCompilation(
       {

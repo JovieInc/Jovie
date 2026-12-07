@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCREEN_CERT_APP_SHELL_PROFILE_ID } from '@/lib/screen-cert/app-shell-fixture-gate';
 import { TaskMutationConflictError } from '@/lib/tasks/errors';
 
 const mocks = vi.hoisted(() => ({
@@ -6,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   access: vi.fn(),
   profile: vi.fn(),
+  select: vi.fn(),
   atomic: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
@@ -24,7 +26,7 @@ vi.mock('next/cache', () => ({
   updateTag: mocks.updateTag,
   refresh: mocks.refresh,
 }));
-vi.mock('@/lib/db', () => ({ db: {} }));
+vi.mock('@/lib/db', () => ({ db: { select: mocks.select } }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: mocks.atomic,
@@ -45,6 +47,7 @@ import {
   bulkUpdateTasks,
   createTask,
   deleteTask,
+  getTaskStats,
   moveTask,
 } from './task-actions';
 
@@ -138,5 +141,90 @@ describe('task mutation server boundary', () => {
       { priority: 'high' },
       { 'task-1': 2, 'task-2': 5 }
     );
+  });
+});
+
+describe('Tasks navigation count in the screen fixture', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv('CI', 'true');
+    vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T22:00:00Z'));
+    mocks.profile.mockResolvedValue(SCREEN_CERT_APP_SHELL_PROFILE_ID);
+    mocks.access.mockRejectedValue(new Error('Tasks unavailable'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it('returns the fixture counts and applies a strict cutoff to active tasks', async () => {
+    await expect(
+      getTaskStats({ newerThan: '2026-12-02T15:00:00Z' })
+    ).resolves.toEqual({
+      backlog: 1,
+      todo: 3,
+      inProgress: 2,
+      done: 1,
+      cancelled: 1,
+      activeTodoCount: 6,
+      newActiveTodoCount: 2,
+    });
+    await expect(
+      getTaskStats({ newerThan: '2026-12-02T10:00:00Z' })
+    ).resolves.toMatchObject({ newActiveTodoCount: 5 });
+    expect(mocks.access).not.toHaveBeenCalled();
+  });
+
+  it('leaves the unseen count empty when the cutoff is invalid', async () => {
+    await expect(getTaskStats({ newerThan: 'invalid' })).resolves.toMatchObject(
+      {
+        activeTodoCount: 6,
+        newActiveTodoCount: 0,
+      }
+    );
+  });
+
+  it('requires paid access for an ordinary profile in fixture mode', async () => {
+    mocks.profile.mockResolvedValue('profile-1');
+    await expect(getTaskStats()).rejects.toThrow('Tasks unavailable');
+    expect(mocks.access).toHaveBeenCalledOnce();
+  });
+
+  it('uses database totals after paid access for an ordinary profile', async () => {
+    mocks.profile.mockResolvedValue('profile-1');
+    mocks.access.mockResolvedValue(undefined);
+    const grouped = [
+      { status: 'todo', count: 3 },
+      { status: 'in_progress', count: 1 },
+      { status: 'done', count: 2 },
+    ];
+    mocks.select
+      .mockReturnValueOnce({
+        from: () => ({ where: () => ({ groupBy: async () => grouped }) }),
+      })
+      .mockReturnValueOnce({
+        from: () => ({ where: async () => [{ count: 2 }] }),
+      });
+
+    await expect(
+      getTaskStats({ newerThan: '2026-12-06T10:00:00Z' })
+    ).resolves.toMatchObject({
+      activeTodoCount: 4,
+      done: 2,
+      newActiveTodoCount: 2,
+    });
+    expect(mocks.access).toHaveBeenCalledOnce();
+    expect(mocks.select).toHaveBeenCalledTimes(2);
+  });
+
+  it('checks paid access first in production even for the reserved profile', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    await expect(getTaskStats()).rejects.toThrow('Tasks unavailable');
+    expect(mocks.access).toHaveBeenCalledOnce();
+    expect(mocks.profile).not.toHaveBeenCalled();
   });
 });

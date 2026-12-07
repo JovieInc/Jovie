@@ -1,0 +1,19 @@
+/* Paint for ReleaseLandingPage PlainButton — call sites stay layout-only. */
+
+.release-landing-dismiss[data-slot="plain-button"] {
+  color: var(--color-text-muted-foreground, var(--color-text-secondary-token));
+  transition: color var(--duration-subtle) var(--ease-subtle);
+}
+
+.release-landing-dismiss[data-slot="plain-button"]:hover:not(:disabled) {
+  color: var(--color-text-foreground, var(--color-text-primary-token));
+}
+
+.release-landing-text-action[data-slot="plain-button"] {
+  text-decoration-thickness: from-font;
+  transition: text-decoration-color var(--duration-subtle) var(--ease-subtle);
+}
+
+.release-landing-text-action[data-slot="plain-button"]:hover:not(:disabled) {
+  text-decoration-line: underline;
+}

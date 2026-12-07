@@ -6,6 +6,11 @@
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
+import {
+  type BillingStatusCachePayload,
+  getBillingStatusCacheKey,
+  readCachedBillingStatus,
+} from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { getEffectivePlan } from '@/lib/entitlements/registry';
@@ -26,18 +31,9 @@ const CACHE_HEADERS = {
 // No caching for error responses
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
-const BILLING_STATUS_CACHE_KEY_PREFIX = 'billing:status:v1:';
 const BILLING_STATUS_CACHE_TTL_SECONDS = 60 * 60; // 1 hour
 
-interface BillingStatusPayload {
-  isPro: boolean;
-  plan: string;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-  trialStartedAt: string | null;
-  trialEndsAt: string | null;
-  trialNotificationsSent: number;
-}
+type BillingStatusPayload = BillingStatusCachePayload;
 
 async function readTrialFields(appUserId: string): Promise<{
   trialStartedAt: string | null;
@@ -87,15 +83,6 @@ interface BillingStatusStalePayload extends BillingStatusPayload {
   _staleReason: string;
 }
 
-interface BillingStatusCacheEntry {
-  payload: BillingStatusPayload;
-  cachedAt: string;
-}
-
-function getBillingStatusCacheKey(userId: string): string {
-  return `${BILLING_STATUS_CACHE_KEY_PREFIX}${userId}`;
-}
-
 function buildBillingStatusPayload(params: {
   isPro: boolean;
   plan: string | null | undefined;
@@ -116,35 +103,6 @@ function buildBillingStatusPayload(params: {
   };
 }
 
-async function readCachedBillingStatus(
-  userId: string
-): Promise<BillingStatusCacheEntry | null> {
-  const redis = getRedis();
-  if (!redis) return null;
-
-  try {
-    const cached = await redis.get<BillingStatusCacheEntry>(
-      getBillingStatusCacheKey(userId)
-    );
-    if (!cached) return null;
-
-    const entry =
-      typeof cached === 'string'
-        ? (JSON.parse(cached) as BillingStatusCacheEntry)
-        : cached;
-
-    if (!entry?.payload) return null;
-
-    return entry;
-  } catch (error) {
-    logger.warn('Billing status cache read failed', {
-      userId,
-      error,
-    });
-    return null;
-  }
-}
-
 function writeBillingStatusCache(
   userId: string,
   payload: BillingStatusPayload
@@ -152,7 +110,7 @@ function writeBillingStatusCache(
   const redis = getRedis();
   if (!redis) return;
 
-  const entry: BillingStatusCacheEntry = {
+  const entry = {
     payload,
     cachedAt: new Date().toISOString(),
   };

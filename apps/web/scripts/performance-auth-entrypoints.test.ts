@@ -66,23 +66,9 @@ function createBrowser(options?: {
   resolvedUserId?: string | null;
 }) {
   const setCookie = vi.fn().mockResolvedValue(undefined);
-  const setStorageItem = vi.fn();
-  const setStyleProperty = vi.fn();
-  vi.stubGlobal('localStorage', { setItem: setStorageItem });
-  vi.stubGlobal('document', {
-    documentElement: { style: { setProperty: setStyleProperty } },
-  });
   const page = {
     goto: vi.fn().mockResolvedValue(undefined),
-    evaluate: vi.fn(
-      async (
-        callback: (input?: { hiddenKey: string; openKey: string }) => unknown,
-        input?: { hiddenKey: string; openKey: string }
-      ) => {
-        if (input) return callback(input);
-        return options?.resolvedUserId ?? 'app-user-1';
-      }
-    ),
+    evaluate: vi.fn(async () => options?.resolvedUserId ?? 'app-user-1'),
     url: vi.fn(
       () => options?.landedUrl ?? 'http://localhost:3000/app/releases'
     ),
@@ -94,7 +80,7 @@ function createBrowser(options?: {
     newPage: vi.fn().mockResolvedValue(page),
     defaultBrowserContext: vi.fn(() => ({ setCookie })),
   };
-  return { browser, page, setCookie, setStorageItem, setStyleProperty };
+  return { browser, page, setCookie };
 }
 
 describe('authenticated performance entrypoints', () => {
@@ -132,10 +118,9 @@ describe('authenticated performance entrypoints', () => {
     }
   });
 
-  it('seeds matching cookies, hides the toolbar, and waits for main', async () => {
+  it('seeds matching cookies and waits for main', async () => {
     writeStorageState();
-    const { browser, page, setCookie, setStorageItem, setStyleProperty } =
-      createBrowser();
+    const { browser, page, setCookie } = createBrowser();
 
     await seedDashboardAuth(browser, {
       url: 'http://localhost:3000/app/releases',
@@ -159,24 +144,6 @@ describe('authenticated performance entrypoints', () => {
         path: '/',
       }),
     ]);
-    expect(page.evaluate).toHaveBeenNthCalledWith(1, expect.any(Function), {
-      hiddenKey: '__dev_toolbar_hidden',
-      openKey: '__dev_toolbar_open',
-    });
-    expect(setStorageItem).toHaveBeenNthCalledWith(
-      1,
-      '__dev_toolbar_hidden',
-      '1'
-    );
-    expect(setStorageItem).toHaveBeenNthCalledWith(
-      2,
-      '__dev_toolbar_open',
-      '0'
-    );
-    expect(setStyleProperty).toHaveBeenCalledWith(
-      '--dev-toolbar-height',
-      '0px'
-    );
     expect(page.waitForSelector).toHaveBeenCalledWith('main', {
       timeout: 30_000,
     });

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { recordInboxDecision } from '@/lib/connectors/inbox-decision';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const SOCIAL_REPLY_PAYLOAD = {
   schemaVersion: 1,
@@ -23,6 +25,10 @@ const hoisted = vi.hoisted(() => ({
   casResult: [] as { id: string }[],
   existingStatus: null as string | null,
   insertedPayload: null as unknown,
+}));
+
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn<(task: () => unknown) => boolean>(),
 }));
 
 vi.mock('@/lib/auth/require-auth', () => ({
@@ -110,6 +116,16 @@ describe('social reply revise', () => {
       approvalId: 'new-action-1',
       supersededId: 'action-1',
     });
+    expect(recordInboxDecision).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
+    expect(recordInboxDecision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedActionId: 'action-1',
+        verdict: 'rejected',
+      })
+    );
     expect(hoisted.insertedPayload).toMatchObject({
       schemaVersion: 1,
       revisionOf: 'action-1',

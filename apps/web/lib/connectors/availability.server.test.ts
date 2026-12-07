@@ -10,13 +10,15 @@ const { credentials } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/env-server', () => ({ env: credentials }));
 
-import { getConnectorAvailability } from './availability.server';
+import {
+  CONNECTOR_DEPLOYMENT_SETUP_REASON,
+  getConnectorAvailability,
+} from './availability.server';
 import { getConnectorDefinitions } from './registry';
 import type { ConnectorOAuthBundle } from './types';
 
 // The setup-unavailable copy under test: setup-specific, no retry promise.
-const SETUP_UNAVAILABLE_REASON =
-  'Connection setup is unavailable. This connector cannot be connected yet.';
+const SETUP_UNAVAILABLE_REASON = CONNECTOR_DEPLOYMENT_SETUP_REASON;
 
 const MISSING_CREDENTIAL_CASES: ReadonlyArray<{
   readonly bundle: ConnectorOAuthBundle;
@@ -91,7 +93,11 @@ describe('connector configuration availability', () => {
         // Positive copy assertion: the exact setup-specific message. A
         // negative phrase assertion alone would accept many wrong messages.
         expect(availability.reason).toBe(SETUP_UNAVAILABLE_REASON);
+        expect(availability.reasonCode).toBe('deployment_setup');
         expect(availability.reason).not.toMatch(/try again later/i);
+        expect(JSON.stringify(availability)).not.toMatch(
+          /CLIENT_ID|CLIENT_SECRET|credential/i
+        );
       }
     }
   );

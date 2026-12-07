@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 
 const {
+  cookiesMock,
   dashboardShellContentMock,
   getAppFlagValueMock,
   getCachedAuthMock,
@@ -13,6 +14,7 @@ const {
   suspendShellContentMock,
   unstableRethrowMock,
 } = vi.hoisted(() => ({
+  cookiesMock: vi.fn(),
   dashboardShellContentMock: vi.fn(),
   getAppFlagValueMock: vi.fn(),
   getCachedAuthMock: vi.fn(),
@@ -28,7 +30,7 @@ const {
 vi.mock('server-only', () => ({}));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
-vi.mock('next/headers', () => ({ headers: headersMock }));
+vi.mock('next/headers', () => ({ headers: headersMock, cookies: cookiesMock }));
 vi.mock('next/navigation', () => ({
   redirect: redirectMock,
   unstable_rethrow: (error: unknown) => {
@@ -43,8 +45,19 @@ vi.mock('@/components/features/admin/OvieRouteUsageBeacon', () => ({
   OvieRouteUsageBeacon: () => null,
 }));
 vi.mock('@/components/organisms/AppShellSkeleton', () => ({
-  AppShellSkeleton: ({ main }: { readonly main?: ReactNode }) => (
-    <div data-testid='app-shell-skeleton'>{main}</div>
+  AppShellSkeleton: ({
+    main,
+    sidebarCollapsed,
+  }: {
+    readonly main?: ReactNode;
+    readonly sidebarCollapsed?: boolean;
+  }) => (
+    <div
+      data-testid='app-shell-skeleton'
+      data-sidebar-collapsed={String(Boolean(sidebarCollapsed))}
+    >
+      {main}
+    </div>
   ),
 }));
 vi.mock('@/components/organisms/PersistentAudioBar', () => ({
@@ -125,6 +138,7 @@ describe('AppShellLayout OV mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getCachedAuthMock.mockResolvedValue({ userId: 'user_test' });
+    cookiesMock.mockResolvedValue({ get: () => undefined });
     getAppFlagValueMock.mockResolvedValue(true);
     suspendShellContentMock.value = false;
     unstableRethrowMock.mockReset();
@@ -253,4 +267,34 @@ describe('AppShellLayout OV mode', () => {
       })
     );
   });
+
+  it.each([
+    ['false', 'true'],
+    ['true', 'false'],
+    [undefined, 'false'],
+  ])(
+    'draws the persisted sidebar state (cookie %s) in the shell fallback, like app/app/loading.tsx',
+    async (cookie, collapsed) => {
+      headersMock.mockResolvedValue(
+        new Headers({
+          'next-url': APP_ROUTES.TASKS,
+          'x-jovie-app-shell-mode': 'customer',
+        })
+      );
+      cookiesMock.mockResolvedValue({
+        get: (name: string) =>
+          name === 'sidebar:state' && cookie !== undefined
+            ? { value: cookie }
+            : undefined,
+      });
+      suspendShellContentMock.value = true;
+
+      render(await AppShellLayout({ children: <div>Tasks content</div> }));
+
+      expect(screen.getByTestId('app-shell-skeleton')).toHaveAttribute(
+        'data-sidebar-collapsed',
+        collapsed
+      );
+    }
+  );
 });

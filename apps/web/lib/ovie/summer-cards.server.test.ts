@@ -6,6 +6,7 @@ const hoisted = vi.hoisted(() => ({
   updateReturning: vi.fn(),
   updateSet: vi.fn(),
   selectLimit: vi.fn(),
+  selectOrderBy: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -26,7 +27,12 @@ vi.mock('@/lib/db', () => ({
       },
     }),
     select: () => ({
-      from: () => ({ where: () => ({ limit: hoisted.selectLimit }) }),
+      from: () => ({
+        where: () => ({
+          limit: hoisted.selectLimit,
+          orderBy: hoisted.selectOrderBy,
+        }),
+      }),
     }),
   },
 }));
@@ -35,8 +41,13 @@ const { summerCardInputSchema } = await import('./summer-cards');
 const { summerCardId, summerCardPayloadDigest } = await import(
   './summer-card-digest'
 );
-const { decideSummerCard, submitSummerCard, supersedeSummerCard } =
-  await import('./summer-cards.server');
+const {
+  decideSummerCard,
+  getSummerCardApprovalEvidence,
+  listSummerCards,
+  submitSummerCard,
+  supersedeSummerCard,
+} = await import('./summer-cards.server');
 
 const NOW = new Date('2026-09-26T10:00:00.000Z');
 
@@ -77,6 +88,75 @@ function stored(overrides: Record<string, unknown> = {}) {
 
 describe('summer card store', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('persists a buyer answer and its screenshot together, including the original note', async () => {
+    const buyerScreenshot = {
+      screenId: 'landing/homepage',
+      screenName: 'Homepage',
+      capturedAt: NOW.toISOString(),
+      runId: 'production-run',
+      surfaceId: 'homepage',
+    };
+    hoisted.selectLimit.mockResolvedValueOnce([
+      {
+        value: stored({
+          kind: 'taste',
+          buyerScreenshot,
+          defaultDecision: 'none',
+        }),
+      },
+    ]);
+    hoisted.updateReturning.mockResolvedValueOnce([{ key: 'buyer-card' }]);
+    const note = '  Show the price.\n';
+    await expect(
+      decideSummerCard(
+        {
+          id: summerCardId(input.idempotencyKey),
+          decision: 'reject',
+          comment: note,
+          decidedBy: 'founder',
+        },
+        NOW
+      )
+    ).resolves.toMatchObject({
+      outcome: 'decided',
+      card: {
+        status: 'rejected',
+        buyerScreenshot,
+        comment: note,
+        decidedAt: NOW.toISOString(),
+      },
+    });
+    expect(hoisted.updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        value: expect.objectContaining({
+          status: 'rejected',
+          buyerScreenshot,
+          comment: note,
+        }),
+      })
+    );
+  });
+
+  it('returns the full pending set when the caller omits the limit', async () => {
+    const rows = Array.from({ length: 101 }, () => ({ value: stored() }));
+    hoisted.selectOrderBy.mockReturnValue(
+      Object.assign(Promise.resolve(rows), { limit: hoisted.selectLimit })
+    );
+    await expect(listSummerCards({ status: 'pending' })).resolves.toHaveLength(
+      101
+    );
+    expect(hoisted.selectLimit).not.toHaveBeenCalled();
+  });
+
+  it('preserves the limit for callers that supply one', async () => {
+    hoisted.selectOrderBy.mockReturnValue({ limit: hoisted.selectLimit });
+    hoisted.selectLimit.mockResolvedValue([{ value: stored() }]);
+    await expect(
+      listSummerCards({ status: 'pending', limit: 1 })
+    ).resolves.toHaveLength(1);
+    expect(hoisted.selectLimit).toHaveBeenCalledWith(1);
+  });
 
   it('derives a stable id from the idempotency key', () => {
     expect(summerCardId('spend-2026-09-26')).toMatch(/^sc_[0-9a-f]{32}$/u);
@@ -165,6 +245,35 @@ describe('summer card store', () => {
         value: expect.objectContaining({ decidedBy: 'founder@jov.ie' }),
       })
     );
+  });
+
+  it('returns server-only approval evidence with the deciding principal', async () => {
+    hoisted.selectLimit.mockResolvedValue([
+      {
+        value: stored({
+          kind: 'outbound',
+          product: 'jov',
+          recipient: 'listener@example.com',
+          status: 'approved',
+          decidedAt: '2026-09-26T11:00:00.000Z',
+          decidedBy: 'founder@jov.ie',
+          decideBy: '2026-09-27T10:00:00.000Z',
+          resolution: 'founder',
+        }),
+      },
+    ]);
+    await expect(
+      getSummerCardApprovalEvidence(stored().id)
+    ).resolves.toMatchObject({
+      kind: 'outbound',
+      product: 'jov',
+      recipient: 'listener@example.com',
+      status: 'approved',
+      decidedAt: '2026-09-26T11:00:00.000Z',
+      decidedBy: 'founder@jov.ie',
+      decideBy: '2026-09-27T10:00:00.000Z',
+      resolution: 'founder',
+    });
   });
 
   it('supersedes a decision card whose premise is gone, recording the system and the reason', async () => {

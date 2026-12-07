@@ -21,7 +21,7 @@ const PNG_SIGNATURE = Buffer.from([
 
 /**
  * @typedef {{ok: false, reason: string, detail?: string}} Failure
- * @typedef {{ok: true, bytes: Buffer}} Picture
+ * @typedef {{ok: true, bytes: Buffer, findings: string[]}} Picture
  * @typedef {{artifact: string, frame: string, png: string | null, sidecar: string | null}} FrameEntry
  */
 
@@ -85,6 +85,7 @@ export function collectFrames(dir) {
  * @returns {Picture | Failure}
  */
 export function pictureFor(entry, readFile = readFileSync) {
+  let findings = [];
   if (entry.sidecar) {
     let render = null;
     try {
@@ -101,6 +102,11 @@ export function pictureFor(entry, readFile = readFileSync) {
           200
         ),
       };
+    findings = Array.isArray(render.findings)
+      ? render.findings.filter(
+          finding => typeof finding === 'string' && finding.trim()
+        )
+      : [];
     const nodes = Array.isArray(render.nodes) ? render.nodes : [];
     if (nodes.length !== 1 || nodes[0]?.name !== entry.frame)
       return {
@@ -129,5 +135,5 @@ export function pictureFor(entry, readFile = readFileSync) {
       reason: 'pen_picture_whole_canvas',
       detail: `${size.width}x${size.height}`,
     };
-  return { ok: true, bytes };
+  return { ok: true, bytes, findings };
 }

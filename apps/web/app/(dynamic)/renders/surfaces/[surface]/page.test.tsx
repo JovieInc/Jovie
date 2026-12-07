@@ -113,6 +113,34 @@ describe('render surface shell composition', () => {
     expect(document.querySelector('[data-public-page-shell]')).toBeNull();
   });
 
+  it('renders a pinned Voice and brand row on the Library documents capture', async () => {
+    await renderSurface('library-documents');
+    const fixture = await screen.findByTestId(
+      'library-documents-render-fixture'
+    );
+    const buttons = within(fixture).getAllByRole('button');
+    const pinned = within(fixture).getByRole('button', {
+      name: 'Voice and brand, pinned',
+    });
+    const draft = within(fixture).getByRole('button', {
+      name: /Release notes/,
+    });
+    expect(buttons.indexOf(pinned)).toBeLessThan(buttons.indexOf(draft));
+  });
+
+  it('renders the actual Approved Photos grid for desktop and phone captures', async () => {
+    await renderSurface('library-approved-photos');
+    expect(
+      await screen.findByRole('heading', { name: 'Approved Photos' })
+    ).toBeInTheDocument();
+    const images = screen.getAllByRole('img', { name: /Edited photo from/ });
+    expect(images).toHaveLength(4);
+    expect(images[0]).toHaveAttribute(
+      'src',
+      '/img/demo-artists/ivo-lindqvist/first-frost.webp'
+    );
+  });
+
   it('preserves the actual public header and footer for a marketing surface', async () => {
     await renderSurface('notification');
     expect(screen.getByTestId('marketing-surface-render')).toBeInTheDocument();
@@ -137,7 +165,7 @@ describe('render surface shell composition', () => {
     }
   );
 
-  it.each(['library-work', 'notification'])(
+  it.each(['chat-tool-result', 'library-work', 'notification'])(
     'keeps the existing fixture admission guard for %s',
     async surface => {
       guard.enabled = false;

@@ -47,6 +47,7 @@ import {
   surfacesToCertify,
 } from './lib/prod-cert-carry.mjs';
 import { isCompleteCertificate } from './lib/prod-cert-evidence.mjs';
+import { collectCertificationSteps } from './lib/prod-cert-preview-tracks.mjs';
 import {
   confirmedCertificate,
   persistAndReadback,
@@ -113,74 +114,9 @@ Run: ${runUrl ?? 'n/a'}`,
   return results;
 }
 
-export function designFixFingerprint(surface) {
-  return `prod-looks-${surface}`;
-}
+import { fileDesignFixIssues } from './lib/prod-cert-design-loop.mjs';
 
-/**
- * The "does it look good" fix loop (DP-01): a surface whose production render
- * drifts from its locked Pen frame gets one owned design-fix issue, upserted
- * on every failing run and closed by the first run that matches. It never
- * changes certification or the exit code; it follows a green ship up.
- * @param {any[]} receipts
- * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
- */
-export async function fileDesignFixIssues(
-  receipts,
-  { runUrl, deps = {} } = {}
-) {
-  const upsert = deps.upsert ?? upsertLinearIssueByTitleFingerprint;
-  const close = deps.close ?? closeLinearIssueByFingerprint;
-  const results = [];
-  for (const receipt of receipts) {
-    const looks = receipt.looks;
-    if (!looks) continue;
-    const fingerprint = designFixFingerprint(receipt.surface);
-    if (looks.status === 'failed') {
-      const off = looks.checks.filter(c => c.status === 'failed');
-      const result = await upsert({
-        fingerprint,
-        labelKey: fingerprint,
-        title: `Production does not match Pen: ${receipt.surface}`,
-        description: `## Source
-Production golden-path certification, "looks good" lens, served build \`${receipt.sha}\`.
-
-## What differs
-${off.map(c => `- \`${c.id}\`: ${c.summary}`).join('\n')}
-
-## Why it matters
-Pen is the canonical design (docs/design-system/pen-workspace). A green step ships; its look is fixed right after, without blocking deploys.
-
-## Acceptance criteria or triage question
-Change the code so \`${receipt.surface}\` matches its locked Pen frame. The next production certification run that passes \`pen.matches-production\` closes this issue.
-
-Run: ${runUrl ?? 'n/a'}`,
-        priority: 2,
-        reopenTerminal: true,
-      });
-      results.push({
-        surface: receipt.surface,
-        action: 'upsert',
-        ok: result.ok,
-        reason: result.reason,
-      });
-    } else if (looks.status === 'passed') {
-      const result = await close({
-        fingerprint,
-        labelKey: fingerprint,
-        comment: `Production matches Pen for ${receipt.surface} on ${receipt.sha.slice(0, 8)}.`,
-        runId: process.env.GITHUB_RUN_ID,
-      });
-      results.push({
-        surface: receipt.surface,
-        action: 'close',
-        ok: result.ok,
-        reason: result.reason,
-      });
-    }
-  }
-  return results;
-}
+export { fileDesignFixIssues };
 
 export const OVERALL_FINGERPRINT = 'prod-cert-overall';
 
@@ -341,6 +277,8 @@ async function main() {
     options: {
       origin: { type: 'string', default: 'https://jov.ie' },
       steps: { type: 'string' },
+      'preview-paid-steps': { type: 'string' },
+      'preview-controls-steps': { type: 'string' },
       out: { type: 'string', default: 'prod-cert-receipts.json' },
       post: { type: 'boolean', default: false },
       'file-issues': { type: 'boolean', default: false },
@@ -351,7 +289,11 @@ async function main() {
   const runUrl = process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
     : null;
-  const steps = loadCertSteps(values.steps);
+  const steps = collectCertificationSteps({
+    production: loadCertSteps(values.steps),
+    paid: loadCertSteps(values['preview-paid-steps']),
+    controls: loadCertSteps(values['preview-controls-steps']),
+  });
   const plan = loadCarryPlan(values.carry);
   if (values.carry && !plan)
     console.error(

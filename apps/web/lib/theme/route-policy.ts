@@ -34,6 +34,7 @@ const THEME_SWITCHING_ROUTE_POLICY = {
     '/smart-links',
     '/launch',
     '/about',
+    '/values',
     '/support',
     '/developers',
     '/developers/agents',

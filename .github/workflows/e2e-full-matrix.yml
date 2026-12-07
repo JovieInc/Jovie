@@ -10,9 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       test_filter:
-        description: 'Test file pattern (leave empty for all tests)'
+        description: 'Repository-relative E2E path (leave empty for all tests)'
         required: false
         default: ''
+        type: string
 
 permissions:
   actions: read
@@ -91,10 +92,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != ''))
     environment: Preview – jovie
     runs-on: ubuntu-24.04
-    # Shard 1 was cancelled at 60 minutes. The auth modal waited on homepage
-    # controls that the conversion lock removed, and the serial contrast
-    # inventory never started. Locators now match the live entry points;
-    # this limit lets the remaining shard finish.
+    # Reserve time outside the test command for setup, diagnostics and cleanup.
     timeout-minutes: 120
     env:
       E2E_FULL_MATRIX: '1'
@@ -272,9 +270,25 @@ jobs:
         if: matrix.browser == 'firefox'
         run: pnpm --filter=@jovie/web exec playwright install chromium ${{ matrix.browser }} --with-deps
 
+      - name: Validate E2E test filter
+        id: validate-test-filter
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
+        env:
+          TEST_FILTER: ${{ github.event.inputs.test_filter }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TEST_FILTER" =~ ^tests/e2e/[A-Za-z0-9_./-]+$ ]] ||
+             [[ "$TEST_FILTER" == *".."* ]] ||
+             [[ "$TEST_FILTER" == *"//"* ]]; then
+            echo "::error::test_filter must be a repository-relative path under tests/e2e"
+            exit 1
+          fi
+          printf 'test_filter=%s\n' "$TEST_FILTER" >> "$GITHUB_OUTPUT"
+
       - name: Run E2E tests (${{ matrix.browser }})
         if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
         id: e2e-matrix
+        timeout-minutes: 108
         run: |
           set -o pipefail
           cd apps/web
@@ -282,8 +296,11 @@ jobs:
           # Do not pass --reporter=*: playwright.config.ts already uses line +
           # JSON so flaky retry passes land in test-results/results.json for the
           # flakiness report on green runs (JOV-12621).
-          if [ -n "${{ github.event.inputs.test_filter }}" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test "${{ github.event.inputs.test_filter }}" --project=${{ matrix.browser }} 2>&1 | tee "$log"
+          # Give Playwright 100 minutes to finish and write reports. If it
+          # stalls during startup or shutdown, stop its process group after
+          # 102 minutes while the artifact guard can still finish scanning.
+          if [ -n "$TEST_FILTER" ]; then
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
           else
             # The nightly-tagged chaos lane remains owned by nightly-tests.yml.
             # @red is the intentional Sentry failure lane. The OAuth suite is a
@@ -295,13 +312,14 @@ jobs:
             # signup open (see FEATURE_PUBLIC_SIGNUP_CLOSED below), so the
             # closed-signup handoff test is inverted here; canary-health-gate
             # still runs it against the deployed origin.
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
           fi
         env:
+          TEST_FILTER: ${{ steps.validate-test-filter.outputs.test_filter }}
           BASE_URL: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && 'http://127.0.0.1:3100' || '' }}
           E2E_SKIP_WEB_SERVER: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && '1' || '0' }}
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
-          PROFILE_CTA_TEST_FILTER: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter || '' }}
+          PROFILE_CTA_TEST_FILTER: ${{ steps.validate-test-filter.outputs.test_filter }}
           PROFILE_CTA_NEON_BRANCH_ID: ${{ steps.neon-branch.outputs.branch_id }}
           PROFILE_CTA_NEON_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
           PROFILE_CTA_BROWSER: ${{ matrix.browser }}

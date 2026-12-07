@@ -6,6 +6,11 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
+import { hasGreenSourceHold } from './auto-ready-green-drafts.mjs';
+import {
+  hasControlledProofMarker,
+  hasParkMarker,
+} from './auto-ready-provenance.mjs';
 import { classifyCiRisk, loadCiHarnessManifest } from './ci-harness.mjs';
 import { isRepairPr } from './preflight-changed.mjs';
 
@@ -91,3 +96,85 @@ export const runGithub = (
     ],
     { cwd, encoding: 'utf8', ...opts }
   );
+
+/** Publish only the intended branch and prove the exact remote head before PR creation. */
+export function publishHead(git, a) {
+  const branchResult = git(['branch', '--show-current']);
+  const branch = branchResult.stdout.trim();
+  const local = git(['rev-parse', 'HEAD']);
+  const expectedHead = local.stdout.trim();
+  if (
+    branchResult.status !== 0 ||
+    !branch ||
+    local.status !== 0 ||
+    !/^[0-9a-f]{40}$/.test(expectedHead) ||
+    (a.expectedHead && expectedHead !== a.expectedHead)
+  )
+    throw new Error(
+      'publication-head: cannot resolve the intended branch and commit'
+    );
+  if (!a.noPush) {
+    const refspec = a.expectedHead
+      ? `${a.expectedHead}:refs/heads/${branch}`
+      : 'HEAD';
+    const push = git(['push', '-u', 'origin', refspec], {
+      stdio: 'inherit',
+    });
+    if (push.status !== 0) return { status: push.status ?? 1 };
+  }
+  // A narrow origin.fetch may not map this branch to @{upstream}: prove the
+  // remote head and name it; never re-push or bypass publication gates.
+  const remoteRef = `refs/heads/${branch}`;
+  const published = git(
+    ['ls-remote', '--exit-code', '--heads', 'origin', remoteRef],
+    { timeout: 30_000 }
+  );
+  if (published.status !== 0)
+    throw new Error(`publication-head: remote head unavailable for ${branch}`);
+  const refs = published.stdout
+    .trim()
+    .split(/\r?\n/)
+    .map(line => line.trim().split(/\s+/));
+  if (
+    refs.length !== 1 ||
+    refs[0][0] !== expectedHead ||
+    refs[0][1] !== remoteRef
+  )
+    throw new Error(
+      `publication-head: remote head does not match the intended commit for ${branch}`
+    );
+  return { branch };
+}
+
+/** Preserve the explicit draft holds recognized by the green-source controller. */
+export function keepPublicationDraft({ body, branch, title, labels }) {
+  return (
+    hasParkMarker(body) ||
+    hasGreenSourceHold(labels) ||
+    hasControlledProofMarker({ branch, title, labels })
+  );
+}
+
+/** Mark a draft ready before requesting native squash auto-merge. */
+export function armShipping(
+  github,
+  a,
+  target,
+  log,
+  repository = 'JovieInc/Jovie'
+) {
+  const steps = [];
+  if (a.ready) steps.push(['pr', 'ready', target]);
+  if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
+  for (const step of steps) {
+    const r = github(a.repo, [...step, '--repo', repository]);
+    if (r.status !== 0) {
+      log(
+        `FAIL  ${step[1]}: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+      return 1;
+    }
+    log(`armed ${step[1]} for ${target}`);
+  }
+  return 0;
+}

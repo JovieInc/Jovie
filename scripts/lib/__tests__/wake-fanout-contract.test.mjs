@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import {
+  filterList,
+  triggerNames,
+  workflowTriggers,
+} from '../workflow-triggers.mjs';
 
 // Measured 2026-10-25 over 85 PR heads from the last 3h: Source Validation was
 // the last of {Source Validation, Fork PR Gate, PR Size Guard} to complete on
@@ -18,10 +23,48 @@ const subscribed = text => {
   return block[1].split(',').map(x => x.trim().replace(/^'|'$/g, ''));
 };
 
-test('Auto-Ready Agent Drafts wakes only on Source Validation completions', () => {
-  assert.deepEqual(subscribed(read('auto-ready-agent-drafts.yml')), [
-    'Source Validation',
+test('Auto-Ready Agent Drafts keeps Source Validation as its only completion wake', () => {
+  const workflow = read('auto-ready-agent-drafts.yml');
+  const on = workflowTriggers(workflow);
+  assert.deepEqual(triggerNames(on), [
+    'repository_dispatch',
+    'workflow_dispatch',
+    'workflow_run',
   ]);
+  assert.deepEqual(subscribed(workflow), ['Source Validation']);
+  assert.deepEqual(filterList(on.workflow_run.types), ['completed']);
+  assert.deepEqual(filterList(on.repository_dispatch.types), [
+    'clock_auto_ready_green_drafts',
+  ]);
+  assert.doesNotMatch(workflow, /^concurrency:|github\.event\.check_suite/m);
+  assert.ok(
+    workflow.includes(
+      "github.event_name == 'workflow_dispatch' && inputs.pr_number == ''"
+    )
+  );
+
+  const greenSource = workflow.slice(workflow.indexOf('\n  green-source:'));
+  for (const fragment of [
+    'group: auto-ready-green-source-${{ github.event.inputs.pr_number',
+    "cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}",
+    "MISSED_COHORT: ${{ github.event_name == 'repository_dispatch' && 'all' || '0' }}",
+    "github.event.workflow_run.event == 'pull_request'",
+    'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510',
+    'GH_TOKEN: ${{ steps.app-token.outputs.token }}',
+    'TARGET_PR',
+    'TARGET_HEAD',
+    'run: bash scripts/auto-ready-green-drafts.sh',
+  ]) {
+    assert.ok(greenSource.includes(fragment), fragment);
+  }
+  assert.ok(
+    greenSource.indexOf('Debounce repeated source completions') <
+      greenSource.indexOf('actions/create-github-app-token@')
+  );
+  assert.doesNotMatch(
+    greenSource,
+    /ready_for_review\/CI cascade|secrets\.GITHUB_TOKEN/
+  );
 });
 
 test('Merge Queue Green Enroll does not wake on Fork PR Gate completions', () => {
@@ -161,17 +204,29 @@ test('Lane Fix Relay keeps every real-work trigger path', () => {
   assert.ok(relayRun[2] === 'completed', 'workflow_run types stay [completed]');
 });
 
-test('Main Red Eject keeps its full wake surface (2026-11-19 audit: no safe on: filter)', () => {
+test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', () => {
   const text = read('main-red-eject.yml');
-  // Every wake class is either real work (Main Health red/green, merge-group
-  // CI red, stuck/unmergeable queue heads) or the designed ~1/min Green Enroll
-  // dwell clock; the pull_request_target closed wake feeds the revert
-  // re-land. The gate job already drops no-op conclusions before any runner.
   const block = text.match(/\n {2}workflow_run:\n {4}workflows: \[(.*?)\]/);
   assert.ok(block, 'workflow_run subscription list exists');
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['CI', 'Main Health', 'Merge Queue Green Enroll']
+    ['CI', 'Main Health']
+  );
+  assert.match(
+    text,
+    /repository_dispatch:\n    types: \[clock_main_red_eject\]/
+  );
+  assert.match(
+    text,
+    /github\.event\.workflow_run\.event == 'merge_group' &&\s+github\.event\.workflow_run\.conclusion == 'failure'/
+  );
+  assert.match(
+    text,
+    /if \[\[ "\$EVENT" == repository_dispatch \]\]; then\s+age=.*\n\s+\(\( age > 2700 \)\)/
+  );
+  assert.match(
+    text,
+    /name: Free a stuck queue head\n\s+if: .*github\.event_name == 'repository_dispatch'/
   );
   assert.ok(text.includes('types: [closed]'));
   // Manual stuck-head / reopen commands and the plan/apply dispatches are

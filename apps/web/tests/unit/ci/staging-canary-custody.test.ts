@@ -17,7 +17,7 @@ const source = readCiWorkflowShellSource(
   )
 );
 const workflow = parseYaml(source) as {
-  jobs: Record<string, { environment: string; steps: Step[] }>;
+  jobs: Record<string, { environment: string; needs: string[]; steps: Step[] }>;
 };
 const job = workflow.jobs['preview-certification']!;
 const step = (name: string) => job.steps.find(item => item.name === name)!;
@@ -25,7 +25,7 @@ const step = (name: string) => job.steps.find(item => item.name === name)!;
 describe('staging paid canary workflow custody', () => {
   it('binds OTP database resolution to existing staging custody before the guarded browser', () => {
     const walk = step(
-      'Prove fresh signup through original TEST checkout and paid work'
+      'Prove fresh signup and the assigned original TEST Checkout journey'
     );
     expect(job.environment).toBe('Preview – jovie');
     expect(walk.run).toContain(
@@ -59,13 +59,21 @@ describe('staging paid canary workflow custody', () => {
       'fetch-depth': 1,
       'persist-credentials': false,
     });
-    const resolvePreview = step('Resolve the authenticated same-build Preview');
-    expect(resolvePreview).toBeDefined();
-    expect(job.steps.indexOf(resolvePreview)).toBeLessThan(
-      job.steps.indexOf(
-        step('Prove fresh signup through original TEST checkout and paid work')
-      )
+    const target = workflow.jobs['preview-certification-target'];
+    const resolvePreview = target.steps.find(
+      item => item.name === 'Resolve the authenticated same-build Preview'
     );
+    expect(resolvePreview).toBeDefined();
+    expect(job.needs).toContain('preview-certification-target');
+    expect(job.needs).toContain('verify-staging-alias-for-checkout');
+    const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    expect(verifier?.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+    ]);
+    const controls = workflow.jobs['preview-certification-controls'];
+    expect(controls.needs).toEqual(job.needs);
+    expect(controls.steps).toEqual(job.steps);
   });
 
   it('keeps the production auth smoke checkout bound to the served build', () => {

@@ -1,9 +1,23 @@
+import { fileURLToPath } from 'node:url';
+
+const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
+
 /**
  * Product source guards, spread into SOURCE_GUARDS in scripts/ci-fast-lanes.mjs
  * after native-design-system. Kept here so ci-fast-lanes.mjs stays under its
  * size ceiling.
  */
 export const PRODUCT_SOURCE_GUARDS = Object.freeze([
+  Object.freeze({
+    id: 'shared-shell-client-imports',
+    command:
+      'node apps/web/scripts/shared-shell-client-imports.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts scripts/shared-shell-client-imports.test.mjs',
+    // Runtime source and module resolution can change the page import graph.
+    // Test-only and inventory edits cannot.
+    inputs:
+      /^(?:apps\/web\/(?:tsconfig\.json|scripts\/shared-shell-client-imports\.test\.mjs|(?!.*\.(?:test|spec)\.[cm]?[jt]sx?$).+\.[cm]?[jt]sx?)|scripts\/lib\/product-source-guards\.mjs)$/u,
+    prOnly: false,
+  }),
   Object.freeze({
     // Product spec contract: every spec meets the bar for its status before
     // engineering takes it (docs/product/specs/README.md).
@@ -12,6 +26,13 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
       'node scripts/product/spec-check.mjs && node --test scripts/product/spec-check.test.mjs',
     inputs:
       /^(?:docs\/product\/specs\/|scripts\/product\/spec-check|\.claude\/skills\/product-design-loop\/|scripts\/ci-fast-lanes\.mjs$|scripts\/lib\/product-source-guards\.mjs$)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
+    id: 'golden-path-commissioning-transition',
+    command: `node ${shellQuote(fileURLToPath(new URL('../golden-path-commissioning.mjs', import.meta.url)))} check`,
+    inputs:
+      /^(?:\.github\/ci-harness\/golden-path-commissioning\.json|scripts\/(?:golden-path-commissioning|lib\/golden-path-commissioning|lib\/product-source-guards|ci-fast-lanes)\.mjs)$/u,
     prOnly: false,
   }),
 ]);

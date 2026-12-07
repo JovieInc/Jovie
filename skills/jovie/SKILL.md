@@ -1,6 +1,6 @@
 ---
 name: jovie
-description: Give a music artist a Jovie profile (link-in-bio page with their music, links, events, and merch) from their Spotify artist URL, and look up existing Jovie artist profiles. Use when a user or artist wants a link-in-bio / artist page / smart profile, or asks about an artist on Jovie.
+description: Make a Jovie smart link for a song from an ISRC, UPC, or music URL, extract public creator fields from supported social URLs, give a music artist a Jovie profile from Spotify, and look up existing Jovie artist profiles.
 ---
 
 # Jovie
@@ -8,6 +8,52 @@ description: Give a music artist a Jovie profile (link-in-bio page with their mu
 Jovie builds a public artist profile (jov.ie/<username>) from a Spotify
 artist URL. No account or API key is needed to create one. The artist later
 claims it by opening the claim URL and verifying ownership.
+
+## Make a smart link for a song
+
+```sh
+npx -y @jovie/cli link https://open.spotify.com/track/<id>
+npx -y @jovie/cli link USRC17607839 --json
+```
+
+Pass an ISRC, a UPC, or a Spotify, Apple Music, YouTube, YouTube Music,
+Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. No account or API
+key is needed. Line one of the output is the short link alone, so
+`$(jovie link <url> | head -1)` captures it. Line two is the claim link:
+give it to the artist only. The link stays unclaimed until they open it.
+`--json` prints the result object (`shortUrl`, `claimUrl`, `title`,
+`artist`, `providers`). Repeats return the same link.
+
+Exit 3 means several releases match: the output is a numbered list of
+candidates with name, artist, and URL. Ask the person which one they mean,
+then run `jovie link <chosen URL>`. Never pick for them.
+
+Errors are one line on stderr with a stable exit code: 10 `RATE_LIMITED`,
+11 `UNSUPPORTED_INPUT`, 12 `NOT_FOUND`, 13 `FEATURE_DISABLED`,
+14 `BUDGET_EXHAUSTED`, 15 `LIMIT_REACHED` (this month's free links are
+used), 16 `UPSTREAM_FAILURE`. Rate limits and outages say when to retry;
+wait that long. Never loop on a failure.
+
+## Look up a creator without creating a profile
+
+```sh
+npx -y @jovie/cli creator lookup https://www.youtube.com/@creator --json
+npx -y @jovie/cli creator lookup youtube:@creator --json   # platform:handle works too
+```
+
+Use a YouTube channel URL or `youtube:handle` for extraction.
+Instagram, TikTok, and Linktree profile URLs or `platform:handle` inputs only
+resolve an existing Jovie profile. When Jovie already has a public profile for
+that channel, the result is `{"exists":true,"username":...,"profileUrl":...}`
+and no source page is fetched.
+
+Only YouTube channels support extraction. An unmatched YouTube channel returns
+`{"exists":false,"displayName":...,"bio":...,"avatarUrl":...,"links":[...]}`.
+Unmatched Instagram, TikTok, and Linktree inputs fail with
+`SOURCE_UNSUPPORTED` because Jovie does not read those pages from its servers;
+ask for the creator's YouTube channel instead. Bandcamp and custom websites
+return `UNSUPPORTED_URL`. This command is read-only and never creates a Jovie
+profile.
 
 ## Create a profile for an artist
 
@@ -91,8 +137,8 @@ npx -y @jovie/cli onboarding publish --draft-id <id> --draft-token <token> --jso
 ## MCP
 
 The same tools are available as an MCP server: `npx -y @jovie/cli mcp`
-(stdio) and at `https://jov.ie/api/mcp` (HTTP). Tools: create_profile,
-get_artist, get_artist_guide, get_openapi,
+(stdio) and at `https://jov.ie/api/mcp` (HTTP). Tools: make_link (stdio),
+lookup_creator, create_profile, get_artist, get_artist_guide, get_openapi,
 get_docs, report_issue, report_feedback, claim_handle,
 answer_onboarding_question, get_qualification, build_profile, publish_profile,
 share_profile, start_upgrade.

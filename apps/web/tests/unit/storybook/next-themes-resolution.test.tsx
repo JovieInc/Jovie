@@ -1,5 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeStories } from 'storybook/internal/common';
+import { StoryIndexGenerator } from 'storybook/internal/core-server';
+import { loadCsf, NoMetaError } from 'storybook/internal/csf-tools';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import storybookConfig, {
   storybookAddonsForEnvironment,
@@ -43,10 +48,71 @@ describe('Storybook next-themes resolution', () => {
     expect(manualConfig.addons).not.toContain('@storybook/addon-a11y');
     expect(manualConfig.stories).toEqual([
       './stories/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-      '../components/**/*.stories.@(js|jsx|ts|tsx|mdx)',
+      '../components/**/!(ReleaseLandingPage).stories.@(js|jsx|ts|tsx|mdx)',
+      {
+        directory: '../app/r',
+        files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
+      },
       '../app/claim/ClaimArtistSearch.stories.tsx',
       '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
     ]);
+  });
+
+  it('indexes the release CSF sources when a forwarding story would crash indexing', async () => {
+    const workingDir = process.cwd();
+    const globOptions = {
+      workingDir,
+      configDir: resolve(workingDir, '.storybook'),
+    };
+    const barrel = resolve(
+      workingDir,
+      'components/organisms/ReleaseLandingPage.stories.tsx'
+    );
+    const readStory = (file: string) =>
+      loadCsf(readFileSync(file, 'utf8'), {
+        fileName: file,
+        makeTitle: title => title,
+      }).parse();
+
+    const [oldSpecifier] = normalizeStories(
+      ['../components/**/*.stories.@(js|jsx|ts|tsx|mdx)'],
+      globOptions
+    );
+    const oldMatches = await StoryIndexGenerator.findMatchingFiles(
+      oldSpecifier,
+      workingDir
+    );
+    expect(oldMatches).toHaveProperty([barrel]);
+    expect(() => readStory(barrel)).toThrow(NoMetaError);
+
+    if (!Array.isArray(storybookConfig.stories)) {
+      throw new Error('Expected the full Storybook catalog');
+    }
+    const catalog = normalizeStories(storybookConfig.stories, globOptions);
+    const matches = await StoryIndexGenerator.findMatchingFilesForSpecifiers(
+      catalog,
+      workingDir
+    );
+    const indexedFiles = matches.flatMap(([, files]) => Object.keys(files));
+    expect(indexedFiles).not.toContain(barrel);
+
+    const releaseStoryExports = {
+      'ReleaseLandingPage.stories.tsx': ['Web196LegacyFallback'],
+      'ReleaseLandingPage.states.stories.tsx': [
+        'Empty',
+        'ErrorClaimBanner',
+        'Partial',
+        'LongContent',
+        'Rtl',
+      ],
+    };
+    for (const [file, exports] of Object.entries(releaseStoryExports)) {
+      const source = resolve(workingDir, 'app/r/[slug]', file);
+      expect(indexedFiles).toContain(source);
+      expect(
+        readStory(source).indexInputs.map(story => story.exportName)
+      ).toEqual(exports);
+    }
   });
 
   it('uses the bounded production-token stylesheet only for live certification', () => {

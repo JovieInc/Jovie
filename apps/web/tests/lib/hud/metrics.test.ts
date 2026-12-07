@@ -42,7 +42,8 @@ vi.mock('@/lib/admin/mercury-metrics', () => ({
   })),
 }));
 
-vi.mock('@/lib/admin/overview', () => ({
+vi.mock('@/lib/admin/overview', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/admin/overview')>()),
   getAdminReliabilitySummary: vi.fn(async () => ({
     errorRatePercent: 0.1,
     reliabilityScorePercent: 99.9,
