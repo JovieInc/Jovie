@@ -252,9 +252,10 @@ describe('fresh production signup landing', () => {
     inputSelector: string;
   };
 
-  it('waits across the intermediate app landing until onboarding is usable', async () => {
-    const { input } = onboardingFixture('https://jov.ie/app');
-    input.disabled = true;
+  it('waits past populated app fallback content until onboarding is usable', async () => {
+    vi.stubGlobal('location', new URL('https://jov.ie/app'));
+    document.body.innerHTML =
+      '<main>Home suggestions and actions render before workspace data.</main>';
     const dispose = vi.fn();
     const page = {
       waitForFunction: vi.fn(
@@ -263,10 +264,8 @@ describe('fresh production signup landing', () => {
           options: LandingOptions
         ) => {
           expect(predicate(options)).toBe(false);
-          vi.stubGlobal(
-            'location',
-            new URL('https://jov.ie/start?fresh_signup=true')
-          );
+          const { input } = onboardingFixture();
+          input.disabled = true;
           expect(predicate(options)).toBe(false);
           input.disabled = false;
           expect(predicate(options)).toBe(true);
