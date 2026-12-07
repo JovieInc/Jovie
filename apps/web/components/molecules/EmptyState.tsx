@@ -141,9 +141,6 @@ const variantStyles: Record<
   },
 };
 
-/**
- * Parses a shortcut string like "N then I" or "Ctrl+N" into displayable parts
- */
 /** Mark count in the first-use backdrop field (an 8 x 3 weave). */
 const EMPTY_STATE_BACKDROP_MARKS = 24;
 
