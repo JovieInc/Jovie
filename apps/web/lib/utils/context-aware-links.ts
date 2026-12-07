@@ -150,7 +150,9 @@ function getPriorityIndexMap(countryCode?: string | null) {
       ? COUNTRY_HEADER_SOCIAL_PRIORITY[countryCode.toUpperCase()]
       : null) ?? HEADER_SOCIAL_PRIORITY;
 
-  return new Map(priority.map((platform, index) => [platform, index]));
+  const indexes = new Map(priority.map((platform, index) => [platform, index]));
+  indexes.set('subs', priority.length);
+  return indexes;
 }
 
 function getHeaderPriority(
