@@ -54,11 +54,10 @@ export const WorkspaceFirstUse: Story = {
       'Connect Spotify to import your catalog, then Jovie reads it and writes up what to try next.',
     presentation: 'workspace',
     backdrop: true,
-    action: { label: 'Connect Spotify', href: '/' },
   },
   render: args => (
     <div className='flex h-96 w-[min(40rem,calc(100vw-2rem))] bg-(--app-shell-content-surface)'>
-      <EmptyState {...args} />
+      <EmptyState {...args} action={{ label: 'Connect Spotify', href: '/' }} />
     </div>
   ),
 };
