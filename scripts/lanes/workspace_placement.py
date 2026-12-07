@@ -26,6 +26,20 @@ def preserved_markers(state: Path, marker_name: str, refusal) -> list[Path]:
     return markers
 
 
+def valid_preserved_location(state: Path, path: Path, refusal) -> bool:
+    """Validate the existing root and any configured identity before recovery."""
+    root = state / "worktrees"
+    if path.resolve().parent != root.resolve():
+        return False
+    try:
+        resolved = read_legacy(state, path.name)
+        if resolved.resolve() != path.resolve():
+            raise ValueError("placement-path-mismatch")
+    except (OSError, ValueError, RuntimeError) as error:
+        raise refusal("preserved-placement-invalid", path) from error
+    return True
+
+
 def configured_device(uuid: str) -> int:
     if not UUID.fullmatch(uuid):
         raise ValueError("placement-invalid-uuid")
