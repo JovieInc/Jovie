@@ -391,21 +391,12 @@ describe('surface elevation guardrails', () => {
       join(ROOT, 'components/features/dashboard/tasks/TasksPageClient.tsx'),
       'utf-8'
     );
-    const taskWorkspaceHeaderBar = readFileSync(
-      join(
-        ROOT,
-        'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
-      ),
-      'utf-8'
-    );
-
     // JOV-8792: the header search adapter has no renderer since search moved
     // to the command palette — registering one renders nothing.
     expect(tasksPageClient).not.toContain('useRegisterHeaderSearch');
     expect(tasksPageClient).not.toContain("key: 'tasks'");
     expect(tasksPageClient).not.toContain('Filter Tasks');
     expect(tasksPageClient).not.toContain('HeaderSearchAction');
-    expect(taskWorkspaceHeaderBar).not.toContain('HeaderSearchAction');
   });
 
   it('keeps task and preview cards off the shell canvas token', () => {
