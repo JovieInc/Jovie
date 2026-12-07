@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 import {
   extractLaylo,
   extractLayloHandle,
@@ -7,6 +8,10 @@ import {
   normalizeLayloHandle,
   validateLayloUrl,
 } from '@/lib/ingestion/strategies/laylo';
+
+vi.mock('@/lib/ingestion/safe-fetch', () => ({
+  fetchPinnedHttps: vi.fn(),
+}));
 
 const jsonResponse = (body: unknown): Response =>
   new Response(JSON.stringify(body), {
@@ -23,7 +28,7 @@ const getHostname = (value: string): string | null => {
 };
 
 describe('Laylo strategy', () => {
-  afterEach(() => vi.restoreAllMocks());
+  beforeEach(() => vi.mocked(fetchPinnedHttps).mockReset());
 
   it('validates laylo profile URLs', () => {
     expect(isLayloUrl('https://laylo.com/mochakk')).toBe(true);
@@ -75,7 +80,7 @@ describe('Laylo strategy', () => {
 
   it('fetches profile and user JSON from Laylo CloudFront hosts', async () => {
     const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
+      .mocked(fetchPinnedHttps)
       .mockResolvedValueOnce(
         jsonResponse({ user: { id: 'user123', username: 'artist' } })
       )
@@ -95,7 +100,7 @@ describe('Laylo strategy', () => {
   });
 
   it('still rejects redirects to hosts outside the Laylo fetch allowlist', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const fetchMock = vi.mocked(fetchPinnedHttps).mockResolvedValueOnce(
       new Response(null, {
         status: 302,
         headers: { location: 'https://evil.example.com/profile.json' },
@@ -105,5 +110,6 @@ describe('Laylo strategy', () => {
     await expect(fetchLayloProfile('artist')).rejects.toMatchObject({
       code: 'INVALID_HOST',
     });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
