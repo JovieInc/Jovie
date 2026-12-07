@@ -3,8 +3,6 @@ import {
   type LanguageModel,
   type ModelMessage,
   pruneMessages,
-  type SystemModelMessage,
-  smoothStream,
   stepCountIs,
   type ToolSet,
   type UIMessage,
@@ -26,9 +24,15 @@ import { gateway, streamText } from '@/lib/ai/sdk';
 import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import type { ChatAccountContext } from '@/lib/chat/account-context';
 import {
+  ATTACHMENT_TRUST_BOUNDARY_PROMPT,
+  chatMessagesContainAttachments,
+  chatModelsAcceptFileInput,
+  describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
   validateChatMessageParts,
 } from '@/lib/chat/attachment-policy';
+import { buildCachedSystemMessages } from '@/lib/chat/cached-system-messages';
+import { restrictToolsForAttachmentContext } from '@/lib/chat/chat-tool-inventory';
 import { copyFloorRepairTransform } from '@/lib/chat/copy-floor-repair';
 import {
   buildGroundingFacts,
@@ -188,28 +192,7 @@ export function pruneStaleToolHistory(
   return messages;
 }
 
-/**
- * The stable prompt goes first with an Anthropic cache breakpoint, so tools
- * plus the stable prompt are read from cache on later turns. Per-turn context
- * follows as a separate, uncached system block.
- */
-export function buildCachedSystemMessages(
-  parts: SystemPromptParts
-): SystemModelMessage[] {
-  const messages: SystemModelMessage[] = [
-    {
-      role: 'system',
-      content: parts.stable,
-      providerOptions: {
-        anthropic: { cacheControl: { type: 'ephemeral' } },
-      },
-    },
-  ];
-  if (parts.dynamic) {
-    messages.push({ role: 'system', content: parts.dynamic });
-  }
-  return messages;
-}
+export { buildCachedSystemMessages } from '@/lib/chat/cached-system-messages';
 
 export interface ExecuteChatTurnInput {
   /** Server-approved, post-confirmation text-only pilot. Never accept from request JSON. */
@@ -384,6 +367,7 @@ export async function executeChatTurn(
     const partsError = validateChatMessageParts(message.parts);
     if (partsError) throw new Error(partsError);
   }
+  const hasAttachmentContext = chatMessagesContainAttachments(uiMessages);
 
   const disclosureProbeText =
     lastUserText ?? extractLastUserText(uiMessages) ?? '';
@@ -429,6 +413,14 @@ export async function executeChatTurn(
   }
   if (writingPilot) {
     systemPromptParts = { ...systemPromptParts, dynamic: writingPilot.prompt };
+  }
+  if (hasAttachmentContext && !writingPilot) {
+    systemPromptParts = {
+      ...systemPromptParts,
+      dynamic: [systemPromptParts.dynamic, ATTACHMENT_TRUST_BOUNDARY_PROMPT]
+        .filter(Boolean)
+        .join('\n\n'),
+    };
   }
   const systemPrompt = joinSystemPromptParts(systemPromptParts);
 
@@ -524,9 +516,12 @@ export async function executeChatTurn(
         supportedUrls: gateway(selectedModel).supportedUrls,
       };
 
+  const effectiveTools = hasAttachmentContext
+    ? restrictToolsForAttachmentContext(tools)
+    : tools;
   const toolNames = writingPilot
     ? []
-    : Object.keys(tools).sort((a, b) => a.localeCompare(b));
+    : Object.keys(effectiveTools).sort((a, b) => a.localeCompare(b));
   const toolStepLimit = resolveChatToolStepLimit(
     planLimits.booleans.aiCanUseTools
   );
@@ -604,7 +599,10 @@ export async function executeChatTurn(
         ) as unknown as LanguageModel)
       : (rotatingModel as unknown as LanguageModel),
     system: buildCachedSystemMessages(systemPromptParts),
-    messages: modelMessages,
+    // Text-only chat models get attachments as notes, never as file parts.
+    messages: chatModelsAcceptFileInput(gatewayRetryChain)
+      ? modelMessages
+      : describeAttachmentsForTextOnlyModel(modelMessages),
     ...(writingPilot
       ? {
           ...writingPilotBounds(writingPilot.budget),
@@ -613,7 +611,7 @@ export async function executeChatTurn(
         }
       : {}),
     experimental_download: writingPilot ? undefined : downloadChatAttachments,
-    tools: blockedForDisclosure || writingPilot ? undefined : tools,
+    tools: blockedForDisclosure || writingPilot ? undefined : effectiveTools,
     stopWhen:
       blockedForDisclosure || writingPilot
         ? undefined
@@ -642,15 +640,11 @@ export async function executeChatTurn(
         tags: ['feature:jovie-chat', `surface:${mode}`],
       },
     },
-    // JOV-3525: pace raw model deltas into a steady word-level reveal so the
-    // client render cadence is smooth; pairs with useChat
-    // experimental_throttle in useJovieChat.
-    // Copy floor first (canon/VOICE.md): rewrite dashes in flight so the
-    // streamed reply and the persisted reply are the same clean text.
-    experimental_transform: [
-      copyFloorRepairTransform(),
-      smoothStream({ delayInMs: 15, chunking: 'word' }),
-    ],
+    // JOV-4400 (Tim, 2026-11-24): do not artificially sleep between words.
+    // Progressive deltas come from the model stream; UI coalescing stays on
+    // useJovieChat experimental_throttle (50ms). Preserve copy-floor repair
+    // so streamed and persisted text stay clean (canon/VOICE.md).
+    experimental_transform: [copyFloorRepairTransform()],
     experimental_telemetry: buildAiTelemetry({
       functionId: 'jovie-chat',
       identity: {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * JOV-4743: mockup enrichment must be durable and observable — retry budget,
@@ -151,6 +151,79 @@ describe('scheduleMerchMockupEnrichment durability (PR-4)', () => {
     hoisted.scheduleAfter.mockReset();
   });
 
+  afterEach(() => vi.useRealTimers());
+
+  it.each([40_000, 55_000])(
+    'uses the remaining invocation budget after %ims of request work',
+    async elapsedMs => {
+      vi.useFakeTimers();
+      const requestDeadlineAt = Date.now() + 60_000;
+      let resolveProvider!: (value: {
+        results: { mockupUrls: string[] }[];
+        errors: string[];
+      }) => void;
+      hoisted.generateProductMockups.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            resolveProvider = resolve;
+          })
+      );
+      const onSettled = vi.fn(() => {
+        expect(hoisted.updateWhere).toHaveBeenCalledTimes(1);
+      });
+      scheduleMerchMockupEnrichment([ITEM], onSettled, { requestDeadlineAt });
+
+      await vi.advanceTimersByTimeAsync(elapsedMs);
+      const [task] = hoisted.scheduleAfter.mock.calls[0];
+      const completion = task();
+
+      if (elapsedMs === 40_000) {
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(hoisted.generateProductMockups).toHaveBeenCalledTimes(1);
+        expect(onSettled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(onSettled).toHaveBeenCalledWith([
+          {
+            optionId: 'option-1',
+            status: 'mockup_failed',
+            attempts: 1,
+            error: expect.stringContaining('timed out after 10000ms'),
+          },
+        ]);
+
+        await completion;
+        resolveProvider({
+          results: [{ mockupUrls: [PRINTFUL_URL] }],
+          errors: [],
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(hoisted.generateProductMockups).toHaveBeenCalledTimes(1);
+      } else {
+        await vi.advanceTimersByTimeAsync(0);
+        expect(hoisted.generateProductMockups).not.toHaveBeenCalled();
+        await completion;
+        expect(onSettled).toHaveBeenCalledWith([
+          {
+            optionId: 'option-1',
+            status: 'mockup_failed',
+            attempts: 0,
+            error: expect.stringContaining('budget exhausted'),
+          },
+        ]);
+      }
+      expect(hoisted.attachMockupsToDesignOption).not.toHaveBeenCalled();
+      expect(hoisted.updateSet).toHaveBeenCalledTimes(1);
+      expect(
+        hoisted.updateSet.mock.calls[0][0].qualityReview.queryChunks
+      ).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('"mockupStatus":"mockup_failed"'),
+        ])
+      );
+      expect(onSettled).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('hands scheduleAfter a task whose returned promise settles only after enrichment completes', async () => {
     let capturedTask: (() => unknown) | undefined;
     hoisted.scheduleAfter.mockImplementation((task: () => unknown) => {
@@ -169,7 +242,8 @@ describe('scheduleMerchMockupEnrichment durability (PR-4)', () => {
     );
     const onSettled = vi.fn();
 
-    scheduleMerchMockupEnrichment([ITEM], onSettled);
+    const requestDeadlineAt = Date.now() + 60_000;
+    scheduleMerchMockupEnrichment([ITEM], onSettled, { requestDeadlineAt });
 
     expect(capturedTask).toBeDefined();
     const taskPromise = capturedTask?.() as Promise<unknown> | undefined;

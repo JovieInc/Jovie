@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -203,5 +205,15 @@ describe('MarketingHeader states', () => {
     );
     expect(screen.getByRole('link', { name: 'اطلب دعوة' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('documents scrolled wordmark suppression in MarketingChrome.css', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
+    );
   });
 });

@@ -1,39 +1,27 @@
+import { notFound } from 'next/navigation';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-
-const notFoundMock = vi.hoisted(() =>
-  vi.fn(() => {
-    throw new Error('NEXT_NOT_FOUND');
-  })
-);
-const connectionMock = vi.hoisted(() => vi.fn(async () => {}));
-
-vi.mock('next/navigation', () => ({
-  notFound: notFoundMock,
-}));
-
-vi.mock('next/server', () => ({
-  connection: connectionMock,
-}));
-
-import ProfileMissPage, { generateMetadata } from './page';
+import ProfileMissPage, { generateStaticParams, metadata } from './page';
 
 describe('profile miss destination', () => {
-  it('renders dynamically and throws NEXT_NOT_FOUND so the branded boundary renders', async () => {
-    // The gate rewrites unknown handles here. The boundary must come from
-    // this route's DYNAMIC render — a static-eligible route's on-demand
-    // (ISR-fallback) notFound() serves Next's flight-only __next_error__
-    // shell instead (no SSR body, no noindex meta), which is exactly what
-    // the nightly profile-visual-audit lane served before JOV-13104. The
-    // connection() marker pins the render dynamic (the sibling
-    // notifications route's pattern; a legacy route-segment export would
-    // grow the stack-pattern ratchet past its cap).
-    await expect(ProfileMissPage()).rejects.toThrow('NEXT_NOT_FOUND');
-    expect(notFoundMock).toHaveBeenCalledTimes(1);
-    expect(connectionMock).toHaveBeenCalledTimes(1);
+  it('emits the canonical 404 and the site header during prerender', async () => {
+    expect(generateStaticParams()).toEqual([]);
+
+    const navigation =
+      await vi.importActual<typeof import('next/navigation')>(
+        'next/navigation'
+      );
+    vi.mocked(notFound).mockImplementationOnce(navigation.notFound);
+
+    const html = renderToString(<ProfileMissPage />);
+
+    expect(html).toContain('NEXT_HTTP_ERROR_FALLBACK;404');
+    expect(html).toMatch(/<header[^>]*data-testid="header-nav"/);
+    expect(html).toContain('data-testid="not-found"');
+    expect(html).toContain('We can&#x27;t find that page.');
   });
 
-  it('returns title-only metadata and lets the automatic NonIndex noindex fire once', async () => {
-    const metadata = await generateMetadata();
+  it('leaves the single noindex tag to Next', () => {
     expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
   });
 });

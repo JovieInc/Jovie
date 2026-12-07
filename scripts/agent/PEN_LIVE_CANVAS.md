@@ -38,8 +38,8 @@ Dirty/unsaved is not a bail. Keep one writer and the canonical path lock.
 ```bash
 node scripts/agent/pen-live-canvas-persist.mjs \
   --phase attach \
-  --profile jovie-founder-design-studio \
-  --active-path "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen" \
+  --profile jovie-canonical \
+  --active-path "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen" \
   --attach-mode desktop \
   --writer agent-veronica \
   --batch-id jov-5069-live-canvas \
@@ -59,8 +59,8 @@ the locked file moved:
 # capture mtime/size before save(), call save(), capture mtime/size after
 node scripts/agent/pen-live-canvas-persist.mjs \
   --phase persist \
-  --profile jovie-founder-design-studio \
-  --active-path "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen" \
+  --profile jovie-canonical \
+  --active-path "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen" \
   --attach-mode desktop \
   --writer agent-veronica \
   --batch-id jov-5069-live-canvas \

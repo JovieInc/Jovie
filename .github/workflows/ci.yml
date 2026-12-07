@@ -277,6 +277,7 @@ jobs:
       is_current: ${{ steps.verified.outputs.is_current || steps.neutral.outputs.is_current }}
       queue_proven: ${{ steps.verified.outputs.queue_proven || steps.neutral.outputs.queue_proven }}
       proof_run_id: ${{ steps.verified.outputs.proof_run_id || steps.neutral.outputs.proof_run_id }}
+      proof_run_attempt: ${{ steps.verified.outputs.proof_run_attempt }}
       advisory_failures: ${{ steps.verified.outputs.advisory_failures || '[]' }}
     steps:
       - name: Emit neutral provenance for non-main events
@@ -490,6 +491,8 @@ jobs:
       # (MAC_NODE_ONLY_RULES): the lane then runs on ubuntu. Absent from an older
       # trusted classifier, so it defaults to the macOS lane.
       run_macos_native: ${{ steps.detect.outputs.run_macos_native || 'true' }}
+      # Keep the desktop size gate on Linux when the native Mac lane is deferred.
+      run_desktop_bundle_budget: ${{ steps.detect.outputs.run_macos || 'false' }}
       # 'mac' when a self-hosted Mac runner heartbeat is fresh, else 'hosted'.
       # Hosted macOS is one small org-wide pool; LogYourBody's queue filled it
       # on 2026-10-10 and Jovie's Mac job waited the full 60-minute budget.
@@ -871,7 +874,7 @@ jobs:
 
   ci-risk-classifier:
     # Dependency-free so fork PRs classify without waiting on a trusted job or
-    # secret. On main, only an unproven exact SHA executes the fallback lane.
+    # secret. Every current main push needs its own production risk receipt.
     if: >-
       always() &&
       (
@@ -882,8 +885,7 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           needs.main-queue-provenance.result == 'success' &&
-          needs.main-queue-provenance.outputs.is_current == 'true' &&
-          needs.main-queue-provenance.outputs.queue_proven != 'true'
+          needs.main-queue-provenance.outputs.is_current == 'true'
         )
       )
     name: CI Risk Classifier
@@ -1005,11 +1007,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload CI risk artifact
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name != 'push' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-risk-classification-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-harness/ci-risk-classification.json
+          if-no-files-found: error
           retention-days: 7
 
   ci-env-example-guard:
@@ -1991,6 +1994,9 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_FETCH_DIR: ${{ runner.temp }}/base-branch-fetch
         run: &base-fetch-await exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/await-base-history-fetch.sh"
+      - name: Check desktop bundle budget before merge
+        if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
+        run: pnpm --filter @jovie/desktop run test:bundle-size
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -2088,7 +2094,7 @@ jobs:
           KBD_STORYBOOK_PATTERN='^(packages/ui/atoms/kbd(\.stories)?\.tsx|apps/web/\.storybook/(motion-fixtures\.ts|preview\.tsx|preview-head\.html|main\.ts)|apps/web/tests/e2e/storybook-kbd-motion\.spec\.ts)$'
           TASKS_STORYBOOK_PATTERN='^apps/web/(components/features/dashboard/tasks/(Task(DataTable|ListRow)(\.stories)?\.tsx|TasksPageClient\.tsx)|components/organisms/table/(atoms/TableCell\.tsx|table\.types\.ts|organisms/VirtualizedTableRow\.tsx|molecules/TaskProjectionListRow\.tsx)|tests/e2e/storybook-task-row-geometry\.spec\.ts)$'
           DESKTOP_UPDATE_STORYBOOK_PATTERN='^apps/web/(components/organisms/desktop-update/DesktopUpdate(Modal|Control)(\.stories)?\.tsx|lib/desktop/desktop-update-control-state\.ts|tests/e2e/storybook-desktop-update-(modal|control)\.spec\.ts)$'
-          DSP_STORYBOOK_PATTERN='^apps/web/(components/shell/DspAvatarStack(\.mobile-drawer)?(\.stories|\.test)?\.tsx|components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow(\.stories)?\.tsx|components/organisms/release-sidebar/ReleaseSidebarSections\.tsx|components/molecules/drawer/RightDrawer\.tsx|lib/a11y/modal-focus-boundary\.ts|tests/e2e/storybook-dsp-details\.spec\.ts)$'
+          DSP_STORYBOOK_PATTERN='^apps/web/(components/atoms/DspBadge(\.states)?(\.stories|\.test)?\.tsx|components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow(\.stories)?\.tsx|components/organisms/release-sidebar/ReleaseSidebarSections\.tsx|components/molecules/drawer/RightDrawer\.tsx|lib/a11y/modal-focus-boundary\.ts|tests/e2e/storybook-dsp-details\.spec\.ts)$'
           SMART_LINK_STORYBOOK_PATTERN='^apps/web/(components/features/release/(SmartLinkShell|MusicServiceDial|ActionDial)(\.stories|\.test)?\.tsx|components/organisms/public-surface/PublicSurface(Shell|Stage)(\.stories|\.test)?\.tsx|components/organisms/ReleaseLandingPage\.stories\.tsx|app/r/\[slug\]/ReleaseLandingPage\.tsx|app/globals\.css|styles/design-system\.css|tests/e2e/storybook-smart-link-reachability\.spec\.ts)$'
           # Account menu, What's new banner and sidebar footer: light/dark,
           # desktop/mobile captures land in the browser evidence.
@@ -2449,6 +2455,12 @@ jobs:
       - name: Setup Playwright (Chromium)
         if: steps.sweep.outputs.run == 'true'
         uses: ./.github/actions/setup-playwright
+      - name: Restore viewport sweep public assets (Git LFS)
+        if: steps.sweep.outputs.run == 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
       - name: Run viewport sweep (public profile and golden-path pages)
         if: steps.sweep.outputs.run == 'true'
         env:
@@ -2456,17 +2468,39 @@ jobs:
           DATABASE_URL: postgresql://jovie:jovie@127.0.0.1:1/jovie?sslmode=disable
           E2E_SKIP_SEED: '1'
           E2E_SKIP_WARMUP: '1'
-          E2E_WEB_SERVER_COMMAND: pnpm run dev:fast
+          BASE_URL: http://127.0.0.1:3100
+          HOSTNAME: 127.0.0.1
+          PORT: 3100
+          VERCEL_ENV: development
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
           NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_DISABLE_TOOLBAR: '1'
+          E2E_FAST_ONBOARDING: '1'
           PUBLIC_NOAUTH_SMOKE: '1'
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-        run: >-
-          node .github/scripts/guard-playwright-artifacts.mjs --run --
-          pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts
-          --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
+        run: |
+          set -euo pipefail
+          # Keep the viewport sweep off the on-demand compiler that crashed mid-run.
+          DATABASE_URL=postgresql://localhost/noop pnpm --filter @jovie/web run build
+          (cd apps/web && exec node .next/standalone/apps/web/server.js) &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl --fail --silent "$BASE_URL/api/health/build-info" > "$RUNNER_TEMP/viewport-build-info.json"; then
+              break
+            fi
+            kill -0 "$server_pid"
+            sleep 1
+          done
+          jq --exit-status --arg sha "$(git rev-parse HEAD)" \
+            '.commitSha == $sha and (.buildId | length > 0)' "$RUNNER_TEMP/viewport-build-info.json"
+
+          node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+            pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts \
+            --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
       - name: Upload viewport sweep screenshots and evidence
         if: ${{ always() && steps.sweep.outputs.run == 'true' && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
@@ -2808,6 +2842,8 @@ jobs:
         shell: bash
         env: *base-fetch-start-env
         run: *base-fetch-start
+      # Workspace restore is required: UpdateTest and mesh proofs assert
+      # apps/desktop/node_modules (MG 46546853291 shard a/d failed without it).
       - uses: ./.github/actions/setup-node-pnpm
         if: needs.ci-path-changes.outputs.skip_structural != 'true'
         with:
@@ -3035,14 +3071,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
+        env:
+          PREVIEW_WORK_ID: ${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind neon-branch \
-            --work-id "${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "${{ github.event_name == 'merge_group' && 'risk-selected-merge-group' || 'manual-dispatch' }}" \
-            --reason "${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Database-affecting proof that cannot be obtained from normal CI or the shared staging database." \
             --owner "${{ github.actor }}" \
             --surface "ephemeral Neon branch ${{ steps.sanitize-branch.outputs.name }} (isolated database only)" \
@@ -3312,9 +3351,26 @@ jobs:
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         # Deterministic gzip sizes from the build manifests; a few seconds.
         # Ratchet lives in apps/web/scripts/route-js-budgets.json.
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: route-js-attribution.json
+      - name: Stage route JS attribution
+        id: stage-route-js-attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''
+        env:
+          PLAYWRIGHT_ARTIFACT_PATHS: route-js-attribution.json
+        run: node .github/scripts/guard-playwright-artifacts.mjs --run -- true
+      - name: Retain route JS attribution
+        if: failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: route-js-attribution
+          path: route-js-attribution.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Enforce route render modes and HTML weight
         # Reads prerender-manifest.json from the build above (no server, no
         # network): fails when a route loses cacheability (static -> ISR ->
@@ -7094,14 +7150,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: success()
+        env:
+          PREVIEW_WORK_ID: ${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind vercel-preview \
-            --work-id "${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "manual-dispatch (inputs.run_preview_deploy=true)" \
-            --reason "${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Exact production-candidate hosted proof or debugging evidence that normal CI and current staging cannot produce." \
             --owner "${{ github.actor }}" \
             --surface "Vercel preview deployment ${{ steps.pr_deploy.outputs.deployment_url }} pinned to the dispatched SHA" \
@@ -7118,7 +7177,7 @@ jobs:
   # JOV-10687 / JOV-10682 E: explicit suite scope on merge-group proof.
   # Today the merge group still runs the full web unit matrix when web is
   # selected. Provenance only lets main skip duplicate unit/build work when
-  # this job claims full_web_units (or a legacy run has no scope job yet).
+  # this job claims full_web_units.
   # ordinary_admission is reserved for a later shrink and must force main
   # fallback — never let a smaller MQ pass stand in for full-suite proof.
   ci-merge-suite-scope:
@@ -8149,9 +8208,12 @@ jobs:
             # A queue-proven main SHA must not duplicate web unit/build/fallback
             # work. Apple lanes are intentionally absent from the merge queue
             # (hosted macOS pool), so path-selected ios/mac evidence runs here.
+            if [ "$RISK_RESULT" != "success" ]; then
+              echo "::error::Queue-proven main CI Risk Classifier did not publish its receipt ($RISK_RESULT)."
+              exit 1
+            fi
             for lane in \
               "Path Changes:$PATH_RESULT" \
-              "CI Risk Classifier:$RISK_RESULT" \
               "ci-fast:$FAST_RESULT" \
               "Secret Scan:$SECRET_RESULT" \
               "Migration Guard:$MIGRATION_RESULT" \
@@ -8277,18 +8339,23 @@ jobs:
           GH_API_HOLD_BUDGET_SECONDS: '3900'
           EVIDENCE_MODE: ${{ steps.ready.outputs.evidence_mode }}
           PROOF_RUN_ID: ${{ needs.main-queue-provenance.outputs.proof_run_id }}
+          PROOF_RUN_ATTEMPT: ${{ needs.main-queue-provenance.outputs.proof_run_attempt }}
           ADVISORY_FAILURES: ${{ needs.main-queue-provenance.outputs.advisory_failures || '[]' }}
         run: |
           set -euo pipefail
           gh_api() { bash .github/scripts/gh-api-hold.sh api "$@"; }
           source_run_id="$GITHUB_RUN_ID"
-          [ "$EVIDENCE_MODE" != merge_group ] || source_run_id="$PROOF_RUN_ID"
-          [[ "$source_run_id" =~ ^[1-9][0-9]*$ ]]
-          prefix="product-lane-final-${GITHUB_SHA}-"
+          source_attempt="$GITHUB_RUN_ATTEMPT"
+          if [ "$EVIDENCE_MODE" = merge_group ]; then
+            source_run_id="$PROOF_RUN_ID"
+            source_attempt="$PROOF_RUN_ATTEMPT"
+          fi
+          [[ "$source_run_id" =~ ^[1-9][0-9]*$ && "$source_attempt" =~ ^[1-9][0-9]*$ ]]
+          receipt_name="product-lane-final-${GITHUB_SHA}-${source_attempt}"
           artifacts="$(gh_api "repos/$GITHUB_REPOSITORY/actions/runs/$source_run_id/artifacts?per_page=100")"
-          artifact_id="$(jq -r --arg prefix "$prefix" '
-            [.artifacts[] | select(.expired == false and (.name | startswith($prefix)))]
-            | sort_by(.id) | last | .id // empty
+          artifact_id="$(jq -r --arg name "$receipt_name" '
+            [.artifacts[] | select(.expired == false and .name == $name)]
+            | if length == 1 then .[0].id else empty end
           ' <<<"$artifacts")"
           [[ "$artifact_id" =~ ^[1-9][0-9]*$ ]] || {
             echo "::error::No sealed final product-lane receipt exists for $GITHUB_SHA."

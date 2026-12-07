@@ -1548,9 +1548,10 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 .home-viewport
   [data-presentation="homepage-embedded"]
-  [data-testid="site-logo"] {
-  height: var(--space-5);
-  width: auto;
+  [data-brand-mark-size="28"]
+  svg {
+  height: 1.75rem;
+  width: 1.75rem;
 }
 
 .home-viewport .homepage-header-nav-group {
@@ -4663,8 +4664,8 @@ body:has(.home-viewport)::-webkit-scrollbar {
   inset: 0;
   background: radial-gradient(
     ellipse 60% 70% at 50% 100%,
-    color-mix(in oklab, var(--system-b-accent-cyan) 10%, transparent),
-    color-mix(in oklab, var(--system-b-accent-cyan) 3%, transparent) 45%,
+    color-mix(in oklab, var(--color-accent-blue) 10%, transparent),
+    color-mix(in oklab, var(--color-accent-blue) 3%, transparent) 45%,
     transparent 75%
   );
 }

@@ -14,14 +14,21 @@
  *   pnpm done:check --pr 123 [--screenshot prod.png] [--json]
  *
  * Exit 0 done, 1 not done (reasons printed), 75 unknown (a read failed; never done).
- * Read-only: one plain production request plus a few GitHub reads.
+ * Production and GitHub are read-only. A passing verdict records a local
+ * lifecycle event when JOVIE_THREAD_LIFECYCLE_DIR names the shared spool.
  *
- * api-budget: github-app-core 350/hr - at most 35 reads per check (the PR, one page of probe runs, up to 32 compares, artifacts), about ten checks an hour fleet-wide
+ * api-budget: github-app-core 350/hr - at most 133 reads per check (30 runs, 40 bounded ledger downloads, and targeted jobs/compares)
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runGh } from '../packages/api-client/gh.ts';
+import {
+  recordProbeAttempt,
+  validateProbeReservation,
+} from './lib/postdeploy-probe-admission.mjs';
+import { persistThreadLifecycleEvent } from './lib/thread-lifecycle-events.mjs';
+import { createGitHubTransport } from './postdeploy-probe-admission.mjs';
 
 export const REPO = 'JovieInc/Jovie';
 export const ORIGIN = 'https://jov.ie';
@@ -30,6 +37,71 @@ export const SCREENSHOT_ARTIFACT = /^pen-golden-path-pairs-\d+$/;
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 const JPEG = [0xff, 0xd8, 0xff];
 const RUN_PAGE = 30;
+const PROBE_RECEIPT =
+  /^postdeploy-probe-outcomes-[a-f0-9]{64}(?:-attempt-([1-9][0-9]*))?$/u;
+const positiveId = value => Number.isSafeInteger(value) && value > 0;
+
+/** Read the immutable reservation and reconstruct the observed outcome from the exact attempt. */
+async function probeEvidence(run, gh, readLedger) {
+  const endpoint = `/repos/${REPO}/actions/runs/${run.id}`;
+  const { artifacts, total_count } = await gh(
+    `${endpoint}/artifacts?per_page=100`
+  );
+  if (
+    !Array.isArray(artifacts) ||
+    artifacts.length !== total_count ||
+    total_count > 100
+  )
+    throw new Error('incomplete artifact list');
+
+  let reservation;
+  for (const artifact of artifacts) {
+    const match = PROBE_RECEIPT.exec(artifact.name);
+    if (
+      !match ||
+      artifact.expired ||
+      (match[1] && Number(match[1]) !== run.run_attempt)
+    )
+      continue;
+    if (!positiveId(artifact.id) || artifact.workflow_run?.id !== run.id)
+      throw new Error('probe receipt artifact does not match its run');
+    const ledger = await readLedger(REPO, artifact.id);
+    const entry = ledger?.attempts?.[0];
+    if (!positiveId(entry?.runAttempt))
+      throw new Error('probe receipt has no valid attempt');
+    if (!match[1] && entry.runAttempt < run.run_attempt) continue;
+    if (entry.runAttempt !== run.run_attempt || reservation)
+      throw new Error('ambiguous or mismatched probe receipt attempt');
+    reservation = { ...artifact, ledger };
+  }
+  if (!reservation) return null;
+
+  const context = {
+    repository: REPO,
+    workflowPath: `.github/workflows/${PROBES_WORKFLOW}`,
+    workflowSha: run.head_sha,
+    runId: run.id,
+    runAttempt: run.run_attempt,
+    mode: run.event === 'workflow_dispatch' ? 'manual' : 'automatic',
+    target: reservation.ledger.target,
+  };
+  const jobs = await gh(
+    `${endpoint}/attempts/${run.run_attempt}/jobs?per_page=100`
+  );
+  if (
+    !validateProbeReservation(context, {
+      ...reservation,
+      proofs: [{ complete: true, run, jobs }],
+    })
+  )
+    throw new Error('probe receipt or exact attempt jobs do not match the run');
+
+  return {
+    target: context.target,
+    outcome: recordProbeAttempt(context, jobs).attempts[0].status,
+    artifacts,
+  };
+}
 
 /** @param {string} path */
 export function screenshotFile(path) {
@@ -50,15 +122,18 @@ async function contains(gh, merge, sha) {
 
 /**
  * @param {{ pr: number, screenshot?: string }} input
- * @param {{ gh: (path: string) => Promise<any>, served: () => Promise<{ sha: string }> }} deps
+ * @param {{ gh: (path: string) => Promise<any>, served: () => Promise<{ sha: string }>, readLedger?: (repository: string, artifactId: number) => any, lifecycleDir?: string }} deps
  */
-export async function doneCheck({ pr, screenshot }, { gh, served }) {
+export async function doneCheck(
+  { pr, screenshot },
+  { gh, served, readLedger = createGitHubTransport().getLedger, lifecycleDir }
+) {
   const reasons = [];
   /**
    * @type {{ pr: number, merged: boolean, deployed: boolean, outcome: boolean,
    *   screenshot: boolean, reasons: string[], status?: string, probeRun?: string,
    *   screenshotUrl?: string, screenshotFile?: string, mergeSha?: string,
-   *   servedSha?: string }}
+   *   servedSha?: string, probeTarget?: { sha: string, deploymentId: string, origin: string } }}
    */
   const verdict = {
     pr,
@@ -104,7 +179,7 @@ export async function doneCheck({ pr, screenshot }, { gh, served }) {
     const listed = await gh(
       `/repos/${REPO}/actions/workflows/${PROBES_WORKFLOW}/runs?branch=main&status=completed&created=%3E%3D${encodeURIComponent(pull.merged_at)}&per_page=${RUN_PAGE}`
     );
-    runs = listed.workflow_runs ?? [];
+    runs = (listed.workflow_runs ?? []).slice(0, RUN_PAGE);
   } catch (error) {
     return {
       ...verdict,
@@ -112,40 +187,37 @@ export async function doneCheck({ pr, screenshot }, { gh, served }) {
       reasons: [...reasons, `probe runs unreadable: ${error.message}`],
     };
   }
-  let run = null;
+  let matched = false;
   for (const candidate of runs) {
     try {
-      if (await contains(gh, pull.merge_commit_sha, candidate.head_sha)) {
-        run = candidate;
-        break;
-      }
-    } catch (error) {
-      return {
-        ...verdict,
-        status: 'unknown',
-        reasons: [...reasons, `compare unreadable: ${error.message}`],
-      };
-    }
-  }
-  if (!run) {
-    reasons.push(
-      'no Post-Deploy Probes run on production has covered the merge yet'
-    );
-  } else {
-    verdict.probeRun = run.html_url;
-    verdict.outcome = run.conclusion === 'success';
-    if (!verdict.outcome)
-      reasons.push(
-        `Post-Deploy Probes on a build with the merge concluded ${run.conclusion}: ${run.html_url}`
-      );
-    try {
-      const artifacts =
-        (
-          await gh(
-            `/repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=100`
-          )
-        ).artifacts ?? [];
-      const shot = artifacts.find(
+      if (
+        !positiveId(candidate.id) ||
+        !positiveId(candidate.run_attempt) ||
+        candidate.status !== 'completed'
+      )
+        throw new Error('invalid completed probe run metadata');
+      const evidence = await probeEvidence(candidate, gh, readLedger);
+      if (
+        !evidence ||
+        !(await contains(gh, pull.merge_commit_sha, evidence.target.sha))
+      )
+        continue;
+
+      const { sha, deploymentId, origin } = evidence.target;
+      matched = true;
+      verdict.probeRun = candidate.html_url;
+      verdict.probeTarget = { sha, deploymentId, origin };
+      verdict.outcome =
+        candidate.conclusion === 'success' && evidence.outcome === 'passed';
+      if (candidate.conclusion !== 'success')
+        reasons.push(
+          `Post-Deploy Probes on a build with the merge concluded ${candidate.conclusion}: ${candidate.html_url}`
+        );
+      else if (!verdict.outcome)
+        reasons.push(
+          `Post-Deploy Probes did not prove a pass for this attempt: ${candidate.html_url}`
+        );
+      const shot = evidence.artifacts.find(
         item =>
           SCREENSHOT_ARTIFACT.test(item.name) &&
           !item.expired &&
@@ -153,16 +225,24 @@ export async function doneCheck({ pr, screenshot }, { gh, served }) {
       );
       if (shot) {
         verdict.screenshot = true;
-        verdict.screenshotUrl = `${run.html_url}/artifacts/${shot.id}`;
+        verdict.screenshotUrl = `${candidate.html_url}/artifacts/${shot.id}`;
       }
+      break;
     } catch (error) {
       return {
         ...verdict,
         status: 'unknown',
-        reasons: [...reasons, `artifacts unreadable: ${error.message}`],
+        reasons: [
+          ...reasons,
+          `probe evidence unreadable for run ${candidate.id}: ${error.message}`,
+        ],
       };
     }
   }
+  if (!matched)
+    reasons.push(
+      'no Post-Deploy Probes run with verified target evidence has covered the merge yet'
+    );
   if (screenshot) {
     if (screenshotFile(screenshot)) {
       verdict.screenshot = true;
@@ -177,6 +257,20 @@ export async function doneCheck({ pr, screenshot }, { gh, served }) {
     );
   const done =
     verdict.merged && verdict.deployed && verdict.outcome && verdict.screenshot;
+  if (done && lifecycleDir) {
+    const result = await persistThreadLifecycleEvent(
+      {
+        schema: 'jovie-thread-lifecycle-pr-receipt/v1',
+        receiptKey: `done-check:${pr}:${verdict.mergeSha}`,
+        observedAt: new Date().toISOString(),
+        event: { event: 'done', branch: pull.head?.ref, pr },
+      },
+      lifecycleDir
+    );
+    if (result.status === 'unmapped') {
+      console.error(`done:check: PR #${pr} has no thread identity`);
+    }
+  }
   return { ...verdict, status: done ? 'done' : 'not-done' };
 }
 
@@ -219,7 +313,11 @@ async function main() {
   }
   const verdict = await doneCheck(
     { pr, screenshot: values.screenshot },
-    { gh: githubReader(), served: () => servedBuild() }
+    {
+      gh: githubReader(),
+      served: () => servedBuild(),
+      lifecycleDir: process.env.JOVIE_THREAD_LIFECYCLE_DIR,
+    }
   );
   if (values.json) console.log(JSON.stringify(verdict, null, 2));
   else {
@@ -228,6 +326,10 @@ async function main() {
       console.log(`  ${verdict[key] ? 'ok ' : 'no '} ${key}`);
     for (const reason of verdict.reasons) console.log(`  - ${reason}`);
     if (verdict.probeRun) console.log(`  probe run: ${verdict.probeRun}`);
+    if (verdict.probeTarget) {
+      const { sha, deploymentId, origin } = verdict.probeTarget;
+      console.log(`  probe target: ${sha} ${deploymentId} ${origin}`);
+    }
     if (verdict.screenshotUrl)
       console.log(`  screenshots: ${verdict.screenshotUrl}`);
   }

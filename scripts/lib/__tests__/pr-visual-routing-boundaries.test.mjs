@@ -9,21 +9,19 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('raw profile readiness requires the authenticated shell capture', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/lib/db/server.ts',
-      'apps/web/lib/db/server.test.ts',
-    ]),
-    {
+test('profile readiness and shared header changes require the authenticated shell capture', () => {
+  for (const files of [
+    ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
+    ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
+  ]) {
+    assert.deepEqual(routeChangedFiles(files), {
       shouldReview: true,
       routes: ['/app/chat'],
       reason: 'ui-change',
       review_status: 'advisory',
-    }
-  );
+    });
+  }
 });
-
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
   for (const file of [
     'apps/web/lib/db/server.tsx',
@@ -61,9 +59,15 @@ test('signup entry changes require the actual /start surface', () => {
   }
 });
 
-// Exact unsupported inputs from PR26973, run45972255704. These implement
-// SQL/authorization/tool calls and data contracts, not rendered components.
-const TASK_SERVER_REGRESSION = [
+// Non-rendering contracts, including regressions from PR #26973 (run 45972255704).
+const NON_RENDERING_REGRESSION = [
+  'apps/ios/Jovie/Core/ChatRepository.swift',
+  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
+  'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  'apps/web/app/api/mobile/v1/approvals/route.ts', // JOV-16860
+  'apps/web/lib/mobile/session-auth.ts', // JOV-16860, PR28051
+  'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
   'apps/web/lib/chat/tool-schemas.ts',
@@ -76,10 +80,11 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/mutations.server.ts',
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
+  'apps/web/lib/utils/pii-encryption.ts',
+  'apps/web/lib/services/retouching/provider-gemini.ts',
 ];
-
-test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
-  assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
+test('non-rendering server and iOS readback changes do not request screenshots', () => {
+  assert.deepEqual(routeChangedFiles(NON_RENDERING_REGRESSION), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -153,7 +158,10 @@ test('ordinary unit tests have no independent rendered surface', () => {
 
 test('mixed chat changes keep their real surface and name the unavailable interactive states', () => {
   const actual = routeChangedFiles(CHAT_REGRESSION);
-  assert.deepEqual(actual.routes, ['/app/chat']);
+  assert.deepEqual(actual.routes, [
+    '/app/chat',
+    '/renders/surfaces/chat-tool-result',
+  ]);
   assert.equal(actual.shouldReview, true);
   assert.equal(actual.review_status, 'unavailable');
   assert.deepEqual(actual.missingCoverage, [
@@ -166,11 +174,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       file: 'apps/web/lib/chat/new-chat-intent.ts',
       reason: 'missing-state-producer',
       requiredState: 'chat-conversation-reset',
-    },
-    {
-      file: 'apps/web/lib/chat/tool-ui-registry.ts',
-      reason: 'missing-state-producer',
-      requiredState: 'chat-tool-result',
     },
   ]);
 });
@@ -197,6 +200,7 @@ test('known data modules do not create a blanket library or neighboring-file exe
     'apps/web/lib/tasks/types.tsx',
     'apps/web/lib/chat/system-prompt.tsx',
     'apps/web/lib/db/client/connection-widget.tsx',
+    'apps/web/lib/youtube-library/VideoPreview.tsx',
     'apps/web/app/api/unmapped/route.ts',
   ]) {
     assert.deepEqual(routeChangedFiles([file]).missingCoverage, [
@@ -205,10 +209,8 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
-// Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
-// stores a sample and returns 204. It renders nothing a screenshot can prove.
-// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
-// decisions that return values and render nothing a screenshot can prove.
+// JOV-14411 inputs render nothing: the beacon stores a sample and returns
+// 204, while the Statsig lazy-load returns server-side flag decisions.
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -241,11 +243,14 @@ test('the golden-path evidence ingest route is not a rendered surface', () => {
 
 test('certificate data modules do not exempt Ovie UI or unknown neighbors', () => {
   const files = [
+    'golden-path-funnel',
     'golden-path-status',
-    'prod-golden-path-carry',
     'prod-golden-path-ledger',
     'prod-golden-path-projection',
+    'prod-golden-path-carry',
+    'quality-scoreboard-producer',
   ].map(name => `apps/web/lib/ovie/certifications/${name}.ts`);
+  files.push('apps/web/lib/ovie/home/company-tiles.ts');
   assert.deepEqual(routeChangedFiles(files), {
     shouldReview: false,
     routes: [],
@@ -256,6 +261,8 @@ test('certificate data modules do not exempt Ovie UI or unknown neighbors', () =
     'apps/web/lib/ovie/company-history/shipping-chart.tsx',
     'apps/web/lib/ovie/certifications/golden-path-status.tsx',
     'apps/web/lib/ovie/certifications/unknown-presentation.ts',
+    'apps/web/lib/ovie/home/company-tiles.tsx',
+    'apps/web/lib/ovie/home/unknown-presentation.ts',
   ]) {
     const routed = routeChangedFiles([...files, file]);
     assert.equal(routed.shouldReview, true, file);
@@ -273,7 +280,7 @@ test('non-rendering inputs cannot hide unsupported admin or native surfaces', ()
     'apps/macos/Jovie/ContactsView.swift',
   ];
   const actual = routeChangedFiles([
-    ...TASK_SERVER_REGRESSION,
+    ...NON_RENDERING_REGRESSION,
     ...unsupported,
     'apps/web/app/(home)/page.tsx',
   ]);
@@ -295,7 +302,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     writeFileSync(
       join(artifactDir, 'routing.json'),
       JSON.stringify({
-        ...routeChangedFiles(['apps/web/lib/chat/tool-ui-registry.ts']),
+        ...routeChangedFiles(['apps/web/lib/chat/message-text.ts']),
         head_sha: head,
       })
     );
@@ -321,7 +328,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     assert.equal(actual.advisory, false);
     assert.equal(actual.status, 'unavailable');
     assert.deepEqual(actual.missingEvidence, [
-      'unsupported-surface:apps/web/lib/chat/tool-ui-registry.ts',
+      'unsupported-surface:apps/web/lib/chat/message-text.ts',
     ]);
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });
@@ -356,7 +363,6 @@ function externalPage({
 
 const externalRoute = '/app/tasks?capture=external-agent';
 const releaseAssigneeRoute = '/renders/surfaces/external-task-assignee';
-
 test('external-assignee routing keeps the task and release renderers distinct', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -450,11 +456,8 @@ test('external captures cannot be certified by empty-shell PNGs or a wrong assig
 });
 
 test('the dialog focus trap hook is behavior, not paint', () => {
-  assert.equal(
-    routeChangedFiles(['apps/web/lib/a11y/modal-focus-boundary.ts'])
-      .shouldReview,
-    false
-  );
+  const files = ['apps/web/lib/a11y/modal-focus-boundary.ts'];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
 });
 
 test('other content-record files stay unsupported surfaces', () => {
@@ -467,4 +470,30 @@ test('other content-record files stay unsupported surfaces', () => {
       },
     ]
   );
+});
+
+test('runtime database proof modules do not exempt nearby presentation', () => {
+  const files = [
+    'apps/web/app/api/health/db/route.ts',
+    'apps/web/lib/startup/db-host-guard.ts',
+    'apps/web/lib/startup/database-isolation-proof.ts',
+  ];
+  assert.equal(routeChangedFiles(files).reason, 'no-ui-change');
+  for (const file of [
+    'apps/web/lib/startup/database-status.tsx',
+    'apps/web/lib/startup/unknown-presentation.ts',
+  ]) {
+    const result = routeChangedFiles([...files, file]);
+    assert.equal(result.shouldReview, true);
+    const expected = [{ file, reason: 'unsupported-surface' }];
+    assert.deepEqual(result.missingCoverage, expected);
+  }
+});
+
+test('comp card storage has no rendered surface', () => {
+  const route = routeChangedFiles([
+    'apps/web/lib/db/schema/creator-comp-cards.ts',
+  ]);
+  assert.equal(route.shouldReview, false);
+  assert.equal(route.review_status, 'skipped');
 });

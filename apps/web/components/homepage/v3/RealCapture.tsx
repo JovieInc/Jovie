@@ -44,6 +44,9 @@ export const HOMEPAGE_REAL_CAPTURES = {
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;
 
+// Each phone frame is about 400 CSS pixels wide before the stage transforms.
+const PHONE_CAPTURE_WIDTH = 400;
+
 /** One real capture, filling its frame from the top-left corner. */
 export function RealCapture({
   capture,
@@ -53,19 +56,26 @@ export function RealCapture({
   className,
 }: Readonly<{
   capture: HomepageRealCaptureId;
-  sizes: string;
+  sizes?: string;
   priority?: boolean;
   /** True when a parent already names the image for assistive tech. */
   decorative?: boolean;
   className?: string;
 }>) {
   const image = HOMEPAGE_REAL_CAPTURES[capture];
+  // Desktop art follows the viewport. Phone art has a fixed frame, so two
+  // density candidates are enough instead of a full viewport-width srcset.
+  const sizing = sizes
+    ? { fill: true, sizes }
+    : {
+        width: PHONE_CAPTURE_WIDTH,
+        height: Math.round((PHONE_CAPTURE_WIDTH * image.height) / image.width),
+      };
   return (
     <ImageryStage
       src={image.src}
       alt={decorative ? '' : image.alt}
-      fill
-      sizes={sizes}
+      {...sizing}
       priority={priority}
       quality={90}
       data-real-capture={capture}

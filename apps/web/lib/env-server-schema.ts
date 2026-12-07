@@ -235,6 +235,8 @@ export const ServerEnvSchema = z.object({
   // Security keys
   METADATA_HASH_KEY: z.string().optional(),
   PII_ENCRYPTION_KEY: z.string().optional(),
+  PII_ENCRYPTION_ACTIVE_KEY_ID: z.string().optional(),
+  PII_ENCRYPTION_KEYRING: z.string().optional(),
 
   // HUD (internal kiosk display)
   HUD_KIOSK_TOKEN: z.string().optional(),
@@ -295,8 +297,8 @@ export const ServerEnvSchema = z.object({
    */
   E2E_REQUIRE_TURNSTILE_GATE: z.string().optional(),
   /**
-   * JOV-9627 kill switch: 'off' sends every onboarding chat turn back through
-   * the LLM. Unset (the default) leaves the system-1 reply engine on.
+   * Onboarding rollback switch: 'off' restores the legacy Turnstile and model
+   * flow. Unset (the default) uses the deterministic guided flow.
    */
   ONBOARDING_SYSTEM1_ENGINE: z.string().optional(),
 
@@ -625,6 +627,8 @@ export const ENV_KEYS = [
   'CRON_TRUSTED_HOSTS',
   'METADATA_HASH_KEY',
   'PII_ENCRYPTION_KEY',
+  'PII_ENCRYPTION_ACTIVE_KEY_ID',
+  'PII_ENCRYPTION_KEYRING',
   'HUD_KIOSK_TOKEN',
   'HUD_STARTUP_NAME',
   'HUD_STARTUP_LOGO_URL',

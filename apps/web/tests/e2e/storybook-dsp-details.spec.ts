@@ -1,58 +1,57 @@
 import { expect, type Locator, test } from '@playwright/test';
 
+/**
+ * The canonical DSP stack's +N list stays reachable, scrollable and readable
+ * from the keyboard and by pointer, at the default and a doubled root size,
+ * on a short desktop viewport and a phone. The story is the release header
+ * with six live DSPs and one missing (Tidal), so the stack shows three marks
+ * and "+4".
+ */
+const STORY =
+  'organisms-releasesidebar-releasesidebarsections--dsp-scrollable-details';
+
 const CASES = [
   {
     id: 'mobile-root16',
-    story: 'shell-dspavatarstack-mobiledrawer--layout',
     width: 390,
     height: 615,
     root: 16,
     activation: 'pointer',
-    mobile: true,
+    pinBottom: false,
     overflows: false,
-    lastProvider: /^Qobuz$/,
-    lastStatus: 'Live',
   },
   {
     id: 'mobile-root32',
-    story: 'shell-dspavatarstack-mobiledrawer--layout',
     width: 390,
     height: 615,
     root: 32,
     activation: 'Space',
-    mobile: true,
-    overflows: true,
-    lastProvider: /^Qobuz$/,
-    lastStatus: 'Live',
+    pinBottom: false,
+    overflows: null,
   },
   {
-    id: 'short-row-root32',
-    story: 'dashboard-releases-shellreleaserow--dsp-scrollable-details',
+    id: 'short-release-header-root32',
     width: 1440,
     height: 360,
     root: 32,
     activation: 'Enter',
-    mobile: false,
+    pinBottom: true,
     overflows: true,
-    lastProvider: /^Tidal$/i,
-    lastStatus: 'Missing',
   },
 ] as const;
 
-async function dialogGeometry(details: Locator) {
-  return details.evaluate(element => ({
+async function scrollGeometry(scroller: Locator) {
+  return scroller.evaluate(element => ({
     clientWidth: element.clientWidth,
     scrollWidth: element.scrollWidth,
     clientHeight: element.clientHeight,
     scrollHeight: element.scrollHeight,
     scrollTop: element.scrollTop,
-    bounds: element.getBoundingClientRect().toJSON(),
-    focused: element === element.ownerDocument.activeElement,
   }));
 }
 
-async function labelPaint(label: Locator) {
-  return label.evaluate(element => {
+async function paint(target: Locator) {
+  return target.evaluate(element => {
     const bounds = element.getBoundingClientRect();
     const document = element.ownerDocument;
     return {
@@ -75,14 +74,14 @@ async function labelPaint(label: Locator) {
 }
 
 for (const scenario of CASES) {
-  test(`DSP details remain keyboard reachable in ${scenario.id}`, async ({
+  test(`DSP +N list stays reachable in ${scenario.id}`, async ({
     page,
   }, info) => {
     await page.setViewportSize({
       width: scenario.width,
       height: scenario.height,
     });
-    await page.goto(`/iframe.html?id=${scenario.story}&viewMode=story`, {
+    await page.goto(`/iframe.html?id=${STORY}&viewMode=story`, {
       waitUntil: 'domcontentloaded',
     });
     await page.addStyleTag({
@@ -92,7 +91,7 @@ for (const scenario of CASES) {
       'font-size',
       `${scenario.root}px`
     );
-    if (!scenario.mobile) {
+    if (scenario.pinBottom) {
       await page.addStyleTag({
         content:
           '#storybook-root { position: fixed; bottom: 8px; left: 0; right: 0; }',
@@ -100,14 +99,11 @@ for (const scenario of CASES) {
     }
     await page.evaluate(() => document.fonts.ready);
 
-    const trigger = page.getByRole('button', {
-      name: /^View DSP Distribution Details/i,
-    });
-    const owner = page.getByRole('dialog', { name: 'Release details' });
-    if (scenario.mobile) {
-      await expect(owner).toHaveAttribute('aria-modal', 'true');
-      await expect(owner).toBeVisible();
-    }
+    const stack = page.locator('[data-dsp-badge-stack]').first();
+    await expect(stack).toHaveAttribute('data-muted', 'true');
+    const trigger = stack.getByRole('button', { name: /^Show \d+ more$/ });
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveText('+4');
 
     if (scenario.activation === 'pointer') await trigger.click();
     else {
@@ -115,69 +111,61 @@ for (const scenario of CASES) {
       await expect(trigger).toBeFocused();
       await trigger.press(scenario.activation);
     }
-    const details = page.getByRole('dialog', {
-      name: 'DSP Distribution Details',
-    });
-    const list = details.getByRole('region', { name: 'DSP Availability' });
-    await expect(details).toBeVisible();
-    await expect(details).toBeFocused();
-    if (scenario.mobile) {
-      await expect(
-        owner.getByRole('dialog', { name: 'DSP Distribution Details' })
-      ).toBeVisible();
-      await expect
-        .poll(() =>
-          owner.evaluate(element =>
-            element.contains(element.ownerDocument.activeElement)
-          )
-        )
-        .toBe(true);
-    }
 
-    const initial = await dialogGeometry(details);
+    const list = page.getByRole('list', { name: 'All items' });
+    await expect(list).toBeVisible();
+    if (scenario.activation !== 'pointer') await expect(list).toBeFocused();
+    const scroller = page
+      .locator('[data-slot="common-dropdown-scroll-body"]')
+      .filter({ has: list });
+
+    const initial = await scrollGeometry(scroller);
     expect(initial.clientHeight).toBeGreaterThan(0);
-    if (scenario.overflows) {
+    if (scenario.overflows === true) {
       expect(initial.scrollHeight).toBeGreaterThan(initial.clientHeight);
-    } else {
+      await expect(scroller).toHaveAttribute('data-fade-bottom', 'true');
+    } else if (scenario.overflows === false) {
       expect(initial.scrollHeight).toBeLessThanOrEqual(initial.clientHeight);
     }
+
+    if (scenario.activation === 'pointer') await list.focus();
     await page.keyboard.press('PageDown');
-    if (scenario.overflows) {
+    if (scenario.overflows === true) {
       await expect
-        .poll(async () => (await dialogGeometry(details)).scrollTop)
+        .poll(async () => (await scrollGeometry(scroller)).scrollTop)
         .toBeGreaterThan(0);
-    } else {
-      expect((await dialogGeometry(details)).scrollTop).toBe(0);
     }
     await page.keyboard.press('End');
     await expect
       .poll(async () => {
-        const state = await dialogGeometry(details);
+        const state = await scrollGeometry(scroller);
         return Math.abs(
           state.scrollHeight - state.clientHeight - state.scrollTop
         );
       })
       .toBeLessThan(2);
-    await expect(details).toBeFocused();
-    const lastLabel = list.getByText(scenario.lastProvider);
-    const lastStatus = lastLabel
-      .locator('..')
-      .getByText(scenario.lastStatus, { exact: true });
-    for (const target of [details, lastLabel, lastStatus]) {
+    await expect(list).toBeFocused();
+
+    // Missing DSPs sort last and keep their status in words, not color alone.
+    const lastRow = list.getByRole('listitem').last();
+    await expect(lastRow).toHaveAttribute('aria-disabled', 'true');
+    const lastLabel = lastRow.getByText(/^Tidal$/i);
+    const lastStatus = lastRow.getByText('Missing', { exact: true });
+    await expect(list.getByText('Live', { exact: true })).toHaveCount(6);
+    for (const target of [lastLabel, lastStatus]) {
       await expect
         .poll(async () => {
-          const paint = await labelPaint(target);
-          return paint.inViewport && paint.hit;
+          const state = await paint(target);
+          return state.inViewport && state.hit;
         })
         .toBe(true);
     }
-    const final = await dialogGeometry(details);
+    const final = await scrollGeometry(scroller);
     expect(final.scrollWidth).toBeLessThanOrEqual(final.clientWidth);
-    const last = await labelPaint(lastLabel);
-    const status = await labelPaint(lastStatus);
-    const screenshot = info.outputPath('last-provider.png');
+
+    const screenshot = info.outputPath('dsp-overflow-list.png');
     await page.screenshot({ path: screenshot, fullPage: true });
-    await info.attach('last-provider.png', {
+    await info.attach('dsp-overflow-list.png', {
       path: screenshot,
       contentType: 'image/png',
     });
@@ -186,30 +174,14 @@ for (const scenario of CASES) {
         scenario: scenario.id,
         initial,
         final,
-        last,
-        status,
+        last: await paint(lastLabel),
+        status: await paint(lastStatus),
       }),
       contentType: 'application/json',
     });
 
-    await page.keyboard.press('Tab');
-    await expect(details).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(details).toBeHidden();
+    await expect(list).toBeHidden();
     await expect(trigger).toBeFocused();
-    if (scenario.mobile) {
-      await expect(owner).toHaveAttribute('aria-modal', 'true');
-      await expect(owner).toBeVisible();
-      const background = page.getByTestId('dsp-background-action');
-      await background.evaluate(element => element.focus());
-      await expect(background).not.toBeFocused();
-      await expect
-        .poll(() =>
-          owner.evaluate(element =>
-            element.contains(element.ownerDocument.activeElement)
-          )
-        )
-        .toBe(true);
-    }
   });
 }

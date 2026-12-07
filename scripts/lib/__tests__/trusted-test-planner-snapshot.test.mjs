@@ -418,6 +418,7 @@ test('the trusted snapshot engine is present in every rolling sparse checkout an
   for (const block of blocks) {
     assert.match(block, /scripts\/lib\/trusted-test-planner-snapshot\.mjs/);
     assert.match(block, /scripts\/lib\/ci-source-guard-pool\.mjs/);
+    assert.match(block, /scripts\/lib\/control-stage-order\.mjs/);
   }
   const file = 'scripts/lib/trusted-test-planner-snapshot.mjs';
   const guard = selectSourceGuards('pull_request', [file]);

@@ -7,7 +7,7 @@ const ANSWERS = [
   'https://instagram.com/artist',
   null,
   null,
-  'A new single rollout',
+  'A new single launch',
   'Keeping assets organized',
   'Launch with less manual follow-up',
 ] as const;
@@ -108,7 +108,11 @@ export const OfflineSubmit: Story = {
       (() => Promise.reject(new TypeError('offline'))) as typeof fetch,
       async () => {
         const canvas = await answerEverything(canvasElement);
-        await expect(await canvas.findByRole('alert')).toBeVisible();
+        await expect(
+          await canvas.findByRole('heading', {
+            name: 'Your request could not be saved',
+          })
+        ).toBeVisible();
       }
     )(),
 };

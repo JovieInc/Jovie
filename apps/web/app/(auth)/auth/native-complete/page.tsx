@@ -1,8 +1,10 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { AuthHandoffSurface } from '@/components/features/auth/AuthHandoffSurface';
+import { sanitizeDesktopReturnRoute } from '@/lib/desktop/auth-return';
 import {
   consumeDesktopAuthCompletion,
   getDesktopPasskeyState,
@@ -48,9 +50,8 @@ function getStoredDesktopAuthReturnTo(): string {
     const returnTo = globalThis.localStorage.getItem(
       'jovie.desktopAuth.returnTo'
     );
-    if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) {
-      return returnTo;
-    }
+    const safeReturnTo = sanitizeDesktopReturnRoute(returnTo);
+    if (safeReturnTo) return safeReturnTo;
   } catch {
     // Missing storage should fall back to the app shell.
   }
@@ -130,26 +131,22 @@ function isRecoverableCompletionReplayError(error: unknown): boolean {
   );
 }
 
+function openWorkspace(returnTo: string) {
+  // The one-time-token request sets the session cookie outside the Better
+  // Auth client. A fresh document discards the pre-sign-in client session
+  // and Next.js router cache before loading the authenticated route.
+  globalThis.location.replace(
+    sanitizeDesktopReturnRoute(returnTo) ?? '/app/chat?runtime=electron'
+  );
+}
+
 function NativeCompleteContent() {
-  const { replace } = useRouter();
   const searchKey = useSearchParams().toString();
   const [state, setState] = useState<CompletionState>('loading');
   const [errorClass, setErrorClass] =
     useState<NativeCompleteErrorClass>('unknown');
   const [offerReturnTo, setOfferReturnTo] = useState<string | null>(null);
   const [enrollState, setEnrollState] = useState<TouchIdEnrollState>('idle');
-
-  const openWorkspace = useCallback(
-    (returnTo: string) => {
-      replace(returnTo);
-      globalThis.setTimeout(() => {
-        if (globalThis.location?.pathname === '/auth/native-complete') {
-          globalThis.location.assign(returnTo);
-        }
-      }, 500);
-    },
-    [replace]
-  );
 
   // The sign-in that just finished is fresh, which is exactly when the
   // server lets this Mac add a device passkey (JOV-6727).
@@ -168,14 +165,14 @@ function NativeCompleteContent() {
     } catch {
       setEnrollState('error');
     }
-  }, [enrollState, offerReturnTo, openWorkspace]);
+  }, [enrollState, offerReturnTo]);
 
   const skipTouchId = useCallback(() => {
     if (!offerReturnTo) return;
     // This optional local preference must not delay the completed sign-in.
     void setDesktopPasskeyState('dismissed').catch(() => undefined);
     openWorkspace(offerReturnTo);
-  }, [offerReturnTo, openWorkspace]);
+  }, [offerReturnTo]);
 
   useEffect(() => {
     // Every mounted effect needs its own live subscriber. The shared promise
@@ -212,12 +209,7 @@ function NativeCompleteContent() {
             const verification = await verifyDesktopReturnRoute(returnTo);
             if (!isActive) return;
             if (verification === 'ready') {
-              replace(returnTo);
-              globalThis.setTimeout(() => {
-                if (globalThis.location?.pathname === '/auth/native-complete') {
-                  globalThis.location.assign(returnTo);
-                }
-              }, 500);
+              openWorkspace(returnTo);
               return;
             }
           } catch {
@@ -236,65 +228,57 @@ function NativeCompleteContent() {
     return () => {
       isActive = false;
     };
-  }, [openWorkspace, replace, searchKey]);
+  }, [searchKey]);
 
   if (state === 'touch-id-offer') {
     return (
-      <main className='grid min-h-dvh place-items-center bg-base px-6 text-white dark:text-white [color-scheme:dark]'>
-        <section className='w-full max-w-sm px-6 py-7 text-center'>
-          <h1 className='text-xl font-semibold leading-7'>
-            Sign In With Touch ID Next Time?
-          </h1>
-          <p
-            className='mt-3 min-h-10 text-sm leading-5 text-white/64'
-            aria-live='polite'
+      <AuthHandoffSurface
+        heading='Sign In With Touch ID Next Time?'
+        description={
+          enrollState === 'error'
+            ? 'Touch ID was not turned on. You can keep signing in with the browser.'
+            : 'Skip the browser on this Mac. Your fingerprint stays on this Mac.'
+        }
+        announce
+      >
+        <div className='mt-6 flex flex-col gap-2'>
+          <Button
+            type='button'
+            variant='primary'
+            size='lg'
+            className='w-full'
+            disabled={enrollState === 'working'}
+            onClick={turnOnTouchId}
           >
-            {enrollState === 'error'
-              ? 'Touch ID was not turned on. You can keep signing in with the browser.'
-              : 'Skip the browser on this Mac. Your fingerprint stays on this Mac.'}
-          </p>
-          <div className='mt-6 flex flex-col gap-2'>
-            <Button
-              type='button'
-              variant='primary'
-              size='lg'
-              className='w-full'
-              disabled={enrollState === 'working'}
-              onClick={turnOnTouchId}
-            >
-              Turn On Touch ID
-            </Button>
-            <Button
-              type='button'
-              variant='secondary'
-              size='lg'
-              className='w-full'
-              disabled={enrollState === 'working'}
-              onClick={skipTouchId}
-            >
-              Not Now
-            </Button>
-          </div>
-        </section>
-      </main>
+            Turn On Touch ID
+          </Button>
+          <Button
+            type='button'
+            variant='secondary'
+            size='lg'
+            className='w-full'
+            disabled={enrollState === 'working'}
+            onClick={skipTouchId}
+          >
+            Not Now
+          </Button>
+        </div>
+      </AuthHandoffSurface>
     );
   }
 
   return (
-    <main className='grid min-h-dvh place-items-center bg-base px-6 text-white dark:text-white [color-scheme:dark]'>
-      <section className='w-full max-w-sm px-6 py-7 text-center'>
-        <h1 className='text-xl font-semibold leading-7'>
-          {state === 'error'
-            ? 'Sign-in did not complete'
-            : 'Completing sign-in'}
-        </h1>
-        <p className='mt-3 text-sm leading-5 text-white/64' aria-live='polite'>
-          {state === 'error'
-            ? ERROR_COPY[errorClass]
-            : 'Jovie will open your workspace in a moment.'}
-        </p>
-      </section>
-    </main>
+    <AuthHandoffSurface
+      heading={
+        state === 'error' ? 'Sign-in did not complete' : 'Completing sign-in'
+      }
+      description={
+        state === 'error'
+          ? ERROR_COPY[errorClass]
+          : 'Jovie will open your workspace in a moment.'
+      }
+      announce
+    />
   );
 }
 

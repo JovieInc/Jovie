@@ -79,18 +79,24 @@ export function ArtistProfileModeSwitcher({
       className={cn(
         showIntroHeading
           ? 'grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1.1fr)] lg:gap-16'
-          : 'mx-auto flex w-full max-w-lg flex-col items-center text-center'
+          : 'ap-mode-switcher--compact mx-auto w-full max-w-lg text-center'
       )}
     >
       {!showIntroHeading && (phoneCaption || phoneSubcaption) ? (
         <p className='sr-only'>{compactAccessibleContext}</p>
       ) : null}
+      {showIntroHeading ? null : (
+        <div
+          aria-hidden='true'
+          className='mobile-web-screen ap-mode-switcher__preview-sizer'
+        />
+      )}
       <div
         className={cn(
           'max-w-2xl',
           showIntroHeading
             ? null
-            : 'ap-mode-switcher__copy--compact order-2 w-full text-center'
+            : 'ap-mode-switcher__copy--compact w-full text-center'
         )}
       >
         {showIntroHeading ? (
@@ -209,7 +215,7 @@ export function ArtistProfileModeSwitcher({
           'relative mx-auto w-full',
           showIntroHeading
             ? 'max-w-sm lg:max-w-md'
-            : 'ap-mode-switcher__phone--compact order-1 mb-4'
+            : 'ap-mode-switcher__phone--compact'
         )}
       >
         <div

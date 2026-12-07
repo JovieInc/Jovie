@@ -11,6 +11,7 @@ import { delimiter, resolve } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { SCRIPT_CONTRACT_VITEST_TESTS } from '../../ci-fast-lanes.mjs';
+import { runSentryRecurrenceObservations } from '../../sentry-autofix-recurrence.mjs';
 import {
   cronGapMinutes,
   triggerNames,
@@ -22,6 +23,13 @@ const RECURRENCE = readFileSync(
   resolve(REPO_ROOT, '.github/workflows/sentry-autofix-recurrence.yml'),
   'utf8'
 );
+
+/** @type {{jobs: {recurrence: {
+ * permissions: Record<string, string>,
+ * steps: {name?: string, uses?: string, env?: Record<string, string>, run?: string}[]
+ * }}}} */
+const workflow = /** @type {any} */ (parseYaml(RECURRENCE));
+const recurrenceJob = workflow.jobs.recurrence;
 
 describe('Sentry recurrence observation workflow contract', () => {
   it('runs observations from main on a clock or manual dispatch, never source PRs', () => {
@@ -42,7 +50,6 @@ describe('Sentry recurrence observation workflow contract', () => {
     );
     expect(RECURRENCE).toContain('node scripts/sentry-autofix-recurrence.mjs');
     expect(RECURRENCE).toContain('secrets.SENTRY_AUTH_TOKEN');
-    expect(RECURRENCE).not.toContain('secrets.LINEAR_API_KEY');
     expect(SCRIPT_CONTRACT_VITEST_TESTS).toContain(
       'scripts/lib/__tests__/sentry-validation-observation.test.mjs'
     );
@@ -54,47 +61,111 @@ describe('Sentry recurrence observation workflow contract', () => {
     expect(RECURRENCE).toContain('sentry-recurrence-observation.json');
   });
 
+  it.each([200, 422])(
+    'checks for production markers after a short commit lookup returns %i',
+    async commitStatus => {
+      const step = recurrenceJob.steps.find(
+        step => step.name === 'Run registered Sentry validation observations'
+      );
+      const jobToken = 'job-token';
+      const appToken = 'app-token';
+      const sha = 'a'.repeat(40);
+      /** @type {typeof fetch} */
+      const fetchImpl = async (url, options) => {
+        const { hostname, pathname } = new URL(String(url));
+        if (hostname === 'api.linear.app') {
+          return Response.json({
+            data: {
+              issues: {
+                nodes: [
+                  {
+                    identifier: 'JOV-1',
+                    description: '<!-- sentry-observation:v1 -->',
+                  },
+                ],
+                pageInfo: { hasNextPage: false },
+              },
+            },
+          });
+        }
+        if (hostname === 'jov.ie')
+          return Response.json({ buildId: sha.slice(0, 7) });
+        if (pathname.includes('/commits/')) {
+          return commitStatus === 200
+            ? Response.json({ sha })
+            : Response.json(
+                { message: 'No commit found for SHA' },
+                { status: 422 }
+              );
+        }
+        if (pathname === '/search/commits') {
+          expect(new URL(String(url)).searchParams.get('q')).toBe(
+            `hash:${sha.slice(0, 7)} repo:JovieInc/Jovie`
+          );
+          return Response.json({
+            total_count: 1,
+            incomplete_results: false,
+            items: [{ sha }],
+          });
+        }
+        if (pathname.endsWith('/actions/artifacts')) {
+          const canReadActions =
+            new Headers(options?.headers).get('Authorization') ===
+              `Bearer ${jobToken}` &&
+            recurrenceJob.permissions.actions === 'read';
+          return canReadActions
+            ? Response.json({ artifacts: [] })
+            : Response.json(
+                { message: 'Resource not accessible by integration' },
+                { status: 403 }
+              );
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      };
+      const run = githubToken =>
+        runSentryRecurrenceObservations({
+          githubToken,
+          sentryToken: 'fixture-sentry',
+          linearApiKey: 'fixture-linear',
+          fetchImpl,
+        });
+
+      await expect(run(appToken)).resolves.toMatchObject({
+        ok: false,
+        reason: 'verified_production_artifact_unavailable',
+      });
+      const configuredToken =
+        step.env.GH_TOKEN === '${{ github.token }}' ? jobToken : appToken;
+      await expect(run(configuredToken)).resolves.toMatchObject({
+        ok: true,
+        observations: {
+          artifact: { status: 'pending', sha },
+          results: [],
+        },
+        deferred: { reason: 'verified_production_artifact_pending' },
+      });
+    }
+  );
+
   it.each([
-    { hasKey: true, dopplerExit: 0, nodeExit: 0, expected: 0 },
-    { hasKey: true, dopplerExit: 0, nodeExit: 17, expected: 17 },
-    { hasKey: false, dopplerExit: 0, nodeExit: 0, expected: 32 },
-    { hasKey: false, dopplerExit: 23, nodeExit: 0, expected: 23 },
+    { hasKey: true, nodeExit: 0, expected: 0 },
+    { hasKey: true, nodeExit: 17, expected: 17 },
+    { hasKey: false, nodeExit: 0, expected: 1 },
   ])(
-    'isolates runtime production credentials and propagates exit $expected',
-    ({ hasKey, dopplerExit, nodeExit, expected }) => {
-      const job =
-        /** @type {{jobs: {recurrence: {steps: {name?: string, uses?: string, env?: Record<string,string>, run?: string}[]}}}} */ (
-          parseYaml(RECURRENCE)
-        ).jobs.recurrence;
-      const step = job.steps.find(
+    'scopes production credentials to the observation step and propagates exit $expected',
+    ({ hasKey, nodeExit, expected }) => {
+      const step = recurrenceJob.steps.find(
         step => step.name === 'Run registered Sentry validation observations'
       );
       if (!step?.run || !step.env)
         throw new Error('Missing maintained recurrence shell');
-      expect(job.steps).toContainEqual({
-        uses: './.github/actions/setup-doppler',
-      });
-      expect(step.env.DOPPLER_TOKEN).toBe('${{ secrets.DOPPLER_TOKEN_PRD }}');
-      expect(step.env).not.toHaveProperty('LINEAR_API_KEY');
+      expect(RECURRENCE).not.toMatch(/doppler/i);
+      expect(step.env.LINEAR_API_KEY).toBe('${{ secrets.LINEAR_API_KEY }}');
       const root = mkdtempSync(resolve(tmpdir(), 'sentry-recurrence-shell-'));
       try {
         writeFileSync(
           resolve(root, 'git'),
           '#!/bin/bash\nprintf fixture-sha\n',
-          { mode: 0o755 }
-        );
-        writeFileSync(
-          resolve(root, 'doppler'),
-          `#!/bin/bash
-set -euo pipefail
-[[ "$*" == 'run --project jovie-web --config prd --only-secrets=LINEAR_API_KEY --no-fallback -- env -u DOPPLER_TOKEN node scripts/sentry-autofix-recurrence.mjs' ]]
-[[ "$DOPPLER_TOKEN" == 'fixture-doppler-token' ]]
-if [[ "$TEST_DOPPLER_EXIT" != 0 ]]; then exit "$TEST_DOPPLER_EXIT"; fi
-if [[ "$TEST_HAS_KEY" == true ]]; then export LINEAR_API_KEY=fixture-linear-key; fi
-while [[ "$1" != '--' ]]; do shift; done
-shift
-exec "$@"
-`,
           { mode: 0o755 }
         );
         writeFileSync(
@@ -121,20 +192,16 @@ exit "$TEST_NODE_EXIT"
             env: {
               PATH: `${root}${delimiter}${process.env.PATH}`,
               RUNNER_TEMP: root,
-              DOPPLER_TOKEN: 'fixture-doppler-token',
+              LINEAR_API_KEY: hasKey ? 'fixture-linear-key' : '',
               GH_TOKEN: 'fixture-gh',
               SENTRY_AUTH_TOKEN: 'fixture-sentry',
-              TEST_HAS_KEY: String(hasKey),
-              TEST_DOPPLER_EXIT: String(dopplerExit),
               TEST_NODE_EXIT: String(nodeExit),
             },
           }
         );
         expect(result.error).toBeUndefined();
         expect(result.status, result.stderr).toBe(expected);
-        expect(existsSync(resolve(root, 'node-started'))).toBe(
-          dopplerExit === 0
-        );
+        expect(existsSync(resolve(root, 'node-started'))).toBe(hasKey);
         expect(
           readFileSync(
             resolve(root, 'sentry-recurrence-source-revision.txt'),
@@ -142,14 +209,17 @@ exit "$TEST_NODE_EXIT"
           )
         ).toBe('fixture-sha');
         expect(result.stdout + result.stderr).not.toContain(
-          'fixture-doppler-token'
+          'fixture-linear-key'
         );
-        expect(
-          readFileSync(
-            resolve(root, 'sentry-recurrence-observation.json'),
-            'utf8'
-          )
-        ).not.toContain('fixture-linear-key');
+        const receipt = resolve(root, 'sentry-recurrence-observation.json');
+        if (hasKey) {
+          expect(readFileSync(receipt, 'utf8')).toBe(
+            '{"fixture":"observed"}\n'
+          );
+        } else {
+          expect(result.stdout).toContain('LINEAR_API_KEY is required');
+          expect(existsSync(receipt)).toBe(false);
+        }
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -162,9 +232,10 @@ exit "$TEST_NODE_EXIT"
     expect(RECURRENCE).toContain('timeout-minutes: 10');
     expect(RECURRENCE).toContain('group: sentry-autofix-recurrence');
     expect(RECURRENCE).toContain('cancel-in-progress: false');
-    expect(RECURRENCE).toContain('permission-contents: read');
-    expect(RECURRENCE).toContain('permission-pull-requests: read');
-    expect(RECURRENCE).toContain('permission-issues: read');
+    expect(recurrenceJob.permissions).toEqual({
+      actions: 'read',
+      contents: 'read',
+    });
     expect(RECURRENCE).not.toMatch(/(?:pull-requests|issues): write/);
     expect(RECURRENCE).toContain('persist-credentials: false');
     expect(RECURRENCE).toContain('name: Production – jovie');

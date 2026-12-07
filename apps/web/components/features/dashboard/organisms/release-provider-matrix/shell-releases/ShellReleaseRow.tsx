@@ -29,20 +29,22 @@ import {
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
-import { DspAvatarStack } from '@/components/shell/DspAvatarStack';
 import {
   EntityHoverLink,
   type EntityPopoverData,
 } from '@/components/shell/EntityPopover';
 import { StatusBadge } from '@/components/shell/StatusBadge';
-import { TypeBadge } from '@/components/shell/TypeBadge';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
 import { formatStreams } from '@/lib/format-streams';
 import { prefetchReleaseTracks } from '@/lib/queries';
 import { cn } from '@/lib/utils';
-import { releaseStatusToShell, releaseToDspItems } from './release-adapters';
+import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
+import { releaseStatusToShell } from './release-adapters';
+import { SHELL_RELEASE_ART_SLOT_PX } from './shell-release-row-tokens';
+
+export type ShellReleaseColumn = 'status' | 'clicks' | 'released';
 
 export type ShellRowLockReason = 'scheduled' | 'cap' | null;
 
@@ -78,8 +80,7 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
 };
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
-  // dense h-8 row (axe target-size is enabled at WCAG 2.2 AA and cannot be
-  // allowlisted); items-center on the hover link keeps the glyphs centered.
+  // row. EntityHoverLink centers the title within its hit area.
   titleClassName:
     'truncate text-app font-caption text-primary-token leading-[1.2] min-h-6',
   subtitleClassName: 'truncate text-2xs text-tertiary-token leading-[1.3]',
@@ -149,11 +150,15 @@ const ArtworkCell = memo(function ArtworkCell({
   const hasPreview = Boolean(previewUrl);
 
   return (
-    <div className='relative shrink-0'>
+    // One fixed square slot shared by art, fallback and icons: no layout shift.
+    <div
+      data-shell-release-art-slot=''
+      className='relative grid h-8 w-8 shrink-0 place-items-center'
+    >
       <ArtworkThumb
         src={release.artworkUrl ?? ''}
         title={release.title}
-        size={20}
+        size={SHELL_RELEASE_ART_SLOT_PX}
       />
       {isSyncing ? <AgentPulse className='rounded-sm' /> : null}
       {hasPreview ? (
@@ -246,9 +251,10 @@ const SmartLinkCell = memo(function SmartLinkCell({
       target='_blank'
       rel='noreferrer'
       onClick={e => e.stopPropagation()}
+      data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -263,14 +269,16 @@ const SmartLinkCell = memo(function SmartLinkCell({
  */
 const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   weeklyStreams,
+  series,
 }: {
   readonly weeklyStreams: number | null | undefined;
+  readonly series: readonly number[] | null | undefined;
 }) {
   const hasData = typeof weeklyStreams === 'number' && weeklyStreams > 0;
 
   return (
     <div
-      className='hidden w-20 shrink-0 justify-end xl:inline-flex'
+      className='hidden w-40 shrink-0 items-center justify-end gap-2 @2xl:inline-flex'
       title={
         hasData
           ? `${weeklyStreams.toLocaleString()} smart-link clicks this week`
@@ -279,10 +287,15 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
       data-testid='shell-release-weekly-streams'
     >
       {hasData ? (
-        <span className='whitespace-nowrap text-2xs tabular-nums text-tertiary-token'>
-          {formatStreams(weeklyStreams)}
-          <span className='text-quaternary-token'> / wk</span>
-        </span>
+        <>
+          <span className='whitespace-nowrap text-app tabular-nums text-primary-token'>
+            {formatStreams(weeklyStreams)}
+            <span className='text-2xs text-quaternary-token'>/wk</span>
+          </span>
+          <span className='inline-flex w-16 justify-end'>
+            <ReleaseClicksSparkline series={series} />
+          </span>
+        </>
       ) : (
         <span className='text-2xs text-quaternary-token'>—</span>
       )}
@@ -298,13 +311,9 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
  * + type badge + artists (+ inline sync status) + status + drop date +
  * DSP avatar stack + smart link + more menu.
  *
- * The outer row is a `role="listitem"` inside the parent `role="list"`
- * (ShellReleasesView). It deliberately is NOT a `role="option"`: an
- * option's children must be presentational (axe nested-interactive), but
- * this row legitimately owns per-cell controls (play preview, title hover
- * link, smart link, actions menu). The row stays the click + keyboard
- * target; inner interactive elements stop propagation so they don't
- * double-fire selection — the standard pattern across shell-v1.
+ * The native list item keeps nested row controls valid and focusable.
+ * Child activation must reach the control without reaching the ambient
+ * list handler, which otherwise opens the selected release.
  */
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
@@ -313,6 +322,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   actionMenuItems,
   smartLinkLockReason = null,
   syncStatus = null,
+  hiddenColumns,
   ...hostProps
 }: {
   readonly release: ReleaseViewModel;
@@ -326,6 +336,8 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
    * label. Degrades to nothing when `null` (the common idle case).
    */
   readonly syncStatus?: ShellReleaseSyncStatus;
+  /** Columns the Display menu has turned off (all shown by default). */
+  readonly hiddenColumns?: ReadonlySet<ShellReleaseColumn>;
 } & Omit<
   ComponentPropsWithoutRef<'li'>,
   | 'children'
@@ -338,7 +350,6 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   | 'role'
   | 'tabIndex'
 >) {
-  const dspItems = useMemo(() => releaseToDspItems(release), [release]);
   const dropMeta = useMemo(
     () => (release.releaseDate ? dropDateMeta(release.releaseDate) : null),
     [release.releaseDate]
@@ -383,10 +394,13 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   };
 
   function handleKeyDown(e: KeyboardEvent<HTMLLIElement>) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect();
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target !== e.currentTarget) {
+      e.stopPropagation();
+      return;
     }
+    e.preventDefault();
+    onSelect();
   }
 
   return (
@@ -408,71 +422,62 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
       chrome='shell'
-      density='dense'
+      density='standard'
       isSelected={isSelected}
       interactive
-      className='group/row flex h-8 items-center gap-2 overflow-hidden px-3'
+      className='group/row flex h-11 items-center gap-3 overflow-hidden px-3'
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
-      <div className='min-w-0 flex-1'>
-        <div className='flex min-w-0 items-center gap-1.5'>
-          <EntityHoverLink
-            entity={releaseEntity}
-            className={cn(
-              shellReleaseRowTypography.titleClassName,
-              'inline-flex min-w-0 hover:no-underline'
-            )}
-          >
-            <span className='min-w-0 truncate'>{release.title}</span>
-          </EntityHoverLink>
-          <TypeBadge label={typeLabel} />
-          {artistLabel ? (
-            <>
-              <span
-                aria-hidden='true'
-                className='shrink-0 text-2xs text-quaternary-token'
-              >
-                ·
-              </span>
-              <span
-                className={cn(
-                  shellReleaseRowTypography.subtitleClassName,
-                  'min-w-0 shrink-9999'
-                )}
-              >
-                {artistLabel}
-              </span>
-            </>
-          ) : null}
-          {syncLabel ? (
-            <span className='inline-flex shrink-0 items-center text-2xs text-accent-blue'>
-              <span aria-hidden='true' className='mr-1 text-quaternary-token'>
-                ·
-              </span>
-              <span className='whitespace-nowrap'>{syncLabel}</span>
+      <div className='flex min-w-0 flex-1 items-center gap-1.5'>
+        <EntityHoverLink
+          entity={releaseEntity}
+          className={cn(
+            shellReleaseRowTypography.titleClassName,
+            'inline-flex min-w-0 leading-none hover:no-underline'
+          )}
+        >
+          <span className='min-w-0 truncate'>{release.title}</span>
+        </EntityHoverLink>
+        <span
+          className={cn(
+            shellReleaseRowTypography.subtitleClassName,
+            'min-w-0 shrink-9999 leading-none'
+          )}
+          data-testid='shell-release-subtitle'
+        >
+          {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
+        </span>
+        {syncLabel ? (
+          <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
+            <span aria-hidden='true' className='mr-1 text-quaternary-token'>
+              ·
             </span>
-          ) : null}
+            <span className='whitespace-nowrap'>{syncLabel}</span>
+          </span>
+        ) : null}
+      </div>
+
+      {hiddenColumns?.has('status') ? null : (
+        <div className='hidden w-24 shrink-0 items-center justify-start @lg:inline-flex'>
+          <StatusBadge status={status} />
         </div>
-      </div>
+      )}
 
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
-        <StatusBadge status={status} />
-      </div>
+      {hiddenColumns?.has('clicks') ? null : (
+        <WeeklyStreamsCell
+          weeklyStreams={release.weeklyStreams}
+          series={release.weeklyClickSeries}
+        />
+      )}
 
-      {dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-start lg:inline-flex'>
+      {hiddenColumns?.has('released') ? null : dropMeta ? (
+        <div className='hidden w-28 shrink-0 items-center justify-end @3xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (
-        <span className='hidden w-28 shrink-0 lg:block' aria-hidden='true' />
+        <span className='hidden w-28 shrink-0 @3xl:block' aria-hidden='true' />
       )}
-
-      <WeeklyStreamsCell weeklyStreams={release.weeklyStreams} />
-
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
-        <DspAvatarStack dsps={dspItems} maxVisible={3} />
-      </div>
 
       <SmartLinkCell
         release={release}

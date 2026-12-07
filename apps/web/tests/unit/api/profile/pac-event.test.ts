@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const {
   mockCookiesGet,
@@ -17,6 +18,13 @@ const {
   mockCaptureError: vi.fn(async () => undefined),
   mockLoggerInfo: vi.fn(),
   mockLoggerError: vi.fn(),
+}));
+
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn((task: () => unknown) => {
+    void task();
+    return true;
+  }),
 }));
 
 vi.mock('next/headers', () => ({
@@ -118,6 +126,21 @@ describe('POST /api/profile/pac-event', () => {
       [AUDIENCE_ANON_COOKIE]: JV_AID,
       [COOKIE_BANNER_REQUIRED_COOKIE]: '0',
     });
+  });
+
+  it('defers both analytics providers until after the beacon response', async () => {
+    vi.mocked(scheduleAfter)
+      .mockReturnValueOnce(true)
+      .mockReturnValueOnce(true);
+    const response = await POST(buildRequest(buildPayload({})));
+    expect(response.status).toBe(204);
+    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(mockLogStatsigEvent).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(2);
+    for (const [task] of tasks) await task();
+    expect(mockTrackEvent).toHaveBeenCalledOnce();
+    expect(mockLogStatsigEvent).toHaveBeenCalledOnce();
   });
 
   it('accepts every client event name with a full payload', async () => {

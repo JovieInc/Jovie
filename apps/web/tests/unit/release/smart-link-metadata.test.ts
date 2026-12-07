@@ -603,15 +603,14 @@ describe('smart-link metadata', () => {
     const { default: ProfileAliasResolverPage } = await import(
       '@/app/[username]/[...slug]/page'
     );
-
-    await expect(
-      ProfileAliasResolverPage({
-        params: Promise.resolve({
-          username: 'dualipa',
-          slug: ['future-nostalgia', '__profile-mode-alias', 'resolve'],
-        }),
-      })
-    ).rejects.toThrow('NEXT_NOT_FOUND');
+    const { default: PublicNotFound } = await import(
+      '@/app/[username]/not-found'
+    );
+    const slug = ['future-nostalgia', '__profile-mode-alias', 'resolve'];
+    const params = Promise.resolve({ username: 'dualipa', slug });
+    await expect(ProfileAliasResolverPage({ params })).resolves.toMatchObject({
+      props: { fallback: { type: PublicNotFound } },
+    });
     expect(getCreatorByUsernameMock).not.toHaveBeenCalled();
     expect(getContentBySlugMock).not.toHaveBeenCalled();
   });

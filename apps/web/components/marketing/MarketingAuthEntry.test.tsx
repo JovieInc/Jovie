@@ -10,6 +10,7 @@ import { HeaderNav } from '@/components/organisms/HeaderNav';
 import { MarketingSignInLink } from '@/components/organisms/MarketingSignInLink';
 import { VoicePageContent } from '@/components/organisms/VoicePageContent';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { MarketingHero } from './MarketingHero';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
@@ -68,17 +69,14 @@ describe('marketing auth entry waits for intent', () => {
 
   it('defers both smart-link auth actions and preserves their attribution and the public example', () => {
     render(<SmartLinksLanding />);
+    const createHref = getSmartLinkCreateIntent().href;
     const links = screen.getAllByRole('link', { name: 'Create a Smart Link' });
     expect(links).toHaveLength(2);
-    for (const [index, href] of [
-      '/start?source=smart-links',
-      '/start?source=smart-links&intent=create',
-    ].entries()) {
-      const link = links[index]!;
-      expectIntentOnly(link, href);
+    for (const link of links) {
+      expectIntentOnly(link, createHref);
       fireEvent.focus(link);
       fireEvent.click(link);
-      expectIntentOnly(link, href);
+      expectIntentOnly(link, createHref);
     }
     expectIntentOnly(
       screen.getByRole('link', { name: 'Open the live example' }),

@@ -21,7 +21,7 @@ describe('AudienceQuickActionsCell', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Export Contact' }));
-    await user.click(screen.getByRole('button', { name: 'Block Member' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Member' }));
     expect(onExport).toHaveBeenCalledOnce();
     expect(onBlock).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
@@ -38,7 +38,7 @@ describe('AudienceQuickActionsCell form safety', () => {
       </form>
     );
     const exportButton = screen.getByRole('button', { name: 'Export Contact' });
-    const blockButton = screen.getByRole('button', { name: 'Block Member' });
+    const blockButton = screen.getByRole('button', { name: 'Remove Member' });
     expect(exportButton).toHaveAttribute('type', 'button');
     expect(blockButton).toHaveAttribute('type', 'button');
     await user.click(exportButton);

@@ -51,7 +51,7 @@ jobs:
         if: ${{ steps.web-tsbuildinfo.outputs.cache-hit != 'true' }}
         run: |
           pnpm --filter @jovie/web run typecheck
-          pnpm --filter @jovie/web run typecheck:tests
+          WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests
           pnpm --filter @jovie/web run typecheck:stories
       - name: Save web tsc incremental state
         if: ${{ success() && steps.web-tsbuildinfo.outputs.cache-hit != 'true' }}

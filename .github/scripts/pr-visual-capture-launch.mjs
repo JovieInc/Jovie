@@ -7,7 +7,12 @@ import {
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
 import {
+  hasOnboardingCaptureState,
+  prepareOnboardingCapture,
+} from './pr-visual-capture-onboarding.mjs';
+import {
   ACCOUNT_CAPTURE_ROUTE,
+  DEMO_RELEASES_CAPTURE_ROUTE,
   RECORDING_HOST_CAPTURE_ROUTE,
   RECORDING_TAKES_CAPTURE_ROUTE,
   RECORDING_TASK_CAPTURE_ROUTE,
@@ -19,6 +24,7 @@ import {
 } from './pr-visual-capture-task-states.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
+const DEMO_RELEASE_TITLE = "I'm Not Alone Remixes";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Real app route, populated read-only provider presentation fixture. */
@@ -113,6 +119,18 @@ export async function prepareLaunchCapture(
   route,
   { timeout = 30_000 } = {}
 ) {
+  if (route === DEMO_RELEASES_CAPTURE_ROUTE) {
+    const rowTitle = page
+      .getByTestId('shell-releases-view')
+      .locator('[data-shell-release-row]')
+      .getByText(DEMO_RELEASE_TITLE, { exact: true });
+    await visible(rowTitle).waitFor({ state: 'visible', timeout });
+    return {
+      state: 'releases-populated',
+      releaseTitle: DEMO_RELEASE_TITLE,
+      presentationOnly: true,
+    };
+  }
   if (route === ACCOUNT_CAPTURE_ROUTE) return prepareAccount(page, timeout);
   if (route === TASKS_CAPTURE_ROUTE || route === RECORDING_HOST_CAPTURE_ROUTE)
     return prepareTaskStateCapture(page, route, timeout);
@@ -121,12 +139,19 @@ export async function prepareLaunchCapture(
   if (route === RECORDING_TAKES_CAPTURE_ROUTE)
     return prepareTakes(page, timeout);
   return (
+    (await prepareOnboardingCapture(page, route, timeout)) ??
     (await prepareAppFixtureCapture(page, route, timeout)) ??
     prepareExternalCapture(page, route, timeout)
   );
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === DEMO_RELEASES_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'releases-populated' &&
+      observed.releaseTitle === DEMO_RELEASE_TITLE &&
+      observed.presentationOnly === true
+    );
   if (route === ACCOUNT_CAPTURE_ROUTE)
     return (
       observed?.state === 'account-api-keys-loaded' &&
@@ -150,6 +175,7 @@ export function hasLaunchCaptureState(route, observed) {
       observed.presentationOnly === true
     );
   return (
+    hasOnboardingCaptureState(route, observed) &&
     hasTaskStateCapture(route, observed) &&
     hasExternalCaptureState(route, observed) &&
     hasAppFixtureCaptureState(route, observed)

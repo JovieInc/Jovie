@@ -24,6 +24,7 @@ import { db } from '@/lib/db';
 import { isInvalidUuidInput } from '@/lib/db/invalid-uuid-input';
 import { suggestedActions } from '@/lib/db/schema/connectors';
 import { captureError } from '@/lib/error-tracking';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { logger } from '@/lib/utils/logger';
 import {
   reconcileThumbnailCandidateDecision,
@@ -151,17 +152,19 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
 
     // Taste writeback (JOV-3934) — non-blocking. userId is already users.id.
-    void recordInboxDecision({
-      suggestedActionId: id,
-      userId,
-      verdict: 'rejected',
-      reason,
-      cardKind: updated[0]?.kind ?? null,
-      ...(updated[0]?.kind === SOCIAL_REPLY_DRAFT_KIND
-        ? { cardPayload: candidate.payload }
-        : {}),
-      surface: 'opportunity-inbox',
-    });
+    scheduleAfter(() =>
+      recordInboxDecision({
+        suggestedActionId: id,
+        userId,
+        verdict: 'rejected',
+        reason,
+        cardKind: updated[0]?.kind ?? null,
+        ...(updated[0]?.kind === SOCIAL_REPLY_DRAFT_KIND
+          ? { cardPayload: candidate.payload }
+          : {}),
+        surface: 'opportunity-inbox',
+      })
+    );
     revalidateTag(CACHE_TAGS.DASHBOARD_DATA, 'max');
 
     return NextResponse.json(

@@ -1,7 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PROBE_PARENT } from '../biome-repo-probe.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 // Call the workspace Biome binary directly: `pnpm exec` adds ~0.8s of pnpm
@@ -75,9 +83,9 @@ const REMAINING_GLOB_A11Y_INCLUDES = [
   '**/scripts/**',
 ];
 
-function runBiome(paths) {
+function runBiome(paths, cwd = REPO_ROOT) {
   return spawnSync(BIOME_BIN, ['check', '--reporter=json', ...paths], {
-    cwd: REPO_ROOT,
+    cwd,
     encoding: 'utf8',
   });
 }
@@ -138,28 +146,38 @@ describe('Biome a11y exemption scope', () => {
   });
 
   it('fails committed deliberate-red siblings when biome actually sees them', () => {
-    // Biome 2.6 exits 101 with empty stdout for a path outside the project
-    // root. Probes stay in-repo, beside the fixtures. *.a11y-red.tsx is excluded.
+    // Keep Biome probes inside the repo but outside the web source roots.
+    // The nested project preserves the original path-sensitive rules.
+    const probeParent = resolve(REPO_ROOT, PROBE_PARENT);
+    mkdirSync(probeParent, { recursive: true });
+    const probeRoot = mkdtempSync(resolve(probeParent, 'a11y-'));
     const probes = RED_FIXTURE_PATHS.map(rel =>
       rel.replace(/\.a11y-red\.tsx$/, '.probe.tsx')
     );
     try {
+      for (const rel of ['biome.json', '.gitignore', 'apps/web/.gitignore']) {
+        const target = resolve(probeRoot, rel);
+        mkdirSync(dirname(target), { recursive: true });
+        copyFileSync(resolve(REPO_ROOT, rel), target);
+      }
       for (const [index, rel] of RED_FIXTURE_PATHS.entries()) {
         const source = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
         expect(source).toContain('data-deliberate-red');
-        writeFileSync(resolve(REPO_ROOT, probes[index]), source);
+        const target = resolve(probeRoot, probes[index]);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, source);
       }
       // One Biome process for every probe; each file must still fail on its own.
-      const byPath = a11yCategoriesByPath(parseBiomeReport(runBiome(probes)));
+      const byPath = a11yCategoriesByPath(
+        parseBiomeReport(runBiome(probes, probeRoot))
+      );
       for (const rel of probes) {
         expect((byPath.get(rel) ?? []).join('\n'), rel).toMatch(
           /lint\/a11y\/(noStaticElementInteractions|noNoninteractiveElementInteractions|useKeyWithClickEvents)/
         );
       }
     } finally {
-      for (const rel of probes) {
-        rmSync(resolve(REPO_ROOT, rel), { force: true });
-      }
+      rmSync(probeRoot, { recursive: true, force: true });
     }
   });
 });

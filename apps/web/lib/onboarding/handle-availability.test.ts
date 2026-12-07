@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildNumberedHandleSuggestions,
+  handleAvailabilityStatusLabel,
   isContradictoryHandleStatus,
   SUGGESTED_AVAILABLE_HANDLE_LABEL,
   toHandleAvailabilityResult,
@@ -81,6 +82,30 @@ describe('toHandleAvailabilityResult', () => {
 
     expect(result.available).toBe(false);
     expect(result.reason).toBe('unknown');
+  });
+});
+
+describe('handleAvailabilityStatusLabel', () => {
+  it('names short / reserved / invalid honestly instead of taken', () => {
+    expect(
+      handleAvailabilityStatusLabel(
+        'invalid_format',
+        'Handle must be at least 3 characters'
+      )
+    ).toBe('is too short');
+    expect(handleAvailabilityStatusLabel('reserved')).toBe('is reserved');
+    expect(
+      handleAvailabilityStatusLabel(
+        'invalid_format',
+        'Handle can only contain letters, numbers, hyphens, underscores, and dots'
+      )
+    ).toBe('is not valid');
+  });
+
+  it('keeps true collisions as taken', () => {
+    expect(handleAvailabilityStatusLabel('taken')).toBe('is taken');
+    expect(handleAvailabilityStatusLabel('available')).toBe('is available');
+    expect(handleAvailabilityStatusLabel('error')).toBe('could not be checked');
   });
 });
 

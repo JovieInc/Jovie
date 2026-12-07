@@ -5,17 +5,31 @@
 -->
 # Jovie Design System — AI Agent Contract
 
+> **Authority artifact version:** `jovie.design-authority-artifact/step2-2026-12-05`
 > Machine-readable design contract for AI agents editing Jovie UI. Tokens come from `apps/web/styles/design-system.css`; shared primitives from `@jovie/ui`.
+
+## Authority layers (Step 1 artifact)
+
+- **Version:** `jovie.design-authority-artifact/step2-2026-12-05` (cite in PRs; bump when layer table or barrel policy changes)
+| Layer | Role | Canonical source |
+| --- | --- | --- |
+| Written contract | Precedence, founder locks | `DESIGN.md`, `.claude/rules/ui.md` |
+| Pen | Master design canvas (Tim locks screens) | Approved bindings + stills in `docs/design-system/pen-bindings.json`; ZiaWI color |
+| Code | Tokens + behavior | `design-system.css`, `design.tokens.json`, `@jovie/ui` |
+| Figma | Supporting only (token variables, Code Connect, bridge) | `docs/design/FIGMA_VARIABLES.md` |
+| Paper / bridges | Scratch only | Paper, Figma MCP — never override written contract |
 
 ## Source of Truth
 
-- **Visual spec:** `DESIGN.md` (read before any UI edit)
-- **Color SoT:** Pen node ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)
-- **Token registry:** `apps/web/styles/design-system.css` (projects ZiaWI; not a color root)
+- **Authority guard:** `DESIGN.md`, `.claude/rules/ui.md`, `scripts/design-authority-guard.mjs`
+- **Pen:** master design canvas. Locked frames = approved bindings in `docs/design-system/pen-bindings.json`; load stills with `pnpm design:pen-refs` before UI work; color projects ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)
+- **Code:** tokens + behavior — `apps/web/styles/design-system.css`, `design.tokens.json` write path
+- **Figma:** supporting only (token variables export, Code Connect); never a gate or implementation reference
 - **Token docs:** `docs/DESIGN_TOKENS.md`
-- **Shared primitives:** `packages/ui/atoms/*` via `import { ... } from '@jovie/ui'`
+- **Shared primitives:** public exports from `packages/ui/index.ts` via `import { ... } from '@jovie/ui'`
 - **Canonical surfaces:** `apps/web/lib/canonical-surfaces.ts`
 - **Tailwind mapping:** `apps/web/tailwind.config.js`
+- **Storybook MCP:** `@storybook/addon-mcp` only when `JOVIE_STORYBOOK_MCP=1` (optional local aid)
 
 ## Hard Rules
 
@@ -46,7 +60,7 @@
 - `semantic-entity-identity` — Entity identity uses one primary shared media treatment: people are circular, releases are square and uncropped, events use calendar treatment. Shared owners handle loading, missing/broken media, accessible labels and source-backed verification. Layout and density are supported variants; provider connection or provenance never implies Jovie verification.
 - `single-component-family` — One canonical component family owns a concept across customer and operator targets, including state, motion, focus and interaction logic; target adapters supply authorized data, destinations and permissions. Separate implementations require a documented behavior the owner cannot express. Supported states are variants consumed as instances.
 - `text-aware-contrast` — Every text and control over imagery, including header Log in and the primary CTA, passes contrast in the rendered composition; the art direction reserves that contrast instead of a post-hoc overlay.
-- `text-button-28-visible-44-target` — Text Button size names share one equivalent 28px visible control, typography, and padding inside a 44px minimum hit target.
+- `contextual-control-sizing` — Standard app controls and standalone CTAs are 32px visible. Header controls and input-inset logos are 28px visible and centered in a 32px slot. Verify the 44px minimum mobile hit target and focus treatment separately.
 - `tooltip-eligibility` — Tooltips supply hidden labels, actionable explanations or shortcuts, never duplicate a readable row title. Measure rendered title clipping and recheck container, font, title and typography changes; close ineligible hints without stale reappearance.
 - `tooltip-input-and-placement` — Mouse and hardware-keyboard hints remain available on hybrid devices. Actual touch activates first without a stuck hint; essential coarse/no-hover actions remain visible. List hints use bottom/start placement, sidebar hints retain their seam, and existing warm traversal and timing remain unchanged.
 - `virtual-model-passport` — A marketing character ID is a defined person, not a prompt. Its passport fixes height, proportions, body type, hair, eyes, facial geometry and identifying traits. Casting boards use neutral comp-card framing and reject street or editorial selection; full-body views never crop heads. Selection passes premium aspirational quality and ICP resonance independently, then checks mouth, face, hair, build and presence for sibling duplication. An approved persona brief precedes generation. Character, wardrobe, environment, props, activity, camera, light, shadow and reflections form one physically coherent, aspirational commercial world; realistic never means average. Group scenes prioritize ICP fit and non-sensitive individuality without demographic tokenism or repeated high-signal styling. Models never name or resemble real people.
@@ -62,7 +76,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (295 contract tokens; 602 total in CSS)
+## Design Tokens (300 contract tokens; 649 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -189,12 +203,16 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--system-b-cinematic-black`: #06070a
 - `--system-b-duration-fast`: var(--ds-motion-subtle-duration)
 - `--system-b-ease`: var(--ds-motion-subtle-easing)
-- `--system-b-entity-chip-artist-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-event-accent`: var(--color-accent-orange)
+- `--system-b-entity-chip-artist-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-event-accent`: var(--system-b-entity-events-accent)
 - `--system-b-entity-chip-on-light-text`: var(--system-b-chat-user-bubble-text)
-- `--system-b-entity-chip-profile-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-release-accent`: var(--color-accent)
-- `--system-b-entity-chip-track-accent`: var(--color-accent-blue)
+- `--system-b-entity-chip-profile-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-release-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-chip-track-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-events-accent`: var(--color-accent-pink)
+- `--system-b-entity-neutral-accent`: var(--color-accent-gray)
+- `--system-b-entity-people-accent`: var(--color-accent-purple)
+- `--system-b-entity-work-accent`: var(--color-accent-blue)
 - `--system-b-header-height`: var(--linear-header-height)
 - `--system-b-onboarding-step-dsp`: var(--geist-cyan-solid)
 - `--system-b-onboarding-step-handle`: var(--geist-purple-solid)
@@ -304,6 +322,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--text-5xl`: 3rem
 - `--text-app`: 0.75rem
 - `--text-base`: 1rem
+- `--text-display`: 5rem
 - `--text-lg`: 1rem
 - `--text-mid`: 0.875rem
 - `--text-sm`: 0.875rem
@@ -407,57 +426,159 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--ease-subtle`: var(--ds-motion-subtle-easing)
 - `--page-pad`: clamp(16px, 4vw, 32px)
 
-## Shared UI Components (47 atom primitives)
+## Shared UI Components (149 atom primitives)
 
 Import from `@jovie/ui` — do not recreate local atom copies.
 
 - **AlertDialog** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogAction** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogCancel** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogContent** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogDescription** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogFooter** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogHeader** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogOverlay** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogPortal** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogTitle** — `packages/ui/atoms/alert-dialog.tsx`
+- **AlertDialogTrigger** — `packages/ui/atoms/alert-dialog.tsx`
 - **Avatar** — `packages/ui/atoms/avatar.tsx`
+- **AvatarFallback** — `packages/ui/atoms/avatar.tsx`
+- **AvatarImage** — `packages/ui/atoms/avatar.tsx`
+- **AvatarStatusDot** — `packages/ui/atoms/avatar.tsx`
 - **Badge** — `packages/ui/atoms/badge.tsx`
 - **Button** — `packages/ui/atoms/button.tsx`
 - **Card** — `packages/ui/atoms/card.tsx`
+- **CardContent** — `packages/ui/atoms/card.tsx`
+- **CardDescription** — `packages/ui/atoms/card.tsx`
+- **CardFooter** — `packages/ui/atoms/card.tsx`
+- **CardHeader** — `packages/ui/atoms/card.tsx`
+- **CardTitle** — `packages/ui/atoms/card.tsx`
 - **Checkbox** — `packages/ui/atoms/checkbox.tsx`
-- **CloseButton** — `packages/ui/atoms/close-button.tsx`
+- **CloseButtonIcon** — `packages/ui/atoms/close-button.tsx`
 - **CommonDropdown** — `packages/ui/atoms/common-dropdown.tsx`
-- **CommonDropdownScrollBody** — `packages/ui/atoms/common-dropdown-scroll-body.tsx`
 - **CompositeField** — `packages/ui/atoms/composite-field.tsx`
+- **ConfirmDialog** — `packages/ui/confirm-dialog.tsx`
 - **ContextMenu** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuCheckboxItem** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuContent** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuGroup** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuItem** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuLabel** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuPortal** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuRadioGroup** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuRadioItem** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuSeparator** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuShortcut** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuSub** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuSubContent** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuSubTrigger** — `packages/ui/atoms/context-menu.tsx`
+- **ContextMenuTrigger** — `packages/ui/atoms/context-menu.tsx`
 - **Dialog** — `packages/ui/atoms/dialog.tsx`
+- **DialogClose** — `packages/ui/atoms/dialog.tsx`
+- **DialogContent** — `packages/ui/atoms/dialog.tsx`
+- **DialogDescription** — `packages/ui/atoms/dialog.tsx`
+- **DialogFooter** — `packages/ui/atoms/dialog.tsx`
+- **DialogHeader** — `packages/ui/atoms/dialog.tsx`
+- **DialogOverlay** — `packages/ui/atoms/dialog.tsx`
+- **DialogPortal** — `packages/ui/atoms/dialog.tsx`
+- **DialogTitle** — `packages/ui/atoms/dialog.tsx`
+- **DialogTrigger** — `packages/ui/atoms/dialog.tsx`
 - **DropdownMenu** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuCheckboxItem** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuContent** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuGroup** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuItem** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuLabel** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuPortal** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuRadioGroup** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuRadioItem** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuSeparator** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuShortcut** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuSub** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuSubContent** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuSubTrigger** — `packages/ui/atoms/dropdown-menu.tsx`
+- **DropdownMenuTrigger** — `packages/ui/atoms/dropdown-menu.tsx`
 - **Field** — `packages/ui/atoms/field.tsx`
 - **Form** — `packages/ui/atoms/form.tsx`
-- **HostDrawnField** — `packages/ui/atoms/host-drawn-field.tsx`
+- **FormControl** — `packages/ui/atoms/form.tsx`
+- **FormDescription** — `packages/ui/atoms/form.tsx`
+- **FormField** — `packages/ui/atoms/form.tsx`
+- **FormItem** — `packages/ui/atoms/form.tsx`
+- **FormLabel** — `packages/ui/atoms/form.tsx`
+- **FormMessage** — `packages/ui/atoms/form.tsx`
+- **HostDrawnInput** — `packages/ui/atoms/host-drawn-field.tsx`
+- **HostDrawnSelect** — `packages/ui/atoms/host-drawn-field.tsx`
+- **HostDrawnTextarea** — `packages/ui/atoms/host-drawn-field.tsx`
 - **IconButton** — `packages/ui/atoms/icon-button.tsx`
-- **InlineOffline** — `packages/ui/atoms/inline-offline.tsx`
+- **InlineOfflineNotice** — `packages/ui/atoms/inline-offline.tsx`
 - **InlineSubscribe** — `packages/ui/atoms/inline-subscribe.tsx`
 - **Input** — `packages/ui/atoms/input.tsx`
 - **InputGroup** — `packages/ui/atoms/input-group.tsx`
 - **InsetPanel** — `packages/ui/atoms/inset-panel.tsx`
+- **InsetPanelHeader** — `packages/ui/atoms/inset-panel.tsx`
+- **InsetPanelProgress** — `packages/ui/atoms/inset-panel.tsx`
+- **InsetPanelRow** — `packages/ui/atoms/inset-panel.tsx`
+- **InsetPanelSectionLabel** — `packages/ui/atoms/inset-panel.tsx`
+- **InsetPanelSeparator** — `packages/ui/atoms/inset-panel.tsx`
 - **Kbd** — `packages/ui/atoms/kbd.tsx`
 - **Label** — `packages/ui/atoms/label.tsx`
 - **Link** — `packages/ui/atoms/link.tsx`
+- **LoadingSkeleton** — `packages/ui/atoms/skeleton.tsx`
+- **MenuScrollBody** — `packages/ui/atoms/common-dropdown-scroll-body.tsx`
 - **NativeSelect** — `packages/ui/atoms/native-select.tsx`
 - **OtpDigitInput** — `packages/ui/atoms/otp-digit-input.tsx`
 - **OverflowMenuTrigger** — `packages/ui/atoms/overflow-menu-trigger.tsx`
 - **PlainButton** — `packages/ui/atoms/plain-button.tsx`
 - **Popover** — `packages/ui/atoms/popover.tsx`
-- **Progress** — `packages/ui/atoms/progress.tsx`
+- **PopoverAnchor** — `packages/ui/atoms/popover.tsx`
+- **PopoverClose** — `packages/ui/atoms/popover.tsx`
+- **PopoverContent** — `packages/ui/atoms/popover.tsx`
+- **PopoverTrigger** — `packages/ui/atoms/popover.tsx`
+- **ProgressBar** — `packages/ui/atoms/progress.tsx`
 - **RadioGroup** — `packages/ui/atoms/radio-group.tsx`
+- **RadioGroupItem** — `packages/ui/atoms/radio-group.tsx`
+- **SearchableList** — `packages/ui/atoms/searchable-submenu.tsx`
 - **SearchableSubmenu** — `packages/ui/atoms/searchable-submenu.tsx`
 - **SegmentControl** — `packages/ui/atoms/segment-control.tsx`
 - **Select** — `packages/ui/atoms/select.tsx`
+- **SelectContent** — `packages/ui/atoms/select.tsx`
+- **SelectGroup** — `packages/ui/atoms/select.tsx`
+- **SelectItem** — `packages/ui/atoms/select.tsx`
+- **SelectLabel** — `packages/ui/atoms/select.tsx`
+- **SelectScrollDownButton** — `packages/ui/atoms/select.tsx`
+- **SelectScrollUpButton** — `packages/ui/atoms/select.tsx`
+- **SelectSeparator** — `packages/ui/atoms/select.tsx`
+- **SelectTrigger** — `packages/ui/atoms/select.tsx`
+- **SelectValue** — `packages/ui/atoms/select.tsx`
 - **Separator** — `packages/ui/atoms/separator.tsx`
 - **Sheet** — `packages/ui/atoms/sheet.tsx`
+- **SheetClose** — `packages/ui/atoms/sheet.tsx`
+- **SheetContent** — `packages/ui/atoms/sheet.tsx`
+- **SheetDescription** — `packages/ui/atoms/sheet.tsx`
+- **SheetFooter** — `packages/ui/atoms/sheet.tsx`
+- **SheetHeader** — `packages/ui/atoms/sheet.tsx`
+- **SheetOverlay** — `packages/ui/atoms/sheet.tsx`
+- **SheetPortal** — `packages/ui/atoms/sheet.tsx`
+- **SheetTitle** — `packages/ui/atoms/sheet.tsx`
+- **SheetTrigger** — `packages/ui/atoms/sheet.tsx`
 - **SimpleTooltip** — `packages/ui/atoms/simple-tooltip.tsx`
 - **Skeleton** — `packages/ui/atoms/skeleton.tsx`
 - **Spinner** — `packages/ui/atoms/spinner.tsx`
 - **StackableBadgeGroup** — `packages/ui/atoms/stackable-badge-group.tsx`
 - **StatusGlyph** — `packages/ui/atoms/status-glyph.tsx`
 - **Switch** — `packages/ui/atoms/switch.tsx`
+- **Tabs** — `packages/ui/atoms/segment-control.tsx`
+- **TabsPrimitive** — `packages/ui/atoms/segment-control.tsx`
+- **TabsRoot** — `packages/ui/atoms/segment-control.tsx`
 - **Textarea** — `packages/ui/atoms/textarea.tsx`
 - **TitleMenuTrigger** — `packages/ui/atoms/title-menu-trigger.tsx`
 - **Tooltip** — `packages/ui/atoms/tooltip.tsx`
+- **TooltipContent** — `packages/ui/atoms/tooltip.tsx`
+- **TooltipProvider** — `packages/ui/atoms/tooltip.tsx`
 - **TooltipShortcut** — `packages/ui/atoms/tooltip-shortcut.tsx`
+- **TooltipTrigger** — `packages/ui/atoms/tooltip.tsx`
+- **UpdatingScreen** — `packages/ui/updating-screen.tsx`
+- **UserAvatar** — `packages/ui/atoms/avatar.tsx`
 
 ## Canonical Surfaces
 

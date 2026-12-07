@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PlainButton } from '@jovie/ui';
+import { AVATAR_PERSON_RADIUS_CLASSNAME, Button, PlainButton } from '@jovie/ui';
 import React, { useCallback } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
@@ -36,10 +36,10 @@ export interface AudienceMobileCardProps {
 /**
  * Compact mobile card matching the redesigned audience row.
  * Top row: monogram + name + state pill.
- * Bottom row: last-seen + Message action.
+ * Bottom row: last-seen + Copy Contact action.
  *
  * The card uses two sibling buttons: a "stretched" tap target absolutely
- * positioned behind the content for the row click, and the Message button
+ * positioned behind the content for the row click, and the Copy Contact button
  * in front for the primary action. This keeps both controls semantic and
  * un-nested without resorting to a `role='button'` div.
  */
@@ -68,17 +68,17 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
     nowMs,
     isSsr,
   });
-  const canMessage = canMessageAudienceMember(member);
+  const canCopyContact = Boolean(onAction) && canMessageAudienceMember(member);
 
   const handleCardClick = useCallback(() => onTap(member), [member, onTap]);
 
   const handleActionClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
-      if (!canMessage) return;
+      if (!canCopyContact) return;
       onAction?.(member);
     },
-    [member, onAction, canMessage]
+    [member, onAction, canCopyContact]
   );
 
   return (
@@ -89,7 +89,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
       )}
     >
       {/* Stretched tap target — absolutely positioned behind the content so
-          the Message button (which has z-10) intercepts clicks for itself. */}
+          the Copy Contact button (which has z-10) intercepts clicks for itself. */}
       <PlainButton
         type='button'
         onClick={handleCardClick}
@@ -99,7 +99,8 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
 
       <div
         className={cn(
-          'pointer-events-none relative z-0 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums self-center',
+          'pointer-events-none relative z-0 flex h-10 w-10 shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
+          AVATAR_PERSON_RADIUS_CLASSNAME,
           tone
         )}
         aria-hidden='true'
@@ -129,16 +130,16 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
               ? formatTimeAgo(member.lastSeenAt)
               : '—'}
           </span>
-          {canMessage ? (
+          {canCopyContact ? (
             <Button
               type='button'
               variant='secondary'
               size='sm'
               onClick={handleActionClick}
-              aria-label={`Message ${displayName}`}
+              aria-label={`Copy contact for ${displayName}`}
               className='pointer-events-auto relative z-10 min-h-11 min-w-22 px-3 text-xs'
             >
-              Message
+              Copy Contact
             </Button>
           ) : null}
         </div>

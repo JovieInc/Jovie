@@ -155,6 +155,7 @@ export function githubStatusError(status, headers, body, path) {
   return Object.assign(
     new Error(`GitHub HTTP ${status ?? 'error'}${where}${detail}`),
     {
+      status,
       rateLimited,
       forbidden,
       retryAfterMs:
@@ -563,32 +564,29 @@ export function createProductionFacts(input) {
           input.versionUrl ?? PRODUCTION_VERSION_URL,
           { headers: { 'Cache-Control': 'no-cache' } }
         );
-        if (!response.ok) {
-          return {
-            status: /** @type {const} */ ('unknown'),
-            detail: `production version HTTP ${response.status}`,
-          };
-        }
+        if (!response.ok)
+          throw new Error(`production version HTTP ${response.status}`);
         const payload = /** @type {{ buildId?: unknown }} */ (
           await response.json()
         );
         const buildId = String(payload?.buildId ?? '').toLowerCase();
-        if (!/^[0-9a-f]{7,40}$/.test(buildId)) {
-          return {
-            status: /** @type {const} */ ('unknown'),
-            detail: `production build id ${buildId || 'missing'} is not a commit`,
-          };
-        }
-        const { body } = await input.github(
-          `repos/${input.repository}/commits/${buildId}`
-        );
+        if (!/^[0-9a-f]{7,40}$/.test(buildId))
+          throw new Error(
+            `production build id ${buildId || 'missing'} is not a commit`
+          );
+        const { body } = await input
+          .github(`repos/${input.repository}/commits/${buildId}`)
+          .catch(async error => {
+            const { recoverProductionBuildCommit } = await import(
+              './production-build-commit.mjs'
+            );
+            return recoverProductionBuildCommit(input, buildId, error);
+          });
         const sha = String(body?.sha ?? '').toLowerCase();
-        if (!/^[0-9a-f]{40}$/.test(sha) || !sha.startsWith(buildId)) {
-          return {
-            status: /** @type {const} */ ('unknown'),
-            detail: `production build ${buildId} did not resolve to one commit`,
-          };
-        }
+        if (!/^[0-9a-f]{40}$/.test(sha) || !sha.startsWith(buildId))
+          throw new Error(
+            `production build ${buildId} did not resolve to one commit`
+          );
         if (!(await hasVerifiedMarker(sha))) {
           return {
             status: /** @type {const} */ ('pending'),

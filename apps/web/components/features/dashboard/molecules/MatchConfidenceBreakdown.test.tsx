@@ -59,6 +59,7 @@ describe('MatchConfidenceBreakdown', () => {
 
     const total = screen.getByText('58%');
     expect(total).toHaveClass('text-warning-text');
+    expect(screen.getByText('(50% weight)')).toHaveClass('text-tertiary-token');
     expect(screen.getByText('+30%')).toHaveClass('text-success');
     expect(screen.getByText('+10%')).toHaveClass('text-success');
     expect(container.innerHTML).not.toMatch(/\b(amber|green)-\d/);

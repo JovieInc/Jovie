@@ -138,7 +138,7 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
     header: 'Title',
     minSize: 180,
     size: 9999,
-    meta: { className: 'px-2', primary: true, minWidth: 180 },
+    meta: { className: 'px-2 max-sm:min-w-32', primary: true, minWidth: 180 },
   },
   {
     id: 'artist',
@@ -161,6 +161,13 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
     minSize: 72,
     meta: { className: 'px-2', priority: 5, minWidth: 80 },
   },
+  {
+    id: 'link',
+    header: 'Link',
+    size: 200,
+    minSize: 168,
+    meta: { className: 'px-2', priority: 4, minWidth: 200 },
+  },
   LIBRARY_TABLE_SKELETON_COLUMNS[6],
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
@@ -172,6 +179,7 @@ export const LIBRARY_CATALOG_SKELETON_CONFIG: typeof LIBRARY_TABLE_SKELETON_CONF
     { variant: 'text', width: '96px' },
     { variant: 'text', width: '72px' },
     { variant: 'text', width: '48px' },
+    { variant: 'text', width: '144px' },
     { variant: 'text', width: '24px' },
   ];
 

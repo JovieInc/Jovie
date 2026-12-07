@@ -10,6 +10,7 @@ import { COPY_FALLBACKS } from '@/data/copyFallbacks';
  * Reuses OtpInput component for 6-digit verification.
  */
 
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { OtpInput } from '@/features/auth/atoms/otp-input';
@@ -221,20 +222,24 @@ export function PromoDownloadGate({
           <label htmlFor='promo-download-email' className='sr-only'>
             Email address
           </label>
-          <input
-            id='promo-download-email'
-            ref={emailInputRef}
-            type='email'
-            value={email}
-            onChange={e => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-            placeholder='Your@email.com'
-            required
-            autoComplete='email'
-            className='text-foreground placeholder:text-muted-foreground/50 w-full rounded-lg border-0 bg-surface-1/50 px-3 py-2.5 text-sm ring-1 ring-inset ring-white/[0.12] focus-visible:ring-white/30 focus:outline-none'
-          />
+          <div className='text-sm text-foreground'>
+            <CompositeField shape='md' size='md' surface='field'>
+              <HostDrawnInput
+                id='promo-download-email'
+                ref={emailInputRef}
+                type='email'
+                value={email}
+                onChange={e => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
+                placeholder='Your@email.com'
+                required
+                autoComplete='email'
+                className='min-w-0 flex-1'
+              />
+            </CompositeField>
+          </div>
           {/* Honeypot — hidden from humans, bots fill it */}
           <input
             type='text'

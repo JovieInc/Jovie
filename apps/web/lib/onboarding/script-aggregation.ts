@@ -489,10 +489,8 @@ function planPromotionChanges(
 }
 
 /**
- * Apply only changes carried by merged promotion/rollback receipts. Each
- * receipt is re-validated against its gate evidence and the current stats
- * for that row, so a stale or fabricated change never ships. Idempotent:
- * reapplying a receipt converges to the same state.
+ * Apply merged promotion/rollback receipts; promotions must match the
+ * reviewed text, gate evidence and current stats. Reapplication is idempotent.
  */
 async function applyMergedReceipts(): Promise<{
   promoted: number;
@@ -521,6 +519,7 @@ async function applyMergedReceipts(): Promise<{
 
     if (change.action === 'promote') {
       if (
+        change.text !== row.text ||
         !shouldPromoteCandidate({
           candidate: {
             text: row.text,

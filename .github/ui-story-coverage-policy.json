@@ -78,10 +78,6 @@
       "linearIssue": "JOV-8847"
     },
     {
-      "path": "apps/web/components/features/admin/OperationalControlPanel.tsx",
-      "linearIssue": "JOV-8847"
-    },
-    {
       "path": "apps/web/components/features/admin/outreach/DmQueueCard.tsx",
       "linearIssue": "JOV-8847"
     },
@@ -367,10 +363,6 @@
     },
     {
       "path": "apps/web/components/features/demo/SettingsDemoHarness.tsx",
-      "linearIssue": "JOV-8847"
-    },
-    {
-      "path": "apps/web/components/features/dev/DevToolbarGate.tsx",
       "linearIssue": "JOV-8847"
     },
     {

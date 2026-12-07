@@ -9,8 +9,6 @@
 
     const root = document.documentElement;
     root.dataset.desktopRuntime = 'electron';
-    root.dataset.devChromeDisabled = '1';
-    root.style.setProperty('--dev-toolbar-height', '0px');
 
     // Stale PWA service workers from prior web sessions can intercept auth
     // callbacks inside Electron and serve offline.html. Clear them early.

@@ -3,8 +3,8 @@
 For app and component motion (durations, easing ladder, press and hover rules) read `.claude/rules/motion.md`. This guide is the marketing layer: four named effects, one budget rule, one registry. Invariant: ASR-039 in `docs/design-system/anti-slop-rules.json`.
 
 ## Decisions
-- Matte, near-black, monochrome by default. Depth is tonal steps (canvas `#030406`, then shell, then card), a soft shadow and fine grain.
-- Color appears only as a thin line, one small glow or one accent word. No glass shine, no specular highlights, no colored fields.
+- Matte and near-black by default. Depth is tonal steps (canvas `#030406`, then shell, then card), a soft shadow and fine grain.
+- No glass shine, no specular highlights. Colour in a scene is judged at ship (ASR-054), not limited here.
 - Motion carries the story between scenes. Nothing loops for decoration except the matte field's very slow drift (at most 0.012 uv/s) and grain shimmer.
 - Every effect has a static fallback that is the designed rest state. `prefers-reduced-motion` means the rest state with no `requestAnimationFrame` scheduled.
 - Every effect pauses offscreen (IntersectionObserver) and in hidden tabs. GL renders at half resolution, capped at 30fps. CSS effects animate `transform` and `opacity` only.

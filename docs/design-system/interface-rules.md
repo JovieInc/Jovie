@@ -1,0 +1,103 @@
+# Interface rules
+
+Use this table when implementing UI or reviewing a Pen draft. The rule ID identifies a finding. Covered rules name the existing owner. New rules name the ratchet check and only enforce the static cases described below. Skipped rows record a Jovie decision and are excluded from editorial review.
+
+Sources
+
+- [Make Interfaces Feel Better](https://github.com/jakubkrehel/make-interfaces-feel-better) and [Jakub Krehel’s interface details article](https://jakub.kr/writing/details-that-make-interfaces-feel-better) supply the `feel-` rules.
+- [Better Typography](https://github.com/jakubkrehel/skills/tree/main/skills/better-typography) supplies the `type-` rules.
+- [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) supplies the `baseline-` rules.
+- The [pinned Vercel Web Interface Guidelines](../vendor/vercel-labs/web-interface-guidelines/command.md) supply the `vercel-` rules. The [design-review fold][Review gaps] owns the detailed gap checklist.
+- [JOV-16685](https://linear.app/jovie/issue/JOV-16685) records Tim’s two local rules and the working defaults.
+
+| ID                     | Status  | Owner or reason                                      | Rule                                                                                                                                               |
+| ---------------------- | ------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| feel-radius            | covered | `lint:ui-feel` / `nonConcentricRadius`               | Step down nested corner radii to account for padding.                                                                                              |
+| feel-alignment         | covered | [Design review]                                      | Optically center asymmetric shapes and icons.                                                                                                      |
+| feel-shadow            | skipped | JOV-16685 default                                    | Keep structural borders and the existing elevation system.                                                                                         |
+| feel-interruption      | covered | [Motion]                                             | Allow interactive transitions to reverse. Reserve keyframes for staged sequences.                                                                  |
+| feel-stagger           | covered | [Motion]                                             | Stagger rare arrivals when the order communicates hierarchy.                                                                                       |
+| feel-exit              | covered | [Motion]                                             | Keep exit offsets short and softer than entrances.                                                                                                 |
+| feel-icon-motion       | covered | [Motion]                                             | Use a restrained crossfade or scale for meaningful icon changes.                                                                                   |
+| feel-smoothing         | new     | `lint:ui-feel` / `componentFontSmoothing`            | Set font smoothing at the document root.                                                                                                           |
+| feel-digits            | covered | `lint:ui-feel` / `missingTabularNums`                | Give updating numerals equal-width digits.                                                                                                         |
+| feel-heading-wrap      | covered | `lint:ui-feel` / `headingNeedsBalance`               | Balance multiline headings.                                                                                                                        |
+| feel-body-wrap         | new     | `lint:ui-feel` / `paragraphNeedsPretty`              | Use pretty wrapping on prose paragraphs.                                                                                                           |
+| feel-outline           | covered | [UI System]                                          | Reserve subtle neutral image outlines for small thumbnails.                                                                                        |
+| feel-press             | skipped | JOV-16685 default                                    | Keep the shared 0.98 press scale and its motion opt-outs.                                                                                          |
+| feel-initial           | covered | [Motion]                                             | Keep first render still except for intentional arrivals.                                                                                           |
+| feel-transition        | new     | `lint:ui-feel` / `transitionAll`                     | Name the properties that transition.                                                                                                               |
+| feel-will-change       | new     | `lint:ui-feel` / `persistentWillChange`              | Scope compositor hints to the active animation.                                                                                                    |
+| feel-target            | covered | `lint:ui-feel` / `undersizedHitArea` and [UI System] | Provide 44px touch targets and a 40px dense desktop floor without overlap.                                                                         |
+| feel-icon-weight       | covered | [Design review]                                      | Match icon stroke and size to adjacent type and reuse the shared icon family.                                                                      |
+| feel-icon-state        | covered | [Design review]                                      | Inherit foreground color. Use outline for resting icons and fill selectively for active state.                                                     |
+| feel-icon-rtl          | covered | [Design review]                                      | Mirror directional icons in RTL.                                                                                                                   |
+| feel-restraint         | covered | [Motion]                                             | Keep repeated interactions quiet and pair motion with a static state cue.                                                                          |
+| feel-review            | covered | [Design review]                                      | Review hover, focus, press, loading and empty states in the existing styling system. Slow down unfamiliar motion during review.                    |
+| type-families          | covered | [Design]                                             | Keep the app font stack small and match optical cuts to their text role.                                                                           |
+| type-load              | covered | [Design]                                             | Load the faces in use and disable only unwanted synthesis after checking fallback.                                                                 |
+| type-features          | covered | [Design]                                             | Prefer CSS font properties over equivalent OpenType tags and leave optical sizing automatic by default.                                            |
+| type-scale             | covered | [Design]                                             | Use semantic roles that pair size, line-height and weight. Keep subordinate headings smaller.                                                      |
+| type-line-height       | covered | [Design]                                             | Use unitless line heights and keep multiline copy at 1.4 or above.                                                                                 |
+| type-tracking          | covered | [Design]                                             | Use type tokens with −0.01 to −0.02em tracking at 24px and above. Keep body tracking neutral and font kerning enabled.                             |
+| type-weight            | new     | `lint:ui-feel` / `lightSmallText`                    | Keep type below 18px at weight 400 or heavier. Reserve weights 100–300 for 28px and above.                                                         |
+| type-measure           | covered | [Design review]                                      | Aim for 60–75 characters per line in sustained reading.                                                                                            |
+| type-overflow          | covered | [Review gaps]                                        | Wrap unbroken strings and keep labels intact. Align text at the logical start.                                                                     |
+| type-truncate          | covered | [Design]                                             | Clamped or ellipsized content must have a way to recover the full value.                                                                           |
+| type-punctuation       | new     | `lint:ui-feel` / `straightPunctuation`               | Use typographic apostrophes, quotes and ellipses in UI copy. Store text in natural case.                                                           |
+| type-underline         | covered | [Design review]                                      | Keep underline thickness and offsets legible and preserve skip-ink.                                                                                |
+| type-input             | new     | `lint:ui-feel` / `smallMobileInput`                  | Keep editable text at 16px or larger on mobile.                                                                                                    |
+| type-floors            | covered | [Design]                                             | Start body copy at 16px and use rem-based tokens for scalable UI type.                                                                             |
+| type-bidi              | covered | [Review gaps]                                        | Set language and direction and isolate mixed-direction values.                                                                                     |
+| type-trim              | covered | [Design review]                                      | Use progressive text-box trimming where font metrics misalign compact controls.                                                                    |
+| type-decoration        | covered | [Design review]                                      | Keep decorated text rendered as text so users can select and search it.                                                                            |
+| type-selection         | new     | `lint:ui-feel` / `nonDragSelection`                  | Suppress selection only for a drag or gesture surface. Keep selection colors legible.                                                              |
+| baseline-stack         | covered | [Design]                                             | Reuse the existing Tailwind theme, class merge helper, primitives and installed motion library.                                                    |
+| baseline-deps          | skipped | Jovie dependency policy                              | Baseline’s preferred animation or primitive packages do not justify adding parallel systems.                                                       |
+| baseline-keys          | covered | [UI System]                                          | Reuse accessible primitives for keyboard and focus behavior. Name icon-only controls.                                                              |
+| baseline-actions       | covered | [UI System]                                          | Confirm destructive operations, use structural loading placeholders and show errors near the action.                                               |
+| baseline-viewport      | new     | `lint:ui-feel` / `fixedViewportHeight`               | Use dynamic viewport height for screen-sized layouts.                                                                                              |
+| baseline-safe-area     | covered | [Design]                                             | Respect device safe areas in fixed UI.                                                                                                             |
+| baseline-paste         | covered | [Review gaps]                                        | Allow paste into editable fields.                                                                                                                  |
+| baseline-motion        | skipped | Tim’s JOV-16685 motion decision                      | Permit earned motion for state changes, focus, arrivals and data updates.                                                                          |
+| baseline-compositing   | covered | [Motion]                                             | Prefer transform and opacity. Keep paint changes small and avoid layout animation or large blurred surfaces.                                       |
+| baseline-motion-budget | covered | [Motion]                                             | Keep feedback under 200ms, use canonical easing, pause loops off-screen and respect reduced motion.                                                |
+| baseline-z             | new     | `lint:ui-feel` / `arbitraryZIndex`                   | Use the shared layer scale instead of arbitrary stacking values.                                                                                   |
+| baseline-square        | covered | [Design]                                             | Use a shared square size utility when both axes match.                                                                                             |
+| baseline-effects       | covered | [Engineering]                                        | Derive values in render when no external synchronization is needed.                                                                                |
+| baseline-palette       | skipped | Tim’s JOV-16685 gradient decision                    | Purple remains a supported accent, and single-accent gradients can fade to a neutral endpoint.                                                     |
+| baseline-affordance    | covered | [Design]                                             | Use tokenized elevation and color. Avoid relying on glow to communicate an action.                                                                 |
+| baseline-empty         | covered | [Shell IA]                                           | Leave empty shell columns blank. Give actual empty states an available next action when one exists.                                                |
+| vercel-units           | covered | [Review gaps]                                        | Use locale-aware date, time, numeric and currency formatting. Protect brand and code tokens from translation.                                      |
+| vercel-forms           | covered | [Review gaps]                                        | Connect labels, names and autocomplete. Match input modes and spellcheck to data, retain paste and confirm unsaved navigation.                     |
+| vercel-submit          | covered | [Review gaps]                                        | Enable submit until the request starts. Keep errors inline and focus the first invalid control.                                                    |
+| vercel-overflow        | covered | [Review gaps]                                        | Give flex text room to shrink, contain overlay scroll, and test user-generated strings at several lengths.                                         |
+| vercel-media           | covered | [Review gaps]                                        | Provide accessible media controls and alternatives, use compressed video, and give loops a still fallback or pause control.                        |
+| vercel-browser         | covered | [Review gaps]                                        | Set browser chrome and native select colors. Provide equivalent pointer and keyboard actions and keep focused controls visible.                    |
+| vercel-navigation      | covered | [Review gaps]                                        | Use real links for navigation, expose restorable UI state in the URL and let users skip to content.                                                |
+| vercel-live            | covered | [Review gaps]                                        | Announce asynchronous updates and favor semantics before adding ARIA.                                                                              |
+| vercel-animation       | covered | [Motion]                                             | Set the transform origin for the element, including the bounding box for SVG groups. Provide controls for sustained autoplay.                      |
+| vercel-punctuation     | covered | `lint:ui-feel` / `straightPunctuation`               | Use typographic punctuation, keep short units and keyboard chords together, and end pending labels with an ellipsis.                               |
+| vercel-performance     | covered | [Engineering]                                        | Virtualize large lists, batch layout reads and writes, keep typing cheap and prioritize critical fonts and origins.                                |
+| vercel-images          | covered | [Design review]                                      | Keep image dimensions stable and match loading priority to viewport placement.                                                                     |
+| vercel-hydration       | covered | [Engineering]                                        | Give controlled fields an update path and keep server and client date rendering consistent. Limit hydration suppression to intentional mismatches. |
+| vercel-feedback        | covered | [UI System]                                          | Make interactive states visible, preserve browser zoom and provide confirmation or undo for destructive actions.                                   |
+| vercel-copy            | covered | [UI System]                                          | Use active and direct language, specific action labels, numerals for counts and recovery guidance in errors.                                       |
+| vercel-title-case      | skipped | Jovie shell language defaults                        | Apply the casing of the owning surface.                                                                                                            |
+| jovie-gradient         | new     | `lint:ui-feel` / `nonAccentGradient`                 | Use one blue, purple or pink accent at the center, fading to surface, black or transparent. Exclude extra stops, hue blends, meshes and noise.     |
+| jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
+| jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
+
+## Static enforcement
+
+The checks use the [interface-rules baseline](../../apps/web/ui-feel-interface-rules.baseline.json) in the existing UI-feel ratchet.
+
+The JSX checks inspect literal classes, inline styles and visible literal text. Typography checks look at explicit sizes and weights, and the paragraph check looks at literal prose. Responsive style overrides, inherited typography, gesture lifetime and computed layout still need design review. Motion duration and easing already have dedicated owners in [Motion]. Use `--gradient-accent-blue`, `--gradient-accent-purple` or `--gradient-accent-pink` for a centered accent fading out against the surface.
+
+[Design]: ../../DESIGN.md
+[Design review]: ../DESIGN_REVIEW_CHECKLIST.md
+[Engineering]: ../../canon/ENGINEERING.md
+[Motion]: ../../.claude/rules/motion.md
+[Review gaps]: ../../.agents/skills/gstack/design-review/references/web-interface-gaps.md
+[Shell IA]: shell-ia.md
+[UI System]: ../../.claude/rules/ui.md

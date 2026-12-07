@@ -201,6 +201,20 @@ regexes = [
 # 3c5b222009 — same cookie-name value in the sibling use-visitor-signals.ts
 #             on the same unmerged Gem branches; identical class (client
 #             cookie name, never a credential).
+# 66a97ba993 — docs/design/FIGMA_VARIABLES.md:61 and
+#             docs/design/figma/figma-variables.snapshot.json:3 generic-api-key:
+#             Figma fileKey identifier (public 22-char document id, not a
+#             credential); scrubbed to JOVIE_FIGMA_FILE_KEY before PR #26646
+#             (1dfd9ebd2f) landed on main. Blob exists only on the unmerged
+#             claude/pen-token-import branch walked by scheduled full-history
+#             scans (run 46575138723).
+# 612b325107 — apps/web/components/features/dashboard/organisms/socials-form/
+#             VerificationModal.stories.tsx:14 generic-api-key: synthetic
+#             Storybook fixture prop (`jovie-verification=<32-hex>`), never a
+#             credential; scrubbed to `jovie-verification=example` before PR
+#             #26347 (184817aed1) landed on main. Blob exists only on the
+#             unmerged claude/ds-cert-dsc-02b branch walked by scheduled
+#             full-history scans (run 46575138723).
 commits = [
     "75ef52d12656b4841c3080ea0d20ff2f74b37c63",
     "43c4cb941945c42daba65a75b486004bd1ba1fdf",
@@ -214,6 +228,8 @@ commits = [
     "df277bcc7087f5710366b55c8ff005184b6a5766",
     "1f96d38fdcfa822ddbfe45895b6d6be54bb704df",
     "3c5b2220091bf5853216ce03f04f42cc6dcbe839",
+    "66a97ba993a036ea7a124f087df555eda1037f70",
+    "612b3251073581387276cd4b44d53a7d246937fc",
 ]
 
 # =============================================================================

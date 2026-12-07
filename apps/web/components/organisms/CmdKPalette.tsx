@@ -15,7 +15,6 @@
 
 import { Button, Dialog, DialogContent } from '@jovie/ui';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
@@ -50,7 +49,10 @@ import {
   releaseRowToEntityRef,
 } from '../jovie/components/entity-mappers';
 import { pickerItemKey } from '../jovie/components/picker-rows';
-import { CmdKMainPlaneSearchInput } from './CmdKMainPlaneSearchInput';
+import {
+  CmdKMainPlaneSearchInput,
+  CmdKSearchField,
+} from './CmdKMainPlaneSearchInput';
 import {
   applyPaletteDefaultLimits,
   buildRegistrySections,
@@ -450,35 +452,19 @@ export function CmdKPalette({
   }, [flatItems, generatedListId, handleKeyboardCommand, open]);
 
   const dialogInput = (
-    <div className='flex h-full min-w-0 flex-1 items-center gap-2'>
-      <Search
-        className='size-4 shrink-0 text-tertiary-token'
-        aria-hidden='true'
-      />
-      <input
-        ref={inputRef}
-        id={`${generatedListId}-input`}
-        type='search'
-        value={query}
-        onChange={e => {
-          setQuery(e.target.value);
-          setSelectedIndex(0);
-        }}
-        placeholder='Search Jovie or run a command…'
-        className='min-w-0 flex-1 appearance-none bg-transparent text-sm text-primary-token outline-none placeholder:text-tertiary-token focus:outline-none focus-visible:outline-none'
-        aria-label='Command Palette Search'
-        role='combobox'
-        aria-autocomplete='list'
-        aria-controls={generatedListId}
-        aria-activedescendant={activeRowId ?? undefined}
-        aria-describedby={paletteDescriptionId}
-        aria-expanded
-        data-testid='command-palette-header-input'
-      />
-      <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
-        Esc
-      </span>
-    </div>
+    <CmdKSearchField
+      ref={inputRef}
+      id={`${generatedListId}-input`}
+      value={query}
+      onChange={e => {
+        setQuery(e.target.value);
+        setSelectedIndex(0);
+      }}
+      aria-controls={generatedListId}
+      aria-activedescendant={activeRowId ?? undefined}
+      aria-describedby={paletteDescriptionId}
+      aria-expanded
+    />
   );
 
   useEffect(() => {
@@ -547,7 +533,7 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='min-h-0 flex-1 overflow-y-auto pb-2 pt-1.5'
+        className='min-h-0 flex-1 overflow-y-scroll pb-2 pt-1.5'
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
@@ -564,11 +550,11 @@ export function CmdKPalette({
           listId={generatedListId}
         />
       </div>
-      {hasHiddenDefaults ? (
-        <p className='shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token'>
-          Showing top five per group. Type to search all results.
-        </p>
-      ) : null}
+      <p
+        className={`shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token ${hasHiddenDefaults ? '' : 'invisible'}`}
+      >
+        Showing top five per group. Type to search all results.
+      </p>
     </>
   );
 
@@ -598,7 +584,7 @@ export function CmdKPalette({
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >
-          <div className='flex shrink-0 items-center border-b border-(--app-shell-frame-seam) px-3.5 py-2.5'>
+          <div className='flex shrink-0 items-center border-b border-(--app-shell-frame-seam) px-1 py-1.5'>
             {dialogInput}
           </div>
           {results}

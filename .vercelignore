@@ -105,6 +105,7 @@ apps/docs/scripts/*.test.mjs
 # Runtime data read from source at request time. Re-open only these exact files
 # through the documentation and tooling exclusions above.
 !CHANGELOG.md
+!/skills/jovie/SKILL.md
 !/docs/
 /docs/*
 !/docs/FEATURE_REGISTRY.md

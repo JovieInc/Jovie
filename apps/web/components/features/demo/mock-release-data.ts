@@ -175,14 +175,27 @@ export const DEMO_RELEASE_SIDEBAR_FIXTURES = Object.fromEntries(
   ])
 );
 
-export const FOUNDER_DEMO_RELEASE_SIDEBAR_FIXTURES = Object.fromEntries(
-  FOUNDER_DEMO_RELEASE_VIEW_MODELS.map((release, index) => [
-    release.id,
-    {
-      analytics: makeDemoAnalytics(release, index),
-      tracks: makeDemoTracks(release, FOUNDER_DEMO_PERSONA),
-    },
-  ])
+/** Sidebar fixtures (analytics + tracks) for any founder-catalog release list. */
+export function makeFounderSidebarFixtures(
+  releases: readonly ReleaseViewModel[]
+) {
+  return Object.fromEntries(
+    releases.map((release, index) => [
+      release.id,
+      {
+        analytics: makeDemoAnalytics(release, index),
+        tracks: makeDemoTracks(
+          release,
+          FOUNDER_DEMO_PERSONA,
+          Math.min(Math.max(release.totalTracks, 1), 6)
+        ),
+      },
+    ])
+  );
+}
+
+export const FOUNDER_DEMO_RELEASE_SIDEBAR_FIXTURES = makeFounderSidebarFixtures(
+  FOUNDER_DEMO_RELEASE_VIEW_MODELS
 );
 
 // ── Audience members (50+ entries for rich demo) ────────────────────────────

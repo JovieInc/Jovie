@@ -4,6 +4,13 @@ enum Observability {
   private static var provider: ObservabilityProvider = NoopObservabilityProvider()
   private static let providerLock = NSLock()
 
+  // Test recorders are confined to the actor or task that owns their scope.
+  private struct TestingProvider: @unchecked Sendable {
+    let provider: ObservabilityProvider
+  }
+
+  @TaskLocal private static var testingProvider: TestingProvider?
+
   static func configure(
     environment: String,
     release: String = Bundle.main.observabilityReleaseName,
@@ -23,6 +30,7 @@ enum Observability {
 
     let replacementProvider: ObservabilityProvider
 
+#if os(iOS)
     if configuration.isEnabled,
        let dsn = configuration.dsn,
        !dsn.isEmpty
@@ -32,9 +40,13 @@ enum Observability {
       replacementProvider = NoopObservabilityProvider()
     }
 
+#else
+    replacementProvider = NoopObservabilityProvider()
+#endif
     replacementProvider.configure(configuration)
     replaceProvider(replacementProvider)
 
+#if os(iOS)
     let usesSentry = configuration.isEnabled
       && configuration.dsn?.isEmpty == false
     MetricKitReporter.shared.configure(
@@ -44,14 +56,26 @@ enum Observability {
       environment: configuration.environment,
       isEnabled: configuration.isEnabled && !usesSentry
     )
+#endif
   }
 
-  static func useProviderForTesting(_ replacement: ObservabilityProvider) {
-    replaceProvider(replacement)
+  static func withTestingProvider(
+    _ provider: ObservabilityProvider,
+    operation: () throws -> Void
+  ) rethrows {
+    try $testingProvider.withValue(TestingProvider(provider: provider), operation: operation)
   }
 
-  static func resetForTesting() {
-    replaceProvider(NoopObservabilityProvider())
+  static func withAsyncTestingProvider(
+    _ provider: ObservabilityProvider,
+    isolation: isolated (any Actor)? = #isolation,
+    operation: () async throws -> Void
+  ) async rethrows {
+    try await $testingProvider.withValue(
+      TestingProvider(provider: provider),
+      operation: operation,
+      isolation: isolation
+    )
   }
 
   static func captureError(
@@ -118,6 +142,7 @@ enum Observability {
   }
 
   private static func currentProvider() -> ObservabilityProvider {
+    if let testingProvider { return testingProvider.provider }
     providerLock.lock()
     defer { providerLock.unlock() }
     return provider

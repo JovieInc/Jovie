@@ -29,12 +29,12 @@ const CLI = join(HERE, 'pen-cold-readback.mjs');
 const GATE = join(HERE, 'pen-promotion-gate.mjs');
 const CANONICAL_PATH = join(
   homedir(),
-  'Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen'
+  'Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen'
 );
 
 function unavailableInput(overrides = {}) {
   return {
-    workspaceProfile: 'jovie-founder-design-studio',
+    workspaceProfile: 'jovie-canonical',
     targetPath: CANONICAL_PATH,
     recordedAt: '2026-08-11T05:30:00.000Z',
     executeInvoked: false,
@@ -49,7 +49,7 @@ function saveReceipt(overrides = {}) {
   const digest = 'a'.repeat(64);
   return {
     schema: 'pen-save-receipt/v1',
-    workspace_profile: 'jovie-founder-design-studio',
+    workspace_profile: 'jovie-canonical',
     expected_path: CANONICAL_PATH,
     active_path_before: CANONICAL_PATH,
     active_path_after: CANONICAL_PATH,
@@ -188,7 +188,7 @@ test('CLI emits the exact contract with no executable search path', () => {
   const result = runCli(
     [
       '--profile',
-      'jovie-founder-design-studio',
+      'jovie-canonical',
       '--recorded-at',
       '2026-08-11T05:30:00.000Z',
     ],
@@ -247,7 +247,7 @@ test('CLI requires a versioned workspace profile', () => {
 test('CLI rejects an invalid recorded-at argument as malformed invocation', () => {
   const result = runCli([
     '--profile',
-    'jovie-founder-design-studio',
+    'jovie-canonical',
     '--recorded-at',
     'not-a-time',
   ]);

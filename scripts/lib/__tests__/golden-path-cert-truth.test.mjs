@@ -107,7 +107,12 @@ describe('1. a superseded run is skipped-superseded, never green', () => {
 
   it('skips the cert job when the served-release check finds production moved on', () => {
     const check = jobs['golden-path-served'];
-    expect(check?.needs).toEqual(['resolve-target', 'auth-smoke']);
+    expect(check?.needs).toEqual([
+      'resolve-target',
+      'auth-smoke',
+      'preview-certification',
+      'preview-certification-controls',
+    ]);
     expect(check.outputs.superseded).toBe(
       '${{ steps.served.outputs.superseded }}'
     );

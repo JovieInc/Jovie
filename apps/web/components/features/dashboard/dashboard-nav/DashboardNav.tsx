@@ -15,7 +15,6 @@ import {
   SidebarMenu,
   useSidebar,
 } from '@/components/organisms/sidebar';
-import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import { RailStagedContent } from '@/components/shell/RailStagedContent';
 import {
   readThreadReadState,
@@ -26,7 +25,9 @@ import {
 } from '@/components/shell/SidebarThreadsSection';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
+import { withTasksCount } from '@/lib/app-shell/withTasksCount';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { formatInboxPendingWorkLabel } from '@/lib/inbox/navigation-availability';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -42,16 +43,19 @@ import {
   artistSettingsNavigation,
   canonicalSidebarNavigation,
   chatNavItem,
+  followUpNavigation,
   homeNavItem,
   userSettingsNavigation,
 } from './config';
 import { InboxAttentionLink } from './InboxAttentionLink';
 import { NavMenuItem } from './NavMenuItem';
+import { NavSectionLabel } from './NavSectionLabel';
 import {
   getRailNavigation,
   isNavigationItemActive,
   isNavigationItemHighlighted,
 } from './navigation-state';
+
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
 
@@ -138,9 +142,11 @@ export function DashboardNav({
   );
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
 
+  // Chat's header already owns the conversation picker on new and saved chats.
   const threadsVisible =
     !isDemo &&
     !isInSettings &&
+    !isChatThreadSurfacePath(pathname) &&
     (isMobile ? openMobile : sidebarState === 'open');
   const {
     data: conversations,
@@ -205,6 +211,15 @@ export function DashboardNav({
       key: 'primary',
       items: [...sidebarNavigation],
     },
+    ...(isInSettings || isDemo
+      ? []
+      : [
+          {
+            key: 'follow-up',
+            label: 'Follow-up',
+            items: followUpNavigation.map(withTasksCount),
+          },
+        ]),
   ];
 
   // Debounced prefetch: avoid firing on fast mouse sweeps across nav items
@@ -530,20 +545,15 @@ export function DashboardNav({
             className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
           >
             {penRail ? (
-              <>
-                <SidebarChatAction
-                  current={
-                    normalizeTrailingSlash(pathname) === APP_ROUTES.CHAT &&
-                    searchParams.get('panel') !== 'profile'
-                  }
-                  recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
-                  onActivate={event => handleCommandClick(event, chatNavItem)}
-                />
-                <div className='sidebar-pen-search-row'>
-                  <HeaderSearchSurfaceFromContext penRail />
-                </div>
-              </>
+              <SidebarChatAction
+                current={
+                  normalizeTrailingSlash(pathname) === APP_ROUTES.CHAT &&
+                  searchParams.get('panel') !== 'profile'
+                }
+                recentChats={threadsVisible ? recentChats : null}
+                pending={pendingNavigation?.itemId === chatNavItem.id}
+                onActivate={event => handleCommandClick(event, chatNavItem)}
+              />
             ) : newChatOwnsRow ? (
               // Keep creation on the shared navigation row and icon column.
               <div data-nav-section='create' className='[&_a]:after:-inset-y-2'>
@@ -557,6 +567,9 @@ export function DashboardNav({
             >
               {navSections.map(section => (
                 <div key={section.key} data-nav-section={section.key}>
+                  <NavSectionLabel sectionKey={section.key}>
+                    {section.label}
+                  </NavSectionLabel>
                   {renderSection(section.items)}
                 </div>
               ))}

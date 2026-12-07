@@ -3,19 +3,8 @@
  * epic JOV-3371). Four checks, each with a narrow documented heuristic to
  * keep false positives out of non-applicable markup:
  *
- * 1. `missingTabularNums` — a leaf <span>/<div>/<p>/<output>/<data>/<td>/<th>
- *    whose children are ONLY numeric-looking expressions ({count},
- *    {value.toLocaleString()}, {Intl.NumberFormat…}, {n + 1}, {12}) renders
- *    changing numerals. Without `tabular-nums` the digits jitter as they
- *    update. Heuristic: every expression child must match a numeric cue
- *    (identifier with a whole camelCase word Count|Total|Amount|Price|Score|Stat|Percent|
- *    Rate|Rank|Views|Plays|Fans|Followers|Duration|Balance|Quantity|
- *    Progress|Timer|Elapsed|Remaining|…, BE a numeric literal or arithmetic
- *    on one, or contain a toLocaleString / toFixed / Intl.NumberFormat call) and no child may be
- *    a JSX element. Generic names (`value`, `size`, `age`, `index`) are
- *    deliberately excluded — they often render non-numeric strings.
- *    Fix: add `tabular-nums`
- *    (font-variant-numeric: tabular-nums).
+ * 1. Missing tabular numerals on leaf displays whose expressions look
+ *    numeric. Generic names such as value, size and index are excluded.
  *
  * 2. `headingNeedsBalance` — <h1>–<h6> elements wrap; a single word on the
  *    last line is a design bug (.claude/rules/ui.md). Flag headings lacking
@@ -46,9 +35,10 @@
  *
  * Scoping: skips test/spec/story files, app/exp, styles, eslint-rules and
  * packages/ui sources (canonical DS internals own their appearance).
- * Runs at error severity (see eslint.config.js '@jovie/ui-feel'); CI lints
- * changed files, so this never retro-fails untouched legacy markup.
+ * The UI-feel ratchet checks the repo baseline and PR-added lines.
  */
+
+const { checkInterfaceRules, messages } = require('./interface-rules.js');
 
 const ALLOWED_PATH_FRAGMENTS = [
   '/apps/web/styles/',
@@ -510,6 +500,7 @@ module.exports = {
     },
     schema: [],
     messages: {
+      ...messages,
       missingTabularNums:
         'Numerals that change (counts, stats, timers, prices) need fixed-width digits — add `tabular-nums` (font-variant-numeric: tabular-nums) so updates don’t jitter. See DESIGN.md typography.',
       headingNeedsBalance:
@@ -530,6 +521,13 @@ module.exports = {
         checkHeadingBalance(node, context, sourceCode);
         checkHitArea(node, context);
         checkConcentricRadius(node, context);
+        checkInterfaceRules(
+          node,
+          context,
+          getStaticClassName(node.openingElement),
+          getStyleObject(node.openingElement, sourceCode),
+          getTagName(node.openingElement)
+        );
       },
     };
   },

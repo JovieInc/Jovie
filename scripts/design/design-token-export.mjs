@@ -14,22 +14,28 @@
  *   figma-variables.snapshot.json         committed by agents via the Figma MCP;
  *                                         CI compares it to this export
  *
- * The exported color palette is the semantic set only. Its list comes from
- * apps/web/design/ziawi-color-sot.json (5 elevations, 6 accents) plus the text
- * and border roles below. Aliases, brand-accent synonyms and feature colors
- * stay internal and are never exported.
+ * The color palette is the semantic set only (ZiaWI elevations and accents
+ * plus the text and border roles below); aliases and feature colors stay internal.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  buildMarketingWith,
+  marketingMismatches,
+} from './design-token-marketing.mjs';
+
+import { compareSnapshot, MODES } from './figma-snapshot-check.mjs';
+
+export { compareSnapshot, MODES };
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CSS_PATH = join(REPO_ROOT, 'apps/web/styles/design-system.css');
 const ZIAWI_PATH = join(REPO_ROOT, 'apps/web/design/ziawi-color-sot.json');
 const TOKENS_PATH = join(REPO_ROOT, 'design.tokens.json');
 const OUT_DIR = join(REPO_ROOT, 'docs/design/figma');
+export const SYNC_BASELINE_PATH = join(OUT_DIR, 'figma-sync-baseline.json');
 export const SNAPSHOT_PATH = join(OUT_DIR, 'figma-variables.snapshot.json');
-export const MODES = /** @type {const} */ (['light', 'dark']);
 export const FILE_FOR_MODE = {
   light: join(OUT_DIR, 'generated/light.tokens.json'),
   dark: join(OUT_DIR, 'generated/dark.tokens.json'),
@@ -287,7 +293,6 @@ export function buildColors(ziawi = readJson(ZIAWI_PATH), css) {
   return out;
 }
 
-/** The CSS and ZiaWI must agree on elevations and accents. */
 export function ziawiMismatches(ziawi, colors) {
   /** @type {string[]} */
   const problems = [];
@@ -309,6 +314,9 @@ export function ziawiMismatches(ziawi, colors) {
   }
   return problems;
 }
+
+export const buildMarketing = (ziawi = readJson(ZIAWI_PATH), css) =>
+  buildMarketingWith(ziawi, loadModeVars(css).dark, { resolveVar, colorToHex });
 
 /** Dimension tokens (px) from the code export, same in both modes. */
 export function loadDimensions(tokens = readJson(TOKENS_PATH)) {
@@ -338,7 +346,6 @@ export function resolveDimension(value, tokens = readJson(TOKENS_PATH)) {
   return resolveDimension(target.$value, tokens);
 }
 
-/** Nest `a.b.c` into DTCG groups. */
 function setPath(root, dotted, leaf) {
   const parts = dotted.split('.');
   let node = root;
@@ -367,6 +374,11 @@ export function buildAll() {
     for (const [name, value] of Object.entries(dims)) {
       setPath(doc, name, { $type: 'dimension', $value: value });
     }
+    for (const [name, { type, value }] of Object.entries(
+      buildMarketing(ziawi)
+    )) {
+      setPath(doc, name, { $type: type, $value: value });
+    }
     files[FILE_FOR_MODE[mode]] = `${JSON.stringify(doc, null, 2)}\n`;
   }
   return files;
@@ -394,52 +406,6 @@ export function flatExport() {
   return flat;
 }
 
-/**
- * Compare the code export with the committed Figma snapshot.
- * @param {any} snapshot parsed figma-variables.snapshot.json
- * @param {ReturnType<typeof flatExport>} flat
- * Only modes present in the snapshot are compared. A code variable that is not
- * in Figma yet is a warning, not drift; a Figma variable that code does not
- * export, or a different value, is drift.
- * @returns {{status: 'no-snapshot'|'in-sync'|'drift', findings: string[], warnings: string[]}}
- */
-export function compareSnapshot(snapshot, flat) {
-  const vars = snapshot?.variables ?? {};
-  if (!snapshot?.figmaFileKeyEnv || Object.keys(vars).length === 0) {
-    return { status: 'no-snapshot', findings: [], warnings: [] };
-  }
-  /** @type {string[]} */
-  const findings = [];
-  /** @type {string[]} */
-  const warnings = [];
-  const modes = MODES.filter(m => (snapshot.modes ?? MODES).includes(m));
-  for (const m of MODES) {
-    if (!modes.includes(m)) warnings.push(`mode not in Figma yet: ${m}`);
-  }
-  const pending = [];
-  for (const [name, want] of Object.entries(flat)) {
-    const got = vars[name];
-    if (!got) {
-      pending.push(name);
-      continue;
-    }
-    for (const mode of modes) {
-      const a = lower(got.values?.[mode]);
-      const b = lower(want.values[mode]);
-      if (a !== b) findings.push(`${name} (${mode}): Figma ${a}, code ${b}`);
-    }
-  }
-  if (pending.length) {
-    warnings.push(
-      `${pending.length} code variables not in Figma yet: ${pending.join(', ')}`
-    );
-  }
-  for (const name of Object.keys(vars)) {
-    if (!(name in flat)) findings.push(`in Figma, not in code export: ${name}`);
-  }
-  return { status: findings.length ? 'drift' : 'in-sync', findings, warnings };
-}
-
 function main() {
   const outputs = buildAll();
   if (!process.argv.includes('--check')) {
@@ -454,7 +420,8 @@ function main() {
   const colors = buildColors(ziawi);
   errors.push(
     ...paletteProblems(Object.keys(colors.light), approvedPalette(ziawi)),
-    ...ziawiMismatches(ziawi, colors)
+    ...ziawiMismatches(ziawi, colors),
+    ...marketingMismatches(ziawi, buildMarketing(ziawi))
   );
   for (const [path, text] of Object.entries(outputs)) {
     if (!existsSync(path) || readFileSync(path, 'utf8') !== text) {
@@ -464,7 +431,8 @@ function main() {
   const snapshot = existsSync(SNAPSHOT_PATH) ? readJson(SNAPSHOT_PATH) : null;
   const { status, findings, warnings } = compareSnapshot(
     snapshot,
-    flatExport()
+    flatExport(),
+    readJson(SYNC_BASELINE_PATH)
   );
   for (const w of warnings) console.warn(`warning: ${w}`);
   if (status === 'drift') {
@@ -479,8 +447,8 @@ function main() {
     process.exit(1);
   }
   console.log(
-    status === 'no-snapshot'
-      ? 'Figma variable files are in sync with code tokens. No Figma snapshot yet; drift check skipped.'
+    warnings.length
+      ? 'Figma variable files match code tokens. Figma snapshot is within the sync baseline.'
       : 'Figma variable files and the Figma snapshot are in sync with code tokens.'
   );
 }

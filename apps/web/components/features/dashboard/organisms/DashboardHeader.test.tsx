@@ -128,7 +128,9 @@ describe('DashboardHeader', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    const action = screen.getByRole('button', { name: 'Help' });
+    expect(action).toBeInTheDocument();
+    expect(action.closest('[data-shell-primary-action]')).toBeInTheDocument();
   });
 
   it('places a route-owned primary action to the right of the right-rail toggle (header IA, 2026-09-25)', () => {

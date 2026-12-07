@@ -7,10 +7,12 @@ import { ovieOperatingKv } from '@/lib/db/schema/ovie';
 import { summerCardId, summerCardPayloadDigest } from './summer-card-digest';
 import {
   effectiveSummerCardDeadline,
+  isFreshSummerBuyerScreenshot,
   SUMMER_CARD_DEFAULT_DECIDER,
   SUMMER_CARD_MAX_FEEDBACK,
   type SummerCard,
   type SummerCardInput,
+  summerBuyerScreenshotSchema,
   summerCardDecisionContract,
 } from './summer-cards';
 
@@ -35,6 +37,7 @@ const storedCardSchema = z.object({
   preflightReceiptId: z.string().nullable().default(null),
   evidence: z.array(z.string()),
   facts: z.array(z.string()).default([]),
+  buyerScreenshot: summerBuyerScreenshotSchema.optional(),
   status: z.enum(['pending', 'approved', 'rejected']),
   comment: z.string().nullable(),
   decidedBy: z.string().nullable(),
@@ -109,6 +112,45 @@ export async function getSummerCard(id: string): Promise<SummerCard | null> {
   return stored ? toCard(stored) : null;
 }
 
+export type SummerCardApprovalEvidence = {
+  readonly id: string;
+  readonly idempotencyKey: string;
+  readonly kind: SummerCard['kind'];
+  readonly product: SummerCard['product'];
+  readonly body: string;
+  readonly recipient: string | null;
+  readonly status: SummerCard['status'];
+  readonly decidedAt: string | null;
+  readonly decideBy: string;
+  readonly decidedBy: string | null;
+  readonly resolution: SummerCard['resolution'];
+};
+
+/**
+ * Server-only approval evidence, including the deciding principal omitted from
+ * the client-facing card. Callers must still bind every action-specific field.
+ */
+export async function getSummerCardApprovalEvidence(
+  id: string
+): Promise<SummerCardApprovalEvidence | null> {
+  const stored = await readStoredCard(id);
+  if (!stored) return null;
+  return {
+    id: stored.id,
+    idempotencyKey: stored.idempotencyKey,
+    kind: stored.kind,
+    product: stored.product,
+    body: stored.body,
+    recipient: stored.recipient,
+    status: stored.status,
+    decidedAt: stored.decidedAt,
+    decideBy: effectiveSummerCardDeadline(stored),
+    decidedBy: stored.decidedBy,
+    resolution:
+      stored.resolution ?? (stored.status === 'pending' ? null : 'founder'),
+  };
+}
+
 export type SummerCardSubmission =
   | { readonly outcome: 'created'; readonly card: SummerCard }
   | { readonly outcome: 'replayed'; readonly card: SummerCard }
@@ -135,6 +177,9 @@ export async function submitSummerCard(
     preflightReceiptId: input.preflightReceiptId,
     evidence: input.evidence,
     facts: [...(input.facts ?? [])],
+    ...(input.buyerScreenshot
+      ? { buyerScreenshot: input.buyerScreenshot }
+      : {}),
     status: 'pending',
     comment: null,
     decidedBy: null,
@@ -167,12 +212,12 @@ export async function listSummerCards(options: {
   readonly status: 'pending' | 'decided' | 'all';
   readonly since?: string;
   readonly feedbackSince?: string;
-  readonly limit: number;
+  readonly limit?: number;
 }): Promise<SummerCard[]> {
   const status = drizzleSql`${ovieOperatingKv.value}->>'status'`;
   const createdAt = drizzleSql`${ovieOperatingKv.value}->>'createdAt'`;
   const feedbackAt = drizzleSql`${ovieOperatingKv.value}->>'feedbackAt'`;
-  const rows = await db
+  const query = db
     .select({ value: ovieOperatingKv.value })
     .from(ovieOperatingKv)
     .where(
@@ -194,8 +239,10 @@ export async function listSummerCards(options: {
           : undefined
       )
     )
-    .orderBy(desc(createdAt))
-    .limit(options.limit);
+    .orderBy(desc(createdAt));
+  const rows = await (options.limit === undefined
+    ? query
+    : query.limit(options.limit));
   return rows.flatMap(row => {
     const parsed = storedCardSchema.safeParse(row.value);
     return parsed.success ? [toCard(parsed.data)] : [];
@@ -222,6 +269,15 @@ export async function decideSummerCard(
   if (!current) return { outcome: 'not_found' };
   if (current.card.status !== 'pending') {
     return { outcome: 'already_decided', card: toCard(current.card) };
+  }
+
+  if (
+    current.card.buyerScreenshot &&
+    (input.resolution === 'default' ||
+      Date.parse(effectiveSummerCardDeadline(current.card)) <= now.getTime() ||
+      !isFreshSummerBuyerScreenshot(current.card.buyerScreenshot, now))
+  ) {
+    return { outcome: 'not_found' };
   }
 
   const next: StoredCard = {

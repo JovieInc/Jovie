@@ -975,6 +975,7 @@ function buildFreeChatTools(
  * Build the tool set for paid-plan chat sessions.
  */
 function buildChatTools(
+  requestDeadlineAt: number,
   artistContext: ArtistContext,
   resolvedProfileId: string | null,
   releases: ReleaseContext[],
@@ -1082,12 +1083,14 @@ function buildChatTools(
             profileId: resolvedProfileId,
           }),
           createMerch: createMerchGenerateTool({
+            requestDeadlineAt,
             profileId: resolvedProfileId,
             clerkUserId,
             conversationId: reservedTurn?.conversationId ?? null,
             turnId: reservedTurn?.turnId ?? null,
           }),
           previewMerchOptions: createMerchPreviewTool({
+            requestDeadlineAt,
             profileId: resolvedProfileId,
             clerkUserId,
             conversationId: reservedTurn?.conversationId ?? null,
@@ -1354,6 +1357,7 @@ async function tryRouteViaIntent(
 }
 
 export async function POST(req: Request) {
+  const requestDeadlineAt = Date.now() + maxDuration * 1_000;
   const timing = createOvieTurnTiming();
   const requestId = extractRequestId(req);
   const corsHeaders = createAuthenticatedCorsHeaders(
@@ -1797,6 +1801,7 @@ export async function POST(req: Request) {
       ? createFallbackSummerSpeaker({
           eve: eveSpeaker,
           fetchChat: createFounderFastChatFetch(userId, timing),
+          actorAuthorized: authorizeFounderSummerUser(userId) === 'authorized',
         })
       : null;
     const summerSession = generation.session;
@@ -2017,6 +2022,7 @@ export async function POST(req: Request) {
     // Advanced tools gated behind paid plans
     const paidTools = canUsePaidChatTools(accountContext)
       ? buildChatTools(
+          requestDeadlineAt,
           artistContext,
           resolvedProfileId,
           releases,

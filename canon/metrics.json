@@ -1,0 +1,530 @@
+{
+  "schema": "jovie.company-metrics/v1",
+  "updated": "2026-12-05",
+  "rule": "Every company metric has ONE computing module (owner). Everything else reads the served value (servedAt) and never recomputes it. scripts/metric-owners-guard.mjs flags a recomputation (signatures, computed writes of outputs), a copied registry constant or a new local percentile helper outside the owner; today's offenders sit in .company-guards/metric-owners-baseline.json, which only shrinks. Source audit: ops/audit/metrics-single-source-2026-12-05.md (JOV-16610); paydown: JOV-16611.",
+  "ownerForms": {
+    "path": "A repo-relative jovie path, optionally with #symbol, that exists today. The guard exempts that file for the metric.",
+    "external": "{\"repo\": \"ci\" | \"summer-config\", \"ref\": \"<path in that repo>#symbol\"} when the computing module lives outside jovie. refVerified false means the audit elided the path prefix; confirm it in that repo.",
+    "mirrors": "Jovie copies of an external owner (vendored or forked) that the guard exempts until the paydown removes them."
+  },
+  "percentile": {
+    "owner": "scripts/lib/stats.mjs#percentile",
+    "types": "scripts/lib/stats.d.mts",
+    "method": "nearest-rank",
+    "definition": "Sort the finite values ascending and take the value at 1-indexed rank ceil(p/100 * n), clamped to [1, n]. p is in [0, 100]; an empty sample has no percentile (null). Always an observed value, never interpolated.",
+    "why": "The audit's recommendation (ci-duration-ratchet.mjs computePercentile) and the method most existing jovie callers already use (ci-duration-ratchet, ci-rounds-report, api-quota-report, merge-to-live, certifications/metrics-math, performance-resource-stats). Linear interpolation (deploy_lag.py), floor(n*q) (stage_timings.py) and statistics.median (throughput_sentinel.py) are the minority and move here in the paydown.",
+    "pythonTwin": "none yet; scripts/lanes/stats.py with the same method is part of the JOV-16611 paydown"
+  },
+  "families": {
+    "business_kpis": {
+      "tsFace": "apps/web/lib/analytics/business-kpis.ts#CANONICAL_BUSINESS_KPIS",
+      "note": "Formula, authority, version and freshness per business KPI. The ids must equal the CANONICAL_BUSINESS_KPIS keys (apps/web/tests/unit/analytics-metrics-registry.test.ts). A metric below with kpiKey binds to one of them.",
+      "ids": [
+        "signups",
+        "onboarding_completions",
+        "profile_claims",
+        "activated_creators",
+        "retained_creators_28d",
+        "free_to_paid_conversion",
+        "active_subscriptions",
+        "mrr",
+        "lead_funnel_stage_transitions",
+        "feature_usage_events",
+        "experiment_exposures"
+      ]
+    },
+    "profile_analytics": {
+      "tsFace": "apps/web/lib/analytics/metrics.ts#CANONICAL_METRICS",
+      "displayLayer": "apps/web/lib/analytics/metric-definitions.ts#METRIC_DEFINITIONS",
+      "note": "Creator-facing profile analytics. The ids must equal the CANONICAL_METRICS keys; METRIC_DEFINITIONS only narrows them for dashboards.",
+      "ids": [
+        "profile_views",
+        "unique_views",
+        "unique_users",
+        "total_clicks",
+        "listen_clicks",
+        "social_clicks",
+        "tip_link_visits",
+        "ticket_clicks",
+        "subscribers",
+        "identified_users",
+        "ctr",
+        "capture_rate",
+        "normal_item_purchase_rate",
+        "active_drop_purchase_rate",
+        "terminal_page_signup_rate",
+        "completed_card_signup_rate",
+        "completed_drop_profile_signup_rate"
+      ]
+    }
+  },
+  "copiedConstants": [
+    {
+      "id": "baseline-burn-usd",
+      "metric": "company_runway",
+      "pattern": "\\bBASELINE_BURN_USD\\s*=\\s*[\\d_.]+",
+      "note": "A hard-coded monthly burn. Burn comes from Mercury through computeFinancialMetrics, never a constant."
+    },
+    {
+      "id": "routed-gateway-ceiling",
+      "metric": "ai_gateway_burn",
+      "pattern": "\\bROUTED_GATEWAY_CEILING_USD_PER_DAY\\s*=\\s*[\\d_.]+",
+      "note": "The routed Gateway $/day ceiling lives in apps/web/lib/ai/routing.json (gatewayUsdPerDayMax); read it from there."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "activated_creators",
+      "title": "Activated creators",
+      "kpiKey": "activated_creators",
+      "definition": "A user who owns a creator profile that finished onboarding (creator_profiles.onboarding_completed_at is set). The 30-day form counts users who reached that in the last 30 days.",
+      "unit": "users",
+      "window": "point in time; activated_30d over a trailing 30 days",
+      "authority": "database",
+      "owner": "apps/web/lib/activation/admitted-activation.ts#activatedUserSql",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/funnel/route.ts (stage onboarding_complete)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bactivated\\w*\\s*[:=][^;]{0,160}?['\"]onboarding_complete['\"]",
+        "onboarding_completed_at\\s+IS\\s+NOT\\s+NULL",
+        "isNotNull\\([\\w.]*onboardingCompletedAt\\)",
+        "\\bclaimedProfileCount\\s*>\\s*0"
+      ],
+      "outputs": ["activated30d", "activatedCount", "isActivated"],
+      "contested": "Four definitions exist. The audit picks activatedUserSql (onboarding finished). business-kpis.ts activated_creators still describes the older 'complete public profile' proxy; rewording it to cite activatedUserSql is paydown item 1 (JOV-16611)."
+    },
+    {
+      "id": "signups",
+      "title": "Signups",
+      "kpiKey": "signups",
+      "definition": "External (non-internal, non-test) users created in the window, not deleted.",
+      "unit": "users",
+      "window": "caller-supplied window; daily series in Pacific days",
+      "authority": "database",
+      "owner": "apps/web/lib/admin/founder-funnel.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/funnel/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "FROM\\s+users\\s+u\\s+WHERE\\s+u\\.deleted_at\\s+IS\\s+NULL",
+        "\\$\\{leads\\.signupAt\\}\\s+IS\\s+NOT\\s+NULL"
+      ],
+      "outputs": ["signupCount", "accountsTotal"],
+      "contested": "founder-funnel.ts has the most consumers, so it owns the count. metric-sources.server.ts (daily series), proof-stats accounts_total and the funnel-metrics CAC denominator (leads.signup_at, really lead-attributed signups) recompute it."
+    },
+    {
+      "id": "paid_users",
+      "title": "Paid users",
+      "kpiKey": "free_to_paid_conversion",
+      "definition": "External users holding a Stripe subscription id on their user row (users.stripe_subscription_id is set, not deleted).",
+      "unit": "users",
+      "window": "point in time",
+      "authority": "database",
+      "owner": "apps/web/lib/admin/founder-funnel.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/funnel/route.ts (stage paid)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "stripe_subscription_id\\s+IS\\s+NOT\\s+NULL",
+        "billing_audit_log[\\s\\S]{0,240}?subscription_created"
+      ],
+      "outputs": ["paidUsers", "paidCount"],
+      "contested": "'Paid' means three things today (stripe_subscription_id set, a subscription_created audit event, Stripe-active subscriptions). founder-funnel owns the user-row rule; conversion-funnel.ts retires into it in the paydown."
+    },
+    {
+      "id": "free_to_paid_conversion_rate",
+      "title": "Free to paid conversion rate",
+      "kpiKey": "free_to_paid_conversion",
+      "definition": "paid_users / signups over the same cohort, as a percentage.",
+      "unit": "percent",
+      "window": "same window as the signups cohort",
+      "authority": "database",
+      "owner": "apps/web/lib/admin/founder-funnel.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/funnel/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bpaid\\w*\\s*\\/\\s*[\\w.]*(?:signups|totalUsers|total_users)\\b"
+      ],
+      "outputs": ["conversionRate", "paidConversionRate", "freeToPaidRate"]
+    },
+    {
+      "id": "active_subscriptions",
+      "title": "Active subscriptions",
+      "kpiKey": "active_subscriptions",
+      "definition": "Subscriptions Stripe reports as active.",
+      "unit": "subscriptions",
+      "window": "point in time",
+      "authority": "billing_provider",
+      "owner": "apps/web/lib/admin/stripe-metrics.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/revenue/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "mrr",
+      "title": "MRR",
+      "kpiKey": "mrr",
+      "definition": "Monthly recurring revenue across Stripe-active subscriptions, in USD.",
+      "unit": "usd",
+      "window": "point in time, live Stripe",
+      "authority": "billing_provider",
+      "owner": "apps/web/lib/admin/stripe-metrics.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/revenue/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "mrr_derived",
+      "title": "MRR-derived (ARR, LTV, weekly run-rate, MRR week over week, company MRR)",
+      "definition": "ARR = MRR x 12; LTV = MRR per paying customer x 12; weekly run-rate = MRR x 12 / 52; MRR WoW = (MRR - MRR a week ago) / MRR a week ago; company MRR = Jovie MRR + LogYourBody MRR.",
+      "unit": "usd or percent",
+      "window": "point in time against 7 or 30 days ago",
+      "authority": "billing_provider",
+      "owner": "apps/web/lib/admin/stripe-metrics.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/revenue/route.ts (arrUsd, mrrWowPct and companyMrrUsd join that read in the paydown)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bmrr\\w*\\s*\\*\\s*12\\b",
+        "\\bmrr\\w*\\s*\\/\\s*payingCustomers\\b",
+        "\\bmrrUsd\\s*-\\s*[\\w.]*\\.mrrUsd\\b",
+        "\\bfunction\\s+mrrDelta\\b"
+      ],
+      "outputs": [
+        "arrUsd",
+        "ltvUsd",
+        "mrrWowPct",
+        "companyMrrUsd",
+        "runRateUsd"
+      ],
+      "contested": "No module computes these today; stripe-metrics.ts is the MRR home the audit names, so the derived fields land there."
+    },
+    {
+      "id": "company_runway",
+      "title": "Runway, net burn, months to profitability",
+      "definition": "netBurn = monthly expense (Mercury) - monthly revenue (Stripe MRR); runwayMonths = balance / netBurn when netBurn > 0, else none; monthsToProfitability = netBurn / 30-day MRR growth when both are positive.",
+      "unit": "months, usd",
+      "window": "trailing 30 days, live Mercury and Stripe",
+      "authority": "billing_provider + bank",
+      "owner": "apps/web/lib/admin/overview.ts#computeFinancialMetrics",
+      "servedAt": "apps/web/lib/admin/overview.ts (admin overview read model; HUD and Ovie read metrics.overview)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bbalance\\w*\\s*\\/\\s*netBurn\\b",
+        "\\bnetBurn\\s*=\\s*[\\w.]+\\s*-\\s*[\\w.]+",
+        "\\bnetBurn\\s*>\\s*0\\s*&&\\s*[\\w.]*[gG]rowth\\w*\\s*>\\s*0"
+      ],
+      "outputs": ["runwayMonths", "monthsToProfitability"]
+    },
+    {
+      "id": "ai_gateway_burn",
+      "title": "AI Gateway burn and credit runway",
+      "definition": "burnUsdPerDay = Gateway spend over the trailing window / days in the window; runwayDays = remaining Gateway credit balance / burnUsdPerDay.",
+      "unit": "usd per day, days",
+      "window": "trailing 7 complete UTC days (one window; time of day never changes the value)",
+      "authority": "Vercel AI Gateway spend report and credit balance",
+      "owner": "apps/web/lib/ai/gateway-spend.ts",
+      "servedAt": "summer-company spend read (gatewayBurn() and its served fields land in the paydown)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "(?:credit|gateway)\\w*\\??\\.balanceUsd\\s*\\/\\s*\\w+",
+        "\\bdaysToZero\\b"
+      ],
+      "outputs": ["burnUsdPerDay", "runwayDays", "gatewayRunwayDays"],
+      "contested": "No single home exists (three windows, three runways). The audit names lib/ai/gateway-spend.ts, which already owns the daily Gateway spend; scripts/lib/ai-routing-drift.mjs (balance / mean $/day) is baselined until it imports gatewayBurn()."
+    },
+    {
+      "id": "cost_per_merged_pr",
+      "title": "Cost per merged PR",
+      "definition": "Ledger spend in scope / PRs in the merged-evidence ledger for the same scope and window.",
+      "unit": "usd per PR",
+      "window": "trailing lane window (windowDays)",
+      "authority": "spend ledger + merged-evidence ledger",
+      "owner": "scripts/lanes/capacity_metrics.py",
+      "servedAt": "ops/registry/waste.json and the lanes feed",
+      "readers": ["jovie", "summer-config", "ci"],
+      "signatures": [],
+      "outputs": [
+        "costPerMergedUsd",
+        "usdPerMergedPr",
+        "gatewayUsdPerMergedPr",
+        "usdPerShippedOutcome"
+      ],
+      "contested": "Five formulas. The audit names capacity_metrics.py; waste.py and agent_waste.py read it. ci agent-budget's per-loop costPerOutcome is its own metric (agent_budget)."
+    },
+    {
+      "id": "merge_to_production_lag",
+      "title": "Merge to production lag",
+      "definition": "Seconds from a PR's mergedAt to the first successful production verification at or after it; p50 and p95 over the window with the canonical percentile.",
+      "unit": "seconds",
+      "window": "Shipping SLO report window",
+      "percentileMethod": "nearest-rank",
+      "authority": "GitHub (replayable from raw input)",
+      "owner": "scripts/lib/shipping-slo.mjs#productionLag",
+      "servedAt": "docs/metrics/shipping-slo-latest.json (productionLagP95Seconds)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "Date\\.parse\\([\\w.?]+\\)\\s*-\\s*Date\\.parse\\([\\w.?]*mergedAt\\)",
+        "\\bdef\\s+(?:lag_summary|release_lead_times)\\b"
+      ],
+      "outputs": []
+    },
+    {
+      "id": "merges_per_day",
+      "title": "Merges per day",
+      "definition": "PRs merged to main in the last 7 days / 7, with week-over-week growth against the prior 7 days.",
+      "unit": "PRs per day",
+      "window": "trailing 7 days",
+      "authority": "GitHub",
+      "owner": "scripts/lib/shipping-slo.mjs#throughputTrend",
+      "servedAt": "docs/metrics/shipping-slo-latest.json; apps/web/app/api/hud/shipping-state/route.ts (mergesPerDay7d, wowGrowth join the shipping-state contract in the paydown)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bsumMerged\\(",
+        "\\bmerged_day\\s*=",
+        "\\bweek\\w*\\s*\\/\\s*7\\b"
+      ],
+      "outputs": [
+        "mergesPerDay",
+        "mergedPerDay",
+        "mergesPerDay7d",
+        "mergedLast7",
+        "mergedLast24h",
+        "wowGrowth"
+      ]
+    },
+    {
+      "id": "runner_queue_wait",
+      "title": "Runner queue wait p50/p95",
+      "definition": "Seconds from job created to started, per runner pool, p50 and p95 over the sampled job window.",
+      "unit": "seconds",
+      "window": "sampled job window (scripts/ci-capacity-slo.mjs)",
+      "percentileMethod": "nearest-rank",
+      "authority": "GitHub Actions jobs",
+      "owner": "scripts/lib/ci-capacity.mjs",
+      "servedAt": "docs/metrics/ci-capacity-latest.json (written by scripts/ci-capacity-slo.mjs)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": ["\\bdef\\s+pool_waits\\b"],
+      "outputs": ["queueWaitP95Seconds", "queueWaitP50Seconds"]
+    },
+    {
+      "id": "golden_path_progress",
+      "title": "Golden Path N/M",
+      "definition": "stepsPassed of stepsTotal golden-path steps passed in the latest certification, and whether the surface is certified.",
+      "unit": "steps",
+      "window": "latest certification run",
+      "authority": "certification receipts",
+      "owner": "apps/web/lib/ovie/certifications/golden-path-status.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/golden-path/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bsteps\\w*\\.filter\\([^)]*\\.status\\s*===\\s*['\"]passed['\"]\\s*\\)\\.length",
+        "\\bsurfaces\\w*\\.filter\\([^)]*\\.status\\s*===\\s*['\"]certified['\"]\\s*\\)\\.length"
+      ],
+      "outputs": ["stepsPassed", "stepsTotal"]
+    },
+    {
+      "id": "mutation_score",
+      "title": "Mutation score",
+      "definition": "Killed mutants / valid mutants, as a percentage to one decimal. Survived and NoCoverage count as undetected, CompileError is invalid and excluded, and any other status (Timeout included) leaves the run incomplete with no score; nothing but Killed counts as a kill.",
+      "unit": "percent",
+      "window": "one mutation run",
+      "authority": "mutation run report",
+      "owner": {
+        "repo": "ci",
+        "ref": "lib/mutation-score-math.mjs#scoreMutants",
+        "refVerified": true
+      },
+      "mirrors": ["scripts/lib/mutation-score-math.mjs"],
+      "servedAt": "the mutation run's report (scoreMutants output)",
+      "readers": ["jovie", "ci"],
+      "signatures": [
+        "\\bkilled\\s*\\?\\?\\s*\\(?\\s*[\\w.]*valid\\s*-",
+        "\\bkilled\\s*\\/\\s*[\\w.]*valid\\b",
+        "\\bfunction\\s+scoreMutants\\b"
+      ],
+      "outputs": [],
+      "contested": "The audit makes the ci copy the only home; jovie's scripts/lib/mutation-score-math.mjs is a fork kept as a mirror until jovie imports the published ci copy."
+    },
+    {
+      "id": "pr_age",
+      "title": "PR age",
+      "definition": "Time since the PR's last head push (last commit), or since creation when it has none.",
+      "unit": "hours",
+      "window": "point in time",
+      "authority": "GitHub",
+      "owner": "scripts/lanes/pr_wip.py#last_activity",
+      "servedAt": "the lanes feed (prAge joins the shipping-state contract in the paydown)",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [
+        "\\bdwell\\.setdefault\\([^)]*\\)\\.append\\(\\s*now\\s*-"
+      ],
+      "outputs": ["prAgeHours", "prAgeMinutes"],
+      "contested": "No home today. The audit's planned home (a prAge in the shipping-state contract) does not exist yet, so the one jovie definition lanes use (pr_wip.last_activity, last push else creation) owns it until then."
+    },
+    {
+      "id": "ci_gate_p95",
+      "title": "CI gate duration p95",
+      "definition": "Nearest-rank p95 of required CI gate durations, ratcheted.",
+      "unit": "seconds",
+      "window": "sampled CI runs",
+      "percentileMethod": "nearest-rank",
+      "authority": "GitHub Actions runs",
+      "owner": "scripts/lib/ci-duration-ratchet.mjs#computePercentile",
+      "servedAt": "the CI duration ratchet lockfile",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "company_daily_series",
+      "title": "Daily company series (signups, paid, AI spend, CI failed runs, Linear)",
+      "definition": "Per-Pacific-day counts per source, for charts and history.",
+      "unit": "count per day",
+      "window": "Pacific-day buckets",
+      "authority": "database, Gateway, GitHub, Linear",
+      "owner": "apps/web/lib/ovie/company-history/metric-sources.server.ts",
+      "servedAt": "apps/web/app/api/internal/ovie/summer-company/history/route.ts",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "profile_analytics",
+      "title": "Profile analytics (views, CTR, capture)",
+      "definition": "Creator-facing profile metrics; see families.profile_analytics.",
+      "unit": "per metric",
+      "window": "dashboard range",
+      "authority": "database",
+      "owner": "apps/web/lib/analytics/metrics.ts#CANONICAL_METRICS",
+      "servedAt": "creator dashboard analytics routes",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "proof_stats",
+      "title": "Public proof stats",
+      "definition": "Public numbers bound by {stat:<id>}; see the proof-stats domain in canon/sources-of-truth.json.",
+      "unit": "per stat",
+      "window": "per stat freshness SLA",
+      "authority": "production database and benchmark receipts",
+      "owner": "apps/web/data/proof-stats/registry.json",
+      "servedAt": "the proof-stats/observations content record",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "engineering_wins",
+      "title": "Engineering wins",
+      "definition": "Measured engineering wins ledger entries.",
+      "unit": "wins",
+      "window": "ledger lifetime",
+      "authority": "wins ledger",
+      "owner": "scripts/lib/wins-ledger.mjs",
+      "servedAt": "docs/metrics/wins-latest.json",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "design_drift",
+      "title": "Design drift",
+      "definition": "Design drift ledger score.",
+      "unit": "score",
+      "window": "per run",
+      "authority": "deterministic scan",
+      "owner": "scripts/design-drift-ledger.mjs",
+      "servedAt": "the design drift ledger",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "visual_quality",
+      "title": "Visual quality",
+      "definition": "Visual quality metrics over stories and screens.",
+      "unit": "score",
+      "window": "per run",
+      "authority": "deterministic scan",
+      "owner": "scripts/visual-quality-metrics.mjs",
+      "servedAt": "the visual quality report",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "ds_certification",
+      "title": "Design-system certification",
+      "definition": "Certified components and screens.",
+      "unit": "components",
+      "window": "manifest",
+      "authority": "deterministic certification",
+      "owner": "scripts/component-certificate.mjs",
+      "servedAt": "the component certification manifest",
+      "readers": ["jovie", "summer-config"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "buyer_pair_score",
+      "title": "Buyer-pair / homepage score",
+      "definition": "Pairwise buyer preference decision for homepage variants (LLM-judged, 4 samples, A/B alternation, noise floor).",
+      "unit": "decision",
+      "window": "per evaluation",
+      "authority": "LLM judge pinned through routing.json",
+      "owner": "scripts/buyer-eval/homepage-pair-policy.mjs#decidePair",
+      "servedAt": "the buyer-eval report",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "chat_eval_score",
+      "title": "Jovie chat eval score",
+      "definition": "Helpfulness eval summary score (LLM-judged; not comparable across judge models).",
+      "unit": "score",
+      "window": "per eval run",
+      "authority": "LLM judge",
+      "owner": "apps/web/tests/eval/helpfulness/scoring.ts#summarize",
+      "servedAt": "the helpfulness eval report",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": []
+    },
+    {
+      "id": "agent_budget",
+      "title": "Agent budget, usage share and per-loop cost per outcome",
+      "definition": "Lifetime agent spend counters per loop and cost per outcome per loop (distinct from cost_per_merged_pr).",
+      "unit": "usd",
+      "window": "lifetime counters",
+      "authority": "ci/canon/agent-budget.json",
+      "owner": {
+        "repo": "ci",
+        "ref": "lib/agent-budget.mjs",
+        "refVerified": true
+      },
+      "servedAt": "ci/canon/agent-budget.json",
+      "readers": ["jovie", "summer-config", "ci"],
+      "signatures": [],
+      "outputs": ["costPerOutcome"]
+    },
+    {
+      "id": "summer_runs",
+      "title": "Summer runs, retro counts, turn success",
+      "definition": "Counts over stored Summer runs.",
+      "unit": "runs",
+      "window": "stored runs",
+      "authority": "Summer run store",
+      "owner": {
+        "repo": "summer-config",
+        "ref": "lib/retro-loop.ts",
+        "refVerified": false
+      },
+      "servedAt": "summer-config",
+      "readers": ["summer-config"],
+      "signatures": [],
+      "outputs": []
+    }
+  ]
+}

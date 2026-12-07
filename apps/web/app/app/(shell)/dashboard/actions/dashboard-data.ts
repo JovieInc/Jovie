@@ -1,9 +1,9 @@
-'use server';
+import 'server-only';
 
 /**
  * Core dashboard data fetching logic.
  *
- * This module provides the DashboardData interface and server actions
+ * This module provides the DashboardData interface and server loaders
  * for fetching and caching dashboard data. It coordinates data fetching
  * for user profiles, settings, social links, and tipping statistics.
  */
@@ -14,6 +14,7 @@ import { unstable_cache as unstableCache } from 'next/cache';
 import { cache } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { isAdmin as checkAdminRole } from '@/lib/admin/roles';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { resolveUserState } from '@/lib/auth/gate';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL } from '@/lib/cache/tags';
@@ -74,6 +75,7 @@ import {
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
 import { executeWithRetry } from '@/lib/resilience/primitives';
 import { DSP_PLATFORMS } from '@/lib/services/social-links/types';
+import type { DashboardProfile } from '../dashboard-shell-data';
 import {
   degradeAvatarQualityRead,
   isCommitTransportFailure,
@@ -140,13 +142,13 @@ function safeSerializeError(error: unknown): string {
  * Complete dashboard data structure containing all information
  * needed to render the dashboard UI.
  */
-export interface DashboardData {
+export interface DashboardData<Profile = DashboardProfile> {
   /** Current user object or null if not authenticated */
   user: { id: string } | null;
   /** All creator profiles owned by the user */
-  creatorProfiles: CreatorProfile[];
+  creatorProfiles: Profile[];
   /** The currently selected/active creator profile */
-  selectedProfile: CreatorProfile | null;
+  selectedProfile: Profile | null;
   /** Derived avatar quality metadata for profile review surfaces */
   avatarQuality?: AvatarQuality;
   /** Whether the user needs to complete onboarding */
@@ -182,6 +184,8 @@ export interface DashboardData {
    */
   legacyNudge?: LegacyNudge | null;
 }
+
+export type ServerDashboardData = DashboardData<CreatorProfile>;
 
 export interface ProfileCompletionStep {
   id: 'name' | 'avatar' | 'handle' | 'music-links';
@@ -462,18 +466,7 @@ function buildProfileCompletion(
   };
 }
 
-/**
- * Fetches dashboard data within a database session context.
- *
- * This internal function performs all database queries needed to assemble
- * dashboard data, including user lookup, profile selection, settings,
- * link counts, and tipping statistics. It handles migration-related errors
- * gracefully by treating them as "needs onboarding" states.
- *
- * @param clerkUserId - Clerk user ID for the current user
- * @returns Dashboard data without isAdmin (added by caller)
- */
-type CoreData = Omit<DashboardData, 'isAdmin'>;
+type CoreData = Omit<ServerDashboardData, 'isAdmin'>;
 
 async function loadInboxNavigationAvailability(
   tx: DbOrTransaction,
@@ -599,7 +592,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
   const now = new Date();
   const userId = '00000000-0000-4000-8000-000000000101';
   const profile = {
-    id: '00000000-0000-4000-8000-000000000102',
+    id: E2E_DASHBOARD_PROFILE_ID,
     userId,
     creatorType: 'artist',
     username: 'e2e-chat-smoke',
@@ -1129,7 +1122,7 @@ async function fetchTippingStatsWithSession(
 }
 
 /** Resolves full dashboard data (all queries including slow supplementary). */
-async function resolveDashboardData(): Promise<DashboardData> {
+async function resolveDashboardData(): Promise<ServerDashboardData> {
   return resolveDashboardDataWith(
     'dashboard.getCoreData',
     getCachedDashboardCore,
@@ -1325,7 +1318,7 @@ async function resolveDashboardDataWith(
   fetchFn: (userId: string) => Promise<CoreData>,
   fetchFreshFn: (userId: string) => Promise<CoreData>,
   context: string
-): Promise<DashboardData> {
+): Promise<ServerDashboardData> {
   const bypassCache = shouldBypassDashboardCache();
   const entitlements = await getCurrentUserEntitlements();
   let isAdmin = entitlements.isAdmin;
@@ -1381,7 +1374,7 @@ async function resolveDashboardDataWith(
 }
 
 /** Resolves essential dashboard data (fast path for shell rendering). */
-async function resolveDashboardDataEssential(): Promise<DashboardData> {
+async function resolveDashboardDataEssential(): Promise<ServerDashboardData> {
   return resolveDashboardDataWith(
     'dashboard.getEssentialData',
     getCachedDashboardEssential,
@@ -1392,7 +1385,7 @@ async function resolveDashboardDataEssential(): Promise<DashboardData> {
 
 async function resolveDashboardShellData(
   clerkUserId: string
-): Promise<DashboardData> {
+): Promise<ServerDashboardData> {
   const bypassCache = shouldBypassDashboardCache();
   // noStore() removed: the inner getCachedDashboardShell() uses unstable_cache
   // with a 5-minute TTL. Calling noStore() here was preventing the Data Cache
@@ -1468,7 +1461,7 @@ export async function prefetchDashboardData(): Promise<void> {
  *
  * @returns Complete DashboardData for the current user
  */
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardData(): Promise<ServerDashboardData> {
   return loadDashboardData();
 }
 
@@ -1482,7 +1475,7 @@ export async function getDashboardData(): Promise<DashboardData> {
  *
  * @returns DashboardData with essential fields populated, others defaulted
  */
-export async function getDashboardDataEssential(): Promise<DashboardData> {
+export async function getDashboardDataEssential(): Promise<ServerDashboardData> {
   return loadDashboardDataEssential();
 }
 
@@ -1495,7 +1488,7 @@ export async function getDashboardDataEssential(): Promise<DashboardData> {
  */
 export async function getDashboardShellData(
   clerkUserId: string
-): Promise<DashboardData> {
+): Promise<ServerDashboardData> {
   return loadDashboardShellData(clerkUserId);
 }
 
@@ -1507,7 +1500,7 @@ export async function getDashboardShellData(
  *
  * @returns Fresh DashboardData for the current user
  */
-export async function getDashboardDataFresh(): Promise<DashboardData> {
+export async function getDashboardDataFresh(): Promise<ServerDashboardData> {
   return resolveDashboardData();
 }
 
@@ -1520,7 +1513,7 @@ export async function getDashboardDataFresh(): Promise<DashboardData> {
  * @returns Complete DashboardData for the current user
  * @deprecated Use getDashboardData() instead. This alias is planned for removal in a future major release; migrate to getDashboardData() to avoid breakage.
  */
-export async function getDashboardDataCached(): Promise<DashboardData> {
+export async function getDashboardDataCached(): Promise<ServerDashboardData> {
   // Backwards-compatible alias; now shares the deduped loader.
   return getDashboardData();
 }

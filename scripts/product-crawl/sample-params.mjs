@@ -9,6 +9,7 @@
 //    profile and shop, a release page, a playlist page, signed-in lists).
 // Nothing is made up: a route with no sample is reported with the reason.
 import { uncoveredEntry } from './accepted-uncovered.mjs';
+import { onboardingFixtureSample } from './onboarding-fixture-sample.mjs';
 import { ADMIN_BOUNCE, isAdminRoute } from './redirect-aliases.mjs';
 
 const WEB = 'apps/web';
@@ -32,6 +33,10 @@ export const SAMPLE_SOURCES = Object.freeze({
   },
   '/renders/surfaces/[surface]': {
     missing: 'MARKETING_RENDER_ROUTE_SURFACES was not found',
+  },
+  '/renders/onboarding/[surface]': {
+    missing:
+      'ONBOARDING_RENDER_STATES was not found in the guarded render page',
   },
   '/engineering/preview/[slug]': {
     missing: 'content/engineering has no story',
@@ -243,6 +248,9 @@ export function repoSamples({ read, list, exists, handle }) {
     routeSurface && `/renders/surfaces/${routeSurface}`,
     surfaces
   );
+
+  const onboarding = onboardingFixtureSample(read);
+  if (onboarding) samples.set('/renders/onboarding/[surface]', onboarding);
 
   // engineering-publication.ts: one story per .md; preview lists them all.
   const eng = `${WEB}/content/engineering`;

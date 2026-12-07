@@ -5,14 +5,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from '@/components/feedback';
+import { member as interactionMember } from '@/components/organisms/table/atoms/audienceMobileCard.test-fixtures';
+import * as tableVirtualization from '@/components/organisms/table/organisms/useTableVirtualization';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import { RightPanelProvider } from '@/contexts/RightPanelContext';
+import {
+  RightPanelProvider,
+  useRightPanel,
+} from '@/contexts/RightPanelContext';
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
 import { AudiencePanelProvider } from '@/features/dashboard/organisms/AudiencePanelContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 import { DashboardAudienceTableUnified } from './DashboardAudienceTableUnified';
 import { DEFAULT_AUDIENCE_FILTERS } from './types';
+import * as audienceUtils from './utils';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/app/audience',
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 function renderWithProviders(ui: ReactElement) {
   const queryClient = new QueryClient({
@@ -34,8 +47,108 @@ function renderWithProviders(ui: ReactElement) {
   return render(ui, { wrapper });
 }
 
+function RegisteredRightPanel() {
+  return useRightPanel();
+}
+
+function renderAudienceInteractions() {
+  return renderWithProviders(
+    <>
+      <DashboardAudienceTableUnified
+        mode='members'
+        view='all'
+        rows={[interactionMember]}
+        total={1}
+        sort='lastSeen'
+        direction='desc'
+        onSortChange={() => undefined}
+        onViewChange={() => undefined}
+        onFiltersChange={() => undefined}
+        filters={DEFAULT_AUDIENCE_FILTERS}
+        subscriberCount={1}
+      />
+      <RegisteredRightPanel />
+    </>
+  );
+}
+
 describe('DashboardAudienceTableUnified', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each(['mobile card', 'context menu'])(
+    'opens the selected member details from the %s when the panel is closed',
+    async entryPoint => {
+      renderAudienceInteractions();
+      expect(screen.getByTestId('audience-member-sidebar')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+
+      if (entryPoint === 'mobile card') {
+        fireEvent.click(
+          screen.getByRole('button', {
+            name: 'View details for Jamie Rivera',
+          })
+        );
+      } else {
+        const row = document
+          .querySelector('table [data-table-person-cell]')
+          ?.closest('tr');
+        expect(row).not.toBeNull();
+        fireEvent.contextMenu(row as HTMLElement);
+        fireEvent.click(
+          await screen.findByRole('menuitem', { name: 'View Details' })
+        );
+      }
+
+      await waitFor(() =>
+        expect(
+          screen.getByTestId('audience-member-sidebar')
+        ).not.toHaveAttribute('aria-hidden', 'true')
+      );
+      expect(screen.getByTestId('audience-member-sidebar')).not.toHaveAttribute(
+        'inert'
+      );
+      expect(
+        screen.getByTestId('audience-member-header-card')
+      ).toHaveTextContent('Jamie Rivera');
+      expect(screen.getByTestId('audience-details-card')).toHaveTextContent(
+        'jamie@example.com'
+      );
+    }
+  );
+
+  it('copies the contact with truthful feedback and leaves the details panel closed', async () => {
+    const copy = vi
+      .spyOn(audienceUtils, 'copyTextToClipboard')
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    const success = vi.spyOn(toast, 'success');
+    const error = vi.spyOn(toast, 'error');
+    renderAudienceInteractions();
+
+    const copyButtons = screen.getAllByRole('button', {
+      name: 'Copy contact for Jamie Rivera',
+    });
+    expect(copyButtons).toHaveLength(2);
+    fireEvent.click(copyButtons[0]);
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Contact copied'));
+    expect(copy).toHaveBeenCalledWith('jamie@example.com');
+    expect(screen.getByTestId('audience-member-sidebar')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+
+    fireEvent.click(copyButtons[1]);
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith('Unable to copy contact details')
+    );
+    expect(success).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /message/i })).toBeNull();
+  });
 
   it('binds subscriber export to the table immutable profile instead of local member export', async () => {
     const profileId = '11111111-1111-4111-8111-111111111111';
@@ -197,7 +310,11 @@ describe('DashboardAudienceTableUnified', () => {
     await expectNoA11yViolations(populated.container);
   });
 
-  it('renders members on the 40px compact people row with a face', () => {
+  it('renders and virtualizes members on the 44px primary row with a face', () => {
+    const virtualization = vi.spyOn(
+      tableVirtualization,
+      'useTableVirtualization'
+    );
     const member: AudienceMember = {
       id: 'm1',
       type: 'email',
@@ -238,9 +355,15 @@ describe('DashboardAudienceTableUnified', () => {
       />
     );
 
-    expect(
-      document.querySelector('table[data-table-row-mode="dense"]')
-    ).not.toBeNull();
+    const table = document.querySelector('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'list');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
+      '36px'
+    );
+    expect(virtualization).toHaveBeenCalledWith(
+      expect.objectContaining({ estimatedRowHeight: 44, enabled: true })
+    );
     const person = document.querySelector('table [data-table-person-cell]');
     expect(person).toHaveTextContent('Maya Okaformaya@example.com');
     expect(
@@ -251,6 +374,7 @@ describe('DashboardAudienceTableUnified', () => {
       document.querySelector('[data-state][aria-hidden]') as HTMLElement;
     expect(bulkBar()).toHaveAttribute('data-state', 'hidden');
     const row = person?.closest('tr') as HTMLElement;
+    expect(row).toHaveClass('system-b-table-row-height');
     fireEvent.keyDown(row, { key: 'x' });
     expect(bulkBar()).toHaveAttribute('data-state', 'visible');
     expect(row).toHaveAttribute('aria-selected', 'true');

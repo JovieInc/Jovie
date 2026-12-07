@@ -10,7 +10,6 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
  * Homepage copy for `/`. ICP agnostic like every general page (MKT-D16;
  * Tim, 2026-11-29: "repeatedly i have insisted the homepage be icp
  * agnoistic"). Headline picked by Tim 2026-11-29 01:16Z on the hero pick page
- * (project message cmsg_01AgKv1abQyxVAdD8PvqKyxsHFUqkLX4tDCMxVECJYfibU),
  * replacing the 2026-11-03 music line. The ICP language check covers this
  * file; there is no homepage exemption.
  *
@@ -42,10 +41,12 @@ const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
   seo: {
-    title: 'Jovie | Control how the world sees you',
+    title: 'Jovie | Public Profiles and Release Smart Links',
+    description:
+      'Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.',
   },
   hero: {
-    headline: 'Control how the world sees you.',
+    headline: 'Make your work easy to find.',
     subhead:
       'Claim your name. Jovie makes you easy to reach, for people and for agents.',
     primaryAction: 'Join the waitlist',
@@ -79,9 +80,8 @@ export const HOMEPAGE_EDITORIAL_COPY = {
         body: 'Cover, title and credits up top, the way the release looks everywhere else.',
       },
       services: {
-        title: 'Every service, one tap.',
-        body: (listen: number) =>
-          `Listen links for every service the release is on, from ${listen} supported streaming services.`,
+        title: 'Streaming links in one place.',
+        body: 'Each release page shows the streaming links available for that release.',
       },
       catalog: {
         title: 'Made from your catalog.',
@@ -99,7 +99,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     chapter: 'claim',
     handleLabel: 'Your handle',
     handlePlaceholder: 'yourname',
-    headline: 'Claim your name on Jovie.',
+    headline: 'Claim your Jovie profile.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
     subhead:
@@ -147,10 +147,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
 export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
   Record<string, readonly string[]>
 > = {
-  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: [
-    'Control how the',
-    'world sees you.',
-  ],
+  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Make your work', 'easy to find.'],
   [HOMEPAGE_EDITORIAL_COPY.profile.headline]: [
     'One name.',
     'Found everywhere.',
@@ -163,5 +160,5 @@ export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
     'Your handle is reserved.',
     'You’re on the waitlist.',
   ],
-  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your name', 'on Jovie.'],
+  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your', 'Jovie profile.'],
 };

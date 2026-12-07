@@ -20,6 +20,7 @@ async function readOpenApiResponse(response: Response) {
     contentType: response.headers.get('content-type') ?? '',
     cacheControl: response.headers.get('Cache-Control'),
     corsOrigin: response.headers.get('Access-Control-Allow-Origin'),
+    exposedHeaders: response.headers.get('Access-Control-Expose-Headers'),
     link: response.headers.get('Link'),
     status: response.status,
   };
@@ -168,7 +169,7 @@ describe('public artist OpenAPI contract', () => {
       { url: 'https://jov.ie', description: 'Production API origin' },
     ]);
     expect(ARTIST_OPENAPI_DOCUMENT.externalDocs.url).toBe(
-      'https://docs.jov.ie/docs/developers/api-reference'
+      'https://jov.ie/developers#rate-limits'
     );
     expect(ARTIST_OPENAPI_DOCUMENT.externalDocs.description).toContain(
       'lifecycle policy'
@@ -182,9 +183,13 @@ describe('public artist OpenAPI contract', () => {
 
     const profileOperation =
       ARTIST_OPENAPI_DOCUMENT.paths['/api/v1/{username}'].get!;
-    expect(profileOperation.parameters?.[0]?.schema.examples).toEqual([
-      'public-handle',
-    ]);
+    expect(profileOperation.parameters?.[0]).toMatchObject({
+      name: 'username',
+      in: 'path',
+      required: true,
+      example: 'tim',
+    });
+    expect(profileOperation.description).toContain('https://jov.ie/api/v1/tim');
     expect(indexOperation.responses['200']).toBeDefined();
     expect(
       ARTIST_OPENAPI_DOCUMENT.paths['/api/v1'].get!.responses['200'].content[
@@ -218,7 +223,9 @@ describe('public artist OpenAPI contract', () => {
       expect.objectContaining({
         Link: expect.any(Object),
         'RateLimit-Policy': expect.any(Object),
-        RateLimit: expect.any(Object),
+        RateLimit: expect.objectContaining({
+          example: '"public-artist";a=99;w=57',
+        }),
         'X-RateLimit-Remaining': expect.any(Object),
       })
     );
@@ -249,8 +256,7 @@ describe('public artist OpenAPI contract', () => {
         enum: ['artist', 'podcaster', 'influencer', 'creator'],
       },
       audience: {
-        $ref: '#/components/schemas/Audience',
-        nullable: true,
+        anyOf: [{ $ref: '#/components/schemas/Audience' }, { type: 'null' }],
       },
       links: {
         type: 'array',
@@ -263,8 +269,8 @@ describe('public artist OpenAPI contract', () => {
     ).toEqual(['platform', 'count', 'countText', 'observedAt']);
     expect(
       ARTIST_OPENAPI_DOCUMENT.components.schemas.Audience.properties?.observedAt
-        ?.nullable
-    ).toBe(true);
+        ?.type
+    ).toEqual(['string', 'null']);
     expect(
       ARTIST_OPENAPI_DOCUMENT.components.schemas.PlatformIds.properties
     ).toHaveProperty('youtube');
@@ -278,12 +284,20 @@ describe('OpenAPI discovery routes', () => {
   ] as const)(
     '%s returns 200 JSON with CORS and cache headers',
     async (_path, handler) => {
-      const { body, cacheControl, contentType, corsOrigin, link, status } =
-        await readOpenApiResponse(handler());
+      const {
+        body,
+        cacheControl,
+        contentType,
+        corsOrigin,
+        exposedHeaders,
+        link,
+        status,
+      } = await readOpenApiResponse(handler());
 
       expect(status).toBe(200);
       expect(contentType).toContain('application/json');
       expect(corsOrigin).toBe('*');
+      expect(exposedHeaders?.split(', ')).toContain('Link');
       expect(link).toBe(PUBLIC_ARTIST_API_POLICY_LINK);
       expect(cacheControl).toBe(ARTIST_OPENAPI_CACHE_CONTROL);
       expect(body).toEqual(ARTIST_OPENAPI_DOCUMENT);
@@ -301,6 +315,7 @@ describe('OpenAPI discovery routes', () => {
     expect(discovery.contentType).toBe(canonical.contentType);
     expect(discovery.cacheControl).toBe(canonical.cacheControl);
     expect(discovery.corsOrigin).toBe(canonical.corsOrigin);
+    expect(discovery.exposedHeaders).toBe(canonical.exposedHeaders);
     expect(discovery.link).toBe(canonical.link);
   });
 });

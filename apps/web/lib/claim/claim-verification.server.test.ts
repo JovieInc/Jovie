@@ -4,18 +4,31 @@ const mocks = vi.hoisted(() => {
   const state = {
     selectRows: [] as unknown[][],
     updates: [] as Array<Record<string, unknown>>,
+    lastRows: [] as unknown[],
+    lockedRows: null as unknown[] | null,
   };
-  const chain = () => {
-    const rows = state.selectRows.shift() ?? [];
+  const query = (rows: unknown[]) => {
     const result = Object.assign(Promise.resolve(rows), {
       limit: vi.fn().mockResolvedValue(rows),
       orderBy: vi.fn(() => ({ limit: vi.fn().mockResolvedValue(rows) })),
+      for: vi.fn(() => ({ limit: vi.fn().mockResolvedValue(rows) })),
     });
     return { from: vi.fn(() => ({ where: vi.fn(() => result) })) };
   };
   return {
     state,
-    select: vi.fn(chain),
+    select: vi.fn(() => {
+      state.lastRows = state.selectRows.shift() ?? [];
+      return query(state.lastRows);
+    }),
+    lockedSelect: vi.fn(() =>
+      query(
+        (state.lockedRows ?? state.lastRows).map(row => ({
+          userId: 'u1',
+          ...(row as Record<string, unknown>),
+        }))
+      )
+    ),
     update: vi.fn(() => ({
       set: vi.fn((args: Record<string, unknown>) => {
         state.updates.push(args);
@@ -26,29 +39,24 @@ const mocks = vi.hoisted(() => {
     getArtist: vi.fn(),
     isSpotifyAvailable: vi.fn().mockReturnValue(true),
     fileCard: vi.fn().mockResolvedValue(undefined),
+    queueRecheck: vi.fn().mockResolvedValue(undefined),
   };
 });
+
+vi.mock('./reach-recheck-queue.server', () => ({
+  queueClaimReachRecheck: mocks.queueRecheck,
+}));
 
 vi.mock('./claim-verification-review.server', () => ({
   fileClaimVerificationCard: mocks.fileCard,
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({
   db: { select: mocks.select, update: mocks.update },
 }));
-vi.mock('@/lib/db/schema/auth', () => ({
-  users: { id: 'users.id', email: 'users.email' },
-}));
-vi.mock('@/lib/db/schema/profiles', () => ({
-  creatorProfiles: {
-    id: 'id',
-    userId: 'userId',
-    settings: 'settings',
-    spotifyId: 'spotifyId',
-    spotifyFollowers: 'spotifyFollowers',
-    displayName: 'displayName',
-  },
+vi.mock('@/lib/db/legacy-transaction', () => ({
+  runAtomicDbOperation: (op: (tx: unknown) => Promise<unknown>) =>
+    op({ select: mocks.lockedSelect, update: mocks.update }),
 }));
 vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
   recordArtistOfferStage: mocks.recordStage,
@@ -67,6 +75,7 @@ import {
   markClaimVerificationsPaid,
   requestClaimVerification,
 } from './claim-verification.server';
+import { buildReachHold, isReachHold, UNKNOWN_CLAIM_REACH } from './reach-hold';
 
 const requestedAt = new Date('2026-10-21T08:00:00.000Z');
 const paidAt = new Date('2026-10-21T08:05:00.000Z');
@@ -83,6 +92,8 @@ describe('claim verification persistence', () => {
     vi.clearAllMocks();
     mocks.state.selectRows = [];
     mocks.state.updates = [];
+    mocks.state.lastRows = [];
+    mocks.state.lockedRows = null;
     mocks.isSpotifyAvailable.mockReturnValue(true);
   });
 
@@ -98,10 +109,69 @@ describe('claim verification persistence', () => {
     await expect(getClaimVerificationReach('indie')).resolves.toBeNull();
   });
 
-  it('treats an unanswerable lookup as not high reach', async () => {
+  it('fails closed when Spotify is asked and does not answer', async () => {
     mocks.state.selectRows = [[]];
-    mocks.getArtist.mockRejectedValue(new Error('429'));
+    mocks.getArtist.mockRejectedValue(new Error('403'));
+    await expect(getClaimVerificationReach('x')).resolves.toBe(
+      UNKNOWN_CLAIM_REACH
+    );
+  });
+
+  it('keeps the self-serve path when Spotify is not configured', async () => {
+    mocks.state.selectRows = [[]];
+    mocks.isSpotifyAvailable.mockReturnValue(false);
     await expect(getClaimVerificationReach('x')).resolves.toBeNull();
+    expect(mocks.getArtist).not.toHaveBeenCalled();
+  });
+
+  it('holds a claim with unknown reach, files no card and queues the recheck', async () => {
+    mocks.state.selectRows = [[{ settings: { keep: true }, handle: 'h' }]];
+    const record = await requestClaimVerification({
+      profileId: 'p1',
+      spotifyArtistId: 'unknown-artist',
+      artistName: 'Maybe Famous',
+      reach: UNKNOWN_CLAIM_REACH,
+      paid: false,
+      now: requestedAt,
+    });
+
+    expect(isReachHold(record)).toBe(true);
+    expect(record.status).toBe('pending_verification');
+    expect(record.reach.value).toBe(0);
+    expect(mocks.state.updates[0]?.settings).toMatchObject({
+      keep: true,
+      claimVerification: {
+        reachUnknown: true,
+        spotifyArtistId: 'unknown-artist',
+      },
+    });
+    expect(mocks.fileCard).not.toHaveBeenCalled();
+    expect(mocks.recordStage).not.toHaveBeenCalled();
+    expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
+  });
+
+  it('re-queues the recheck for a held claim instead of filing a card', async () => {
+    const hold = buildReachHold({
+      spotifyArtistId: 'unknown-artist',
+      artistName: null,
+      paid: false,
+      now: requestedAt,
+    });
+    mocks.state.selectRows = [
+      [{ settings: { claimVerification: hold }, handle: 'h' }],
+    ];
+    const record = await requestClaimVerification({
+      profileId: 'p1',
+      spotifyArtistId: 'unknown-artist',
+      artistName: null,
+      reach: UNKNOWN_CLAIM_REACH,
+      paid: false,
+    });
+
+    expect(record).toEqual(hold);
+    expect(mocks.state.updates).toHaveLength(0);
+    expect(mocks.fileCard).not.toHaveBeenCalled();
+    expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
   });
 
   it('stores an awaiting_payment request without touching other settings', async () => {
@@ -123,6 +193,168 @@ describe('claim verification persistence', () => {
     expect(mocks.fileCard).not.toHaveBeenCalled();
     expect(mocks.recordStage).not.toHaveBeenCalled();
   });
+
+  it('records payment on a reach hold without releasing it or filing a card', async () => {
+    const hold = buildReachHold({
+      spotifyArtistId: 'unknown-artist',
+      artistName: null,
+      paid: false,
+      now: requestedAt,
+    });
+    mocks.state.selectRows = [
+      [{ settings: { keep: true, claimVerification: hold }, handle: 'h' }],
+    ];
+    const record = await requestClaimVerification({
+      profileId: 'p1',
+      spotifyArtistId: hold.spotifyArtistId,
+      artistName: null,
+      reach: UNKNOWN_CLAIM_REACH,
+      paid: true,
+      acquisitionId: 'journey-paid',
+      now: paidAt,
+    });
+    expect(record).toMatchObject({
+      ...hold,
+      paidAt: paidAt.toISOString(),
+      acquisitionId: 'journey-paid',
+    });
+    expect(isReachHold(record)).toBe(true);
+    expect(mocks.state.updates[0]?.settings).toEqual({
+      keep: true,
+      claimVerification: record,
+    });
+    expect(mocks.fileCard).not.toHaveBeenCalled();
+    expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
+  });
+
+  it('persists webhook payment during a reach hold exactly once without review', async () => {
+    const hold = buildReachHold({
+      spotifyArtistId: 'unknown-artist',
+      artistName: null,
+      paid: false,
+      now: requestedAt,
+    });
+    mocks.state.selectRows = [
+      [{ id: 'p1', handle: 'h', settings: { claimVerification: hold } }],
+    ];
+    await expect(
+      markClaimVerificationsPaid({
+        appUserId: 'u1',
+        paidAt,
+        acquisitionId: 'journey-paid',
+      })
+    ).resolves.toBe(1);
+    const stored = mocks.state.updates[0]?.settings;
+    expect(stored).toMatchObject({
+      claimVerification: {
+        ...hold,
+        paidAt: paidAt.toISOString(),
+        acquisitionId: 'journey-paid',
+      },
+    });
+    expect(mocks.fileCard).not.toHaveBeenCalled();
+    mocks.state.selectRows = [[{ id: 'p1', handle: 'h', settings: stored }]];
+    await expect(
+      markClaimVerificationsPaid({
+        appUserId: 'u1',
+        paidAt: new Date('2026-10-21T09:00:00.000Z'),
+        acquisitionId: 'different-journey',
+      })
+    ).resolves.toBe(0);
+    expect(mocks.state.updates).toHaveLength(1);
+    expect(mocks.recordStage).toHaveBeenCalledTimes(1);
+    expect(mocks.fileCard).not.toHaveBeenCalled();
+  });
+
+  it('does not resurrect a hold when reach resolves between the payment read and write', async () => {
+    const hold = buildReachHold({
+      spotifyArtistId: 'famous',
+      artistName: 'Famous',
+      paid: false,
+      now: requestedAt,
+    });
+    const resolved = {
+      ...awaiting,
+      status: 'pending_verification',
+      proofOnly: true,
+      proofCode: 'kept-code',
+      reach: { ...awaiting.reach, value: 900 },
+    };
+    mocks.state.selectRows = [
+      [{ id: 'p1', handle: 'h', settings: { claimVerification: hold } }],
+    ];
+    mocks.state.lockedRows = [
+      {
+        id: 'p1',
+        handle: 'h',
+        userId: 'u1',
+        settings: { keep: 'newer-setting', claimVerification: resolved },
+      },
+    ];
+    await expect(
+      markClaimVerificationsPaid({
+        appUserId: 'u1',
+        paidAt,
+        acquisitionId: 'journey-paid',
+      })
+    ).resolves.toBe(1);
+    expect(mocks.state.updates[0]?.settings).toEqual({
+      keep: 'newer-setting',
+      claimVerification: {
+        ...resolved,
+        paidAt: paidAt.toISOString(),
+        acquisitionId: 'journey-paid',
+      },
+    });
+    expect(mocks.fileCard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        record: expect.objectContaining({
+          proofCode: 'kept-code',
+          paidAt: paidAt.toISOString(),
+        }),
+      })
+    );
+  });
+
+  it.each([
+    ['owner', { userId: 'u2', settings: { claimVerification: awaiting } }],
+    [
+      'artist',
+      {
+        settings: {
+          claimVerification: { ...awaiting, spotifyArtistId: 'another' },
+        },
+      },
+    ],
+    [
+      'request',
+      {
+        settings: {
+          claimVerification: {
+            ...awaiting,
+            requestedAt: '2026-10-22T08:00:00Z',
+          },
+        },
+      },
+    ],
+  ])(
+    'does not apply an old payment candidate after its %s changes',
+    async (_label, changed) => {
+      mocks.state.selectRows = [
+        [{ id: 'p1', handle: 'h', settings: { claimVerification: awaiting } }],
+      ];
+      mocks.state.lockedRows = [{ id: 'p1', handle: 'h', ...changed }];
+      await expect(
+        markClaimVerificationsPaid({
+          appUserId: 'u1',
+          paidAt,
+          acquisitionId: 'journey-paid',
+        })
+      ).resolves.toBe(0);
+      expect(mocks.state.updates).toHaveLength(0);
+      expect(mocks.fileCard).not.toHaveBeenCalled();
+    }
+  );
 
   it('records the pending-verification stage when the requester already pays', async () => {
     mocks.state.selectRows = [[{ settings: {}, handle: 'requester' }]];

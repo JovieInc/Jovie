@@ -63,7 +63,6 @@ export {
   type ToolsCatalogRow,
   toolsCatalog,
 } from './agents';
-// AI crawler analytics snapshots
 export { aiCrawlerAnalyticsSnapshots } from './ai-crawler-analytics';
 // Analytics (Clicks, Audience, Tips, Blocks)
 export {
@@ -361,6 +360,7 @@ export {
   selectConversationObjectionSchema,
   selectConversationSignalSchema,
 } from './conversation-insights';
+export { creatorCompCardSource, creatorCompCards } from './creator-comp-cards';
 // Private creator documents and exact-revision capture handoffs (JOV-5173)
 export {
   type CreatorDocument,
@@ -380,6 +380,7 @@ export {
   selectCreatorDocumentRevisionSchema,
   selectCreatorDocumentSchema,
 } from './creator-documents';
+export { creatorPersonFacts } from './creator-person-facts';
 // Dashboard views (agent-published shareable views)
 export {
   type DashboardViewRow,
@@ -459,7 +460,6 @@ export {
   selectEmailEngagementSchema,
   type TrackedEmailType,
 } from './email-engagement';
-// Enums
 export {
   agentRunStatusEnum,
   artistRoleEnum,
@@ -485,6 +485,7 @@ export {
   conversationFunnelStageEnum,
   creatorDistributionEventTypeEnum,
   creatorDistributionPlatformEnum,
+  creatorRoleEnum,
   creatorTypeEnum,
   currencyCodeEnum,
   deliveryStatusEnum,
@@ -532,6 +533,7 @@ export {
   objectionStatusEnum,
   outreachChannelEnum,
   outreachStatusEnum,
+  personFactVisibilityEnum,
   photoStatusEnum,
   pixelEventTypeEnum,
   pixelForwardStatusEnum,
@@ -1187,7 +1189,6 @@ export {
   selectProfileSurfaceSchema,
   selectProfileSurfaceSourceSchema,
 } from './profile-surfaces';
-// Creator Profiles
 export {
   type CreatorAvatarCandidate,
   type CreatorClaimInvite,
@@ -1392,6 +1393,13 @@ export {
   selectCreatorSendingReputationSchema,
   selectEmailSendAttributionSchema,
 } from './sender';
+// Unclaimed public Jovie links (`/l/{code}`)
+export {
+  type NewSmartLink,
+  type SmartLink,
+  type SmartLinkProviderRow,
+  smartLinks,
+} from './smart-links';
 // Suppression (Email Suppressions, Webhook Events, Delivery Logs)
 export {
   type CategorySubscription,

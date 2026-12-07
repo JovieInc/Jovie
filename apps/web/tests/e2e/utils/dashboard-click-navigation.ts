@@ -35,6 +35,7 @@ export interface ClickNavigationResult {
   readonly finalPath: string;
   readonly moved: boolean;
   readonly hardReload: boolean;
+  readonly retried?: true;
   readonly clickError?: string;
   readonly topElementAtLink?: string;
   readonly diagnostics?: ReturnType<
@@ -134,10 +135,39 @@ export async function assertSidebarClickNavigation(
     );
   const onRequestFinished = (request: Request) =>
     diagnostics?.recordRequest('finished', request);
-  const onRequestFailed = (request: Request) =>
+  let clickTarget: string | undefined;
+  let targetRequestAborted = false;
+  let clickSource: URL | undefined;
+  let leftSourcePath = false;
+  const onRequestFailed = (request: Request) => {
     diagnostics?.recordRequest('failed', request);
+    if (
+      clickTarget &&
+      request.method() === 'GET' &&
+      request.resourceType() === 'fetch' &&
+      /abort/i.test(request.failure()?.errorText ?? '')
+    ) {
+      const url = new URL(request.url());
+      if (
+        url.searchParams.has('_rsc') &&
+        reachedSidebarDestination(url, clickTarget, origin)
+      ) {
+        targetRequestAborted = true;
+      }
+    }
+  };
   const onFrameNavigated = (frame: Frame) => {
-    if (frame === page.mainFrame()) diagnostics?.recordRoute(frame.url());
+    if (frame === page.mainFrame() && diagnostics) {
+      const url = new URL(frame.url());
+      if (
+        clickSource &&
+        (url.origin !== clickSource.origin ||
+          url.pathname !== clickSource.pathname)
+      ) {
+        leftSourcePath = true;
+      }
+      diagnostics.recordRoute(url.href);
+    }
   };
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
@@ -153,18 +183,15 @@ export async function assertSidebarClickNavigation(
     // creator opens it, so the client runtime (router, monitoring SDK) boots
     // on a dashboard route rather than on the sign-in page.
     await page.reload({ waitUntil: 'domcontentloaded' });
+    // Playwright visibility includes fixed-position links with no offset parent.
+    const visibleLinks = page.locator(`${SIDEBAR_LINK}:visible`);
     await expect(
-      page.locator(SIDEBAR_LINK).first(),
+      visibleLinks.first(),
       'Dashboard sidebar links should render'
     ).toBeVisible({ timeout: 30_000 });
-
-    const hrefs = await page
-      .locator(SIDEBAR_LINK)
-      .evaluateAll(nodes =>
-        nodes
-          .filter(node => (node as HTMLElement).offsetParent !== null)
-          .map(node => node.getAttribute('href') ?? '')
-      );
+    const hrefs = await visibleLinks.evaluateAll(nodes =>
+      nodes.map(node => node.getAttribute('href') ?? '')
+    );
     const startPath = new URL(page.url()).pathname;
     const seen = new Set<string>([startPath]);
     const targets: string[] = [];
@@ -181,7 +208,8 @@ export async function assertSidebarClickNavigation(
     ).toBeGreaterThanOrEqual(minDestinations);
 
     for (const href of targets) {
-      const fromPath = new URL(page.url()).pathname;
+      const fromUrl = new URL(page.url());
+      const fromPath = fromUrl.pathname;
       const selector = `${SIDEBAR_LINK.replace('[href^="/app"]', '')}[href="${href}"]`;
       await page.evaluate(() => {
         (window as unknown as { __jovieClickNav?: boolean }).__jovieClickNav =
@@ -189,32 +217,51 @@ export async function assertSidebarClickNavigation(
       });
       const topElementAtLink = await describeTopElement(page, selector);
       diagnostics = createNavigationDiagnostics(origin);
+      clickTarget = href;
+      targetRequestAborted = false;
+      clickSource = fromUrl;
+      leftSourcePath = false;
       let clickError: string | undefined;
-      await page
-        .locator(selector)
-        .first()
-        .click({ timeout: CLICK_TIMEOUT_MS })
-        .catch(() => {
-          clickError = 'click failed';
-        });
-      const moved = await page
-        .waitForURL(
-          url =>
-            url.pathname !== fromPath &&
-            reachedSidebarDestination(url, href, origin),
-          { timeout: ROUTE_CHANGE_TIMEOUT_MS }
-        )
-        .then(() => true)
-        .catch(() => false);
-      const hardReload = moved
-        ? await page
-            .evaluate(
-              () =>
-                (window as unknown as { __jovieClickNav?: boolean })
-                  .__jovieClickNav !== true
-            )
-            .catch(() => false)
-        : false;
+      const clickAndWait = async () => {
+        await page
+          .locator(`${selector}:visible`)
+          .first()
+          .click({ timeout: CLICK_TIMEOUT_MS })
+          .catch(() => {
+            clickError = 'click failed';
+          });
+        return page
+          .waitForURL(
+            url =>
+              url.pathname !== fromPath &&
+              reachedSidebarDestination(url, href, origin),
+            { timeout: ROUTE_CHANGE_TIMEOUT_MS }
+          )
+          .then(() => true)
+          .catch(() => false);
+      };
+      const isOriginalDocument = () =>
+        page
+          .evaluate(
+            () =>
+              (window as unknown as { __jovieClickNav?: boolean })
+                .__jovieClickNav === true
+          )
+          .catch(() => false);
+      let moved = await clickAndWait();
+      // A canceled App Router fetch can leave the click on the original page.
+      // Retry the same interaction once, using the original document sentinel.
+      const retry =
+        !moved &&
+        !clickError &&
+        targetRequestAborted &&
+        (await isOriginalDocument()) &&
+        !leftSourcePath &&
+        page.url() === fromUrl.href;
+      if (retry) moved = await clickAndWait();
+      clickTarget = undefined;
+      clickSource = undefined;
+      const hardReload = moved && !(await isOriginalDocument());
       const shellState = await page
         .evaluate(readNavigationShellState, selector)
         .catch(() => undefined);
@@ -224,6 +271,7 @@ export async function assertSidebarClickNavigation(
         finalPath: navigationDiagnosticPath(page.url(), origin),
         moved,
         hardReload,
+        ...(retry ? { retried: true } : {}),
         ...(clickError ? { clickError } : {}),
         ...(topElementAtLink ? { topElementAtLink } : {}),
         diagnostics: diagnostics.snapshot(),

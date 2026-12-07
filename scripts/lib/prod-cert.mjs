@@ -12,6 +12,7 @@
 import {
   missingCaseChecks,
   qualifyCheck,
+  qualifyCollectedCheck,
   servedBuildBlocker,
 } from './prod-cert-evidence.mjs';
 // Cone probes and HTTP helpers live in prod-cert-probes.mjs (size baseline).
@@ -367,6 +368,9 @@ export function stepChecks(
       endedAt: step.endedAt,
       summary: step.summary ?? '',
       evidence: step.evidence ?? null,
+      ...(step.previewProducerStatus
+        ? { previewProducerStatus: step.previewProducerStatus }
+        : {}),
       ...(step.failureClass ? { failureClass: step.failureClass } : {}),
     };
     const prior = checks.findIndex(c => c.id === step.id);
@@ -402,6 +406,7 @@ export async function runProductionCertification({
   now = () => new Date().toISOString(),
   steps = [],
   authStatus = 'unknown',
+  previewJobStatus = 'unknown',
   runUrl = null,
   expectedSha = null,
   profileHandle = 'tim',
@@ -445,8 +450,14 @@ export async function runProductionCertification({
             qualifyCheck({ ...check, evidence: probeEvidence }, surface, target)
           )
         );
-      const present = (stepState.bySurface[surface] ?? []).map(check =>
-        qualifyCheck(check, surface, target)
+      const present = (stepState.bySurface[surface] ?? []).map(
+        ({ previewProducerStatus, ...check }) =>
+          qualifyCollectedCheck(
+            check,
+            surface,
+            target,
+            previewProducerStatus ?? previewJobStatus
+          )
       );
       checks.push(
         ...present,
@@ -457,7 +468,7 @@ export async function runProductionCertification({
         ).map(check =>
           check.id.startsWith('pen.')
             ? check
-            : qualifyCheck(check, surface, target)
+            : qualifyCollectedCheck(check, surface, target, previewJobStatus)
         ),
         ...missingBrowserChecks({
           surface,

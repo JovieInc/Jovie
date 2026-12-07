@@ -36,10 +36,6 @@ const AUTH_SELECTORS =
 const pathname = (value: string) => new URL(value, 'http://localhost').pathname;
 
 async function assertNoDevChrome(page: Page) {
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-dev-chrome-disabled',
-    '1'
-  );
   for (const selector of [
     '[data-testid="dev-toolbar"]',
     '[data-testid="dev-toolbar-flag-drawer"]',

@@ -50,6 +50,9 @@ on:
       staging_state:
         description: Terminal state of the staging generation.
         value: ${{ jobs.staging-deployment-receipt.outputs.staging_refresh_outcome }}
+      staging_gate_decision:
+        description: Golden Path staging gate verdict for this SHA (pass, bypass, superseded, blocked).
+        value: ${{ jobs.staging-golden-path-gate.outputs.decision }}
       staging_deployment_id:
         description: Exact immutable staging deployment ID.
         value: ${{ jobs.staging-deployment-receipt.outputs.deployment_id }}
@@ -215,7 +218,7 @@ jobs:
       - name: Pull env (staging preview)
         # Always pull project metadata/env; the deploy CLI reads
         # .vercel/project.json even for prebuilt deploys.
-        timeout-minutes: 10
+        timeout-minutes: 3
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -377,7 +380,7 @@ jobs:
         run: node .github/scripts/vercel-on-demand-ledger.mjs
 
       - name: Deploy (staging preview, prebuilt)
-        timeout-minutes: 10
+        timeout-minutes: 8
         id: deploy
         run: |
           staging_deploy() {
@@ -428,8 +431,9 @@ jobs:
             if [ -n "${PROD_DATABASE_HOST:-}" ]; then set -- "$@" --env PROD_DATABASE_HOST; fi
             if [ -n "${PROD_DATABASE_HOSTS:-}" ]; then set -- "$@" --env PROD_DATABASE_HOSTS; fi
 
-            for i in {1..3}; do
-              if bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url "$@" \
+            for i in 1 2; do
+              local deploy_status=0
+              bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url "$@" \
                 --env VERCEL_AUTOMATION_BYPASS_SECRET \
                 --env NEXT_PUBLIC_APP_URL \
                 --env NEXT_PUBLIC_PROFILE_URL \
@@ -449,12 +453,12 @@ jobs:
                 --env AI_GATEWAY_API_KEY \
                 --env NEXT_PUBLIC_TURNSTILE_SITE_KEY \
                 --env TURNSTILE_SECRET_KEY \
-                --meta "githubCommitSha=${VERCEL_GIT_COMMIT_SHA}"; then
-                break
+                --meta "githubCommitSha=${VERCEL_GIT_COMMIT_SHA}" || deploy_status=$?
+              if [ "$deploy_status" -eq 0 ] || [ "$deploy_status" -eq 75 ] || [ "$i" -eq 2 ]; then
+                return "$deploy_status"
               fi
-              echo "Vercel deploy attempt $i failed, retrying in 10s..."
+              echo "Vercel deploy attempt $i failed (exit $deploy_status), retrying in 10s..."
               sleep 10
-              if [ "$i" -eq 3 ]; then exit 1; fi
             done
           }
           export -f staging_deploy
@@ -467,11 +471,10 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_GIT_COMMIT_SHA: ${{ inputs.expected_sha }}
-          # The closed staging artifact contains more than Vercel's 15k plain
-          # upload limit. Give the archive path the full prebuilt budget.
+          # Leave time for two archive attempts, inspect, and retry delay.
+          VERCEL_DEPLOY_ARCHIVE_TIMEOUT_SECONDS: '180'
           VERCEL_ENABLE_PLAIN_PREBUILT_FALLBACK: 'false'
-          # The in-job prebuilt artifact is the thing canary verifies. A source
-          # fallback would silently discard it and repeat the slow server build.
+          # Canary verifies this prebuilt artifact. A source build would replace it.
           VERCEL_ENABLE_SOURCE_FALLBACK: 'false'
           # Inspect once for an immediate BLOCKED response. The next step
           # owns the readiness wait and its separate time budget.
@@ -935,11 +938,12 @@ jobs:
       # distinguish silent-no-op regressions from generic promote failures.
       # Values distinguish production artifact, promotion state, and canonical
       # alias convergence failures for deploy-notify and Gem diagnosis.
-      # Journey-gate stays last. GitHub || returns the first truthy subtype, and
-      # the deploy contract matches the stage → performance → promote → verify
-      # chain verbatim. The gate runs before promote, so a block still surfaces
-      # when those earlier subtypes are empty.
-      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
+      # Journey-preflight sits after domain-guard so idle/red Golden Path
+      # evidence fails before the staged build. Journey-gate stays last after
+      # verify so GitHub || still matches the stage → performance → promote →
+      # verify chain when preflight deferred. A late block still surfaces when
+      # those earlier subtypes are empty.
+      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
       production_deployment_id: ${{ steps.stage-production.outputs.production_deployment_id }}
       production_deployment_url_b64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
       previous_production_deployment_id: ${{ steps.promote.outputs.previous_production_deployment_id }}
@@ -982,6 +986,100 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           bash "$GITHUB_WORKSPACE/.github/scripts/recheck-main-lineage.sh" "at production mutation"
+      # Fail-fast journey range check (JOV-5937). Same trusted CLI as the late
+      # wait-900 gate, but wait-0 + defer-in-flight: idle missing/red evidence
+      # fails before the ~7 min staged build; an in-flight Golden Path walk
+      # defers to the existing gate so green releases are not slowed. Checkout
+      # uses the late-gate with-fields (isTrustedGateToolingCheckout) under a
+      # different step name so the late "Checkout trusted promotion gate
+      # tooling" step still immediately precedes journey-gate. Remove the
+      # tooling tree before vercel build so the extra path is not an input.
+      # Wait-0 uses github.token (job already has actions:read). A Jovie Bot
+      # app token here is token-before-artifacts: Playwright producers run
+      # later in this job, and create-github-app-token must stay after them.
+      - name: Checkout trusted promotion preflight tooling
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: promotion-gate-tooling
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts/promotion-gate-ci.mjs
+            scripts/promotion-journey-gate.mjs
+            scripts/lib/release-range-risk.mjs
+            scripts/lib/ci-harness.mjs
+            scripts/lib/promotion-journey-evidence.mjs
+            .github/ci-harness/manifest.json
+            packages/api-client/package.json
+            packages/api-client/cache.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+          sparse-checkout-cone-mode: false
+      - name: Fail-fast pre-promotion journey range check
+        id: journey-preflight
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          CANDIDATE_SHA: ${{ inputs.expected_sha }}
+          PROMOTION_JOURNEY_OVERRIDE: ${{ inputs.promotion_journey_override }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          REPO: ${{ github.repository }}
+        run: |
+          gate_dir="$RUNNER_TEMP/journey-preflight"
+          gate_tools="$GITHUB_WORKSPACE/promotion-gate-tooling"
+          mkdir -p "$gate_dir"
+          cleanup_preflight_tooling() {
+            rm -rf "$gate_tools"
+          }
+          trap cleanup_preflight_tooling EXIT
+          if [ ! -f "$gate_tools/scripts/promotion-gate-ci.mjs" ] ||
+            [ ! -f "$gate_tools/scripts/promotion-journey-gate.mjs" ]; then
+            echo "::error::Trusted promotion preflight tooling is missing from the workflow ref."
+            exit 1
+          fi
+          inspect_file="$gate_dir/inspect.json"
+          build_info_file="$gate_dir/build-info.json"
+          if ! ./node_modules/.bin/vercel inspect jov.ie --format=json --scope "$VERCEL_ORG_ID" >"$inspect_file"; then
+            echo "::error::vercel inspect jov.ie failed; live production deployment id is unresolved."
+            : >"$inspect_file"
+          fi
+          if ! curl --fail --silent --show-error \
+            --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
+            https://jov.ie/api/health/build-info >"$build_info_file"; then
+            echo "::error::Canonical production build-info is unavailable."
+            : >"$build_info_file"
+          fi
+          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
+          node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
+          # Wait 0: fail immediately when evidence is idle/missing/red.
+          # Defer only while Golden Path for this candidate is still in flight.
+          node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 0 --defer-in-flight true
+          if [ -f "$gate_dir/evidence/.deferred" ]; then
+            echo "::notice::Journey preflight deferred; Golden Path is in flight for $CANDIDATE_SHA."
+            exit 0
+          fi
+          args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
+          while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
+          if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then
+            printf '%s' "$PROMOTION_JOURNEY_OVERRIDE" > "$gate_dir/override.json"
+            args+=(--override "$gate_dir/override.json")
+          fi
+          if ! node "$gate_tools/scripts/promotion-journey-gate.mjs" "${args[@]}"; then
+            echo "::error::Promotion blocked by the fail-fast auth/billing journey preflight (see decision above)."
+            echo "failure_subtype=journey_gate_blocked" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
       # This is deliberately a restore-only cache by default. The cache is a
       # Next compiler/build cache, never a Vercel deployment artifact. Writes
       # require the repository variable JOVIE_PRODUCTION_NEXT_CACHE_SAVE=true
@@ -1478,6 +1576,8 @@ jobs:
           staged_alias_guard() {
             local args=()
             for route in "$@"; do args+=(--route-id "$route"); done
+            export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"
+            export RELEASE_BROWSER_TRAFFIC_SHA="$EXPECTED_COMMIT_SHA"
             CI=true pnpm exec tsx scripts/performance-budgets-guard.ts \
               --base-url "$deployment_url" \
               --runs 5 \
@@ -1542,6 +1642,15 @@ jobs:
             fail_performance_gate "Exact staged-build performance lane failed (authenticated/entry exit $authenticated_lane_status, public-profile exit $public_lane_status)."
           fi
           echo "performance_status=passed" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve candidate alias browser traffic receipt
+        if: ${{ always() && steps.performance-gate.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alias-browser-traffic-candidate-${{ inputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/alias-browser-traffic.ndjson
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Recheck main immediately before production promotion
         id: final-current
@@ -1724,10 +1833,140 @@ jobs:
           path: apps/web/.next/cache
           key: ${{ steps.production-next-cache-restore.outputs.cache-primary-key }}
 
-  staging-deployment-receipt:
-    name: Preserve exact staging deployment receipt
+  # Golden Path gate (founder rule, 2026-11-28): production promotion of a SHA
+  # is blocked unless the Golden Path walk passed on staging.jov.ie serving
+  # exactly that SHA. No flag, no shadow mode.
+  staging-golden-path-walk:
+    name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
     if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' }}
+    # Stripe TEST keys live on Preview - jovie (same custody as the post-deploy
+    # canary walk and claim-checkout-dogfood).
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+    outputs:
+      state: ${{ steps.record.outputs.state }}
+      failing_step: ${{ steps.record.outputs.failing_step }}
+      observed_sha: ${{ steps.record.outputs.observed_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+      - name: Derive the canary passage key
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET --no-fallback -- \
+            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+      - name: Walk homepage, signup and paid Stripe TEST checkout on staging
+        id: walk
+        env:
+          WALK_STEPS: surface,signup-shell,claim-checkout
+          WALK_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/golden-path-cert-steps.jsonl
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          # staging.jov.ie runs on the isolated stg DB: its OTP is read there,
+          # bound to this exact deployment (JOV-16647).
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh"
+      - name: Record walk outcome
+        id: record
+        if: ${{ always() }}
+        env:
+          WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
+        run: |
+          set -euo pipefail
+          # No result file means the walk job broke before it could report;
+          # the gate treats that as a failed walk.
+          if [ -s "$WALK_RESULT_FILE" ] && jq -e '.schema == "jovie.golden-path-walk/v1"' "$WALK_RESULT_FILE" >/dev/null; then
+            {
+              echo "state=$(jq -r '.state' "$WALK_RESULT_FILE")"
+              echo "failing_step=$(jq -r '.failingStep' "$WALK_RESULT_FILE")"
+              echo "observed_sha=$(jq -r '.observedSha' "$WALK_RESULT_FILE")"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "state=failed"
+              echo "failing_step=walk-job-infrastructure"
+              echo "observed_sha="
+            } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload walk result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-golden-path-walk-${{ inputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/golden-path-walk.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Decides pass | superseded | bypass | blocked, keeps the one deduped Linear
+  # repair issue honest, and records the audit trail. Red only when blocked.
+  staging-golden-path-gate:
+    name: Golden Path staging gate
+    needs: [staging-golden-path-walk]
+    if: ${{ always() && inputs.release_mode == 'staging' && (needs.staging-golden-path-walk.result == 'success' || needs.staging-golden-path-walk.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      reason: ${{ steps.gate.outputs.reason }}
+      failing_step: ${{ steps.gate.outputs.failing_step }}
+      repair_issue: ${{ steps.gate.outputs.repair_issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Decide the Golden Path gate
+        id: gate
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WALK_STATE: ${{ needs.staging-golden-path-walk.outputs.state }}
+          WALK_FAILING_STEP: ${{ needs.staging-golden-path-walk.outputs.failing_step }}
+          WALK_OBSERVED_SHA: ${{ needs.staging-golden-path-walk.outputs.observed_sha }}
+          WALK_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          GATE_OUT_DIR: ${{ runner.temp }}/golden-path-gate
+        run: node scripts/golden-path-staging-gate.mjs
+      - name: Upload gate decision and bypass audit
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-path-gate-${{ inputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/golden-path-gate/golden-path-gate.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  staging-deployment-receipt:
+    name: Preserve exact staging deployment receipt
+    needs: [deploy-staging, alias-staging, staging-golden-path-gate]
+    # No receipt unless the Golden Path walk passed on this exact SHA, or a
+    # valid audited repair bypass applied (scripts/lib/golden-path-staging-gate.mjs).
+    if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' && needs.staging-golden-path-gate.result == 'success' && (needs.staging-golden-path-gate.outputs.decision == 'pass' || needs.staging-golden-path-gate.outputs.decision == 'bypass') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -1950,11 +2189,19 @@ jobs:
           SOURCE_CI_COMPLETED_AT: ${{ github.event.workflow_run.updated_at }}
           SOURCE_CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           SOURCE_CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          GOLDEN_PATH_DECISION: ${{ needs.staging-golden-path-gate.outputs.decision }}
+          GOLDEN_PATH_FAILING_STEP: ${{ needs.staging-golden-path-gate.outputs.failing_step }}
+          GOLDEN_PATH_REPAIR_ISSUE: ${{ needs.staging-golden-path-gate.outputs.repair_issue }}
+          GOLDEN_PATH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
         run: |
           set -euo pipefail
           current_main="$(bash "$GITHUB_WORKSPACE/.github/scripts/resolve-main-sha.sh" "$GITHUB_REPOSITORY")"
           [[ "$current_main" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "${GOLDEN_PATH_DECISION:-}" == pass || "${GOLDEN_PATH_DECISION:-}" == bypass ]] || {
+            echo "::error::No staging receipt without a passing Golden Path gate (decision: ${GOLDEN_PATH_DECISION:-none})."
+            exit 1
+          }
           latency_seconds=$(( $(date -u +%s) - $(date -u -d "$SOURCE_CI_COMPLETED_AT" +%s) ))
           slo_state=within_target
           [ "$latency_seconds" -le 180 ] || slo_state=over_target
@@ -1975,6 +2222,10 @@ jobs:
             --arg sloState "$slo_state" \
             --argjson latencySeconds "$latency_seconds" \
             --arg observedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg goldenDecision "${GOLDEN_PATH_DECISION:-}" \
+            --arg goldenFailingStep "${GOLDEN_PATH_FAILING_STEP:-}" \
+            --arg goldenRepairIssue "${GOLDEN_PATH_REPAIR_ISSUE:-}" \
+            --arg goldenRunUrl "${GOLDEN_PATH_RUN_URL:-}" \
             '{
               schema: $schema,
               state: $state,
@@ -1995,6 +2246,13 @@ jobs:
               exactIdentity: "passed",
               routeSmoke: "passed",
               privacy: "robots-block-all-and-http-noindex",
+              goldenPath: {
+                sha: $sha,
+                decision: $goldenDecision,
+                failingStep: $goldenFailingStep,
+                repairIssue: $goldenRepairIssue,
+                runUrl: $goldenRunUrl
+              },
               observedAt: $observedAt
             }' > "$RUNNER_TEMP/staging-deployment-receipt.json"
           {

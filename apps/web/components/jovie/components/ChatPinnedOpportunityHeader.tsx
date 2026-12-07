@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { X } from 'lucide-react';
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
 import { cn } from '@/lib/utils';
@@ -42,15 +42,17 @@ export function ChatPinnedOpportunityHeader({
             {card.why}
           </p>
         </div>
-        <PlainButton
+        <Button
+          variant='ghost'
+          size='icon-sm'
           type='button'
           onClick={onUnpin}
-          className='relative before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-tertiary-token transition-colors duration-fast hover:bg-surface-0 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40'
+          className='shrink-0'
           aria-label='Unpin Opportunity'
           data-testid='chat-pinned-opportunity-unpin'
         >
-          <X className='h-3.5 w-3.5' strokeWidth={2.25} />
-        </PlainButton>
+          <X aria-hidden='true' className='h-3.5 w-3.5' strokeWidth={2.25} />
+        </Button>
       </div>
     </div>
   );

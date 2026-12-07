@@ -1,7 +1,7 @@
 name: Sentry Autofix Recurrence
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Ops
-# necessary-trust-boundary: A main-only job evaluates registered Sentry validation observations against the verified production artifact with a read-only Jovie Bot token; source PRs never reach it.
+# necessary-trust-boundary: A main-only job evaluates registered Sentry validation observations against the verified production artifact with a repository-scoped read-only job token; source PRs never reach it.
 # revisit-trigger: Remove the clock dispatch and schedule when Sentry emits a regression-resolved webhook Jovie can consume.
 # clock-class: production-liveness
 
@@ -38,6 +38,7 @@ jobs:
     environment:
       name: Production – jovie
     permissions:
+      actions: read # Read and verify Production Verified marker artifacts.
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,31 +54,21 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - uses: ./.github/actions/setup-doppler
-
-      - name: Generate read-only Jovie Bot token
-        id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          app-id: ${{ vars.AGENTS_APP_ID }}
-          private-key: ${{ secrets.AGENTS_APP_PRIVATE_KEY }}
-          permission-contents: read
-          permission-pull-requests: read
-          permission-issues: read
-
       - name: Run registered Sentry validation observations
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
         run: |
           set -euo pipefail
           git rev-parse HEAD > "$RUNNER_TEMP/sentry-recurrence-source-revision.txt"
-          doppler run --project jovie-web --config prd \
-            --only-secrets=LINEAR_API_KEY --no-fallback -- \
-            env -u DOPPLER_TOKEN node scripts/sentry-autofix-recurrence.mjs | tee "$RUNNER_TEMP/sentry-recurrence-observation.json"
+          if [[ -z "$LINEAR_API_KEY" ]]; then
+            echo "::error::LINEAR_API_KEY is required for Sentry recurrence observations"
+            exit 1
+          fi
+          node scripts/sentry-autofix-recurrence.mjs | tee "$RUNNER_TEMP/sentry-recurrence-observation.json"
 
       - name: Preserve the bounded observation receipt
         if: ${{ always() }}

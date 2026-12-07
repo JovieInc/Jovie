@@ -8,6 +8,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { NEW_CHAT_REQUESTED_EVENT } from '@/lib/chat/new-chat-intent';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
+  mockUseChatConversationsQuery,
   mockUsePathname,
   renderDashboardNav,
   resetDashboardNavTestMocks,
@@ -50,7 +51,13 @@ describe('Linear-scale density (founder lock 2026-09-25)', () => {
     const destinations = Array.from(
       document.querySelectorAll('[data-navigation-item-id]')
     ).map(element => element.getAttribute('data-navigation-item-id'));
-    expect(destinations).toEqual(['chat', 'presence', 'library', 'audience']);
+    expect(destinations).toEqual([
+      'chat',
+      'library',
+      'audience',
+      'presence',
+      'tasks',
+    ]);
   });
 });
 
@@ -83,6 +90,15 @@ describe('DashboardNav route warming', () => {
       }
     }
   );
+
+  it('does not fetch sidebar history when the Chat header owns history', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    renderDashboardNav({ renderFn: render });
+    expect(mockUseChatConversationsQuery).toHaveBeenCalledWith({
+      limit: 10,
+      enabled: false,
+    });
+  });
 
   it('keeps history out of Settings while preserving New Chat on Work', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.SETTINGS);
@@ -163,7 +179,7 @@ describe('DashboardNav route warming', () => {
       renderFn: render,
     });
 
-    for (const label of ['New Chat', 'Identity', 'Work', 'Audience']) {
+    for (const label of ['New Chat', 'Work', 'Audience', 'Profile', 'Tasks']) {
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'data-prefetch',
         'false'
@@ -177,7 +193,7 @@ describe('DashboardNav route warming', () => {
     }
     const attention = document.querySelector('[data-inbox-attention]');
     expect(attention).toHaveAttribute('data-prefetch', 'false');
-    for (const label of ['Library', 'Links', 'Contacts', 'Calendar', 'Tasks']) {
+    for (const label of ['Library', 'Links', 'Contacts', 'Calendar']) {
       expect(
         screen.queryByRole('link', { name: label })
       ).not.toBeInTheDocument();
@@ -458,7 +474,8 @@ it('keeps Home alongside the three workspace destinations on the Pen rail', asyn
     screen
       .getAllByRole('link')
       .map(link => link.getAttribute('data-navigation-item-id'))
-  ).toEqual(['chat', 'home', 'presence', 'library', 'audience']);
-  expect(screen.getByRole('button', { name: 'Search Jovie' })).toBeVisible();
+  ).toEqual(['chat', 'home', 'library', 'audience', 'presence', 'tasks']);
+  // Search lives in the top bar (HeaderSearchField), not the sidebar.
+  expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });

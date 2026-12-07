@@ -1,14 +1,8 @@
 'use client';
 
+import { LineChart, METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import { useMemo, useState } from 'react';
 import type { MoneyTrendPoint } from '@/lib/finance/metrics';
-
-/**
- * Restrained historical trend plot for the Money overview (JOV-4618).
- * Pure SVG — no chart bundle, no animation (reduced-motion safe by
- * construction). Windows 30D / 90D / 1Y / All; series toggles; a visually
- * hidden table provides the same data to screen readers.
- */
 
 const WINDOWS = [
   { id: '30d', label: '30D', days: 30 },
@@ -20,22 +14,24 @@ const WINDOWS = [
 type WindowId = (typeof WINDOWS)[number]['id'];
 
 const SERIES = [
+  { key: 'income', label: 'Income', metric: 'revenue', dash: undefined },
   {
-    key: 'income',
-    label: 'Income',
-    color: 'var(--color-accent-green, #2f9e44)',
+    key: 'personalExpenses',
+    label: 'Personal Spend',
+    metric: 'other',
+    dash: '1 3',
   },
-  { key: 'personalExpenses', label: 'Personal Spend', color: '#e8590c' },
-  { key: 'creatorExpenses', label: 'Creator Spend', color: '#7048e8' },
-  { key: 'netCashFlow', label: 'Net Cash Flow', color: '#868e96' },
-  { key: 'cashBalance', label: 'Cash Balance', color: '#1c7ed6' },
+  {
+    key: 'creatorExpenses',
+    label: 'Creator Spend',
+    metric: 'other',
+    dash: '3 3',
+  },
+  { key: 'netCashFlow', label: 'Net Cash Flow', metric: 'other', dash: '6 3' },
+  { key: 'cashBalance', label: 'Cash Balance', metric: 'other', dash: '9 3' },
 ] as const;
 
 type SeriesKey = (typeof SERIES)[number]['key'];
-
-const W = 720;
-const H = 240;
-const PAD = { top: 12, right: 8, bottom: 24, left: 8 };
 
 function sliceWindow(points: MoneyTrendPoint[], days: number) {
   if (!Number.isFinite(days)) return points;
@@ -61,31 +57,16 @@ export function MoneyTrendChart({
     [points, window.days]
   );
 
-  const max = useMemo(() => {
-    let m = 0;
-    for (const p of data) {
-      for (const s of SERIES) {
-        if (!visible.has(s.key)) continue;
-        m = Math.max(m, Math.abs(p[s.key]));
-      }
-    }
-    return m || 1;
-  }, [data, visible]);
-
-  const pathFor = (key: SeriesKey) => {
-    if (data.length === 0) return '';
-    const stepX =
-      data.length > 1 ? (W - PAD.left - PAD.right) / (data.length - 1) : 0;
-    const zeroY = PAD.top + (H - PAD.top - PAD.bottom) / 2;
-    const halfH = (H - PAD.top - PAD.bottom) / 2;
-    return data
-      .map((p, i) => {
-        const x = PAD.left + i * stepX;
-        const y = zeroY - (p[key] / max) * halfH;
-        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
-  };
+  const plotted = useMemo(
+    () =>
+      SERIES.filter(series => visible.has(series.key)).map(series => ({
+        id: series.key,
+        metric: series.metric,
+        dash: series.dash,
+        values: data.map(point => point[series.key]),
+      })),
+    [data, visible]
+  );
 
   const toggle = (key: SeriesKey) => {
     setVisible(prev => {
@@ -95,10 +76,6 @@ export function MoneyTrendChart({
       return next;
     });
   };
-
-  const summary = `${data.length} daily points. Peak absolute value ${Math.round(
-    max
-  ).toLocaleString()} across visible series.`;
 
   return (
     <div data-testid='money-trend-chart'>
@@ -131,65 +108,39 @@ export function MoneyTrendChart({
               onClick={() => toggle(s.key)}
               className='flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-secondary-token'
             >
-              <span
-                aria-hidden
-                className='inline-block h-2 w-2 rounded-full'
-                style={{
-                  backgroundColor: s.color,
-                  opacity: visible.has(s.key) ? 1 : 0.25,
-                }}
-              />
+              <svg
+                aria-hidden='true'
+                width='16'
+                height='8'
+                opacity={visible.has(s.key) ? 1 : 0.25}
+              >
+                <line
+                  x1='0'
+                  x2='16'
+                  y1='4'
+                  y2='4'
+                  stroke={METRIC_COLOR[s.metric]}
+                  strokeDasharray={s.dash}
+                />
+              </svg>
               {s.label}
             </button>
           ))}
         </fieldset>
       </div>
 
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className='h-56 w-full'
-        role='img'
-        aria-label={`Money trend, ${window.label} window. ${summary}`}
-      >
-        <line
-          x1={PAD.left}
-          x2={W - PAD.right}
-          y1={PAD.top + (H - PAD.top - PAD.bottom) / 2}
-          y2={PAD.top + (H - PAD.top - PAD.bottom) / 2}
-          stroke='currentColor'
-          strokeOpacity={0.15}
-          strokeDasharray='3 4'
-        />
-        {SERIES.filter(s => visible.has(s.key)).map(s => (
-          <path
-            key={s.key}
-            d={pathFor(s.key)}
-            fill='none'
-            stroke={s.color}
-            strokeWidth={s.key === 'cashBalance' ? 2 : 1.5}
-            strokeOpacity={s.key === 'netCashFlow' ? 0.9 : 0.85}
+      <div className='flex h-56 flex-col'>
+        <div className='min-h-0 flex-1'>
+          <LineChart
+            series={plotted}
+            label={`Money trend, ${window.label} window. ${data.length} daily points.`}
           />
-        ))}
-        {data.length > 0 && (
-          <>
-            <text
-              x={PAD.left}
-              y={H - 6}
-              className='fill-current text-3xs text-tertiary-token'
-            >
-              {data[0].date}
-            </text>
-            <text
-              x={W - PAD.right}
-              y={H - 6}
-              textAnchor='end'
-              className='fill-current text-3xs text-tertiary-token'
-            >
-              {data[data.length - 1].date}
-            </text>
-          </>
-        )}
-      </svg>
+        </div>
+        <div className='flex h-5 justify-between text-3xs text-tertiary-token tabular-nums'>
+          <span>{data[0]?.date}</span>
+          <span>{data.length > 1 ? data.at(-1)?.date : null}</span>
+        </div>
+      </div>
     </div>
   );
 }

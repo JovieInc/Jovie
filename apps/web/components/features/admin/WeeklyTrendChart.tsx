@@ -1,7 +1,7 @@
 'use client';
 
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import dynamic from 'next/dynamic';
-import { DATA_SERIES } from '@/lib/design/metric-tone';
 
 interface WeeklyTrendChartProps {
   readonly data: Array<{
@@ -22,9 +22,10 @@ export function formatWeekLabel(dateStr: string): string {
   });
 }
 
-// Funnel stages are ordered data, not status or actions (ASR-041): one
-// neutral ramp from quiet to bright, so Paid reads strongest.
-const [SCRAPED, CONTACTED, SIGNUPS, PAID] = DATA_SERIES.ordered;
+const SCRAPED = METRIC_COLOR.other;
+const CONTACTED = METRIC_COLOR.other;
+const SIGNUPS = METRIC_COLOR.other;
+const PAID = METRIC_COLOR.other;
 
 const LEGEND_ITEMS = [
   { key: 'scraped', label: 'Scraped', color: SCRAPED },
@@ -71,6 +72,7 @@ const LazyTrendChart = dynamic(
                 type='monotone'
                 dataKey='scraped'
                 stroke={SCRAPED}
+                strokeDasharray='2 3'
                 strokeWidth={1.5}
                 dot={false}
               />
@@ -78,6 +80,7 @@ const LazyTrendChart = dynamic(
                 type='monotone'
                 dataKey='contacted'
                 stroke={CONTACTED}
+                strokeDasharray='5 3'
                 strokeWidth={1.5}
                 dot={false}
               />
@@ -85,6 +88,7 @@ const LazyTrendChart = dynamic(
                 type='monotone'
                 dataKey='signups'
                 stroke={SIGNUPS}
+                strokeDasharray='8 3'
                 strokeWidth={1.5}
                 dot={false}
               />

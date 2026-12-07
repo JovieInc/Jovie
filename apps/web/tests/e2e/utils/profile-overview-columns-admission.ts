@@ -5,6 +5,7 @@ import {
   waitForSettledProfileLayout,
 } from './profile-admission-layout';
 import { expectedPublicProfileLayout } from './profile-desktop-surface';
+import { registerProfileFeaturedArtAdmissionTests } from './profile-featured-art-admission';
 import { auditPublicProfileLayout } from './public-profile-layout-invariant';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
@@ -106,4 +107,7 @@ export function registerProfileOverviewColumnTests() {
     expect(codes).toContain('desktop_card_outside_column');
     expect(codes).toContain('desktop_column_overlap');
   });
+
+  // Mobile home: the featured card's reserved height and art size (Pen D14lo6).
+  registerProfileFeaturedArtAdmissionTests();
 }

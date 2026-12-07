@@ -64,6 +64,47 @@ class FailureEvidenceTest(unittest.TestCase):
                 self.assertEqual(event["cls"], "flaky-infra")
 
 
+class RouteBudgetGrowthTest(unittest.TestCase):
+    def test_vitest_budget_growth_syncs_main(self):
+        cases = (
+            ('group-integration', 'route-group policy > the actual CLI exits 0',
+             'routes./app/chat grew 822 -> 1385'),
+            ('ratchet', 'route-js-budget --write > writes baselines the next run passes',
+             'groups.admin.baselineKb grew 1124 -> 1345'),
+        )
+        logs = []
+        for suite, title, growth in cases:
+            lines = (
+                f' FAIL  scripts/route-js-budget-{suite}.test.ts > {title}',
+                f'AssertionError: ::error::{growth}',
+                '::error::groups.dashboard.baselineKb grew 1199 -> 1385',
+            )
+            log = '\n'.join(lines + ('', '- Expected', '+ Received', 'Tests  1 failed'))
+            logs.append('\n'.join(
+                f'Unit Tests\tRun Vitest\t2026-11-13T03:11:53.2279082Z {line}'
+                for line in log.splitlines()
+            ))
+
+        annotated = logs[0].replace('Z AssertionError', 'Z ##[error]AssertionError')
+        for log in (*logs, '\n'.join(logs), annotated):
+            with self.subTest(log=log):
+                route = classes.classify(pr('Unit Tests'), {'Unit Tests': log})
+                self.assertEqual((route['cls'], route['action']), ('route-budget-growth', 'sync-main'))
+
+    def test_growth_with_another_cli_error_or_test_failure_stays_with_agent(self):
+        growth = '::error::routes./app/chat grew 822 -> 1385\n'
+        for other in (
+            '::error::/app/chat ships 900 KB gzip initial JS; its baseline is 822 KB\n',
+            ' FAIL scripts/route-js-budget-ratchet.test.ts > another test\n'
+            'AssertionError: expected 1 to be +0\n',
+            ' FAIL scripts/unrelated.test.ts > logs a budget error\n'
+            'AssertionError: ::error::routes./app/chat grew 822 -> 1385\n',
+        ):
+            with self.subTest(other=other):
+                route = classes.classify(pr('Unit Tests'), {'Unit Tests': growth + other})
+                self.assertEqual(route['action'], 'agent')
+
+
 def lane_harness():
     """Reuse the collected lane_runner tests when pytest already loaded them."""
     for module in sys.modules.values():

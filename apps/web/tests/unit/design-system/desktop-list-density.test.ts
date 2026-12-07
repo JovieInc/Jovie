@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { TABLE_ROW_MODES } from '@/components/organisms/table/table.styles';
+import {
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+} from '@/components/organisms/table/table.styles';
 
 const WEB_ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -16,22 +19,28 @@ function source(relativePath: string): string {
 }
 
 describe('desktop list density', () => {
-  it('keeps the shared dense row at the 32px desktop scale as the sole mode', () => {
-    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense']);
+  it('keeps the shared default dense row at 32px beside the explicit 44px people mode', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
+    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense', 'compact', 'list']);
     expect(TABLE_ROW_MODES.dense).toEqual({
       rowHeight: 32,
       contentHeight: 24,
     });
+    expect(TABLE_ROW_MODES.list).toEqual({
+      rowHeight: 44,
+      contentHeight: 36,
+    });
   });
 
-  it('renders signed-in release rows on the dense shell frame', () => {
+  it('renders Work release rows at 44px with one fixed art slot', () => {
     const row = source(
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx'
     );
 
-    expect(row).toContain("density='dense'");
-    expect(row).toContain('h-8');
-    expect(row).toContain('size={20}');
+    expect(row).toContain("density='standard'");
+    expect(row).toContain('h-11');
+    expect(row).toContain('SHELL_RELEASE_ART_SLOT_PX');
+    expect(row).toContain('data-shell-release-art-slot');
     expect(row).not.toContain("density='spacious'");
     expect(row).not.toContain('size={40}');
   });

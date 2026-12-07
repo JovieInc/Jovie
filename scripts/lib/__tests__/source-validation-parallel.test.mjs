@@ -63,11 +63,23 @@ function execute(lane, fail = '', nested = false) {
     writeFileSync(log, '');
     const selectors = join(dir, 'selectors');
     writeFileSync(selectors, '');
+    const diagnostics = join(dir, 'diagnostics');
+    writeFileSync(diagnostics, '');
     const contract = join(dir, 'contract.sh');
     writeFileSync(contract, script);
     writeFileSync(
       join(dir, 'git'),
-      '#!/bin/sh\n[ "$1" != rev-parse ] || printf "%s" "$EXPECTED_HEAD"\n',
+      `#!/bin/sh
+[ "$1" = rev-parse ] || exit 0
+# CI-106 pin check: workflow expressions collapse to "main" in this fixture.
+if [ "$2" = HEAD ]; then
+  printf '%s' "$EXPECTED_HEAD"
+elif [ "\${2#origin/}" != "$2" ]; then
+  printf '%s' 'main'
+else
+  printf '%s' "$EXPECTED_HEAD"
+fi
+`,
       { mode: 0o755 }
     );
     for (const name of ['node', 'pnpm']) {
@@ -76,6 +88,7 @@ function execute(lane, fail = '', nested = false) {
         `#!/bin/sh
 printf '%s\\n' '${name}'\" $*\" >> "$COMMAND_LOG"
 printf '%s\\n' "\${SOURCE_VALIDATION_LANE-unset}" >> "$SELECTOR_LOG"
+printf '%s\\n' "\${WEB_TEST_TYPECHECK_DIAGNOSTICS-unset}" >> "$DIAGNOSTICS_LOG"
 [ '${name}'\" $*\" != "$FAIL_COMMAND" ] || exit 23
 if [ '${name}' = pnpm ] && [ "$*" = ci:control:test ] && [ "$FIXTURE_NESTED_CONTRACT" = true ] && [ "\${FIXTURE_NESTED_ACTIVE:-}" != true ]; then
   FIXTURE_NESTED_ACTIVE=true bash "$FIXTURE_CONTRACT"
@@ -93,6 +106,8 @@ fi
         EXPECTED_HEAD: 'a'.repeat(40),
         COMMAND_LOG: log,
         SELECTOR_LOG: selectors,
+        DIAGNOSTICS_LOG: diagnostics,
+        WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
         FAIL_COMMAND: fail,
         SOURCE_VALIDATION_LANE: lane,
         FIXTURE_NESTED_CONTRACT: String(nested),
@@ -103,6 +118,10 @@ fi
       ...result,
       commands: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean),
       selectors: readFileSync(selectors, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean),
+      diagnostics: readFileSync(diagnostics, 'utf8')
         .trim()
         .split('\n')
         .filter(Boolean),
@@ -117,9 +136,11 @@ test('required parallel source lanes execute exactly the complete serial contrac
   assert.deepEqual(lanes, [
     'types',
     'test-types',
+    'stories-scripts',
     'lint',
     'components',
-    'control',
+    'control-contracts',
+    'cli',
     'workflows',
   ]);
   assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
@@ -152,12 +173,44 @@ test('each assigned command fails its required source lane and unknown lanes fai
   assert.notEqual(execute('unknown').status, 0);
 });
 
+test('compiler observations are scoped to the web-test command', () => {
+  const result = execute('all', '', true);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    result.diagnostics,
+    result.commands.map(command =>
+      command === 'pnpm --filter @jovie/web run typecheck:tests' ? '1' : 'unset'
+    )
+  );
+});
+
+test('residual source workers own the exact bounded command groups', () => {
+  for (const [lane, commands] of [
+    ['test-types', ['pnpm --filter @jovie/web run typecheck:tests']],
+    [
+      'stories-scripts',
+      [
+        'pnpm --filter @jovie/web run typecheck:stories',
+        'pnpm run typecheck:scripts',
+      ],
+    ],
+    ['control-contracts', ['pnpm ci:control:test']],
+    ['cli', []],
+    ['workflows', []],
+  ]) {
+    const result = execute(lane);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.commands, commands);
+  }
+  assert.notEqual(execute('control').status, 0);
+});
+
 test('hosted control selection cannot narrow nested source-contract regressions', () => {
   for (const command of [
     'pnpm typecheck',
     'pnpm --filter @jovie/web run typecheck:stories',
   ]) {
-    const result = execute('control', command, true);
+    const result = execute('control-contracts', command, true);
     assert.equal(result.status, 23, result.stdout + result.stderr);
     assert.ok(result.selectors.every(selector => selector === 'unset'));
     assert.ok(result.commands.includes(command));
@@ -168,7 +221,7 @@ test('hosted control selection cannot narrow nested source-contract regressions'
   }
 });
 
-test('full source-guard mode runs every guard for current and legacy trusted bases', () => {
+test('required source-guard workers cover the complete contract on current and legacy trusted bases', () => {
   const step = workflow.jobs.unit.steps.find(
     step =>
       step.name === 'Validate disk-read source contracts from trusted base'
@@ -201,20 +254,50 @@ test('full source-guard mode runs every guard for current and legacy trusted bas
           SOURCE_GUARD_TRUSTED_REF: 'b'.repeat(40),
         },
       });
-    for (const version of ['1', 'undefined']) {
+    const expected = SOURCE_GUARDS.map(guard => guard.id).sort();
+    const guardIds = result => {
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      return [
+        ...result.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
+      ].map(match => match[1]);
+    };
+    const shards = workflow.jobs.unit.strategy.matrix.shard;
+    assert.deepEqual(
+      shards,
+      Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
+    );
+    const internallySharded = [
+      'merge-group-unit-guards',
+      'merged-with-base-invariants',
+      'script-contracts',
+    ];
+    const atomic = expected.filter(id => !internallySharded.includes(id));
+    for (const supportsSharding of [true, false]) {
       writeFileSync(
         pool,
-        `import { runSourceGuards as run } from ${JSON.stringify(poolUrl)};\nexport const SOURCE_GUARD_SHARD_VERSION = ${version};\nexport const runSourceGuards = (guards, options) => run(guards, { ...options, execute: () => ({ code: 0, output: '' }) });\n`
+        [
+          `import { runSourceGuards as run } from ${JSON.stringify(poolUrl)};`,
+          supportsSharding
+            ? 'export const SOURCE_GUARD_SHARD_VERSION = 1;'
+            : '',
+          "export const runSourceGuards = (guards, options) => run(guards, { ...options, execute: () => ({ code: 0, output: '' }) });",
+        ].join('\n')
       );
-      const full = invoke('1/1');
-      assert.equal(full.status, 0, full.stdout + full.stderr);
-      const guards = [
-        ...full.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
-      ].map(match => match[1]);
-      assert.deepEqual(
-        guards.sort(),
-        SOURCE_GUARDS.map(guard => guard.id).sort()
-      );
+      assert.deepEqual(guardIds(invoke('1/1')).sort(), expected);
+      const hosted = shards.flatMap(shard => {
+        const ids = guardIds(invoke(shard));
+        if (!supportsSharding) {
+          assert.deepEqual(ids.sort(), shard === '1/8' ? expected : []);
+          return ids;
+        }
+        // The heavier runners each own a distinct internal partition per worker.
+        assert.deepEqual(
+          ids.filter(id => internallySharded.includes(id)).sort(),
+          internallySharded
+        );
+        return ids.filter(id => !internallySharded.includes(id));
+      });
+      assert.deepEqual(hosted.sort(), supportsSharding ? atomic : expected);
       for (const invalid of ['', '2/1', '1/2', '1/4', '1/7', '0/8', '9/8']) {
         const rejected = invoke(invalid);
         assert.notEqual(rejected.status, 0, invalid);
@@ -281,14 +364,14 @@ for (const [testsStatus, storiesStatus] of [
     ).find(item => item.name === 'Run deterministic source contract');
     assert.ok(step);
     const sourceStatements = splitStatements(step.run);
-    const group = sourceStatements.find(statement =>
-      statement.includes('if selected test-types; then')
+    const groups = sourceStatements.filter(statement =>
+      /if selected (?:test-types|stories-scripts); then/.test(statement)
     );
     const dispatch = sourceStatements.find(statement =>
       statement.startsWith('selected()')
     );
-    assert.ok(group && dispatch);
-    assert.match(group, /typecheck:tests[\s\S]*typecheck:stories/);
+    assert.ok(groups.length === 2 && dispatch);
+    assert.match(groups.join('\n'), /typecheck:tests[\s\S]*typecheck:stories/);
     const dir = mkdtempSync(path.join(tmpdir(), 'pf-background-'));
     try {
       const shell = `pnpm() {
@@ -302,7 +385,7 @@ for (const [testsStatus, storiesStatus] of [
 }
 `;
       const statements = splitStatements(
-        `${group}\npnpm later-gate\npnpm final-success\n`
+        `${groups.join('\n')}\npnpm later-gate\npnpm final-success\n`
       );
       const result = spawnSync(
         'bash',
@@ -333,7 +416,7 @@ for (const [testsStatus, storiesStatus] of [
       );
       const commands = readFileSync(path.join(dir, 'commands'), 'utf8');
       assert.match(commands, /typecheck:tests/);
-      if (!testsStatus) assert.match(commands, /typecheck:stories/);
+      assert.match(commands, /typecheck:stories/);
       assert.match(commands, /later-gate\nfinal-success/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

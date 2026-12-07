@@ -150,7 +150,7 @@
       "models": ["zai/glm-5.2"],
       "gatewayKey": "hermes-agent-glm-5.2",
       "gatewayUsdPerDayMax": 0.2,
-      "note": "Follow-up (JOV-13150): Cloudflare retired the Workers AI GLM 5.2 twin on 2026-11-20, so the earlier 'move Hermes to workers-first on the glm-5.2 twin' path is void; the successor decision is tracked there. The live route stays gateway-only on zai/glm-5.2 (Vercel AI Gateway channel, unaffected by the Cloudflare retirement)."
+      "note": "JOV-13150: Keep Hermes gateway-only on zai/glm-5.2. Cloudflare retired its Workers AI twin on 2026-11-20. Revisit workers-first when a live candidate has Hermes capability and cost evidence."
     },
     {
       "id": "summer.agent-turns",

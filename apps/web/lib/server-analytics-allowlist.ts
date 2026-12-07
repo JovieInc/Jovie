@@ -63,6 +63,7 @@ export const SAFE_TOKEN_PROPERTY_NAMES = new Set([
   'source',
   'stripeEventId',
   'template_version',
+  'trial_id',
   'toolName',
   'ua_class',
   'variant_id',
@@ -73,7 +74,7 @@ export const ENUM_PROPERTY_VALUES: Readonly<
 > = {
   card_placement: new Set(LIMITED_DROP_CARD_PLACEMENTS),
   channel: new Set(['email', 'sms']),
-  client: new Set(['web', 'ios', 'electron']),
+  client: new Set(['web', 'ios', 'macos', 'electron']),
   contract_version: new Set([LIMITED_DROP_FUNNEL_CONTRACT_VERSION]),
   intent: new Set(['sign_in', 'sign_up']),
   method: new Set(['email_link', 'dashboard', 'api', 'dropdown']),
@@ -254,15 +255,21 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'lib/onboarding/upgrade-offer.ts',
-    invocations: 1,
+    invocations: 2,
     events: [
       'onboarding_upgrade_offer_seen',
       'onboarding_upgrade_offer_accepted',
       'onboarding_upgrade_offer_dismissed',
+      'onboarding_checkout_shown',
     ],
   },
   {
     path: 'app/r/[slug]/page.tsx',
+    invocations: 1,
+    events: ['smart_link_clicked'],
+  },
+  {
+    path: 'app/l/[code]/page.tsx',
     invocations: 1,
     events: ['smart_link_clicked'],
   },
@@ -292,6 +299,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     path: 'app/api/stripe/checkout/route.ts',
     invocations: 1,
     events: ['checkout_initiated'],
+  },
+  {
+    path: 'lib/billing/trial-analytics.server.ts',
+    invocations: 1,
+    events: ['trial_started', 'trial_expired', 'trial_converted'],
   },
   {
     path: 'lib/stripe/webhooks/handlers/payment-handler.ts',

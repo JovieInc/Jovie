@@ -63,6 +63,7 @@ function pageFixture({
     filter: options => locator(`${path}${options.has ? '/matching-row' : ''}`),
     first: () => locator(path),
     or: other => locator(`${path}|${other.path}`),
+    locator: selector => locator(`${path}/${selector}`),
     getByTestId: id => locator(`${path}/${id}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${options?.name ?? ''}`),
@@ -139,6 +140,19 @@ test('cache changes use the populated task producer without recording UI', () =>
   }
 });
 
+test('shared Tasks UI captures the populated task on the canonical route', () => {
+  const file =
+    'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx';
+  assert.deepEqual(routeChangedFiles([file]).routes, [TASKS_CAPTURE_ROUTE]);
+});
+
+test('tasks workspace mount gate routes to /app/tasks capture', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/entitlements/tasks-gate.ts']).routes,
+    [TASKS_CAPTURE_ROUTE]
+  );
+});
+
 test('recording server Host and hook inputs do not require later take or task fixtures', () => {
   for (const file of [
     'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
@@ -189,6 +203,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     { missing: 'label:' },
     { missing: 'matching-row' },
     { missing: 'tasks-workspace' },
+    { missing: 'data-interactive-ready' },
   ]) {
     await assert.rejects(
       prepareLaunchCapture(pageFixture(options).page, TASKS_CAPTURE_ROUTE),

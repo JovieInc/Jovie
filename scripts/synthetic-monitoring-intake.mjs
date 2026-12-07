@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { appendFileSync } from 'node:fs';
+import { createGitHubClient } from '../packages/api-client/github.ts';
 import {
   addLinearIssueComment,
   closeLinearIssueByFingerprint,
@@ -14,6 +16,145 @@ import {
 
 export const SYNTHETIC_REMEDIATION_KEY = 'synthetic-monitoring';
 
+const SYNTHETIC_WORKFLOW = 'synthetic-monitoring.yml';
+const SCHEDULED_DEEP_TITLE = 'Production Synthetic Monitoring (17 */6 * * *)';
+const DEEP_JOB_NAME = 'Production Synthetic Tests';
+const SHA = /^[a-f0-9]{40}$/;
+
+/**
+ * @typedef {{ id: number, head_sha: string, head_branch: string, event: string,
+ *   display_title: string, run_attempt: number, created_at: string }} SyntheticRun
+ * @typedef {{ id: number, name: string, run_id: number, run_attempt: number,
+ *   head_sha: string, status: string, conclusion: string, completed_at: string }} SyntheticJob
+ * @typedef {{ rest: (method: 'GET', path: string, body?: undefined, options?: object) =>
+ *   Promise<{ status: number, json: () => unknown }> }} RecoveryReader
+ */
+
+/**
+ * Bind the producing run and the immediately preceding scheduled deep job.
+ * Daily workflows and dispatches cannot supply this prior-pass receipt.
+ * @param {{ github: RecoveryReader, repository: string, runId: number, sha: string }} options
+ */
+export async function hasPreviousScheduledSyntheticPass({
+  github,
+  repository,
+  runId,
+  sha,
+}) {
+  if (
+    !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
+    !Number.isSafeInteger(runId) ||
+    runId <= 0 ||
+    !SHA.test(sha)
+  )
+    return false;
+  const root = '/repos/' + repository + '/actions';
+  /** @param {string} path */
+  const read = async path => {
+    const response = await github.rest('GET', root + path, undefined, {
+      priority: 'poll',
+      timeoutMs: 10_000,
+      maxAttempts: 2,
+      maxWaitMs: 5_000,
+    });
+    if (response.status !== 200)
+      throw new Error('synthetic evidence unavailable');
+    return response.json();
+  };
+  const runs = /** @type {{workflow_runs: SyntheticRun[]}} */ (
+    await read(
+      '/workflows/' +
+        SYNTHETIC_WORKFLOW +
+        '/runs?branch=main&event=schedule&per_page=10'
+    )
+  )?.workflow_runs;
+  if (!Array.isArray(runs)) return false;
+  const deepRuns = runs.filter(
+    run =>
+      run?.event === 'schedule' &&
+      run.head_branch === 'main' &&
+      run.display_title === SCHEDULED_DEEP_TITLE
+  );
+  const currentIndex = deepRuns.findIndex(run => run.id === runId);
+  if (currentIndex < 0) return false;
+  const current = deepRuns[currentIndex];
+  const previous = deepRuns[currentIndex + 1];
+  if (
+    current.head_sha !== sha ||
+    !previous ||
+    !(Date.parse(previous.created_at) < Date.parse(current.created_at)) ||
+    ![current, previous].every(
+      run =>
+        Number.isSafeInteger(run.id) &&
+        run.id > 0 &&
+        run.run_attempt === 1 &&
+        SHA.test(run.head_sha)
+    )
+  )
+    return false;
+  const data = /** @type {{ total_count: number, jobs: SyntheticJob[] }} */ (
+    await read('/runs/' + previous.id + '/attempts/1/jobs?per_page=100')
+  );
+  if (!Array.isArray(data?.jobs) || data.total_count !== data.jobs.length)
+    return false;
+  const jobs = data.jobs.filter(job => job?.name === DEEP_JOB_NAME);
+  const job = jobs[0];
+  return (
+    jobs.length === 1 &&
+    Number.isSafeInteger(job.id) &&
+    job.id > 0 &&
+    job.run_id === previous.id &&
+    job.run_attempt === previous.run_attempt &&
+    job.head_sha === previous.head_sha &&
+    job.status === 'completed' &&
+    job.conclusion === 'success' &&
+    Number.isFinite(Date.parse(job.completed_at))
+  );
+}
+
+/** @param {NodeJS.ProcessEnv} env */
+function scheduledRecoveryIdentity(env) {
+  const id = env.GITHUB_RUN_ID ?? '';
+  const sha = env.GITHUB_SHA ?? '';
+  return env.GITHUB_EVENT_NAME === 'schedule' &&
+    env.GITHUB_RUN_ATTEMPT === '1' &&
+    env.TEST_STATUS === 'passed' &&
+    env.FLAKY_TESTS === '0' &&
+    /^[1-9][0-9]*$/.test(id) &&
+    SHA.test(sha)
+    ? id + ':1:' + sha
+    : '';
+}
+
+/**
+ * Emit a run-bound prior-pass receipt within the already authorized deep job.
+ * The downstream reporter also requires that the entire producing job succeeded.
+ * @param {{ env?: NodeJS.ProcessEnv, github?: RecoveryReader }} [options]
+ */
+export async function writeScheduledSyntheticRecoveryProof({
+  env = process.env,
+  github,
+} = {}) {
+  const identity = scheduledRecoveryIdentity(env);
+  const token = env.GITHUB_TOKEN || '';
+  if (!identity || !env.GITHUB_OUTPUT || (!github && !token)) return;
+  let qualified = false;
+  try {
+    qualified = await hasPreviousScheduledSyntheticPass({
+      github: github ?? createGitHubClient({ token }),
+      repository: env.GITHUB_REPOSITORY ?? '',
+      runId: Number(env.GITHUB_RUN_ID),
+      sha: env.GITHUB_SHA ?? '',
+    });
+  } catch {
+    console.warn(
+      '::warning title=Synthetic recovery deferred::GitHub job evidence is unavailable.'
+    );
+  }
+  if (qualified)
+    appendFileSync(env.GITHUB_OUTPUT, 'recovery_identity=' + identity + '\n');
+}
+
 /** Stable remediation key. Failed-test detail lives on the per-run comment. */
 export function fingerprintSyntheticFailure(_failedTests) {
   return SYNTHETIC_REMEDIATION_KEY;
@@ -25,6 +166,7 @@ export function fingerprintSyntheticFailure(_failedTests) {
  *   flakyCount?: number,
  *   failedRetry?: boolean,
  *   previousConclusion?: string | null,
+ *   scheduledRecovery?: boolean,
  *   runAttempt?: number,
  * }} input
  */
@@ -33,6 +175,7 @@ export function planSyntheticMonitoringAction({
   flakyCount = 0,
   failedRetry = false,
   previousConclusion = null,
+  scheduledRecovery = false,
   runAttempt = 1,
 } = {}) {
   const attempt = Number(runAttempt) || 1;
@@ -44,7 +187,7 @@ export function planSyntheticMonitoringAction({
     return { action: 'flake', reason: 'rerun_passed' };
   }
   if (testStatus === 'passed') {
-    if (previousConclusion === 'success') {
+    if (scheduledRecovery) {
       return { action: 'resolve', reason: 'second_green' };
     }
     return { action: 'hold', reason: 'need_second_green' };
@@ -122,14 +265,24 @@ export async function runSyntheticMonitoringIntake({
   const failedTests = env.FAILED_TESTS || '';
   const failedRetry = testStatus === 'failed' && failedTests.trim().length > 0;
   const previousConclusion = env.PREVIOUS_CONCLUSION || null;
+  const enabled = remediationTriggersEnabled();
+  const identity = scheduledRecoveryIdentity(env);
+  const scheduledRecovery =
+    identity !== '' && env.SYNTHETIC_SCHEDULE_PROOF === identity;
+  if (env.GITHUB_OUTPUT && testStatus === 'passed') {
+    appendFileSync(
+      env.GITHUB_OUTPUT,
+      'recovery_qualified=' + scheduledRecovery + '\n'
+    );
+  }
   const plan = planSyntheticMonitoringAction({
     testStatus,
     flakyCount,
     failedRetry,
     previousConclusion,
+    scheduledRecovery,
     runAttempt: Number.parseInt(env.GITHUB_RUN_ATTEMPT || '1', 10),
   });
-  const enabled = remediationTriggersEnabled();
   if (!enabled) {
     const dry = logRemediationDryRun({
       action: plan.action,
@@ -158,7 +311,7 @@ export async function runSyntheticMonitoringIntake({
           fingerprint: SYNTHETIC_REMEDIATION_KEY,
           labelKey: SYNTHETIC_REMEDIATION_KEY,
           comment:
-            'Synthetic monitoring recovered on two consecutive green runs.',
+            'Synthetic monitoring recovered on two consecutive scheduled deep runs.',
           runId: env.GITHUB_RUN_ID,
           fetchImpl,
         }),

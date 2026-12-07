@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
-import { AudioBar } from './AudioBar';
+import { AudioBar, AudioDockVolume } from './AudioBar';
 
 const track = {
   id: 'lost-in-the-light',
@@ -155,17 +153,37 @@ describe('AudioBar handoff anchor', () => {
 
 describe('AudioBar transport axis (JOV-12568)', () => {
   it('puts the transport, track and mode buttons on one 44px band under the waveform', () => {
-    const source = readFileSync(resolve(__dirname, './AudioBar.tsx'), 'utf8');
-
-    expect(source).toContain("'flex h-11 items-center gap-1.5'");
-    expect(source).toContain("'flex h-11 items-center gap-1 justify-self-end'");
-    expect(source).toContain("gap-3 items-end px-2'");
-    expect(source).toContain("'flex min-w-0 flex-col items-center'");
-    expect(source).toContain("<div className='pt-1.5'>");
-    expect(source).not.toContain('gap-3 items-center px-2 py-1.5');
-    expect(source).not.toContain("'pt-1.5 pb-1.5'");
-    expect(source).not.toContain('justify-center min-h-11');
+    renderBar({ waveformOn: true, onSeek: vi.fn() });
+    const player = screen.getByRole('region', { name: 'Audio Player' });
+    const play = screen.getByRole('button', { name: 'Play (space)' });
+    const modes = screen.getByTestId('audio-bar-mode-buttons');
+    expect(player).toHaveClass('items-end');
+    expect(play.parentElement).toHaveClass('h-11', 'items-center');
+    expect(modes).toHaveClass('h-11', 'items-center');
+    expect(
+      screen.getByRole('slider', { name: 'Seek Track Waveform' })
+    ).toBeVisible();
   });
+});
+
+it('shows silence while muted and lets the listener restore or adjust volume', () => {
+  const toggleMute = vi.fn();
+  const setVolume = vi.fn();
+  render(
+    <AudioDockVolume
+      volume={0.6}
+      muted
+      toggleMute={toggleMute}
+      setVolume={setVolume}
+    />
+  );
+
+  const slider = screen.getByRole('slider', { name: 'Volume' });
+  expect(slider).toHaveValue('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Unmute' }));
+  expect(toggleMute).toHaveBeenCalledOnce();
+  fireEvent.change(slider, { target: { value: '25' } });
+  expect(setVolume).toHaveBeenCalledWith(0.25);
 });
 
 describe('AudioBar muted text token', () => {

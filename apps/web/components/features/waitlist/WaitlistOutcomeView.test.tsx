@@ -4,9 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
-// State and accessibility coverage for each WaitlistOutcomeView outcome. The
-// reserved-handle copy contract lives in
-// tests/unit/components/features/waitlist/WaitlistOutcomeView.test.tsx.
 const { signOutMock } = vi.hoisted(() => ({ signOutMock: vi.fn() }));
 
 vi.mock('@/hooks/useClerkSafe', () => ({
@@ -20,7 +17,7 @@ describe('WaitlistOutcomeView states', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the pending receipt with next steps and the resume link', async () => {
+  it('shows the saved request, notification address, and a way to review it', async () => {
     const { container } = render(
       <WaitlistOutcomeView outcome='pending' email='artist@example.com' />
     );
@@ -29,44 +26,41 @@ describe('WaitlistOutcomeView states', () => {
       screen.getByRole('heading', { level: 1, name: "You're on the waitlist." })
     ).toBeInTheDocument();
     expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-      'Watch artist@example.com for the access email.'
-    );
-    expect(screen.getByTestId('waitlist-resume-start')).toHaveAttribute(
-      'href',
-      APP_ROUTES.START
+      'We’ll email artist@example.com.'
     );
     expect(
-      screen.queryByRole('button', { name: 'Sign Out' })
-    ).not.toBeInTheDocument();
+      screen.getByRole('link', { name: 'Review Your Request' })
+    ).toHaveAttribute('href', APP_ROUTES.START);
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
-  it('keeps the receipt copy on the fixed on-media white over its dark card', () => {
+  it('distinguishes a reserved address from a published profile without promising a date', () => {
     const { container } = render(
-      <WaitlistOutcomeView outcome='pending' email='artist@example.com' />
+      <WaitlistOutcomeView
+        outcome='pending'
+        email='artist@example.com'
+        reservedHandle='coolartist'
+      />
     );
 
-    expect(screen.getByText(/request is saved/i)).toHaveClass(
-      'text-on-media/62'
+    expect(screen.getByText('jov.ie/coolartist')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Review Your Draft' })
+    ).toHaveAttribute('href', APP_ROUTES.START);
+    expect(screen.getByText(/saved as a draft.*isn’t live yet/)).toBeVisible();
+    expect(container.textContent).not.toMatch(
+      /is yours|few days|usually|instant/
     );
-    expect(screen.getByTestId('waitlist-next-steps')).toHaveClass(
-      'text-on-media/62'
-    );
-    expect(screen.getByRole('link', { name: '/start' })).toHaveClass(
-      'text-on-media/86'
-    );
-    const card = container.querySelector('section');
-    expect(card).toHaveClass('border-on-media/[0.08]');
-    expect(card?.innerHTML).not.toMatch(/\b(?:text|bg|border)-white\b/);
   });
 
-  it('asks for a contact email when the receipt has none', async () => {
+  it('gives a truthful next action when no contact email is known', async () => {
     const { container } = render(<WaitlistOutcomeView outcome='pending' />);
 
     expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-      'Add a contact email at sign-in'
+      'Return here to check your access.'
     );
-    expect(screen.getByText(/Come back to \/start/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/email|jov\.ie\//);
     await expectNoA11yViolations(container);
   });
 
@@ -79,50 +73,44 @@ describe('WaitlistOutcomeView states', () => {
     expect(
       screen.getByRole('link', { name: 'Continue Setup' })
     ).toHaveAttribute('href', APP_ROUTES.START);
-    expect(screen.queryByTestId('waitlist-next-steps')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('waitlist-next-steps')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
-  it('retries a failed save from the Try Again button and still offers sign-out', async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
-    const { container } = render(
-      <WaitlistOutcomeView outcome='save_failed' onRetry={onRetry} />
-    );
+  it.each(['save_failed', 'receipt_unavailable', 'rate_limited'] as const)(
+    'offers a real retry for %s while keeping sign-out secondary',
+    async outcome => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      const { container } = render(
+        <WaitlistOutcomeView outcome={outcome} onRetry={onRetry} />
+      );
 
-    await user.click(screen.getByRole('button', { name: 'Try Again' }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(onRetry).toHaveBeenCalledOnce();
+      expect(screen.queryByTestId('waitlist-next-steps')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      expect(signOutMock).toHaveBeenCalledWith({
+        redirectUrl: APP_ROUTES.HOME,
+      });
+      await expectNoA11yViolations(container);
+    }
+  );
 
-    const signOut = screen.getByRole('button', { name: 'Sign Out' });
-    expect(signOut).toHaveClass('text-on-media/74', 'sm:ml-auto');
-    // The muted label replaces the secondary variant's foreground, as before.
-    expect(signOut).not.toHaveClass('text-btn-secondary-foreground');
-    await user.click(signOut);
-    expect(signOutMock).toHaveBeenCalledWith({ redirectUrl: APP_ROUTES.HOME });
-    await expectNoA11yViolations(container);
-  });
+  it.each(['save_failed', 'receipt_unavailable', 'rate_limited'] as const)(
+    'offers setup recovery for %s when no retry callback exists',
+    outcome => {
+      render(<WaitlistOutcomeView outcome={outcome} />);
 
-  it('offers only sign-out when the receipt cannot be verified', async () => {
-    const { container } = render(
-      <WaitlistOutcomeView outcome='receipt_unavailable' onRetry={vi.fn()} />
-    );
+      expect(
+        screen.getByRole('link', { name: 'Review Setup' })
+      ).toHaveAttribute('href', APP_ROUTES.START);
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(screen.queryByTestId('waitlist-next-steps')).toBeNull();
+    }
+  );
 
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: "We Couldn't Verify Your Request",
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Try Again' })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign Out' })).not.toHaveClass(
-      'sm:ml-auto'
-    );
-    await expectNoA11yViolations(container);
-  });
-
-  it('has no axe violations for a long contact email in a right-to-left page', async () => {
+  it('supports a long contact email in a right-to-left page', async () => {
     const email = 'booking.and.management.team@example-records-group.com';
     const { container } = render(
       <div dir='rtl' lang='ar'>

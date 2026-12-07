@@ -44,6 +44,7 @@ export async function inspectOwnedBlob(input: {
   }
 
   const response = await fetch(metadata.url, {
+    signal: AbortSignal.timeout(10_000),
     headers: { Range: `bytes=0-${input.maxBytesToInspect - 1}` },
   });
   if (!response.ok) input.onUnreadable();

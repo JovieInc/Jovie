@@ -47,6 +47,18 @@ describe('VoiceDemoVisual', () => {
     expect(button).toHaveAccessibleName(PLAY_LABEL);
   });
 
+  it('calls the demo a launch, never a drop', () => {
+    vi.useFakeTimers();
+    render(<VoiceDemoVisual />);
+    fireEvent.click(screen.getByTestId('voice-demo-play-btn'));
+
+    const transcript = screen.getByTestId('voice-demo-transcript');
+    expect(transcript).toHaveTextContent(
+      'Hey fans, this launch is powered by my Jovie voice clone.'
+    );
+    expect(transcript).not.toHaveTextContent(/\bdrop\b/i);
+  });
+
   it('merges a caller className onto the demo container', () => {
     render(<VoiceDemoVisual className='custom-demo' />);
 

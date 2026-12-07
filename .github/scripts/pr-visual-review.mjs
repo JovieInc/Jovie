@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
-import { hasLaunchCaptureState } from './pr-visual-capture-launch.mjs';
+import {
+  REQUIRED_CAPTURE_VIEWPORTS,
+  validateCaptureManifest,
+} from './pr-visual-capture-manifest.mjs';
 import {
   AUTHENTICATED_CHAT_CAPTURE_ROUTE,
-  CONTACTS_CAPTURE_ROUTE,
   PUBLIC_HOME_CAPTURE_ROUTE,
   PUBLIC_PROFILE_CAPTURE_ROUTE,
   routeChangedFiles,
@@ -12,6 +14,7 @@ import {
 
 export {
   prepareContactsCapture,
+  prepareLinksCapture,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
 
@@ -35,7 +38,7 @@ const MAX_CAPTURE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_CAPTURE_BYTES = 24 * 1024 * 1024;
 const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
 
-export const REQUIRED_CAPTURE_VIEWPORTS = ['desktop', 'mobile'];
+export { REQUIRED_CAPTURE_VIEWPORTS, validateCaptureManifest };
 export const MAX_CAPTURE_WORKERS = 4;
 export const DEFAULT_CAPTURE_WORKERS = 2;
 export const CRITICAL_JOURNEY_CAPTURE_SCHEMA =
@@ -142,65 +145,6 @@ export function summarizeScriptedCaptures(captures) {
     }
   }
   return summary;
-}
-
-/**
- * Validate that a capture manifest proves every requested route at every
- * required viewport. A partial manifest is evidence of a failed capture, not
- * a successful run with fewer screenshots.
- *
- * @param {{ routes?: unknown, viewports?: unknown, captures?: unknown }} manifest
- * @param {{ routes?: string[], viewportNames?: string[] }} [expected]
- */
-export function validateCaptureManifest(manifest, expected = {}) {
-  const routes = expected.routes ?? manifest?.routes;
-  const viewportNames =
-    expected.viewportNames ??
-    (manifest?.viewports && typeof manifest.viewports === 'object'
-      ? Object.keys(manifest.viewports)
-      : REQUIRED_CAPTURE_VIEWPORTS);
-  const captures = Array.isArray(manifest?.captures) ? manifest.captures : [];
-  const failures = [];
-
-  if (!Array.isArray(routes) || routes.length === 0)
-    failures.push('no required routes');
-  if (!Array.isArray(viewportNames) || viewportNames.length === 0)
-    failures.push('no required viewports');
-  if (captures.length > 12)
-    failures.push(`too many captures: ${captures.length}`);
-
-  const byTarget = new Map();
-  for (const capture of captures) {
-    if (!capture || typeof capture !== 'object') continue;
-    const key = `${capture.route ?? ''}::${capture.viewport ?? ''}`;
-    if (byTarget.has(key)) failures.push(`duplicate capture ${key}`);
-    byTarget.set(key, capture);
-  }
-
-  for (const route of Array.isArray(routes) ? routes : []) {
-    for (const viewport of Array.isArray(viewportNames) ? viewportNames : []) {
-      const key = `${route}::${viewport}`;
-      const capture = byTarget.get(key);
-      if (!capture) {
-        failures.push(`missing capture ${key}`);
-        continue;
-      }
-      if (capture.status !== 'captured')
-        failures.push(`failed capture ${key}: ${capture.error ?? 'unknown'}`);
-      if (
-        route === CONTACTS_CAPTURE_ROUTE &&
-        (capture.observed?.state !== 'contacts-selected-detail' ||
-          !String(capture.observed?.selectedContact ?? '').trim())
-      )
-        failures.push(`missing selected Contacts detail ${key}`);
-      if (!hasLaunchCaptureState(route, capture.observed))
-        failures.push(`missing populated launch presentation ${key}`);
-      if (typeof capture.path !== 'string' || capture.path.length === 0)
-        failures.push(`missing artifact path ${key}`);
-    }
-  }
-
-  return { ok: failures.length === 0, failures };
 }
 
 function resolveCaptureFailureUrl(url, baseUrl) {

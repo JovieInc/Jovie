@@ -93,6 +93,79 @@ describe('goldenPathStatus', () => {
     expect(by.chat).toMatchObject({ status: 'blocked', blocker: 'no fixture' });
     expect(by['public-profile']?.status).toBe('missing');
   });
+
+  it('maps the original paid checkout and persisted activation proof without inventing outreach', () => {
+    const out = goldenPathStatus(
+      ledger({
+        checkout: receipt('checkout', 'passed', NOW.toISOString()),
+        onboarding: receipt('onboarding', 'passed', NOW.toISOString()),
+      }),
+      NOW
+    );
+    const by = Object.fromEntries(out.steps.map(step => [step.id, step]));
+    expect(by['hosted-test-checkout']?.status).toBe('passed');
+    expect(by['paid-value']?.status).toBe('passed');
+    expect(by.outreach?.status).toBe('missing');
+    expect(out).toMatchObject({
+      stepsContract: 'jovie.legacy-golden-path-steps/v1',
+      stepsTotal: 10,
+    });
+    expect(out.certificate).toMatchObject({
+      contract: 'jovie.release-functional-certification/v1',
+      certified: false,
+      scoreboard: { total: 31 },
+    });
+  });
+
+  it.each([
+    ['cleanup', 'checkout', 'paid-journey-reset-readback'],
+    ['persisted activation', 'onboarding', 'cone-activation-visible-path'],
+    ['reload recovery', 'onboarding', 'cone-activation-no-dead-end'],
+  ] as const)(
+    'requires %s before the paid-value summary passes',
+    (_reason, surface, checkId) => {
+      const records = {
+        checkout: receipt('checkout', 'passed', NOW.toISOString()),
+        onboarding: receipt('onboarding', 'passed', NOW.toISOString()),
+      };
+      records[surface] = {
+        ...records[surface],
+        checks: records[surface].checks.filter(check => check.id !== checkId),
+      };
+      const out = goldenPathStatus(ledger(records), NOW);
+      expect(
+        out.steps.find(step => step.id === 'hosted-test-checkout')?.status
+      ).toBe('passed');
+      expect(out.steps.find(step => step.id === 'paid-value')?.status).toBe(
+        'missing'
+      );
+    }
+  );
+
+  it.each([
+    ['hosted-test-checkout', 'cone-checkout-payment-is-authority'],
+    ['paid-value', 'paid-journey-reset-readback'],
+  ] as const)(
+    'blocks %s when a required paid proof has no qualified identity',
+    (stepId, checkId) => {
+      const checkout = receipt('checkout', 'passed', NOW.toISOString());
+      const out = goldenPathStatus(
+        ledger({
+          checkout: {
+            ...checkout,
+            checks: checkout.checks.map(check =>
+              check.id === checkId ? { ...check, evidence: null } : check
+            ),
+          },
+          onboarding: receipt('onboarding', 'passed', NOW.toISOString()),
+        }),
+        NOW
+      );
+      expect(out.steps.find(step => step.id === stepId)?.status).toBe(
+        'blocked'
+      );
+    }
+  );
 });
 
 describe('golden-path steps from checks[] (prod-cert receipts, 2026-11-01 run on 1283d1e)', () => {
@@ -154,15 +227,32 @@ describe('golden-path steps from checks[] (prod-cert receipts, 2026-11-01 run on
       }),
       NOW
     );
-    expect(out.stepsPassed).toBe(6);
+    expect(out.stepsPassed).toBe(5);
     const by = Object.fromEntries(out.steps.map(s => [s.id, s]));
     expect(by.outreach?.status).toBe('held');
+    expect(by['hosted-test-checkout']?.status).toBe('missing');
     expect(by['qualify-chat']).toMatchObject({
       status: 'failed',
       fixPr: 24190,
     });
     expect(by['paid-value']).toMatchObject({ status: 'failed', fixPr: null });
     expect(by['first-use']?.status).toBe('failed');
+  });
+  it('does not replace the original paid journey with generic legacy pass markers', () => {
+    const out = goldenPathStatus(
+      ledger({
+        checkout: r('checkout', 'passed', [
+          ['hosted-test-checkout', 'passed'],
+          ['paid-value', 'passed'],
+        ]),
+        onboarding: receipt('onboarding', 'passed', at),
+      }),
+      NOW
+    );
+    for (const id of ['hosted-test-checkout', 'paid-value']) {
+      expect(out.steps.find(step => step.id === id)?.status).toBe('missing');
+    }
+    expect(out.certificate.certified).toBe(false);
   });
   it('a blocked check is blocked, not a failure', () => {
     const at = '2026-11-01T11:00:00.000Z';

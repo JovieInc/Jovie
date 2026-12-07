@@ -32,6 +32,10 @@ describe('ApiVersioningPage', () => {
     expect(
       screen.getByRole('link', { name: 'OpenAPI 3.1 contract' })
     ).toHaveAttribute('href', PUBLIC_ARTIST_API_OPENAPI_URL);
+    expect(screen.getByRole('link', { name: 'API reference' })).toHaveAttribute(
+      'href',
+      'https://jov.ie/developers#rate-limits'
+    );
     expect(PUBLIC_ARTIST_API_POLICY_URL).toBe('https://jov.ie/api-versioning');
   });
 

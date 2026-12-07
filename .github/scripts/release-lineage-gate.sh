@@ -187,7 +187,7 @@ gh_retry() {
     rm -f "$err"
     gh_retry_class=transport
     http=""
-    if printf '%s\n' "$text" | grep -qiE 'secondary rate limit|API rate limit|rate limit exceeded'; then
+    if grep -qiE 'secondary rate limit|API rate limit|rate limit exceeded' <<<"$text"; then
       gh_retry_class=rate_limit
     fi
     if [[ "$text" =~ HTTP[^0-9]*([0-9]{3}) ]]; then

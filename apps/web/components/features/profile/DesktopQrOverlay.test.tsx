@@ -89,11 +89,11 @@ describe('DesktopQrOverlay', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('uses PlainButton for the close control', async () => {
+  it('keeps the close control at the 44px icon size', async () => {
     render(<DesktopQrOverlay handle='tim' />);
     fireEvent.click(screen.getByLabelText('Open On Phone'));
     const close = await screen.findByLabelText('Close');
-    expect(close.getAttribute('data-slot')).toBe('plain-button');
+    expect(close).toHaveAttribute('type', 'button');
     expect(close).toHaveClass('h-11', 'w-11');
   });
 

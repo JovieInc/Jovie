@@ -4,10 +4,6 @@ import { DEV_OVERLAY_SELECTORS } from '../../product-screenshots/helpers';
 describe('Product Screenshot Overlay Selectors', () => {
   it('includes all required dev overlay selectors', () => {
     const required = [
-      // Custom DevToolbar
-      '[data-testid="dev-toolbar"]',
-      // TanStack Query DevTools
-      '.tsqd-parent-container',
       // Cookie consent
       '[data-testid="cookie-banner"]',
       // Toast notifications

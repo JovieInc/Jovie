@@ -1,8 +1,9 @@
 'use client';
 
 import {
+  CompositeField,
+  HostDrawnInput,
   HostDrawnSelect,
-  Input,
   Spinner as LoadingSpinner,
   PlainButton,
 } from '@jovie/ui';
@@ -92,18 +93,20 @@ export function UniversalLinkInputArtistSearchModeView({
     blurTimerRef.current = setTimeout(() => setShowResults(false), 150);
   };
   return (
-    <div className='relative w-full'>
-      <div
-        className={cn(
-          'relative flex w-full items-center gap-2 overflow-hidden border border-default bg-surface-1 px-2 py-1 shadow-xs transition-colors',
-          'focus-within:ring-2 focus-within:ring-accent',
-          showResults ? 'rounded-t-3xl border-b-0' : 'rounded-full',
-          disabled && 'opacity-50'
-        )}
-      >
-        <div className='flex h-10 w-10 items-center justify-center rounded-full shrink-0'>
+    <div className={cn('relative w-full', disabled && 'opacity-50')}>
+      {/* CompositeField owns the pill frame and its radius-following focus
+          ring, so keyboard focus wraps the platform icon, the query and the
+          exit button together, never a square ring on the bare input. Type
+          and colour live on the wrapper; the HostDrawnInput inherits them. */}
+      <div className='text-base font-normal tracking-normal text-primary-token sm:text-app'>
+        <CompositeField
+          shape='pill'
+          size='md'
+          surface='field'
+          className='w-full'
+        >
           <div
-            className='flex items-center justify-center w-6 h-6 rounded-full'
+            className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full'
             style={{ backgroundColor: iconBg, color: iconColor }}
             aria-hidden='true'
           >
@@ -112,55 +115,54 @@ export function UniversalLinkInputArtistSearchModeView({
               className='w-3.5 h-3.5'
             />
           </div>
-        </div>
 
-        <label htmlFor='artist-search-input' className='sr-only'>
-          Search Spotify artists
-        </label>
-        <Input
-          ref={inputRef as React.RefObject<HTMLInputElement>}
-          id='artist-search-input'
-          type='text'
-          inputSize='lg'
-          placeholder='Search Spotify artists...'
-          value={searchQuery}
-          onChange={handleSearchInputChange}
-          onKeyDown={handleSearchKeyDown}
-          onFocus={() => searchQuery.length >= 2 && setShowResults(true)}
-          onBlur={hideResultsAfterBlur}
-          disabled={disabled}
-          autoCapitalize='none'
-          autoCorrect='off'
-          autoComplete='off'
-          className='border-0 bg-transparent px-0 pr-14 focus-visible:ring-0 focus-visible:ring-offset-0'
-          role='combobox'
-          aria-expanded={showResults && results.length > 0}
-          aria-controls='artist-search-results'
-          aria-activedescendant={
-            activeResultIndex >= 0
-              ? `artist-result-${activeResultIndex}`
-              : undefined
-          }
-          aria-describedby='artist-search-status'
-        />
+          <label htmlFor='artist-search-input' className='sr-only'>
+            Search Spotify artists
+          </label>
+          <HostDrawnInput
+            ref={inputRef as React.RefObject<HTMLInputElement>}
+            id='artist-search-input'
+            type='text'
+            placeholder='Search Spotify artists...'
+            value={searchQuery}
+            onChange={handleSearchInputChange}
+            onKeyDown={handleSearchKeyDown}
+            onFocus={() => searchQuery.length >= 2 && setShowResults(true)}
+            onBlur={hideResultsAfterBlur}
+            disabled={disabled}
+            autoCapitalize='none'
+            autoCorrect='off'
+            autoComplete='off'
+            className='min-w-0 flex-1 self-stretch'
+            role='combobox'
+            aria-expanded={showResults && results.length > 0}
+            aria-controls='artist-search-results'
+            aria-activedescendant={
+              activeResultIndex >= 0
+                ? `artist-result-${activeResultIndex}`
+                : undefined
+            }
+            aria-describedby='artist-search-status'
+          />
 
-        <div className='absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2'>
-          {state === 'loading' && (
-            <LoadingSpinner size='sm' tone='muted' label='Searching' />
-          )}
-          <PlainButton
-            type='button'
-            onClick={exitSearchMode}
-            className='relative flex items-center justify-center w-5 h-5 rounded-full before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 text-tertiary-token hover:bg-surface-2 hover:text-secondary-token transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-0'
-            aria-label='Exit Search Mode'
-          >
-            <X className='w-4 h-4' />
-          </PlainButton>
-        </div>
+          <div className='flex shrink-0 items-center gap-2'>
+            {state === 'loading' && (
+              <LoadingSpinner size='sm' tone='muted' label='Searching' />
+            )}
+            <PlainButton
+              type='button'
+              onClick={exitSearchMode}
+              className='relative flex items-center justify-center size-6 rounded-full before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 text-tertiary-token hover:bg-surface-2 hover:text-secondary-token transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-0'
+              aria-label='Exit Search Mode'
+            >
+              <X className='w-4 h-4' />
+            </PlainButton>
+          </div>
+        </CompositeField>
       </div>
 
       {showResults && (
-        <div className='absolute z-50 w-full overflow-hidden rounded-b-3xl border-x-2 border-b-2 border-accent bg-surface-1 shadow-popover'>
+        <div className='absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl border border-subtle bg-surface-1 shadow-popover'>
           {state === 'loading' && results.length === 0 && (
             <div className='p-3 space-y-2'>
               {ARTIST_SEARCH_LOADING_KEYS.map(key => (
@@ -240,11 +242,7 @@ export function UniversalLinkInputArtistSearchModeView({
                   </option>
                 ))}
               </HostDrawnSelect>
-              <div
-                ref={resultsListRef}
-                className='max-h-64 overflow-y-auto'
-                aria-hidden='true'
-              >
+              <div ref={resultsListRef} className='max-h-64 overflow-y-auto'>
                 {results.map((artist, index) => (
                   <PlainButton
                     key={artist.id}

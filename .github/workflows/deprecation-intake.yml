@@ -61,7 +61,9 @@ jobs:
           set -euo pipefail
           # GitHub's server-side `status=success` filter can return stale runs;
           # list recent queue runs first, then filter their conclusions locally.
-          run_ids="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event merge_group --limit 50 --json databaseId,conclusion --jq 'map(select(.conclusion == "success"))[:10][].databaseId')"
+          # Path-scoped queue runs can succeed without building. Look past a
+          # burst of those runs, with a separate cap on job lookups.
+          run_ids="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event merge_group --limit 100 --json databaseId,conclusion --jq 'map(select(.conclusion == "success"))[:25][].databaseId')"
           if [ -z "$run_ids" ]; then
             echo "::error::No successful merge-queue CI run found."
             exit 1

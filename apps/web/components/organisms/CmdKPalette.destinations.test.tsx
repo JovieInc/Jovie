@@ -136,6 +136,47 @@ beforeEach(() => {
 });
 
 describe('Cmd-K destination eligibility', () => {
+  it('constrains dialog search to the compact presentation column', () => {
+    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
+
+    const column = screen.getByTestId('shared-command-palette');
+    expect(column).toHaveClass('w-full', 'max-w-2xl');
+    expect(column).not.toHaveClass('max-w-3xl');
+    expect(column.querySelector('.composite-field')).toContainElement(
+      screen.getByRole('combobox', { name: 'Command Palette Search' })
+    );
+    expect(column).toContainElement(
+      screen.getByRole('listbox', { name: 'Command Palette Results' })
+    );
+  });
+
+  it('keeps the result viewport chrome mounted as the query changes', async () => {
+    const user = userEvent.setup();
+    seedReleases();
+    render(<MainPlane onOpenChange={vi.fn()} />);
+
+    const input = screen.getByRole('combobox');
+    const list = screen.getByRole('listbox', {
+      name: 'Command Palette Results',
+    });
+    const hint = screen.getByText(
+      'Showing top five per group. Type to search all results.'
+    );
+    expect(hint).not.toHaveClass('invisible');
+    expect(list).toHaveClass('overflow-y-scroll');
+
+    await user.type(input, 'contacts');
+
+    expect(hint).toBeInTheDocument();
+    expect(hint).toHaveClass('invisible');
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('listbox')).toBe(list);
+
+    await user.clear(input);
+
+    expect(hint).not.toHaveClass('invisible');
+  });
+
   it.each(['main', 'dialog'] as const)(
     'opens Contacts exactly once on Enter in %s presentation with six artist hits',
     async presentation => {

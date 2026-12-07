@@ -22,6 +22,35 @@ export type DbHostGuardVerdict = {
   reason: string | null;
 };
 
+export interface StagingDatabaseBoot {
+  readonly verdict: Readonly<DbHostGuardVerdict>;
+  readonly target: string | null;
+  readonly deploymentId: string | undefined;
+}
+
+declare global {
+  // Instrumentation and route handlers can load separate module instances.
+  var __jovieStagingDatabaseBoot: StagingDatabaseBoot | undefined;
+}
+
+export function readStagingDatabaseBoot(): StagingDatabaseBoot | undefined {
+  return globalThis.__jovieStagingDatabaseBoot;
+}
+
+/** Internal comparison identity; never return this hostname to an HTTP caller. */
+export function databaseTargetIdentity(databaseUrl: unknown): string | null {
+  const host = parseDatabaseHost(databaseUrl);
+  if (!host || typeof databaseUrl !== 'string') return null;
+  try {
+    const url = new URL(databaseUrl);
+    const database = decodeURIComponent(url.pathname.slice(1));
+    if (!database) return null;
+    return JSON.stringify([host, url.port || '5432', database]);
+  } catch {
+    return null;
+  }
+}
+
 export const PROD_DATABASE_HOST_ENV_VAR = 'PROD_DATABASE_HOST';
 export const PROD_DATABASE_HOSTS_ENV_VAR = 'PROD_DATABASE_HOSTS';
 
@@ -160,6 +189,11 @@ export function assertStagingDatabaseIsolation(
   env: GuardEnv = process.env
 ): void {
   const verdict = evaluateStagingDbHostGuard({ env });
+  globalThis.__jovieStagingDatabaseBoot = Object.freeze({
+    verdict: Object.freeze({ ...verdict }),
+    target: databaseTargetIdentity(env.DATABASE_URL),
+    deploymentId: env.VERCEL_DEPLOYMENT_ID,
+  });
 
   if (!verdict.active) {
     return;

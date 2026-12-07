@@ -32,16 +32,13 @@ def _already_notified(linear, ident: str | None, needle: str, ledger_flag) -> bo
     return any(needle in (b or "") for b in bodies)
 
 
-def escalate_or_park(sid: str, e: dict, linear, at: float, state, pe=None) -> int:
+def escalate_or_park(sid: str, e: dict, linear, at: float, state, *, pe) -> int:
     """Handle one claim expiry in place. Returns 1 when a stale Linear link was refiled.
 
     `pe` must be the live prod_errors module (pass sys.modules[__name__] from advance).
     A bare `import prod_errors` here would load a second module object when the script
     runs as __main__ (Gem run.sh), so LinearIssueMissing catches and CLAIM_S/MAX would
     disagree with the caller (JOV-14113 / Seer 20813183)."""
-    if pe is None:
-        import prod_errors as pe  # import-path / unittest callers only
-
     try:
         linked_state = linear.state_type(e["linear"]) or ""
     except pe.LinearIssueMissing:
@@ -80,7 +77,7 @@ def escalate_or_park(sid: str, e: dict, linear, at: float, state, pe=None) -> in
         except pe.LinearIssueMissing:
             pass  # the entry parks either way; a dead link is handled on the next sweep
         pe.alert("claim-parked", f"Sentry {sid} ({e['linear']}) parked after {pe.MAX_CLAIM_ESCALATIONS} "
-                 "claim expiries with no PR.", False, linear, state)
+                 "claim expiries with no PR.", False, linear, state, about=e.get("linear"))
         return 0
     e["claimExpiresAt"] = at + pe.CLAIM_S
     stale = 0
@@ -95,5 +92,5 @@ def escalate_or_park(sid: str, e: dict, linear, at: float, state, pe=None) -> in
                           1 if e.get("flow") else 2, str(exc))
         stale = 1
     pe.alert("claim-expired", f"No PR for Sentry {sid} ({e['linear']}) within claim window.",
-             e.get("flow") == "checkout", linear, state)
+             e.get("flow") == "checkout", linear, state, about=e.get("linear"))
     return stale

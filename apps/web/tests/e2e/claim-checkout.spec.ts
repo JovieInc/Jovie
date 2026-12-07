@@ -411,9 +411,7 @@ test.describe('Claim checkout dogfood', () => {
 
       // Operator: listed, then approved.
       await setTestAuthBypassSession(adminPage, 'admin');
-      revokeStepUp = await grantDogfoodAdminStepUp(
-        DEFAULT_DEV_TEST_AUTH_EMAILS.admin
-      );
+      revokeStepUp = await grantDogfoodAdminStepUp();
       const list = await adminPage.request.get(
         '/api/admin/claim-verifications?status=pending_verification'
       );

@@ -11,7 +11,7 @@ vi.mock('next/image', () => ({
 import { CommandPalettePanel } from './CommandPalettePanel';
 
 describe('CommandPalettePanel', () => {
-  it('shows the default registry groups with Identity ungated and capped at five per group', () => {
+  it('shows the default registry groups with Profile ungated and capped at five per group', () => {
     render(<CommandPalettePanel />);
 
     expect(
@@ -23,9 +23,8 @@ describe('CommandPalettePanel', () => {
       'true'
     );
     expect(screen.getByRole('option', { name: /^Work/ })).toBeVisible();
-    expect(screen.getByRole('option', { name: /^Identity/ })).toBeVisible();
-    // Identity now takes a slot in the top-five navigation group.
-    expect(screen.queryByRole('option', { name: /^Profile/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /^Profile/ })).toBeVisible();
+    // Profile takes a slot in the top-five navigation group.
     expect(
       screen.getByRole('option', { name: /^Generate pitch/ })
     ).toBeVisible();

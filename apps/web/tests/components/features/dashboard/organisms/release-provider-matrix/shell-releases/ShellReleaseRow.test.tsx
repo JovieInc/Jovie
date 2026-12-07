@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,11 +87,15 @@ describe('ShellReleaseRow audio affordance', () => {
 
     // ds-cert:credit-format: the release row never joins artist names
     // locally — "Vigel and Tim White", matching the release drawer.
-    expect(screen.getByText('Vigel and Tim White')).toBeInTheDocument();
+    expect(
+      screen.getByText('Vigel and Tim White · Single')
+    ).toBeInTheDocument();
   });
 
-  it('opens the smart link without prefetching or selecting the row', async () => {
+  it('opens a focused smart link and keeps row keyboard activation separate', async () => {
+    const user = userEvent.setup();
     const onSelect = vi.fn();
+    const onOpenLink = vi.fn((event: MouseEvent) => event.preventDefault());
     render(
       <ShellReleaseRow
         release={fakeRelease({ id: 'r1', title: 'Lost in the Light' })}
@@ -105,8 +109,24 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(link).toHaveAttribute('href', '/lost-in-the-light');
     expect(link).toHaveAttribute('data-prefetch', 'false');
     expect(link).toHaveAttribute('target', '_blank');
-    await userEvent.click(link);
+    link.addEventListener('click', onOpenLink);
+
+    const ambientKeyDown = vi.fn();
+    window.addEventListener('keydown', ambientKeyDown);
+    try {
+      link.focus();
+      await user.keyboard('{Enter}');
+      expect(ambientKeyDown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', ambientKeyDown);
+    }
+    await user.click(link);
+    expect(onOpenLink).toHaveBeenCalledTimes(2);
     expect(onSelect).not.toHaveBeenCalled();
+
+    screen.getByRole('listitem', { name: 'Lost in the Light' }).focus();
+    await user.keyboard('{Enter} ');
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it('uses shared row state tokens for selected releases', () => {
@@ -158,14 +178,14 @@ describe('ShellReleaseRow audio affordance', () => {
     });
 
     expect(row?.className).toContain('system-b-table-row-shell');
-    expect(row?.className).toContain('h-8');
+    expect(row?.className).toContain('h-11');
     expect(slot).toHaveClass('system-b-table-contextual-action');
     expect(slot.className).not.toContain('group-hover/row');
     expect(trigger.className).not.toContain('group-hover/row');
     expect(trigger.className).not.toContain('focus-visible:opacity-100');
   });
 
-  it('uses the shell typography tokens for the release title and subtitle', () => {
+  it('aligns the release title and subtitle in one truncating row', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -178,13 +198,16 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // text-overflow needs a block box: the ellipsis lives on the inner span,
-    // never on the inline-flex link, and the artist line gives way first.
+    // The title truncates inside its link and secondary text shrinks first.
     const title = screen.getByText('Lost in the Light');
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
-    expect(title.parentElement).toHaveClass('font-caption', 'leading-[1.2]');
-    expect(screen.getByText('Bahamas')).toHaveClass('text-2xs', 'shrink-9999');
+    const titleLink = title.parentElement;
+    const subtitle = screen.getByText('Bahamas · Single');
+    expect(titleLink).toHaveClass('font-caption', 'leading-none');
+    expect(subtitle).toHaveClass('truncate', 'leading-none', 'shrink-9999');
+    expect(subtitle.parentElement).toBe(titleLink?.parentElement);
+    expect(subtitle.parentElement).toHaveClass('flex', 'items-center');
   });
 
   it('keeps the title target at the 24px WCAG 2.5.8 floor in the dense row', () => {
@@ -200,7 +223,7 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The h-8 dense row renders the title as the EntityHoverLink button;
+    // The h-11 row renders the title as the EntityHoverLink button;
     // axe target-size (WCAG 2.2 AA, not allowlistable) measures its box.
     expect(screen.getByText('Lost in the Light').parentElement).toHaveClass(
       'min-h-6'
@@ -384,62 +407,6 @@ describe('ShellReleaseRow audio affordance', () => {
   });
 });
 
-describe('ShellReleaseRow DSP interaction', () => {
-  it.each(['pointer', 'Enter', 'Space'] as const)(
-    'keeps %s activation on the DSP trigger separate from row selection',
-    async activation => {
-      const user = userEvent.setup();
-      const onSelect = vi.fn();
-      render(
-        <ul>
-          <ShellReleaseRow
-            release={fakeRelease({
-              id: 'r-dsp',
-              title: 'Distribution Details',
-            })}
-            isSelected={false}
-            onSelect={onSelect}
-          />
-        </ul>
-      );
-
-      const trigger = screen.getByRole('button', {
-        name: /^View DSP Distribution Details/i,
-      });
-      const row = screen.getByRole('listitem', {
-        name: 'Distribution Details',
-      });
-      const key = activation === 'Enter' ? '{Enter}' : ' ';
-
-      if (activation === 'pointer') {
-        await user.click(trigger);
-      } else {
-        act(() => trigger.focus());
-        await user.keyboard(key);
-      }
-
-      const details = screen.getByRole('dialog', {
-        name: 'DSP Distribution Details',
-      });
-      expect(details).toHaveFocus();
-      expect(onSelect).not.toHaveBeenCalled();
-
-      await user.click(screen.getByText('Spotify'));
-      act(() => details.focus());
-      await user.keyboard('{Enter} ');
-      expect(onSelect).not.toHaveBeenCalled();
-
-      if (activation === 'pointer') {
-        await user.click(row);
-      } else {
-        act(() => row.focus());
-        await user.keyboard(key);
-      }
-      expect(onSelect).toHaveBeenCalledTimes(1);
-    }
-  );
-});
-
 describe('ShellReleaseRow enrichment', () => {
   it('renders a release-type badge derived from real release data', () => {
     render(
@@ -455,7 +422,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByText('Album')).toBeInTheDocument();
+    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
+      'Bahamas · Album'
+    );
   });
 
   it('falls back to a Single badge for unmapped release types', () => {
@@ -473,7 +442,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByText('Single')).toBeInTheDocument();
+    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
+      'Bahamas · Single'
+    );
   });
 
   it('omits the inline sync status and agent pulse when idle', () => {
@@ -538,7 +509,7 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
     const idleRow = idle.container.querySelector('[data-shell-release-row]');
-    expect(idleRow?.className).toContain('h-8');
+    expect(idleRow?.className).toContain('h-11');
     idle.unmount();
 
     const syncing = render(
@@ -555,7 +526,7 @@ describe('ShellReleaseRow enrichment', () => {
     // Same fixed row height token in both states — the sync chrome lives
     // inside the existing single-line subtitle and an absolutely-positioned
     // pulse, so adding it cannot reflow the row.
-    expect(syncingRow?.className).toContain('h-8');
+    expect(syncingRow?.className).toContain('h-11');
   });
 });
 
@@ -575,7 +546,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
     expect(cell.textContent).toContain('12.4K');
-    expect(cell.textContent).toContain('/ wk');
+    expect(cell.textContent).toContain('/wk');
   });
 
   it('renders a placeholder when no weekly data exists', () => {
@@ -593,7 +564,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
     expect(cell.textContent).toContain('—');
-    expect(cell.textContent).not.toContain('/ wk');
+    expect(cell.textContent).not.toContain('/wk');
   });
 
   it('treats a zero count as no data (quiet placeholder, not a noisy zero)', () => {
@@ -629,7 +600,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
     const cell = container.querySelector(
       '[data-testid="shell-release-weekly-streams"]'
     );
-    expect(cell?.className).toContain('w-20');
+    expect(cell?.className).toContain('w-40');
   });
 
   it('prefetches the release track list on row intent without selecting', async () => {

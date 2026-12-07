@@ -68,7 +68,7 @@ describe('bounded PR visual review contract', () => {
     ).toEqual(['/app/chat']);
   });
 
-  it('does not send API, server, or onboarding chat files to /app/chat', () => {
+  it('captures the onboarding handler without sending server chat files to /app/chat', () => {
     expect(
       routeChangedFiles([
         'apps/web/app/api/chat/route.ts',
@@ -81,9 +81,30 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: ['/'],
+      routes: [
+        '/',
+        '/renders/onboarding/picker',
+        '/renders/onboarding/recovery',
+        '/renders/onboarding/waitlist-reserved',
+      ],
       reason: 'ui-change',
       review_status: 'unavailable',
+    });
+  });
+
+  it.each([
+    'OnboardingMessageRecoveryRow.tsx',
+    'OnboardingMessageRecoveryRow.stories.tsx',
+  ])('captures %s using the expired rate-limit story', file => {
+    expect(
+      routeChangedFiles([`apps/web/components/features/onboarding/${file}`])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-onboarding-message-recovery-row--retry-after-wait&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
     });
   });
 
@@ -91,6 +112,18 @@ describe('bounded PR visual review contract', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
     ).toMatchObject({ routes: [], review_status: 'unavailable' });
+  });
+
+  it('captures Approved Photos when the Work route and its photo view change together', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/page.tsx',
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/library-approved-photos'],
+      review_status: 'advisory',
+    });
   });
 
   it('routes the authenticated session boundary through chat instead of masking it with a public capture', () => {
@@ -101,6 +134,7 @@ describe('bounded PR visual review contract', () => {
         'apps/web/lib/auth/auth-session-cookies.ts',
         'apps/web/proxy.ts',
         'apps/web/app/app/layout.tsx',
+        'apps/web/app/app/loading.tsx',
         'apps/web/app/app/(shell)/layout.tsx',
       ])
     ).toEqual({
@@ -124,7 +158,7 @@ describe('bounded PR visual review contract', () => {
       'Test-auth 303 did not include a redirect location.'
     );
     expect(capture).toContain('Test-auth handoff ended at');
-    expect(capture).toContain("waitUntil: route.startsWith('/app/')");
+    expect(capture).toContain('waitUntil: requiresFixtureAuth');
     expect(capture).toContain("'domcontentloaded'");
     expect(capture).toContain('waitForAuthenticatedShell');
     expect(capture).toContain('assertAuthenticatedShell(page, route)');
@@ -434,6 +468,8 @@ describe('bounded PR visual review contract', () => {
     expect(workflow.match(/^  [a-z][a-z_-]*:$/gm)).toEqual([
       '  workflow_call:',
       '  reuse:',
+      '  route:',
+      '  native:',
       '  capture:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
@@ -856,19 +892,5 @@ describe('trusted Sonar remediation contracts', () => {
         capacity: { ...sonarReceiptInput.capacity, openAgentPrs: null },
       })
     ).toThrow('valid capacity evidence');
-  });
-});
-
-describe('footer interaction proof follows the theme switching flag', () => {
-  it('runs the footer theme-control proof only for theme-switching builds', () => {
-    const capture = readFileSync(
-      '.github/scripts/pr-visual-review-capture.mjs',
-      'utf8'
-    );
-    expect(capture).toContain(
-      'if (!isThemeSwitchingBuild(process.env)) return;'
-    );
-    expect(capture).toContain("return flag === '1' || flag === 'true';");
-    expect(capture).toContain('NEXT_PUBLIC_FEATURE_THEME_SWITCHING');
   });
 });

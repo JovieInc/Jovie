@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -16,10 +17,12 @@ import {
   PRODUCT_SCREENSHOTS,
   REMAINING_TWIN,
   REUSE_STEP,
+  SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
+  SETUP_PLAYWRIGHT_AFTER_UNITS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -30,6 +33,19 @@ import {
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
+import {
+  assertReferencePackStep,
+  REFERENCE_PACK_STEP,
+} from './source-validation-reference-pack.test-support.mjs';
+import {
+  assertScriptsTypecheckTwinRemoved,
+  isScriptsTypecheckTwinRemoval,
+  normalizeAffLeanSetupNodeWith,
+  normalizeControlLeanSetupNodeWith,
+  normalizeLatePlaywrightWebGate,
+  normalizeScriptsWebScopeStep,
+  rewriteUnitSetupReuseGate,
+} from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
@@ -101,27 +117,6 @@ function normalizeReuseStep(step, opts = {}) {
 }
 
 /**
- * Rewrite the pre-CI-28 setup form so deepEqual can pin the rest of the step.
- * Old: `matrix.shard == '4/4' || (reuse != true && (…))`
- * New: `reuse != true && (matrix.shard == '4/4' || …)`
- * @param {string} ifExpr
- */
-function rewriteUnitSetupReuseGate(ifExpr) {
-  const playwright =
-    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && steps\.scope\.outputs\.web == 'true'\)$/;
-  if (playwright.test(ifExpr)) {
-    return "steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || steps.scope.outputs.web == 'true')";
-  }
-  const node =
-    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && \((.+)\)\)$/;
-  const match = ifExpr.match(node);
-  if (match) {
-    return `steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || ${match[1]})`;
-  }
-  return ifExpr;
-}
-
-/**
  * Ensure merged-guard steps gate on reuse (CI-28) for comparison with main.
  * @param {string} ifExpr
  */
@@ -143,7 +138,7 @@ function ensureMergedReuseGate(ifExpr) {
  * Owned MQ parity twins may also provision Node. Strip those clauses so
  * deepEqual still pins the rest of the Setup Node step against origin/main.
  * @param {Step} step
- * @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean }} [opts]
+ * @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts]
  */
 function normalizeSetupNodeStep(step, opts = {}) {
   if (step?.name !== SETUP_NODE && step?.name !== SETUP_PLAYWRIGHT) return step;
@@ -151,6 +146,8 @@ function normalizeSetupNodeStep(step, opts = {}) {
   if (opts.requireCi28) {
     assert.match(ifExpr, /^steps\.reuse\.outputs\.reuse != 'true'/);
   }
+  /** @type {Step} */
+  let next = { ...step, if: ifExpr };
   if (step.name === SETUP_NODE) {
     assert.match(ifExpr, /steps\.scope\.outputs\.web == 'true'/);
     if (opts.requireTypecheck) {
@@ -164,8 +161,9 @@ function normalizeSetupNodeStep(step, opts = {}) {
       .replace(/steps\.mq-parity\.outputs\.typecheck == 'true'\s*\|\|\s*/, '')
       .replace(/\s*\|\|\s*steps\.mq-parity\.outputs\.remaining == 'true'/, '')
       .replace(/steps\.mq-parity\.outputs\.remaining == 'true'\s*\|\|\s*/, '');
+    next = normalizeAffLeanSetupNodeWith({ ...next, if: ifExpr }, opts);
   }
-  return { ...step, if: ifExpr };
+  return next;
 }
 
 /**
@@ -221,7 +219,7 @@ function normalizeWebPartition(step) {
   return { ...step, if: ifExpr, env, run };
 }
 
-/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean }} [opts] */
+/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
     ...job,
@@ -230,6 +228,7 @@ function normalizeUnitJob(job, opts = {}) {
       .map(step => {
         let next = normalizeWebPartition(normalizeReuseStep(step, opts));
         next = normalizeUnit4x4ReuseGate(next, opts);
+        next = normalizeScriptsWebScopeStep(next, opts);
         if (next.name === DISK_READ_GUARD) {
           const gatedIf = String(next.if ?? '');
           next = { ...normalizeDiskReadStep(next), if: gatedIf };
@@ -246,11 +245,13 @@ function normalizeUnitJob(job, opts = {}) {
   };
 }
 
-/** @param {Job} job @param {{ requireCi28?: boolean }} [opts] */
+/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
-    steps: job.steps?.map(step => normalizeReuseStep(step, opts)),
+    steps: job.steps?.map(step =>
+      normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+    ),
   };
 }
 
@@ -260,22 +261,35 @@ function normalizeSourceJob(job, opts = {}) {
  */
 export function assertOriginalJobsRetained(current, baseline) {
   current = normalizeSecurityMigration(current, baseline);
-  current = normalizeParallelMigration(current);
-  baseline = normalizeParallelMigration(baseline);
+  current = normalizeParallelMigration(current, {
+    requireSourcePrepartition: true,
+    requireSplitSourceLanes: true,
+    requireContractParallelism: true,
+    requireAffTipPack: true,
+  });
+  baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = BRAND_STEP;
-  const owned = new Set([
+  const deterministicSteps = new Set([
     linear,
-    brand,
+    BRAND_STEP,
+    'Run deterministic brand safety scan',
+    'Set up Python for brand safety',
+    REFERENCE_PACK_STEP,
     DOCS_FIRST,
+  ]);
+  assertReferencePackStep(current.jobs.deterministic);
+  const owned = new Set([
+    ...deterministicSteps,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
     REMAINING_TWIN,
+    SCRIPTS_TYPECHECK_TWIN,
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
+    SETUP_PLAYWRIGHT_AFTER_UNITS,
   ]);
   const strip = job => ({
     ...job,
@@ -289,8 +303,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added jobs are checked by the job list above. A called lane like visual
-    // has no steps of its own to compare.
+    // Added called lanes (e.g. visual) have no baseline steps to compare.
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
@@ -302,6 +315,7 @@ export function assertOriginalJobsRetained(current, baseline) {
             requireTypecheck: true,
             requireRemaining: true,
             requireCi28: true,
+            requireScriptsWebCut: true,
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
@@ -311,8 +325,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
       const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' &&
-          (name === linear || name === brand || name === DOCS_FIRST)) ||
+        ((id === 'deterministic' && deterministicSteps.has(name)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
@@ -320,13 +333,24 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === REMAINING_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
-              name === UNIT_FLAKY_UPLOAD)) ||
+              name === UNIT_FLAKY_UPLOAD ||
+              name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
-      assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
+      const intentionalRemoval = isScriptsTypecheckTwinRemoval(
+        id,
+        name,
+        kept.length,
+        added.length
+      );
+      assert.ok(
+        kept.length === added.length || firstLanding || intentionalRemoval,
+        `${id}: ${name}`
+      );
       // The LFS pull's include may widen; its exact value is asserted below.
-      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
+      if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
+        continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -343,6 +367,17 @@ export function assertOriginalJobsRetained(current, baseline) {
         const original = { ...kept[0].env };
         delete original.CI_FAST_SKIP_LANE_IDS;
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
+        continue;
+      }
+      // Late PW warm gains web=true; compare after normalizing if.
+      if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
+        assert.deepEqual(
+          added.map(step =>
+            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+          ),
+          kept.map(step => normalizeLatePlaywrightWebGate(step)),
+          `${id}: ${name}`
+        );
         continue;
       }
       assert.deepEqual(
@@ -403,8 +438,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     /steps\.mq-parity\.outputs\.remaining == 'true'/
   );
   assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  // Warm start for the twin's overlapped tsc programs: read-only restore of
-  // the main-scoped buildinfo, gated exactly like the twin, placed before it.
+  assertScriptsTypecheckTwinRemoved(unitSteps);
+  // Twin tsc warm: read-only restore of main-scoped buildinfo, before twin.
   const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
   if (restore) {
     const hour = unitSteps.find(step => step.name === TWIN_TSC_HOUR);
@@ -421,8 +456,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       'parity tsc restore must run before the typecheck twin'
     );
   }
-  // Observability-only artifact upload (JOV-12621): never blocks, never
-  // uploads more than the retry sidecar, never fails on a missing file.
+  // Observability-only flaky upload (JOV-12621): never blocks Ready.
   const flaky = unitSteps.find(step => step.name === UNIT_FLAKY_UPLOAD);
   if (flaky) {
     assert.match(String(flaky.uses), /^actions\/upload-artifact@[a-f0-9]{40}/);

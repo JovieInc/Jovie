@@ -31,9 +31,10 @@ on:
         default: false
         type: boolean
       test_filter:
-        description: 'E2E test file pattern (leave empty for full suite)'
+        description: 'Repository-relative E2E path (leave empty for full suite)'
         required: false
         default: ''
+        type: string
 
 permissions:
   actions: read
@@ -59,7 +60,10 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
+      # Include optional local Storybook addons in dependency discovery.
       - name: Run Knip
+        env:
+          JOVIE_STORYBOOK_MCP: '1'
         run: pnpm knip
 
   # ==========================================================================
@@ -94,17 +98,18 @@ jobs:
       - name: Run full unit test suite
         env:
           UNIT_SHARD: ${{ matrix.shard }}
+          ENABLE_UNIT_COVERAGE: ${{ inputs.coverage }}
         run: |
           if [ "$UNIT_SHARD" != "full" ]; then
             pnpm --filter=@jovie/web run test --shard="$UNIT_SHARD"
-          elif [ "${{ inputs.coverage }}" = "true" ]; then
+          elif [ "$ENABLE_UNIT_COVERAGE" = "true" ]; then
             pnpm --filter=@jovie/web run test -- --coverage
           else
             pnpm --filter=@jovie/web run test
           fi
 
       - name: Upload coverage report
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-test-coverage
@@ -268,6 +273,21 @@ jobs:
           ROUTE_QA_OUTPUT_DIR: nightly-route-qa
           E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
 
+      - name: Validate nightly E2E test filter
+        id: validate-test-filter
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
+        env:
+          TEST_FILTER: ${{ github.event.inputs.test_filter }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TEST_FILTER" =~ ^tests/e2e/[A-Za-z0-9_./-]+$ ]] ||
+             [[ "$TEST_FILTER" == *".."* ]] ||
+             [[ "$TEST_FILTER" == *"//"* ]]; then
+            echo "::error::test_filter must be a repository-relative path under tests/e2e"
+            exit 1
+          fi
+          printf 'test_filter=%s\n' "$TEST_FILTER" >> "$GITHUB_OUTPUT"
+
       # Astra 6.2 / JOV-14767: publish the required browser verdict before
       # advisory chaos on the same build, server, and seed. Goal is earlier
       # time-to-verdict, not a shorter whole-job wall or a gate change.
@@ -276,12 +296,13 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.suite != 'design-v1' }}
         run: |
           cd apps/web
-          if [ -n "${{ github.event.inputs.test_filter }}" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test "${{ github.event.inputs.test_filter }}" --config=playwright.config.nightly.ts --project=chromium
+          if [ -n "$TEST_FILTER" ]; then
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test "$TEST_FILTER" --config=playwright.config.nightly.ts --project=chromium
           else
             node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test --config=playwright.config.nightly.ts --project=chromium --grep-invert=@full-surface-chaos
           fi
         env:
+          TEST_FILTER: ${{ steps.validate-test-filter.outputs.test_filter }}
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
           BASE_URL: http://127.0.0.1:3100
@@ -424,6 +445,7 @@ jobs:
     needs: [knip, unit-tests, e2e-tests]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CI_CHANNEL_ID: ${{ vars.SLACK_CI_CHANNEL_ID }}

@@ -31,6 +31,10 @@ Ask how often the user sees it:
 
 Every animation needs a purpose: spatial consistency, state indication, feedback, explanation, or preventing a jarring change. "It looks cool" is not a purpose for anything seen often. This composes with ui.md's **No Decorative Hover Motion** rule — no lift-on-hover polish moves.
 
+Motion is earned by a state change, focus, arrival, or updating data. Keep
+interaction feedback within 200ms. Reserve blur-and-rise headline entrances
+for marketing and use the same reduced-motion contract there.
+
 ## 2. Duration — System B token map
 
 UI animations stay under 300ms. The two-tier intent vocabulary (`DESIGN.md → Motion`) is the default: SUBTLE for micro-interactions, CINEMATIC for high-impact reveals. The full ladder:

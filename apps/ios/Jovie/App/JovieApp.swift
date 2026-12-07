@@ -265,7 +265,7 @@ enum LiveLaunchConfigurationResolver {
 struct JovieApp: App {
   @UIApplicationDelegateAdaptor(JovieAppDelegate.self) private var appDelegate
   @State private var appState: AppState
-  @StateObject private var authCoordinator: MobileAuthCoordinator
+  @State private var authCoordinator: MobileAuthCoordinator
   private let isLiveAuthAvailable: Bool
   private let launchAuthErrorMessage: String?
 
@@ -307,7 +307,7 @@ struct JovieApp: App {
         pushNotifications: pushNotifications
       )
     _appState = State(initialValue: state)
-    _authCoordinator = StateObject(wrappedValue: MobileAuthCoordinator(appState: state))
+    _authCoordinator = State(initialValue: MobileAuthCoordinator(appState: state))
   }
 
   var body: some Scene {

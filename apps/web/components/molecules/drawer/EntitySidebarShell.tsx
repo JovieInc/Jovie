@@ -173,6 +173,9 @@ export function EntitySidebarShell({
   const titleBarActions = actionsInEntityHeader
     ? closeAction
     : (headerActions ?? closeAction);
+  // Escape dismiss belongs to onClose even when hideMinimalHeaderBar
+  // suppresses chrome Close. Entity-header More actions menus own only
+  // their open layer; a closed menu must still dismiss the rail.
   const drawerOnKeyDown =
     onKeyDown ??
     (onClose

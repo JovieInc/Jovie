@@ -29,11 +29,11 @@ export function assertSourceInstructionWorkflow(workflow) {
     .match(/^        lane: \[([^\]\n]+)\]$/mu)?.[1]
     .split(',')
     .map(lane => lane.trim());
-  assert.equal(lanes?.filter(lane => lane === 'control').length, 1);
+  assert.equal(lanes?.filter(lane => lane === 'control-contracts').length, 1);
   assert.doesNotMatch(job, /^        (?:exclude|include):/mu);
   const step = stepBody(job, 'Evaluate repository instruction contracts');
   assert.deepEqual(step.match(/^        if:.*$/gmu), [
-    "        if: matrix.lane == 'control'",
+    "        if: matrix.lane == 'control-contracts'",
   ]);
   assert.match(
     step,
@@ -73,13 +73,16 @@ export function assertSourceInstructionWorkflow(workflow) {
  * @type {Array<[string, (source: string) => string]>}
  */
 export const SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS = [
-  ['omit control lane', source => source.replace(', control,', ',')],
   [
-    'exclude control lane',
+    'omit control-contracts lane',
+    source => source.replace(', control-contracts,', ','),
+  ],
+  [
+    'exclude control-contracts lane',
     source =>
       source.replace(
         '        lane: [types,',
-        '        exclude: [{lane: control}]\n        lane: [types,'
+        '        exclude: [{lane: control-contracts}]\n        lane: [types,'
       ),
   ],
   [
@@ -91,8 +94,8 @@ export const SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS = [
     'skip reused instruction checks',
     source =>
       source.replace(
-        "      - name: Evaluate repository instruction contracts\n        if: matrix.lane == 'control'",
-        "      - name: Evaluate repository instruction contracts\n        if: matrix.lane == 'control' && steps.reuse.outputs.reuse != 'true'"
+        "      - name: Evaluate repository instruction contracts\n        if: matrix.lane == 'control-contracts'",
+        "      - name: Evaluate repository instruction contracts\n        if: matrix.lane == 'control-contracts' && steps.reuse.outputs.reuse != 'true'"
       ),
   ],
   [
