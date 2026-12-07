@@ -116,6 +116,87 @@ final class MacNativeAuthPortTests: XCTestCase {
     auth.cancelCurrentAuth()
   }
 
+  @MainActor
+  func testMacBrowserLaunchFailureClearsThePendingAttempt() async throws {
+    var dispatchedURL: URL?
+    let (auth, pending) = try makeExternalBrowserHarness { url in
+      dispatchedURL = url
+      return false
+    }
+    auth.startBrowserAuth(isMock: false)
+    await auth.workTasks.first?.value
+
+    let request = try XCTUnwrap(dispatchedURL)
+    XCTAssertEqual(request.host, "staging.jov.ie")
+    XCTAssertEqual(request.path, "/auth/start")
+    XCTAssertFalse(auth.isOpening)
+    XCTAssertFalse(pending.hasCodeVerifier())
+    XCTAssertEqual(auth.authErrorMessage, MobileAuthCopy.failure)
+  }
+
+  @MainActor
+  func testMacBrowserErrorMustMatchTheCurrentAttempt() async throws {
+    var launches: [URL] = []
+    let (auth, pending) = try makeExternalBrowserHarness { url in
+      launches.append(url)
+      return true
+    }
+    auth.startBrowserAuth(isMock: false)
+    await auth.workTasks.first?.value
+    auth.startBrowserAuth(isMock: false)
+    XCTAssertEqual(launches.count, 1)
+    XCTAssertTrue(auth.isOpening)
+
+    auth.cancelCurrentAuth()
+    XCTAssertFalse(pending.hasCodeVerifier())
+    auth.startBrowserAuth(isMock: false)
+    await auth.workTasks.first?.value
+    XCTAssertEqual(launches.count, 2)
+    let first = try browserError(for: XCTUnwrap(launches.first))
+    let current = try browserError(for: XCTUnwrap(launches.last))
+
+    auth.handleAuthReturn(first)
+    XCTAssertTrue(auth.isOpening)
+    XCTAssertTrue(pending.hasCodeVerifier())
+    XCTAssertNil(auth.authErrorMessage)
+
+    auth.handleAuthReturn(current)
+    XCTAssertFalse(auth.isOpening)
+    XCTAssertFalse(pending.hasCodeVerifier())
+    XCTAssertNotNil(auth.authErrorMessage)
+  }
+
+  @MainActor
+  private func makeExternalBrowserHarness(
+    open: @escaping @MainActor (URL) -> Bool
+  ) throws -> (MobileAuthCoordinator, MobileAuthPendingStore) {
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: "MacExternalBrowser-\(UUID())"))
+    let pending = MobileAuthPendingStore(defaults: defaults)
+    let configuration = MacNativeEnvironment.staging.configuration
+    let apiClient = APIClient(
+      baseURL: configuration.apiBaseURL, tokenProvider: NativeSessionTokenProvider()
+    )
+    let appState = AppState(
+      configuration: configuration,
+      repository: MeRepository(apiClient: apiClient, cache: MeCache(defaults: defaults)),
+      brightnessManager: MacScreenBrightnessManager()
+    )
+    appState.route = .signedOut
+    let auth = MobileAuthCoordinator(appState: appState, pendingStore: pending,
+      browser: .externalBrowser(open: open), callbackDelay: {}, exchange: { _ in
+        XCTFail("A provider error must never exchange a code")
+        throw APIClientError.invalidResponse
+      })
+    return (auth, pending)
+  }
+
+  private func browserError(for launch: URL) throws -> URL {
+    let items = URLComponents(url: launch, resolvingAgainstBaseURL: false)?.queryItems
+    let attempt = try XCTUnwrap(items?.first { $0.name == "native_attempt" }?.value)
+    return try XCTUnwrap(URL(string:
+      "ie.jov.jovie.mac://auth/complete?error=access_denied&native_attempt=\(attempt)"))
+  }
+
   func testApprovalResponseUsesTheServerCountAndProtectedCardRevision() throws {
     let snapshot = try MacApprovalsClient.observation(from: payload(), workspace: .ovie, sequence: 3)
     XCTAssertEqual(snapshot.workspace, .ovie)
