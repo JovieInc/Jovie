@@ -65,6 +65,57 @@ final class MacApprovalPresentationReadTests: XCTestCase {
     XCTAssertEqual(state.pendingCount, 0)
     XCTAssertNil(state.selected)
   }
+  func testMountedHomeKeepsItsComposerAndCountDuringADecision() async throws {
+    let state = MacApprovalPreviewState(workspace: .ovie)
+    let card = MacApprovalPreviewCard(
+      id: "fixture", question: "Keep the crop?", recommendation: "Use the narrower crop.",
+      evidenceRevision: nil, revision: String(repeating: "a", count: 32),
+      availableDecisions: [.approve, .reject]
+    )
+    let original = MacApprovalPreviewObservation(workspace: .ovie, sequence: 1, pending: [card])
+    XCTAssertTrue(state.receive(original))
+    let started = expectation(description: "Fake decision waits for its response")
+    var completion: CheckedContinuation<MacApprovalPreviewObservation, Never>?
+    let submit: MacApprovalSubmitDecision = { _ in
+      await withCheckedContinuation { continuation in
+        completion = continuation
+        started.fulfill()
+      }
+    }
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1200, height: 760),
+      styleMask: [.borderless], backing: .buffered, defer: false
+    )
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let host = NSHostingView(rootView: MacApprovalPreview(
+      state: state, readApprovals: { _ in original },
+      readEvidence: { _ in throw CocoaError(.fileReadNoSuchFile) },
+      submitDecision: submit
+    ))
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    let editor = try XCTUnwrap(findEditor(in: host))
+    let initialFrame = editor.convert(editor.bounds, to: host)
+    editor.insertText("Keep this draft", replacementRange: NSRange(location: NSNotFound, length: 0))
+    let pending = try XCTUnwrap(state.decide(.approve, for: card, using: submit))
+    await fulfillment(of: [started], timeout: 2)
+    host.layoutSubtreeIfNeeded()
+    XCTAssertTrue(findEditor(in: host) === editor)
+    XCTAssertEqual(editor.convert(editor.bounds, to: host), initialFrame)
+    XCTAssertEqual(editor.string, "Keep this draft")
+    XCTAssertEqual(state.pendingCount, 1)
+    XCTAssertEqual(state.selected, card)
+
+    try XCTUnwrap(completion).resume(returning: .init(workspace: .ovie, sequence: 2, pending: []))
+    await pending.value
+    host.layoutSubtreeIfNeeded()
+    XCTAssertTrue(findEditor(in: host) === editor)
+    XCTAssertEqual(editor.convert(editor.bounds, to: host), initialFrame)
+    XCTAssertEqual(state.pendingCount, 0)
+    XCTAssertFalse(window.isVisible)
+  }
+
   func testNewOwnerInSameWorkspaceReplacesTheDraftAndEvidenceReader() async throws {
     let card = MacApprovalPreviewCard(
       id: "same-case", question: "Review this?", recommendation: "Check the screenshot.",

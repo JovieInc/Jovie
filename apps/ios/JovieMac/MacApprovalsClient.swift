@@ -17,6 +17,22 @@ struct MacApprovalsClient: Sendable {
     let title: String
     let recommendation: String
     let protectedScreenshotPath: String?
+    let availableDecisions: [MacApprovalDecision]?
+  }
+
+  private struct DecisionBody: Encodable {
+    let decision: MacApprovalDecision
+    let revision: String
+    let via = "app"
+  }
+
+  private struct DecisionResponse: Decodable {
+    let decision: MacApprovalDecision
+    let observation: Envelope
+  }
+
+  private struct DecisionFailure: Decodable {
+    let error: String
   }
 
   private static let contract = "jovie.approval/v1"
@@ -24,9 +40,9 @@ struct MacApprovalsClient: Sendable {
   let baseURL: URL
   let userID: String
   let ownership: NativeSessionOwnership
-  var session: URLSession = Self.readSession
+  var session: URLSession = Self.approvalSession
 
-  private static let readSession: URLSession = {
+  private static let approvalSession: URLSession = {
     let configuration = URLSessionConfiguration.jovieMobile
     configuration.httpShouldSetCookies = false
     configuration.httpCookieStorage = nil
@@ -48,7 +64,14 @@ struct MacApprovalsClient: Sendable {
   static func observation(
     from data: Data, workspace: MobileWorkspaceMode, sequence: Int
   ) throws -> MacApprovalPreviewObservation {
-    let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+    try observation(
+      JSONDecoder().decode(Envelope.self, from: data), workspace: workspace, sequence: sequence
+    )
+  }
+
+  private static func observation(
+    _ envelope: Envelope, workspace: MobileWorkspaceMode, sequence: Int
+  ) throws -> MacApprovalPreviewObservation {
     guard envelope.contract == contract, envelope.workspace == workspace,
           envelope.pendingCount == envelope.items.count,
           Set(envelope.items.map(\.id)).count == envelope.pendingCount else {
@@ -60,10 +83,53 @@ struct MacApprovalsClient: Sendable {
       let path = workspace == .ovie ? Self.protectedEvidencePath(item.protectedScreenshotPath) : nil
       return MacApprovalPreviewCard(
         id: item.id, question: item.title, recommendation: item.recommendation,
-        evidenceRevision: path.map { _ in item.revision }, evidencePath: path
+        evidenceRevision: path.map { _ in item.revision }, evidencePath: path,
+        revision: item.revision, availableDecisions: workspace == .ovie ? item.availableDecisions ?? [] : []
       )
     }
     return .init(workspace: workspace, sequence: sequence, pending: cards)
+  }
+
+  func decide(_ decision: MacApprovalDecisionRequest) async throws -> MacApprovalPreviewObservation {
+    let request = try Self.decisionRequest(baseURL: baseURL, decision)
+    let data: Data
+    do {
+      data = try await send(request)
+    } catch APIClientError.requestFailed(statusCode: 409) {
+      throw MacApprovalDecisionError.changed
+    } catch APIClientError.requestFailed(statusCode: 410) {
+      throw MacApprovalDecisionError.changed
+    }
+    return try Self.decisionObservation(from: data, request: decision)
+  }
+
+  static func decisionRequest(
+    baseURL: URL, _ input: MacApprovalDecisionRequest
+  ) throws -> URLRequest {
+    guard input.workspace == .ovie, UUID(uuidString: input.cardID) != nil,
+          input.revision.wholeMatch(of: /[a-f0-9]{32}/) != nil else {
+      throw APIClientError.invalidResponse
+    }
+    let url = baseURL.appending(path: "/api/mobile/v1/approvals")
+      .appending(path: input.cardID).appending(path: "decision")
+      .appending(queryItems: [.init(name: "workspace", value: input.workspace.rawValue)])
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.httpBody = try JSONEncoder().encode(DecisionBody(decision: input.decision, revision: input.revision))
+    return request
+  }
+
+  static func decisionObservation(
+    from data: Data, request: MacApprovalDecisionRequest
+  ) throws -> MacApprovalPreviewObservation {
+    let response = try JSONDecoder().decode(DecisionResponse.self, from: data)
+    guard response.decision == request.decision,
+          !response.observation.items.contains(where: { $0.id == request.cardID }) else {
+      throw APIClientError.invalidResponse
+    }
+    return try observation(response.observation, workspace: request.workspace, sequence: request.sequence)
   }
 
   static func protectedEvidencePath(_ value: String?) -> String? {
@@ -81,27 +147,39 @@ struct MacApprovalsClient: Sendable {
   }
 
   private func read(
-    _ url: URL, accepting media: String, canExpireSession: Bool = true,
+    _ url: URL, accepting media: String, canExpireSession: Bool = true
+  ) async throws -> Data {
+    var request = URLRequest(url: url)
+    request.httpMethod = "GET"
+    request.setValue(media, forHTTPHeaderField: "Accept")
+    return try await send(request, canExpireSession: canExpireSession)
+  }
+
+  private func send(
+    _ request: URLRequest, canExpireSession: Bool = true,
     retry: NativeRequestAuthorization? = nil
   ) async throws -> Data {
     try Task.checkCancellation()
     let authorization = try retry ?? NativeSessionTokenStore.ownedRequestAuthorization(
       ifOwnedBy: ownership, for: userID
     )
-    var request = URLRequest(url: url)
-    request.httpMethod = "GET"
-    request.setValue("Bearer \(authorization.bearerToken)", forHTTPHeaderField: "Authorization")
-    request.setValue(media, forHTTPHeaderField: "Accept")
-    let (data, response) = try await session.data(for: request, delegate: MacApprovalReadDelegate.shared)
+    var authorized = request
+    authorized.setValue("Bearer \(authorization.bearerToken)", forHTTPHeaderField: "Authorization")
+    let (data, response) = try await session.data(for: authorized, delegate: MacApprovalRequestDelegate.shared)
     try Task.checkCancellation()
     guard let response = response as? HTTPURLResponse else { throw APIClientError.invalidResponse }
     if response.statusCode == 401, canExpireSession {
       let next = try NativeSessionTokenStore.resolveUnauthorized(
         authorizedBy: authorization, allowRetry: retry == nil
       )
-      return try await read(url, accepting: media, retry: next)
+      return try await send(request, canExpireSession: canExpireSession, retry: next)
     }
     _ = try NativeSessionTokenStore.ownedRequestAuthorization(ifOwnedBy: ownership, for: userID)
+    if response.statusCode == 403, request.httpMethod == "POST" {
+      let failure = try? JSONDecoder().decode(DecisionFailure.self, from: data)
+      if failure?.error == "decision_not_supported" { throw MacApprovalDecisionError.unsupported }
+      throw MacApprovalAccessDenied()
+    }
     guard response.statusCode == 200 else {
       throw APIClientError.requestFailed(statusCode: response.statusCode)
     }
@@ -110,8 +188,8 @@ struct MacApprovalsClient: Sendable {
   }
 }
 
-private final class MacApprovalReadDelegate: NSObject, URLSessionTaskDelegate {
-  static let shared = MacApprovalReadDelegate()
+private final class MacApprovalRequestDelegate: NSObject, URLSessionTaskDelegate {
+  static let shared = MacApprovalRequestDelegate()
 
   func urlSession(
     _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,

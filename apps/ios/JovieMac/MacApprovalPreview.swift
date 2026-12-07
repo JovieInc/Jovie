@@ -49,11 +49,13 @@ struct MacApprovalPreview: View {
     state: MacApprovalPreviewState,
     page: Page = .home,
     readApprovals: @escaping @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation,
-    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data
+    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data,
+    submitDecision: MacApprovalSubmitDecision? = nil
   ) {
     owner = ObjectIdentifier(state)
     presentation = MacApprovalPresentation(
-      state: state, page: page, readApprovals: readApprovals, readEvidence: readEvidence
+      state: state, page: page, readApprovals: readApprovals, readEvidence: readEvidence,
+      submitDecision: submitDecision
     )
   }
 
@@ -88,6 +90,7 @@ private struct MacApprovalPresentation: View {
   @State private var drafts: [MobileWorkspaceMode: String] = [:]
   private let readApprovals: @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation
   private let readEvidence: @MainActor (MacApprovalEvidenceKey) async throws -> Data
+  private let submitDecision: MacApprovalSubmitDecision?
   #if DEBUG
   private var showsFixtureControls = false
   #endif
@@ -97,13 +100,15 @@ private struct MacApprovalPresentation: View {
     page: Page = .home,
     evidence: MacApprovalEvidence? = nil,
     readApprovals: @escaping @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation,
-    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data
+    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data,
+    submitDecision: MacApprovalSubmitDecision? = nil
   ) {
     _state = State(initialValue: state)
     _evidence = State(initialValue: evidence ?? MacApprovalEvidence())
     _page = State(initialValue: page)
     self.readApprovals = readApprovals
     self.readEvidence = readEvidence
+    self.submitDecision = submitDecision
   }
 
   #if DEBUG
@@ -143,7 +148,7 @@ private struct MacApprovalPresentation: View {
           #endif
         }
         HStack {
-          Text(statusText)
+          Text(state.decisionError ?? (state.isDeciding ? "Recording decision…" : statusText))
           Spacer()
           if state.status == .stale || state.status == .unavailable || state.status == .restricted {
             Button("Retry", action: refreshApprovals)
@@ -219,7 +224,10 @@ private struct MacApprovalPresentation: View {
     .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
       if state.needsForegroundRefresh() { refreshApprovals() }
     }
-    .onDisappear { state.cancelRefresh() }
+    .onDisappear {
+      state.cancelRefresh()
+      state.cancelDecision()
+    }
     .task {
       #if DEBUG
       guard !showsFixtureControls else { return }
@@ -311,6 +319,16 @@ private struct MacApprovalPresentation: View {
             .labelStyle(.iconOnly)
             .disabled(!state.canMoveNext)
           Spacer()
+          if let submitDecision {
+            ForEach([MacApprovalDecision.reject, .approve], id: \.self) { decision in
+              if card.availableDecisions.contains(decision) {
+                Button(decision == .approve ? "Approve" : "Reject") {
+                  state.decide(decision, for: card, using: submitDecision)
+                }
+                .disabled(state.isDeciding || state.status != .current)
+              }
+            }
+          }
           #if DEBUG
           if showsFixtureControls {
             Button("Reject") {}

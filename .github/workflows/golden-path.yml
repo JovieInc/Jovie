@@ -482,10 +482,9 @@ jobs:
           WAITLIST_STATUS: ${{ steps.canonical_waitlist.outcome || 'skipped' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # Checkout is depth 1 and has no credentials. Read ancestors from the
-          # commits API. Actions runs bash -e, which ignores failures inside an
-          # if test, so a page failure sets failed and clears the file. Binding
-          # then falls back to exact SHA equality and the receipt is still written.
+          # Skip the REST lineage read when exact equality or local Git proves
+          # ancestry. A negative in a shallow checkout isn't proof of drift;
+          # keep the existing bounded REST fallback in that case.
           HISTORY="$CERT_DIR/source-history.txt"
           mkdir -p "$CERT_DIR"
           : > "$HISTORY"
@@ -501,13 +500,20 @@ jobs:
               if (typeof sha === "string" && /^[0-9a-f]{7,40}$/i.test(sha)) process.stdout.write(sha.toLowerCase());
             } catch {}
           ' "$CERT_DIR/profile-result.json")"
-          for page in 1 2 3 4 5; do
-            node packages/api-client/cli.ts gh --priority deploy -- api "repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=100&page=${page}" --jq '.[].sha' >> "$HISTORY" || failed=1
-            if [ -n "$LIVE_BUILD" ] && grep -q "^$LIVE_BUILD" "$HISTORY"; then break; fi
-            if [ "$failed" -ne 0 ]; then break; fi
-          done
-          if [ "$failed" -ne 0 ]; then
-            : > "$HISTORY"
+          SOURCE_BUILD="${{ github.sha }}"
+          if [ "$LIVE_BUILD" = "$SOURCE_BUILD" ] ||
+            { [[ "$LIVE_BUILD" =~ ^[0-9a-f]{40}$ ]] &&
+              git --no-lazy-fetch merge-base --is-ancestor "$LIVE_BUILD" "$SOURCE_BUILD" 2>/dev/null; }; then
+            printf '%s\n' "$SOURCE_BUILD" "$LIVE_BUILD" > "$HISTORY"
+          else
+            for page in 1 2 3 4 5; do
+              node packages/api-client/cli.ts gh --priority deploy -- api "repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=100&page=${page}" --jq '.[].sha' >> "$HISTORY" || failed=1
+              if [ -n "$LIVE_BUILD" ] && grep -q "^$LIVE_BUILD" "$HISTORY"; then break; fi
+              if [ "$failed" -ne 0 ]; then break; fi
+            done
+            if [ "$failed" -ne 0 ]; then
+              : > "$HISTORY"
+            fi
           fi
           pnpm --filter=@jovie/web exec tsx scripts/certify-canonical-artist-site.ts --candidate-id "acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}" --run-id "${{ github.run_id }}-${{ github.run_attempt }}" --source-revision "${{ github.sha }}" --run-url "$RUN_URL" --golden-path-status "$JOURNEY_STATUS" --claim-contract-status "$CLAIM_CONTRACT_STATUS" --waitlist-status "$WAITLIST_STATUS" --m2-status "$M2_STATUS" --m2-receipt "$CERT_DIR/m2-receipt.json" --profile-status "$PROFILE_STATUS" --navigation-status "$NAVIGATION_STATUS" --profile-result "$CERT_DIR/profile-result.json" --source-history "$CERT_DIR/source-history.txt" --journey-report "${{ runner.temp }}/journey-evidence/playwright-report.json" --output "$CERT_DIR/certificate.json"
 
