@@ -46,28 +46,9 @@ Unmapped Pen nodes aren't source-backed until mapped to the registry with
 save/readback evidence. One master or family per source concept; states are
 variants, used as instances.
 
-Founder-facing review surfaces contain only canonical masters and intentional
-variants. Receipts, mappings, duplicate explorations, status copy, and process
-notes belong in operator artifacts. Placeholder or explanatory filler is not
-review content.
-
-### Requests for design review
-
-Lead with the scope, before the mockup or approval controls. Every request
-states:
-
-- **Review type:** Visual, IA/interaction, or copy. For mixed reviews, name
-  each type and which part of the artifact it applies to.
-- **Decision:** The one exact decision the reviewer is being asked to make.
-  Split independent decisions into separate requests.
-- **Open:** The specific variables the reviewer can change.
-- **Fixed / not for approval:** What is intentionally held constant and what
-  the reviewer is not signing off on, even if it appears in the artifact.
-
-Approval applies only to that decision, on the revision shown. For example:
-“Visual review: choose the crop for the homepage hero. Open: framing and scale.
-Fixed / not for approval: headline, copy, and navigation.” Seeing those other
-elements in the mockup does not approve them.
+Founder review shows only canonical masters and intentional variants, never filler.
+Put receipts, mappings, duplicates, status and process notes in operator artifacts.
+Use [scoped review requests](docs/design-system/DETAILS.md#requests-for-design-review).
 
 ### Do not fuck with art (founder-locked 2026-08-13)
 
