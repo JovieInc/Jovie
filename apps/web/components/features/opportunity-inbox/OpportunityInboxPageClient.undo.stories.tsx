@@ -1,0 +1,95 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import {
+  rejectEvent,
+  undoRejectEvent,
+} from '@/.storybook/composer-catalog-actions-mock';
+import meta, {
+  PartialSuggestionRead,
+} from './OpportunityInboxPageClient.stories';
+
+const recoveryMeta = {
+  ...meta,
+  title: 'Dashboard/Opportunity Inbox/Tour Date Recovery',
+  parameters: {
+    ...meta.parameters,
+    nextjs: { appDirectory: true, navigation: { pathname: '/app' } },
+  },
+  args: {
+    ...PartialSuggestionRead.args,
+    inbox: {
+      ...PartialSuggestionRead.args!.inbox!,
+      availability: {
+        suggestedActions: 'available',
+        tourDates: 'available',
+      },
+    },
+  },
+  beforeEach: () => {
+    rejectEvent.mockReset().mockResolvedValue({ ok: true });
+    undoRejectEvent.mockReset().mockResolvedValue({ ok: true });
+    return () => {
+      rejectEvent.mockReset();
+      undoRejectEvent.mockReset();
+    };
+  },
+} satisfies Meta<typeof meta.component>;
+
+export default recoveryMeta;
+type Story = StoryObj<typeof recoveryMeta>;
+
+export const Pending: Story = {};
+
+export const RestoreFailure: Story = {
+  beforeEach: () => {
+    const cleanup = recoveryMeta.beforeEach();
+    undoRejectEvent.mockRejectedValueOnce(new Error('Fixture restore failed'));
+    return cleanup;
+  },
+};
+
+async function tabTo(target: HTMLElement) {
+  for (let step = 0; step < 35 && document.activeElement !== target; step++) {
+    await userEvent.tab();
+  }
+  await expect(target).toHaveFocus();
+}
+
+// Server-action transport is the only mocked boundary. The real PageClient,
+// mutation hook and canonical Sonner provider exercise the shared inverse.
+export const KeyboardUndo: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const screen = within(document.body);
+    const reject = await canvas.findByRole('button', {
+      name: 'Reject Tour Date',
+    });
+    await tabTo(reject);
+    await userEvent.keyboard('{Enter}');
+    await screen.findByText(
+      'Tour date rejected — moved to your rejected list.'
+    );
+    const undo = await within(
+      document.querySelector('[data-sonner-toast]') as HTMLElement
+    ).findByRole('button', { name: 'Undo', exact: true });
+    await waitFor(() => expect(undo).toBeVisible());
+    // Storybook's synthetic Tab does not reproduce Sonner's native focus
+    // traversal. Position keyboard focus here; Chromium covers native Tab.
+    undo.focus();
+    await expect(undo).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(async () => {
+      await expect(canvas.getAllByTestId('tour-date-row-date-1')).toHaveLength(
+        1
+      );
+      await expect(
+        canvas.queryByTestId('opportunity-inbox-rejected-tour-dates')
+      ).not.toBeInTheDocument();
+      await expect(
+        canvas.getByRole('button', { name: 'Confirm Tour Date' })
+      ).toHaveFocus();
+    });
+    await expect(rejectEvent).toHaveBeenCalledExactlyOnceWith('date-1');
+    await expect(undoRejectEvent).toHaveBeenCalledExactlyOnceWith('date-1');
+  },
+};
