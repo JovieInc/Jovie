@@ -28,20 +28,21 @@
 //   node scripts/skill-packs/freshness.mjs --receipt out.json
 // Rollback: revert the bump commit. packs.json keeps `previousRef` per pack.
 
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from '../lib/child-process.mjs';
+import { runCatalogDiscovery, summarizeCatalogs } from './catalog.mjs';
+import { updatePins, validatePackPins } from './pins.mjs';
 import { scanUpstreamDelta } from './risk.mjs';
+
+export { updatePins } from './pins.mjs';
+
 import {
   isBinary,
+  outermostSkillRoots,
+  prepareTreeWrites,
   readLocalTree,
   readUpstreamTrees,
   resolveUpstreamHead,
@@ -146,53 +147,6 @@ function versionOf(tree, versionFile) {
   return file ? file.data.toString('utf8').trim() : undefined;
 }
 
-export async function updatePins(root, pack, newRef, newVersion) {
-  const lockPath = resolve(root, 'skills-lock.json');
-  if (pack.lockName && existsSync(lockPath)) {
-    const { computeSkillFolderHash } = await import(
-      '../skill-governance-guard.mjs'
-    );
-    const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
-    const entry = lock.skills?.[pack.lockName];
-    if (entry) {
-      if (entry.ref) entry.ref = newRef;
-      if (entry.skillPath && pack.upstreamPath)
-        entry.skillPath = `${pack.upstreamPath}/SKILL.md`;
-      entry.computedHash = computeSkillFolderHash(
-        resolve(root, pack.localPaths[0])
-      );
-      writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
-    }
-  }
-  // The governance guard pins approved Vercel refs as literals; move the
-  // literal in the same commit so the allowlist stays explicit in the diff.
-  const guardPath = resolve(root, 'scripts/skill-governance-guard.mjs');
-  const guard = existsSync(guardPath) ? readFileSync(guardPath, 'utf8') : '';
-  if (guard.includes(`ref: '${pack.ref}'`)) {
-    // Only the block for this skill's source/path moves; another skill on the
-    // same old ref keeps its own literal until its own bump. A moved pack's
-    // block still names the old path (basePath), so the path moves with it.
-    const oldPath = (pack.basePath ?? pack.upstreamPath).replace(
-      /[.*+?^${}()|[\]\\]/g,
-      '\\$&'
-    );
-    const pattern = new RegExp(
-      `ref: '${pack.ref}',(\\n\\s*)skillPath: '${oldPath}/SKILL\\.md'`
-    );
-    writeFileSync(
-      guardPath,
-      guard.replace(
-        pattern,
-        (_match, gap) =>
-          `ref: '${newRef}',${gap}skillPath: '${pack.upstreamPath}/SKILL.md'`
-      )
-    );
-  }
-  pack.previousRef = pack.ref;
-  pack.ref = newRef;
-  if (newVersion) pack.upstreamVersion = newVersion;
-}
-
 /**
  * Evaluate (and with apply, move) every pack. Returns the receipt.
  * @param {{
@@ -203,6 +157,7 @@ export async function updatePins(root, pack, newRef, newVersion) {
  *   resolveHead?: (source: string) => string,
  *   resolveTag?: (source: string, pattern: string) => {sha: string, tag: string},
  *   readTrees?: Function,
+ *   readCatalog?: typeof import('./trees.mjs').readSkillCatalog,
  * }} [options]
  */
 export async function runFreshness({
@@ -213,29 +168,67 @@ export async function runFreshness({
   resolveHead = resolveUpstreamHead,
   resolveTag = resolveUpstreamTag,
   readTrees = readUpstreamTrees,
+  readCatalog,
 } = {}) {
   const manifestPath = resolve(root, MANIFEST_PATH);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const scratch = mkdtempSync(join(tmpdir(), 'skill-packs-'));
   const packs = [];
+  let catalogs = [];
+  const heads = new Map();
+  const headFor = source => {
+    if (!heads.has(source)) heads.set(source, resolveHead(source));
+    return heads.get(source);
+  };
   try {
+    if (!only)
+      catalogs = runCatalogDiscovery({
+        root,
+        packs: manifest.packs,
+        scratch,
+        resolveHead: headFor,
+        readCatalog,
+      });
     for (const pack of manifest.packs) {
       if (only && pack.name !== only) continue;
       const record = { name: pack.name, source: pack.source, ref: pack.ref };
       packs.push(record);
       try {
+        const catalogError = catalogs.find(
+          c => c.status === 'error' && (!c.root || c.source === pack.source)
+        );
+        if (catalogError)
+          throw new Error(`catalog unavailable: ${catalogError.detail}`);
         if (!SHA.test(pack.ref ?? '')) {
           record.status = 'unpinned';
           record.detail =
             'packs.json has no 40-hex base ref, so a three-way merge is impossible';
           continue;
         }
+        await validatePackPins(root, pack, { verifyContent: true });
+        const oursTree = readLocalTree(resolve(root, pack.localPaths[0]));
+        if (!oursTree.size)
+          throw new Error(`${pack.localPaths[0]} is missing or empty`);
+        for (const extra of pack.localPaths.slice(1)) {
+          const copy = readLocalTree(resolve(root, extra));
+          const drift = [
+            ...new Set([...copy.keys(), ...oursTree.keys()]),
+          ].filter(
+            rel =>
+              !same(copy.get(rel), oursTree.get(rel)) ||
+              copy.get(rel)?.mode !== oursTree.get(rel)?.mode
+          );
+          if (drift.length)
+            throw new Error(
+              `${extra} differs from ${pack.localPaths[0]} (${drift.slice(0, 3).join(', ')})`
+            );
+        }
         let head;
         if (pack.track?.tags) {
           const newest = resolveTag(pack.source, pack.track.tags);
           head = newest.sha;
           record.tag = newest.tag;
-        } else head = resolveHead(pack.source);
+        } else head = headFor(pack.source);
         record.head = head;
         if (head === pack.ref) {
           record.status = 'fresh';
@@ -288,6 +281,20 @@ export async function runFreshness({
         }
         const baseTree = scopeTree(fullBase, pack.scope);
         const theirsTree = scopeTree(fullTheirs, pack.scope);
+        const removedSkills = outermostSkillRoots(
+          [...baseTree.keys()]
+            .filter(path => path === 'SKILL.md' || path.endsWith('/SKILL.md'))
+            .map(path =>
+              path === 'SKILL.md' ? '' : path.slice(0, -'/SKILL.md'.length)
+            )
+        )
+          .map(path => (path ? `${path}/SKILL.md` : 'SKILL.md'))
+          .filter(path => !theirsTree.has(path));
+        if (removedSkills.length) {
+          record.status = 'moved';
+          record.detail = `upstream removed admitted skill entrypoints: ${removedSkills.join(', ')}; review the pack scope before deleting local guidance`;
+          continue;
+        }
         if (pack.scope) {
           if (theirsTree.size === 0)
             throw new Error(
@@ -303,17 +310,6 @@ export async function runFreshness({
               !baseTree.has(rel) &&
               !same(fullBase.get(rel), fullTheirs.get(rel))
           ).length;
-        }
-        const oursTree = readLocalTree(resolve(root, pack.localPaths[0]));
-        for (const extra of pack.localPaths.slice(1)) {
-          const copy = readLocalTree(resolve(root, extra));
-          const drift = [
-            ...new Set([...copy.keys(), ...oursTree.keys()]),
-          ].filter(rel => !same(copy.get(rel), oursTree.get(rel)));
-          if (drift.length)
-            throw new Error(
-              `${extra} differs from ${pack.localPaths[0]} (${drift.slice(0, 3).join(', ')})`
-            );
         }
         const plan = planMerge({ baseTree, oursTree, theirsTree, scratch });
         record.fromVersion =
@@ -340,12 +336,11 @@ export async function runFreshness({
           record.risks = risks;
         }
         if (record.status) continue;
+        const writes = prepareTreeWrites(root, pack.localPaths, plan.merged);
         record.status = 'bumpable';
         if (apply) {
-          for (const dir of pack.localPaths) {
-            const absolute = resolve(root, dir);
-            writeTree(absolute, readLocalTree(absolute), plan.merged);
-          }
+          for (const { absolute, before } of writes)
+            writeTree(absolute, before, plan.merged);
           await updatePins(root, pack, head, record.toVersion);
           delete pack.basePath;
           delete pack.hold;
@@ -370,10 +365,12 @@ export async function runFreshness({
   );
   return {
     schema: 'jovie-skill-pack-freshness/v1',
-    ok: needsAttention.length === 0,
+    ok:
+      needsAttention.length === 0 && catalogs.every(c => c.status === 'fresh'),
     checkedAt: now.toISOString(),
     changed: packs.some(pack => pack.status === 'bumped'),
     packs,
+    catalogs,
     references: manifest.references ?? [],
   };
 }
@@ -418,7 +415,7 @@ export function summarize(receipt) {
       `| ${pack.name} | ${pack.status} | ${pack.fromVersion ?? pack.ref?.slice(0, 12) ?? ''} | ${pack.toVersion ?? pack.head?.slice(0, 12) ?? ''} | ${detail} |`
     );
   }
-  return `${lines.join('\n')}\n`;
+  return `${lines.join('\n')}\n${summarizeCatalogs(receipt.catalogs)}`;
 }
 
 function parseArgs(argv) {

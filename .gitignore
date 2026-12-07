@@ -266,6 +266,8 @@ apps/desktop/src/*
 .agents/*
 !.agents/skills/
 .agents/skills/*
+!.agents/skills/eve
+!.agents/skills/vercel-ecosystem
 !.agents/skills/gstack/
 .agents/skills/gstack/*
 !.agents/skills/gstack/scripts/
