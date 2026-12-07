@@ -6,11 +6,11 @@ import type { ReactNode } from 'react';
 import React, {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { toast } from '@/components/feedback';
 import { useClipboard } from '@/hooks/useClipboard';
 import { cn } from '@/lib/utils';
 
@@ -106,6 +106,12 @@ export const DrawerEditableTextField = React.memo(
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
     const editingRef = useRef(false);
+    const savingRef = useRef(false);
+    const feedbackId = useId();
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [editValue, setEditValue] = useState(value);
+    const hasConflict = isEditing && value !== editValue && !isSaving;
     const restoreFocusRef = useRef(false);
     const { copy, isSuccess } = useClipboard();
 
@@ -120,8 +126,7 @@ export const DrawerEditableTextField = React.memo(
     );
 
     useEffect(() => {
-      editingRef.current = false;
-      setIsEditing(false);
+      if (editingRef.current || savingRef.current) return;
       setDraft(value ?? '');
     }, [value]);
 
@@ -138,38 +143,56 @@ export const DrawerEditableTextField = React.memo(
 
     const startEditing = useCallback(() => {
       editingRef.current = true;
+      setEditValue(value);
+      setDraft(value ?? '');
+      setSaveError(null);
       setIsEditing(true);
-    }, []);
+    }, [value]);
 
-    const commit = useCallback(async () => {
-      // A keyboard commit or cancellation can also cause blur. Persist once.
-      if (!editingRef.current) return;
-      editingRef.current = false;
-      if (!editable || !onSave) {
-        setIsEditing(false);
-        return;
-      }
-
-      const nextValue = normalize(draft);
-      const currentValue = normalize(value ?? '');
-      setIsEditing(false);
-
-      if (nextValue === currentValue) {
-        return;
-      }
-
-      try {
-        await onSave(nextValue);
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : `Couldn't update ${label}`
-        );
-      }
-    }, [draft, editable, label, normalize, onSave, value]);
+    const commit = useCallback(
+      async (overwrite = false) => {
+        if (
+          !editingRef.current ||
+          savingRef.current ||
+          (hasConflict && !overwrite)
+        )
+          return;
+        if (!editable || !onSave) {
+          editingRef.current = false;
+          setIsEditing(false);
+          return;
+        }
+        const nextValue = normalize(draft);
+        if (nextValue === normalize(value ?? '')) {
+          editingRef.current = false;
+          setIsEditing(false);
+          return;
+        }
+        savingRef.current = true;
+        setIsSaving(true);
+        setSaveError(null);
+        try {
+          await onSave(nextValue);
+          editingRef.current = false;
+          setIsEditing(false);
+        } catch (error) {
+          restoreFocusRef.current = false;
+          setSaveError(
+            error instanceof Error ? error.message : `Couldn't update ${label}`
+          );
+        } finally {
+          savingRef.current = false;
+          setIsSaving(false);
+        }
+      },
+      [draft, editable, hasConflict, label, normalize, onSave, value]
+    );
 
     const cancel = useCallback(() => {
+      if (savingRef.current) return;
       editingRef.current = false;
       setDraft(value ?? '');
+      setSaveError(null);
       setIsEditing(false);
     }, [value]);
 
@@ -183,7 +206,7 @@ export const DrawerEditableTextField = React.memo(
 
     const handleCommit = useCallback(() => {
       commit().catch(() => {
-        // commit() already reports save failures through toast.
+        // commit() retains and reports recoverable save failures locally.
       });
     }, [commit]);
 
@@ -234,7 +257,16 @@ export const DrawerEditableTextField = React.memo(
               rows={3}
               maxLength={maxLength}
               onChange={event => setDraft(event.target.value)}
-              onBlur={handleCommit}
+              onBlur={() => {
+                restoreFocusRef.current = false;
+                if (!saveError && !hasConflict) handleCommit();
+              }}
+              readOnly={isSaving}
+              aria-busy={isSaving}
+              aria-invalid={Boolean(saveError)}
+              aria-describedby={
+                isSaving || saveError || hasConflict ? feedbackId : undefined
+              }
               onKeyDown={handleFieldKeyDown}
               placeholder={placeholder ?? emptyLabel}
               aria-label={`Edit ${label}`}
@@ -250,7 +282,16 @@ export const DrawerEditableTextField = React.memo(
               value={draft}
               maxLength={maxLength}
               onChange={event => setDraft(event.target.value)}
-              onBlur={handleCommit}
+              onBlur={() => {
+                restoreFocusRef.current = false;
+                if (!saveError && !hasConflict) handleCommit();
+              }}
+              readOnly={isSaving}
+              aria-busy={isSaving}
+              aria-invalid={Boolean(saveError)}
+              aria-describedby={
+                isSaving || saveError || hasConflict ? feedbackId : undefined
+              }
               onKeyDown={handleFieldKeyDown}
               placeholder={placeholder ?? emptyLabel}
               aria-label={`Edit ${label}`}
@@ -260,6 +301,55 @@ export const DrawerEditableTextField = React.memo(
                 inputClassName
               )}
             />
+          ) : null}
+          {isEditing && (isSaving || saveError || hasConflict) ? (
+            <div id={feedbackId} className='mt-1 text-xs text-secondary-token'>
+              {isSaving ? <span role='status'>Saving…</span> : null}
+              {saveError ? <p role='alert'>{saveError}</p> : null}
+              {hasConflict ? (
+                <p role='status'>
+                  This value changed elsewhere. Your draft is preserved.
+                </p>
+              ) : null}
+              <div className='flex flex-wrap gap-2'>
+                <PlainButton
+                  className='min-h-7 px-1'
+                  aria-disabled={isSaving}
+                  onBlur={() => {
+                    restoreFocusRef.current = false;
+                  }}
+                  type='button'
+                  aria-label={
+                    hasConflict
+                      ? `Save draft for ${label}`
+                      : `Retry saving ${label}`
+                  }
+                  onClick={() => {
+                    if (savingRef.current) return;
+                    restoreFocusRef.current = true;
+                    void commit(hasConflict);
+                  }}
+                >
+                  {hasConflict ? 'Save draft' : 'Retry'}
+                </PlainButton>
+                <PlainButton
+                  className='min-h-7 px-1'
+                  aria-disabled={isSaving}
+                  onBlur={() => {
+                    restoreFocusRef.current = false;
+                  }}
+                  type='button'
+                  aria-label={`Use latest ${label}`}
+                  onClick={() => {
+                    if (savingRef.current) return;
+                    restoreFocusRef.current = true;
+                    cancel();
+                  }}
+                >
+                  Use latest
+                </PlainButton>
+              </div>
+            </div>
           ) : null}
           {editable && !isEditing ? (
             <PlainButton
