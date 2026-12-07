@@ -16,7 +16,6 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  ...EXTENSION_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
   // The Library editor and release panel have dedicated rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
@@ -495,4 +494,5 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...EXTENSION_BACKEND_FILES,
 ]);
