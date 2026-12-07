@@ -129,16 +129,12 @@ describe('MediaCanvasViewer', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 1' }));
       expect(screen.getByText('1 / 17')).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: 'Previous', exact: true })
-      ).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
       expect(scrollIntoView.mock.contexts).toContain(currentThumb());
 
       fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 17' }));
       expect(screen.getByText('17 / 17')).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: 'Next', exact: true })
-      ).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
       expect(scrollIntoView.mock.contexts).toContain(currentThumb());
     } finally {
       Element.prototype.scrollIntoView = original;
