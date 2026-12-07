@@ -236,6 +236,7 @@ export function JovieChat({
     hasReadyFiles,
     addFiles,
     removeFile,
+    retryFile,
     toFileUIParts,
     dropZoneRef,
     accept: fileAccept,
@@ -803,6 +804,8 @@ export function JovieChat({
       isUploading={isUploading}
       isPro={isProUser}
       onRemoveFile={removeFile}
+      onRetryFile={retryFile}
+      onEmptyFileFocus={() => inputRef.current?.focus()}
       onCollapseManifest={collapseManifest}
       onExpandManifest={expandManifest}
     />

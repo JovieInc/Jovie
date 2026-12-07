@@ -65,6 +65,8 @@ interface ChatComposerSurfaceProps {
   };
   readonly isUploading: boolean;
   readonly isPro: boolean;
+  readonly onRetryFile?: (id: string) => void;
+  readonly onEmptyFileFocus?: () => void;
   readonly onRemoveFile: (id: string) => void;
   readonly onCollapseManifest: () => void;
   readonly onExpandManifest: () => void;
@@ -117,6 +119,8 @@ export function ChatComposerSurface({
   isUploading,
   isPro,
   onRemoveFile,
+  onRetryFile,
+  onEmptyFileFocus,
   onCollapseManifest,
   onExpandManifest,
 }: ChatComposerSurfaceProps) {
@@ -143,6 +147,8 @@ export function ChatComposerSurface({
             aggregate={aggregate}
             isUploading={isUploading}
             onRemove={onRemoveFile}
+            onRetry={onRetryFile}
+            onEmptyFocus={onEmptyFileFocus}
             lockedCount={aggregate.locked}
             isPro={isPro}
             onCollapse={onCollapseManifest}
@@ -157,6 +163,8 @@ export function ChatComposerSurface({
             aggregate={aggregate}
             isUploading={isUploading}
             onRemove={onRemoveFile}
+            onRetry={onRetryFile}
+            onEmptyFocus={onEmptyFileFocus}
             lockedCount={aggregate.locked}
             isPro={isPro}
             collapsed

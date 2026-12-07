@@ -1,5 +1,7 @@
+import '@/styles/system-b-app.css';
+import '@/styles/chat-file-upload.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import {
   LocalCheckoutApi,
   UpgradeQueryProvider,
@@ -256,3 +258,54 @@ export const RtlArabicFileNames: Story = {
     onCollapse: noop,
   },
 };
+
+function RecoveryFixture() {
+  const [files, setFiles] = useState<PendingFile[]>([
+    {
+      ...failedFile,
+      confirmationRetry: {
+        blobPathname: 'chat/story/video.mov',
+        fileName: failedFile.name,
+        fileMimeType: failedFile.mediaType,
+      },
+    },
+    readyFile,
+  ]);
+  const composer = useRef<HTMLInputElement>(null);
+  return (
+    <div>
+      <ChatUploadManifest
+        files={files}
+        aggregate={{
+          total: files.length,
+          done: files.filter(file => file.status === 'ready').length,
+          overallPct: files.length
+            ? (files.filter(file => file.status === 'ready').length /
+                files.length) *
+              100
+            : 0,
+          speed: '—',
+          eta: '—',
+        }}
+        isUploading={false}
+        onRemove={id =>
+          setFiles(current => current.filter(file => file.id !== id))
+        }
+        onRetry={id =>
+          setFiles(current =>
+            current.map(file =>
+              file.id === id
+                ? { ...file, status: 'ready', confirmationRetry: undefined }
+                : file
+            )
+          )
+        }
+        onEmptyFocus={() => composer.current?.focus()}
+      />
+      <input ref={composer} aria-label='Message' />
+    </div>
+  );
+}
+
+/** Real manifest controls; network lifecycle is verified separately in hook tests. */
+export const Recovery: Story = { render: () => <RecoveryFixture /> };
