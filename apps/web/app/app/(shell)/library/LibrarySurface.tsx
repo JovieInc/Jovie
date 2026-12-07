@@ -46,7 +46,6 @@ import {
   createContext,
   type MouseEvent,
   memo,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -69,6 +68,7 @@ import {
   computeLibraryStatusHiddenNote,
   LibraryStatusBar,
 } from '@/app/app/(shell)/library/library-status-bar';
+import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
 import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
@@ -114,7 +114,6 @@ import {
   PAGE_TOOLBAR_META_TEXT_CLASS,
   PageToolbar,
   PageToolbarActionButton,
-  PageToolbarTabButton,
   TableEmptyState,
   type ToolbarFilterSuggestion,
   ToolbarFilterSuggestions,
@@ -753,58 +752,34 @@ export const LIBRARY_TABLE_COLUMNS = [
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
 
+const STAGE_TAB_OPTIONS = STAGE_TABS.map(value => ({
+  value,
+  label: LIBRARY_STAGE_LABELS[value],
+  id: `library-stage-${value}-tab`,
+  ariaControls: 'library-catalog-panel',
+}));
+
 function LibraryStageTabs({
   stage,
   onStage,
-}: {
-  readonly stage: (typeof STAGE_TABS)[number];
-  readonly onStage: (stage: (typeof STAGE_TABS)[number]) => void;
-}) {
-  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const tabs = Array.from(
-      event.currentTarget
-        .closest('[role="tablist"]')
-        ?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []
-    );
-    const currentIndex = tabs.indexOf(event.currentTarget);
-    const nextIndex =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? tabs.length - 1
-          : event.key === 'ArrowRight'
-            ? (currentIndex + 1) % tabs.length
-            : event.key === 'ArrowLeft'
-              ? (currentIndex - 1 + tabs.length) % tabs.length
-              : -1;
-    const nextTab = tabs[nextIndex];
-    if (!nextTab) return;
-    event.preventDefault();
-    nextTab.focus();
-    nextTab.click();
-  };
-
+}: Readonly<{
+  stage: (typeof STAGE_TABS)[number];
+  onStage: (stage: (typeof STAGE_TABS)[number]) => void;
+}>) {
   return (
     <div
-      role='tablist'
-      aria-label='Work Stages'
       data-testid='library-stage-tabs'
-      className='flex shrink-0 flex-nowrap items-center gap-1'
+      className='min-w-0 max-sm:overflow-x-auto'
     >
-      {STAGE_TABS.map(tab => (
-        <PageToolbarTabButton
-          key={tab}
-          id={`library-stage-${tab}-tab`}
-          label={LIBRARY_STAGE_LABELS[tab]}
-          active={stage === tab}
-          role='tab'
-          tabIndex={stage === tab ? 0 : -1}
-          ariaControls='library-catalog-panel'
-          onKeyDown={handleTabKeyDown}
-          onClick={() => onStage(tab)}
-          className={LIBRARY_DESKTOP_CONTROL_DENSITY_CLASS}
-        />
-      ))}
+      <AppSegmentControl
+        aria-label='Work Stages'
+        layout='hug'
+        renderHiddenPanels={false}
+        value={stage}
+        onValueChange={onStage}
+        options={STAGE_TAB_OPTIONS}
+        triggerClassName={LIBRARY_DESKTOP_CONTROL_DENSITY_CLASS}
+      />
     </div>
   );
 }

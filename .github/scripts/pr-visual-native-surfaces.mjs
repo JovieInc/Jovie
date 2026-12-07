@@ -21,6 +21,7 @@ const MAC_APPROVAL_FILES = [
   'apps/ios/JovieMac/MacApprovalsClient.swift',
   'apps/ios/JovieMac/MacLiveApprovalRoot.swift',
   'apps/ios/JovieMac/MacDevelopmentContent.swift',
+  'apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts',
 ];
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';

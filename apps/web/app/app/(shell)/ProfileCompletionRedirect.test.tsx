@@ -6,10 +6,12 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   dashboard: {} as Record<string, unknown>,
+  pathname: '/app' as string | null,
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace }),
+  usePathname: () => mocks.pathname,
 }));
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => mocks.dashboard,
@@ -39,6 +41,7 @@ function mount(dashboard: Record<string, unknown>) {
 describe('ProfileCompletionRedirect', () => {
   beforeEach(() => {
     mocks.replace.mockClear();
+    mocks.pathname = APP_ROUTES.DASHBOARD;
   });
 
   it('keeps a finished profile on the route and renders nothing', async () => {
@@ -90,4 +93,24 @@ describe('ProfileCompletionRedirect', () => {
     expect(mocks.replace).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
+
+  // JOV-16647: a paid account that has not claimed a profile yet must still
+  // reach Settings > Billing; the server already allows it.
+  it.each([APP_ROUTES.SETTINGS_BILLING, APP_ROUTES.SETTINGS_ACCOUNT])(
+    'keeps an account with no profile on %s',
+    pathname => {
+      mocks.pathname = pathname;
+      mount({ selectedProfile: null });
+      expect(mocks.replace).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([APP_ROUTES.CHAT, APP_ROUTES.SETTINGS_PROFILE])(
+    'still sends an account with no profile away from %s',
+    pathname => {
+      mocks.pathname = pathname;
+      mount({ selectedProfile: null });
+      expect(mocks.replace).toHaveBeenCalledWith(APP_ROUTES.START);
+    }
+  );
 });

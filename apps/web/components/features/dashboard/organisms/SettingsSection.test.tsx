@@ -27,11 +27,15 @@ it.each([false, true])(
     const headings = screen.getAllByRole('heading', { name: 'Account' });
     expect(headings).toHaveLength(1);
     expect(headings[0]?.tagName).toBe('H1');
-    expect(headings[0]).toHaveClass(
-      'text-xl',
-      'font-medium',
-      'text-primary-token'
-    );
+    expect(headings[0]).toHaveClass('text-primary-token');
+    if (desktop) {
+      expect(headings[0]).toHaveClass('text-xl', 'font-medium');
+    } else {
+      expect(headings[0]).toHaveClass('sm:text-xs', 'font-semibold');
+      expect(headings[0]?.parentElement).toHaveClass(
+        'h-(--app-shell-header-height)'
+      );
+    }
     expect(screen.getByText('Account controls')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(save).toHaveBeenCalledOnce();

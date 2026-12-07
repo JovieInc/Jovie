@@ -1,9 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import {
+  dehydrate,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { render as renderWithClient, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { queryKeys } from '@/lib/queries/keys';
+import { getDehydratedState } from '@/lib/queries/server';
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const {
   loadRouteContextMock,
@@ -13,6 +19,7 @@ const {
   lazyAudienceMock,
   dashboardUserIdMock,
   captureErrorMock,
+  prefetchQueryMock,
 } = vi.hoisted(() => ({
   loadRouteContextMock: vi.fn(),
   contactsPageClientMock: vi.fn(),
@@ -21,9 +28,20 @@ const {
   lazyAudienceMock: vi.fn(),
   dashboardUserIdMock: vi.fn(),
   captureErrorMock: vi.fn(),
+  prefetchQueryMock: vi.fn(),
 }));
 
+// Keep ≤8 vi.mock calls (test-hygiene MOCK_BUDGET). Prefetch queryFn is never
+// invoked because getQueryClient.prefetchQuery is mocked.
 vi.mock('@/lib/error-tracking', () => ({ captureError: captureErrorMock }));
+
+vi.mock('@/lib/queries/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/queries/server')>()),
+  getDehydratedState: vi.fn(),
+  getQueryClient: () => ({
+    prefetchQuery: prefetchQueryMock,
+  }),
+}));
 
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: loadRouteContextMock,
@@ -74,6 +92,8 @@ describe('canonical contacts page', () => {
     audienceServerDataMock.mockReset();
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
+    prefetchQueryMock.mockReset().mockResolvedValue(undefined);
+    vi.mocked(getDehydratedState).mockReset();
     dashboardUserIdMock.mockReset().mockReturnValue('user_1');
     captureErrorMock.mockReset().mockResolvedValue(undefined);
     tourDatesMock.mockResolvedValue([]);
@@ -84,8 +104,16 @@ describe('canonical contacts page', () => {
     });
   });
 
-  it('renders without blocking on the contacts query', async () => {
-    render(await ContactsPage());
+  it('prefetches contacts and renders the hydrated workspace', async () => {
+    const key = queryKeys.contacts.list(profile.id);
+    const server = new QueryClient();
+    server.setQueryData(key, [{ id: 'prefetched-contact' }]);
+    vi.mocked(getDehydratedState).mockReturnValue(dehydrate(server));
+    const browser = new QueryClient();
+    const workspace = await ContactsPage();
+    renderWithClient(
+      <QueryClientProvider client={browser}>{workspace}</QueryClientProvider>
+    );
 
     expect(loadRouteContextMock).toHaveBeenCalledWith({
       route: APP_ROUTES.CONTACTS,
@@ -93,11 +121,16 @@ describe('canonical contacts page', () => {
       dashboardErrorMessage:
         'Failed to load contacts. Please refresh the page.',
     });
+    expect(prefetchQueryMock).toHaveBeenCalledWith({
+      queryKey: ['contacts', 'list', profile.id],
+      queryFn: expect.any(Function),
+    });
     expect(contactsPageClientMock).toHaveBeenCalledWith({
       profileId: profile.id,
       artistName: profile.displayName,
       artistHandle: profile.usernameNormalized,
     });
+    expect(browser.getQueryData(key)).toEqual([{ id: 'prefetched-contact' }]);
     expect(screen.getByText('Contacts workspace')).toBeInTheDocument();
   });
 
@@ -175,7 +208,7 @@ describe('canonical contacts page', () => {
       { updatedAt: 1 }
     );
     const workspace = await resolveAudienceWorkspace();
-    render(
+    renderWithClient(
       <QueryClientProvider client={client}>{workspace}</QueryClientProvider>
     );
 

@@ -293,7 +293,9 @@ test.describe('public profile document semantics @regression', () => {
     ).toBeVisible();
     await expect(page.getByTestId('not-found')).toHaveCount(0);
   });
+});
 
+test.describe('public 404 document semantics @regression', () => {
   // Keep the canonical public 404 recovery action at the
   // 44px minimum at both the desktop (1024x900) and mobile (390x844) proof
   // viewports, alongside document semantics and reduced-motion safety.
@@ -310,8 +312,9 @@ test.describe('public profile document semantics @regression', () => {
         width: viewport.width,
         height: viewport.height,
       });
+      // Measure the rendered recovery target after the route's styles load.
       const response = await page.goto('/nonexistent-artist', {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'load',
       });
 
       expect(response?.status()).toBe(404);
@@ -331,6 +334,7 @@ test.describe('public profile document semantics @regression', () => {
         .getByRole('link', { name: 'Go home' });
       await expect(homeAction).toHaveAttribute('href', '/');
       const assertRecoveryTargetSize = async () => {
+        await expect(homeAction).toBeVisible();
         const box = await homeAction.boundingBox();
         expect(box, 'Public 404 action has no rendered target').not.toBeNull();
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);

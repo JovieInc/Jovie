@@ -394,6 +394,8 @@ jobs:
           sparse-checkout: |
             .github/scripts/gh-api-hold.sh
             .github/scripts/staging-identity-read.sh
+            scripts/lib/golden-path-commissioning.mjs
+            .github/ci-harness/golden-path-commissioning.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Hold installation reads through a rate-limit reset
@@ -825,7 +827,13 @@ jobs:
               mkdir -p "$staging_receipt_dir"
               gh api "repos/$REPOSITORY/actions/artifacts/$staging_artifact_id/zip" > "$staging_receipt_dir/receipt.zip"
               unzip -q "$staging_receipt_dir/receipt.zip" -d "$staging_receipt_dir"
-              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" '
+              # The receipt cannot declare its own exemption: read the trusted
+              # workflow revision's commissioning policy at this consumer too.
+              uncommissioned_allowed="$(node --input-type=module -e '
+                import { readCommissioningPolicy, qualificationIsUncommissioned } from "./.rate-limit-hold/scripts/lib/golden-path-commissioning.mjs";
+                process.stdout.write(JSON.stringify(qualificationIsUncommissioned(readCommissioningPolicy())));
+              ')"
+              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" --argjson uncommissionedAllowed "$uncommissioned_allowed" '
                 .schema == "jovie-staging-deployment/v1" and
                 .terminal == true and
                 (.state == "current" or .state == "superseded_after_mutation") and
@@ -839,6 +847,11 @@ jobs:
                 .routeSmoke == "passed" and
                 .goldenPath.sha == $sha and
                 (.goldenPath.decision == "pass" or
+                  ($uncommissionedAllowed and .goldenPath.decision == "uncommissioned" and
+                    .goldenPath.qualification == "golden-path-end-to-end" and .goldenPath.qualificationState == "uncommissioned" and
+                    (.goldenPath.walkState == "failed" or (.goldenPath.walkState == "unavailable" and (.goldenPath.unavailableReason | type == "string" and test("^[a-z][a-z0-9-]+$")))) and
+                    .goldenPath.surface == "passed" and .goldenPath.deploymentId == .deploymentId and
+                    (.goldenPath.failingStep | IN("signup-shell", "claim-checkout"))) or
                   (.goldenPath.decision == "bypass" and
                     (.goldenPath.repairIssue | type == "string" and test("^JOV-[1-9][0-9]*$"))))
               ' "$staging_receipt_dir/staging-deployment-receipt.json" >/dev/null || {

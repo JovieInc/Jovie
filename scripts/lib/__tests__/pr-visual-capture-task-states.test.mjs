@@ -6,6 +6,7 @@ import {
   prepareLaunchCapture,
 } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import {
+  ACCOUNT_CAPTURE_ROUTE,
   RECORDING_HOST_CAPTURE_ROUTE,
   RECORDING_TAKES_CAPTURE_ROUTE,
   RECORDING_TASK_CAPTURE_ROUTE,
@@ -368,4 +369,25 @@ test('book smart link files capture the demo book page', () => {
   assert.equal(routed.review_status, 'advisory');
   const discover = 'apps/web/lib/book-discovery/discover.ts';
   assert.equal(routeChangedFiles([discover]).shouldReview, false);
+});
+
+test('routes signed-in Settings and Tasks layout changes to their live captures', () => {
+  for (const [file, expected] of [
+    [
+      'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
+      ACCOUNT_CAPTURE_ROUTE,
+    ],
+    [
+      'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
+      TASKS_CAPTURE_ROUTE,
+    ],
+    [
+      'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
+      TASKS_CAPTURE_ROUTE,
+    ],
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, [expected]);
+    assert.deepEqual(result.missingCoverage ?? [], []);
+  }
 });

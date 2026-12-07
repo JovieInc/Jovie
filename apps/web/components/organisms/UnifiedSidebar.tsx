@@ -463,7 +463,6 @@ export function UnifiedSidebar({
         >
           <SidebarDockBridge
             userId={user?.id ?? ''}
-            showEditorial={!isInSettings}
             penRail={penRail}
             profileHref={profileHref}
             userState={{ hasClaimedHandle: Boolean(dockProfile?.username) }}

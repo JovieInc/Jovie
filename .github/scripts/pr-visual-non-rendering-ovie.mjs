@@ -14,6 +14,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
+  // JOV-16908: exact-revision native decision transport and source write.
+  'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts',
+  'apps/web/lib/mobile/approvals.ts',
+  'apps/web/lib/ovie/summer-card-decision-policy.ts',
+  'apps/web/lib/ovie/summer-card-digest.ts',
+  'apps/web/lib/ovie/summer-cards.server.ts',
+  'apps/web/lib/claim/claim-verification.ts',
+  'apps/web/lib/claim/claim-verification-review.server.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
   // the decision route return data; a minute clock hook has no markup. The
   // Ovie inbox and composer dock capture separately.
@@ -44,6 +52,10 @@ export const OVIE_DATA_FILES = [
   // transport return data. The Fleet Room UI is routed independently.
   'apps/web/lib/ovie/fleet-room.server.ts',
   'apps/web/lib/ovie/linear-coordination-live.ts',
+  // Backend paths for machine-only Summer runtime attestations.
+  'apps/web/lib/ovie/summer-eve-pin-check.ts',
+  'apps/web/lib/ovie/summer-production-identity.ts',
+  'apps/web/lib/ovie/summer-production-pin.ts',
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',

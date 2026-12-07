@@ -1,7 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Toaster } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseMetadata } from './ReleaseMetadata';
@@ -98,12 +97,11 @@ describe('ReleaseMetadata certification', () => {
     expect(onCanvasStatusChange).toHaveBeenCalledWith('uploaded');
   });
 
-  it('announces a save failure and restores focus to the edit trigger', async () => {
+  it('keeps a rejected draft accessible until it is explicitly discarded', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <TooltipProvider>
         <ReleaseMetadata release={mockRelease} {...ErrorSavingLabel.args} />
-        <Toaster />
       </TooltipProvider>
     );
     const trigger = screen.getByRole('button', { name: /^Edit Label:/ });
@@ -111,9 +109,18 @@ describe('ReleaseMetadata certification', () => {
     const label = screen.getByRole('textbox', { name: 'Edit Label' });
     await user.clear(label);
     await user.type(label, 'North Star Records{Enter}');
-    expect(
-      await screen.findByText('Could not save release metadata')
-    ).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save release metadata'
+    );
+    expect(label).toHaveValue('North Star Records');
+    expect(label).toHaveFocus();
+    expect(label).toHaveAccessibleDescription(
+      /Could not save release metadata/
+    );
+    await expectNoA11yViolations(container);
+    await user.click(
+      screen.getByRole('button', { name: 'Discard draft for Label' })
+    );
     expect(screen.getByRole('button', { name: /^Edit Label:/ })).toHaveFocus();
     expect(
       screen.getByRole('button', { name: /^Edit Label:/ })

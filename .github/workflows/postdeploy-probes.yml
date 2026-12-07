@@ -1666,6 +1666,18 @@ jobs:
           fi
           exit "$status"
 
+      - name: Record production Pen eval cases
+        if: ${{ !cancelled() }}
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: |
+          receipt="${RUNNER_TEMP}/pen-golden-path/receipt.json"
+          certification="${RUNNER_TEMP}/prod-cert-receipts.json"
+          if [ -s "$receipt" ] && [ -s "$certification" ]; then
+            node scripts/design/pen-eval-ledger.mjs "$receipt" "$certification" \
+              "$EXPECTED_COMMIT_SHA" "${RUNNER_TEMP}/pen-eval-ledger.jsonl"
+          fi
+
       # Design loop stage 2b: the top surface with no locked Pen frame becomes a
       # redesign request folder (docs/design-system/DESIGN_LOOP.md). Files only:
       # the Pen driver on the Mac takes it under its own writer lease.
@@ -1688,6 +1700,7 @@ jobs:
           path: |
             ${{ runner.temp }}/prod-cert-receipts.json
             ${{ runner.temp }}/design-loop-queue.json
+            ${{ runner.temp }}/pen-eval-ledger.jsonl
             ${{ runner.temp }}/design-loop/
           retention-days: 30
           if-no-files-found: ignore
