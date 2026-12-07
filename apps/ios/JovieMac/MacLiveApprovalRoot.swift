@@ -25,14 +25,12 @@ struct MacLiveApprovalRoot: View {
         status("Opening Jovie") { ProgressView().controlSize(.small) }
       case .signedOut:
         status("Sign in to Jovie") {
-          Button(auth.isOpening ? "Opening browser…" : "Continue in Browser") {
-            auth.startBrowserAuth(isMock: false)
-          }
-          .buttonStyle(.borderedProminent)
-          .disabled(auth.isOpening)
-          if let error = auth.authErrorMessage {
-            Text(error).foregroundStyle(JovieColor.textSecondary)
-          }
+          MacBrowserSignInControls(
+            isWaitingForBrowser: auth.isOpening,
+            error: auth.authErrorMessage,
+            onContinue: { auth.startBrowserAuth(isMock: false) },
+            onCancel: { auth.cancelCurrentAuth() }
+          )
         }
       case .needsOnboarding, .waitlistPending:
         status(appState.route == .needsOnboarding ? "Complete your profile" : "Your access is pending") {
@@ -98,6 +96,37 @@ struct MacLiveApprovalRoot: View {
   private func signOut() {
     auth.cancelCurrentAuth()
     Task { _ = await appState.signOut() }
+  }
+}
+
+struct MacBrowserSignInControls: View {
+  let isWaitingForBrowser: Bool
+  let error: String?
+  let onContinue: () -> Void
+  let onCancel: () -> Void
+
+  private var showsMessage: Bool { isWaitingForBrowser || error != nil }
+
+  var body: some View {
+    VStack(spacing: JovieSpacing.medium) {
+      Button("Continue in Browser", action: onContinue)
+        .buttonStyle(.borderedProminent)
+        .disabled(isWaitingForBrowser)
+
+      Text(error ?? "Finish signing in in your browser.")
+        .foregroundStyle(JovieColor.textSecondary)
+        .multilineTextAlignment(.center)
+        .lineLimit(2, reservesSpace: true)
+        .frame(width: 320)
+        .opacity(showsMessage ? 1 : 0)
+        .accessibilityHidden(!showsMessage)
+
+      Button("Cancel Sign-In", action: onCancel)
+        .keyboardShortcut(.cancelAction)
+        .disabled(!isWaitingForBrowser)
+        .opacity(isWaitingForBrowser ? 1 : 0)
+        .accessibilityHidden(!isWaitingForBrowser)
+    }
   }
 }
 
