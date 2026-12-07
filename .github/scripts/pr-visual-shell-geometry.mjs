@@ -124,6 +124,22 @@ export const REQUIRED_LANDMARKS = Object.freeze({
   mobile: ['header', 'title', 'content'],
 });
 
+/**
+ * Parity verdict for a capture, from per-viewport coverage (and, at the
+ * report level, the app scope): 'measured' = every captured viewport compared
+ * two populated same-mode screens; 'unproven' = app screens were in scope but
+ * fewer than two populated screens exist, so silence would be a vacuous pass;
+ * 'not-applicable' = no app screens were captured or requested.
+ */
+export function parityVerdict({ coverage = {}, appScope } = {}) {
+  const statuses = Object.values(coverage).map(info => info?.status);
+  if (statuses.length === 0)
+    return (appScope?.requested ?? 0) > 0 ? 'unproven' : 'not-applicable';
+  return statuses.every(status => status === 'compared')
+    ? 'measured'
+    : 'unproven';
+}
+
 /** Pairwise comparisons keep the result independent of route selection order. */
 export function compareShellGeometry(screens) {
   const drift = [];
@@ -202,7 +218,13 @@ export function compareShellGeometry(screens) {
       ];
     })
   );
-  return { ok: drift.length === 0, drift, coverage };
+  const parity = parityVerdict({ coverage });
+  return {
+    ok: parity !== 'unproven' && drift.length === 0,
+    parity,
+    drift,
+    coverage,
+  };
 }
 
 export async function writeShellGeometry({
@@ -222,6 +244,22 @@ export async function writeShellGeometry({
       // paths. They do not export shell landmark geometry.
       pen: { status: 'no Pen measurement' },
     }));
+  // Requested vs captured app routes: app routes in scope with zero captured
+  // app screens must never read as a clean parity report.
+  const appScope = {
+    requested: new Set(
+      captures
+        .filter(capture => String(capture.route).startsWith('/app/'))
+        .map(capture => capture.route)
+    ).size,
+    captured: new Set(
+      screens
+        .filter(screen => String(screen.route).startsWith('/app/'))
+        .map(screen => screen.route)
+    ).size,
+  };
+  const { drift, coverage } = compareShellGeometry(screens);
+  const parity = parityVerdict({ coverage, appScope });
   await writeFile(
     join(outDir, 'shell-geometry.json'),
     JSON.stringify(
@@ -232,7 +270,11 @@ export async function writeShellGeometry({
         browser: { name: 'chromium', version: browserVersion },
         viewports,
         screens,
-        ...compareShellGeometry(screens),
+        appScope,
+        parity,
+        ok: parity !== 'unproven' && drift.length === 0,
+        drift,
+        coverage,
       },
       null,
       2
