@@ -126,6 +126,38 @@ describe('production freshness build-info retry (JOV-9997)', () => {
     expect(proof).toMatchObject({ ok: false, reason: 'live-sha-unreadable' });
   });
 
+  // Fails closed on a 4xx too: an authoritative answer never earns a retry,
+  // so a single call decides the verdict.
+  it('a 4xx build-info answer fails closed on the first read without a retry', async () => {
+    let buildCalls = 0;
+    const proof = await observeProductionFreshnessProof(
+      only('derived:jovie:production-promotion')[0],
+      {
+        fetchImpl: fakeFetch({
+          'jov.ie/api/health/build-info': () => {
+            buildCalls += 1;
+            return 404;
+          },
+          '/git/ref/heads/main': mainRef(MAIN),
+        }),
+        token: '',
+        nowMs: NOW,
+        githubClient: createApiClient({
+          provider: 'github',
+          credential: 'test',
+          fetch: () => new Response('{}', { status: 404 }),
+          store: new MemoryLedgerStore(),
+          now: () => NOW,
+          sleep: async () => {},
+          random: () => 0,
+        }),
+        lsRemote: async () => null,
+      }
+    );
+    expect(buildCalls).toBe(1);
+    expect(proof).toMatchObject({ ok: false, reason: 'live-sha-unreadable' });
+  });
+
   // Fails closed: a persistent outage is still silence, never health.
   it('a persistent build-info outage still fails closed after the retry', async () => {
     let buildCalls = 0;
