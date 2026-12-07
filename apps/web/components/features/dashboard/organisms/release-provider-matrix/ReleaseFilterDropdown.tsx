@@ -190,6 +190,7 @@ export function ReleaseFilterDropdown({
   const [mainSearch, setMainSearch] = useState('');
   const [labelSearch, setLabelSearch] = useState('');
   const mainSearchRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const labelSearchRef = useRef<HTMLInputElement>(null);
 
   // Toggle type selection
@@ -228,14 +229,17 @@ export function ReleaseFilterDropdown({
   // Clear handlers
   const handleClearTypes = useCallback(() => {
     onFiltersChange({ ...filters, releaseTypes: [] });
+    triggerRef.current?.focus({ preventScroll: true });
   }, [filters, onFiltersChange]);
 
   const handleClearPopularity = useCallback(() => {
     onFiltersChange({ ...filters, popularity: [] });
+    triggerRef.current?.focus({ preventScroll: true });
   }, [filters, onFiltersChange]);
 
   const handleClearLabels = useCallback(() => {
     onFiltersChange({ ...filters, labels: [] });
+    triggerRef.current?.focus({ preventScroll: true });
   }, [filters, onFiltersChange]);
 
   // Filter categories by main search
@@ -301,6 +305,7 @@ export function ReleaseFilterDropdown({
         <TooltipShortcut label='Filter' side='bottom'>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={triggerRef}
               variant='ghost'
               size='sm'
               className={cn(
@@ -328,7 +333,6 @@ export function ReleaseFilterDropdown({
             LINEAR_SURFACE.popover,
             'flex max-h-70 min-w-53 max-w-[calc(100vw-16px)] flex-col overflow-hidden'
           )}
-          onCloseAutoFocus={e => e.preventDefault()}
         >
           {/* Main Menu Search */}
           <FilterSearchInput
