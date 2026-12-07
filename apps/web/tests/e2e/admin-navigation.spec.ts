@@ -1,8 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  ADMIN_NAV_REGISTRY,
-  buildAdminPeopleHref,
-} from '@/constants/admin-navigation';
+import { buildAdminPeopleHref } from '@/constants/admin-navigation';
 import { APP_ROUTES } from '@/constants/routes';
 import { ADMIN_PRIMARY_NAV_SURFACES } from './utils/admin-surface-manifest';
 import {
@@ -11,6 +8,7 @@ import {
   operatorNavigation,
   signInAsAdmin,
 } from './utils/admin-test-utils';
+import { OV_SHELL_SIDEBAR_LINKS } from './utils/shell-sidebar-ia';
 import {
   SMOKE_TIMEOUTS,
   smokeNavigateWithRetry,
@@ -21,7 +19,7 @@ import {
  * Operator (Ovie) navigation tests.
  *
  * The operator rail is the `OV Navigation` landmark rendered by
- * UnifiedSidebar from ADMIN_NAV_REGISTRY. It belongs to the Ovie workspace
+ * UnifiedSidebar from the shared shell sidebar IA (`sidebar-ia.ts`). It belongs to the Ovie workspace
  * only: since JOV-6771 the customer shell renders the same chrome for admins
  * and creators, so the rail must be absent on customer routes.
  *
@@ -30,10 +28,6 @@ import {
  */
 
 const FAST_ITERATION = process.env.E2E_FAST_ITERATION === '1';
-
-const WORKSPACE_ITEMS = ADMIN_NAV_REGISTRY.filter(
-  item => item.section === 'workspaces'
-);
 
 const ADMIN_PAGES = FAST_ITERATION
   ? ADMIN_PRIMARY_NAV_SURFACES.slice(0, 1)
@@ -132,10 +126,10 @@ test.describe('Admin Navigation Persistence @smoke', () => {
     const nav = operatorNavigation(page);
     await expect(nav).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
-    for (const item of WORKSPACE_ITEMS) {
+    for (const item of OV_SHELL_SIDEBAR_LINKS) {
       await expect(
-        nav.getByRole('link', { name: item.label, exact: true }),
-        `Workspace "${item.label}" should be in the operator nav`
+        nav.getByRole('link', { name: item.name, exact: true }),
+        `Shell row "${item.name}" should be in the operator nav`
       ).toHaveAttribute('href', item.href);
     }
 
@@ -216,7 +210,7 @@ test.describe('Admin Navigation Persistence @smoke', () => {
     const nav = operatorNavigation(page);
     await expect(nav).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
-    for (const item of WORKSPACE_ITEMS.filter(
+    for (const item of OV_SHELL_SIDEBAR_LINKS.filter(
       entry => entry.href !== APP_ROUTES.ADMIN_NOW
     )) {
       // A previous workspace can still be normalizing its URL (Growth
@@ -224,16 +218,16 @@ test.describe('Admin Navigation Persistence @smoke', () => {
       // Retry the click until the destination sticks.
       const destination = new RegExp(`${item.href}(\\?.*)?$`);
       await expect(async () => {
-        await nav.getByRole('link', { name: item.label, exact: true }).click();
+        await nav.getByRole('link', { name: item.name, exact: true }).click();
         await expect(page).toHaveURL(destination, { timeout: 10_000 });
       }).toPass({ timeout: SMOKE_TIMEOUTS.NAVIGATION });
       await settleAdminNavigation(page);
 
       const { hasError } = await checkForClientError(page);
-      expect(hasError, `Client error after clicking ${item.label}`).toBe(false);
+      expect(hasError, `Client error after clicking ${item.name}`).toBe(false);
       await expect(
         nav,
-        `Operator nav should be visible after clicking ${item.label}`
+        `Operator nav should be visible after clicking ${item.name}`
       ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
     }
   });

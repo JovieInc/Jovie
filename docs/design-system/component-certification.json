@@ -2597,6 +2597,11 @@
       "partial": "The link renders one label and one fixed sign-in route; variant and label are presentation choices with defaults, so there is no data to be partially present.",
       "long-content": "The label prop is typed as the two fixed strings 'Sign in' and 'Log in', so no caller can pass longer copy."
     },
+    "apps/web/components/organisms/OperatorMobileNavigation.tsx": {
+      "empty": "The OV bottom bar always renders four mirrored shell primaries plus More; destinations come from sidebar-ia and ADMIN_NAV_REGISTRY, not caller collections. OperatorMobileNavigation.test.tsx covers the primary row.",
+      "long-content": "Every label is fixed navigation copy from shell IA and the admin registry; no caller text grows. OperatorMobileNavigation.states.stories.tsx LongContent documents the expanded menu at mobile width.",
+      "rtl-overflow": "OperatorMobileNavigation.states.stories.tsx RtlOverflow renders the bar under dir=rtl; overflow is handled by the shared LiquidGlassMenu truncation rules."
+    },
     "apps/web/components/organisms/PendingShellContext.tsx": {
       "empty": "The context holds a single pending route ('releases' or null), not a collection; the null value is the NoopDefault story. The detector matched the word releases in the route type."
     },

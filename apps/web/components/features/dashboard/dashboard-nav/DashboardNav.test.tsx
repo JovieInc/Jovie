@@ -45,6 +45,14 @@ function CollapseFixture() {
   );
 }
 
+describe('shell sidebar IA workspace', () => {
+  it('exposes ov-shell-nav when workspace is ov', () => {
+    renderDashboardNav({ renderFn: render, workspace: 'ov' });
+    expect(screen.getByTestId('ov-shell-nav')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-nav')).not.toBeInTheDocument();
+  });
+});
+
 describe('Linear-scale density (founder lock 2026-09-25)', () => {
   it('retains creation and destination order when the shared header owns Home', () => {
     renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
