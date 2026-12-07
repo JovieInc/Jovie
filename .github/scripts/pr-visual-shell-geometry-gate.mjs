@@ -4,11 +4,15 @@
  * (pr-visual-artifacts/shell-geometry.json) is enforced against the
  * shrink-only baseline in scripts/invariants/shell-geometry.baseline.json.
  *
- * New drift fails this lane. Fixes shrink the real counts and lower the
- * baseline with `--update` (shrink-only: raising a floor needs
- * `--allow-raise '<justification>'`). Metrics whose floor is `null` are
- * advisory — reported, never blocking — until the app shell fleet slices arm
- * them with a numeric floor.
+ * The capture (pr-visual-review-capture.mjs) runs this gate right after
+ * writing the report: new drift fails the capture step, and the JOV-5459
+ * fail-closed evidence gate turns that into a red PR Visual Review lane.
+ *
+ * Fixes shrink the real counts and lower the baseline with
+ * `node .github/scripts/pr-visual-shell-geometry-gate.mjs --update`
+ * (shrink-only: raising a floor needs `--allow-raise '<justification>'`).
+ * Metrics whose floor is `null` are advisory — reported, never blocking —
+ * until the app shell fleet slices arm them with a numeric floor.
  *
  * Usage: node .github/scripts/pr-visual-shell-geometry-gate.mjs
  *        [--report <shell-geometry.json>] [--update] [--allow-raise <reason>]
@@ -92,9 +96,65 @@ export function evaluateShellGeometry({ report, baseline }) {
 }
 
 /**
+ * Read the capture's report and the checked-in baseline and evaluate the
+ * ratchet. Pure I/O, no logging — the capture script prints the annotations.
+ * @returns {{ok: boolean, counts: Record<string, number>, failures: string[], notices: string[]}}
+ */
+export function runShellGeometryGate({
+  reportPath,
+  baselinePath = join(REPO_ROOT, BASELINE_PATH),
+}) {
+  let baseline = null;
+  if (existsSync(baselinePath)) {
+    try {
+      baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    } catch (error) {
+      return {
+        ok: false,
+        counts: {},
+        failures: [
+          `baseline ${BASELINE_PATH} is not valid JSON: ${error.message}`,
+        ],
+        notices: [],
+      };
+    }
+  }
+  if (!baseline)
+    return {
+      ok: false,
+      counts: {},
+      failures: [
+        `baseline ${BASELINE_PATH} is missing; deleting it is a gate weakening (JOV-16595)`,
+      ],
+      notices: [],
+    };
+  if (!existsSync(reportPath))
+    return {
+      ok: false,
+      counts: {},
+      failures: [
+        `shell-geometry.json is missing at ${reportPath}; the capture must write it before the ratchet runs (JOV-16595)`,
+      ],
+      notices: [],
+    };
+  let report;
+  try {
+    report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch (error) {
+    return {
+      ok: false,
+      counts: {},
+      failures: [`shell-geometry.json is not valid JSON: ${error.message}`],
+      notices: [],
+    };
+  }
+  return evaluateShellGeometry({ report, baseline });
+}
+
+/**
  * Pure --update writer: numeric floors follow the measured counts (down or,
  * with a justification, up); `null` advisory floors are never armed here.
- * @returns {{floors: Record<string, number | null>, raised: string[], lowered: string[]}}
+ * @returns {{floors: Record<string, number | null>, raised: string[], lowered: string[], refused: string[]}}
  */
 export function nextFloors({ counts, floors, allowRaise = false }) {
   const raised = [];
@@ -131,38 +191,16 @@ function main(argv = process.argv.slice(2)) {
   const justification =
     allowRaiseArg >= 0 ? String(argv[allowRaiseArg + 1] ?? '') : '';
 
-  if (!existsSync(baselinePath)) {
-    console.error(
-      `::error::Shell geometry baseline is missing at ${BASELINE_PATH} (JOV-16595). Check the ratchet baseline in; deleting it is a gate weakening.`
-    );
-    return 1;
-  }
   let baseline;
   try {
     baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  } catch (error) {
+  } catch {
     console.error(
-      `::error::Shell geometry baseline at ${BASELINE_PATH} is not valid JSON: ${error.message}`
+      `::error::Shell geometry baseline is missing or unreadable at ${BASELINE_PATH} (JOV-16595). Check the ratchet baseline in; deleting it is a gate weakening.`
     );
     return 1;
   }
-  if (!existsSync(reportArg)) {
-    console.error(
-      `::error::Shell geometry report is missing at ${reportArg}. The capture must write shell-geometry.json before the gate runs (JOV-16595).`
-    );
-    return 1;
-  }
-  let report;
-  try {
-    report = JSON.parse(readFileSync(reportArg, 'utf8'));
-  } catch (error) {
-    console.error(
-      `::error::Shell geometry report at ${reportArg} is not valid JSON: ${error.message}`
-    );
-    return 1;
-  }
-
-  const result = evaluateShellGeometry({ report, baseline });
+  const result = runShellGeometryGate({ reportPath: reportArg, baselinePath });
   if (update) {
     const { floors, raised, lowered, refused } = nextFloors({
       counts: result.counts,
@@ -178,7 +216,7 @@ function main(argv = process.argv.slice(2)) {
     for (const metric of Object.keys(result.counts)) {
       if (!(metric in (baseline.floors ?? {})))
         console.error(
-          `::warning::Metric ${metric} has no baseline floor; add one to scripts/invariants/${'shell-geometry.baseline.json'} explicitly.`
+          `::warning::Metric ${metric} has no baseline floor; add one to ${BASELINE_PATH} explicitly.`
         );
     }
     writeFileSync(
