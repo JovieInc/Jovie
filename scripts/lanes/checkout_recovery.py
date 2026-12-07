@@ -297,6 +297,7 @@ def remove_worktree(lane, host, worktree: Path) -> bool:
     # minutes deleting ~230k node_modules files (JOV-7723).
     slot = worktree_pool.recycle(host.repo, worktree)
     if not slot:
+        record_worktree_disposition(lane, host, worktree, "remove-started")
         removed, error = git_housekeeping.remove_linked_worktree(
             lambda args: lane.sh(["git", *args], cwd=host.repo, timeout=120), worktree)
         if removed:

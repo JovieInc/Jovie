@@ -5818,10 +5818,10 @@ class DispatchTest(unittest.TestCase):
             path.mkdir(parents=True)
             os.utime(path, (0, 0))
             journal = host.state / "runs/worktree-removals.jsonl"
-
             def shell(args, **kwargs):
                 if args[:3] == ["git", "worktree", "remove"]:
-                    self.assertTrue(journal.exists(), "the receipt precedes the destructive call")
+                    self.assertEqual(json.loads(journal.read_text().splitlines()[-1])["verdict"], "remove-started")
+                    path.rmdir()
                 if args[:2] == ["git", "rev-parse"]:
                     return SimpleNamespace(returncode=0, stdout="a" * 40, stderr="")
                 if args[:2] == ["git", "rev-list"]:

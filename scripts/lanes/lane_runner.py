@@ -10371,7 +10371,7 @@ def add_worktree(host: Host, args: list[str], log) -> None:
     checkout_capacity.reserve(host.repo, Path(args[-2]))
     added = sh(["git", "worktree", "add", "-q", *args], cwd=host.repo, log=log)
     if added.returncode != 0:
-        raise WorktreeUnavailable((added.stderr or f"git exit {added.returncode}").strip()[:200])
+        raise WorktreeUnavailable((getattr(added, "stderr", None) or f"git exit {added.returncode}").strip()[:200])
 
 
 def finalize_gem_checkout(repo: Path, worktree: Path, receipt: dict) -> bool:
