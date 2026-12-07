@@ -1,5 +1,6 @@
 'use client';
 
+// @coverage-via apps/web/tests/unit/library/LibrarySurface.test.tsx
 import { Button } from '@jovie/ui';
 import { FileText, Music2, Pause, Play, Video } from 'lucide-react';
 import { createContext, type MouseEvent, useContext } from 'react';
