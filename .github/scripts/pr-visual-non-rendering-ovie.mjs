@@ -14,6 +14,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
+  // JOV-16908: exact-revision native decision transport and source write.
+  'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts',
+  'apps/web/lib/mobile/approvals.ts',
+  'apps/web/lib/ovie/summer-card-decision-policy.ts',
+  'apps/web/lib/ovie/summer-card-digest.ts',
+  'apps/web/lib/ovie/summer-cards.server.ts',
+  'apps/web/lib/claim/claim-verification.ts',
+  'apps/web/lib/claim/claim-verification-review.server.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
   // the decision route return data; a minute clock hook has no markup. The
   // Ovie inbox and composer dock capture separately.

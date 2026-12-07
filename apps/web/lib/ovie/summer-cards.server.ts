@@ -4,6 +4,12 @@ import { and, desc, sql as drizzleSql, eq, like } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ovieOperatingKv } from '@/lib/db/schema/ovie';
+import {
+  checkNativeSummerCardRevision,
+  type NativeSummerCardDecision,
+  replayNativeSummerDecision,
+  supportsNativeSummerDecision,
+} from './summer-card-decision-policy';
 import { summerCardId, summerCardPayloadDigest } from './summer-card-digest';
 import {
   effectiveSummerCardDeadline,
@@ -43,6 +49,7 @@ const storedCardSchema = z.object({
   decidedBy: z.string().nullable(),
   createdAt: z.string(),
   decidedAt: z.string().nullable(),
+  nativeDecisionRevision: z.string().optional(),
   // Deadline contract fields; rows filed before it parse with legacy defaults.
   decideBy: z.string().nullable().default(null),
   defaultDecision: z.enum(['approve', 'reject', 'none']).default('reject'),
@@ -54,9 +61,15 @@ const storedCardSchema = z.object({
 });
 
 type StoredCard = z.infer<typeof storedCardSchema>;
+type StoredCardRow = { readonly card: StoredCard; readonly raw: unknown };
 
 function toCard(stored: StoredCard): SummerCard {
-  const { payloadDigest: _digest, decidedBy: _decidedBy, ...card } = stored;
+  const {
+    payloadDigest: _digest,
+    decidedBy: _decidedBy,
+    nativeDecisionRevision: _nativeDecisionRevision,
+    ...card
+  } = stored;
   return {
     ...card,
     decideBy: effectiveSummerCardDeadline(stored),
@@ -67,9 +80,7 @@ function toCard(stored: StoredCard): SummerCard {
 }
 
 /** The parsed card plus the raw JSON the compare-and-set must match. */
-async function readStoredRow(
-  id: string
-): Promise<{ readonly card: StoredCard; readonly raw: unknown } | null> {
+async function readStoredRow(id: string): Promise<StoredCardRow | null> {
   const [row] = await db
     .select({ value: ovieOperatingKv.value })
     .from(ovieOperatingKv)
@@ -254,15 +265,37 @@ export type SummerCardDecisionResult =
   | { readonly outcome: 'already_decided'; readonly card: SummerCard }
   | { readonly outcome: 'not_found' };
 
+interface SummerCardDecisionInput {
+  readonly id: string;
+  readonly decision: 'approve' | 'reject';
+  readonly comment: string | null;
+  readonly decidedBy: string | null;
+  readonly resolution?: 'founder' | 'default';
+}
+
+/** Both entry points commit through the same raw-record compare-and-set. */
+async function saveSummerCardDecision(
+  input: SummerCardDecisionInput,
+  current: StoredCardRow,
+  now: Date,
+  nativeDecisionRevision?: string
+) {
+  const next: StoredCard = {
+    ...current.card,
+    status: input.decision === 'approve' ? 'approved' : 'rejected',
+    comment: input.comment,
+    decidedBy: input.decidedBy,
+    decidedAt: now.toISOString(),
+    resolution: input.resolution ?? 'founder',
+    ...(nativeDecisionRevision ? { nativeDecisionRevision } : {}),
+  };
+  const saved = await replaceStoredCard(input.id, current.raw, next, now);
+  return saved ? next : null;
+}
+
 /** Decisions are final: a compare-and-set moves a pending card exactly once. */
 export async function decideSummerCard(
-  input: {
-    readonly id: string;
-    readonly decision: 'approve' | 'reject';
-    readonly comment: string | null;
-    readonly decidedBy: string | null;
-    readonly resolution?: 'founder' | 'default';
-  },
+  input: SummerCardDecisionInput,
   now = new Date()
 ): Promise<SummerCardDecisionResult> {
   const current = await readStoredRow(input.id);
@@ -280,22 +313,46 @@ export async function decideSummerCard(
     return { outcome: 'not_found' };
   }
 
-  const next: StoredCard = {
-    ...current.card,
-    status: input.decision === 'approve' ? 'approved' : 'rejected',
-    comment: input.comment,
-    decidedBy: input.decidedBy,
-    decidedAt: now.toISOString(),
-    resolution: input.resolution ?? 'founder',
-  };
-  if (await replaceStoredCard(input.id, current.raw, next, now)) {
-    return { outcome: 'decided', card: toCard(next) };
-  }
+  const next = await saveSummerCardDecision(input, current, now);
+  if (next) return { outcome: 'decided', card: toCard(next) };
 
   const raced = await readStoredCard(input.id);
   return raced
     ? { outcome: 'already_decided', card: toCard(raced) }
     : { outcome: 'not_found' };
+}
+
+/** Bound to the exact source revision so a queue retry cannot repeat a write. */
+export async function decideNativeSummerCard(
+  input: Pick<SummerCardDecisionInput, 'id' | 'decision' | 'decidedBy'> & {
+    readonly revision: string;
+  },
+  now = new Date()
+): Promise<NativeSummerCardDecision> {
+  const current = await readStoredRow(input.id);
+  if (!current) return { outcome: 'closed' };
+  const card = toCard(current.card);
+  if (!supportsNativeSummerDecision(card)) return { outcome: 'unsupported' };
+
+  if (card.status !== 'pending') {
+    return replayNativeSummerDecision(current.card, input);
+  }
+  const revisionStatus = checkNativeSummerCardRevision(
+    card,
+    input.revision,
+    now
+  );
+  if (revisionStatus !== 'current') return { outcome: revisionStatus };
+
+  const saved = await saveSummerCardDecision(
+    { ...input, comment: null },
+    current,
+    now,
+    input.revision
+  );
+  return saved
+    ? { outcome: 'recorded', duplicate: false }
+    : replayNativeSummerDecision(await readStoredCard(input.id), input);
 }
 
 export const SUMMER_CARD_SUPERSEDER = 'premise-superseded';
