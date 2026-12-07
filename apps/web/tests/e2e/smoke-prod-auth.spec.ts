@@ -52,7 +52,9 @@ import {
 } from './utils/prod-cert-steps';
 import { resolveProductionAuthCredentials } from './utils/production-auth-credentials';
 import {
+  CODE_FORM_SELECTOR,
   prepareProductionAuthEmailForm,
+  verifyProductionSignupOtp,
   waitForProductionDashboardContent,
   waitForProductionOnboardingLanding,
 } from './utils/production-auth-interaction';
@@ -1396,15 +1398,15 @@ test.describe('Production Auth Smoke @production-smoke', () => {
   });
 
   // JOV-9625: a brand-new user signs up with a fresh email OTP. The address is
-  // the tagged prodcert canary (+synthetic-, excluded from customer metrics);
-  // it is a different identity from creator-ready, so the OTPs cannot race.
+  // a tagged prodcert canary (+synthetic-, excluded from customer metrics).
+  // A retry must start fresh even if an earlier attempt already created a user.
   test('new user signs up with an email code', async ({ page }, testInfo) => {
     test.setTimeout(240_000);
     const expectedOrigin = exactOriginForTest(testInfo);
     const email = newProdcertUserEmail(
       process.env.GITHUB_RUN_ID
-        ? `${process.env.GITHUB_RUN_ID}${process.env.GITHUB_RUN_ATTEMPT ?? '1'}`
-        : `local${Date.now().toString(36)}`
+        ? `${process.env.GITHUB_RUN_ID}a${process.env.GITHUB_RUN_ATTEMPT ?? '1'}r${testInfo.retry}`
+        : `local${Date.now().toString(36)}r${testInfo.retry}`
     );
     recordPlaywrightSensitiveValues([email]);
 
@@ -1428,16 +1430,14 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         const requestedAtMs = Date.now();
         await submitButton.click();
         const codeInput = page
-          .locator(
-            'form[data-auth-email-code-step="code"] input[name="code"], form[data-auth-email-code-step="code"] input[autocomplete="one-time-code"], form[data-auth-email-code-step="code"] input[inputmode="numeric"], [data-testid="otp-autofill-input"]'
-          )
-          .first();
+          .locator(CODE_FORM_SELECTOR)
+          .getByTestId('otp-autofill-input');
         await expect(codeInput).toBeVisible({ timeout: 15_000 });
         const code = await waitForProductionAuthOtp({
           email,
           startedAtMs: requestedAtMs,
         });
-        await codeInput.fill(code);
+        await verifyProductionSignupOtp(page, codeInput, code, expectedOrigin);
         await waitForProductionOnboardingLanding(page, expectedOrigin);
         assertExactNavigationUrl(page.url(), expectedOrigin, 'Signup landing');
         const text = (await page.locator('body').innerText()).toLowerCase();
