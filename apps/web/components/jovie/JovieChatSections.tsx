@@ -51,7 +51,7 @@ interface ChatComposerSurfaceProps {
    */
   readonly suppressUsageAlert?: boolean;
   readonly isRateLimited: boolean;
-  readonly showManifest: boolean;
+  readonly showManifest?: boolean;
   readonly manifestCollapsed: boolean;
   readonly showChips: boolean;
   readonly pendingFiles: PendingFile[];
@@ -111,7 +111,7 @@ export function ChatComposerSurface({
   showThreadView,
   suppressUsageAlert = false,
   isRateLimited,
-  showManifest,
+  showManifest: showManifestOverride,
   manifestCollapsed,
   showChips,
   pendingFiles,
@@ -124,6 +124,12 @@ export function ChatComposerSurface({
   onCollapseManifest,
   onExpandManifest,
 }: ChatComposerSurfaceProps) {
+  const showManifest =
+    showManifestOverride ??
+    (pendingFiles.length > 0 &&
+      (isUploading ||
+        aggregate.done < aggregate.total ||
+        manifestCollapsed === false));
   const audioFiles = pendingFiles.filter(file => file.kind === 'audio');
   const otherFiles = pendingFiles.filter(file => file.kind !== 'audio');
   const showOtherManifest = showManifest && otherFiles.length > 0;
@@ -140,7 +146,7 @@ export function ChatComposerSurface({
         </p>
       ) : null}
 
-      {showOtherManifest && !manifestCollapsed ? (
+      {showOtherManifest ? (
         <div className='mb-2.5'>
           <ChatUploadManifest
             files={otherFiles}
@@ -151,23 +157,8 @@ export function ChatComposerSurface({
             onEmptyFocus={onEmptyFileFocus}
             lockedCount={aggregate.locked}
             isPro={isPro}
+            collapsed={manifestCollapsed}
             onCollapse={onCollapseManifest}
-          />
-        </div>
-      ) : null}
-
-      {showOtherManifest && manifestCollapsed ? (
-        <div className='mb-2.5'>
-          <ChatUploadManifest
-            files={otherFiles}
-            aggregate={aggregate}
-            isUploading={isUploading}
-            onRemove={onRemoveFile}
-            onRetry={onRetryFile}
-            onEmptyFocus={onEmptyFileFocus}
-            lockedCount={aggregate.locked}
-            isPro={isPro}
-            collapsed
             onExpand={onExpandManifest}
           />
         </div>
