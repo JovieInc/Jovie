@@ -444,8 +444,13 @@ describe('shell geometry ratchet gate (JOV-16595)', () => {
       '.github/scripts/pr-visual-review-capture.mjs',
       'utf8'
     );
-    expect(capture).toContain('runShellGeometryGate');
-    expect(capture).toContain('Shell geometry ratchet holds (JOV-16595).');
-    expect(capture).toContain('drifts beyond the JOV-16595 baseline');
+    const ratchet = readFileSync(
+      '.github/scripts/pr-visual-capture-geometry-ratchet.mjs',
+      'utf8'
+    );
+    expect(capture).toContain('enforceShellGeometryRatchet');
+    expect(ratchet).toContain('runShellGeometryGate');
+    expect(ratchet).toContain('Shell geometry ratchet holds (JOV-16595).');
+    expect(ratchet).toContain('drifts beyond the JOV-16595 baseline');
   });
 });

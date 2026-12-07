@@ -130,6 +130,11 @@ export const REQUIRED_LANDMARKS = Object.freeze({
  * two populated same-mode screens; 'unproven' = app screens were in scope but
  * fewer than two populated screens exist, so silence would be a vacuous pass;
  * 'not-applicable' = no app screens were captured or requested.
+ *
+ * @param {{
+ *   coverage?: Record<string, { status?: string }>,
+ *   appScope?: { requested?: number, captured?: number },
+ * }} [params]
  */
 export function parityVerdict({ coverage = {}, appScope } = {}) {
   const statuses = Object.values(coverage).map(info => info?.status);

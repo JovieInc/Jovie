@@ -11,6 +11,7 @@ import {
   installBillingSuccessCapture,
 } from './pr-visual-capture-billing-success.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
+import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -50,7 +51,6 @@ import {
   measureShellGeometry,
   writeShellGeometry,
 } from './pr-visual-shell-geometry.mjs';
-import { runShellGeometryGate } from './pr-visual-shell-geometry-gate.mjs';
 import {
   assertCapturedStory,
   captureStoryId,
@@ -75,7 +75,6 @@ const exactHead = (() => {
       if (isExactSha(pullRequestHead)) return pullRequestHead;
     } catch {}
   }
-
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
 })();
 const viewports = {
@@ -440,22 +439,7 @@ await writeShellGeometry({
   viewports,
   captures,
 });
-// JOV-16595: the rendered shell geometry is ratchet-enforced, not report-only.
-// New drift fails this capture step, and the JOV-5459 fail-closed evidence
-// gate turns that into a failed PR Visual Review lane.
-const geometryGate = runShellGeometryGate({
-  reportPath: join(outDir, 'shell-geometry.json'),
-});
-for (const notice of geometryGate.notices)
-  console.error(`::warning::Shell geometry (JOV-16595): ${notice}`);
-if (!geometryGate.ok) {
-  console.error(
-    `::error::Rendered shell geometry drifts beyond the JOV-16595 baseline: ${geometryGate.failures.join('; ')}. Fix the shell primitive (never per page, ASR-058), or lock relief with 'node .github/scripts/pr-visual-shell-geometry-gate.mjs --update --allow-raise "<justification>"'.`
-  );
-  process.exitCode = 1;
-} else {
-  console.log('Shell geometry ratchet holds (JOV-16595).');
-}
+if (!enforceShellGeometryRatchet(outDir)) process.exitCode = 1;
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

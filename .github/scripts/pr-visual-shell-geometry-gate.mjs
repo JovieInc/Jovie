@@ -46,8 +46,16 @@ export function findingCounts(report) {
  * higher; a `null` floor (or a metric absent from the baseline) reports
  * advisory notices instead. Malformed or stale reports fail closed.
  *
- * @param {{drift?: unknown[], coverage?: Record<string, unknown>, schema?: string, enforcement?: string}} report
- * @param {{floors?: Record<string, number | null>}} baseline
+ * @param {{
+ *   report?: {
+ *     drift?: unknown[],
+ *     coverage?: Record<string, unknown>,
+ *     schema?: string,
+ *     enforcement?: string,
+ *     appScope?: { requested?: number, captured?: number },
+ *   } | null,
+ *   baseline?: { floors?: Record<string, number | null> },
+ * }} params
  */
 export function evaluateShellGeometry({ report, baseline }) {
   const failures = [];
