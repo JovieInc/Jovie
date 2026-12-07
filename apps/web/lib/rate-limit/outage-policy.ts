@@ -73,6 +73,8 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChatWeeklyPro: mandatoryDeny,
   aiChatWeeklyMax: mandatoryDeny,
   onboarding: mandatoryDenyFixed,
+  acquisitionCaptureIp: mandatoryDenyFixed,
+  acquisitionCaptureGlobal: mandatoryDenyFixed,
   anonymousOnboardingChatIp: mandatoryDenyFixed,
   anonymousOnboardingChatAsn: mandatoryDenyFixed,
   // Fail-open /start unverified budgets: an outage denies (retryable check).
