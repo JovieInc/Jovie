@@ -10,10 +10,17 @@ import {
 } from '@/lib/oauth/mcp-redirect-allowlist';
 import { authorizeSummerControl } from '@/lib/ovie/control';
 import {
+  type CodeClaims,
+  isCodeClaims,
+  isRefreshClaims,
+  type RefreshClaims,
+} from './oauth-claims';
+import {
   OVIE_MCP_RESOURCE_PATH,
   OVIE_OAUTH_ISSUER_PATH,
   OVIE_OAUTH_SCOPES,
 } from './oauth-contract';
+import type { OvieOAuthGrantStore } from './oauth-grant-store';
 
 export {
   OVIE_MCP_RESOURCE_PATH,
@@ -69,30 +76,16 @@ export type OvieAccessClaims = {
 };
 
 type ClientClaims = { readonly t: 'c'; readonly u: readonly string[] };
-type CodeClaims = {
-  readonly t: 'a';
-  readonly c: string;
-  readonly r: string;
-  readonly ch: string;
-  readonly sub: string;
-  readonly email?: string;
-  readonly admin: boolean;
-  readonly scopes: string[];
-  readonly exp: number;
-};
-type RefreshClaims = {
-  readonly t: 'r';
-  readonly c: string;
-  readonly sub: string;
-  readonly email?: string;
-  readonly admin: boolean;
-  readonly scopes: string[];
-  readonly exp: number;
-  readonly jti: string;
+export type OvieOAuthIssuerDependencies = {
+  readonly grantStore: OvieOAuthGrantStore;
+  readonly isCurrentFounder: (subject: string) => Promise<boolean>;
 };
 
 export class OvieOAuthIssuer {
-  constructor(private readonly secret: string) {}
+  constructor(
+    private readonly secret: string,
+    private readonly dependencies?: OvieOAuthIssuerDependencies
+  ) {}
 
   metadata(origin: string) {
     const issuer = `${origin}${OVIE_OAUTH_ISSUER_PATH}`;
@@ -100,6 +93,7 @@ export class OvieOAuthIssuer {
       issuer,
       authorization_endpoint: `${issuer}/authorize`,
       token_endpoint: `${issuer}/token`,
+      revocation_endpoint: `${issuer}/revoke`,
       // /register is live and allowlist-gated. Advertise it so MCP clients
       // that read this document can register. Better Auth discovery stays
       // behind OVIE_MCP_DYNAMIC_CLIENT_REGISTRATION.
@@ -146,7 +140,7 @@ export class OvieOAuthIssuer {
     }
   }
 
-  issueCode(input: {
+  async issueCode(input: {
     clientId: string;
     redirectUri: string;
     codeChallenge: string;
@@ -154,15 +148,17 @@ export class OvieOAuthIssuer {
     email?: string;
     isAdmin: boolean;
     scopes?: readonly string[];
-  }): string {
+  }): Promise<string> {
     this.validateClientRedirect(input.clientId, input.redirectUri);
     const gate = authorizeSummerControl({
       authenticated: true,
       isAdmin: input.isAdmin,
     });
     if (!gate.ok) throw new Error('founder authorization required');
-    return signPayload(this.secret, {
+    const expiresAt = Date.now() + 5 * 60 * 1000;
+    const code = signPayload(this.secret, {
       t: 'a',
+      jti: randomBytes(16).toString('base64url'),
       c: input.clientId,
       r: input.redirectUri,
       ch: input.codeChallenge,
@@ -170,18 +166,24 @@ export class OvieOAuthIssuer {
       email: input.email,
       admin: input.isAdmin,
       scopes: [...(input.scopes ?? OVIE_OAUTH_SCOPES)],
-      exp: Date.now() + 5 * 60 * 1000,
+      exp: expiresAt,
     } satisfies CodeClaims);
+    const registered = await this.grantStore().registerAuthorizationCode(
+      code,
+      expiresAt
+    );
+    if (!registered) throw new Error('authorization code collision');
+    return code;
   }
 
-  exchangeToken(input: {
+  async exchangeToken(input: {
     clientId: string;
     redirectUri: string;
     code: string;
     codeVerifier: string;
-  }): OvieIssuedToken {
+  }): Promise<OvieIssuedToken> {
     const pending = verifyPayload<CodeClaims>(this.secret, input.code);
-    if (!pending || pending.t !== 'a' || pending.exp < Date.now()) {
+    if (!isCodeClaims(pending) || pending.exp < Date.now()) {
       throw new Error('invalid code');
     }
     if (pending.c !== input.clientId) throw new Error('invalid client');
@@ -190,46 +192,93 @@ export class OvieOAuthIssuer {
     if (pkceS256(input.codeVerifier) !== pending.ch) {
       throw new Error('invalid code_verifier');
     }
+    if (!(await this.grantStore().consumeAuthorizationCode(input.code))) {
+      throw new Error('invalid code');
+    }
     return this.issueTokenPair({
       clientId: input.clientId,
       subject: pending.sub,
       email: pending.email,
       isAdmin: pending.admin,
       scopes: pending.scopes,
+      authority: 'user',
     });
   }
 
-  refreshAccessToken(input: {
+  async refreshAccessToken(input: {
     refreshToken: string;
     clientId: string;
-  }): OvieIssuedToken {
+  }): Promise<OvieIssuedToken> {
     const pending = verifyPayload<RefreshClaims>(
       this.secret,
       input.refreshToken
     );
-    if (!pending || pending.t !== 'r' || pending.exp < Date.now()) {
+    if (!isRefreshClaims(pending) || pending.exp < Date.now()) {
       throw new Error('invalid refresh_token');
     }
     if (pending.c !== input.clientId) throw new Error('invalid client');
     if (!pending.admin) throw new Error('founder authorization required');
-    return this.issueTokenPair({
+    const store = this.grantStore();
+    if (
+      pending.authority === 'user' &&
+      !(await this.currentFounderAuthority(pending.sub))
+    ) {
+      await store.revokeRefreshFamily(
+        pending.family,
+        Date.now() + OVIE_REFRESH_TOKEN_TTL_MS
+      );
+      throw new Error('founder authorization required');
+    }
+    const nextJti = randomBytes(16).toString('base64url');
+    const refreshExp = Date.now() + OVIE_REFRESH_TOKEN_TTL_MS;
+    const rotation = await store.rotateRefreshFamily(
+      pending.family,
+      pending.jti,
+      nextJti,
+      refreshExp
+    );
+    if (rotation === 'reused') {
+      throw new Error('refresh_token reuse detected');
+    }
+    if (rotation !== 'rotated') throw new Error('invalid refresh_token');
+    return this.createTokenPair({
       clientId: input.clientId,
       subject: pending.sub,
       email: pending.email,
       isAdmin: pending.admin,
       scopes: pending.scopes,
+      authority: pending.authority,
+      family: pending.family,
+      jti: nextJti,
+      refreshExp,
     });
+  }
+
+  /** Revoke the complete family for any signed member, including a predecessor. */
+  async revokeRefreshToken(input: {
+    refreshToken: string;
+    clientId: string;
+  }): Promise<boolean> {
+    const pending = verifyPayload<RefreshClaims>(
+      this.secret,
+      input.refreshToken
+    );
+    if (!isRefreshClaims(pending) || pending.c !== input.clientId) return false;
+    return this.grantStore().revokeRefreshFamily(
+      pending.family,
+      Date.now() + OVIE_REFRESH_TOKEN_TTL_MS
+    );
   }
 
   /**
    * Founder-only offline mint for cloud agents (BETTER_AUTH_SECRET). No HTTP route.
    */
-  mintFounderRefreshGrant(input: {
+  async mintFounderRefreshGrant(input: {
     clientId: string;
     subject?: string;
     email?: string;
     scopes?: readonly string[];
-  }): OvieIssuedToken {
+  }): Promise<OvieIssuedToken> {
     this.assertRegisteredClient(input.clientId);
     const gate = authorizeSummerControl({
       authenticated: true,
@@ -242,6 +291,7 @@ export class OvieOAuthIssuer {
       email: input.email,
       isAdmin: true,
       scopes: [...(input.scopes ?? OVIE_OAUTH_SCOPES)],
+      authority: 'machine',
     });
   }
 
@@ -266,21 +316,50 @@ export class OvieOAuthIssuer {
     }
   }
 
-  private issueTokenPair(input: {
+  private async issueTokenPair(input: {
     clientId: string;
     subject: string;
     email?: string;
     isAdmin: boolean;
     scopes: readonly string[];
-  }): OvieIssuedToken {
+    authority: 'user' | 'machine';
+  }): Promise<OvieIssuedToken> {
     const gate = authorizeSummerControl({
       authenticated: true,
       isAdmin: input.isAdmin,
     });
     if (!gate.ok) throw new Error('founder authorization required');
+    const refreshExp = Date.now() + OVIE_REFRESH_TOKEN_TTL_MS;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const family = randomBytes(16).toString('base64url');
+      const jti = randomBytes(16).toString('base64url');
+      if (
+        await this.grantStore().registerRefreshFamily(family, jti, refreshExp)
+      ) {
+        return this.createTokenPair({
+          ...input,
+          family,
+          jti,
+          refreshExp,
+        });
+      }
+    }
+    throw new Error('refresh family collision');
+  }
+
+  private createTokenPair(input: {
+    clientId: string;
+    subject: string;
+    email?: string;
+    isAdmin: boolean;
+    scopes: readonly string[];
+    authority: 'user' | 'machine';
+    family: string;
+    jti: string;
+    refreshExp: number;
+  }): OvieIssuedToken {
     const scopes = [...input.scopes];
     const accessExp = Math.floor(Date.now() / 1000) + OVIE_ACCESS_TOKEN_TTL_SEC;
-    const refreshExp = Date.now() + OVIE_REFRESH_TOKEN_TTL_MS;
     return {
       access_token: signPayload(this.secret, {
         sub: input.subject,
@@ -294,16 +373,30 @@ export class OvieOAuthIssuer {
       scope: scopes.join(' '),
       refresh_token: signPayload(this.secret, {
         t: 'r',
+        family: input.family,
+        authority: input.authority,
         c: input.clientId,
         sub: input.subject,
         email: input.email,
         admin: input.isAdmin,
         scopes,
-        exp: refreshExp,
-        jti: randomBytes(16).toString('base64url'),
+        exp: input.refreshExp,
+        jti: input.jti,
       } satisfies RefreshClaims),
       refresh_expires_in: Math.floor(OVIE_REFRESH_TOKEN_TTL_MS / 1000),
     };
+  }
+
+  private grantStore(): OvieOAuthGrantStore {
+    if (!this.dependencies?.grantStore) {
+      throw new Error('OAuth grant store is required');
+    }
+    return this.dependencies.grantStore;
+  }
+
+  private async currentFounderAuthority(subject: string): Promise<boolean> {
+    if (!this.dependencies?.isCurrentFounder) return false;
+    return this.dependencies.isCurrentFounder(subject);
   }
 }
 
@@ -338,9 +431,10 @@ export function verifyPayload<T>(secret: string, token: string): T | null {
 }
 
 export function getOvieOAuthIssuer(
-  secret = ovieIssuerSecret()
+  secret = ovieIssuerSecret(),
+  dependencies?: OvieOAuthIssuerDependencies
 ): OvieOAuthIssuer {
-  return new OvieOAuthIssuer(secret);
+  return new OvieOAuthIssuer(secret, dependencies);
 }
 
 export function extractBearer(authorization: string | null): string | null {
