@@ -1,6 +1,10 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // Linear transport authenticates and enqueues events without emitting markup.
+  'apps/web/app/api/webhooks/linear/provider-timing.ts',
+  'apps/web/app/api/webhooks/linear/route.ts',
+  'apps/web/lib/ovie/linear-issue-snapshot.server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
