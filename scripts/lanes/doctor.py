@@ -1386,7 +1386,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         alerts["started-without-owner"] = (
             f"{owned['overGrace']} started JOV issues have had no live owner past the grace period "
             f"(oldest {round((owned.get('oldestOwnerlessS') or 0) / 3600, 1)}h; unresolved "
-            f"{owned.get('unresolved') or {}}); ownership.reconcile moves them each tick")
+            f"{owned.get('unresolved') or {}}). Issues with unknown post-merge custody need reconciliation.")
     if obs.get("strandedClaims"):
         alerts["stranded-claims"] = (
             f"{len(obs['strandedClaims'])} active claims have had no live lease for over "
