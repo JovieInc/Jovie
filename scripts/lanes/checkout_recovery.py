@@ -13,6 +13,7 @@ import checkout_capacity
 import disk_guard
 import git_housekeeping
 import worktree_pool
+from atomic_state import append_json_object
 
 
 def _git(path, *args, env=None):
@@ -197,7 +198,7 @@ def retire(repo, checkout, pid=None):
         return False, f'{type(error).__name__}: {error}'[:240]
 
 
-def reconcile_interrupted():
+def reconcile_interrupted(state: Path):
     if not checkout_capacity.enabled():
         return None
     capacity = checkout_capacity.Capacity(checkout_capacity.state_root(), checkout_capacity._gem_inventory)
@@ -206,7 +207,9 @@ def reconcile_interrupted():
     if subject is None:
         return None
     removed, reason = retire(*subject)
-    return {'worktree': str(subject[1]), 'status': 'removed' if removed else 'held', 'reason': reason}
+    receipt = {'worktree': str(subject[1]), 'status': 'removed' if removed else 'held', 'reason': reason}
+    append_json_object(state / 'runs' / 'gem-checkout-reconciliations.jsonl', receipt)
+    return receipt
 
 
 def finalize_gem_checkout(lane, repo: Path, worktree: Path, receipt: dict) -> bool:

@@ -1,5 +1,6 @@
 import concurrent.futures
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -137,6 +138,17 @@ class CheckoutRecoveryTest(unittest.TestCase):
         self.assertFalse(self.checkout.exists())
         self.assertNotIn(str(self.checkout), permits._registered(self.repo))
         release.assert_called_once_with(self.repo, self.checkout)
+
+    def test_interrupted_cleanup_records_its_disposition_in_the_recovery_journal(self):
+        with (patch.object(permits, 'enabled', return_value=True),
+              patch.object(permits, 'Capacity') as capacity,
+              patch.object(recovery, 'retire', side_effect=[(False, 'busy'), (True, 'published')])):
+            capacity.return_value.adopt_interrupted.return_value = (self.repo, self.checkout)
+            self.assertEqual(recovery.reconcile_interrupted(self.root)['status'], 'held')
+            self.assertEqual(recovery.reconcile_interrupted(self.root)['status'], 'removed')
+        journal = self.root / 'runs/gem-checkout-reconciliations.jsonl'
+        rows = [json.loads(line) for line in journal.read_text().splitlines()]
+        self.assertEqual([(row['status'], row['reason']) for row in rows], [('held', 'busy'), ('removed', 'published')])
 
     def test_generic_cleanup_cannot_remove_a_legacy_gem_checkout(self):
         with (patch.object(permits, 'enabled', return_value=True),

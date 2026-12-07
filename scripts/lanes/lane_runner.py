@@ -10068,9 +10068,7 @@ def dispatch(host: Host) -> int:
     lifecycle.HEARTBEAT = host.state / "tick-heartbeat"
     lifecycle.beat()
     if checkout_capacity.enabled():
-        recovered = host_maintenance(host, lambda _host: checkout_recovery.reconcile_interrupted())
-        if recovered:
-            append_json_object(host.state / "runs" / "gem-checkout-reconciliations.jsonl", recovered)
+        host_maintenance(host, lambda current: checkout_recovery.reconcile_interrupted(current.state))
     try:
         spawn_doctor_if_stale(host)
     except Exception:  # a doctor that cannot start never blocks dispatch
