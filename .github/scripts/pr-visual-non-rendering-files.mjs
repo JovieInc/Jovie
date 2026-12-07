@@ -109,6 +109,9 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
+  // JOV-16647: pathname predicate for the no-profile redirect; returns a
+  // boolean, no markup. ProfileCompletionRedirect carries the capture.
+  'apps/web/app/app/(shell)/account-level-settings-routes.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
