@@ -30,7 +30,7 @@ for (const viewport of [
   { width: 390, height: 844 },
 ]) {
   test.describe(`native Inbox keyboard recovery at ${viewport.width}px`, () => {
-    test.use({ viewport });
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
     test('toast Undo restores one row and focus without scrolling', async ({
       page,
     }, testInfo) => {
