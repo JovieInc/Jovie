@@ -71,6 +71,30 @@ final class MacApprovalEvidence {
   }
 }
 
+struct MacApprovalEvidenceSlot: View {
+  let key: MacApprovalEvidenceKey?
+  let evidence: MacApprovalEvidence
+
+  var body: some View {
+    if let key {
+      ZStack {
+        JovieColor.surface2
+        if let bitmap = evidence.image(for: key) {
+          Image(bitmap, scale: 1, label: Text("Approval screenshot"))
+            .resizable()
+            .scaledToFit()
+        } else {
+          Label(evidence.phase(for: key) == .loading ? "Loading image" : "Image unavailable",
+                systemImage: "photo")
+            .foregroundStyle(JovieColor.textSecondary)
+        }
+      }
+      .frame(height: 182)
+      .clipShape(RoundedRectangle(cornerRadius: JovieRadius.medium))
+    }
+  }
+}
+
 enum MacApprovalRaster {
   static func decode(_ data: Data) -> CGImage? {
     guard !data.isEmpty, data.count <= 12 * 1024 * 1024,
