@@ -55,14 +55,10 @@ export type OvieOAuthGrantStore = {
 export type OvieOAuthGrantRedis = {
   set(
     key: string,
-    value: unknown,
+    value: string,
     options: { ex: number; nx: true }
-  ): Promise<'OK' | null>;
-  eval<T = unknown>(
-    script: string,
-    keys: string[],
-    args: unknown[]
-  ): Promise<T>;
+  ): Promise<unknown>;
+  eval(script: string, keys: string[], args: string[]): Promise<unknown>;
 };
 
 export class OvieOAuthStorageUnavailableError extends Error {
@@ -101,11 +97,7 @@ export class RedisOvieOAuthGrantStore implements OvieOAuthGrantStore {
 
   async consumeAuthorizationCode(code: string): Promise<boolean> {
     const result = await this.command(redis =>
-      redis.eval<number>(
-        CONSUME_CODE_SCRIPT,
-        [grantKey('code', code)],
-        [CODE_ACTIVE]
-      )
+      redis.eval(CONSUME_CODE_SCRIPT, [grantKey('code', code)], [CODE_ACTIVE])
     );
     return result === 1;
   }
@@ -131,7 +123,7 @@ export class RedisOvieOAuthGrantStore implements OvieOAuthGrantStore {
     expiresAt: number
   ): Promise<OvieRefreshRotation> {
     const result = await this.command(redis =>
-      redis.eval<number>(
+      redis.eval(
         ROTATE_REFRESH_FAMILY_SCRIPT,
         [grantKey('family', familyId)],
         [expectedJti, nextJti, String(ttlSeconds(expiresAt)), FAMILY_REVOKED]
@@ -147,7 +139,7 @@ export class RedisOvieOAuthGrantStore implements OvieOAuthGrantStore {
     expiresAt: number
   ): Promise<boolean> {
     const result = await this.command(redis =>
-      redis.eval<number>(
+      redis.eval(
         REVOKE_REFRESH_FAMILY_SCRIPT,
         [grantKey('family', familyId)],
         [FAMILY_REVOKED, String(ttlSeconds(expiresAt))]

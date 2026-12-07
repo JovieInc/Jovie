@@ -13,7 +13,7 @@ function fakeRedis() {
       values.set(key, String(value));
       return 'OK';
     },
-    async eval<T>(script: string, keys: string[], args: unknown[]) {
+    async eval(script, keys, args) {
       const key = keys[0];
       const current = values.get(key);
       let result: number;
@@ -33,7 +33,7 @@ function fakeRedis() {
         result = current ? 1 : 0;
         if (current) values.set(key, String(args[0]));
       }
-      return result as unknown as T;
+      return result;
     },
   };
   return { redis, values };
