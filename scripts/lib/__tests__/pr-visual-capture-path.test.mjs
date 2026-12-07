@@ -10,6 +10,7 @@ import {
 
 import {
   compareShellGeometry,
+  parityVerdict,
   writeShellGeometry,
 } from '../../../.github/scripts/pr-visual-shell-geometry.mjs';
 import {
@@ -98,6 +99,7 @@ describe('PR visual shell geometry', () => {
       compareShellGeometry([screen('/app/chat'), screen('/app/tasks')])
     ).toEqual({
       ok: true,
+      parity: 'measured',
       drift: [],
       coverage: {
         desktop: { captured: 2, populated: 2, status: 'compared' },
@@ -113,6 +115,7 @@ describe('PR visual shell geometry', () => {
       compareShellGeometry([screen('/app/tasks', 52), screen('/app/chat')])
     ).toEqual({
       ok: false,
+      parity: 'measured',
       drift: [
         {
           viewport: 'desktop',
@@ -145,6 +148,43 @@ describe('PR visual shell geometry', () => {
     });
   });
 
+  it('never passes an empty or unrendered app capture off as parity', () => {
+    // No app screens at all is genuinely out of scope (marketing-only PR).
+    expect(compareShellGeometry([])).toEqual({
+      ok: true,
+      parity: 'not-applicable',
+      drift: [],
+      coverage: {},
+    });
+    // App routes requested but none captured is unproven, not a pass.
+    expect(
+      parityVerdict({ coverage: {}, appScope: { requested: 2, captured: 0 } })
+    ).toBe('unproven');
+
+    // Every required landmark null on a populated route is drift, not parity.
+    const source = screen('/app/tasks');
+    const allNull = {
+      ...source,
+      boxes: {
+        sidebar: null,
+        header: null,
+        title: null,
+        content: null,
+        primaryAction: null,
+      },
+      titleBaseline: null,
+    };
+    const result = compareShellGeometry([
+      { ...allNull, route: '/app/chat' },
+      allNull,
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.parity).toBe('unproven');
+    expect(
+      result.drift.filter(entry => entry.metric.endsWith('.requiredMissing'))
+    ).toHaveLength(8);
+  });
+
   it('keeps viewports independent and checks the grid on single-screen captures', () => {
     const desktop = screen('/app/chat');
     const mobile = { ...screen('/app/chat', 56), viewport: 'mobile' };
@@ -152,6 +192,7 @@ describe('PR visual shell geometry', () => {
     mobile.boxes.title.x = 17;
     expect(compareShellGeometry([mobile, desktop])).toEqual({
       ok: false,
+      parity: 'unproven',
       drift: [
         {
           viewport: 'mobile',
@@ -319,6 +360,8 @@ describe('shell geometry ratchet gate (JOV-16595)', () => {
         await readFile(join(outDir, 'shell-geometry.json'), 'utf8')
       );
       expect(written.enforcement).toBe('ratchet');
+      expect(written.parity).toBe('measured');
+      expect(written.appScope).toEqual({ requested: 2, captured: 2 });
       expect(written.drift).toHaveLength(1);
       expect(written.coverage).toEqual({
         desktop: { captured: 2, populated: 2, status: 'compared' },
@@ -377,6 +420,23 @@ describe('shell geometry ratchet gate (JOV-16595)', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('fails closed when app routes were requested but none were captured', () => {
+    const result = evaluateShellGeometry({
+      report: {
+        schema: 'jovie.shell-geometry/v1',
+        enforcement: 'ratchet',
+        drift: [],
+        coverage: {},
+        appScope: { requested: 1, captured: 0 },
+      },
+      baseline: zeroFloors(),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.failures).toEqual([
+      '1 app route(s) requested but no app screen was captured',
+    ]);
   });
 
   it('the capture enforces the ratchet after writing the report', () => {
