@@ -67,6 +67,16 @@ export function evaluateShellGeometry({ report, baseline }) {
       `report enforcement is ${JSON.stringify(report.enforcement)}, expected 'ratchet' — the capture predates the JOV-16595 ratchet`
     );
   if (!Array.isArray(report.drift)) failures.push('report has no drift array');
+  // App routes were in scope but no app screen was captured: that capture
+  // must never read as a clean parity report (fail closed, no floor).
+  if (
+    Number.isFinite(report.appScope?.requested) &&
+    report.appScope.requested > 0 &&
+    (report.appScope.captured ?? 0) === 0
+  )
+    failures.push(
+      `${report.appScope.requested} app route(s) requested but no app screen was captured`
+    );
 
   const counts = findingCounts(report);
   const floors = baseline?.floors ?? {};
