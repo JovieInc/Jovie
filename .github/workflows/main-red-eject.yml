@@ -33,10 +33,17 @@ on:
         description: 'plan (dry run) | apply | stuck-head | reopen'
         required: false
         default: 'plan'
+        type: choice
+        options:
+          - plan
+          - apply
+          - stuck-head
+          - reopen
       pr:
         description: 'Revert PR number for reopen'
         required: false
         default: ''
+        type: string
 
 permissions: {}
 
@@ -81,6 +88,8 @@ jobs:
     outputs:
       active: ${{ steps.gate.outputs.active }}
       reason: ${{ steps.gate.outputs.reason }}
+      command: ${{ steps.gate.outputs.command }}
+      reopen_pr: ${{ steps.gate.outputs.reopen_pr }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,10 +112,26 @@ jobs:
           WAKE_NAME: ${{ github.event.workflow_run.name }}
           WAKE_EVENT: ${{ github.event.workflow_run.event }}
           WAKE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          MANUAL_COMMAND: ${{ inputs.command || 'plan' }}
+          MANUAL_PR: ${{ inputs.pr }}
         run: |
           set -uo pipefail
           emit() { { echo "active=$1"; echo "reason=$2"; } >> "$GITHUB_OUTPUT"; echo "gate: active=$1 ($2)"; exit 0; }
-          [[ "$EVENT" == workflow_dispatch ]] && emit true dispatch
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            case "$MANUAL_COMMAND" in
+              plan|apply|stuck-head|reopen) ;;
+              *) echo "::error::Unsupported manual command"; exit 1 ;;
+            esac
+            if [[ "$MANUAL_COMMAND" == reopen ]]; then
+              [[ "$MANUAL_PR" =~ ^[1-9][0-9]{0,9}$ ]] || {
+                echo "::error::pr must be a positive pull request number"
+                exit 1
+              }
+              printf 'reopen_pr=%s\n' "$MANUAL_PR" >> "$GITHUB_OUTPUT"
+            fi
+            printf 'command=%s\n' "$MANUAL_COMMAND" >> "$GITHUB_OUTPUT"
+            emit true dispatch
+          fi
           if [[ "$WAKE_CONCLUSION" == failure && ( "$WAKE_NAME" == "Main Health" || "$WAKE_EVENT" == merge_group ) ]]; then
             emit true red-evidence
           fi
@@ -184,7 +209,7 @@ jobs:
           git config user.email 'jovie-bot[bot]@users.noreply.github.com'
           git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
       - name: Free a stuck queue head
-        if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_run' || inputs.command == 'stuck-head' }}
+        if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_run' || needs.gate.outputs.command == 'stuck-head' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: node scripts/main-red-eject.mjs stuck-head --apply
@@ -203,20 +228,21 @@ jobs:
       # ends red and the failure alert below still fires.
       - name: Attribute and eject the culprit
         if: >-
-          ${{ (success() || steps.revert-first.outcome == 'failure') && (inputs.command == 'plan' || inputs.command == 'apply' ||
+          ${{ (success() || steps.revert-first.outcome == 'failure') && (needs.gate.outputs.command == 'plan' || needs.gate.outputs.command == 'apply' ||
           (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
           (github.event.workflow_run.event == 'merge_group' || github.event.workflow_run.name == 'Main Health')) ||
           contains(fromJSON('["red-groups","group-read-failed"]'), needs.gate.outputs.reason)) }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           # Manual plan is always a dry run; every automatic wake follows the mode variable.
-          CMD: ${{ github.event_name == 'workflow_dispatch' && (inputs.command || 'plan') || 'apply' }}
+          CMD: ${{ github.event_name == 'workflow_dispatch' && needs.gate.outputs.command || 'apply' }}
         run: node scripts/main-red-eject.mjs "$CMD"
       - name: Re-land manually
-        if: ${{ inputs.command == 'reopen' }}
+        if: ${{ needs.gate.outputs.command == 'reopen' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: node scripts/main-red-eject.mjs reopen --pr "${{ inputs.pr }}"
+          PR: ${{ needs.gate.outputs.reopen_pr }}
+        run: node scripts/main-red-eject.mjs reopen --pr "$PR"
       - name: Alert on ejector failure
         if: ${{ failure() }}
         env:

@@ -360,3 +360,15 @@ test('audio matching and ISRC parsing are non-rendering and neighboring UI still
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('Customer Voice transport uses functional checks and preserves capture for nearby UI', () => {
+  const backend = [
+    'apps/web/lib/customer-voice/capture.server.ts',
+    'apps/web/lib/customer-voice/signature.ts',
+  ];
+  assert.equal(routeChangedFiles(backend).shouldReview, false);
+  const ui = 'apps/web/lib/customer-voice/InboxPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
+    { file: ui, reason: 'unsupported-surface' },
+  ]);
+});

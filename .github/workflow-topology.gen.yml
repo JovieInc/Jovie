@@ -310,11 +310,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 3
+    jobCount: 2
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true

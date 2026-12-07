@@ -112,6 +112,45 @@ export async function getSummerCard(id: string): Promise<SummerCard | null> {
   return stored ? toCard(stored) : null;
 }
 
+export type SummerCardApprovalEvidence = {
+  readonly id: string;
+  readonly idempotencyKey: string;
+  readonly kind: SummerCard['kind'];
+  readonly product: SummerCard['product'];
+  readonly body: string;
+  readonly recipient: string | null;
+  readonly status: SummerCard['status'];
+  readonly decidedAt: string | null;
+  readonly decideBy: string;
+  readonly decidedBy: string | null;
+  readonly resolution: SummerCard['resolution'];
+};
+
+/**
+ * Server-only approval evidence, including the deciding principal omitted from
+ * the client-facing card. Callers must still bind every action-specific field.
+ */
+export async function getSummerCardApprovalEvidence(
+  id: string
+): Promise<SummerCardApprovalEvidence | null> {
+  const stored = await readStoredCard(id);
+  if (!stored) return null;
+  return {
+    id: stored.id,
+    idempotencyKey: stored.idempotencyKey,
+    kind: stored.kind,
+    product: stored.product,
+    body: stored.body,
+    recipient: stored.recipient,
+    status: stored.status,
+    decidedAt: stored.decidedAt,
+    decideBy: effectiveSummerCardDeadline(stored),
+    decidedBy: stored.decidedBy,
+    resolution:
+      stored.resolution ?? (stored.status === 'pending' ? null : 'founder'),
+  };
+}
+
 export type SummerCardSubmission =
   | { readonly outcome: 'created'; readonly card: SummerCard }
   | { readonly outcome: 'replayed'; readonly card: SummerCard }

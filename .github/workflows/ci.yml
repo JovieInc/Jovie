@@ -3071,14 +3071,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
+        env:
+          PREVIEW_WORK_ID: ${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind neon-branch \
-            --work-id "${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "${{ github.event_name == 'merge_group' && 'risk-selected-merge-group' || 'manual-dispatch' }}" \
-            --reason "${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Database-affecting proof that cannot be obtained from normal CI or the shared staging database." \
             --owner "${{ github.actor }}" \
             --surface "ephemeral Neon branch ${{ steps.sanitize-branch.outputs.name }} (isolated database only)" \
@@ -7147,14 +7150,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: success()
+        env:
+          PREVIEW_WORK_ID: ${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind vercel-preview \
-            --work-id "${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "manual-dispatch (inputs.run_preview_deploy=true)" \
-            --reason "${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Exact production-candidate hosted proof or debugging evidence that normal CI and current staging cannot produce." \
             --owner "${{ github.actor }}" \
             --surface "Vercel preview deployment ${{ steps.pr_deploy.outputs.deployment_url }} pinned to the dispatched SHA" \
