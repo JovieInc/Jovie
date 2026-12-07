@@ -307,7 +307,7 @@ export const DrawerEditableTextField = React.memo(
               {isSaving ? <span role='status'>Saving…</span> : null}
               {saveError ? <p role='alert'>{saveError}</p> : null}
               {hasConflict ? (
-                <p role='status'>
+                <p role='status' className='text-pretty'>
                   This value changed elsewhere. Your draft is preserved.
                 </p>
               ) : null}
@@ -339,14 +339,14 @@ export const DrawerEditableTextField = React.memo(
                     restoreFocusRef.current = false;
                   }}
                   type='button'
-                  aria-label={`Use latest ${label}`}
+                  aria-label={`Discard draft for ${label}`}
                   onClick={() => {
                     if (savingRef.current) return;
                     restoreFocusRef.current = true;
                     cancel();
                   }}
                 >
-                  Use latest
+                  Discard draft
                 </PlainButton>
               </div>
             </div>

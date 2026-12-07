@@ -56,7 +56,9 @@ describe('DrawerEditableTextField recovery', () => {
     expect(screen.getByRole('textbox')).toHaveValue('My draft');
     fireEvent.blur(screen.getByRole('textbox'));
     expect(onSave).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Use latest Name' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Discard draft for Name' })
+    );
     expect(
       screen.getByRole('button', { name: /^Edit Name:/ })
     ).toHaveTextContent('Updated elsewhere');
