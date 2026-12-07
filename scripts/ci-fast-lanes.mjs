@@ -5,7 +5,6 @@
  * Each hosted job checks out and installs once, invokes one value from
  * LANE_GROUPS, and publishes an isolated lane artifact; the aggregate
  * `ci-fast` job also requires the dedicated profile browser admission job.
- *
  * Fail-fast: the first failed lane skips the expensive structural lane so
  * biome/typecheck red does not pay for structural Playwright. Cheap lanes
  * always run so one CI cycle reports every cheap failure instead of hiding
@@ -1005,6 +1004,7 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
   ...STRUCTURAL_PYTEST_PARTS,
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
+  'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs',
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
   // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
@@ -1038,7 +1038,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/spend-guard.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
   'scripts/lib/__tests__/wins-measure.test.mjs',
-  'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
+  'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-merge-event.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
   'scripts/pr-open.test.mjs scripts/pr-open-priority.test.mjs',
   'scripts/pr-open-win.test.mjs scripts/pr-body-lint.test.mjs',
   'scripts/done-check.test.mjs',
