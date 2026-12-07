@@ -200,6 +200,8 @@ for (const file of [
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 for (const file of [
+  // The inbox story renders the decision cards that launch Ovie chat Discuss links.
+  'app/app/(shell)/admin/chat/OvChatClient.tsx',
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
   'components/features/admin/hud/OvieInbox.tsx',
@@ -211,6 +213,7 @@ for (const file of [
   'lib/ovie/inbox.ts',
   'lib/ovie/read-operator-asks.ts',
   'lib/ovie/summer-cards.server.ts',
+  'lib/queries/ovie-inbox.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
 }

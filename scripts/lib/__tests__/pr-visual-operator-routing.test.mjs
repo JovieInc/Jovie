@@ -65,6 +65,21 @@ describe('operator surface and brand routing', () => {
     );
   });
 
+  it('requires the inbox capture for shared query and Discuss wiring changes', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/app/(shell)/admin/chat/OvChatClient.tsx',
+      'apps/web/lib/queries/ovie-inbox.ts',
+    ]);
+    expect(result).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('captures the public /brand page', () => {
     expect(routeChangedFiles(['apps/web/app/brand/page.tsx'])).toEqual({
       shouldReview: true,
