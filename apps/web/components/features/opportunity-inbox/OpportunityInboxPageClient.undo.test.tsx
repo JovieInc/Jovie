@@ -25,22 +25,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { OpportunityInboxData } from '@/lib/connectors/opportunity-inbox-types';
 import { OpportunityInboxPageClient } from './OpportunityInboxPageClient';
 
-const runtimeState = vi.hoisted(() => ({ mismatch: false }));
-vi.mock('@/lib/desktop/electron-bridge', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/desktop/electron-bridge')>()),
-  useIsElectronRuntime: () => false,
-  useDesktopUpdate: () => ({
-    available: false,
-    downloaded: false,
-    install: vi.fn(async () => true),
-  }),
-}));
-vi.mock('@/lib/hooks/useVersionMonitor', () => ({
-  useVersionMonitor: () => ({
-    hasMismatch: runtimeState.mismatch,
-    mismatchInfo: { newVersion: '26.9.1' },
-  }),
-}));
 const mutateMock = vi.fn();
 const refreshMock = vi.fn();
 const mutateAsyncMock = vi.fn().mockResolvedValue({ ok: true });
