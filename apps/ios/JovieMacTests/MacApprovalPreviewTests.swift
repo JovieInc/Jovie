@@ -4,6 +4,42 @@ import XCTest
 @testable import JovieMac
 
 final class MacApprovalPreviewBoundaryTests: XCTestCase {
+  func testDesignFrameRequestBindsItemAndRevisionToTheOperatorWorkspace() throws {
+    let id = "6a08f69d-c445-4e8c-b7dd-f7c73ed2c863"
+    let revision = String(repeating: "a", count: 32)
+    let data = Data("""
+      {
+        "contract": "jovie.approval/v1", "workspace": "ov", "pendingCount": 1,
+        "items": [{
+          "contract": "jovie.approval/v1", "id": "\(id)", "workspace": "ov",
+          "state": "open", "revision": "\(revision)", "title": "Review the frame?",
+          "recommendation": "Review the Pen frame.", "hasProtectedDesignFrame": true,
+          "availableDecisions": []
+        }]
+      }
+      """.utf8)
+    let observation = try MacApprovalsClient.observation(from: data, workspace: .ovie, sequence: 1)
+    let card = try XCTUnwrap(observation.pending.first)
+    let path = "/api/mobile/v1/approvals/\(id)/evidence"
+    XCTAssertEqual(card.evidencePath, path)
+    XCTAssertEqual(card.evidenceRevision, revision)
+    XCTAssertTrue(card.availableDecisions.isEmpty)
+
+    let baseURL = try XCTUnwrap(URL(string: "https://staging.jov.ie"))
+    let key = MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: revision, path: path)
+    let url = try MacApprovalsClient.evidenceURL(baseURL: baseURL, key: key)
+    XCTAssertEqual(url.absoluteString, "https://staging.jov.ie\(path)?workspace=ov&revision=\(revision)")
+
+    for rejected in [
+      MacApprovalEvidenceKey(workspace: .jovie, cardID: id, revision: revision, path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: UUID().uuidString, revision: revision, path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: "old", path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: revision, path: "https://example.test/frame")
+    ] {
+      XCTAssertThrowsError(try MacApprovalsClient.evidenceURL(baseURL: baseURL, key: rejected))
+    }
+  }
+
   func testApprovalPreviewUsesOnlyTheExactDebugArgument() {
     let flag = "--jovie-development-approvals"
     XCTAssertEqual(MacDevelopmentContent.resolve(arguments: ["JovieMac", flag + "=true"]), .unavailable)
