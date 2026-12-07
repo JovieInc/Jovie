@@ -39,6 +39,7 @@
 		A0DEC6000000000000000101 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000100 /* AppRouter.swift */; };
 		A0DEC6000000000000000006 /* MacApprovalEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000005 /* MacApprovalEvidence.swift */; };
 		A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */; };
+		A0DEC6000000000000000129 /* MacApprovalLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000128 /* MacApprovalLayoutTests.swift */; };
 		A0DEC6000000000000000002 /* MacApprovalPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000001 /* MacApprovalPreview.swift */; };
 		A07571000000000000000002 /* MacComposerTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07571000000000000000001 /* MacComposerTextView.swift */; };
 		1896A3883415894102BD7253 /* JovieTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB44E21E153FB9E310A070D5 /* JovieTheme.swift */; };
@@ -110,6 +111,7 @@
 		A0DEC6000000000000000100 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppRouter.swift; path = Jovie/App/AppRouter.swift; sourceTree = SOURCE_ROOT; };
 		A0DEC6000000000000000005 /* MacApprovalEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalEvidence.swift; sourceTree = "<group>"; };
 		A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreviewTests.swift; sourceTree = "<group>"; };
+		A0DEC6000000000000000128 /* MacApprovalLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalLayoutTests.swift; sourceTree = "<group>"; };
 		A0DEC6000000000000000001 /* MacApprovalPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreview.swift; sourceTree = "<group>"; };
 		A07571000000000000000001 /* MacComposerTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacComposerTextView.swift; sourceTree = "<group>"; };
 		0ED25F3AE58B87A3EC2CB07D /* Inter-Variable.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Inter-Variable.ttf"; sourceTree = "<group>"; };
@@ -163,6 +165,7 @@
 			isa = PBXGroup;
 			children = (
 				A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */,
+				A0DEC6000000000000000128 /* MacApprovalLayoutTests.swift */,
 				29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */,
 			);
 			path = JovieMacTests;
@@ -389,6 +392,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */,
+				A0DEC6000000000000000129 /* MacApprovalLayoutTests.swift in Sources */,
 				E55663FD7607AEF97C8ACC9D /* MacDevelopmentBoundaryTests.swift in Sources */,
 				A0DEC6000000000000000107 /* MacNativeAuthPortTests.swift in Sources */,
 			);
