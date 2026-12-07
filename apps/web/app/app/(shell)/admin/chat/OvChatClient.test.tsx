@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as rtlRender, screen, waitFor } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useOvieInboxDecisions } from '@/components/features/admin/hud/useOvieInboxDecisions';
 
 const dashboard = vi.hoisted(() => ({
   selectedProfile: {
@@ -91,6 +92,11 @@ vi.mock('@/components/jovie/JovieChat', () => ({
 
 import { OvChatClient } from './OvChatClient';
 
+function InboxObserver() {
+  const { query } = useOvieInboxDecisions();
+  return <div data-testid='inbox-case'>{query.data?.cases[0]?.title}</div>;
+}
+
 describe('OvChatClient shared component ownership', () => {
   it('uses the shell canvas without painting a second background wash', () => {
     render(<OvChatClient />);
@@ -100,6 +106,8 @@ describe('OvChatClient shared component ownership', () => {
     );
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
+    search.params = new URLSearchParams();
     dashboard.selectedProfile = {
       id: 'profile_admin',
       displayName: 'Admin Artist',
@@ -145,30 +153,35 @@ describe('OvChatClient shared component ownership', () => {
 
   it('starts a Summer conversation about a Discuss deep link, naming the decision', async () => {
     search.params = new URLSearchParams('discuss=summer-card%3Asc_1');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        Response.json({
-          cases: [
-            {
-              id: 'summer-card:sc_1',
-              title: 'Ship the agent connector legal pages',
-              decisionDefault: null,
-            },
-          ],
-          issues: [],
-        })
-      )
+    const fetchInbox = vi.fn(async () =>
+      Response.json({
+        cases: [
+          {
+            id: 'summer-card:sc_1',
+            title: 'Ship the agent connector legal pages',
+            decisionDefault: null,
+          },
+        ],
+        issues: [],
+      })
     );
-    render(<OvChatClient />);
+    vi.stubGlobal('fetch', fetchInbox);
+    render(
+      <>
+        <InboxObserver />
+        <OvChatClient />
+      </>
+    );
     await waitFor(() =>
       expect(screen.getByTestId('shared-jovie-chat')).toHaveAttribute(
         'data-initial-query',
         expect.stringContaining('"Ship the agent connector legal pages"')
       )
     );
-    vi.unstubAllGlobals();
-    search.params = new URLSearchParams();
+    expect(screen.getByTestId('inbox-case')).toHaveTextContent(
+      'Ship the agent connector legal pages'
+    );
+    expect(fetchInbox).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a malformed discuss parameter instead of sending its text', () => {

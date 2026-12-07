@@ -4,9 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
-import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import {
+  fetchOvieInbox,
+  ovieInboxQueryOptions,
+} from '@/lib/queries/ovie-inbox';
 
-export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
+export const OVIE_INBOX_QUERY_KEY = ovieInboxQueryOptions.queryKey;
 export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
   ...OVIE_INBOX_QUERY_KEY,
   'operator',
@@ -69,33 +72,28 @@ export function useOvieInboxDecisions({
   const submittingRef = useRef(false);
   const [receipt, setReceipt] = useState<OvieInboxReceipt | null>(null);
   const [failure, setFailure] = useState<OvieInboxFailure | null>(null);
-  const query = useQuery<Inbox>({
-    queryKey,
-    queryFn: async ({ signal }) => {
-      const [response, operatorAsks] = await Promise.all([
-        fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
-        includeOperatorAsks
-          ? import('@/lib/ovie/read-operator-asks').then(module =>
-              module.readOperatorAsks(signal)
-            )
-          : undefined,
-      ]);
-      if (!response.ok)
-        throw new Error(
-          'Inbox could not load. Retry to check pending decisions.'
-        );
-      const summer: Inbox = await response.json();
-      return operatorAsks
-        ? {
-            cases: [...operatorAsks.cases, ...summer.cases],
-            issues: [...summer.issues, ...operatorAsks.issues],
-          }
-        : summer;
-    },
-    ...FREQUENT_CACHE,
-    refetchOnWindowFocus: includeOperatorAsks ? 'always' : true,
-    refetchOnMount: includeOperatorAsks ? 'always' : true,
-  });
+  const query = useQuery(
+    includeOperatorAsks
+      ? {
+          ...ovieInboxQueryOptions,
+          queryKey: OVIE_OPERATOR_INBOX_QUERY_KEY,
+          queryFn: async ({ signal }: { signal: AbortSignal }) => {
+            const [summer, operatorAsks] = await Promise.all([
+              fetchOvieInbox(signal),
+              import('@/lib/ovie/read-operator-asks').then(module =>
+                module.readOperatorAsks(signal)
+              ),
+            ]);
+            return {
+              cases: [...operatorAsks.cases, ...summer.cases],
+              issues: [...summer.issues, ...operatorAsks.issues],
+            };
+          },
+          refetchOnWindowFocus: 'always' as const,
+          refetchOnMount: 'always' as const,
+        }
+      : ovieInboxQueryOptions
+  );
 
   /**
    * After a recorded decision: take the queue the server returned, or read
