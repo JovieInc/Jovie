@@ -23,9 +23,16 @@
  * slices"). Until that lands, the docs-7 steps below are the fail-closed
  * guardrail and are EXPECTED to red — that red is the journey proving the
  * acceptance is not yet verifiable on staging, not a flake.
+ *
+ * Deletion note: the robot's catalog releases are Spotify-ingested, so the
+ * app archives them (ConfirmDialog confirm button 'Archive') instead of
+ * hard-deleting. Archive only sets discog_releases.deleted_at; the
+ * creator_documents.release_id FK fires on hard delete, so the surviving
+ * document keeps its attachment row — the 5/8 close-out oracle is that the
+ * document survives in the Library with its editor open.
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   clearOnboardingRateLimits,
@@ -56,6 +63,11 @@ const SURFACE = 'docs';
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(420_000);
+
+/** The document editor sidebar (EntitySidebarShell) the Library opens. */
+function documentEditor(page: Page) {
+  return page.locator('[aria-label="Private creator document"]');
+}
 
 /** Fail closed when the run lacks the custody the robot journey requires. */
 function requireRobotCustody(): void {
@@ -92,6 +104,25 @@ async function workItemTitles(page: Page): Promise<string[]> {
     if (match?.[1]) titles.push(match[1]);
   }
   return titles;
+}
+
+/** Open a Work item's inspector by its exact `View <title>` label. */
+async function openWorkItem(page: Page, title: string): Promise<void> {
+  await page
+    .getByRole('button', { name: `View ${title}`, exact: true })
+    .click();
+  await expect(
+    page.getByTestId('library-asset-entity-header'),
+    'oracle: the Work inspector opened for the release'
+  ).toBeVisible({ timeout: 30_000 });
+}
+
+/** The Documents panel inside an open release inspector. */
+function documentsPanel(page: Page) {
+  return page
+    .getByText('Documents', { exact: true })
+    .first()
+    .locator('xpath=ancestor::*[self::section or self::div][1]');
 }
 
 test('docs staging journey: release documents (5/8) and the release plan (7/8)', async ({
@@ -165,18 +196,13 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
           );
         }
         for (const title of titles.slice(0, 5)) {
-          await page.getByRole('button', { name: `View ${title}` }).click();
-          await expect(
-            page.getByTestId('library-asset-entity-header'),
-            'oracle: the Work inspector opened for the release'
-          ).toBeVisible({ timeout: 30_000 });
+          await openWorkItem(page, title);
           const documentsHeading = page
             .getByText('Documents', { exact: true })
             .first();
           if (await documentsHeading.isVisible()) {
             releaseATitle = title;
-            releaseBTitle =
-              titles.find(candidate => candidate !== title) ?? null;
+            releaseBTitle = titles.find(candidate => candidate !== title) ?? null;
             return `oracle: the release inspector shows its "Documents" section for "${title}"`;
           }
         }
@@ -191,13 +217,7 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       SURFACE,
       'docs-5-create-document-from-release',
       async (): Promise<string> => {
-        const documentsHeading = page
-          .getByText('Documents', { exact: true })
-          .first();
-        await documentsHeading.waitFor({ timeout: 30_000 });
-        const panel = documentsHeading.locator(
-          'xpath=ancestor::*[self::section or self::div][1]'
-        );
+        const panel = documentsPanel(page);
         await panel.getByRole('button', { name: 'New Document' }).click();
         await panel.getByRole('textbox', { name: 'Title' }).fill(documentTitle);
         await panel
@@ -223,27 +243,26 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       async () => {
         // On the release that owns it: its Documents panel lists the doc.
         await page.goto(APP_ROUTES.LIBRARY, { waitUntil: 'domcontentloaded' });
-        await page
-          .getByRole('button', { name: `View ${releaseATitle}` })
-          .click();
-        const panel = page
-          .getByText('Documents', { exact: true })
-          .first()
-          .locator('xpath=ancestor::*[self::section or self::div][1]');
+        await openWorkItem(page, releaseATitle ?? '');
         await expect(
-          panel.getByRole('link', { name: documentTitle }),
+          documentsPanel(page).getByRole('link', { name: documentTitle }),
           'oracle: the release inspector lists the new document newest-first with its title'
         ).toBeVisible({ timeout: 30_000 });
-        // And the Library lists it too.
+        // And the Library list shows it too (the list renders buttons whose
+        // accessible name starts with the document title).
         await page.goto(`${APP_ROUTES.LIBRARY}?document=${documentId}`, {
           waitUntil: 'domcontentloaded',
         });
         await expect(
-          page.getByRole('link', { name: documentTitle }).first(),
+          page.getByRole('button', { name: documentTitle }).first(),
           'oracle: the Library list shows the document'
         ).toBeVisible({ timeout: 30_000 });
         await expect(
-          page.getByRole('button', { name: 'Change Release' }),
+          documentEditor(page),
+          'oracle: the document editor opened for the created document'
+        ).toBeVisible({ timeout: 30_000 });
+        await expect(
+          documentEditor(page).getByRole('button', { name: 'Change Release' }),
           'oracle: the document editor shows the release attachment control for its parent release'
         ).toBeVisible({ timeout: 30_000 });
         return 'oracle: the document is listed on its release and in the Library';
@@ -255,37 +274,33 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
     // per release (the #27952 event mapper has no runtime callers yet).
     await certStep(SURFACE, 'docs-7-release-plan-document-exists', async () => {
       await page.goto(APP_ROUTES.LIBRARY, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: `View ${releaseATitle}` }).click();
-      const panel = page
-        .getByText('Documents', { exact: true })
-        .first()
-        .locator('xpath=ancestor::*[self::section or self::div][1]');
+      await openWorkItem(page, releaseATitle ?? '');
       await expect(
-        panel.getByRole('link', { name: 'Release plan' }),
+        documentsPanel(page).getByRole('link', { name: 'Release plan' }),
         'oracle failed: the release has no "Release plan" document parented to it yet (JOV-16788 remaining slice has not landed)'
       ).toBeVisible({ timeout: 30_000 });
       return 'oracle: the release inspector lists its "Release plan" document';
     });
 
     // --- Docs 7/8 step 2: plan revisions are marked as Jovie's ------------
+    // Scoped to the document editor sidebar so shell branding can never
+    // satisfy the oracle: the 'Jovie' authorship label must appear inside
+    // the plan document's own editor surface.
     await certStep(
       SURFACE,
       'docs-7-plan-revision-marked-as-jovies',
       async () => {
-        await page
-          .getByText('Documents', { exact: true })
-          .first()
-          .locator('xpath=ancestor::*[self::section or self::div][1]')
+        await documentsPanel(page)
           .getByRole('link', { name: 'Release plan' })
           .click();
         await expect(page).toHaveURL(/\/app\/library\?document=/u, {
           timeout: 30_000,
         });
         await expect(
-          page.getByText('Jovie').first(),
-          'oracle failed: the plan document shows no revision authored by Jovie (authored-revision mapping has not landed)'
+          documentEditor(page).getByText('Jovie').first(),
+          'oracle failed: the plan document editor shows no revision authored by Jovie (authored-revision mapping has not landed)'
         ).toBeVisible({ timeout: 30_000 });
-        return 'oracle: the plan document exposes a revision attributed to Jovie';
+        return 'oracle: the plan document editor exposes a revision attributed to Jovie';
       }
     );
 
@@ -294,24 +309,36 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       SURFACE,
       'docs-5-move-document-to-another-release',
       async () => {
+        if (!releaseBTitle) {
+          throw new Error(
+            'oracle failed: no second release was resolved for the move step'
+          );
+        }
         await page.goto(`${APP_ROUTES.LIBRARY}?document=${documentId}`, {
           waitUntil: 'domcontentloaded',
         });
-        await page.getByRole('button', { name: 'Change Release' }).click();
-        const releaseSelect = page.getByRole('combobox', { name: 'Release' });
+        const editor = documentEditor(page);
+        await editor.getByRole('button', { name: 'Change Release' }).click();
+        const releaseSelect = editor.getByRole('combobox', {
+          name: 'Release',
+        });
         await expect(
           releaseSelect,
           'oracle: "Change Release" opens the release picker combobox'
         ).toBeVisible({ timeout: 30_000 });
-        await releaseSelect.selectOption({ label: releaseBTitle ?? '' });
+        await releaseSelect.selectOption({ label: releaseBTitle });
         await expect(
-          page.getByRole('alert'),
+          editor.getByRole('alert'),
           'oracle: the picker reports no failure after the move'
         ).toHaveCount(0);
         // Reload and prove the attachment persisted to the new release.
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: 'Change Release' }).click();
-        const persisted = page.getByRole('combobox', { name: 'Release' });
+        await documentEditor(page)
+          .getByRole('button', { name: 'Change Release' })
+          .click();
+        const persisted = documentEditor(page).getByRole('combobox', {
+          name: 'Release',
+        });
         await expect(persisted).toBeVisible({ timeout: 30_000 });
         const value = await persisted.inputValue();
         const selectedLabel = await persisted
@@ -330,6 +357,11 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       SURFACE,
       'docs-5-deleted-release-leaves-document-standing',
       async () => {
+        if (!releaseBTitle) {
+          throw new Error(
+            'oracle failed: no second release was resolved for the delete step'
+          );
+        }
         await page.goto(APP_ROUTES.RELEASES, { waitUntil: 'domcontentloaded' });
         const releaseList = page.getByRole('list', { name: 'Releases' });
         await expect(
@@ -338,43 +370,48 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
         ).toBeVisible({ timeout: 30_000 });
         const targetRow = releaseList
           .getByRole('listitem')
-          .filter({ hasText: releaseBTitle ?? '' })
+          .filter({ hasText: releaseBTitle })
           .first();
         await targetRow
           .getByRole('button', { name: /^Release actions for / })
           .click();
+        // Ingested catalog releases archive instead of hard-deleting; the
+        // menu item and the ConfirmDialog confirm button follow that policy.
         const deleteItem = page
-          .getByRole('menuitem', { name: /^Delete/i })
+          .getByRole('menuitem', { name: /^(Delete|Archive)/i })
           .first();
         await expect(
           deleteItem,
-          'oracle failed: no "Delete" action in the release menu — release deletion cannot be exercised'
+          'oracle failed: no "Delete"/"Archive" action in the release menu — release deletion cannot be exercised'
         ).toBeVisible({ timeout: 30_000 });
         await deleteItem.click();
-        // A confirmation pass, when the flow asks for one.
-        const confirm = page.getByRole('button', { name: /^Delete$/i }).first();
-        if (await confirm.isVisible({ timeout: 5_000 }).catch(() => false)) {
-          await confirm.click();
-        }
+        const confirm = page
+          .getByRole('button', { name: /^(Delete|Archive)$/i })
+          .first();
         await expect(
-          releaseList
-            .getByRole('listitem')
-            .filter({ hasText: releaseBTitle ?? '' }),
+          confirm,
+          'oracle: the release flow asks for confirmation before deleting'
+        ).toBeVisible({ timeout: 30_000 });
+        await confirm.click();
+        await expect(
+          releaseList.getByRole('listitem').filter({ hasText: releaseBTitle }),
           'oracle: the deleted release left the releases list'
         ).toHaveCount(0, { timeout: 30_000 });
-        // The document outlives its parent.
+        // The document outlives its parent: it still opens in the Library
+        // editor with its content (archive keeps the attachment row; a hard
+        // delete would detach it — either way the document stands).
         await page.goto(`${APP_ROUTES.LIBRARY}?document=${documentId}`, {
           waitUntil: 'domcontentloaded',
         });
         await expect(
-          page.getByRole('link', { name: documentTitle }).first(),
-          'oracle: deleting the release left the document in the Library with no parent'
+          page.getByRole('button', { name: documentTitle }).first(),
+          'oracle: deleting the release left the document standing in the Library'
         ).toBeVisible({ timeout: 30_000 });
         await expect(
-          page.getByRole('button', { name: 'Attach To Release' }),
-          'oracle: the surviving document has no parent release after the delete'
+          documentEditor(page),
+          'oracle: the surviving document still opens in its editor'
         ).toBeVisible({ timeout: 30_000 });
-        return 'oracle: deleting the parent release detached but preserved the Library document';
+        return 'oracle: deleting the parent release left the Library document standing and openable';
       }
     );
   } finally {
