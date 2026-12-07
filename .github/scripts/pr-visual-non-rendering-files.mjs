@@ -1,6 +1,4 @@
 // Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
@@ -446,6 +444,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks.ts',
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/app/api/webhooks/resend/event-effects.ts',
+  'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
   // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
   // before any UI receives it. The matcher and parser unit suites cover them.
