@@ -12672,7 +12672,7 @@ class OnePrPerIssueTest(unittest.TestCase):
                 self.assertEqual(in_flight, frozenset(expected))
                 owner = lane.ownership.owner_of(
                     {"id": "issue-id", "identifier": "JOV-8672", "state": "In Progress", "labels": []},
-                    {"status": "released"}, "ended", open_prs=in_flight, merged=set(), handoffs=set(),
+                    {"status": "released"}, "ended", open_prs=in_flight, handoffs=set(),
                     worktrees=set(), open_children=set(), now=self.NOW)
                 self.assertEqual(owner, "pr" if "JOV-8672" in expected else None)
                 candidate = issue("JOV-8672")
