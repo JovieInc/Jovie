@@ -1,4 +1,5 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,15 @@ import {
   readTrustedCapture,
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
-import { compareShellGeometry } from '../../../.github/scripts/pr-visual-shell-geometry.mjs';
+import {
+  compareShellGeometry,
+  writeShellGeometry,
+} from '../../../.github/scripts/pr-visual-shell-geometry.mjs';
+import {
+  evaluateShellGeometry,
+  nextFloors,
+  runShellGeometryGate,
+} from '../../../.github/scripts/pr-visual-shell-geometry-gate.mjs';
 
 describe('PR visual capture artifact paths', () => {
   it('writes beneath the output directory but records an artifact-relative path', () => {
@@ -68,26 +77,32 @@ describe('PR visual capture artifact paths', () => {
   });
 });
 
-describe('PR visual shell geometry', () => {
-  function screen(route, headerHeight = 48) {
-    return {
-      route,
-      viewport: 'desktop',
-      boxes: {
-        sidebar: { x: 0, y: 0, width: 240, height: 900 },
-        header: { x: 248, y: 0, width: 1192, height: headerHeight },
-        title: { x: 260, y: 12, width: 48, height: 20 },
-        content: { x: 248, y: headerHeight, width: 1192, height: 852 },
-        primaryAction: null,
-      },
-      titleBaseline: 28,
-    };
-  }
+function screen(route, headerHeight = 48) {
+  return {
+    route,
+    viewport: 'desktop',
+    boxes: {
+      sidebar: { x: 0, y: 0, width: 240, height: 900 },
+      header: { x: 248, y: 0, width: 1192, height: headerHeight },
+      title: { x: 260, y: 12, width: 48, height: 20 },
+      content: { x: 248, y: headerHeight, width: 1192, height: 852 },
+      primaryAction: null,
+    },
+    titleBaseline: 28,
+  };
+}
 
+describe('PR visual shell geometry', () => {
   it('passes matching screens and accepts at most one pixel of cross-screen drift', () => {
     expect(
       compareShellGeometry([screen('/app/chat'), screen('/app/tasks')])
-    ).toEqual({ ok: true, drift: [] });
+    ).toEqual({
+      ok: true,
+      drift: [],
+      coverage: {
+        desktop: { captured: 2, populated: 2, status: 'compared' },
+      },
+    });
     expect(
       compareShellGeometry([screen('/app/chat'), screen('/app/tasks', 49)]).ok
     ).toBe(true);
@@ -107,6 +122,26 @@ describe('PR visual shell geometry', () => {
           delta: 4,
         },
       ],
+      coverage: {
+        desktop: { captured: 2, populated: 2, status: 'compared' },
+      },
+    });
+  });
+
+  it('records a required landmark that failed to render as drift instead of parity', () => {
+    const source = screen('/app/tasks');
+    const unheadered = {
+      ...source,
+      boxes: { ...source.boxes, header: null },
+    };
+    const result = compareShellGeometry([screen('/app/chat'), unheadered]);
+    expect(result.ok).toBe(false);
+    expect(result.drift).toContainEqual({
+      viewport: 'desktop',
+      routes: ['/app/tasks'],
+      metric: 'header.requiredMissing',
+      values: [null],
+      delta: null,
     });
   });
 
@@ -126,6 +161,231 @@ describe('PR visual shell geometry', () => {
           delta: 1,
         },
       ],
+      coverage: {
+        desktop: { captured: 1, populated: 1, status: 'insufficient' },
+        mobile: { captured: 1, populated: 1, status: 'insufficient' },
+      },
     });
+  });
+});
+
+describe('shell geometry ratchet gate (JOV-16595)', () => {
+  const zeroFloors = () => ({
+    floors: {
+      ...zeroFloors.floors,
+    },
+  });
+  zeroFloors.floors = {
+    'content.leftGrid': 0,
+    'content.requiredMissing': null,
+    'header.leftGrid': 0,
+    'header.requiredMissing': null,
+    'primaryAction.leftGrid': 0,
+    'sidebar.leftGrid': 0,
+    'sidebar.requiredMissing': null,
+    'title.leftGrid': 0,
+    'title.requiredMissing': null,
+    contentLeft: 0,
+    headerHeight: 0,
+    sidebarWidth: 0,
+    titleBaseline: 0,
+    'coverage.desktop': null,
+    'coverage.mobile': null,
+  };
+  const report = screens => ({
+    schema: 'jovie.shell-geometry/v1',
+    enforcement: 'ratchet',
+    ...compareShellGeometry(screens),
+  });
+
+  it('fails a report whose 4px-taller fixture header exceeds the floor and passes the matching one', () => {
+    const red = evaluateShellGeometry({
+      report: report([screen('/app/chat'), screen('/app/tasks', 52)]),
+      baseline: zeroFloors(),
+    });
+    expect(red.ok).toBe(false);
+    expect(red.failures).toEqual([
+      'headerHeight: 1 drift finding(s) > floor 0',
+    ]);
+
+    expect(
+      evaluateShellGeometry({
+        report: report([screen('/app/chat'), screen('/app/tasks')]),
+        baseline: zeroFloors(),
+      }).ok
+    ).toBe(true);
+  });
+
+  it('keeps advisory floors non-blocking but never passes them off as parity', () => {
+    const baseline = zeroFloors();
+    baseline.floors['header.requiredMissing'] = null;
+    const source = screen('/app/tasks');
+    const missingHeader = {
+      ...source,
+      boxes: { ...source.boxes, header: null },
+    };
+    const result = evaluateShellGeometry({
+      report: report([screen('/app/chat'), missingHeader]),
+      baseline,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.counts).toEqual({
+      'header.requiredMissing': 1,
+      'coverage.desktop': 1,
+    });
+    expect(
+      result.notices.some(notice =>
+        notice.includes('header.requiredMissing: 1 advisory')
+      )
+    ).toBe(true);
+  });
+
+  it('fails closed on malformed, stale, or unbaselined reports', () => {
+    expect(
+      evaluateShellGeometry({ report: null, baseline: zeroFloors() }).ok
+    ).toBe(false);
+
+    const stale = report([screen('/app/chat')]);
+    stale.enforcement = 'report-only';
+    expect(
+      evaluateShellGeometry({ report: stale, baseline: zeroFloors() }).ok
+    ).toBe(false);
+
+    const unbaselined = report([screen('/app/chat')]);
+    unbaselined.drift.push({
+      viewport: 'desktop',
+      routes: ['/app/chat'],
+      metric: 'mysteryMetric',
+      values: [1],
+      delta: 1,
+    });
+    const result = evaluateShellGeometry({
+      report: unbaselined,
+      baseline: zeroFloors(),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.failures[0]).toContain('mysteryMetric');
+  });
+
+  it('lowers floors on update and refuses to raise without a justification', () => {
+    const floors = zeroFloors().floors;
+    floors.headerHeight = 2;
+
+    const shrunk = nextFloors({
+      counts: { headerHeight: 1, sidebarWidth: 0 },
+      floors,
+    });
+    expect(shrunk.lowered).toEqual(['headerHeight 2 -> 1']);
+    expect(shrunk.floors.headerHeight).toBe(1);
+
+    const refused = nextFloors({ counts: { headerHeight: 4 }, floors });
+    expect(refused.raised).toEqual([]);
+    expect(refused.refused).toEqual(['headerHeight 2 -> 4']);
+    expect(refused.floors.headerHeight).toBe(2);
+
+    const raised = nextFloors({
+      counts: { headerHeight: 4 },
+      floors,
+      allowRaise: true,
+    });
+    expect(raised.raised).toEqual(['headerHeight 2 -> 4']);
+    expect(raised.floors.headerHeight).toBe(4);
+  });
+
+  it('round-trips a ratchet-enforced capture report through the gate', async () => {
+    const outDir = await mkdtemp(join(tmpdir(), 'shell-geometry-'));
+    try {
+      await writeShellGeometry({
+        outDir,
+        exactHead: 'a'.repeat(40),
+        browserVersion: 'test',
+        viewports: {},
+        captures: [
+          {
+            status: 'captured',
+            route: '/app/chat',
+            viewport: 'desktop',
+            shellGeometry: screen('/app/chat'),
+          },
+          {
+            status: 'captured',
+            route: '/app/tasks',
+            viewport: 'desktop',
+            shellGeometry: screen('/app/tasks', 52),
+          },
+        ],
+      });
+      const written = JSON.parse(
+        await readFile(join(outDir, 'shell-geometry.json'), 'utf8')
+      );
+      expect(written.enforcement).toBe('ratchet');
+      expect(written.drift).toHaveLength(1);
+      expect(written.coverage).toEqual({
+        desktop: { captured: 2, populated: 2, status: 'compared' },
+      });
+      expect(
+        evaluateShellGeometry({ report: written, baseline: zeroFloors() }).ok
+      ).toBe(false);
+    } finally {
+      await rm(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it('runShellGeometryGate enforces the checked-in baseline end to end', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'shell-geometry-gate-'));
+    try {
+      const red = {
+        schema: 'jovie.shell-geometry/v1',
+        enforcement: 'ratchet',
+        ...compareShellGeometry([
+          screen('/app/chat'),
+          screen('/app/tasks', 52),
+        ]),
+      };
+      await writeFile(join(dir, 'red.json'), JSON.stringify(red));
+      const gate = runShellGeometryGate({
+        reportPath: join(dir, 'red.json'),
+        baselinePath: join(dir, 'baseline.json'),
+      });
+      expect(gate.ok).toBe(false);
+      expect(gate.failures[0]).toContain('baseline scripts/invariants');
+
+      const floors = zeroFloors();
+      await writeFile(join(dir, 'baseline.json'), JSON.stringify(floors));
+      const enforced = runShellGeometryGate({
+        reportPath: join(dir, 'red.json'),
+        baselinePath: join(dir, 'baseline.json'),
+      });
+      expect(enforced.ok).toBe(false);
+      expect(enforced.failures).toEqual([
+        'headerHeight: 1 drift finding(s) > floor 0',
+      ]);
+
+      await writeFile(
+        join(dir, 'green.json'),
+        JSON.stringify({
+          ...red,
+          drift: [],
+        })
+      );
+      expect(
+        runShellGeometryGate({
+          reportPath: join(dir, 'green.json'),
+          baselinePath: join(dir, 'baseline.json'),
+        }).ok
+      ).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the capture enforces the ratchet after writing the report', () => {
+    const capture = readFileSync(
+      '.github/scripts/pr-visual-review-capture.mjs',
+      'utf8'
+    );
+    expect(capture).toContain('runShellGeometryGate');
+    expect(capture).toContain('Shell geometry ratchet holds (JOV-16595).');
+    expect(capture).toContain('drifts beyond the JOV-16595 baseline');
   });
 });
