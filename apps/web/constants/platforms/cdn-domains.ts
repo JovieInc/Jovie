@@ -51,6 +51,7 @@ export const PLATFORM_CDN_DOMAINS: Record<string, readonly string[]> = {
   discord: ['cdn.discordapp.com'],
   patreon: ['*.patreonusercontent.com'],
   onlyfans: [],
+  subs: [],
   substack: ['*.substackcdn.com'],
   medium: ['miro.medium.com'],
   github: ['avatars.githubusercontent.com'],

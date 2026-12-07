@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildLibraryReleaseAssets } from '@/app/app/(shell)/library/library-data';
+import * as waveform from '@/app/app/(shell)/library/library-waveform-peaks';
 import {
   formatLibraryItemType,
   formatReleaseType,
@@ -66,6 +67,33 @@ describe('LibraryCatalogWaveformCell', () => {
     const cell = screen.getByTestId('library-catalog-waveform-release-1');
     expect(cell).toHaveAttribute('data-audio-state', 'verified');
     expect(cell.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('keeps bar coordinates stable across small floating-point differences', () => {
+    const [asset] = buildLibraryReleaseAssets([buildRelease('verified')]);
+    const peaks = vi.spyOn(waveform, 'libraryWaveformPeaks');
+    function renderCoordinates(peak: number) {
+      peaks.mockReturnValue(Array.from({ length: 96 }, () => peak));
+      const { unmount } = render(<LibraryCatalogWaveformCell asset={asset!} />);
+      const coordinates = screen
+        .getByTestId('library-catalog-waveform-release-1')
+        .querySelector('line');
+      expect(coordinates).toBeInTheDocument();
+      const ends = [
+        coordinates?.getAttribute('y1'),
+        coordinates?.getAttribute('y2'),
+      ];
+      unmount();
+      return ends;
+    }
+
+    try {
+      expect(renderCoordinates(0.456789123451)).toEqual(
+        renderCoordinates(0.456789123449)
+      );
+    } finally {
+      peaks.mockRestore();
+    }
   });
 
   it('keeps unavailable preview slots honest and layout-stable', () => {

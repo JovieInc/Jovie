@@ -3,6 +3,7 @@
  * Platform-specific URL validation rules
  */
 
+import { normalizeSubsProfile } from './subs';
 import type { PlatformInfo } from './types';
 
 /**
@@ -201,6 +202,8 @@ export function validateUrl(url: string, platform: PlatformInfo): boolean {
         return /reddit\.com\/(r|u|user)\/\w+\/?$/.test(url);
       case 'pinterest':
         return /pinterest\.com\/\w+\/?$/.test(url);
+      case 'subs':
+        return normalizeSubsProfile(url) !== null;
       case 'onlyfans':
         return /onlyfans\.com\/[a-zA-Z0-9._]+\/?$/.test(url);
       case 'linktree':

@@ -48,7 +48,7 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     fs.writeFileSync(path.join(root, 'pnpm'), '#!/bin/bash\nprintf "<%s>\\n" "$@"\nexec sleep 60\n', { mode: 0o755 });
     const cases = [
       { filter: '', expectedArg: '--shard=2/4', temp: 'shard' },
-      { filter: 'diagnostic spec', expectedArg: 'diagnostic spec', temp: 'filtered' },
+      { filter: 'tests/e2e/diagnostic.spec.ts', expectedArg: 'tests/e2e/diagnostic.spec.ts', temp: 'filtered' },
     ];
     for (const { filter, expectedArg, temp } of cases) {
       const runnerTemp = path.join(root, temp);
@@ -56,7 +56,6 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
       const run = step.run
         .replaceAll(hardDeadline[0], 'timeout --verbose --signal=KILL 2s')
         .replaceAll('$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs', guard)
-        .replaceAll('${{ github.event.inputs.test_filter }}', filter)
         .replaceAll('${{ matrix.browser }}', 'firefox')
         .replaceAll('${{ matrix.shard }}', '2');
       const result = spawnSync('bash', ['-e', '-c', run], {
@@ -65,6 +64,7 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
           PATH: [root, path.dirname(process.execPath), process.env.PATH].join(path.delimiter),
           GITHUB_WORKSPACE: root,
           RUNNER_TEMP: runnerTemp,
+          TEST_FILTER: filter,
           LC_ALL: 'C',
         },
         encoding: 'utf8',
@@ -80,6 +80,30 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('workflow dispatch inputs never become shell source', () => {
+  for (const file of [
+    'e2e-full-matrix.yml',
+    'nightly-tests.yml',
+    'main-red-eject.yml',
+    'ci.yml',
+    'summer-pr-no-stall.yml',
+  ]) {
+    const workflow = /** @type {{jobs: Record<string, {steps?: Array<{name?: string, run?: string}>}>}} */ (
+      yamlLoad(fs.readFileSync(`.github/workflows/${file}`, 'utf8'))
+    );
+    for (const [jobName, job] of Object.entries(workflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        if (!step.run) continue;
+        assert.doesNotMatch(
+          step.run,
+          /\$\{\{[^}\n]*(?:github\.event\.)?inputs\./,
+          `${file}:${jobName}:${step.name ?? 'unnamed'} interpolates a dispatch input into shell source`
+        );
+      }
+    }
   }
 });
 
