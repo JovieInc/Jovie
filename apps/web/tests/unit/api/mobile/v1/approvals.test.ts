@@ -337,9 +337,23 @@ describe('GET /api/mobile/v1/approvals/[id]/evidence', () => {
     idempotencyKey,
     kind: 'taste',
     product: 'jov',
-    status: 'pending',
+    title: approval.title,
+    body: 'Review the Pen frame.',
+    recommendation: approval.recommendation,
+    defaultIfSilent: null,
+    recipient: null,
+    amountUsd: null,
     evidence: [ref],
-  } as SummerCard;
+    status: 'pending',
+    comment: null,
+    createdAt: approval.createdAt,
+    decidedAt: null,
+    decideBy: '2026-12-08T00:00:00.000Z',
+    defaultDecision: 'reject',
+    resolution: null,
+    feedback: [],
+    feedbackAt: null,
+  } satisfies SummerCard;
   const revision = summerCardRevision(card);
   const item: QueuedApproval = {
     ...approval,
