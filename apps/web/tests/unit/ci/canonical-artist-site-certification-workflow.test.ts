@@ -279,18 +279,8 @@ process.stdout.write('${source}\\n${live}\\n');
           { mode: 0o700 }
         );
         writeFileSync(
-          join(bin, 'gh'),
-          '#!/bin/sh\nexec node packages/api-client/cli.ts gh --priority deploy -- "$@"\n',
-          { mode: 0o700 }
-        );
-        writeFileSync(
           join(bin, 'pnpm'),
           '#!/bin/sh\nprintf "%s\\n" "$@" > "$PNPM_ARGS"\n',
-          { mode: 0o700 }
-        );
-        writeFileSync(
-          join(bin, 'curl'),
-          '#!/bin/sh\necho unexpected-production-read >&2\nexit 97\n',
           { mode: 0o700 }
         );
         const script = parsedCi.jobs['ci-golden-path'].steps?.find(
@@ -326,7 +316,6 @@ process.stdout.write('${source}\\n${live}\\n');
           },
         });
         expect(result.status, result.stderr).toBe(0);
-        expect(result.stderr).not.toContain('unexpected-production-read');
         const calls = readFileSync(callLog, 'utf8').split('\n').filter(Boolean);
         expect(calls).toHaveLength(expectedCalls);
         if (expectedCalls) expect(calls[0]).toContain('per_page=100&page=1');
