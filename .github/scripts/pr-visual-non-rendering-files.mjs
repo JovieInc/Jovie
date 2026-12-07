@@ -4,10 +4,10 @@
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
-import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-extension.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
