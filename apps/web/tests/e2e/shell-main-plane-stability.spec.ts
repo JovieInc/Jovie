@@ -12,10 +12,12 @@ test('hovering and closing either preview keeps every main-plane frame fixed', a
     '/api/dev/test-auth/enter?persona=creator-ready&redirect=/app',
     { waitUntil: 'domcontentloaded' }
   );
-  // Home's Notes only render beside a real queue item, and this persona's
-  // queue can be empty, so the always-present Needs You tab is the settle and
-  // focus anchor. Draft preservation is pinned in shell-control-quality.
-  const anchor = page.getByRole('button', { name: 'Needs You', exact: true });
+  // Home can show setup instead of the queue toolbar. Wait for the real
+  // workspace, then focus the shell search control shared by both states.
+  await expect(page.getByTestId('opportunity-inbox-page')).toBeVisible();
+  const anchor = page
+    .locator('main#main-content')
+    .getByRole('button', { name: 'Search Jovie', exact: true });
   await expect(anchor).toBeVisible();
   const control = (side: 'left' | 'right') =>
     page
