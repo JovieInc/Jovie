@@ -54,6 +54,7 @@ import {
 } from './fixtures/merge-group-noop-paths.mjs';
 
 import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-history.mjs';
+import { registerForkPrGateSecurityTests } from './fork-pr-gate-contract.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -3180,6 +3181,8 @@ ${selectedGateScript}`,
     expect(POSTDEPLOY_PROBES_WORKFLOW).toContain('notify-failure:');
     expect(POSTDEPLOY_PROBES_WORKFLOW).toContain('#alerts-production');
   });
+
+  registerForkPrGateSecurityTests();
 
   it('revalidates submitted and dismissed reviews for main-bound forks', () => {
     const controller = getJobBlock(FORK_GATE_WORKFLOW, 'fork-gate');

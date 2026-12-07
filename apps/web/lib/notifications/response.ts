@@ -101,21 +101,18 @@ export const buildSmsPendingSubscribeResponse = (
 });
 
 /**
- * Build a successful unsubscribe response
+ * Build a non-enumerating successful unsubscribe response.
  */
-export const buildUnsubscribeSuccessResponse = (
-  removed: number
-): NotificationDomainResponse<NotificationUnsubscribeResponse> => ({
-  status: 200,
-  body: {
-    success: true,
-    removed,
-    message:
-      removed > 0
-        ? 'Unsubscription successful'
-        : 'No matching subscription found',
-  },
-});
+export const buildUnsubscribeSuccessResponse =
+  (): NotificationDomainResponse<NotificationUnsubscribeResponse> => ({
+    status: 200,
+    body: {
+      success: true,
+      // Preserve the response shape without disclosing whether a row existed.
+      removed: 1,
+      message: 'Unsubscription request processed',
+    },
+  });
 
 /**
  * Build a successful status response

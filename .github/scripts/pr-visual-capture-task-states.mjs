@@ -9,7 +9,11 @@ const TASK_TITLE = "Approve single artwork for 'Neon Skyline'";
 const STUDIO_TITLE = 'Task recording preview';
 
 async function preparePopulatedTasks(page, timeout) {
-  const workspace = visible(page.getByTestId('tasks-workspace'));
+  const workspace = visible(
+    page.locator(
+      '[data-testid="tasks-workspace"][data-interactive-ready="true"]'
+    )
+  );
   await workspace.waitFor({ state: 'visible', timeout });
   const has = page.getByText(TASK_TITLE, { exact: true });
   const row = visible(

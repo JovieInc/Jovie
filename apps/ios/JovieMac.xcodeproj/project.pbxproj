@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A0DEC600000000000000004F /* MacApprovalState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000004E /* MacApprovalState.swift */; };
+		A0DEC6000000000000000006 /* MacApprovalEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000005 /* MacApprovalEvidence.swift */; };
+		A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */; };
+		A0DEC6000000000000000002 /* MacApprovalPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000001 /* MacApprovalPreview.swift */; };
 		A07571000000000000000002 /* MacComposerTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07571000000000000000001 /* MacComposerTextView.swift */; };
 		1896A3883415894102BD7253 /* JovieTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB44E21E153FB9E310A070D5 /* JovieTheme.swift */; };
 		3353B95B121A56335FF6FE38 /* JovieMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 757F8502356A59A5F57050B8 /* JovieMacApp.swift */; };
@@ -45,6 +49,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A0DEC600000000000000004E /* MacApprovalState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacApprovalState.swift; path = JovieMac/MacApprovalState.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000005 /* MacApprovalEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalEvidence.swift; sourceTree = "<group>"; };
+		A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreviewTests.swift; sourceTree = "<group>"; };
+		A0DEC6000000000000000001 /* MacApprovalPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreview.swift; sourceTree = "<group>"; };
 		A07571000000000000000001 /* MacComposerTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacComposerTextView.swift; sourceTree = "<group>"; };
 		0ED25F3AE58B87A3EC2CB07D /* Inter-Variable.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Inter-Variable.ttf"; sourceTree = "<group>"; };
 		29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacDevelopmentBoundaryTests.swift; sourceTree = "<group>"; };
@@ -96,6 +104,7 @@
 		1BD92BD3BC4268D8089E76AF /* JovieMacTests */ = {
 			isa = PBXGroup;
 			children = (
+				A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */,
 				29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */,
 			);
 			path = JovieMacTests;
@@ -161,6 +170,8 @@
 			children = (
 				757F8502356A59A5F57050B8 /* JovieMacApp.swift */,
 				CF034425181827A1F0DE391F /* MacDevelopmentContent.swift */,
+				A0DEC6000000000000000005 /* MacApprovalEvidence.swift */,
+				A0DEC6000000000000000001 /* MacApprovalPreview.swift */,
 				A07571000000000000000001 /* MacComposerTextView.swift */,
 			);
 			path = JovieMac;
@@ -319,6 +330,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */,
 				E55663FD7607AEF97C8ACC9D /* MacDevelopmentBoundaryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -344,6 +356,9 @@
 				A076610000000000000000DD /* ConversationUserActivity.swift in Sources */,
 				3353B95B121A56335FF6FE38 /* JovieMacApp.swift in Sources */,
 				BAFBC828F71AF1EDD6AD73A4 /* MacDevelopmentContent.swift in Sources */,
+				A0DEC6000000000000000006 /* MacApprovalEvidence.swift in Sources */,
+				A0DEC6000000000000000002 /* MacApprovalPreview.swift in Sources */,
+				A0DEC600000000000000004F /* MacApprovalState.swift in Sources */,
 				A07571000000000000000002 /* MacComposerTextView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

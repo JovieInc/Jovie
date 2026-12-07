@@ -157,7 +157,7 @@ describe('shared canonical configuration constraints', () => {
     ).toBe(true);
   });
 
-  it('preserves only the existing missing-auth-secret cold-start warning', async () => {
+  it('keeps a missing auth secret critical during deployed cold starts', async () => {
     const { RUNTIME_VALIDATION_RULES } = await import(
       '@/lib/env-validation-rules'
     );
@@ -176,8 +176,8 @@ describe('shared canonical configuration constraints', () => {
       vercelEnv: 'preview',
     });
     expect(result).toEqual({
-      type: 'warning',
-      message: 'BETTER_AUTH_SECRET is missing (may be cold start timing issue)',
+      type: 'critical',
+      message: 'BETTER_AUTH_SECRET is required for authentication',
     });
     server.BETTER_AUTH_SECRET = 'a'.repeat(31);
     expect(
