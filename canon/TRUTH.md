@@ -153,9 +153,10 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "one source of truth... shipping them everywhere" — 2026-12-05, founder chat (project memory)
   - "can't be allowed to drift" — 2026-12-05, founder chat (project memory)
   - detail: [canon/SOURCES_OF_TRUTH.md](../canon/SOURCES_OF_TRUTH.md)
-- **A green Golden Path, where a real person can pay end to end, gates every production deploy.**
+- **Pre-MVP, the unfinished complete Golden Path reports failures without freezing production; its accepted production baseline commissions the release guarantee. Independent correctness and security checks keep blocking.**
   - (paraphrase) Golden Path gates deploys — 2026-11-28, founder chat (project memory)
-  - detail: [docs/PR_FLOW.md](../docs/PR_FLOW.md)
+  - (paraphrase) the problem is golden path is blocking a broken production. because its premvp. so there never was a working flow — 2026-12-06, founder release-policy chat (JOV-7192); supersedes the blanket 2026-11-28 deploy rule
+  - detail: [.github/ci-harness/golden-path-commissioning.json](../.github/ci-harness/golden-path-commissioning.json)
 - **Every bounded test has a length and an end event that triggers the next action.**
   - "don't allow me to shoot us in the foot" — 2026-11-28, founder chat (project memory)
 - **This truth is refined by signal only at the extremes, never averaged toward the median, and re-read whenever a new frontier model launches.**

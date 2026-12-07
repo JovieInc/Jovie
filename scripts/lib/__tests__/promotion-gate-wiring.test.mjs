@@ -19,6 +19,8 @@ import {
   stripeModeFromKey,
 } from '../journey-evidence-builder.mjs';
 import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
+import { commissioned } from './fixtures/golden-path-commissioning.mjs';
+import { runJourneyGate } from './fixtures/promotion-gate-cli.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const yaml = f =>
@@ -73,24 +75,7 @@ const evidence = (statuses, over = {}) =>
     ...over,
   });
 
-/** Runs the real gate CLI the way production-release.yml does. */
-function gate(rangeDoc, docs) {
-  const dir = mkdtempSync(join(tmpdir(), 'promo-gate-'));
-  writeFileSync(join(dir, 'range.json'), JSON.stringify(rangeDoc));
-  const args = [
-    'scripts/promotion-journey-gate.mjs',
-    '--range',
-    join(dir, 'range.json'),
-  ];
-  docs.forEach((d, i) => {
-    const p = join(dir, `e${i}.json`);
-    writeFileSync(p, JSON.stringify(d));
-    args.push('--evidence', p);
-  });
-  args.push('--now', NOW.toISOString());
-  const r = spawnSync('node', args, { cwd: root, encoding: 'utf8' });
-  return { status: r.status, out: r.stdout };
-}
+const gate = (rangeDoc, docs) => runJourneyGate(root, rangeDoc, docs, NOW);
 
 describe('promotion is blocked/passed by real journey evidence (deliberate red)', () => {
   it('blocks with no evidence', () => {
@@ -295,7 +280,7 @@ const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
 // sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
 const CURRENT_CLI_SHA256 =
-  '35561df933e580028741b1c274bf2a888925d214238576e141d1bd02b895eb0b';
+  '6fcf45729a8c6bce803ef66eb0360fb3dc4d9d8acb42a45ccccf47a004b6233b';
 const LIVE_BASE = 'c'.repeat(40);
 const DEPLOYMENT = 'dpl_7Gu4wr3uUeGn8jkVhWFBq4Z6n5Xa';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
@@ -340,6 +325,13 @@ function runTrustedGate(candidateCli, candidateSha) {
   copyRepoFiles(workspace, paths);
   writeFileSync(join(workspace, 'scripts/promotion-gate-ci.mjs'), candidateCli);
   copyRepoFiles(join(workspace, 'promotion-gate-tooling'), paths);
+  writeFileSync(
+    join(
+      workspace,
+      'promotion-gate-tooling/.github/ci-harness/golden-path-commissioning.json'
+    ),
+    JSON.stringify(commissioned)
+  );
   const bin = join(workspace, '.proof-bin');
   const inspectFile = join(workspace, 'proof-inspect.json');
   const buildInfoFile = join(workspace, 'proof-build-info.json');

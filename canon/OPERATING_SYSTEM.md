@@ -146,6 +146,16 @@ Pre-launch, working and shipped beats polished and stalled. Apply without being 
 2. **Rank surfaces by importance and traffic.** The golden path and the highest-traffic pages come first; low-traffic surfaces wait.
 3. **Quality gates never stall shipping.** When a quality-only gate (perf/LCP budget, layout shift or geometry, visual polish) blocks the queue or a release, set it to the measured baseline or report-only, add a `ratchet: JOV-xxxx` marker plus an issue to tighten it, ship, then fix. A green golden path today beats a fast one next week.
 4. **Correctness gates still block:** signup, auth and billing actually working; security; secrets; data integrity.
+   **EVENT 2026-12-06, Tim — pre-MVP commissioning:** the complete Golden Path
+   has never been accepted as a working production guarantee. Its unfinished
+   E2E qualification must report failures and drive repair without freezing
+   releases. This does not waive independently established auth/billing
+   behavior, unit/integration checks, security, secrets, data integrity,
+   migrations, build health or exact deployment identity. The single policy
+   is `.github/ci-harness/golden-path-commissioning.json`. Commission it only
+   after accepting an exact production baseline with staging, journey and
+   production proof; one lucky pass is not acceptance. After commissioning,
+   relevant failures block again and the baseline cannot be reset.
 5. **Process is a cost.** A CI job, check, controller or gate that doesn't catch real defects gets deleted. A slow or polling one gets refactored to run fast and on events. Deleting is preferred to adding.
 
 ### No flags on launch/core (contract v2 §1.16, EVENT 2026-11-19, Tim)
