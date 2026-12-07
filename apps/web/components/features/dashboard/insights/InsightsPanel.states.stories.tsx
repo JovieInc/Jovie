@@ -124,3 +124,40 @@ export const RtlDocument: Story = {
     </div>
   ),
 };
+
+/**
+ * Standing review rule (JOV-16961): the first-use empty state beside the
+ * populated workspace, both panes the same width, so the comparison is
+ * always read at equal sizes — one focal point and the same shell in each.
+ */
+export const EmptyBesidePopulated: Story = {
+  render: args => (
+    <div className='flex bg-base'>
+      <div className='h-168 w-1/2 border-r border-subtle'>
+        <InsightsPanelView {...args} insights={[]} />
+      </div>
+      <div className='h-168 w-1/2'>
+        <InsightsPanelView
+          {...args}
+          insights={[
+            makeInsight('cmp-high', {
+              priority: 'high',
+              category: 'growth',
+              title: 'Audience growth accelerated',
+            }),
+            makeInsight('cmp-medium', {
+              priority: 'medium',
+              category: 'geographic',
+              title: 'Listeners in Berlin doubled',
+            }),
+            makeInsight('cmp-low', {
+              priority: 'low',
+              category: 'content',
+              title: 'Catalog page views are steady',
+            }),
+          ]}
+        />
+      </div>
+    </div>
+  ),
+};
