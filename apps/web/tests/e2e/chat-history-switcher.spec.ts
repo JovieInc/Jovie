@@ -13,8 +13,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import { CHAT_HISTORY_TRIGGER as TRIGGER } from './utils/chat-history-locators';
 
-const TRIGGER = '[data-testid="chat-history-trigger"]';
 const MENU = '[data-slot="common-dropdown-content"]';
 const SCROLL_BODY = '[data-slot="common-dropdown-scroll-body"]';
 const SEARCH = 'input[placeholder="Chat History"]';

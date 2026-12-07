@@ -1,18 +1,14 @@
 'use client';
 
-import { Button, IconButton, Switch } from '@jovie/ui';
+import { Button, IconButton, PlainButton, Switch } from '@jovie/ui';
 import {
   BadgeCheck,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  House,
-  type LucideIcon,
   MapPin,
   MoreHorizontal,
-  Music2,
   Play,
-  UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -71,6 +67,10 @@ import type { PressPhoto } from '@/types/press-photos';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
+import {
+  DESKTOP_PROFILE_DESTINATION_ICONS,
+  desktopProfileDestinationActivation,
+} from './profile-desktop-navigation';
 import { useOverlayAnchor } from './useOverlayAnchor';
 
 // JOV-6201: reuse the 360px track at 1180px with min-w-0 on every desktop listen branch.
@@ -81,13 +81,6 @@ export const PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME =
   'min-h-0 min-w-0 overflow-hidden isolate';
 
 export const PROFILE_LISTEN_DSP_COLUMN_CLASSNAME = 'grid min-w-0 gap-3.5';
-
-const DESTINATION_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
-  profile: House,
-  listen: Music2,
-  tour: CalendarDays,
-  about: UserRound,
-};
 
 interface ProfileDesktopSurfaceProps {
   readonly presentation?: ProfileSurfacePresentation;
@@ -127,6 +120,7 @@ interface ProfileDesktopSurfaceProps {
   readonly drawerOpen: boolean;
   readonly drawerView: DrawerView;
   readonly activeMode?: ProfileMode;
+  readonly getPrimaryTabHref?: (tab: BottomTabKey) => string;
   readonly onModeSelect?: (mode: ProfilePrimaryTab) => void;
   readonly onAlertsModalClose?: () => void;
   readonly onDrawerOpenChange: (open: boolean) => void;
@@ -379,6 +373,7 @@ export function ProfileDesktopSurface({
   drawerOpen,
   drawerView,
   activeMode = 'profile',
+  getPrimaryTabHref,
   onModeSelect = () => {},
   onAlertsModalClose,
   onDrawerOpenChange,
@@ -1043,13 +1038,16 @@ export function ProfileDesktopSurface({
                 .join(',')}
             >
               {visiblePrimaryTabs.map(tab => {
-                const Icon = DESTINATION_ICONS[tab.id];
+                const Icon = DESKTOP_PROFILE_DESTINATION_ICONS[tab.id];
                 const isActive = activePrimaryTab === tab.id;
+                const href = getPrimaryTabHref?.(tab.id);
+                const Destination = href ? 'a' : PlainButton;
                 return (
-                  <button
+                  <Destination
                     key={tab.id}
-                    type='button'
-                    onClick={() => onModeSelect(tab.id)}
+                    {...desktopProfileDestinationActivation(href, () =>
+                      onModeSelect(tab.id)
+                    )}
                     data-testid={`profile-primary-tab-${tab.id}`}
                     className={cn(
                       'inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-3 text-app font-medium tracking-tight transition-colors duration-subtle active:bg-white/[0.08]',
@@ -1062,13 +1060,14 @@ export function ProfileDesktopSurface({
                     aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon
+                      aria-hidden='true'
                       className={cn(
                         'h-4 w-4 shrink-0 transition-colors duration-subtle',
                         isActive && 'text-white dark:text-white'
                       )}
                     />
                     <span>{tab.label}</span>
-                  </button>
+                  </Destination>
                 );
               })}
             </nav>

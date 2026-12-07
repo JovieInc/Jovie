@@ -901,7 +901,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -934,7 +934,7 @@ describe('TasksPageClient', () => {
       })
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -993,7 +993,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1055,7 +1055,7 @@ describe('TasksPageClient', () => {
     });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1078,7 +1078,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Me', '2'),
       })
@@ -1088,7 +1088,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1097,7 +1097,7 @@ describe('TasksPageClient', () => {
       'task-jovie',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
     expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
@@ -1272,7 +1272,7 @@ describe('TasksPageClient', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Loading tasks')).toBeInTheDocument();
     expect(
-      screen.queryByText('Your Task List Is Empty')
+      screen.queryByText('Your task list is empty')
     ).not.toBeInTheDocument();
 
     const loadingRows = screen.getAllByTestId('task-loading-row');
@@ -2313,7 +2313,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
 
@@ -2343,7 +2343,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })

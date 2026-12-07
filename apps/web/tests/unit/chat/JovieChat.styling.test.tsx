@@ -184,7 +184,7 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   }: {
     desktopConversationReady?: boolean;
   }) => (
-    <div
+    <input
       data-testid='chat-input'
       data-desktop-conversation-ready={desktopConversationReady}
     />
@@ -349,7 +349,7 @@ describe('JovieChat styling regressions', () => {
     const view = renderWithQueryClient(<JovieChat profileId='profile-1' />);
     const retry = view.getByRole('button', { name: 'Retry Message' });
     expect(retry).toBeEnabled();
-    expect(view.getByTestId('chat-input')).toBeInTheDocument();
+    expect(view.getByRole('textbox')).toBeEnabled();
     await act(async () => {
       fireEvent.click(retry);
     });

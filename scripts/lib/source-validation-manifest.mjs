@@ -103,7 +103,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'sources-of-truth',
     name: 'sources-of-truth map',
     command: 'node scripts/sources-of-truth.mjs',
-    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md)|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
+    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md|PRODUCT\.md$|POSITIONING\.md$)|docs\/PRODUCT_CAPABILITIES\.md$|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
     covers: ['scripts/sources-of-truth.mjs'],
   },
   {

@@ -766,15 +766,23 @@ async function bootstrapOriginBoundAccessInternal(
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     });
-    const bootstrapResponse = await fetchWithinDeadline(
-      deadline,
-      fetchImpl,
-      bootstrap.url,
-      bootstrap.options
-    );
-    assertExactProbeResponse(bootstrapResponse, bootstrap.url, {
-      allowSameOriginRedirect: true,
-    });
+    let bootstrapResponse;
+    // A newly promoted deployment can briefly return 503. Retry only the
+    // validated exact-origin request, within the original probe deadline.
+    for (let attempt = 1; ; attempt += 1) {
+      bootstrapResponse = await fetchWithinDeadline(
+        deadline,
+        fetchImpl,
+        bootstrap.url,
+        bootstrap.options
+      );
+      assertExactProbeResponse(bootstrapResponse, bootstrap.url, {
+        allowSameOriginRedirect: true,
+      });
+      if (bootstrapResponse.status !== 503 || attempt === 3) break;
+      await deadline.run(() => discardResponseBody(bootstrapResponse));
+      await deadline.pause(1_000 * attempt);
+    }
     if (bootstrapResponse.status < 200 || bootstrapResponse.status >= 400) {
       await deadline.run(() => discardResponseBody(bootstrapResponse));
       throw new Error(

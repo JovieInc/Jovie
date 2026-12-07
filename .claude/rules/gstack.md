@@ -152,14 +152,25 @@ The approved Vercel Labs allowlist is enforced by `pnpm run skill-governance:che
 
 Rule-level coverage and explicit rejects live in
 [docs/agent-context/vercel-agent-skills-coverage.md](../../docs/agent-context/vercel-agent-skills-coverage.md).
-Allowlist deny: `vercel-cli-with-tokens`, `deploy-to-vercel`,
+Direct-install deny: `vercel-cli-with-tokens`, `deploy-to-vercel`,
 `react-native-skills`, unscoped `react-view-transitions`, `writing-guidelines`
 as a product skill, `web-design-guidelines` as a parallel skill, and
-`vercel-optimize` as an installed skill. Imports must not introduce SWR,
-`printenv`/grep tokens from `.env`, override design rules, expand task scope
-to app-wide animation, bypass deployment URL verification, or enable
-Observability Plus. Handbook docs that fetch mutable `main` must be pinned
-under `docs/vendor/vercel-labs/`.
+`vercel-optimize` as a second performance executor. Current reviewed Markdown
+from the latter four is available through `vercel-ecosystem`; it preserves
+canonical design, voice, deployment and performance ownership. Read
+[the ecosystem guide](../../docs/agent-context/vercel-ecosystem.md) first.
+
+The same router exposes the official `vercel/vercel-plugin` platform catalog
+and [Next.js](https://github.com/vercel/next.js) workflows on demand. It imports no plugin hooks, MCP
+configuration or executable scripts. Dependency APIs come from the affected
+application's installed docs. Observability Plus enablement and new paid
+services remain Tim-gated; authorized reads of already enabled metrics are
+allowed and must not be rejected as new spending.
+
+`node-runtime-freshness.yml` is the existing registered update owner. It updates
+admitted packs and pinned handbooks, discovers changed/new upstream catalogs,
+and routes unknown capabilities or risky deltas through its existing repair
+path. Do not create another watcher or run source-wide automatic installation.
 
 **Product-surface separation**: external Agent Skills are an engineering-time tool only. They MUST NOT be exposed to artists, fans, or any user-facing Jovie surface. Artist-facing AI workflows are built as Jovie product features and tracked in Linear, not installed from the open ecosystem.
 

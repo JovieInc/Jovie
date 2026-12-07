@@ -76,6 +76,37 @@ describe('buildProfileLinkRows', () => {
 });
 
 describe('ProfileRailDetails', () => {
+  it('uses canonical platform casing while preserving handles and hosts', () => {
+    const cases = [
+      ['youtube', 'https://youtube.com/@AlexRivera', 'YouTube', '@AlexRivera'],
+      ['soundcloud', 'https://soundcloud.com', 'SoundCloud', 'soundcloud.com'],
+      ['venmo', 'https://venmo.com', 'Venmo', 'venmo.com'],
+      ['website', 'https://alexrivera.com', 'Website', 'alexrivera.com'],
+      [
+        'instagram',
+        'https://instagram.com/AlexRivera',
+        'Instagram',
+        '@AlexRivera',
+      ],
+      ['tiktok', 'https://tiktok.com/@AlexRivera', 'TikTok', '@AlexRivera'],
+    ];
+    render(
+      <ProfileRailDetails
+        previewData={{
+          ...base,
+          links: cases.map(([id, url]) => link(id, id, url)),
+        }}
+      />
+    );
+
+    const section = within(screen.getByTestId('profile-rail-links'));
+    for (const [, , label, value] of cases) {
+      expect(
+        section.getByText(label).closest('[data-property-row]')
+      ).toHaveTextContent(value);
+    }
+  });
+
   it('renders nothing for a new profile, so the rail ends cleanly', () => {
     const { container } = render(<ProfileRailDetails previewData={base} />);
     expect(container).toBeEmptyDOMElement();

@@ -51,6 +51,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fix_red_classes  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 from atomic_state import atomic_write_text  # noqa: E402
 from conflict_sweep_lockfiles import regenerate_lockfiles  # noqa: E402
 import fix_red_source_edits  # noqa: E402
@@ -403,8 +404,14 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
     if not ladder:
         return unresolved
     worktree = repo.parent / f"conflict-sweep-{number}"
-    git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    if not checkout_capacity.enabled():
+        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    try:
+        checkout_capacity.reserve(repo, worktree)
+    except checkout_capacity.CheckoutCapacityError as error:
+        return {**unresolved, "reason": str(error)}
     if git_only(["git", "worktree", "add", "--detach", str(worktree), sha], cwd=repo).returncode:
+        checkout_capacity.release(repo, worktree)
         return {"pr": number, "result": "error", "detail": "worktree", "files": files}
     try:
         for name, resolver in _ladder():
@@ -424,7 +431,12 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
             return _deliver(worktree, pr, "HEAD", name, files, push=push, claimed=claimed)
         return {"pr": number, "result": "unresolved", "files": files}
     finally:
-        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+        if checkout_capacity.enabled():
+            removed, detail = checkout_recovery.retire(repo, worktree)
+            if not removed:
+                log.write(f"Gem worktree cleanup held: {detail}\n")
+        else:
+            git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
 
 
 def lane_claimed(pr: dict) -> bool:

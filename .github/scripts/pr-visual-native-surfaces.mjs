@@ -3,11 +3,25 @@ export const NATIVE_UI_FILE =
 
 // These files compose or feed the two Mac approval views.
 const MAC_APPROVAL_FILES = [
+  'apps/ios/Jovie/App/AppState+FirstValueLanding.swift',
+  'apps/ios/Jovie/App/AppState.swift',
+  'apps/ios/Jovie/App/Configuration.swift',
+  'apps/ios/Jovie/App/LaunchMode.swift',
+  'apps/ios/Jovie/App/MobileAuthReturn.swift',
+  'apps/ios/Jovie/App/MobileBrowserAuthURLBuilder.swift',
+  'apps/ios/Jovie/Core/AuthTokenExchange.swift',
+  'apps/ios/Jovie/Core/MobileAuthFinalization.swift',
+  'apps/ios/Jovie/Core/NativeSessionRevoker.swift',
+  'apps/ios/Jovie/Core/ScreenBrightnessManager.swift',
+  'apps/ios/Jovie/Features/Auth/MobileAuthCoordinator.swift',
   'apps/ios/JovieMac/JovieMacApp.swift',
   'apps/ios/JovieMac/MacApprovalEvidence.swift',
   'apps/ios/JovieMac/MacApprovalPreview.swift',
   'apps/ios/JovieMac/MacApprovalState.swift',
+  'apps/ios/JovieMac/MacApprovalsClient.swift',
+  'apps/ios/JovieMac/MacLiveApprovalRoot.swift',
   'apps/ios/JovieMac/MacDevelopmentContent.swift',
+  'apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts',
 ];
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
@@ -28,6 +42,9 @@ export const nativeVisualSurfaces = {
   },
   'ios-auth': {
     files: [
+      'App/JovieApp.swift',
+      'App/LiveRootContainer.swift',
+      'Auth/AuthScreen.swift',
       'App/MobileAuthReturn.swift',
       'App/MobileBrowserAuthURLBuilder.swift',
       'Core/AuthTokenExchange.swift',

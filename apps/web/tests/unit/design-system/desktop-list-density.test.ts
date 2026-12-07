@@ -37,8 +37,8 @@ describe('desktop list density', () => {
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx'
     );
 
-    expect(row).toContain("density='standard'");
-    expect(row).toContain('h-11');
+    expect(row).toContain("tableRowModeStyle('list')");
+    expect(row).toContain('alignment.rowHeight');
     expect(row).toContain('SHELL_RELEASE_ART_SLOT_PX');
     expect(row).toContain('data-shell-release-art-slot');
     expect(row).not.toContain("density='spacious'");

@@ -222,6 +222,7 @@ export const GUARDRAIL_INPUT_DIR_PREFIXES = Object.freeze([
   '.claude/skills/',
   'docs/agent-context/',
   'docs/vendor/vercel-labs/',
+  'docs/vendor/vercel/',
   'scripts/skill-packs/',
 ]);
 

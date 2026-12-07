@@ -146,6 +146,16 @@ Pre-launch, working and shipped beats polished and stalled. Apply without being 
 2. **Rank surfaces by importance and traffic.** The golden path and the highest-traffic pages come first; low-traffic surfaces wait.
 3. **Quality gates never stall shipping.** When a quality-only gate (perf/LCP budget, layout shift or geometry, visual polish) blocks the queue or a release, set it to the measured baseline or report-only, add a `ratchet: JOV-xxxx` marker plus an issue to tighten it, ship, then fix. A green golden path today beats a fast one next week.
 4. **Correctness gates still block:** signup, auth and billing actually working; security; secrets; data integrity.
+   **EVENT 2026-12-06, Tim — pre-MVP commissioning:** the complete Golden Path
+   has never been accepted as a working production guarantee. Its unfinished
+   E2E qualification must report failures and drive repair without freezing
+   releases. This does not waive independently established auth/billing
+   behavior, unit/integration checks, security, secrets, data integrity,
+   migrations, build health or exact deployment identity. The single policy
+   is `.github/ci-harness/golden-path-commissioning.json`. Commission it only
+   after accepting an exact production baseline with staging, journey and
+   production proof; one lucky pass is not acceptance. After commissioning,
+   relevant failures block again and the baseline cannot be reset.
 5. **Process is a cost.** A CI job, check, controller or gate that doesn't catch real defects gets deleted. A slow or polling one gets refactored to run fast and on events. Deleting is preferred to adding.
 
 ### No flags on launch/core (contract v2 §1.16, EVENT 2026-11-19, Tim)
@@ -176,6 +186,39 @@ this constitution and every canon, rule, or skill below it.
 3. **Reserved decisions** (new spend, credentials, legal, outbound to real people, live price changes) become one non-blocking Ovie card with a default and a deadline (`docs/operations/DECISION_DEFAULT_CONTRACT.md`). The change ships disabled behind its flag (launch/core: ships live or stays a draft, §1.16 above); the card never blocks unrelated work. Spend and outbound defaults are "no action".
 4. **Machines stay fully blocking:** CI, Migration Guard, security and secret scans, boundary tests, correctness and an LLM review gate. Review is a machine gate, not a label or a CODEOWNERS approval from a person.
 5. **Lanes park nothing for a human.** A remediation `needs-human-decision` is a `decisionAsk` row (`escalation.json`, `jovie.lanes-decision-ask/v1`) with `blocking: false`, a default and a `decideBy`; the PR continues through the ordinary machine ladder.
+
+### Start now; wait only on a real dependency (EVENT 2026-12-07, Tim)
+
+This is the company-wide default for humans and agents, from the first idea or
+mission through planning, branch work, tests, CI and conflict repair, merge
+admission, deployment, and verification. Start every independently runnable,
+authorized action now. An early idea can get bounded research or a reversible
+draft before a decision; publishing, spending, and other reserved actions still
+need their existing authority. Keep required checks and protections intact.
+
+- **Prove the hold.** Record the exact blocked action and dependency evidence,
+  current owner, and observable unblock condition in the existing work record.
+  A true upstream branch dependency, a conflicting active writer, a required
+  check, or a measured shared quota or reserve can block the affected action.
+  An unrelated surface, batch, slot label, or prior merge cannot. Unknown
+  dependency or capacity is a diagnosis to run now, not a reason to stop
+  unaffected work. Prepare and repair independently; admit each PR as its own
+  required checks and dependencies clear.
+- **Resolve custody.** The sender owns the next move until the recipient
+  explicitly accepts or an authoritative record proves pickup. A sent note,
+  assignment without pickup, or failed worker startup is not acceptance. Drive
+  transitions from events; use only the existing background check for
+  outstanding dependencies or missed events. At the first such check after an
+  unacknowledged handoff, reconcile the exact work and worker record. Confirm
+  the incumbent, reclaim or route through existing authority, or retain named
+  custody and record the exact obstacle and unlock. Never create a second
+  conflicting writer. See [stalled delegation and commitment closure](./FLEET.md#reconcile-a-stalled-portfolio-delegation).
+- **Report what changed.** Give a shipped result, a measured finding (including
+  a verified negative), or an exact action only the recipient can take. For a
+  reserved decision, state the decision and where to make it, with the
+  applicable safe default; keep all independent work moving. An attempted
+  handoff, repeated status, or green check without its claimed outcome is not a
+  shipped result.
 
 ---
 
@@ -292,6 +335,7 @@ When operating-principles or a `.claude/rules/*` file gives concrete implementat
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-07 | Company-wide execution contract: start independent work, prove waits, resolve unacknowledged handoffs, and report outcomes. | Tim White |
 | 2026-11-19 | Contract v2 §1.16: no flags, dark merges or default-off toggles on launch/core until Linear records a completed golden task by a real external person. | Tim White |
 | 2026-10-20 | Law 2 hard rule: new pipelines and features must emit stage timestamps and a metric to be done. | Tim White |
 | 2026-08-17 | Point at `FLEET.md` as the closed-loop / default-alive operating contract. | Tim White interview |

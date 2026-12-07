@@ -4,6 +4,7 @@ import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
@@ -17,8 +18,7 @@ export const NON_RENDERING_FILES = new Set([
   ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  // The private document APIs, persistence and data contracts emit no markup.
-  // The Library editor and release panel have dedicated rendered stories.
+  // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
@@ -109,6 +109,9 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
+  // JOV-16647: pathname predicate for the no-profile redirect; returns a
+  // boolean, no markup. ProfileCompletionRedirect carries the capture.
+  'apps/web/app/app/(shell)/account-level-settings-routes.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -236,6 +239,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   ...CONNECTOR_BILLING_FILES,
+  ...PUBLIC_METADATA_CACHE_FILES,
   ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',

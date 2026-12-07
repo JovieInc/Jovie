@@ -1,8 +1,7 @@
 # Ovie web boundary — JOV-6026
 
 This is the Next.js deploy boundary for web Ovie, the only Ovie (founder
-decision 2026-10-28: one Ovie, web, shared shell, no native Ovie, no separate
-`JovieInc/ovie` repo). It owns no screens; Jovie's operator paths stay canonical.
+decision 2026-10-28). The shared shell and operator routes live in `apps/web`.
 
 Ovie reuses Jovie's screens, handlers, data, chat, tokens and `packages/ui`.
 `@jovie/web` is a **source** dependency; Ovie never builds Jovie.
@@ -37,6 +36,17 @@ Dev port: 3105. Tests mock external services. Packaged server:
   MFA still apply. Signin/auth routes grant no operator role.
 - The noindex app projects no public artist pages, cron, webhooks or consumer
   controller. Jovie's operator door remains.
+
+## Private browser installation
+
+In Safari, sign in on the existing private Ovie origin and open `/app/ov`.
+Use **Add to Dock** on Mac or **Add to Home Screen** with **Open as Web App** on iPhone.
+The entry is named Ovie and launches `/app/ov`. Sign in inside the installed
+entry if prompted. The manifest scope includes the same-origin sign-in page
+so it can return to Ovie Home. The launch entry uses the shared icon assets.
+
+The manifest and its icons are readable without a session. The operator
+gate applies to the launch URL and any operational request.
 
 ## Deployment and rollback
 

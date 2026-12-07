@@ -74,6 +74,14 @@ const stories = [
     'dashboard-organisms-liquidglassmenu-states--long-content-labels',
   ],
   [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.stories.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
     'dashboard/organisms/SettingsTouringSection.tsx',
     'dashboard-organisms-settingstouringsection-states--partial',
   ],
@@ -139,9 +147,16 @@ const stories = [
     'features-onboarding-message-recovery-row--retry-after-wait',
   ],
 ];
-// Route pages and fan-facing templates outside components/features, keyed by
-// repo path; their stories live in apps/web/.storybook/stories.
+// Stories outside components/features, keyed by repository path.
 const pageStories = [
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.stories.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
   [
     'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
     'internal-chatuiplayground--catalog',
@@ -332,6 +347,11 @@ for (const file of [
     '/iframe.html?id=shell-audiobar--volume&viewMode=story'
   );
 }
+
+storyRoutes.set(
+  'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
+  '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
+);
 
 const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
 const documentsStory =
