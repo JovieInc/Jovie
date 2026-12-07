@@ -3,7 +3,10 @@ import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
 } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
-import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
+import {
+  hasLaunchCaptureState,
+  prepareLaunchCapture,
+} from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
@@ -47,6 +50,29 @@ function pageFixture({
 }
 
 describe('app render fixture producers', () => {
+  it('requires a visible seeded row to certify the Releases showcase', async () => {
+    const route = '/demo/showcase/releases';
+    const title = "I'm Not Alone Remixes";
+    const observed = await prepareLaunchCapture(pageFixture(), route);
+    expect(observed).toEqual({
+      state: 'releases-populated',
+      releaseTitle: title,
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(route, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(route, { ...observed, releaseTitle: null })
+    ).toBe(false);
+    await expect(
+      prepareLaunchCapture(
+        pageFixture({
+          missing: `shell-releases-view/[data-shell-release-row]/${title}`,
+        }),
+        route
+      )
+    ).rejects.toThrow('Missing shell-releases-view');
+  });
+
   it('requires the populated tool card and its chart', async () => {
     const route = '/renders/surfaces/chat-tool-result';
     const observed = await prepareAppFixtureCapture(pageFixture(), route);
