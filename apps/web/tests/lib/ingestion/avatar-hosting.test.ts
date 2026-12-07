@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 
 const captureWarningMock = vi.fn();
 const loggerWarnMock = vi.fn();
@@ -23,6 +24,10 @@ vi.mock('@/lib/ingestion/magic-profile-avatar', () => ({
   maybeCopyIngestionAvatarFromLinks: vi.fn().mockResolvedValue(null),
 }));
 
+vi.mock('@/lib/ingestion/safe-fetch', () => ({
+  fetchPinnedHttps: vi.fn(),
+}));
+
 import { copyAvatarToBlob } from '@/lib/ingestion/flows/avatar-hosting';
 
 describe('avatar-hosting copyAvatarToBlob', () => {
@@ -33,13 +38,8 @@ describe('avatar-hosting copyAvatarToBlob', () => {
   it('handles missing content-type header without toLowerCase crash', async () => {
     // A raw byte body carries no content-type header, and unlike a Blob it
     // never supplies one, so the missing-header path is exercised directly.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(new TextEncoder().encode('avatar-bytes'), {
-          status: 200,
-        })
-      )
+    vi.mocked(fetchPinnedHttps).mockResolvedValueOnce(
+      new Response(new TextEncoder().encode('avatar-bytes'), { status: 200 })
     );
 
     const result = await copyAvatarToBlob(
@@ -51,8 +51,9 @@ describe('avatar-hosting copyAvatarToBlob', () => {
     expect(captureWarningMock).toHaveBeenCalledOnce();
     const capturedError = captureWarningMock.mock.calls[0]?.[1];
     expect(capturedError).toBeInstanceOf(TypeError);
-    expect((capturedError as TypeError).message).toContain(
-      'Unsupported content type:'
+    expect(capturedError).toHaveProperty(
+      'message',
+      'Unsupported image content type'
     );
   });
 });

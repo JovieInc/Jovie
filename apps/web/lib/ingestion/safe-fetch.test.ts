@@ -70,7 +70,9 @@ describe('pinned HTTPS fetch', () => {
   it('rejects URL credentials before DNS or connection setup', async () => {
     const url = new URL('https://public.example/avatar.png');
     url.username = 'fixture';
-    await expect(fetchPinnedHttps(url)).rejects.toThrow('Invalid HTTPS URL');
+    await expect(fetchPinnedHttps(url.href)).rejects.toThrow(
+      'Invalid HTTPS URL'
+    );
     expect(mocks.lookup).not.toHaveBeenCalled();
     expect(mocks.requestHttps).not.toHaveBeenCalled();
   });
