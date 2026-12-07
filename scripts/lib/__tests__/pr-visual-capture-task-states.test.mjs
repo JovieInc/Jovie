@@ -378,7 +378,7 @@ test('routes signed-in Settings and Tasks layout changes to their live captures'
       ACCOUNT_CAPTURE_ROUTE,
     ],
     [
-      'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
+      'apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx',
       TASKS_CAPTURE_ROUTE,
     ],
     [

@@ -1224,7 +1224,6 @@
     "apps/web/components/features/dashboard/organisms/table/index.ts:files": 1,
     "apps/web/components/features/dashboard/organisms/tour-dates/index.ts:exports": 3,
     "apps/web/components/features/dashboard/release-tasks/index.ts:exports": 1,
-    "apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx:exports": 1,
     "apps/web/components/features/dashboard/tasks/task-presentation.ts:exports": 3,
     "apps/web/components/features/dashboard/tasks/task-presentation.ts:types": 1,
     "apps/web/components/features/dashboard/tokens/card-tokens.ts:types": 8,

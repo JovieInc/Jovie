@@ -24,11 +24,15 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await row.waitFor({ state: 'visible', timeout });
   await row.click({ timeout });
-  const title = visible(page.getByLabel(/^Task title$/i));
+  const documentPane = visible(
+    page.locator('[data-testid="task-document-pane"]')
+  );
+  await documentPane.waitFor({ state: 'visible', timeout });
+  const title = documentPane.getByLabel(/^Task title$/i);
   await title.waitFor({ state: 'visible', timeout });
   if ((await title.inputValue()) !== TASK_TITLE)
     throw new Error('Selected task detail did not match its populated row');
-  await title.scrollIntoViewIfNeeded();
+  await documentPane.scrollIntoViewIfNeeded();
   return {
     state: 'tasks-populated-detail',
     selectedTask: TASK_TITLE,
