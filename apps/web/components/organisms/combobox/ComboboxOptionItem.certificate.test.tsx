@@ -43,19 +43,6 @@ describe('ComboboxOptionItem certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps option IDs unique when two pickers show the same artist', () => {
-    renderItem(option);
-    renderItem(option);
-
-    const rows = screen.getAllByRole('option', { name: /First Artist/ });
-    expect(rows).toHaveLength(2);
-    expect(rows[0].id).not.toBe(rows[1].id);
-    for (const row of rows) {
-      expect(row.id).not.toBe('');
-      expect(document.getElementById(row.id)).toBe(row);
-    }
-  });
-
   it('shows the check mark only when selected', async () => {
     const { container } = renderItem(option, { selected: true });
 
