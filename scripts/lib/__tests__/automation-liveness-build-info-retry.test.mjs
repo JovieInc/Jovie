@@ -61,7 +61,7 @@ function mainRef(sha) {
 function only(...ids) {
   const entries = registry.entries.filter(entry => ids.includes(entry.id));
   expect(entries.map(entry => entry.id).sort()).toEqual([...ids].sort());
-  return entries;
+  return { ...registry, entries };
 }
 
 function rowFor(report, id) {
@@ -98,7 +98,8 @@ describe('production freshness build-info retry (JOV-9997)', () => {
   it('without the in-process retry, the same transient blip is silence (induced failure)', async () => {
     let buildCalls = 0;
     const proof = await observeProductionFreshnessProof(
-      only('derived:jovie:production-promotion')[0],
+      // The probe consumes entry.receipt, not the whole registry entry.
+      only('derived:jovie:production-promotion').entries[0].receipt,
       {
         fetchImpl: fakeFetch({
           'jov.ie/api/health/build-info': () => {
@@ -131,7 +132,8 @@ describe('production freshness build-info retry (JOV-9997)', () => {
   it('a 4xx build-info answer fails closed on the first read without a retry', async () => {
     let buildCalls = 0;
     const proof = await observeProductionFreshnessProof(
-      only('derived:jovie:production-promotion')[0],
+      // The probe consumes entry.receipt, not the whole registry entry.
+      only('derived:jovie:production-promotion').entries[0].receipt,
       {
         fetchImpl: fakeFetch({
           'jov.ie/api/health/build-info': () => {
@@ -162,7 +164,8 @@ describe('production freshness build-info retry (JOV-9997)', () => {
   it('a persistent build-info outage still fails closed after the retry', async () => {
     let buildCalls = 0;
     const proof = await observeProductionFreshnessProof(
-      only('derived:jovie:production-promotion')[0],
+      // The probe consumes entry.receipt, not the whole registry entry.
+      only('derived:jovie:production-promotion').entries[0].receipt,
       {
         fetchImpl: fakeFetch({
           'jov.ie/api/health/build-info': () => {
