@@ -27,7 +27,7 @@ import {
   requireAppShellDashboardUserId,
 } from '../app-shell-route-context';
 import { getAudienceServerData } from '../dashboard/audience/audience-data';
-import { getProfileContactsForOwner } from '../dashboard/contacts/actions';
+import { loadContactsListForPrefetch } from '../dashboard/contacts/actions';
 import { loadUpcomingTourDates } from '../dashboard/tour-dates/actions';
 import { ContactsPageClient } from './ContactsPageClient';
 import { resolveContactsWorkspaceTab } from './contacts-workspace';
@@ -95,7 +95,7 @@ export default async function ContactsPage({
     try {
       await queryClient.prefetchQuery({
         queryKey: queryKeys.contacts.list(profile.id),
-        queryFn: () => getProfileContactsForOwner(profile.id),
+        queryFn: () => loadContactsListForPrefetch(profile.id),
       });
     } catch (error) {
       void captureError('Contacts prefetch failed on contacts page', error, {

@@ -111,6 +111,9 @@ async function resolveProfileContactsForOwner(
 
 export const getProfileContactsForOwner = cache(resolveProfileContactsForOwner);
 
+/** SSR prefetch entry for /app/contacts HydrateClient (same loader). */
+export const loadContactsListForPrefetch = getProfileContactsForOwner;
+
 function responsibilityKey(role: string, customLabel: string | null): string {
   return `${role}:${customLabel ?? ''}`;
 }
