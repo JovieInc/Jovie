@@ -112,6 +112,18 @@ const METRICS = {
   contentLeft: screen => screen.boxes.content?.x,
 };
 
+/**
+ * Landmarks every captured app screen must expose at each viewport. The
+ * mobile sidebar is a hidden drawer and the primary action is an optional
+ * hidden control, so they are never required: a null there is recorded, not
+ * drift. A null on a required landmark IS drift — parity across screens is
+ * measured, never assumed from empty captures (JOV-16595).
+ */
+export const REQUIRED_LANDMARKS = Object.freeze({
+  desktop: ['sidebar', 'header', 'title', 'content'],
+  mobile: ['header', 'title', 'content'],
+});
+
 /** Pairwise comparisons keep the result independent of route selection order. */
 export function compareShellGeometry(screens) {
   const drift = [];
@@ -120,6 +132,17 @@ export function compareShellGeometry(screens) {
       a.viewport.localeCompare(b.viewport) || a.route.localeCompare(b.route)
   );
   for (const [index, screen] of sorted.entries()) {
+    for (const landmark of REQUIRED_LANDMARKS[screen.viewport] ?? []) {
+      if (!screen.boxes?.[landmark]) {
+        drift.push({
+          viewport: screen.viewport,
+          routes: [screen.route],
+          metric: `${landmark}.requiredMissing`,
+          values: [null],
+          delta: null,
+        });
+      }
+    }
     for (const [landmark, box] of Object.entries(screen.boxes)) {
       if (!box) continue;
       const delta = Math.abs(box.x - 4 * Math.round(box.x / 4));
@@ -153,7 +176,33 @@ export function compareShellGeometry(screens) {
       }
     }
   }
-  return { ok: drift.length === 0, drift };
+  // Per-viewport comparability: pairwise parity only means something between
+  // two populated same-mode screens. Fewer than two populated screens is
+  // insufficient coverage, never a passing parity result.
+  const coverage = Object.fromEntries(
+    [...new Set(sorted.map(screen => screen.viewport))].sort().map(viewport => {
+      const captured = sorted.filter(screen => screen.viewport === viewport);
+      const populated = captured.filter(screen =>
+        (REQUIRED_LANDMARKS[viewport] ?? []).every(
+          landmark => screen.boxes?.[landmark]
+        )
+      );
+      return [
+        viewport,
+        {
+          captured: captured.length,
+          populated: populated.length,
+          status:
+            populated.length >= 2
+              ? 'compared'
+              : captured.length === 0
+                ? 'absent'
+                : 'insufficient',
+        },
+      ];
+    })
+  );
+  return { ok: drift.length === 0, drift, coverage };
 }
 
 export async function writeShellGeometry({
@@ -178,7 +227,7 @@ export async function writeShellGeometry({
     JSON.stringify(
       {
         schema: 'jovie.shell-geometry/v1',
-        enforcement: 'report-only',
+        enforcement: 'ratchet',
         sourceSha: exactHead,
         browser: { name: 'chromium', version: browserVersion },
         viewports,
