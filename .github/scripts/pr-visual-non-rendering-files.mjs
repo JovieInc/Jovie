@@ -146,6 +146,7 @@ export const NON_RENDERING_FILES = new Set([
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  'apps/web/lib/mobile/session-auth.ts',
   // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
   // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
   'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',

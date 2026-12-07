@@ -10,7 +10,14 @@ struct JovieMacApp: App {
       MacDevelopmentView(content: content)
         .preferredColorScheme(.dark)
     }
-    .defaultSize(width: 640, height: 480)
+    .defaultSize(idealSize)
+  }
+
+  private var idealSize: CGSize {
+    #if DEBUG
+    if content == .approvalPreview { return CGSize(width: 1200, height: 760) }
+    #endif
+    return CGSize(width: 640, height: 480)
   }
 }
 
@@ -18,6 +25,18 @@ struct MacDevelopmentView: View {
   let content: MacDevelopmentContent
 
   var body: some View {
+    #if DEBUG
+    if content == .approvalPreview {
+      MacApprovalPreview()
+    } else {
+      developmentShell
+    }
+    #else
+    developmentShell
+    #endif
+  }
+
+  private var developmentShell: some View {
     VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
       Text("Jovie Mac Development")
         .font(JovieFont.display(size: 24))
@@ -26,6 +45,8 @@ struct MacDevelopmentView: View {
         Text("The native Mac app is not available yet.")
           .font(JovieFont.body(size: 16))
       #if DEBUG
+      case .approvalPreview:
+        EmptyView()
       case .localDraft:
         MacLocalDraftExercise()
       case .fixture(let conversation, let messages):
