@@ -163,6 +163,29 @@ failed, pre-fix; fixed in summer-config #270).
 `entityId` = `<conversation>:<turn>`, both hashed by summer-config. `outcome` on the terminal row: `completed`,
 `failed` or `abandoned`. Backfill from the existing receipt blobs.
 
+### Ordinary-fleet pickup (`summer-pickup`, JOV-16952)
+
+Live emitter: summer-config `apps/summer/agent/lib/summer-stage-feed.ts`
+`pickupRows`, derived from the ordinary WorkOrder ledger
+(`summer-company/ordinary-work/*.json`) during the same feed rebuild — no new
+cron; rows appear when the ledger record itself changes. `entityId` =
+`<issue>@<first 8 chars of the workKey>` (one WorkOrder per acceptance
+episode). WorkOrders forbid spend, outbound and credential changes, so founder
+taste/spend/secrets decisions never enter this chain by construction.
+
+| Stage | Timestamp |
+| --- | --- |
+| `summer-pickup:admitted` | WorkOrder `firstAdmittedAt` until `workerAcceptedAt` (a worker accepted the lease) |
+| `summer-pickup:human-gate` | the WorkOrder escalated after admission (`status: escalated`); execution left the autonomous path |
+| `summer-pickup:served` | terminal: the WorkOrder's `mergeSha` observed in the production tip (`status` deployed/verified/completed); reports arrivals |
+
+`summer_pickup_share` (7d) = served `summer-pickup` entities / org merged+served
+PRs (the `shipping` entity's production-verified count). Published daily in
+`docs/metrics/shipping-slo-latest.json` → `throughput.summerPickupShare`
+(`{ share, pickedUp, shipped }`) next to `mergesPerDay`, by
+`scripts/lib/stage-events.mjs` `summerPickupShare`. Null while the feed has no
+served entities in the window — unknown is never rendered as zero.
+
 ### Detector issue loop (`detector-issue`, summer-config)
 
 Live emitter: summer-config `agent/lib/detector-loop.ts`. It writes one create-only

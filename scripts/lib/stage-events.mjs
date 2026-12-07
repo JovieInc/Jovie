@@ -446,6 +446,35 @@ const packRegression = r =>
         r.baselineN,
       ]
     : null;
+/**
+ * Human-free pickup share (JOV-16952): of the organization's shipped work in
+ * the trailing 7 days (`shippedOrg` — merged AND production-served PRs, the
+ * shipping entity's verified count), the share whose execution the Summer
+ * ordinary fleet picked up and served with no post-admission escalation.
+ * An entity counts as picked up when it has a terminal `served` row and no
+ * `human-gate` row in the window. Returns null — never a zero-fill — while the
+ * pickup feed has no served entities in the window (feed down, emitter not
+ * live yet) or while `shippedOrg` is unavailable, so a data gap never reads
+ * as "the fleet shipped nothing".
+ */
+export function summerPickupShare(events, { shippedOrg, nowMs }) {
+  if (!Number.isFinite(shippedOrg) || shippedOrg <= 0) return null;
+  const windowStart = nowMs - 7 * DAY_MS;
+  const state = new Map();
+  for (const event of events ?? []) {
+    if (event?.entityType !== 'summer-pickup' || event?.entityId == null)
+      continue;
+    const at = Date.parse(event.exitedAt ?? event.enteredAt);
+    if (!Number.isFinite(at) || at < windowStart || at > nowMs) continue;
+    if (event.stage === 'human-gate') state.set(event.entityId, 'gated');
+    else if (event.stage === 'served' && !state.has(event.entityId))
+      state.set(event.entityId, 'served');
+  }
+  if (state.size === 0) return null;
+  const pickedUp = [...state.values()].filter(v => v === 'served').length;
+  return { share: pickedUp / shippedOrg, pickedUp, shipped: shippedOrg };
+}
+
 export function compactStageTimings(timings) {
   const packRows = rows => {
     const out = {};

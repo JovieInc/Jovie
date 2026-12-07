@@ -261,10 +261,17 @@ export function attachJobs({ gh, runs }) {
   }
   return runs;
 }
+// Pushed NDJSON feeds are rolling 28-day files rebuilt on demand (the Summer
+// stage feed alone is ~5 MB); a cold Vercel rebuild plus transfer overruns a
+// 15s budget and silently blanks every summer-config entity in the snapshot
+// (JOV-16952: `The operation was aborted due to timeout`, n=0 while the feed
+// was healthy). Budget one patient fetch per source per daily run.
+const FEED_FETCH_TIMEOUT_MS = 60_000;
+
 async function fetchText(fetchImpl, url, headers = {}) {
   const response = await fetchImpl(url, {
     headers,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(FEED_FETCH_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const text = await response.text();

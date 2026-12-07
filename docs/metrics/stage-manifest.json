@@ -691,6 +691,37 @@
         }
       ]
     },
+    "summer-pickup": {
+      "entityId": "<issue>@<first 8 chars of the workKey> (one ordinary-fleet WorkOrder per acceptance episode)",
+      "description": "One unit of shipped work the Summer ordinary fleet picked up human-free (JOV-16952): admitted to served. summer_pickup_share (7d) = served summer-pickup entities / org merged+served PRs (the shipping entity's production-verified count), published in shipping-slo-latest.json throughput next to mergesPerDay. Ordinary WorkOrders forbid spend, outbound and credential changes, so founder taste/spend/secrets decisions never enter this chain by construction; escalated WorkOrders emit human-gate and never reach served.",
+      "endToEnd": [["admitted", "served"]],
+      "stages": [
+        {
+          "id": "admitted",
+          "meaning": "WorkOrder admitted (firstAdmittedAt) until a worker accepted the lease (workerAcceptedAt)",
+          "producer": "summer-config",
+          "status": "pushed",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "human-gate",
+          "meaning": "the WorkOrder escalated after admission (status escalated): execution left the autonomous path and a human decision was required to continue",
+          "producer": "summer-config",
+          "status": "pushed",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "served",
+          "meaning": "terminal: the WorkOrder's mergeSha was observed in the production tip (status deployed, verified or completed)",
+          "producer": "summer-config",
+          "status": "pushed",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        }
+      ]
+    },
     "linear-mirror": {
       "entityId": "Linear team key whose local lanes mirror was refreshed",
       "description": "Freshness of the lanes Linear mirror: the oldest change in a sync pass until the mirror held it. Target p95 under 5 minutes; Urgent and recently updated issues sync first.",
