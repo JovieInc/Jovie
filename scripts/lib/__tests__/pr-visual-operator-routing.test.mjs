@@ -31,6 +31,24 @@ describe('operator surface and brand routing', () => {
     ]);
   });
 
+  it('routes the Fleet Room UI and its message projection to the guarded fixture', () => {
+    const files = [
+      'apps/web/app/app/(shell)/admin/room/page.tsx',
+      'apps/web/app/app/(shell)/admin/room/RoomClient.tsx',
+      'apps/web/components/features/agent-room/AgentRoom.tsx',
+      'apps/web/components/features/agent-room/AgentRoom.stories.tsx',
+      'apps/web/components/features/agent-room/AgentRoomComposer.states.stories.tsx',
+      'apps/web/components/features/agent-room/AgentRoomComposer.tsx',
+      'apps/web/lib/agent-room/linear-source.ts',
+    ];
+    expect(routeChangedFiles(files)).toEqual({
+      shouldReview: true,
+      routes: ['/renders/surfaces/fleet-room'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('classifies Fleet Room server data without exempting the operator page', () => {
     const serverFiles = [
       'apps/web/lib/ovie/fleet-room.server.ts',

@@ -1,6 +1,7 @@
 import {
   APP_FIXTURE_SHARED_FILES,
   CHAT_TOOL_RESULT_CAPTURE_FILES,
+  FLEET_ROOM_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
@@ -42,6 +43,7 @@ const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
+export const FLEET_ROOM_CAPTURE_ROUTE = '/renders/surfaces/fleet-room';
 export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
@@ -282,6 +284,7 @@ const EXACT_CAPTURE_ROUTES = [
     CONTACTS_CAPTURE_ROUTE,
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
+  [FLEET_ROOM_CAPTURE_FILES, FLEET_ROOM_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
   [

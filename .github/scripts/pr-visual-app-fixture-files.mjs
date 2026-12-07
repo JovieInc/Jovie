@@ -14,6 +14,24 @@ export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
   'apps/web/lib/ovie/summer-chart-cards.ts',
   'apps/web/lib/screen-cert/ChatToolResultRenderFixture.tsx',
 ]);
+const FLEET_ROOM_COMPONENT_ROOT = 'apps/web/components/features/agent-room/';
+export const FLEET_ROOM_CAPTURE_FILES = new Set([
+  'apps/web/app/(dynamic)/renders/surfaces/fleet-room/page.tsx',
+  'apps/web/app/app/(shell)/admin/room/page.tsx',
+  'apps/web/app/app/(shell)/admin/room/RoomClient.tsx',
+  'apps/web/lib/agent-room/linear-source.ts',
+  'apps/web/lib/screen-cert/FleetRoomRenderFixture.tsx',
+  ...[
+    'AgentRoom.tsx',
+    'AgentRoom.stories.tsx',
+    'AgentRoom.states.stories.tsx',
+    'AgentRoomComposer.tsx',
+    'AgentRoomComposer.stories.tsx',
+    'AgentRoomComposer.states.stories.tsx',
+    'fixtures.ts',
+  ].map(file => FLEET_ROOM_COMPONENT_ROOT + file),
+]);
+
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
   '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',

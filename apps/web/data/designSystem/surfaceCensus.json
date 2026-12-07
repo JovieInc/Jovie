@@ -724,6 +724,7 @@
     "sources": [
       "apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx",
       "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "apps/web/app/(dynamic)/renders/surfaces/fleet-room/page.tsx",
       "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx",
       "apps/web/app/(marketing)/demo/video/page.tsx",
       "apps/web/app/(marketing)/demovideo/page.tsx",

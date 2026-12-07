@@ -17,8 +17,8 @@ vi.mock('@/components/features/admin/layout/AdminPage', () => ({
     testId: string;
   }) => <section data-testid={testId}>{children}</section>,
 }));
-vi.mock('@/components/features/agent-room/AgentRoom', () => ({
-  AgentRoom: ({
+vi.mock('@/app/app/(shell)/admin/room/RoomClient', () => ({
+  RoomClient: ({
     unavailableReason,
     composer,
   }: {

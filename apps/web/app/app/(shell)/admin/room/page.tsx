@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
-import { AgentRoom } from '@/components/features/agent-room/AgentRoom';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { OVIE_FLEET_ROSTER } from '@/lib/ovie/fleet-room';
 import { readOvieFleetRoom } from '@/lib/ovie/fleet-room.server';
@@ -10,6 +9,7 @@ import {
 } from '@/lib/ovie/fleet-room-send.server';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import { sendFleetRoomMessageAction } from './actions';
+import { RoomClient } from './RoomClient';
 
 export const metadata: Metadata = {
   title: 'Room | Ovie',
@@ -49,7 +49,7 @@ export default async function AdminRoomPage() {
       testId='admin-room-page'
       viewTestId='admin-room-view'
     >
-      <AgentRoom
+      <RoomClient
         view={room.view}
         unavailableReason={
           room.status === 'unavailable' && room.reason === 'store-read-failed'
