@@ -7,6 +7,8 @@ export const OVIE_DATA_FILES = [
   // the decision route return data; a minute clock hook has no markup. The
   // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
+  // The internal relay responds with authorization status and JSON.
+  'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
