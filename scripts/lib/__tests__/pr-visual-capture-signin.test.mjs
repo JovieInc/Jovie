@@ -55,6 +55,25 @@ test('auth library neighbours keep their own routing', () => {
   );
 });
 
+test('changed auth surfaces route to their actual rendered pages', () => {
+  const cases = [
+    ['apps/web/app/(auth)/auth/native-return/page.tsx', '/auth/native-return'],
+    ['apps/web/app/(auth)/auth/ios/complete/page.tsx', '/auth/native-return'],
+    [
+      'apps/web/app/(auth)/identity/IdentityPageClient.tsx',
+      '/identity?client_id=logyourbody-web',
+    ],
+    ['apps/web/app/auth-return/page.tsx', '/auth-return'],
+    ['apps/web/app/mobile-auth-return/page.tsx', '/mobile-auth-return'],
+    ['apps/web/lib/auth/constants.ts', '/signin'],
+  ];
+  for (const [file, route] of cases) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, [route], file);
+    assert.equal(result.missingCoverage, undefined, file);
+  }
+});
+
 test('Ovie OAuth protocol files use source checks and preserve capture for UI routes', () => {
   const backend = [
     'apps/web/app/api/ovie/oauth/authorize/route.ts',

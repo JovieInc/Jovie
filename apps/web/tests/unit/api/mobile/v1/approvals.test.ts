@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/mobile/v1/approvals/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
+import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 
 const mocks = vi.hoisted(() => ({
   resolveProfile: vi.fn(),
   isAdmin: vi.fn(),
   authorizeFounder: vi.fn(),
+  assertPrivacyUnlocked: vi.fn(),
   listOpen: vi.fn(),
   captureError: vi.fn(),
 }));
@@ -23,6 +25,11 @@ vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { listOpen: mocks.listOpen },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
+vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/ovie/privacy-lock/server')>();
+  return { ...actual, assertOviePrivacyUnlocked: mocks.assertPrivacyUnlocked };
+});
 
 function makeRequest(workspace?: string) {
   const url = new URL('https://jov.ie/api/mobile/v1/approvals');
@@ -67,7 +74,7 @@ describe('GET /api/mobile/v1/approvals', () => {
     vi.resetAllMocks();
     mocks.resolveProfile.mockResolvedValue({
       ok: true,
-      context: { clerkUserId: 'creator-1' },
+      context: { clerkUserId: 'creator-1', sessionId: 'native-session-1' },
     });
     mocks.isAdmin.mockResolvedValue(false);
     mocks.authorizeFounder.mockReturnValue('forbidden');
@@ -95,6 +102,7 @@ describe('GET /api/mobile/v1/approvals', () => {
       recipientUserId: 'creator-1',
     });
     expect(mocks.authorizeFounder).not.toHaveBeenCalled();
+    expect(mocks.assertPrivacyUnlocked).not.toHaveBeenCalled();
     expect(body).toMatchObject({
       contract: APPROVAL_CONTRACT,
       workspace: 'customer',
@@ -157,6 +165,10 @@ describe('GET /api/mobile/v1/approvals', () => {
     const response = await GET(makeRequest('ov'));
 
     expect(response.status).toBe(200);
+    expect(mocks.assertPrivacyUnlocked).toHaveBeenCalledExactlyOnceWith({
+      userId: 'creator-1',
+      sessionId: 'native-session-1',
+    });
     expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
       workspace: 'ov',
       recipientUserId: 'ov:founder',
@@ -168,6 +180,36 @@ describe('GET /api/mobile/v1/approvals', () => {
       items: [],
     });
   });
+
+  it.each([
+    [
+      new OviePrivacyLockError(
+        'PRIVACY_UNLOCK_REQUIRED',
+        'Unlock Ovie to continue.'
+      ),
+      403,
+      'PRIVACY_UNLOCK_REQUIRED',
+    ],
+    [new Error('privacy store unavailable'), 503, 'PRIVACY_UNAVAILABLE'],
+  ])(
+    'keeps the operator queue private when its bearer session cannot clear the lock',
+    async (error, status, code) => {
+      mocks.isAdmin.mockResolvedValue(true);
+      mocks.authorizeFounder.mockReturnValue('authorized');
+      mocks.assertPrivacyUnlocked.mockRejectedValue(error);
+
+      const response = await GET(makeRequest('ov'));
+
+      expect(response.status).toBe(status);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      await expect(response.json()).resolves.toMatchObject({ code });
+      expect(mocks.assertPrivacyUnlocked).toHaveBeenCalledExactlyOnceWith({
+        userId: 'creator-1',
+        sessionId: 'native-session-1',
+      });
+      expect(mocks.listOpen).not.toHaveBeenCalled();
+    }
+  );
 
   it('projects only validated founder image paths through the existing protected route', async () => {
     const buyerScreenshot = {

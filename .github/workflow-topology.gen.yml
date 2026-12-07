@@ -456,6 +456,7 @@ nodes:
       - telemetry-aggregation
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request_target
       - repository_dispatch
       - workflow_run
     terminalReceipt: job:receipt

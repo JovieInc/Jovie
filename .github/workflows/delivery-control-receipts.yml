@@ -1,4 +1,8 @@
 name: Delivery Control Receipts
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: PR webhook payloads are projected into Gem's durable receipt store using only main's code.
+# removal-trigger: Remove the PR lifecycle subscription when Gem's receipt store receives the same GitHub events directly.
 
 # This workflow is evidence and repair-task ingress only. It is deliberately
 # separate from the native queue mutex so a cancelled/competing queue workflow
@@ -6,6 +10,9 @@ name: Delivery Control Receipts
 # JOV-INV-017: event-trigger classification is immediate. Missed-event recovery
 # is the next causal CI/queue/production completion or dispatch, not a clock.
 on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, enqueued, closed, dequeued]
   repository_dispatch:
     types: [delivery-control-failure]
   workflow_run:
@@ -50,6 +57,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            node scripts/backlog-orchestrator/delivery-state-machine.mjs \
+              --pr-lifecycle --event-file="$GITHUB_EVENT_PATH"
+            exit
+          fi
           node scripts/backlog-orchestrator/delivery-state-machine.mjs \
             --event-file="$GITHUB_EVENT_PATH" | \
-            jq -e '{status, receipt, task, loop: (.loop | {loopKey, state, owner, action, dispatchState, outcome}), queuePath}'
+            jq -e '{status, receipt, task, threadLifecycle, loop: (.loop | {loopKey, state, owner, action, dispatchState, outcome}), queuePath}'

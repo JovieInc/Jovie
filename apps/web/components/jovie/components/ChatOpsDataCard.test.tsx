@@ -72,8 +72,11 @@ describe('ChatOpsDataCard', () => {
       screen.queryByTestId('chat-ops-data-card-chart')
     ).not.toBeInTheDocument();
     expect(screen.getByText('Shipping read complete.')).toBeInTheDocument();
-    expect(screen.getByText(/Observed/)).toBeInTheDocument();
-    expect(screen.getByText(/ubuntu-operational-truth/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Observed Sep 27, 2026 at 9:00 AM UTC · ubuntu-operational-truth'
+      )
+    ).toBeInTheDocument();
   });
 });
 
