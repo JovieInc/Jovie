@@ -230,6 +230,7 @@ GitHub only:
 | `DOPPLER_TOKEN_PRD` | Doppler fallback credential. It is removed from the waitlist canary process. |
 | `LINEAR_API_KEY` | Failure and recovery intake. |
 | `SLACK_WEBHOOK_URL` | Alert and summary delivery. |
+| `VERCEL_READONLY_TOKEN` | Read-only spend report for the prod-deploy-paused gate; does not deploy or mutate. |
 
 `github.token` is the built-in Actions token used for run lookup. It is not a mirrored secret.
 

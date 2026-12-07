@@ -23,6 +23,7 @@ const GITHUB_SECRET_NAMES = [
   'LINEAR_API_KEY',
   'PRODUCTION_WAITLIST_CANARY_READ_TOKEN',
   'SLACK_WEBHOOK_URL',
+  'VERCEL_READONLY_TOKEN',
 ] as const;
 
 const testDir = dirname(fileURLToPath(import.meta.url));
