@@ -12,6 +12,7 @@ import {
 } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { type UrgentReason, urgentReasons } from './classify';
+import { customerVoiceSignatureHeaders } from './signature';
 
 /**
  * Customer voice to Tim (2026-10-31). Every inbound customer message is stored
@@ -270,9 +271,15 @@ async function notifySummer(
     });
     return;
   }
+  const requestBody = JSON.stringify({
+    schema: 'jovie.customer-voice/v1',
+    id,
+    ...event,
+  });
   const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
     method: 'POST',
-    body: JSON.stringify({ schema: 'jovie.customer-voice/v1', id, ...event }),
+    body: requestBody,
+    headers: customerVoiceSignatureHeaders(requestBody),
   });
   const body = (await response.json().catch(() => null)) as {
     result?: {
