@@ -1,5 +1,14 @@
 {
   "gates": {
+    "apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
     "apps/web/components/features/dashboard/tasks/TasksUpgradeInterstitial.tsx": [
       "ds-owner",
       "tokens",
@@ -37,5 +46,10 @@
       "forced-caps"
     ]
   },
-  "waivers": {}
+  "waivers": {
+    "apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx": {
+      "error": "The toolbar has no error prop or error view; the detector matched `onSubmit={onCreateTask}`. A failed create is shown by TasksPageClient, which owns the request.",
+      "offline": "The toolbar sends no request of its own; the detector matched `onSubmit={onCreateTask}`. TasksPageClient owns the create call and its offline handling."
+    }
+  }
 }

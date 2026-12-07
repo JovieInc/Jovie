@@ -151,6 +151,9 @@
     "apps/web/components/features/dashboard/tasks/TaskListRow.tsx": {
       "icon-tile": 1
     },
+    "apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx": {
+      "disabled-submit": 1
+    },
     "apps/web/components/features/dashboard/youtube/ChannelIntelligencePanel.tsx": {
       "icon-tile": 2
     },

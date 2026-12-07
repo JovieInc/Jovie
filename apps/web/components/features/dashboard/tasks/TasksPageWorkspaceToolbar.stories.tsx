@@ -8,7 +8,7 @@ function TasksPageWorkspaceToolbarStory() {
   const [draftTitle, setDraftTitle] = useState('');
 
   return (
-    <div className='w-[720px] border border-border-subtle bg-surface-canvas p-4'>
+    <div className='max-w-3xl border border-border-subtle bg-surface-canvas p-4'>
       <TasksPageWorkspaceToolbar
         headerMode={headerMode}
         setHeaderMode={setHeaderMode}

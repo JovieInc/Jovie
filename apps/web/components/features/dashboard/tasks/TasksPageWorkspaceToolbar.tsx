@@ -88,8 +88,9 @@ function TaskSubviewTabs({
     return (
       <div className={cn('flex h-full items-center', className)}>
         {typeof taskCount === 'number' ? (
-          <span className='text-3xs font-semibold tabular-nums text-tertiary-token'>
-            {taskCount === 1 ? '1 Task' : `${taskCount} Tasks`}
+          <span className='text-3xs font-semibold text-tertiary-token'>
+            <span className='tabular-nums'>{taskCount}</span>
+            {taskCount === 1 ? ' Task' : ' Tasks'}
           </span>
         ) : null}
       </div>
