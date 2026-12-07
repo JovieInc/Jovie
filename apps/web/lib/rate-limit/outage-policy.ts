@@ -73,6 +73,8 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChatWeeklyPro: mandatoryDeny,
   aiChatWeeklyMax: mandatoryDeny,
   onboarding: mandatoryDenyFixed,
+  acquisitionCaptureIp: mandatoryDenyFixed,
+  acquisitionCaptureGlobal: mandatoryDenyFixed,
   anonymousOnboardingChatIp: mandatoryDenyFixed,
   anonymousOnboardingChatAsn: mandatoryDenyFixed,
   // Fail-open /start unverified budgets: an outage denies (retryable check).
@@ -167,6 +169,10 @@ export interface RedisDataConsumerPolicy {
 }
 
 export const REDIS_DATA_CONSUMERS = {
+  'ovie/oauth-grants': {
+    class: 'mandatory',
+    recovery: 'Deny code issuance, exchange, refresh, and revocation',
+  },
   'auth/rate-limit': {
     class: 'mandatory',
     recovery:

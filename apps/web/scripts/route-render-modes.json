@@ -203,6 +203,7 @@
     "/artists": "dynamic",
     "/auth-return": "static html=24404",
     "/auth/ios/complete": "dynamic",
+    "/auth/macos/complete": "dynamic",
     "/auth/native-complete": "dynamic",
     "/auth/native-return": "dynamic",
     "/billing": "dynamic",

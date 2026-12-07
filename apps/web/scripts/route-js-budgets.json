@@ -278,6 +278,7 @@
       "/legal/privacy": 519,
       "/legal/terms": 519,
       "/auth/ios/complete": 516,
+      "/auth/macos/complete": 402,
       "/auth/native-return": 516,
       "/exp/right-rail-shotgun": 514,
       "/ui/dialogs": 507,

@@ -1,5 +1,8 @@
 // Explicit server-side AI paths. UI consumers retain their own capture routes.
 export const AI_BACKEND_FILES = [
+  // Cached model context and tool selection are server-only.
+  'apps/web/lib/chat/cached-system-messages.ts',
+  'apps/web/lib/chat/chat-tool-inventory.ts',
   // Model routing data and the Workers AI provider map: server-side model
   // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
   'apps/web/lib/ai/routing.json',

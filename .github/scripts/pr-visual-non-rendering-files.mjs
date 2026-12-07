@@ -1,11 +1,12 @@
 // Non-rendering source paths for the PR visual capture router
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
-
+import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -13,6 +14,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
@@ -142,11 +144,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
@@ -470,9 +467,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
@@ -487,4 +481,5 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...EXTENSION_BACKEND_FILES,
 ]);

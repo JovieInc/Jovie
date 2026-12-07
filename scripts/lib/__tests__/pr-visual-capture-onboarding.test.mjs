@@ -91,6 +91,25 @@ test('captures the native completion route for Mac sign-in changes', () => {
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('captures the Swift Mac handback while keeping the exchange API non-rendering', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/(auth)/auth/macos/complete/page.tsx',
+    'apps/web/app/(auth)/auth/native-return/page.tsx',
+    'apps/web/app/api/auth/native/exchange/route.ts',
+    'apps/web/lib/auth/routing-state.server.ts',
+  ]);
+  assert.deepEqual(result.routes, [
+    '/auth/macos/complete',
+    '/auth/native-return',
+  ]);
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/app/(auth)/auth/native-return/page.tsx'])
+      .routes,
+    ['/auth/native-return']
+  );
+  assert.equal(result.missingCoverage, undefined);
+});
+
 test('captures the actual onboarding checkout offer and requires rendered state proof', () => {
   const route = '/onboarding/checkout';
   const result = routeChangedFiles([
