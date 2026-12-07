@@ -558,11 +558,13 @@ vi.mock('@/components/organisms/table', () => ({
   PageToolbar: ({
     start,
     end,
+    'data-testid': testId,
   }: {
     start: React.ReactNode;
     end?: React.ReactNode;
+    'data-testid'?: string;
   }) => (
-    <div>
+    <div data-testid={testId}>
       {start}
       {end}
     </div>
@@ -2382,5 +2384,36 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     );
     expect(source).toContain('sm:before:h-7 sm:before:min-w-0');
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
+  });
+});
+
+describe('TasksPageClient single shell header (JOV-16949)', () => {
+  // JOV-16949: the shell DashboardHeader owns the tasks page name; the route
+  // renders only a canonical PageToolbar below it. A parallel header-bar
+  // component (ex-TaskWorkspaceHeaderBar) must not come back.
+  const tasksPageClientSource = readFileSync(
+    resolve(
+      __dirname,
+      '../../../components/features/dashboard/tasks/TasksPageClient.tsx'
+    ),
+    'utf8'
+  );
+
+  it('does not mount a second app-level header bar component', () => {
+    expect(tasksPageClientSource).not.toContain('TaskWorkspaceHeaderBar');
+    expect(tasksPageClientSource).not.toContain('<DashboardHeader');
+  });
+
+  it('composes the route toolbar from the canonical PageToolbar', () => {
+    expect(tasksPageClientSource).toContain('<PageToolbar');
+  });
+
+  it('keeps the unified header-height token on the tasks toolbar (founder lock 2026-09-25)', () => {
+    expect(tasksPageClientSource).toContain(
+      'h-(--app-shell-header-height) min-h-(--app-shell-header-height)'
+    );
+    expect(tasksPageClientSource).not.toContain(
+      '--app-shell-header-height-compact'
+    );
   });
 });
