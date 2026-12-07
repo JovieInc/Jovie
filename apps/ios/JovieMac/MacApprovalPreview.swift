@@ -297,22 +297,7 @@ private struct MacApprovalPresentation: View {
 
   private var approvalCard: some View {
     VStack(alignment: .leading, spacing: JovieSpacing.large) {
-      ZStack {
-        JovieColor.surface2
-        if let evidenceKey, let bitmap = evidence.image(for: evidenceKey) {
-          Image(bitmap, scale: 1, label: Text("Approval screenshot"))
-            .resizable()
-            .scaledToFit()
-        } else if let evidenceKey, evidence.phase(for: evidenceKey) == .loading {
-          Label("Loading image", systemImage: "photo")
-            .foregroundStyle(JovieColor.textSecondary)
-        } else if state.selected != nil {
-          Label("Image unavailable", systemImage: "photo")
-            .foregroundStyle(JovieColor.textSecondary)
-        }
-      }
-      .frame(height: 182)
-      .clipShape(RoundedRectangle(cornerRadius: JovieRadius.medium))
+      MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
       if let card = state.selected {
         Text(card.question).font(JovieFont.display(size: 22))
         Text(card.recommendation).foregroundStyle(JovieColor.textSecondary)
