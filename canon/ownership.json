@@ -122,6 +122,7 @@
     {"id": "workflow:pr-size-guard", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-size-guard.yml"},
     {"id": "workflow:pr-targets-main", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-targets-main.yml"},
     {"id": "workflow:pr-visual-review", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-visual-review.yml"},
+    {"id": "workflow:prod-deploy-paused-skip", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/prod-deploy-paused-skip.yml", "note": "Reusable prod-deploy pause gate; skips GitHub-hosted HTTP to jov.ie/summer.jov.ie while Vercel DEPLOYMENT_PAUSED holds."},
     {"id": "workflow:production-continuity", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-continuity.yml"},
     {"id": "workflow:production-controller-health", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-controller-health.yml"},
     {"id": "workflow:production-controller", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-controller.yml"},
