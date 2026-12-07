@@ -35,10 +35,13 @@ the only workflow that puts PRs into the merge queue. It admits an
 already-green head and skips drafts. That event does not start another source
 CI flight.
 
-A draft reaches ready on its own (Auto-Ready green-source) when its exact head
-is CLEAN with PR Ready and required checks SUCCESS, and its body carries either
-a complete writer-proof receipt or comes from a trusted writer, who ships on
-green by default (`pnpm pr:open` also writes `<!-- jovie-auto-ready: on-green -->`).
+`pnpm pr:open open` marks the PR ready and requests native squash auto-merge
+as part of publication. Park markers, hold labels, and controlled-proof
+markers keep the PR in draft.
+
+Auto-Ready green-source can still ready a draft when its exact head is CLEAN,
+PR Ready and required checks report SUCCESS, and the draft has either a
+complete writer-proof receipt or a trusted author who ships on green by default (`pnpm pr:open` also writes `<!-- jovie-auto-ready: on-green -->`).
 To keep a WIP draft parked, pass `--park`: it writes
 `<!-- jovie-auto-ready: park -->`, and a refreshed body keeps it until
 `--on-green` replaces it. Holds, parks and controlled-proof markers still win.

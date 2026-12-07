@@ -14,6 +14,8 @@ import { dbApprovalQueueStore } from '@/lib/approvals/queue-store.server';
 import { captureError } from '@/lib/error-tracking';
 import { resolveMobileReadyProfile } from '@/lib/mobile/ready-profile-route';
 import { authorizeMobileWorkspace } from '@/lib/mobile/workspace';
+import { privacyErrorResponse } from '@/lib/ovie/privacy-lock/access';
+import { assertOviePrivacyUnlocked } from '@/lib/ovie/privacy-lock/server';
 import {
   summerBuyerScreenshotHref,
   summerBuyerScreenshotSchema,
@@ -97,6 +99,20 @@ const mobileApprovalAccess: AccessPolicy<ApprovalQueueIdentity> = {
       if (authorization === 'unconfigured')
         return deny('Approvals unavailable', 503);
       if (authorization === 'forbidden') return deny('Forbidden', 403);
+
+      try {
+        await assertOviePrivacyUnlocked({
+          userId: recipientUserId,
+          sessionId: resolved.context.sessionId,
+        });
+      } catch (error) {
+        const response = privacyErrorResponse(error);
+        return {
+          ok: false,
+          status: response.status,
+          body: await response.json(),
+        };
+      }
     }
 
     return {
