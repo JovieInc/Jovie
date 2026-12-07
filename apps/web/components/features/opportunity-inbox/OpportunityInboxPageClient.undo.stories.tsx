@@ -8,6 +8,9 @@ import meta, {
   PartialSuggestionRead,
 } from './OpportunityInboxPageClient.stories';
 
+const inbox = PartialSuggestionRead.args?.inbox;
+if (!inbox) throw new Error('Tour-date recovery requires the Inbox fixture');
+
 const recoveryMeta = {
   ...meta,
   title: 'Dashboard/Opportunity Inbox/Tour Date Recovery',
@@ -18,7 +21,7 @@ const recoveryMeta = {
   args: {
     ...PartialSuggestionRead.args,
     inbox: {
-      ...PartialSuggestionRead.args!.inbox!,
+      ...inbox,
       availability: {
         suggestedActions: 'available',
         tourDates: 'available',
@@ -69,9 +72,9 @@ export const KeyboardUndo: Story = {
     await screen.findByText(
       'Tour date rejected — moved to your rejected list.'
     );
-    const undo = await within(
-      document.querySelector('[data-sonner-toast]') as HTMLElement
-    ).findByRole('button', { name: 'Undo' });
+    const toast = document.querySelector<HTMLElement>('[data-sonner-toast]');
+    if (!toast) throw new Error('Expected rejection feedback');
+    const undo = await within(toast).findByRole('button', { name: 'Undo' });
     await waitFor(() => expect(undo).toBeVisible());
     // Storybook's synthetic Tab does not reproduce Sonner's native focus
     // traversal. Position keyboard focus here; Chromium covers native Tab.
