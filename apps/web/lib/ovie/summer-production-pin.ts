@@ -1,3 +1,4 @@
+import { getVercelOidcToken } from '@vercel/oidc';
 import {
   isSourceBoundProductionSummer,
   readSummerRuntimeIdentity,
@@ -106,12 +107,17 @@ export async function resolveSummerEveCallerOrigin(
   const expected = expectation();
   let response: Response;
   try {
+    const token =
+      process.env.VERCEL_ENV === 'production' ? await getVercelOidcToken() : '';
     response = await fetchImpl(
       new URL('/runtime/v1/identity', SUMMER_PRODUCTION.productionOrigin),
       {
         method: 'GET',
         redirect: 'error',
-        headers: { accept: 'application/json' },
+        headers: {
+          accept: 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
         signal: AbortSignal.timeout(IDENTITY_FETCH_TIMEOUT_MS),
       }
     );

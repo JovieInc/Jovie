@@ -29,10 +29,12 @@ concurrency:
 
 jobs:
   sweep:
+    if: github.ref == 'refs/heads/main'
     name: File returning remediation issues
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      id-token: write
       actions: read
       contents: read
       pull-requests: read
