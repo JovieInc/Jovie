@@ -71,7 +71,7 @@ export const KeyboardUndo: Story = {
     );
     const undo = await within(
       document.querySelector('[data-sonner-toast]') as HTMLElement
-    ).findByRole('button', { name: 'Undo', exact: true });
+    ).findByRole('button', { name: 'Undo' });
     await waitFor(() => expect(undo).toBeVisible());
     // Storybook's synthetic Tab does not reproduce Sonner's native focus
     // traversal. Position keyboard focus here; Chromium covers native Tab.
@@ -89,7 +89,9 @@ export const KeyboardUndo: Story = {
         canvas.getByRole('button', { name: 'Confirm Tour Date' })
       ).toHaveFocus();
     });
-    await expect(rejectEvent).toHaveBeenCalledExactlyOnceWith('date-1');
-    await expect(undoRejectEvent).toHaveBeenCalledExactlyOnceWith('date-1');
+    await expect(rejectEvent).toHaveBeenCalledTimes(1);
+    await expect(rejectEvent).toHaveBeenCalledWith('date-1');
+    await expect(undoRejectEvent).toHaveBeenCalledTimes(1);
+    await expect(undoRejectEvent).toHaveBeenCalledWith('date-1');
   },
 };
