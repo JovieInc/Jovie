@@ -29,6 +29,7 @@ export function nextLinkMock() {
 export function nextNavigationMock() {
   return {
     usePathname: () => unifiedPathnameMock(),
+    useSearchParams: () => new URLSearchParams(),
     useParams: () => ({}),
     useRouter: () => ({
       push: vi.fn(),

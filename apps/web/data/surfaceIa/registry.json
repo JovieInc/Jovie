@@ -112,8 +112,8 @@
       "label": "Jovie app",
       "shell": "appShell",
       "navigation": {
-        "source": "components/features/dashboard/dashboard-nav/config.ts",
-        "export": "primaryNavigation",
+        "source": "lib/app-shell/sidebar-ia.ts",
+        "export": "SHELL_SIDEBAR_PRIMARY_SLOT_IDS",
         "model": "rail",
         "maxRootItems": 4
       },
@@ -133,9 +133,10 @@
       "label": "Ovie",
       "shell": "appShell",
       "navigation": {
-        "source": "components/organisms/operator-navigation.ts",
-        "export": "OPERATOR_NAV_ITEMS",
-        "model": "rail"
+        "source": "lib/app-shell/sidebar-ia.ts",
+        "export": "resolveShellSidebarCanonicalNavigation",
+        "model": "rail",
+        "workspace": "ov"
       },
       "header": "pageHeader",
       "routes": ["/app/admin", "/app/admin/inbox"],

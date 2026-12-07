@@ -48,6 +48,13 @@ describe('UnifiedSidebar header', () => {
     resetUnifiedSidebarTestState();
   });
 
+  it('renders the brand row for Ovie shell chrome', () => {
+    renderUnifiedSidebar({ section: 'ov', variant: 'ov' });
+    expect(
+      document.querySelector('[data-sidebar-brand-row]')
+    ).toBeInTheDocument();
+  });
+
   it('uses existing subtle border token without growing --linear-* namespace', () => {
     const linearTokens = readFileSync(
       join(__dirname, '../../../..', 'styles/linear-tokens.css'),

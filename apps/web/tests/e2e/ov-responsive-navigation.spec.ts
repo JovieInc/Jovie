@@ -6,6 +6,7 @@ import {
   normalizeNavigationContract,
   type RawNavigationContract,
 } from './utils/ov-navigation-contract';
+import { OV_SHELL_SIDEBAR_LINKS } from './utils/shell-sidebar-ia';
 
 const VIEWPORTS = [
   { label: 'mobile-375', width: 375, height: 812 },
@@ -28,17 +29,6 @@ async function enterPersona(
     { waitUntil: 'domcontentloaded' }
   );
   await expect(page.locator('#main-content')).toBeVisible({ timeout: 60_000 });
-}
-
-/** Company and Tools stay collapsed until the viewer opens them (Tim 2026-10-21). */
-async function expandOperatorTools(navigation: Locator) {
-  for (const name of ['Company', 'Tools']) {
-    const group = navigation.getByRole('button', { name, exact: true });
-    if ((await group.count()) === 0) continue;
-    if ((await group.getAttribute('aria-expanded')) !== 'true') {
-      await group.click();
-    }
-  }
 }
 
 async function visibleHrefSet(navigation: Locator) {
@@ -244,9 +234,8 @@ test.describe('OV responsive navigation exclusivity', () => {
         if (destination.label === 'OV') {
           await expect(operatorNavigation).toBeVisible();
           await expect(customerNavigation).toHaveCount(0);
-          await expandOperatorTools(operatorNavigation);
           expect(new Set(await visibleHrefSet(operatorNavigation))).toEqual(
-            new Set(ADMIN_NAV_REGISTRY.map(item => item.href))
+            new Set(OV_SHELL_SIDEBAR_LINKS.map(item => item.href))
           );
         } else {
           await expect(customerNavigation).toBeVisible();
@@ -353,16 +342,15 @@ test.describe('OV responsive navigation exclusivity', () => {
           page.getByRole('navigation', { name: 'Dashboard Navigation' })
         ).toHaveCount(0);
 
-        await expandOperatorTools(desktopNavigation);
         const operatorLinks = desktopNavigation.getByRole('link');
-        await expect(operatorLinks).toHaveCount(ADMIN_NAV_REGISTRY.length);
-        for (const item of ADMIN_NAV_REGISTRY) {
+        await expect(operatorLinks).toHaveCount(OV_SHELL_SIDEBAR_LINKS.length);
+        for (const item of OV_SHELL_SIDEBAR_LINKS) {
           await expect(
-            desktopNavigation.getByRole('link', { name: item.label })
+            desktopNavigation.getByRole('link', { name: item.name })
           ).toHaveAttribute('href', item.href);
         }
         expect(new Set(await visibleHrefSet(desktopNavigation))).toEqual(
-          new Set(ADMIN_NAV_REGISTRY.map(item => item.href))
+          new Set(OV_SHELL_SIDEBAR_LINKS.map(item => item.href))
         );
         // Desktop OV has no page-level Sign Out. The control is the Account
         // menu item, Title Case like every other row, inside the identity group.
