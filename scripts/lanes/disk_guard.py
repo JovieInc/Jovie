@@ -283,10 +283,10 @@ def sweep_derived_data(now: float, report: dict, root: Path = DERIVED_DATA_ROOT)
 
 
 def sweep_worktrees(host, run, now: float, report: dict) -> None:
-    if checkout_capacity.enabled():
-        return  # New checkouts have permits; legacy deletion requires operator approval.
     """Clean+idle worktrees go entirely (their branches stay); dirty-but-idle ones
     keep the checkout and lose only regenerable build output."""
+    if checkout_capacity.enabled():
+        return  # New checkouts have permits; legacy deletion requires operator approval.
     for path in worktree_paths(host.repo, run):
         # The repository can also own user/Codex checkouts and dependency lenders.
         # Cleanup authority is limited to this lane host's own generated worktrees.

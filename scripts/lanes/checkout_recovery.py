@@ -237,7 +237,9 @@ def record_worktree_disposition(lane, host, worktree: Path, verdict: str, reason
 
 
 def remove_worktree(lane, host, worktree: Path) -> bool:
-    """True only when clean, published source retired; retained work keeps its branch."""
+    """True only when source has verified custody and the worktree has retired."""
+    if checkout_capacity.enabled():
+        return retire(host.repo, worktree)[0]
     if not worktree.exists():
         checkout_capacity.release(host.repo, worktree)
         return False

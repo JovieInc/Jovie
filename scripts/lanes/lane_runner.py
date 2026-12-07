@@ -8264,7 +8264,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            if checkout_capacity.enabled() and checkout_capacity.owned(host.repo, worktree):
+            if checkout_capacity.enabled():
                 finalize_gem_checkout(host.repo, worktree, receipt)
             elif preserved:
                 if not retire_completed_repair(host, worktree, receipt):

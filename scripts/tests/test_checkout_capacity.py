@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -136,6 +137,13 @@ class CheckoutRecoveryTest(unittest.TestCase):
         self.assertFalse(self.checkout.exists())
         self.assertNotIn(str(self.checkout), permits._registered(self.repo))
         release.assert_called_once_with(self.repo, self.checkout)
+
+    def test_generic_cleanup_cannot_remove_a_legacy_gem_checkout(self):
+        with (patch.object(permits, 'enabled', return_value=True),
+              patch.object(permits, 'owned', return_value=False)):
+            self.assertFalse(recovery.remove_worktree(None, SimpleNamespace(repo=self.repo), self.checkout))
+        self.assertTrue(self.checkout.exists())
+        self.assertIn(str(self.checkout), permits._registered(self.repo))
 
     def test_unverified_worktree_remains_charged(self):
         with (patch.object(permits, 'owned', return_value=True),
