@@ -142,6 +142,7 @@ export async function observeDrift({
     return {
       commits: range.ahead_by,
       ageSeconds: seen.ok ? seen.unshippedAgeSeconds : null,
+      ageUnknownReason: seen.ok ? undefined : seen.reason,
       range: range.commits,
     };
   };
@@ -190,8 +191,13 @@ export async function observeDrift({
   };
   const threshold = planDrift(signals);
   if (threshold.action === 'observe') {
-    if (mainLag.ageSeconds === null)
-      throw new Error('Production drift: main arrival evidence unavailable');
+    if (mainLag.ageSeconds === null) {
+      return {
+        metrics,
+        plan: { state: 'unknown', action: 'observe' },
+        unknownReason: mainLag.ageUnknownReason,
+      };
+    }
     return { metrics, plan: threshold };
   }
 
@@ -328,7 +334,7 @@ async function runCli() {
   if (env.GITHUB_STEP_SUMMARY) {
     await appendFile(
       env.GITHUB_STEP_SUMMARY,
-      `### Production drift\n\n| Compared with | production_lag_commits | production_lag_minutes |\n|---|---:|---:|\n${summary}\n\n${plan.state} · ${failure?.cause ?? 'release progress'} · ${plan.action}\n`
+      `### Production drift\n\n| Compared with | production_lag_commits | production_lag_minutes |\n|---|---:|---:|\n${summary}\n\n${plan.state} · ${failure?.cause ?? receipt.unknownReason ?? 'release progress'} · ${plan.action}\n`
     );
   }
   if (env.GITHUB_OUTPUT)
@@ -345,7 +351,18 @@ async function runCli() {
         2
       )
     );
-  console.log(JSON.stringify({ metrics: receipt.metrics, plan }));
+  console.log(
+    JSON.stringify({
+      metrics: receipt.metrics,
+      plan,
+      unknownReason: receipt.unknownReason,
+    })
+  );
+  if (plan.state === 'unknown') {
+    console.log(
+      `::warning title=Production drift evidence unknown::${receipt.unknownReason}`
+    );
+  }
   if (plan.state === 'production-stale') {
     console.log(
       `::warning title=production-stale::${failure.cause}; proposed action: ${plan.action}`
