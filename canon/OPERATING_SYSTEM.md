@@ -207,6 +207,39 @@ Every proposal starts here.
 - Rollback:
 - Measurement plan:
 
+### Scale and failure forecast
+
+All teams include this section in every human- or agent-authored plan and spec.
+A small plan can use a short forecast with a concrete bound and its rationale.
+
+- Name the scale drivers and give a measured baseline, the next milestone and
+  a stress case. Use 10× and 100× where meaningful. Estimate the effect on
+  capacity, latency, total and unit cost or human workload as applicable. State
+  assumptions, confidence and the first constraint or pricing step.
+- Describe behavior under overload, retry fan-out or dependency loss. Name a
+  measurable tripwire, the response or rollback, the owner and when to revisit.
+  Test the riskiest assumption before committing to the design with a benchmark,
+  replay or model proportionate to the decision.
+- Cite and date the best current comparable result, measure our baseline under
+  comparable conditions, and name the target and constraint or experiment
+  that could beat it. Distinguish demonstrated results, estimates and
+  aspirations. Compare quality, reliability and cost alongside performance.
+  Where no comparable result exists, record that and use a falsifiable
+  first-principles estimate.
+- For changes to billable usage, reference a versioned cost contract. Include
+  free or credited usage with paid thresholds. Record dated pricing, the spend
+  envelope and meter, cost and margin per successful outcome including failed
+  attempts and retries, and downside at current, 10× and 100× volumes where
+  applicable. Unknown cost stays unknown and precludes broad rollout. Specify
+  usage receipts and billing reconciliation, the workload-level stop and resume
+  policy, and who owns it. Follow the detailed
+  [billable usage requirements](https://linear.app/jovie/issue/JOV-16926).
+
+Apply this during the existing planning review. Reviewers return omitted or
+unsupported forecasts for revision with the missing evidence or a concrete
+counterexample. This is a planning requirement. Release and CI criteria are
+defined in the existing release process.
+
 ---
 
 ## Company Bottlenecks
