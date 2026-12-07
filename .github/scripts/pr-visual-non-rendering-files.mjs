@@ -1,9 +1,8 @@
 // Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
@@ -14,6 +13,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...CONTACT_ACCESS_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // The private document APIs, persistence and data contracts emit no markup.
   // The Library editor and release panel have dedicated rendered stories.
@@ -398,18 +398,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/music-resolver/in-house-sources.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
-  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
-  'apps/web/app/api/cron/send-release-notifications/route.ts',
-  'apps/web/lib/db/schema/sender.ts',
-  'apps/web/lib/notifications/providers/recording-sink.ts',
-  'apps/web/lib/notifications/quota.ts',
-  'apps/web/lib/notifications/release-eligibility.ts',
-  'apps/web/lib/notifications/release-email-cap.ts',
-  'apps/web/lib/notifications/release-events.ts',
-  'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -456,6 +444,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks.ts',
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/app/api/webhooks/resend/event-effects.ts',
+  'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
   // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
   // before any UI receives it. The matcher and parser unit suites cover them.

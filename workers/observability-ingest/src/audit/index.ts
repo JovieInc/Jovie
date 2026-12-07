@@ -1,3 +1,4 @@
+import { readBoundedRequestText } from '../../../mesh-hub/src/bounded-request-text.ts';
 /**
  * jovie-fleet-audit: the cheap, attributable audit trail for the agent fleet.
  *
@@ -13,6 +14,8 @@
  * rows older than RETENTION_DAYS are archived as gzip NDJSON to R2 and deleted. No log drains,
  * no paid ingestion.
  */
+import { isSha256SignatureHeader } from '../request-body.ts';
+
 export interface Env {
   readonly AUDIT_DB: D1Database;
   readonly ARCHIVE?: R2Bucket;
@@ -44,7 +47,7 @@ export interface AuditEvent {
   source: string | null;
 }
 
-const MAX_BODY = 512 * 1024;
+export const MAX_AUDIT_BODY_BYTES = 512 * 1024;
 const MAX_BATCH = 500;
 const DEFAULT_BUDGET = 100 * 1024 * 1024;
 const MATCH_BEFORE_MS = 30 * 60_000;
@@ -617,17 +620,12 @@ async function readSigned(
   request: Request,
   env: Env
 ): Promise<unknown | Response> {
-  const len = Number(request.headers.get('content-length') ?? 0);
-  if (len > MAX_BODY) return json({ error: 'payload too large' }, 413);
-  const body = await request.text();
-  if (body.length > MAX_BODY) return json({ error: 'payload too large' }, 413);
-  if (
-    !(await verifySignature(
-      body,
-      request.headers.get('x-fleet-audit-signature'),
-      env.INGEST_HMAC_SECRET
-    ))
-  )
+  const signature = request.headers.get('x-fleet-audit-signature');
+  if (!isSha256SignatureHeader(signature, env.INGEST_HMAC_SECRET))
+    return json({ error: 'invalid signature' }, 401);
+  const body = await readBoundedRequestText(request, MAX_AUDIT_BODY_BYTES);
+  if (body === null) return json({ error: 'payload too large' }, 413);
+  if (!(await verifySignature(body, signature, env.INGEST_HMAC_SECRET)))
     return json({ error: 'invalid signature' }, 401);
   try {
     return JSON.parse(body);

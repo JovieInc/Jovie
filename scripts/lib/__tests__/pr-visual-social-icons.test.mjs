@@ -59,3 +59,40 @@ describe('PR visual capture routing for Presence (JOV-7140)', () => {
     ).toEqual(['/demo/showcase/public-profile']);
   });
 });
+
+describe('PR visual capture routing for Subs links (JOV-16269)', () => {
+  it.each([
+    'apps/web/app/api/dashboard/social-links/route.shared.ts',
+    'apps/web/lib/ingestion/avatar/candidate-extractor.ts',
+    'apps/web/lib/utils/context-aware-links.ts',
+  ])('captures the public profile for %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: ['/demo/showcase/public-profile'],
+      review_status: 'advisory',
+    });
+  });
+
+  it.each([
+    'apps/web/lib/utils/platform-detection/detector.ts',
+    'apps/web/lib/utils/platform-detection/registry.ts',
+    'apps/web/lib/utils/platform-detection/subs.ts',
+    'apps/web/lib/utils/platform-detection/validator.ts',
+  ])('captures both consumers of %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [
+        '/demo/showcase/public-profile',
+        '/renders/surfaces/presence-connections',
+      ],
+      review_status: 'advisory',
+    });
+  });
+
+  it('still requires capture coverage for unregistered dependencies', () => {
+    const file = 'apps/web/lib/utils/platform-detection/unregistered.ts';
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});

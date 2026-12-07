@@ -6,10 +6,9 @@
  *
  * Laptops only host orchestration and sessions; vitest/tsc execute on Gem. The script:
  *  1. pushes the current branch (or with --no-push requires origin/<branch> == HEAD),
- *  2. creates/reuses a worktree ~/wt/remote-preflight/<slug> on the host from a private
- *     clone (never touches ~/Jovie), installs with a shared pnpm store, using the repo's
- *     .nvmrc through the host's user-level nvm,
- *  3. waits for one of N host-wide slots (JOVIE_REMOTE_PREFLIGHT_SLOTS, default 4),
+ *  2. acquires a host-wide slot before checkout or dependency installation,
+ *  3. creates/reuses a worktree under the host's preflight root from a private
+ *     clone, and installs with the repository's pinned Node and shared pnpm store,
  *  4. runs `pnpm preflight:changed` there with the same args (--body-file is shipped inline),
  *  5. streams output back and exits with the same status.
  * Only the pushed commit is checked; uncommitted local edits are warned about, not sent.
@@ -78,6 +77,46 @@ export function parseRemoteArgs(argv, env = {}) {
 
 const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
+// Both the upload and checkout must resolve the same host-owned location.
+const remoteStorage = `ROOT="$HOME/wt/remote-preflight"
+ROOT_CONFIG="$HOME/.config/jovie-lanes/remote-preflight-root"
+DEDICATED=0
+if [ -e "$ROOT_CONFIG" ] || [ -L "$ROOT_CONFIG" ]; then
+  if [ ! -f "$ROOT_CONFIG" ] || [ -L "$ROOT_CONFIG" ] || [ ! -O "$ROOT_CONFIG" ] ||
+     [ "$(stat -c %a -- "$ROOT_CONFIG")" != 600 ]; then
+    echo "[preflight:remote] invalid host workspace configuration" >&2
+    exit ${SLOTS_BUSY_EXIT}
+  fi
+  ROOT=$(cat -- "$ROOT_CONFIG")
+  if ! [[ "$ROOT" =~ ^/[A-Za-z0-9_./-]+$ ]] || [ ! -d "$ROOT" ] || [ ! -O "$ROOT" ] ||
+     [ "$(realpath -- "$ROOT")" != "$ROOT" ] || [ "$(stat -c %a -- "$ROOT")" != 700 ] ||
+     [ "$(stat -c %d -- "$ROOT")" = "$(stat -c %d -- "$HOME")" ]; then
+    echo "[preflight:remote] dedicated workspace volume unavailable" >&2
+    exit ${SLOTS_BUSY_EXIT}
+  fi
+  DEDICATED=1
+fi
+verify_storage_headroom() {
+  [ "$DEDICATED" = 1 ] || return 0
+  # Leave room for the default two simultaneous installs above the disk floor.
+  if [ "$(stat -c %d -- "$ROOT")" = "$(stat -c %d -- "$HOME")" ] ||
+     ! df -Pk -- "$ROOT" | awk 'NR==2 && $2>0 && $4>$2/20+16*1024*1024 {ok=1} END {exit !ok}'; then
+    echo "[preflight:remote] dedicated workspace volume below storage reserve" >&2
+    exit ${SLOTS_BUSY_EXIT}
+  fi
+}
+verify_storage_headroom`;
+
+export function buildRemoteBundleUpload(sha) {
+  return `set -euo pipefail
+${remoteStorage}
+mkdir -p "$ROOT/.bundles"
+temporary=$(mktemp "$ROOT/.bundles/.${sha}.XXXXXXXX")
+trap 'rm -f -- "$temporary"' EXIT
+cat > "$temporary"
+mv -f -- "$temporary" "$ROOT/.bundles/${sha}.bundle"`;
+}
+
 /** The bash program streamed to `ssh <host> bash -s`. Pure so tests can inspect it. */
 export function buildRemoteScript({
   slug,
@@ -91,42 +130,25 @@ export function buildRemoteScript({
   queueMaxSec = 0,
 }) {
   const fwd = forward.map(q).join(' ');
+  const configuredCloneUrl = originUrl.replace(
+    /^git@github\.com:([\w.-]+\/[\w.-]+)$/,
+    'https://github.com/$1'
+  );
   return `set -euo pipefail
-ROOT="$HOME/wt/remote-preflight"
+${remoteStorage}
+if [ "$DEDICATED" = 1 ]; then
+  if [ -L "$ROOT/.tmp" ]; then
+    echo "[preflight:remote] workspace temp directory is a link" >&2
+    exit ${SLOTS_BUSY_EXIT}
+  fi
+  mkdir -m 700 -p "$ROOT/.tmp"
+  export TMPDIR="$ROOT/.tmp"
+fi
 REPO="$ROOT/_repo"
 DIR="$ROOT/${slug}"
 mkdir -p "$ROOT" "$HOME/.cache/gem-remote-preflight-slots"
 t0=$(date +%s)
-# 1. worktree (serialised: git worktree/branch config races under parallel runs)
-exec 8>"$ROOT/.git.lock"; flock 8
-if [ ! -d "$REPO/.git" ]; then
-  git clone --quiet --filter=blob:none ${q(originUrl)} "$REPO"
-fi
-${
-  bundle
-    ? `git -C "$REPO" fetch --quiet --no-tags origin main
-git -C "$REPO" fetch --quiet --no-tags "$ROOT/.bundles/${sha}.bundle" ${q(`+HEAD:refs/preflight/${slug}`)}`
-    : `git -C "$REPO" fetch --quiet --no-tags origin ${q(`+refs/heads/${branch}:refs/remotes/origin/${branch}`)} main`
-}
-if [ -d "$DIR" ]; then
-  git -C "$DIR" checkout --quiet --force --detach ${q(sha)}
-else
-  git -C "$REPO" worktree add --quiet --detach "$DIR" ${q(sha)}
-fi
-exec 8>&-
-# 2. node from .nvmrc via user-level nvm, then cached install from the shared store
-export NVM_DIR="$HOME/.nvm"; set +u; . "$NVM_DIR/nvm.sh"
-cd "$DIR"
-nvm use --silent >/dev/null 2>&1 || nvm install >/dev/null
-set -u
-export npm_config_store_dir="$HOME/.cache/remote-preflight/pnpm-store"
-stamp="$(sha256sum pnpm-lock.yaml | cut -c1-16)-$(node -v)"
-if [ ! -d node_modules ] || [ "$(cat .remote-preflight-stamp 2>/dev/null)" != "$stamp" ]; then
-  echo "[preflight:remote] pnpm install ($stamp)" >&2
-  pnpm install --frozen-lockfile --prefer-offline --reporter=silent
-  echo "$stamp" > .remote-preflight-stamp
-fi
-# 3. host-wide concurrency gate: flock slots, queue instead of fail
+# 1. host-wide concurrency gate: flock slots, queue instead of fail
 slot=""
 announced=0
 tq=$(date +%s)
@@ -144,6 +166,51 @@ while [ -z "$slot" ]; do
     sleep 2
   fi
 done
+verify_storage_headroom
+# 2. worktree (serialised: git worktree/branch config races under parallel runs)
+exec 8>"$ROOT/.git.lock"; flock 8
+${
+  bundle
+    ? `if [ ! -f "$ROOT/.bundles/${sha}.bundle" ]; then
+  echo "[preflight:remote] commit bundle unavailable in this workspace" >&2
+  exit ${SLOTS_BUSY_EXIT}
+fi`
+    : ''
+}
+if [ ! -d "$REPO/.git" ]; then
+  clone_url=${q(originUrl)}
+  # Configured Gem storage is bootstrapped with the host's existing HTTPS Git transport.
+  if [ "$DEDICATED" = 1 ]; then clone_url=${q(configuredCloneUrl)}; fi
+  git clone --quiet --filter=blob:none "$clone_url" "$REPO"
+fi
+${
+  bundle
+    ? `git -C "$REPO" fetch --quiet --no-tags origin main
+git -C "$REPO" fetch --quiet --no-tags "$ROOT/.bundles/${sha}.bundle" ${q(`+HEAD:refs/preflight/${slug}`)}`
+    : `git -C "$REPO" fetch --quiet --no-tags origin ${q(`+refs/heads/${branch}:refs/remotes/origin/${branch}`)} main`
+}
+if [ -d "$DIR" ]; then
+  git -C "$DIR" checkout --quiet --force --detach ${q(sha)}
+else
+  git -C "$REPO" worktree add --quiet --detach "$DIR" ${q(sha)}
+fi
+exec 8>&-
+# 3. node from .nvmrc via user-level nvm, then cached install from the shared store
+export NVM_DIR="$HOME/.nvm"; set +u; . "$NVM_DIR/nvm.sh"
+cd "$DIR"
+nvm use --silent >/dev/null 2>&1 || nvm install >/dev/null
+set -u
+export npm_config_store_dir="$HOME/.cache/remote-preflight/pnpm-store"
+if [ "$DEDICATED" = 1 ] && { [ ! -d "$npm_config_store_dir" ] ||
+     [ "$(stat -Lc %d -- "$npm_config_store_dir")" != "$(stat -c %d -- "$ROOT")" ]; }; then
+  export npm_config_store_dir="$ROOT/.pnpm-store"
+fi
+stamp="$(sha256sum pnpm-lock.yaml | cut -c1-16)-$(node -v)"
+if [ ! -d node_modules ] || [ "$(cat .remote-preflight-stamp 2>/dev/null)" != "$stamp" ]; then
+  echo "[preflight:remote] pnpm install ($stamp)" >&2
+  pnpm install --frozen-lockfile --prefer-offline --reporter=silent
+  echo "$stamp" > .remote-preflight-stamp
+fi
 # 4. body file
 body_args=()
 ${bodyB64 ? `mkdir -p "$ROOT/.bodies"; printf %s ${q(bodyB64)} | base64 -d > "$ROOT/.bodies/${slug}.md"; body_args=(--body-file "$ROOT/.bodies/${slug}.md")` : ''}
@@ -229,14 +296,13 @@ export async function main({
     if (b.status !== 0) return 127;
     const up = spawnSync(
       'ssh',
-      [
-        a.host,
-        `mkdir -p ~/wt/remote-preflight/.bundles && cat > ~/wt/remote-preflight/.bundles/${sha}.bundle`,
-      ],
+      [a.host, `bash -c ${q(buildRemoteBundleUpload(sha))}`],
       { input: readFileSync(bundlePath), stdio: ['pipe', 'inherit', 'inherit'] }
     );
     rmSync(bundlePath, { force: true });
-    if (up.status !== 0) return 127;
+    if (up.status !== 0) {
+      return up.status === SLOTS_BUSY_EXIT ? SLOTS_BUSY_EXIT : 127;
+    }
   } else if (a.push) {
     const p = spawnSync(
       'git',

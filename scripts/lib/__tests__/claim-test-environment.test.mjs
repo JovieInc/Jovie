@@ -1,14 +1,13 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { validateClaimTestEnvironment } from '../claim-test-environment.mjs';
 import { buildPreviewEnvAdmission } from '../preview-env-contract.mjs';
@@ -387,7 +386,7 @@ describe('runner preflight and workflow boundary', () => {
   });
 });
 
-describe('claim checkout PR path selection', () => {
+describe('claim checkout workflow trust boundary', () => {
   const workflow = readFileSync(
     resolve(
       import.meta.dirname,
@@ -395,42 +394,41 @@ describe('claim checkout PR path selection', () => {
     ),
     'utf8'
   );
-  const classifier = workflow
-    .split('      - name: Compare the PR merge revision with its base')[1]
-    .split('        run: |')[1]
-    .split('  dogfood:')[0];
+  const triggers = workflow.split('\npermissions:')[0];
+  const dogfood = workflow.split('  dogfood:')[1];
 
-  it.each([
-    ['apps/web/app/claim/start/route.ts', true],
-    ['apps/web/app/onboarding/actions/post-onboarding.ts', true],
-    ['apps/web/app/(marketing)/pricing/page.tsx', true],
-    ['apps/web/app/api/billing/checkout-session/route.ts', true],
-    ['apps/web/app/api/stripe/webhooks/route.ts', true],
-    ['apps/web/tests/e2e/helpers/stripe-helpers.ts', true],
-    ['apps/web/app/help/page.tsx', false],
-  ])('classifies %s as relevant=%s', (file, changed) => {
-    const cwd = mkdtempSync(join(tmpdir(), 'jovie-claim-paths-'));
-    try {
-      const git = (...args) =>
-        execFileSync('git', args, { cwd, stdio: 'pipe' });
-      git('init', '--quiet');
-      git('config', 'user.name', 'Claim checkout fixture');
-      git('config', 'user.email', 'claim-paths@example.invalid');
-      git('commit', '--quiet', '--allow-empty', '-m', 'Base');
-      const target = join(cwd, file);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, 'fixture');
-      git('add', '--', file);
-      git('commit', '--quiet', '-m', 'Candidate');
+  it('admits only trusted main-branch workflow completions', () => {
+    expect(triggers).toContain('workflow_run:');
+    expect(triggers).toContain(
+      "workflows: ['Staging Controller', 'Golden Path Nightly']"
+    );
+    expect(triggers).toContain('branches: [main]');
+    expect(triggers).not.toMatch(/\n  pull_request(?:_target)?:/);
+    expect(triggers).not.toMatch(/\n  workflow_dispatch:/);
+    expect(dogfood).toContain(
+      "github.event.workflow_run.head_branch == 'main'"
+    );
+    expect(dogfood).toContain(
+      'github.event.workflow_run.head_repository.id == github.event.repository.id'
+    );
+    expect(dogfood).toContain("github.event.workflow_run.head_sha != ''");
+    expect(dogfood).not.toContain('github.event.pull_request');
+    expect(dogfood).not.toContain('github.sha');
+    expect(dogfood).not.toContain('inputs.ref');
+    expect(dogfood).toContain('ref: ${{ env.DOGFOOD_SHA }}');
+  });
 
-      const output = join(cwd, 'github-output');
-      execFileSync('bash', ['-e', '-c', classifier], {
-        cwd,
-        env: { ...process.env, GITHUB_OUTPUT: output },
-      });
-      expect(readFileSync(output, 'utf8')).toBe(`changed=${changed}\n`);
-    } finally {
-      rmSync(cwd, { recursive: true, force: true });
-    }
+  it('preserves staged and nightly claim dogfood execution', () => {
+    expect(dogfood).toContain(
+      "github.event.workflow_run.name == 'Golden Path Nightly'"
+    );
+    expect(dogfood).toContain(
+      "github.event.workflow_run.conclusion == 'success'"
+    );
+    expect(dogfood).toContain(
+      'DOGFOOD_SHA: ${{ github.event.workflow_run.head_sha }}'
+    );
+    expect(dogfood).toContain('api_key: ${{ secrets.NEON_API_KEY }}');
+    expect(dogfood).toContain('- name: Run the claim dogfood');
   });
 });
