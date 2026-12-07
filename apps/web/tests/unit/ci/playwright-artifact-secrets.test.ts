@@ -1985,7 +1985,6 @@ ${fixtureCheckout}
       expect(step?.run).toBeDefined();
       expect(step?.['continue-on-error']).toBeUndefined();
       const expressions: Record<string, string> = {
-        'github.event.inputs.test_filter': filter,
         'matrix.browser': 'firefox',
         'matrix.shard': '4',
       };
@@ -2037,6 +2036,7 @@ ${fixtureCheckout}
             PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH}`,
             PLAYWRIGHT_ARTIFACT_PATHS: 'apps/web/test-results',
             PIPELINE_TEST_OUTCOME: outcome,
+            TEST_FILTER: filter,
           }),
         }
       );

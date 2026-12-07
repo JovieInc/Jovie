@@ -13,7 +13,7 @@ overrides:
   esbuild: 0.28.2
   joi: 17.13.9
   node-forge: 1.4.3
-  glob@>=9.0.0 <=14.0.1: 14.0.6
+  glob@>=9.0.0 <=14.0.5: 14.0.6
   js-yaml: 5.5.0
   protobufjs: 7.6.5
   '@opentelemetry/core': 2.8.0

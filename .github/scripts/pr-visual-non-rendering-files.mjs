@@ -1,10 +1,12 @@
-// Exact non-rendering source paths for the PR visual capture router.
+// Non-rendering source paths for the PR visual capture router
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -12,6 +14,7 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...CONTACT_ACCESS_FILES,
   // Conversation history fetches data; the shell owns its rendered UI.
   'apps/web/lib/queries/useChatConversationsQuery.ts',
   ...MOBILE_PHOTO_BACKEND_FILES,
@@ -150,6 +153,7 @@ export const NON_RENDERING_FILES = new Set([
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  'apps/web/lib/mobile/session-auth.ts',
   // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
   // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
   'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
@@ -397,18 +401,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/music-resolver/in-house-sources.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
-  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
-  'apps/web/app/api/cron/send-release-notifications/route.ts',
-  'apps/web/lib/db/schema/sender.ts',
-  'apps/web/lib/notifications/providers/recording-sink.ts',
-  'apps/web/lib/notifications/quota.ts',
-  'apps/web/lib/notifications/release-eligibility.ts',
-  'apps/web/lib/notifications/release-email-cap.ts',
-  'apps/web/lib/notifications/release-events.ts',
-  'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -455,6 +447,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks.ts',
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/app/api/webhooks/resend/event-effects.ts',
+  'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
   // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
   // before any UI receives it. The matcher and parser unit suites cover them.
@@ -479,9 +473,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
@@ -496,4 +487,5 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...EXTENSION_BACKEND_FILES,
 ]);

@@ -24,8 +24,8 @@ export {
   OVIE_OAUTH_SCOPES,
 } from './oauth-contract';
 
-export const OVIE_FALLBACK_SECRET =
-  'jovie-non-production-better-auth-fallback-secret';
+const OVIE_LOCAL_TEST_FALLBACK_SECRET =
+  'jovie-local-test-ovie-oauth-fallback-secret';
 
 /** Access token lifetime for MCP OAuth (refresh extends sessions without re-auth). */
 export const OVIE_ACCESS_TOKEN_TTL_SEC = 60 * 60;
@@ -34,7 +34,16 @@ export const OVIE_ACCESS_TOKEN_TTL_SEC = 60 * 60;
 export const OVIE_REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function ovieIssuerSecret(): string {
-  return process.env.BETTER_AUTH_SECRET || OVIE_FALLBACK_SECRET;
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (secret) return secret;
+
+  const isLocalOrTest =
+    process.env.VERCEL_ENV !== 'production' &&
+    process.env.VERCEL_ENV !== 'preview' &&
+    (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test');
+  if (isLocalOrTest) return OVIE_LOCAL_TEST_FALLBACK_SECRET;
+
+  throw new Error('BETTER_AUTH_SECRET is required for Ovie OAuth');
 }
 
 export type OvieOAuthClient = {

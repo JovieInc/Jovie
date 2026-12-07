@@ -5,20 +5,27 @@ import type {
   ExtensionPrimaryActionKind,
   ExtensionSummaryResponse,
 } from '@jovie/extension-contracts';
+import {
+  activateExtensionSessionCache,
+  clearExtensionSessionCache,
+  readCachedSummary,
+  writeCachedSummary,
+} from './session-cache.js';
+import {
+  fetchFlags,
+  fetchSummary,
+  getAuthenticatedSubject,
+  hasDomainPermission,
+  openSignIn,
+  requestDomainPermission,
+  resolveActiveTab,
+  resolveApiBaseUrl,
+} from './sidepanel-access.js';
 
 declare const chrome: ChromeGlobal | undefined;
 
 const JOVIE_ICON_PATH =
   'm176.84,0l3.08.05c8.92,1.73,16.9,6.45,23.05,13.18,7.95,8.7,12.87,20.77,12.87,34.14s-4.92,25.44-12.87,34.14c-6.7,7.34-15.59,12.28-25.49,13.57h-.64s0,.01,0,.01h0c-22.2,0-42.3,8.84-56.83,23.13-14.5,14.27-23.49,33.99-23.49,55.77h0v.02c0,21.78,8.98,41.5,23.49,55.77,14.54,14.3,34.64,23.15,56.83,23.15v-.02h.01c22.2,0,42.3-8.84,56.83-23.13,14.51-14.27,23.49-33.99,23.49-55.77h0c0-17.55-5.81-33.75-15.63-46.82-10.08-13.43-24.42-23.61-41.05-28.62l-2.11-.64c4.36-2.65,8.34-5.96,11.84-9.78,9.57-10.47,15.5-24.89,15.5-40.77s-5.93-30.3-15.5-40.77c-1.44-1.57-2.95-3.06-4.55-4.44l7.67,1.58c40.44,8.35,75.81,30.3,100.91,60.75,24.66,29.91,39.44,68.02,39.44,109.5h0c0,48.05-19.81,91.55-51.83,123.05-31.99,31.46-76.19,50.92-125,50.92v.02h-.01c-48.79,0-93-19.47-125-50.94C19.81,265.54,0,222.04,0,173.99h0c0-48.05,19.81-91.56,51.83-123.05C83.84,19.47,128.04,0,176.84,0Z';
-
-const FLAGS_CACHE_KEY = 'extensionFlagsCache';
-const DEFAULT_API_BASE_URL = 'https://jov.ie';
-
-interface CachedSummary {
-  readonly tabKey: string;
-  readonly payload: ExtensionSummaryResponse;
-  readonly cachedAt: number;
-}
 
 interface PendingInsert {
   readonly entityId: string;
@@ -119,183 +126,94 @@ function createButton(
   return button;
 }
 
-async function resolveActiveTab() {
-  const tabs =
-    (await chrome?.tabs?.query({
-      active: true,
-      currentWindow: true,
-    })) ?? [];
-
-  return tabs[0] ?? null;
-}
-
-async function resolveApiBaseUrl(activeTabUrl: string | null) {
-  const storage = await chrome?.storage?.local.get('apiBaseUrl');
-  const storedValue =
-    storage?.apiBaseUrl && typeof storage.apiBaseUrl === 'string'
-      ? storage.apiBaseUrl
-      : null;
-
-  if (storedValue) return storedValue;
-
-  if (activeTabUrl) {
-    try {
-      const url = new URL(activeTabUrl);
-      if (
-        url.hostname === 'localhost' ||
-        url.hostname === '127.0.0.1' ||
-        url.hostname.endsWith('.jov.ie')
-      ) {
-        return url.origin;
-      }
-    } catch {
-      // Fall through to production default.
-    }
-  }
-
-  return DEFAULT_API_BASE_URL;
-}
-
-async function openSignIn(apiBaseUrl: string) {
-  const signInUrl = new URL('/sign-in', apiBaseUrl);
-  window.open(signInUrl.toString(), '_blank');
-}
-
-async function fetchFlags(apiBaseUrl: string) {
-  const response = await fetch(`${apiBaseUrl}/api/extension/flags`, {
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    throw new Error('Unable to load extension flags.');
-  }
-
-  return (await response.json()) as ExtensionFlagsResponse;
-}
-
-async function fetchSummary(
-  apiBaseUrl: string,
-  currentTab: { url: string | null; title: string | null }
+async function resetAccountState(
+  flags: ExtensionFlagsResponse | null,
+  statusMessage: string | null
 ) {
-  if (!currentTab.url) return null;
-
-  const url = new URL(`${apiBaseUrl}/api/extension/summary`);
-  url.searchParams.set('url', currentTab.url);
-
-  if (currentTab.title) {
-    url.searchParams.set('title', currentTab.title);
+  try {
+    await clearExtensionSessionCache(chrome?.storage?.local);
+  } catch {
+    // Live subject validation still prevents reuse if storage is unavailable.
   }
 
-  const response = await fetch(url.toString(), {
-    credentials: 'include',
+  setState({
+    flags,
+    summary: null,
+    selectedEntityId: null,
+    pendingInsert: null,
+    statusMessage,
+    loading: false,
+    undoSnapshot: null,
   });
-
-  if (response.status === 401) {
-    return 'signed_out' as const;
-  }
-
-  if (!response.ok) {
-    throw new Error('Unable to load extension context.');
-  }
-
-  return (await response.json()) as ExtensionSummaryResponse;
 }
 
-const OPTIONAL_ORIGIN_DOMAINS = [
-  {
-    hosts: ['distrokid.com'],
-    origins: ['https://distrokid.com/*', 'https://*.distrokid.com/*'],
-  },
-  {
-    hosts: ['workstation.awal.com', 'awal.com'],
-    origins: ['https://workstation.awal.com/*', 'https://*.awal.com/*'],
-  },
-  {
-    hosts: ['app.kosignmusic.com', 'kosignmusic.com'],
-    origins: ['https://app.kosignmusic.com/*', 'https://*.kosignmusic.com/*'],
-  },
-] as const;
-
-function getOptionalOriginsForUrl(tabUrl: string | null) {
-  if (!tabUrl) return [];
+async function refreshEntityForAction(
+  apiBaseUrl: string,
+  currentTab: { url: string | null; title: string | null },
+  entityId: string
+) {
+  const expectedSubject = state.flags
+    ? getAuthenticatedSubject(state.flags)
+    : null;
 
   try {
-    const url = new URL(tabUrl);
-    const host = url.hostname.toLowerCase();
-
-    for (const domain of OPTIONAL_ORIGIN_DOMAINS) {
-      if (domain.hosts.some(h => host === h || host.endsWith(`.${h}`))) {
-        return [...domain.origins];
-      }
+    if (!expectedSubject) {
+      throw new Error('Unable to validate the current Jovie session.');
     }
-  } catch {
-    return [];
+
+    const flags = await fetchFlags(apiBaseUrl);
+    const currentSubject = getAuthenticatedSubject(flags);
+
+    if (!currentSubject || currentSubject !== expectedSubject) {
+      throw new Error('Your Jovie account changed. Reload the extension.');
+    }
+
+    await activateExtensionSessionCache(chrome?.storage?.local, currentSubject);
+
+    const summaryResult = await fetchSummary(apiBaseUrl, currentTab);
+    if (!summaryResult || summaryResult === 'signed_out') {
+      throw new Error('Your Jovie session is no longer available.');
+    }
+
+    if (summaryResult.subject !== currentSubject) {
+      throw new Error('Unable to validate the current Jovie session.');
+    }
+
+    const entity =
+      summaryResult.entities.find(candidate => candidate.id === entityId) ??
+      (summaryResult.suggestion?.id === entityId
+        ? summaryResult.suggestion
+        : null);
+
+    if (!entity) {
+      throw new Error('That Jovie entity is no longer available.');
+    }
+
+    await writeCachedSummary(
+      chrome?.storage?.local,
+      currentSubject,
+      currentTab.url,
+      summaryResult
+    );
+
+    setState({
+      flags,
+      summary: summaryResult,
+      selectedEntityId: entity.id,
+      pendingInsert: null,
+      undoSnapshot: null,
+    });
+
+    return entity;
+  } catch (error) {
+    await resetAccountState(
+      null,
+      error instanceof Error
+        ? error.message
+        : 'Unable to validate the current Jovie session.'
+    );
+    throw error;
   }
-
-  return [];
-}
-
-async function hasDomainPermission(tabUrl: string | null) {
-  const origins = getOptionalOriginsForUrl(tabUrl);
-  if (origins.length === 0) return true;
-
-  return (await chrome?.permissions?.contains({ origins })) ?? false;
-}
-
-async function requestDomainPermission(tabUrl: string | null) {
-  const origins = getOptionalOriginsForUrl(tabUrl);
-  if (origins.length === 0) return true;
-
-  return (await chrome?.permissions?.request({ origins })) ?? false;
-}
-
-function getSummaryCacheKey(tabUrl: string | null) {
-  return tabUrl ? `extensionSummaryCache:${tabUrl}` : null;
-}
-
-async function readCachedFlags() {
-  const storage = await chrome?.storage?.local.get(FLAGS_CACHE_KEY);
-  const cached = storage?.[FLAGS_CACHE_KEY];
-  if (!cached || typeof cached !== 'object') return null;
-  return cached as ExtensionFlagsResponse;
-}
-
-async function writeCachedFlags(flags: ExtensionFlagsResponse) {
-  await chrome?.storage?.local.set({
-    [FLAGS_CACHE_KEY]: flags,
-  });
-}
-
-async function readCachedSummary(tabUrl: string | null) {
-  const cacheKey = getSummaryCacheKey(tabUrl);
-  if (!cacheKey) return null;
-
-  const storage = await chrome?.storage?.local.get(cacheKey);
-  const cached = storage?.[cacheKey];
-  if (!cached || typeof cached !== 'object') return null;
-
-  const parsed = cached as CachedSummary;
-  if (parsed.tabKey !== cacheKey) return null;
-
-  return parsed.payload;
-}
-
-async function writeCachedSummary(
-  tabUrl: string | null,
-  payload: ExtensionSummaryResponse
-) {
-  const cacheKey = getSummaryCacheKey(tabUrl);
-  if (!cacheKey) return;
-
-  const value: CachedSummary = {
-    tabKey: cacheKey,
-    payload,
-    cachedAt: Date.now(),
-  };
-
-  await chrome?.storage?.local.set({
-    [cacheKey]: value,
-  });
 }
 
 async function logAction(
@@ -848,32 +766,50 @@ async function confirmInsert(
   entity: ExtensionEntitySummary,
   field: ExtensionEntityField
 ) {
+  let validatedEntity: ExtensionEntitySummary | null = null;
+  let validatedField: ExtensionEntityField | null = null;
+
   try {
-    await insertValue(currentTabId, field);
+    validatedEntity = await refreshEntityForAction(
+      apiBaseUrl,
+      currentTab,
+      entity.id
+    );
+    validatedField =
+      validatedEntity.fields.find(candidate => candidate.id === field.id) ??
+      null;
+
+    if (!validatedField) {
+      throw new Error('That Jovie field is no longer available.');
+    }
+
+    await insertValue(currentTabId, validatedField);
     await logAction(apiBaseUrl, {
       action: 'insert',
-      entity,
-      fieldId: field.id,
+      entity: validatedEntity,
+      fieldId: validatedField.id,
       pageUrl: currentTab.url,
       pageTitle: currentTab.title,
       result: 'succeeded',
     });
     setState({
       pendingInsert: null,
-      statusMessage: `${field.label} inserted.`,
+      statusMessage: `${validatedField.label} inserted.`,
     });
   } catch (error) {
-    try {
-      await logAction(apiBaseUrl, {
-        action: 'insert',
-        entity,
-        fieldId: field.id,
-        pageUrl: currentTab.url,
-        pageTitle: currentTab.title,
-        result: 'failed',
-      });
-    } catch {
-      // Preserve the original failure message below.
+    if (validatedEntity && validatedField) {
+      try {
+        await logAction(apiBaseUrl, {
+          action: 'insert',
+          entity: validatedEntity,
+          fieldId: validatedField.id,
+          pageUrl: currentTab.url,
+          pageTitle: currentTab.title,
+          result: 'failed',
+        });
+      } catch {
+        // Preserve the original failure message below.
+      }
     }
 
     setState({
@@ -892,9 +828,14 @@ async function autofillEntity(
   setState({ statusMessage: 'Filling fields...', undoSnapshot: null });
 
   try {
+    const validatedEntity = await refreshEntityForAction(
+      apiBaseUrl,
+      currentTab,
+      entity.id
+    );
     const response = (await chrome?.tabs?.sendMessage(currentTabId, {
       type: 'jovie:autofill',
-      fields: entity.fields.map(field => ({
+      fields: validatedEntity.fields.map(field => ({
         label: field.label,
         value: field.value,
       })),
@@ -920,7 +861,7 @@ async function autofillEntity(
 
     await logAction(apiBaseUrl, {
       action: 'insert',
-      entity,
+      entity: validatedEntity,
       pageUrl: currentTab.url,
       pageTitle: currentTab.title,
       result: 'succeeded',
@@ -981,7 +922,15 @@ function getMatchingDomainMode(
 }
 
 async function load() {
-  setState({ loading: true, statusMessage: null });
+  setState({
+    flags: null,
+    summary: null,
+    selectedEntityId: null,
+    pendingInsert: null,
+    statusMessage: null,
+    loading: true,
+    undoSnapshot: null,
+  });
 
   try {
     const tab = await resolveActiveTab();
@@ -991,65 +940,70 @@ async function load() {
     };
     const apiBaseUrl = await resolveApiBaseUrl(currentTab.url);
     const domainPermissionGranted = await hasDomainPermission(currentTab.url);
-
-    const [cachedFlags, cachedSummary] = await Promise.all([
-      readCachedFlags(),
-      readCachedSummary(currentTab.url),
-    ]);
-
-    if (cachedFlags) {
-      setState({
-        flags: cachedFlags,
-        summary: cachedSummary,
-        currentTabId: tab?.id ?? null,
-        currentTabUrl: currentTab.url,
-        currentTabTitle: currentTab.title,
-        domainPermissionGranted,
-        selectedEntityId:
-          cachedSummary?.suggestion?.id ??
-          cachedSummary?.entities[0]?.id ??
-          null,
-        loading: false,
-      });
-    }
-
     const flags = await fetchFlags(apiBaseUrl);
-    await writeCachedFlags(flags);
+    const subject = getAuthenticatedSubject(flags);
 
     if (!flags.signedIn) {
+      await resetAccountState(flags, null);
       setState({
-        flags,
-        summary: null,
         currentTabId: tab?.id ?? null,
         currentTabUrl: currentTab.url,
         currentTabTitle: currentTab.title,
         domainPermissionGranted,
-        selectedEntityId: null,
-        pendingInsert: null,
-        loading: false,
       });
       return;
     }
+
+    if (!subject) {
+      throw new Error('Unable to validate the current Jovie session.');
+    }
+
+    await activateExtensionSessionCache(chrome?.storage?.local, subject);
+    const cachedSummary = await readCachedSummary(
+      chrome?.storage?.local,
+      subject,
+      currentTab.url
+    );
+
+    setState({
+      flags,
+      summary: cachedSummary,
+      currentTabId: tab?.id ?? null,
+      currentTabUrl: currentTab.url,
+      currentTabTitle: currentTab.title,
+      domainPermissionGranted,
+      selectedEntityId:
+        cachedSummary?.suggestion?.id ?? cachedSummary?.entities[0]?.id ?? null,
+      loading: cachedSummary === null,
+    });
 
     const summaryResult = await fetchSummary(apiBaseUrl, currentTab);
 
     if (summaryResult === 'signed_out') {
+      await resetAccountState(
+        { ...flags, signedIn: false, subject: null },
+        null
+      );
       setState({
-        flags,
-        summary: null,
         currentTabId: tab?.id ?? null,
         currentTabUrl: currentTab.url,
         currentTabTitle: currentTab.title,
         domainPermissionGranted,
-        selectedEntityId: null,
-        pendingInsert: null,
-        loading: false,
       });
       return;
     }
 
+    if (summaryResult && summaryResult.subject !== subject) {
+      throw new Error('Unable to validate the current Jovie session.');
+    }
+
     if (summaryResult) {
-      await writeCachedSummary(currentTab.url, summaryResult);
+      await writeCachedSummary(
+        chrome?.storage?.local,
+        subject,
+        currentTab.url,
+        summaryResult
+      );
     }
 
     setState({
@@ -1063,15 +1017,13 @@ async function load() {
         summaryResult?.suggestion?.id ?? summaryResult?.entities[0]?.id ?? null,
       pendingInsert: null,
       loading: false,
+      undoSnapshot: null,
     });
   } catch (error) {
-    setState({
-      loading: false,
-      statusMessage:
-        error instanceof Error
-          ? error.message
-          : 'Unable to load the extension.',
-    });
+    await resetAccountState(
+      null,
+      error instanceof Error ? error.message : 'Unable to load the extension.'
+    );
   }
 }
 
@@ -1206,12 +1158,17 @@ function renderReady(
 }
 
 function render() {
-  if (state.loading && !state.summary && !state.flags) {
+  if (state.loading && !state.summary) {
     renderLoading();
     return;
   }
 
   if (!state.flags?.signedIn) {
+    if (!state.flags && state.statusMessage) {
+      renderEmptyState('Unable To Load Jovie', state.statusMessage);
+      return;
+    }
+
     renderSignedOut();
     return;
   }

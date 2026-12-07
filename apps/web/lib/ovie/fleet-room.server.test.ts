@@ -10,6 +10,7 @@ const {
   fleetRoomCronJob,
   fleetRoomSyncQuery,
   ingestFleetRoomLinearWebhook,
+  isFleetRoomWebhookCandidate,
   readOvieFleetRoom,
   syncOvieFleetRoom,
 } = await import('./fleet-room.server');
@@ -26,6 +27,34 @@ function commentPayload(data: Record<string, unknown>, url?: string) {
 }
 
 describe('ingestFleetRoomLinearWebhook', () => {
+  it('classifies only complete attributed comment upserts for webhook work', () => {
+    expect(
+      isFleetRoomWebhookCandidate(
+        commentPayload({
+          id: 'candidate',
+          body: '[Lola → Elsa] admitted',
+          createdAt: '2026-11-11T19:00:00.000Z',
+        })
+      )
+    ).toBe(true);
+    expect(
+      isFleetRoomWebhookCandidate(
+        commentPayload({
+          id: 'ordinary',
+          body: 'Ordinary discussion',
+          createdAt: '2026-11-11T19:00:00.000Z',
+        })
+      )
+    ).toBe(false);
+    expect(
+      isFleetRoomWebhookCandidate({
+        type: 'Issue',
+        action: 'update',
+        data: {},
+      })
+    ).toBe(false);
+  });
+
   it('writes an attributed comment using the issue identifier from the payload url', async () => {
     const redis = memoryRoomRedis();
     const linear = vi.fn();

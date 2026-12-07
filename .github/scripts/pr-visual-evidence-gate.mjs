@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { nativeVisualSurfaces } from './pr-visual-native-surfaces.mjs';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
@@ -89,11 +90,16 @@ export function evaluateVisualEvidence({
             );
             const screenshot = `${screen}.png`;
             const row = rows[0];
+            const surface = nativeVisualSurfaces[screen];
+            const matchesDevice =
+              surface?.platform === 'macos'
+                ? row?.device === 'Mac'
+                : typeof row?.device === 'string' &&
+                  row.device.startsWith('iPhone ');
             if (
               rows.length !== 1 ||
-              !/^ios-[a-z0-9-]+$/.test(screen) ||
-              typeof row.device !== 'string' ||
-              !row.device.startsWith('iPhone ') ||
+              !Object.hasOwn(nativeVisualSurfaces, screen) ||
+              !matchesDevice ||
               row.appearance !== 'dark' ||
               row.screenshot !== screenshot ||
               !hasScreenshot(join(directory, screenshot))

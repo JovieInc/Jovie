@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { isProfileComplete } from '@/lib/auth/profile-completeness';
 import { getSessionContext, SESSION_ERRORS } from '@/lib/auth/session';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
-import { getMobileSessionUserId } from '@/lib/mobile/session-auth';
+import { getMobileSessionIdentity } from '@/lib/mobile/session-auth';
 
 type MobileReadyProfile = {
   readonly clerkUserId: string;
+  readonly sessionId: string;
   readonly profile: {
     readonly id: string;
     readonly username: string | null;
@@ -27,11 +28,12 @@ function jsonError(status: number, error: string): NextResponse {
 export async function resolveMobileReadyProfile(
   request: Request
 ): Promise<MobileReadyProfileResult> {
-  const clerkUserId = await getMobileSessionUserId(request);
-  if (!clerkUserId) {
+  const identity = await getMobileSessionIdentity(request);
+  if (!identity) {
     return { ok: false, response: jsonError(401, 'Unauthorized') };
   }
 
+  const { userId: clerkUserId, sessionId } = identity;
   let session;
   try {
     session = await getSessionContext({
@@ -77,6 +79,7 @@ export async function resolveMobileReadyProfile(
     ok: true,
     context: {
       clerkUserId,
+      sessionId,
       profile: {
         id: profile.id,
         username: profile.username,

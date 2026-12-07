@@ -8,6 +8,7 @@ export const DEMO_RELEASES_CAPTURE_FILES = new Set([
   'apps/web/components/features/demo/mock-release-data.ts',
   'apps/web/components/features/demo/mock-dashboard-data.ts',
   'apps/web/components/features/demo/hero-shell-releases.ts',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
   'apps/web/components/features/release/ActionDial.tsx',
   'apps/web/lib/dial/dial-layout.ts',
   'apps/web/lib/constants/breadcrumb-labels.ts',
