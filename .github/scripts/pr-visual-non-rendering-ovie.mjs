@@ -23,6 +23,12 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/api/ovie-founder-access.ts',
   'apps/web/lib/ovie/design-candidates.server.ts',
   'apps/web/lib/ovie/design-candidates.ts',
+  // Customer reply approval binds and consumes a server-side decision record.
+  'apps/web/app/api/internal/ovie/customer-voice/[id]/reply/route.ts',
+  'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/route.ts',
+  'apps/web/lib/customer-voice/approval-key.ts',
+  'apps/web/lib/customer-voice/capture.server.ts',
+  'apps/web/lib/customer-voice/reply.server.ts',
   // JOV-14702: Fleet Room ingestion, Redis readback and Linear GraphQL
   // transport return data. The Fleet Room UI is routed independently.
   'apps/web/lib/ovie/fleet-room.server.ts',
