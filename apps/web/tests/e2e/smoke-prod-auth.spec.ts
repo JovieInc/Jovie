@@ -1414,10 +1414,15 @@ test.describe('Production Auth Smoke @production-smoke', () => {
       'signup-signin',
       'new-user-email-otp',
       async () => {
-        await page.goto(APP_ROUTES.SIGNIN, {
-          waitUntil: 'domcontentloaded',
-          timeout: SMOKE_TIMEOUTS.NAVIGATION,
-        });
+        // Pending signups keep a waitlist receipt. Carry the onboarding return
+        // into auth so OTP completion continues this first-value journey.
+        await page.goto(
+          buildProtectedAuthRedirectUrl(APP_ROUTES.SIGNIN, APP_ROUTES.START),
+          {
+            waitUntil: 'domcontentloaded',
+            timeout: SMOKE_TIMEOUTS.NAVIGATION,
+          }
+        );
         assertExactNavigationUrl(
           page.url(),
           expectedOrigin,
