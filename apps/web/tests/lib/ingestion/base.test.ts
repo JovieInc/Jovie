@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 import {
   ExtractionError,
   extractLinks,
@@ -10,6 +11,10 @@ import {
   stripTrackingParams,
   validatePlatformUrl,
 } from '@/lib/ingestion/strategies/base';
+
+vi.mock('@/lib/ingestion/safe-fetch', () => ({
+  fetchPinnedHttps: vi.fn(),
+}));
 
 describe('Base Extraction Utilities', () => {
   describe('ExtractionError', () => {
@@ -309,23 +314,21 @@ describe('Base Extraction Utilities', () => {
   });
 
   describe('fetchDocument', () => {
+    const request = vi.mocked(fetchPinnedHttps);
+    const htmlResponse = (body: string) =>
+      new Response(body, { headers: { 'content-type': 'text/html' } });
+
     beforeEach(() => {
-      vi.stubGlobal('fetch', vi.fn());
+      request.mockReset();
     });
 
     afterEach(() => {
-      vi.unstubAllGlobals();
+      vi.useRealTimers();
     });
 
     it('returns HTML on success', async () => {
       const mockHtml = '<html><body>Test</body></html>';
-      vi.mocked(fetch).mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        text: () => Promise.resolve(mockHtml),
-        url: 'https://example.com/page',
-        headers: new Headers({ 'content-type': 'text/html' }),
-      } as Response);
+      request.mockResolvedValueOnce(htmlResponse(mockHtml));
 
       const result = await fetchDocument('https://example.com/page');
       expect(result.html).toBe(mockHtml);
@@ -333,11 +336,7 @@ describe('Base Extraction Utilities', () => {
     });
 
     it('throws NOT_FOUND for 404', async () => {
-      vi.mocked(fetch).mockResolvedValue({
-        ok: false,
-        status: 404,
-        statusText: 'Not Found',
-      } as Response);
+      request.mockResolvedValueOnce(new Response(null, { status: 404 }));
 
       try {
         await fetchDocument('https://example.com/page');
@@ -349,28 +348,17 @@ describe('Base Extraction Utilities', () => {
     });
 
     it('throws RATE_LIMITED for 429', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce({
-        ok: false,
-        status: 429,
-        statusText: 'Too Many Requests',
-      } as Response);
-
-      try {
-        await fetchDocument('https://example.com/page');
-      } catch (e) {
-        expect((e as ExtractionError).code).toBe('RATE_LIMITED');
-      }
+      request.mockResolvedValueOnce(new Response(null, { status: 429 }));
+      await expect(
+        fetchDocument('https://example.com/page')
+      ).rejects.toMatchObject({
+        code: 'RATE_LIMITED',
+      });
     });
 
     it('throws EMPTY_RESPONSE for empty body', async () => {
       vi.useFakeTimers();
-      vi.mocked(fetch).mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: () => Promise.resolve(''),
-        url: 'https://example.com/page',
-        headers: new Headers({ 'content-type': 'text/html' }),
-      } as Response);
+      request.mockImplementation(async () => htmlResponse(''));
 
       const promise = fetchDocument('https://example.com/page');
       // Attach error handler immediately to prevent unhandled rejection
@@ -381,20 +369,13 @@ describe('Base Extraction Utilities', () => {
       const error = await errorPromise;
       expect(error).toBeInstanceOf(ExtractionError);
       expect((error as ExtractionError).code).toBe('EMPTY_RESPONSE');
-      vi.useRealTimers();
     });
 
     it('retries on transient failures', async () => {
       vi.useFakeTimers();
-      vi.mocked(fetch)
+      request
         .mockRejectedValueOnce(new Error('Network error'))
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          text: () => Promise.resolve('<html></html>'),
-          url: 'https://example.com/page',
-          headers: new Headers({ 'content-type': 'text/html' }),
-        } as Response);
+        .mockResolvedValueOnce(htmlResponse('<html></html>'));
 
       const promise = fetchDocument('https://example.com/page', {
         maxRetries: 2,
@@ -404,30 +385,44 @@ describe('Base Extraction Utilities', () => {
 
       const result = await promise;
       expect(result.html).toBe('<html></html>');
-      expect(fetch).toHaveBeenCalledTimes(2);
-      vi.useRealTimers();
+      expect(request).toHaveBeenCalledTimes(2);
     });
 
     it('does not retry on 404', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-        statusText: 'Not Found',
-      } as Response);
+      request.mockResolvedValueOnce(new Response(null, { status: 404 }));
 
       await expect(fetchDocument('https://example.com/page')).rejects.toThrow();
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledTimes(1);
     });
 
     it('does not retry on 429', async () => {
-      vi.mocked(fetch).mockResolvedValueOnce({
-        ok: false,
-        status: 429,
-        statusText: 'Too Many Requests',
-      } as Response);
+      request.mockResolvedValueOnce(new Response(null, { status: 429 }));
 
       await expect(fetchDocument('https://example.com/page')).rejects.toThrow();
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses the pinned transport for a permitted redirect and discards its body', async () => {
+      const redirect = new Response('redirect', {
+        status: 302,
+        headers: { location: '/target' },
+      });
+      request
+        .mockResolvedValueOnce(redirect)
+        .mockResolvedValueOnce(htmlResponse('<html />'));
+
+      await expect(
+        fetchDocument('https://example.com/page')
+      ).resolves.toMatchObject({
+        finalUrl: 'https://example.com/target',
+        html: '<html />',
+      });
+      expect(redirect.bodyUsed).toBe(true);
+      expect(request).toHaveBeenNthCalledWith(
+        2,
+        'https://example.com/target',
+        expect.anything()
+      );
     });
   });
 });
