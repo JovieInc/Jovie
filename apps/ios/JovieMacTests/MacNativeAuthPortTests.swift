@@ -1,3 +1,5 @@
+import AppKit
+import SwiftUI
 import XCTest
 @testable import JovieMac
 
@@ -33,6 +35,85 @@ final class MacNativeAuthPortTests: XCTestCase {
     XCTAssertEqual(production.configuration.apiBaseURL.host, "jov.ie")
     XCTAssertNotEqual(staging.storagePrefix, production.storagePrefix)
     XCTAssertNil(MacNativeEnvironment(rawValue: "https://untrusted.example"))
+  }
+
+  @MainActor
+  func testBrowserHandoffKeepsTheSignInControlsFootprint() {
+    let host = NSHostingView(rootView: MacBrowserSignInControls(
+      isWaitingForBrowser: false, error: nil, onContinue: {}, onCancel: {}
+    ))
+    let idle = host.fittingSize
+    XCTAssertGreaterThan(idle.height, 0)
+
+    host.rootView = MacBrowserSignInControls(
+      isWaitingForBrowser: true, error: nil, onContinue: {}, onCancel: {}
+    )
+    XCTAssertEqual(host.fittingSize, idle)
+
+    host.rootView = MacBrowserSignInControls(
+      isWaitingForBrowser: false, error: MobileAuthCopy.failure, onContinue: {}, onCancel: {}
+    )
+    XCTAssertEqual(host.fittingSize, idle)
+  }
+
+  @MainActor
+  func testCancelledBrowserCannotInterruptTheReplacementAttempt() async throws {
+    let suite = "MacBrowserRecovery-\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let pending = MobileAuthPendingStore(defaults: defaults)
+    let configuration = MacNativeEnvironment.staging.configuration
+    let apiClient = APIClient(
+      baseURL: configuration.apiBaseURL, tokenProvider: NativeSessionTokenProvider()
+    )
+    let appState = AppState(
+      configuration: configuration,
+      repository: MeRepository(apiClient: apiClient, cache: MeCache(defaults: defaults)),
+      brightnessManager: MacScreenBrightnessManager()
+    )
+    var callbacks: [@Sendable (URL?, Error?) -> Void] = []
+    var cancellations = 0
+    let (deliveries, delivered) = AsyncStream.makeStream(of: Void.self)
+    var delivery = deliveries.makeAsyncIterator()
+    let browser = MobileAuthBrowserDependencies(dispatch: { operation in
+      Task { @MainActor in
+        operation()
+        delivered.yield(())
+      }
+    }, makeNativeAttempt: {
+      String(repeating: "A", count: 42) + String(callbacks.count)
+    }, makeVerifier: { "fixture-verifier" },
+      waitForPresentation: {}, hasPresentationAnchor: { true },
+      makeSession: { _, _, callback in
+        callbacks.append(callback)
+        return MobileAuthBrowserSession(start: { true }, cancel: { cancellations += 1 })
+      })
+    let auth = MobileAuthCoordinator(appState: appState, pendingStore: pending, browser: browser,
+      callbackDelay: {}, exchange: { _ in
+        XCTFail("A cancelled attempt must never exchange a code")
+        throw APIClientError.invalidResponse
+      })
+    auth.startBrowserAuth(isMock: false)
+    await auth.workTasks.first?.value
+    XCTAssertTrue(auth.isOpening)
+    let staleCallback = try XCTUnwrap(callbacks.first)
+
+    auth.cancelCurrentAuth()
+    XCTAssertFalse(auth.isOpening)
+    XCTAssertEqual(cancellations, 1)
+    auth.startBrowserAuth(isMock: false)
+    await auth.workTasks.first?.value
+    XCTAssertEqual(callbacks.count, 2)
+    let replacement = pending.snapshot()
+
+    let displaced = URL(string: "ie.jov.jovie.mac://auth/complete?code=old&state=old&native_attempt="
+      + String(repeating: "A", count: 42) + "0")!
+    staleCallback(displaced, nil)
+    _ = await delivery.next()
+    XCTAssertTrue(auth.isOpening)
+    XCTAssertTrue(pending.isCurrent(replacement))
+    XCTAssertNil(auth.authErrorMessage)
+    auth.cancelCurrentAuth()
   }
 
   func testApprovalResponseUsesTheServerCountAndProtectedCardRevision() throws {

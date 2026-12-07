@@ -6,6 +6,10 @@
  */
 export const PRESENCE_CONNECTIONS_CAPTURE_ROUTE =
   '/renders/surfaces/presence-connections';
+const PROFILE_RAIL_LINKS_CAPTURE_ROUTE =
+  '/iframe.html?id=features-dashboard-profilecontactsidebar-profileraildetails--links-only&viewMode=story';
+const PROFILE_RAIL_LINKS_STORY =
+  'apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileRailDetails.stories.tsx';
 
 export const PRESENCE_SURFACE_FILE =
   /^apps\/web\/(?:app\/app\/\(shell\)\/(?:profiles|presence)\/|components\/features\/presence\/(?:PresencePhotoSyncRail(?:\.stories)?\.tsx|presence-workspace\.module\.css)$|lib\/profile-surfaces\/|lib\/screen-cert\/PresenceProfilesRenderFixture\.tsx$)/;
@@ -14,6 +18,7 @@ const PUBLIC_PROFILE_LINK_DEPENDENCIES = new Set([
   'apps/web/app/api/dashboard/social-links/route.shared.ts',
   'apps/web/lib/ingestion/avatar/candidate-extractor.ts',
   'apps/web/lib/utils/context-aware-links.ts',
+  'apps/web/lib/utils/public-url.ts',
 ]);
 
 const SHARED_PROFILE_LINK_DEPENDENCIES = new Set([
@@ -25,6 +30,19 @@ const SHARED_PROFILE_LINK_DEPENDENCIES = new Set([
 
 /** Capture both consumers of shared URL detection and the public result of saved links. */
 export function profileLinkRoutes(file, publicProfileRoute) {
+  if (
+    file === PROFILE_RAIL_LINKS_STORY ||
+    file === 'apps/web/lib/utils/social-platform.ts'
+  ) {
+    return [PROFILE_RAIL_LINKS_CAPTURE_ROUTE];
+  }
+  if (file === 'apps/web/lib/profile-surfaces/presence-labels.ts') {
+    return [
+      publicProfileRoute,
+      PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
+      PROFILE_RAIL_LINKS_CAPTURE_ROUTE,
+    ];
+  }
   if (SHARED_PROFILE_LINK_DEPENDENCIES.has(file)) {
     return [publicProfileRoute, PRESENCE_CONNECTIONS_CAPTURE_ROUTE];
   }

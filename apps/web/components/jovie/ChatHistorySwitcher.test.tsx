@@ -1,8 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { run as axeRun } from 'axe-core';
+import { Suspense, use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
+import { CHAT_HISTORY_TRIGGER } from '@/tests/e2e/utils/chat-history-locators';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ChatHistorySwitcher } from './ChatHistorySwitcher';
 
@@ -15,6 +18,7 @@ const queryState = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/app/chat',
 }));
 
 vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
@@ -63,6 +67,22 @@ async function openSwitcher(title: string | null = 'Tour Budget') {
   await user.click(screen.getByTestId('chat-history-trigger'));
   const menu = await screen.findByRole('menu');
   return { user, menu };
+}
+
+function SwitcherShell({ placeholder = false }: { placeholder?: boolean }) {
+  return (
+    <AppShellFrame
+      placeholder={placeholder}
+      sidebar={null}
+      header={<ChatHistorySwitcher title={null} activeConversationId={null} />}
+      main={<p>Chat content</p>}
+    />
+  );
+}
+
+function ResolvedSwitcherShell({ workspace }: { workspace: Promise<void> }) {
+  use(workspace);
+  return <SwitcherShell />;
 }
 
 describe('ChatHistorySwitcher', () => {
@@ -189,6 +209,52 @@ describe('ChatHistorySwitcher', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('starts keyboard checks in the committed shell after Suspense replaces the fallback trigger', async () => {
+    let resolveWorkspace!: () => void;
+    const workspace = new Promise<void>(resolve => {
+      resolveWorkspace = resolve;
+    });
+    const user = userEvent.setup({ delay: null });
+    await act(async () => {
+      render(
+        <Suspense fallback={<SwitcherShell placeholder />}>
+          <ResolvedSwitcherShell workspace={workspace} />
+        </Suspense>
+      );
+    });
+    const fallbackTrigger = screen.getByTestId('chat-history-trigger');
+    expect(fallbackTrigger).toBeVisible();
+    // The old unscoped selector starts interacting with this temporary owner.
+    expect(document.querySelector(CHAT_HISTORY_TRIGGER)).toBeNull();
+    await user.click(fallbackTrigger);
+    await user.type(screen.getByPlaceholderText('Chat History'), 'zzz');
+
+    await act(async () => {
+      resolveWorkspace();
+      await workspace;
+    });
+    await waitFor(() =>
+      expect(document.querySelector(CHAT_HISTORY_TRIGGER)).not.toBeNull()
+    );
+    expect(fallbackTrigger.isConnected).toBe(false);
+    expect(screen.queryByPlaceholderText('Chat History')).toBeNull();
+
+    const trigger = document.querySelector<HTMLElement>(CHAT_HISTORY_TRIGGER);
+    expect(trigger).toBe(screen.getByTestId('chat-history-trigger'));
+    await user.click(trigger!);
+    const input = screen.getByPlaceholderText('Chat History');
+    await waitFor(() => expect(input).toHaveFocus());
+
+    await user.type(input, 'zzz-no-match');
+    expect(screen.getByRole('menu')).toHaveTextContent('No Matching Chats');
+    await user.keyboard('{Escape}');
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('selecting the open chat closes without navigating', async () => {

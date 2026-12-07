@@ -1,11 +1,7 @@
 import { BASE_URL } from '@/constants/app';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import type { StructuredReleaseCollaborator } from '@/lib/discography/artist-queries';
-import {
-  getRegistryEntry,
-  isDspPlatform,
-  normalizePlatformKey,
-} from '@/lib/dsp-registry';
+import { isDspPlatform, normalizePlatformKey } from '@/lib/dsp-registry';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import {
   type EntityMentionContext,
@@ -17,6 +13,7 @@ import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
   isPaymentSupportPlatform,
+  publicPlatformDisplayName,
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { Artist, LegacySocialLink } from '@/types/db';
@@ -529,13 +526,6 @@ function buildFacts(
   return facts;
 }
 
-function getPlatformLabel(platform: string): string {
-  const key = normalizePlatformKey(platform);
-  return (
-    (key ? getRegistryEntry(key)?.name : undefined) ?? sentenceCase(platform)
-  );
-}
-
 function buildLinkSections(
   artist: Artist,
   socialLinks: readonly LegacySocialLink[]
@@ -561,7 +551,7 @@ function buildLinkSections(
     const item: ProfileAeoLink = {
       id: link.id,
       platform: link.platform,
-      label: getPlatformLabel(link.platform),
+      label: publicPlatformDisplayName(link.platform),
       url,
     };
     if (isDspPlatform(link.platform)) {
@@ -588,7 +578,7 @@ function buildLinkSections(
     listenLinks.push({
       id: `dsp-column-${fallback.platform}`,
       platform: fallback.platform,
-      label: getPlatformLabel(fallback.platform),
+      label: publicPlatformDisplayName(fallback.platform),
       url,
     });
   }
