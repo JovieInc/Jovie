@@ -9,6 +9,8 @@ import { FREQUENT_CACHE, RETRY_BACKOFF } from './cache-strategies';
 import { fetchWithTimeout } from './fetch';
 import { queryKeys } from './keys';
 
+const BOTTLENECK_REFRESH_INTERVAL_MS = 120_000;
+
 export function usePipelineBottleneckQuery(isAdmin: boolean) {
   return useQuery({
     ...FREQUENT_CACHE,
@@ -21,7 +23,8 @@ export function usePipelineBottleneckQuery(isAdmin: boolean) {
         schema: mergedPipelineBottleneckSchema.nullable(),
       }),
     enabled: isAdmin,
-    refetchInterval: 60_000,
+    staleTime: BOTTLENECK_REFRESH_INTERVAL_MS,
+    refetchInterval: BOTTLENECK_REFRESH_INTERVAL_MS,
     refetchIntervalInBackground: false,
   });
 }
