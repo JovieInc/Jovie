@@ -210,6 +210,9 @@ function InsightsPanelContent({
           onRetry,
         })}
         presentation='workspace'
+        // First-use texture only on the true zero state (JOV-16961):
+        // cooldowns, plan gates, filter no-results and failures stay plain.
+        backdrop={emptyCopy.mode === 'start'}
         testId='insights-empty-state'
       />
     );

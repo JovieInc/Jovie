@@ -3,6 +3,7 @@
 // @coverage-via apps/web/tests/unit/EmptyState.test.tsx
 
 import { Button, type ButtonProps, Kbd } from '@jovie/ui';
+import { JovieO } from '@jovie/ui/brand';
 import Link from 'next/link';
 import React from 'react';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,14 @@ interface EmptyStateBaseProps {
    * at most one structured action, without an icon, card, or supporting copy.
    */
   readonly presentation?: 'default' | 'workspace' | 'quiet';
+  /**
+   * First-use texture for workspace states that own the remaining canvas
+   * (Pen empty-state audit, JOV-16961): a quiet field of repeated Jovie O
+   * marks behind the content, faded toward the edges by a mask so the
+   * texture never competes with the heading or the action. Opt-in for true
+   * first-use/zero states only — no-results, errors and filters stay plain.
+   */
+  readonly backdrop?: boolean;
   readonly className?: string;
   readonly testId?: string;
 }
@@ -135,6 +144,25 @@ const variantStyles: Record<
 /**
  * Parses a shortcut string like "N then I" or "Ctrl+N" into displayable parts
  */
+/** Mark count in the first-use backdrop field (an 8 x 3 weave). */
+const EMPTY_STATE_BACKDROP_MARKS = 24;
+
+/** Stable keys for the decorative marks; the field never reorders. */
+const EMPTY_STATE_BACKDROP_KEYS = Array.from(
+  { length: EMPTY_STATE_BACKDROP_MARKS },
+  (_, index) => `mark-${index}`
+);
+
+/**
+ * The backdrop's luminance falloff: full strength behind the focal point,
+ * dying out toward the edges so the texture stays behind the copy.
+ */
+const EMPTY_STATE_BACKDROP_MASK =
+  'radial-gradient(ellipse at center, black 30%, transparent 72%)';
+
+/**
+ * Parses a shortcut string like "N then I" or "Ctrl+N" into displayable parts
+ */
 function parseShortcut(shortcut: string): React.ReactNode {
   // Handle "X then Y" format
   if (shortcut.includes(' then ')) {
@@ -169,6 +197,7 @@ export function EmptyState({
   variant = 'default',
   size = 'sm',
   presentation = 'default',
+  backdrop = false,
   className,
   testId,
 }: EmptyStateProps) {
@@ -181,6 +210,9 @@ export function EmptyState({
       ? Boolean(action)
       : Boolean(actionSlot || action || secondaryAction);
   const isWorkspacePresentation = presentation === 'workspace';
+  // The texture only exists where a workspace owns the whole canvas; the
+  // layer is positioned and inert, so it can never shift the content.
+  const showBackdrop = isWorkspacePresentation && backdrop === true;
 
   const renderPrimaryAction = (): React.ReactNode => {
     if (!action) return null;
@@ -336,13 +368,32 @@ export function EmptyState({
       className={cn(
         'flex flex-1 flex-col items-center justify-center px-3 py-10 text-center',
         isWorkspacePresentation && 'px-6 py-16',
+        showBackdrop && 'relative overflow-hidden',
         className
       )}
     >
+      {showBackdrop ? (
+        <div
+          aria-hidden='true'
+          data-empty-state-backdrop='jovie-o'
+          className='pointer-events-none absolute inset-0 flex flex-wrap content-center items-center justify-center gap-8 overflow-hidden text-tertiary-token opacity-5'
+          style={{
+            maskImage: EMPTY_STATE_BACKDROP_MASK,
+            WebkitMaskImage: EMPTY_STATE_BACKDROP_MASK,
+          }}
+        >
+          {Array.from({ length: EMPTY_STATE_BACKDROP_MARKS }, (_, index) => (
+            <JovieO key={EMPTY_STATE_BACKDROP_KEYS[index]} size={28} still />
+          ))}
+        </div>
+      ) : null}
       {isWorkspacePresentation ? (
         <div
           data-empty-state-content='workspace'
-          className='w-full max-w-md text-left'
+          className={cn(
+            'w-full max-w-md text-left',
+            showBackdrop && 'relative'
+          )}
         >
           {content}
         </div>
