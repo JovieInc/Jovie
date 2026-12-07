@@ -278,11 +278,10 @@ test('fan subscribe form renders and the subscribe route validates input', async
 });
 
 test.describe('public profile document semantics @regression', () => {
-  test.skip(!hasDatabase, 'Profile document semantics require a real database');
-
   test('a seeded public profile remains a successful document', async ({
     page,
   }) => {
+    test.skip(!hasDatabase, 'The seeded profile requires a real database');
     const response = await page.goto('/dualipa', {
       waitUntil: 'domcontentloaded',
     });
@@ -306,12 +305,17 @@ test.describe('public profile document semantics @regression', () => {
     test(`a missing valid handle returns the canonical public 404 at ${viewport.label}`, async ({
       page,
     }) => {
+      test.skip(
+        !hasDatabase && process.env.E2E_ENVIRONMENT !== 'production',
+        'Profile document semantics require a real database on local servers'
+      );
       await page.setViewportSize({
         width: viewport.width,
         height: viewport.height,
       });
+      // Measure the rendered recovery target after the route's styles load.
       const response = await page.goto('/nonexistent-artist', {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'load',
       });
 
       expect(response?.status()).toBe(404);
@@ -331,6 +335,7 @@ test.describe('public profile document semantics @regression', () => {
         .getByRole('link', { name: 'Go home' });
       await expect(homeAction).toHaveAttribute('href', '/');
       const assertRecoveryTargetSize = async () => {
+        await expect(homeAction).toBeVisible();
         const box = await homeAction.boundingBox();
         expect(box, 'Public 404 action has no rendered target').not.toBeNull();
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
