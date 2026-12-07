@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   referencePackRequirement,
@@ -117,8 +117,15 @@ describe('design reference packs', () => {
       }
       const stillDir = 'docs/pen-stills/golden-path';
       mkdirSync(join(fixture, stillDir), { recursive: true });
-      for (const dir of ['docs/design-system', 'docs/pen-stills/home']) {
-        symlinkSync(join(root, dir), join(fixture, dir), 'junction');
+      for (const path of [
+        'docs/design-system/cert-screens.json',
+        'docs/design-system/component-ownership.json',
+        'docs/design-system/pen-bindings.json',
+        'docs/pen-stills/home',
+      ]) {
+        const target = join(fixture, path);
+        mkdirSync(dirname(target), { recursive: true });
+        symlinkSync(join(root, path), target);
       }
       const manifest = join(stillDir, 'manifest.json');
       writeFileSync(
