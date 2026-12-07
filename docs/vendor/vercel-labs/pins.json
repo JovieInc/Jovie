@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "reviewedAt": "2026-09-12",
-  "issue": "JOV-6188",
+  "reviewedAt": "2026-12-07",
+  "issue": "JOV-16937",
   "catalogSource": {
     "repo": "vercel-labs/agent-skills",
-    "ref": "063bee94c3f4df8453406c830b0a7df0f2860278"
+    "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
   },
   "handbooks": {
     "vercel-labs/web-interface-guidelines": {
-      "ref": "e3d624baaf29dc1fc645aff3e38f03e564d2d6b1",
+      "ref": "434b7f91364665f2f733b310ec54809bf8f37937",
       "path": "docs/vendor/vercel-labs/web-interface-guidelines/command.md",
       "sourcePath": "command.md",
-      "sha256": "5a775e6411f790f518dbc9c1fa7c50a89e6873502d9a3530a6eb223a590bcfe8",
+      "sha256": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234",
       "role": "pinned-ui-handbook",
       "productSkill": false,
       "note": "Fetched mutable main is forbidden. Uncovered checks are folded into design-review."

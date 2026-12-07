@@ -103,3 +103,14 @@ Report:
 If no skill clears the review, perform the task with existing capabilities or
 create a Jovie-owned skill. Do not install a weak match merely to satisfy the
 search.
+
+## Existing Vercel ecosystem coverage
+
+For Next.js, React, Vercel tooling, AI SDK or Eve, load the existing
+`vercel-ecosystem` router before searching or installing. Current reviewed
+references and canonical skill aliases are in
+`docs/agent-context/vercel-ecosystem.md`; new upstream entries are discovered
+by the registered skill-pack freshness workflow. The direct-install exclusions
+above do not prohibit task-scoped use of its reviewed Markdown references.
+Keep Jovie's design/voice and permission overrides. Never install a whole
+upstream source to satisfy a cross-reference.

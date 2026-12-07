@@ -38,14 +38,15 @@ dogfooders, `early_access` cohort, then everyone.
 
 ## Load context on demand
 
-Read the relevant rule before editing its area. Don't preload docs, skills,
-guides or search results. Start with `rg`; read bounded sections, expand on doubt. One canonical copy per instruction.
-Context: [agent context](docs/agent-context/README.md).
+Read scoped rules before edits. Load context on demand; use `rg`, expand
+reads when needed, and keep one canonical instruction copy.
+[More context](docs/agent-context/README.md).
 
 | Task | Read |
 |---|---|
 | Goals | [TRUTH](canon/TRUTH.md), [FLEET](canon/FLEET.md#current-bottleneck) |
 | Libraries | [docs first](docs/agent-context/LIBRARY_DOCS.md) |
+| Vercel/React | [skills](.claude/skills/vercel-ecosystem/SKILL.md) |
 | Environment/tooling | [environment](.claude/rules/environment.md) |
 | TypeScript, React, boundaries, prior art | [code-style](.claude/rules/code-style.md) |
 | DB/migrations | [db](.claude/rules/db.md) |
