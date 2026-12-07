@@ -11,7 +11,6 @@ import { ChevronDown, Search } from 'lucide-react';
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -19,7 +18,6 @@ import {
 } from 'react';
 import { ComboboxDropdown } from './ComboboxDropdown';
 import type { ComboboxOption, ComboboxProps } from './types';
-import { useComboboxKeyboard } from './useComboboxKeyboard';
 
 export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
   (
@@ -42,13 +40,11 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     ref
   ) => {
     const [query, setQuery] = useState('');
-    const [activeIndex, setActiveIndex] = useState<number>(-1);
     const inputId = useId();
     const listboxId = useId();
     const errorId = useId();
     const optionsRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const [isOpen, setIsOpen] = useState(false);
 
     // Memoize filtered options for better performance
     const filteredOptions = useMemo(() => {
@@ -62,49 +58,24 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         .slice(0, maxDisplayedOptions);
     }, [options, query, maxDisplayedOptions]);
 
-    // Reset active index when filtered options change
-    useEffect(() => {
-      setActiveIndex(filteredOptions.length > 0 ? 0 : -1);
-    }, [filteredOptions]);
-
-    // Scroll active option into view
-    useEffect(() => {
-      if (isOpen && activeIndex >= 0 && optionsRef.current) {
-        const activeOption = optionsRef.current.querySelector(
-          `[data-index="${activeIndex}"]`
-        );
-        if (activeOption) {
-          activeOption.scrollIntoView({ block: 'nearest' });
-        }
-      }
-    }, [activeIndex, isOpen]);
-
     const handleSelect: (option: ComboboxOption | null) => void = useCallback(
       (option: ComboboxOption | null) => {
-        if (option) {
+        if (
+          option &&
+          !isLoading &&
+          filteredOptions.some(item => item.id === option.id)
+        ) {
           onChange(option);
         }
         setQuery('');
-        setIsOpen(false);
       },
-      [onChange]
+      [onChange, isLoading, filteredOptions]
     );
-
-    const { handleKeyDown } = useComboboxKeyboard({
-      isOpen,
-      setIsOpen,
-      activeIndex,
-      setActiveIndex,
-      filteredOptions,
-      handleSelect,
-      inputRef,
-    });
 
     const handleInputChange = useCallback(
       (newQuery: string) => {
         setQuery(newQuery);
         onInputChange(newQuery);
-        setIsOpen(true);
       },
       [onInputChange]
     );
@@ -118,16 +89,6 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         onSubmit();
       }
     }, [onSubmit, value]);
-
-    const handleOpenChange = useCallback(
-      (open: boolean) => {
-        setIsOpen(open);
-        if (open) {
-          setActiveIndex(filteredOptions.length > 0 ? 0 : -1);
-        }
-      },
-      [filteredOptions]
-    );
 
     const isValidSelection = value !== null;
 
@@ -143,6 +104,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
 
         <HeadlessCombobox
           value={value}
+          by='id'
+          onClose={() => setQuery('')}
           onChange={val => {
             if (val) handleSelect(val);
           }}
@@ -150,10 +113,6 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
           nullable
         >
           {({ open }) => {
-            if (open !== isOpen) {
-              handleOpenChange(open);
-            }
-
             return (
               <>
                 <div
@@ -175,13 +134,6 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                       aria-controls={listboxId}
                       aria-expanded={open}
                       aria-describedby={error ? errorId : undefined}
-                      aria-activedescendant={
-                        open &&
-                        activeIndex >= 0 &&
-                        activeIndex < filteredOptions.length
-                          ? `option-${filteredOptions[activeIndex].id}`
-                          : undefined
-                      }
                       className={clsx(
                         'w-full border-0 bg-transparent outline-none ring-0 focus-visible:ring-0',
                         'px-4 py-3.5 text-sm/6 text-primary-token placeholder:text-tertiary-token',
@@ -192,7 +144,6 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                       )}
                       placeholder={placeholder}
                       onChange={event => handleInputChange(event.target.value)}
-                      onKeyDown={handleKeyDown}
                       displayValue={displayValue}
                       disabled={disabled}
                       autoComplete='off'
@@ -209,10 +160,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                       aria-label={open ? 'Close dropdown' : 'Open dropdown'}
                     >
                       {isLoading ? (
-                        <LoadingSpinner
-                          size='sm'
-                          className='text-tertiary-token'
-                        />
+                        <LoadingSpinner size='sm' />
                       ) : (
                         <ChevronDown
                           className={clsx(
