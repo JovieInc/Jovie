@@ -165,8 +165,8 @@ failed, pre-fix; fixed in summer-config #270).
 
 ### Ordinary-fleet pickup (`summer-pickup`, JOV-16952)
 
-Live emitter: summer-config `apps/summer/agent/lib/summer-stage-feed.ts`
-`pickupRows`, derived from the ordinary WorkOrder ledger
+Live emitter: the summer-config Summer stage feed's `pickupRows` builder,
+derived from the ordinary WorkOrder ledger
 (`summer-company/ordinary-work/*.json`) during the same feed rebuild — no new
 cron; rows appear when the ledger record itself changes. `entityId` =
 `<issue>@<first 8 chars of the workKey>` (one WorkOrder per acceptance
