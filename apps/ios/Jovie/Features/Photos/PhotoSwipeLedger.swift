@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// One swipe on one photo. `assetKey` is a salted hash of the PhotoKit
 /// local identifier, so the log never carries the raw identifier.
@@ -22,16 +23,19 @@ struct PhotoSwipeVerdict: Codable, Equatable, Sendable {
 struct PhotoSwipePendingKeep: Codable, Equatable, Sendable {
   let assetKey: String
   let decidedAt: Date
-  let editedFileName: String
+  let fileName: String
   let filters: [String]
 }
 
 /// Local, durable record of the swipe deck: every verdict (eval data for
 /// JOV-16624), the kept edits, and which assets were already shown.
 struct PhotoSwipeLedger: Codable, Equatable, Sendable {
-  static let undoWindow: TimeInterval = 10 * 60
+  static let undoWindow: TimeInterval = 5
 
-  private(set) var salt: String
+  fileprivate var salt = ""
+  private enum CodingKeys: String, CodingKey {
+    case verdicts, pendingKeeps, decidedKeys
+  }
   private(set) var verdicts: [PhotoSwipeVerdict] = []
   private(set) var pendingKeeps: [PhotoSwipePendingKeep] = []
   private(set) var decidedKeys: Set<String> = []
@@ -47,6 +51,11 @@ struct PhotoSwipeLedger: Codable, Equatable, Sendable {
 
   func hasDecided(localIdentifier: String) -> Bool {
     decidedKeys.contains(assetKey(for: localIdentifier))
+  }
+
+  func remainingToday(now: Date = Date(), calendar: Calendar = .current) -> Int {
+    let reviewed = verdicts.filter { calendar.isDate($0.decidedAt, inSameDayAs: now) }.count
+    return max(0, PhotoDeckRenderer.deckSize - reviewed)
   }
 
   var keptCount: Int { pendingKeeps.count }
@@ -70,7 +79,7 @@ struct PhotoSwipeLedger: Codable, Equatable, Sendable {
     decidedKeys.remove(last.assetKey)
     var file: String?
     if let index = pendingKeeps.lastIndex(where: { $0.assetKey == last.assetKey }) {
-      file = pendingKeeps[index].editedFileName
+      file = pendingKeeps[index].fileName
       pendingKeeps.remove(at: index)
     }
     return (last, file)
@@ -96,16 +105,50 @@ struct PhotoSwipeStorage: Sendable {
     )
     let directory = base.appendingPathComponent("PhotoSwipe", isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    return PhotoSwipeStorage(directory: directory)
+    var privateDirectory = directory
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try privateDirectory.setResourceValues(values)
+    return PhotoSwipeStorage(directory: privateDirectory)
   }
 
   private var ledgerURL: URL { directory.appendingPathComponent("ledger.json") }
 
-  func loadLedger() -> PhotoSwipeLedger {
-    guard let data = FileManager.default.contents(atPath: ledgerURL.path),
-          let ledger = try? JSONDecoder().decode(PhotoSwipeLedger.self, from: data)
-    else { return PhotoSwipeLedger() }
+  func loadLedger(salt testSalt: String? = nil) throws -> PhotoSwipeLedger {
+    let salt = try testSalt ?? Self.installSalt()
+    guard FileManager.default.fileExists(atPath: ledgerURL.path) else {
+      return PhotoSwipeLedger(salt: salt)
+    }
+    guard let data = FileManager.default.contents(atPath: ledgerURL.path) else {
+      throw CocoaError(.fileReadUnknown)
+    }
+    var ledger = try JSONDecoder().decode(PhotoSwipeLedger.self, from: data)
+    ledger.salt = salt
     return ledger
+  }
+
+  private static func installSalt() throws -> String {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Jovie",
+      kSecAttrAccount as String: "photo-swipe-install-salt",
+    ]
+    while true {
+      var result: CFTypeRef?
+      let status = SecItemCopyMatching(query.merging([kSecReturnData as String: true]) { _, value in value } as CFDictionary, &result)
+      if status == errSecSuccess, let data = result as? Data, let salt = String(data: data, encoding: .utf8) {
+        return salt
+      }
+      guard status == errSecItemNotFound else { throw CocoaError(.fileReadUnknown) }
+      let salt = UUID().uuidString
+      let attributes = query.merging([
+        kSecValueData as String: Data(salt.utf8),
+        kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+      ]) { _, value in value }
+      let added = SecItemAdd(attributes as CFDictionary, nil)
+      if added == errSecSuccess { return salt }
+      guard added == errSecDuplicateItem else { throw CocoaError(.fileWriteUnknown) }
+    }
   }
 
   func save(_ ledger: PhotoSwipeLedger) throws {
@@ -113,14 +156,17 @@ struct PhotoSwipeStorage: Sendable {
     try data.write(to: ledgerURL, options: [.atomic, .completeFileProtection])
   }
 
-  func writeEdited(_ jpeg: Data, name: String) throws {
-    try jpeg.write(
+  func writeKeep(original: Data, edited: Data, name: String) throws {
+    let encoder = PropertyListEncoder()
+    encoder.outputFormat = .binary
+    let payload = try encoder.encode(["original": original, "edited": edited])
+    try payload.write(
       to: directory.appendingPathComponent(name),
       options: [.atomic, .completeFileProtection]
     )
   }
 
-  func deleteEdited(name: String) {
+  func deleteKeep(name: String) {
     try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
   }
 }

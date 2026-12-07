@@ -11,6 +11,7 @@ struct LibrarySurfaceView: View {
   let onSelectAsset: (LibraryAsset) -> Void
   @State private var filter: LibraryFilter = .all
   @State private var query = ""
+  @State private var photoSwipe = PhotoSwipeModel()
   @State private var localVideoAssets: [LibraryAsset] = []
   @State private var openCollection: LibraryCollection?
 
@@ -77,7 +78,7 @@ struct LibrarySurfaceView: View {
         case .ideas:
           ideasEmpty
         case .photos:
-          PhotoSwipeView()
+          PhotoSwipeView(model: photoSwipe)
         }
       }
     }
