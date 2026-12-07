@@ -4017,6 +4017,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/approvals/[id]/decision",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/approvals/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/approvals",

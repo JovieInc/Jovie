@@ -1,0 +1,312 @@
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST } from '@/app/api/mobile/v1/approvals/[id]/decision/route';
+import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
+import type { QueuedApproval } from '@/lib/approvals/queue';
+import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
+
+const mocks = vi.hoisted(() => ({
+  resolveProfile: vi.fn(),
+  isAdmin: vi.fn(),
+  authorizeFounder: vi.fn(),
+  assertPrivacyUnlocked: vi.fn(),
+  listOpen: vi.fn(),
+  find: vi.fn(),
+  claim: vi.fn(),
+  release: vi.fn(),
+  recordAction: vi.fn(),
+  refill: vi.fn(),
+  sourceDecision: vi.fn(),
+  captureError: vi.fn(),
+}));
+
+vi.mock('@/lib/mobile/ready-profile-route', () => ({
+  resolveMobileReadyProfile: mocks.resolveProfile,
+}));
+vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
+vi.mock('@/lib/ovie/summer-founder-auth', () => ({
+  authorizeFounderSummerUser: mocks.authorizeFounder,
+}));
+vi.mock('@/lib/approvals/queue-store.server', () => ({
+  dbApprovalQueueStore: { get: mocks.find, listOpen: mocks.listOpen },
+}));
+vi.mock('@/lib/approvals/queue.server', () => ({
+  approvalQueue: {
+    claim: mocks.claim,
+    release: mocks.release,
+    recordAction: mocks.recordAction,
+    refill: mocks.refill,
+    listOpen: mocks.listOpen,
+  },
+}));
+vi.mock('@/lib/ovie/summer-cards.server', () => ({
+  decideNativeSummerCard: mocks.sourceDecision,
+}));
+vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
+vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/ovie/privacy-lock/server')>();
+  return { ...actual, assertOviePrivacyUnlocked: mocks.assertPrivacyUnlocked };
+});
+
+const approval: QueuedApproval = {
+  contract: APPROVAL_CONTRACT,
+  id: 'approval-1',
+  recipientUserId: 'creator-1',
+  workspace: 'customer',
+  source: 'profile-approval',
+  sourceRef: 'profile-approval-1',
+  revision: 'revision-1',
+  dedupeKey: 'dedupe-1',
+  title: 'Review the profile artwork?',
+  recommendation: 'Keep the current crop.',
+  facts: ['The crop matches the approved version.'],
+  risk: 'low',
+  screenshotUrl: null,
+  deepLink: '/app/inbox',
+  decisionDefault: null,
+  state: 'open',
+  createdAt: '2026-12-06T00:00:00.000Z',
+  decidedAt: null,
+  decision: null,
+  decidedVia: null,
+  rank: 2,
+  payload: { internal: 'not for the client' },
+  claimedBy: 'internal-lease-owner',
+  leaseExpiresAt: null,
+};
+
+const queuedTaste: QueuedApproval = {
+  ...approval,
+  id: '38b825bb-9371-4ca8-b9aa-5da61c54f2e3',
+  workspace: 'ov',
+  recipientUserId: 'ov:founder',
+  source: 'summer',
+  sourceRef: 'sc_fixture',
+  revision: 'a'.repeat(32),
+  payload: { kind: 'taste', idempotencyKey: 'fixture-taste' },
+  claimedBy: null,
+};
+
+function decide(
+  body: Record<string, unknown> = {},
+  options: {
+    workspace?: string;
+    bearer?: boolean;
+    id?: string;
+  } = {}
+) {
+  const id = options.id ?? queuedTaste.id;
+  const workspace = options.workspace ?? 'ov';
+  const request = new NextRequest(
+    `https://jov.ie/api/mobile/v1/approvals/${id}/decision?workspace=${workspace}`,
+    {
+      method: 'POST',
+      headers: {
+        ...(options.bearer === false
+          ? {}
+          : { authorization: 'Bearer test-session' }),
+        'content-type': 'application/json',
+        cookie: 'unrelated=browser',
+      },
+      body: JSON.stringify({
+        decision: 'approve',
+        via: 'app',
+        revision: queuedTaste.revision,
+        ...body,
+      }),
+    }
+  );
+  return POST(request, { params: Promise.resolve({ id }) });
+}
+
+describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.resolveProfile.mockResolvedValue({
+      ok: true,
+      context: { clerkUserId: 'operator-1', sessionId: 'native-session-1' },
+    });
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.find.mockResolvedValue(queuedTaste);
+    mocks.claim.mockResolvedValue(queuedTaste);
+    mocks.release.mockResolvedValue(true);
+    mocks.listOpen.mockResolvedValue([]);
+    mocks.sourceDecision.mockResolvedValue({
+      outcome: 'recorded',
+      duplicate: false,
+    });
+    mocks.recordAction.mockResolvedValue({
+      outcome: 'recorded',
+      duplicate: false,
+      open: [],
+    });
+  });
+
+  it('returns the same native observation contract from the existing queue after one scoped decision', async () => {
+    const next = { ...queuedTaste, id: '79a98840-698f-4063-8cfe-1eb008166033' };
+    mocks.recordAction.mockResolvedValue({
+      outcome: 'recorded',
+      duplicate: false,
+      open: [next],
+    });
+    const response = await decide({ risk: 'anything', actorUserId: 'spoofed' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.assertPrivacyUnlocked).toHaveBeenCalledExactlyOnceWith({
+      userId: 'operator-1',
+      sessionId: 'native-session-1',
+    });
+    expect(mocks.sourceDecision).toHaveBeenCalledExactlyOnceWith({
+      id: queuedTaste.sourceRef,
+      revision: queuedTaste.revision,
+      decision: 'approve',
+      decidedBy: 'operator-1',
+    });
+    expect(mocks.recordAction).toHaveBeenCalledExactlyOnceWith({
+      itemId: queuedTaste.id,
+      decision: 'approve',
+      holder: mocks.claim.mock.calls[0]?.[1],
+      via: 'app',
+    });
+    expect(mocks.release).not.toHaveBeenCalled();
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+    expect(mocks.refill).not.toHaveBeenCalled();
+    const body = await response.json();
+    expect(body).toMatchObject({
+      decision: 'approve',
+      duplicate: false,
+      observation: {
+        contract: APPROVAL_CONTRACT,
+        workspace: 'ov',
+        pendingCount: 1,
+        items: [{ id: next.id, availableDecisions: ['approve', 'reject'] }],
+      },
+    });
+    expect(body.observation.items[0]).not.toHaveProperty('payload');
+  });
+
+  it('replays the matching decision and rejects a conflicting decision without a second write', async () => {
+    mocks.find.mockResolvedValue({
+      ...queuedTaste,
+      state: 'decided',
+      decision: 'approve',
+    });
+    const replay = await decide();
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({
+      duplicate: true,
+      decision: 'approve',
+    });
+    expect((await decide({ decision: 'reject' })).status).toBe(409);
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    expect(mocks.recordAction).not.toHaveBeenCalled();
+    expect(mocks.refill).toHaveBeenCalledExactlyOnceWith({
+      workspace: 'ov',
+      recipientUserId: 'ov:founder',
+    });
+  });
+
+  it('repairs a queue failure after a recorded source decision and carries the replay result', async () => {
+    mocks.recordAction.mockRejectedValueOnce(new Error('queue unavailable'));
+    const failure = await decide();
+    expect(failure.status).toBe(503);
+    expect(mocks.release).toHaveBeenCalledExactlyOnceWith(
+      queuedTaste.id,
+      mocks.claim.mock.calls[0]?.[1]
+    );
+    mocks.sourceDecision.mockResolvedValueOnce({
+      outcome: 'recorded',
+      duplicate: true,
+    });
+    const replay = await decide();
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({
+      duplicate: true,
+      decision: 'approve',
+    });
+    expect(mocks.recordAction).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a claim-verification card even if somebody classified it as low-risk taste', async () => {
+    mocks.find.mockResolvedValue({
+      ...queuedTaste,
+      payload: { kind: 'taste', idempotencyKey: 'claim-verification_fixture' },
+    });
+    const response = await decide({ decision: 'reject', risk: 'low' });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'decision_not_supported' });
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, { ...queuedTaste, risk: 'spend' }],
+    [404, { ...queuedTaste, recipientUserId: 'another-user' }],
+    [404, { ...queuedTaste, workspace: 'customer' }],
+    [409, { ...queuedTaste, revision: 'b'.repeat(32) }],
+    [410, { ...queuedTaste, state: 'superseded' }],
+  ])(
+    'refuses status %s before claiming a card or calling the source',
+    async (status, item) => {
+      mocks.find.mockResolvedValue(item);
+      expect((await decide()).status).toBe(status);
+      expect(mocks.claim).not.toHaveBeenCalled();
+      expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    }
+  );
+
+  it('rejects a browser-only request and a locked native session before reading an item', async () => {
+    expect((await decide({}, { bearer: false })).status).toBe(401);
+    mocks.assertPrivacyUnlocked.mockRejectedValueOnce(
+      new OviePrivacyLockError(
+        'PRIVACY_UNLOCK_REQUIRED',
+        'Unlock Ovie to continue.'
+      )
+    );
+    expect((await decide()).status).toBe(403);
+    expect(mocks.find).not.toHaveBeenCalled();
+  });
+
+  it('refuses to write when another caller holds the queue lease', async () => {
+    mocks.claim.mockResolvedValue(null);
+    expect((await decide()).status).toBe(409);
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['unsupported', 403],
+    ['closed', 410],
+    ['conflict', 409],
+  ])(
+    'releases the lease when the current source reports %s',
+    async (outcome, status) => {
+      mocks.sourceDecision.mockResolvedValue({ outcome });
+      expect((await decide()).status).toBe(status);
+      expect(mocks.recordAction).not.toHaveBeenCalled();
+      expect(mocks.release).toHaveBeenCalledExactlyOnceWith(
+        queuedTaste.id,
+        mocks.claim.mock.calls[0]?.[1]
+      );
+    }
+  );
+
+  it('releases the lease when the queue refuses to settle the recorded source outcome', async () => {
+    mocks.recordAction.mockResolvedValue({
+      outcome: 'conflict',
+      item: queuedTaste,
+      open: [],
+    });
+    expect((await decide()).status).toBe(409);
+    expect(mocks.release).toHaveBeenCalledOnce();
+  });
+
+  it('rejects malformed ID and push delivery for this app-only path before its lookup', async () => {
+    expect((await decide({}, { id: 'plain-string' })).status).toBe(404);
+    expect((await decide({ via: 'push' })).status).toBe(400);
+    expect(mocks.find).not.toHaveBeenCalled();
+  });
+});

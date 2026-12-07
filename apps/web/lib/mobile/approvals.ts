@@ -1,7 +1,11 @@
 import 'server-only';
 
 import type { AccessPolicy } from '@/lib/api/route-pipeline';
-import { APPROVAL_CONTRACT, type ApprovalItem } from '@/lib/approvals/contract';
+import {
+  APPROVAL_CONTRACT,
+  type ApprovalDecision,
+  type ApprovalItem,
+} from '@/lib/approvals/contract';
 import {
   type ApprovalQueueIdentity,
   OVIE_FOUNDER_QUEUE,
@@ -9,6 +13,7 @@ import {
 } from '@/lib/approvals/queue';
 import { privacyErrorResponse } from '@/lib/ovie/privacy-lock/access';
 import { assertOviePrivacyUnlocked } from '@/lib/ovie/privacy-lock/server';
+import { supportsNativeSummerDecision } from '@/lib/ovie/summer-card-decision-policy';
 import {
   summerBuyerScreenshotHref,
   summerBuyerScreenshotSchema,
@@ -21,7 +26,12 @@ function deny(error: string, status: number) {
   return { ok: false as const, status, body: { error } };
 }
 
-export const mobileApprovalAccess: AccessPolicy<ApprovalQueueIdentity> = {
+export interface MobileApprovalAccess {
+  readonly scope: ApprovalQueueIdentity;
+  readonly actorUserId: string;
+}
+
+export const mobileApprovalAccess: AccessPolicy<MobileApprovalAccess> = {
   name: 'mobile-approval-recipient',
   async authorize(request) {
     const bearer = request.headers.get('authorization');
@@ -70,10 +80,13 @@ export const mobileApprovalAccess: AccessPolicy<ApprovalQueueIdentity> = {
 
     return {
       ok: true,
-      auth:
-        workspace === 'ov'
-          ? OVIE_FOUNDER_QUEUE
-          : { workspace, recipientUserId },
+      auth: {
+        scope:
+          workspace === 'ov'
+            ? OVIE_FOUNDER_QUEUE
+            : { workspace, recipientUserId },
+        actorUserId: recipientUserId,
+      },
     };
   },
 };
@@ -87,9 +100,19 @@ function protectedScreenshotPath(item: QueuedApproval): string | null {
   return capture.success ? summerBuyerScreenshotHref(capture.data) : null;
 }
 
+export function isNativeDecisionSupported(item: QueuedApproval): boolean {
+  return (
+    item.workspace === 'ov' &&
+    item.source === 'summer' &&
+    item.risk === 'low' &&
+    supportsNativeSummerDecision(item.payload)
+  );
+}
+
 /** Keep producer payloads and queue bookkeeping server-side. */
 function mobileApproval(item: QueuedApproval): ApprovalItem & {
   readonly protectedScreenshotPath: string | null;
+  readonly availableDecisions: readonly ApprovalDecision[];
 } {
   return {
     contract: item.contract,
@@ -106,6 +129,9 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
     risk: item.risk,
     screenshotUrl: item.screenshotUrl,
     protectedScreenshotPath: protectedScreenshotPath(item),
+    availableDecisions: isNativeDecisionSupported(item)
+      ? ['approve', 'reject']
+      : [],
     deepLink: item.deepLink,
     decisionDefault: item.decisionDefault,
     state: item.state,

@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { defineRoute, type RouteHandlerInput } from '@/lib/api/route-pipeline';
-import type { ApprovalQueueIdentity } from '@/lib/approvals/queue';
 import { dbApprovalQueueStore } from '@/lib/approvals/queue-store.server';
 import { captureError } from '@/lib/error-tracking';
 import {
+  type MobileApprovalAccess,
   mobileApprovalAccess,
   mobileApprovalEnvelope,
 } from '@/lib/mobile/approvals';
@@ -16,10 +16,10 @@ const route = '/api/mobile/v1/approvals';
 async function listApprovals({
   auth,
   responseHeaders,
-}: RouteHandlerInput<ApprovalQueueIdentity>) {
+}: RouteHandlerInput<MobileApprovalAccess>) {
   try {
-    const open = await dbApprovalQueueStore.listOpen(auth);
-    return NextResponse.json(mobileApprovalEnvelope(auth, open), {
+    const open = await dbApprovalQueueStore.listOpen(auth.scope);
+    return NextResponse.json(mobileApprovalEnvelope(auth.scope, open), {
       headers: responseHeaders,
     });
   } catch (error) {
