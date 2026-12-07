@@ -106,6 +106,10 @@ enum NativeAuthPlatform {
 #else
   static let storagePrefix = "ie.jov.Jovie"
   static let service = "ie.jov.Jovie"
+  static let client = "ios"
+  static let callbackScheme = "ie.jov.jovie"
+  static let completionPath = "/auth/ios/complete"
+  static let pendingVerifierKey = storagePrefix + ".auth.pendingCodeVerifier"
   private static let productionDefaults = UserDefaults.standard
 #endif
   // Separate configuration lock: diagnostics can run inside the session lock.

@@ -19,8 +19,8 @@ once in the background, start every agent from the prepared disk.
     scripts/agent/worktree-new --status
 
 Every shared cache lives under one root, `$JOVIE_CACHE_ROOT` (default `~/.cache/jovie`).
-The pool is regenerable: it never fills below MIN_FREE_GB, `disk_guard` drains it at
-critical disk, and a slot older than SLOT_MAX_AGE_S is rebuilt. The pnpm store
+The pool is regenerable: it protects dispatch disk headroom and rebuilds stale slots.
+`disk_guard` can reclaim idle slots before admission is blocked. The pnpm store
 (`pnpm store path`) is shared too and is never pruned while worktrees install from it.
 """
 from __future__ import annotations
@@ -38,6 +38,7 @@ from contextlib import contextmanager
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lifecycle  # noqa: E402
+from disk_headroom import GIB, existing_parent, pool_disk_usage, pool_has_headroom  # noqa: E402
 from worktree_pool_bootstrap import install_pool_dependencies  # noqa: E402
 
 CACHE_ROOT = Path(os.environ.get("JOVIE_CACHE_ROOT", Path.home() / ".cache" / "jovie"))
@@ -108,20 +109,9 @@ def pool_dir(repo: Path, root: Path | None = None) -> Path:
     return (root or CACHE_ROOT) / "worktree-pool" / key
 
 
-def existing_parent(path: Path) -> Path:
-    path = path.absolute()
-    while not path.exists():
-        path = path.parent
-    return path
-
-
 def same_volume(a: Path, b: Path) -> bool:
     """`git worktree move` is a rename; across volumes it would copy 4 GB instead."""
     return os.stat(existing_parent(a)).st_dev == os.stat(existing_parent(b)).st_dev
-
-
-def free_gb(path: Path) -> float:
-    return shutil.disk_usage(existing_parent(path)).free / 2**30
 
 
 def ready_slots(pool: Path, now: float | None = None) -> list[Path]:
@@ -278,12 +268,14 @@ def recycle(repo: Path, path: Path, base: str = "origin/main", size: int = POOL_
             if not enabled() or not path.is_dir() or (path / PRESERVED_REPAIR).exists() or not is_clean(path):
                 return None
             pool = pool_dir(repo, root)
-            if not same_volume(pool, path) or len(ready_slots(pool)) >= size or free_gb(pool) < min_free_gb:
+            if not same_volume(pool, path) or len(ready_slots(pool)) >= size or not pool_has_headroom(pool, min_free_gb):
                 return None
             slot = pool / f"slot-{uuid.uuid4().hex[:8]}"
             run(["git", "checkout", "-q", "--detach", base], cwd=path, log=log, timeout=300)
             run(["git", "clean", "-ffdxq"] + [arg for keep in RECYCLE_KEEP for arg in ("-e", keep)],
                 cwd=path, log=log, timeout=900)
+            if not pool_has_headroom(pool, min_free_gb):
+                return None
             pool.mkdir(parents=True, exist_ok=True)
             run(["git", "worktree", "move", str(path), str(slot)], cwd=repo, log=log, timeout=120)
             moved = True
@@ -310,12 +302,13 @@ def recycle(repo: Path, path: Path, base: str = "origin/main", size: int = POOL_
 
 def fill(repo: Path, size: int = POOL_SIZE, base: str = "origin/main", warm: bool = True, log=None,
          root: Path | None = None, min_free_gb: float = MIN_FREE_GB) -> list[str]:
-    """Top the pool up to `size` slots. One filler per pool (non-blocking lock); refuses
-    to spend disk below `min_free_gb`. Returns the actions taken."""
+    """Top up the pool; serialize slot builds across repositories sharing the cache root."""
     pool = pool_dir(repo, root)
     pool.mkdir(parents=True, exist_ok=True)
     actions: list[str] = []
-    with open(pool / ".fill.lock", "w") as lock:
+    with slot_lease(pool.parent) as root_owned, open(pool / ".fill.lock", "a") as lock:
+        if not root_owned:
+            return ["busy: another filler owns the cache root"]
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -340,8 +333,8 @@ def fill(repo: Path, size: int = POOL_SIZE, base: str = "origin/main", warm: boo
                 actions.append(f"removed stale {child.name}")
         lifecycle.run(["git", "worktree", "prune"], cwd=repo, capture_output=True)
         while len(ready_slots(pool)) < size:
-            if free_gb(pool) < min_free_gb:
-                actions.append(f"stopped: {free_gb(pool):.0f} GiB free < {min_free_gb:.0f} GiB floor")
+            if not pool_has_headroom(pool, min_free_gb, refill=True):
+                actions.append("stopped: insufficient or unobservable disk headroom for a new pool slot")
                 break
             slot = pool / f"slot-{uuid.uuid4().hex[:8]}"
             try:
@@ -355,6 +348,8 @@ def fill(repo: Path, size: int = POOL_SIZE, base: str = "origin/main", warm: boo
                                    stderr=subprocess.STDOUT, timeout=1800, env=node_env(slot))
                 if not is_clean(slot):
                     raise RuntimeError("install or warm-up left tracked changes")
+                if not pool_has_headroom(pool, min_free_gb):
+                    raise RuntimeError("insufficient or unobservable disk headroom after building the slot")
             except (subprocess.SubprocessError, OSError, RuntimeError) as error:
                 remove_worktree(repo, slot, log)
                 actions.append(f"failed {slot.name}: {str(error)[:200]}")
@@ -379,13 +374,12 @@ def drain(repo: Path, root: Path | None = None, log=None) -> list[str]:
 
 
 def shed(repo: Path, root: Path | None = None, min_free_gb: float = MIN_FREE_GB) -> list[str]:
-    """Disk pressure: below the same floor `fill` refuses to build under, the pool goes,
-    so a sweep and a refill never fight over the same gigabytes."""
+    """Reclaim idle slots at the retention floor without consuming refill hysteresis."""
     try:
         pool = pool_dir(repo, root)
     except (subprocess.SubprocessError, OSError):
         return []  # not a git checkout, so it has no pool
-    if not pool.exists() or free_gb(pool) >= min_free_gb:
+    if not pool.exists() or pool_has_headroom(pool, min_free_gb) is not False:
         return []
     return drain(repo, root)
 
@@ -436,8 +430,10 @@ def guarded_main(argv: list[str] | None = None) -> int:
     os.environ.update(node_env(repo))
     if args.status:
         pool = pool_dir(repo)
-        print(f"pool {pool}\nready {len(ready_slots(pool))}/{args.size}\nfree {free_gb(pool):.0f} GiB "
-              f"(floor {MIN_FREE_GB:.0f})\nenabled {enabled()}")
+        usage = pool_disk_usage(pool)
+        free = f"{usage.free / GIB:.0f} GiB" if usage else "unknown"
+        print(f"pool {pool}\nready {len(ready_slots(pool))}/{args.size}\nfree {free} "
+              f"(configured minimum {MIN_FREE_GB:.0f} GiB)\nenabled {enabled()}")
         return 0
     if args.drain:
         print("\n".join(drain(repo)) or "pool empty")

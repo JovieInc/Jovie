@@ -1,25 +1,42 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  issuer: undefined as unknown as OvieOAuthIssuer,
+}));
+vi.mock('@/lib/ovie/mcp/oauth-server', () => ({
+  getDurableOvieOAuthIssuer: () => m.issuer,
+}));
+
 import {
   getOvieOAuthIssuer,
+  type OvieOAuthIssuer,
   ovieIssuerSecret,
   pkceS256,
 } from '@/lib/ovie/mcp/oauth';
+import { MemoryOvieOAuthGrantStore } from '@/lib/ovie/mcp/oauth-grant-store';
 import { POST } from './route';
 
 describe('POST /api/ovie/oauth/token', () => {
+  beforeEach(() => {
+    m.issuer = getOvieOAuthIssuer('route-test-secret', {
+      grantStore: new MemoryOvieOAuthGrantStore(),
+      isCurrentFounder: async () => true,
+    });
+  });
+
   it('exchanges refresh_token grant', async () => {
-    const issuer = getOvieOAuthIssuer('route-test-secret');
+    const issuer = m.issuer;
     const redirectUri = 'https://chatgpt.com/connector/oauth/callback';
     const verifier = 'verifier-abcdefghijklmnopqrstuvwxyz0123456789';
     const client = issuer.registerClient({ redirect_uris: [redirectUri] });
-    const code = issuer.issueCode({
+    const code = await issuer.issueCode({
       clientId: client.client_id,
       redirectUri,
       codeChallenge: pkceS256(verifier),
       subject: 'tim',
       isAdmin: true,
     });
-    const initial = issuer.exchangeToken({
+    const initial = await issuer.exchangeToken({
       clientId: client.client_id,
       redirectUri,
       code,

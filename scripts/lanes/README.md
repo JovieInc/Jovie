@@ -827,11 +827,15 @@ admission ceiling, account scope, service, or purchasing policy changes here.
 (default 2) detached worktrees per repository, each installed and with a warm web
 `tsbuildinfo`, under `$JOVIE_CACHE_ROOT/worktree-pool/<hash of git common dir>/`
 (default `~/.cache/jovie`). Taking a slot is `git worktree move` + checkout of the new
-branch + an incremental install. A fill is one detached process per pool (flock), runs
-after every take, rebuilds slots older than 3 days, and never builds below
-`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30). `disk_guard` drains idle slots once free
-space is under that same floor, so a sweep and a refill never fight. Disk-cleanup agents
-must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
+branch + an incremental install. Detached fills serialize across repositories sharing
+one cache root. A fill rebuilds slots older than three days and adds one slot at a time.
+The actual pool filesystem must retain the larger of
+`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30 GiB) and the dispatcher's disk floor plus
+1 GiB. A fresh slot also requires a 7 GiB build reserve before allocation. The filler
+checks retention again before publishing readiness and discards an unpublished slot if
+a concurrent writer spent the margin. Recycle and the disk pressure sweep use the
+retention floor, so a newly built slot can remain available when another refill cannot
+safely start. Disk-cleanup agents must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
 `scripts/agent/worktree-new --drain` to reclaim pool space. Tests and
 `JOVIE_WORKTREE_POOL=0` never touch the pool.
 Per-slot directory locks span claim/move and recycle/ready publication; stale fill

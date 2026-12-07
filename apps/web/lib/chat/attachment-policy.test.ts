@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  chatMessagesContainAttachments,
   chatModelsAcceptFileInput,
   describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
@@ -62,6 +63,23 @@ describe('chat upload URL policy', () => {
 });
 
 describe('chat message part validation', () => {
+  it('detects current and historical file or image attachment representations', () => {
+    expect(
+      chatMessagesContainAttachments([
+        { parts: [{ type: 'file' }] },
+        { parts: [{ type: 'text', text: 'later text-only turn' }] },
+      ])
+    ).toBe(true);
+    expect(
+      chatMessagesContainAttachments([{ parts: [{ type: 'image' }] }])
+    ).toBe(true);
+    expect(
+      chatMessagesContainAttachments([
+        { parts: [{ type: 'text', text: 'ordinary request' }] },
+      ])
+    ).toBe(false);
+  });
+
   it.each(UPLOADABLE_FILE_CONTENT_TYPES)(
     'preserves the upload policy MIME %s',
     mediaType => {

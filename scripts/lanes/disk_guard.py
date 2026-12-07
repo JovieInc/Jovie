@@ -36,12 +36,12 @@ import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
+from disk_headroom import DISPATCH_CRITICAL_PCT as CRITICAL_PCT, dispatch_free_pct  # noqa: E402
 
 # One threshold (Gem 2026-10-12 04:12Z): autoscale stops growth at or below this free %, so the
 # sweep must already run there. At exactly 15% growth was blocked and nothing was reclaimed
 # while ~178 GB of retired workspaces sat on disk.
 LOW_PCT = float(autoscale.DISK_INCREASE_MIN)
-CRITICAL_PCT = 5.0
 DERIVED_DATA_IDLE_S = 5 * 3600
 WORKTREE_IDLE_S = 12 * 3600
 DERIVED_DATA_ROOT = Path(os.environ.get("LANES_DERIVED_DATA",
@@ -73,7 +73,7 @@ def free_pct(path: Path) -> float | None:
         usage = shutil.disk_usage(path)
     except OSError:
         return None
-    return round(100 * usage.free / usage.total, 1) if usage.total else None
+    return dispatch_free_pct(usage.total, usage.free)
 
 
 def lanes_mounts(state: Path) -> list[Path]:

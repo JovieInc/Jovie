@@ -5,6 +5,13 @@ export const OVIE_DATA_FILES = [
   'apps/web/app/api/webhooks/linear/provider-timing.ts',
   'apps/web/app/api/webhooks/linear/route.ts',
   'apps/web/lib/ovie/linear-issue-snapshot.server.ts',
+  // Ovie OAuth handles protocol messages and Redis grant state.
+  'apps/web/app/api/ovie/oauth/authorize/route.ts',
+  'apps/web/app/api/ovie/oauth/revoke/route.ts',
+  'apps/web/app/api/ovie/oauth/token/route.ts',
+  'apps/web/lib/ovie/mcp/oauth-claims.ts',
+  'apps/web/lib/ovie/mcp/oauth-grant-store.ts',
+  'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16598: the durable approval queue, its store, schema, producer and
