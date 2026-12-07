@@ -6,9 +6,15 @@ struct JovieMacApp: App {
   private let content = MacDevelopmentContent.resolve(arguments: ProcessInfo.processInfo.arguments)
 
   var body: some Scene {
-    WindowGroup("Jovie Mac Development") {
-      MacDevelopmentView(content: content)
-        .preferredColorScheme(.dark)
+    Window("Jovie", id: "main") {
+      Group {
+        if content == .unavailable, let environment = MacNativeEnvironment.bundled {
+          MacLiveApprovalRoot(environment: environment)
+        } else {
+          MacDevelopmentView(content: content)
+        }
+      }
+      .preferredColorScheme(.dark)
     }
     .defaultSize(idealSize)
   }
@@ -17,6 +23,7 @@ struct JovieMacApp: App {
     #if DEBUG
     if content == .approvalPreview { return CGSize(width: 1200, height: 760) }
     #endif
+    if MacNativeEnvironment.bundled != nil { return CGSize(width: 1200, height: 760) }
     return CGSize(width: 640, height: 480)
   }
 }

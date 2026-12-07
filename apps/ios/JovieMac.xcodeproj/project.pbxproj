@@ -7,7 +7,36 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A0DEC600000000000000006F /* MobileBrowserAuthURLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000006E /* MobileBrowserAuthURLBuilder.swift */; };
 		A0DEC600000000000000004F /* MacApprovalState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000004E /* MacApprovalState.swift */; };
+		A0DEC6000000000000000303 /* MacLiveApprovalRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000302 /* MacLiveApprovalRoot.swift */; };
+		A0DEC6000000000000000301 /* MacApprovalsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000300 /* MacApprovalsClient.swift */; };
+		A0DEC6000000000000000201 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000200 /* AppState.swift */; };
+		A0DEC6000000000000000203 /* AppState+FirstValueLanding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000202 /* AppState+FirstValueLanding.swift */; };
+		A0DEC6000000000000000205 /* Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000204 /* Configuration.swift */; };
+		A0DEC6000000000000000207 /* LaunchMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000206 /* LaunchMode.swift */; };
+		A0DEC6000000000000000209 /* ScreenBrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000208 /* ScreenBrightnessManager.swift */; };
+		A0DEC600000000000000020B /* MobileAuthFinalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000020A /* MobileAuthFinalization.swift */; };
+		A0DEC600000000000000020D /* MobileAuthCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000020C /* MobileAuthCoordinator.swift */; };
+		A0DEC600000000000000020F /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000020E /* APIClient.swift */; };
+		A0DEC6000000000000000211 /* APIClient+FencedReads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000210 /* APIClient+FencedReads.swift */; };
+		A0DEC6000000000000000213 /* APIClientSessionFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000212 /* APIClientSessionFence.swift */; };
+		A0DEC6000000000000000215 /* MeRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000214 /* MeRepository.swift */; };
+		A0DEC6000000000000000217 /* MeCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000216 /* MeCache.swift */; };
+		A0DEC6000000000000000219 /* MobileMeResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000218 /* MobileMeResponse.swift */; };
+		A0DEC600000000000000021B /* MobileHomeDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000021A /* MobileHomeDataStore.swift */; };
+		A0DEC600000000000000021D /* AudienceHighlightsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000021C /* AudienceHighlightsRepository.swift */; };
+		A0DEC600000000000000021F /* MobileActionLoopInboxResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000021E /* MobileActionLoopInboxResponse.swift */; };
+		A0DEC6000000000000000221 /* MobileActionLoopCalendarResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000220 /* MobileActionLoopCalendarResponse.swift */; };
+		A0DEC6000000000000000223 /* MobileAudienceHighlightsResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000222 /* MobileAudienceHighlightsResponse.swift */; };
+		A0DEC6000000000000000225 /* Observability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000224 /* Observability.swift */; };
+		A0DEC6000000000000000227 /* ObservabilityTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000226 /* ObservabilityTypes.swift */; };
+		A0DEC6000000000000000229 /* ObservabilityRedactor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000228 /* ObservabilityRedactor.swift */; };
+		A0DEC600000000000000022B /* NoopObservabilityProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000022A /* NoopObservabilityProvider.swift */; };
+		A0DEC6000000000000000107 /* MacNativeAuthPortTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000106 /* MacNativeAuthPortTests.swift */; };
+		A0DEC6000000000000000105 /* AuthTokenExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000104 /* AuthTokenExchange.swift */; };
+		A0DEC6000000000000000103 /* MobileAuthReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000102 /* MobileAuthReturn.swift */; };
+		A0DEC6000000000000000101 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000100 /* AppRouter.swift */; };
 		A0DEC6000000000000000006 /* MacApprovalEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000005 /* MacApprovalEvidence.swift */; };
 		A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */; };
 		A0DEC6000000000000000002 /* MacApprovalPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000001 /* MacApprovalPreview.swift */; };
@@ -49,7 +78,36 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A0DEC600000000000000006E /* MobileBrowserAuthURLBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBrowserAuthURLBuilder.swift; path = Jovie/App/MobileBrowserAuthURLBuilder.swift; sourceTree = SOURCE_ROOT; };
 		A0DEC600000000000000004E /* MacApprovalState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacApprovalState.swift; path = JovieMac/MacApprovalState.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000302 /* MacLiveApprovalRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacLiveApprovalRoot.swift; path = JovieMac/MacLiveApprovalRoot.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000300 /* MacApprovalsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacApprovalsClient.swift; path = JovieMac/MacApprovalsClient.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000200 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppState.swift"; path = "Jovie/App/AppState.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000202 /* AppState+FirstValueLanding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppState+FirstValueLanding.swift"; path = "Jovie/App/AppState+FirstValueLanding.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000204 /* Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Configuration.swift"; path = "Jovie/App/Configuration.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000206 /* LaunchMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LaunchMode.swift"; path = "Jovie/App/LaunchMode.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000208 /* ScreenBrightnessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ScreenBrightnessManager.swift"; path = "Jovie/Core/ScreenBrightnessManager.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000020A /* MobileAuthFinalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileAuthFinalization.swift"; path = "Jovie/Core/MobileAuthFinalization.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000020C /* MobileAuthCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileAuthCoordinator.swift"; path = "Jovie/Features/Auth/MobileAuthCoordinator.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000020E /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "APIClient.swift"; path = "Jovie/Core/APIClient.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000210 /* APIClient+FencedReads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "APIClient+FencedReads.swift"; path = "Jovie/Core/APIClient+FencedReads.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000212 /* APIClientSessionFence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "APIClientSessionFence.swift"; path = "Jovie/Core/APIClientSessionFence.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000214 /* MeRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MeRepository.swift"; path = "Jovie/Core/MeRepository.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000216 /* MeCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MeCache.swift"; path = "Jovie/Core/MeCache.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000218 /* MobileMeResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileMeResponse.swift"; path = "Jovie/Core/MobileMeResponse.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000021A /* MobileHomeDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileHomeDataStore.swift"; path = "Jovie/Core/MobileHomeDataStore.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000021C /* AudienceHighlightsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AudienceHighlightsRepository.swift"; path = "Jovie/Core/AudienceHighlightsRepository.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000021E /* MobileActionLoopInboxResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileActionLoopInboxResponse.swift"; path = "Jovie/Core/MobileActionLoopInboxResponse.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000220 /* MobileActionLoopCalendarResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileActionLoopCalendarResponse.swift"; path = "Jovie/Core/MobileActionLoopCalendarResponse.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000222 /* MobileAudienceHighlightsResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MobileAudienceHighlightsResponse.swift"; path = "Jovie/Core/MobileAudienceHighlightsResponse.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000224 /* Observability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Observability.swift"; path = "Jovie/Core/Observability/Observability.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000226 /* ObservabilityTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ObservabilityTypes.swift"; path = "Jovie/Core/Observability/ObservabilityTypes.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000228 /* ObservabilityRedactor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ObservabilityRedactor.swift"; path = "Jovie/Core/Observability/ObservabilityRedactor.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC600000000000000022A /* NoopObservabilityProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "NoopObservabilityProvider.swift"; path = "Jovie/Core/Observability/NoopObservabilityProvider.swift"; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000106 /* MacNativeAuthPortTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacNativeAuthPortTests.swift; path = JovieMacTests/MacNativeAuthPortTests.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000104 /* AuthTokenExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthTokenExchange.swift; path = Jovie/Core/AuthTokenExchange.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000102 /* MobileAuthReturn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileAuthReturn.swift; path = Jovie/App/MobileAuthReturn.swift; sourceTree = SOURCE_ROOT; };
+		A0DEC6000000000000000100 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppRouter.swift; path = Jovie/App/AppRouter.swift; sourceTree = SOURCE_ROOT; };
 		A0DEC6000000000000000005 /* MacApprovalEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalEvidence.swift; sourceTree = "<group>"; };
 		A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreviewTests.swift; sourceTree = "<group>"; };
 		A0DEC6000000000000000001 /* MacApprovalPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApprovalPreview.swift; sourceTree = "<group>"; };
@@ -332,6 +390,7 @@
 			files = (
 				A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */,
 				E55663FD7607AEF97C8ACC9D /* MacDevelopmentBoundaryTests.swift in Sources */,
+				A0DEC6000000000000000107 /* MacNativeAuthPortTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,6 +405,33 @@
 				A076610000000000000000CB /* ChatCache.swift in Sources */,
 				A076610000000000000000CD /* NativeSessionTokenStore.swift in Sources */,
 				A076610000000000000000E1 /* NativeSessionRevoker.swift in Sources */,
+				A0DEC6000000000000000105 /* AuthTokenExchange.swift in Sources */,
+				A0DEC6000000000000000103 /* MobileAuthReturn.swift in Sources */,
+				A0DEC6000000000000000101 /* AppRouter.swift in Sources */,
+				A0DEC6000000000000000303 /* MacLiveApprovalRoot.swift in Sources */,
+				A0DEC6000000000000000301 /* MacApprovalsClient.swift in Sources */,
+				A0DEC6000000000000000201 /* AppState.swift in Sources */,
+				A0DEC6000000000000000203 /* AppState+FirstValueLanding.swift in Sources */,
+				A0DEC6000000000000000205 /* Configuration.swift in Sources */,
+				A0DEC6000000000000000207 /* LaunchMode.swift in Sources */,
+				A0DEC6000000000000000209 /* ScreenBrightnessManager.swift in Sources */,
+				A0DEC600000000000000020B /* MobileAuthFinalization.swift in Sources */,
+				A0DEC600000000000000020D /* MobileAuthCoordinator.swift in Sources */,
+				A0DEC600000000000000020F /* APIClient.swift in Sources */,
+				A0DEC6000000000000000211 /* APIClient+FencedReads.swift in Sources */,
+				A0DEC6000000000000000213 /* APIClientSessionFence.swift in Sources */,
+				A0DEC6000000000000000215 /* MeRepository.swift in Sources */,
+				A0DEC6000000000000000217 /* MeCache.swift in Sources */,
+				A0DEC6000000000000000219 /* MobileMeResponse.swift in Sources */,
+				A0DEC600000000000000021B /* MobileHomeDataStore.swift in Sources */,
+				A0DEC600000000000000021D /* AudienceHighlightsRepository.swift in Sources */,
+				A0DEC600000000000000021F /* MobileActionLoopInboxResponse.swift in Sources */,
+				A0DEC6000000000000000221 /* MobileActionLoopCalendarResponse.swift in Sources */,
+				A0DEC6000000000000000223 /* MobileAudienceHighlightsResponse.swift in Sources */,
+				A0DEC6000000000000000225 /* Observability.swift in Sources */,
+				A0DEC6000000000000000227 /* ObservabilityTypes.swift in Sources */,
+				A0DEC6000000000000000229 /* ObservabilityRedactor.swift in Sources */,
+				A0DEC600000000000000022B /* NoopObservabilityProvider.swift in Sources */,
 				A076610000000000000000CF /* MobileChatClient.swift in Sources */,
 				A076610000000000000000D1 /* NativeAPIContracts.swift in Sources */,
 				A076610000000000000000D3 /* ChatStateModels.swift in Sources */,
@@ -358,6 +444,7 @@
 				BAFBC828F71AF1EDD6AD73A4 /* MacDevelopmentContent.swift in Sources */,
 				A0DEC6000000000000000006 /* MacApprovalEvidence.swift in Sources */,
 				A0DEC6000000000000000002 /* MacApprovalPreview.swift in Sources */,
+				A0DEC600000000000000006F /* MobileBrowserAuthURLBuilder.swift in Sources */,
 				A0DEC600000000000000004F /* MacApprovalState.swift in Sources */,
 				A07571000000000000000002 /* MacComposerTextView.swift in Sources */,
 			);

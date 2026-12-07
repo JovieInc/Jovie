@@ -20,6 +20,8 @@ struct MacApprovalPreviewCard: Identifiable, Equatable {
   }
 }
 
+struct MacApprovalAccessDenied: Error {}
+
 struct MacApprovalPreviewObservation: Equatable {
   let workspace: MobileWorkspaceMode
   let sequence: Int
@@ -32,7 +34,7 @@ struct MacApprovalPreviewObservation: Equatable {
 @Observable
 final class MacApprovalPreviewState {
   enum Status: Equatable {
-    case loading, current, refreshing, stale, unavailable
+    case loading, current, refreshing, stale, unavailable, restricted
   }
 
   let workspace: MobileWorkspaceMode
@@ -54,11 +56,20 @@ final class MacApprovalPreviewState {
   }
 
   func beginRefresh() {
+    guard status != .restricted else { return }
     status = observation == nil ? .loading : .refreshing
   }
 
   func failRefresh() {
+    guard status != .restricted else { return }
     status = observation == nil ? .unavailable : .stale
+  }
+
+  private func removeRestrictedApprovals() {
+    observation = nil
+    selectedID = nil
+    lastSuccess = nil
+    status = .restricted
   }
 
   @discardableResult
@@ -69,10 +80,21 @@ final class MacApprovalPreviewState {
     let startingSequence = observation?.sequence
     beginRefresh()
     let task = Task { [weak self, workspace] in
-      let next = try? await read(workspace)
+      let result: Result<MacApprovalPreviewObservation, Error>
+      do { result = .success(try await read(workspace)) }
+      catch { result = .failure(error) }
+
       guard let self, !Task.isCancelled else { return }
       refreshTask = nil
-      if let next, receive(next) { return }
+      switch result {
+      case .success(let next):
+        if receive(next) { return }
+      case .failure(is MacApprovalAccessDenied):
+        removeRestrictedApprovals()
+        return
+      case .failure:
+        break
+      }
       if observation?.sequence == startingSequence { failRefresh() }
     }
     refreshTask = task
@@ -104,6 +126,7 @@ final class MacApprovalPreviewState {
   }
 
   func needsForegroundRefresh(now: ContinuousClock.Instant = .now) -> Bool {
+    guard status != .restricted else { return false }
     guard status == .current, let lastSuccess else { return true }
     return lastSuccess.duration(to: now) >= .seconds(30)
   }

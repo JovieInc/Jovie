@@ -145,7 +145,7 @@ private struct MacApprovalPresentation: View {
         HStack {
           Text(statusText)
           Spacer()
-          if state.status == .stale || state.status == .unavailable {
+          if state.status == .stale || state.status == .unavailable || state.status == .restricted {
             Button("Retry", action: refreshApprovals)
               .buttonStyle(.plain)
           }
@@ -371,6 +371,7 @@ private struct MacApprovalPresentation: View {
     case .refreshing: state.cards.isEmpty ? "No pending approvals" : "\(state.cards.count) pending"
     case .stale: "Showing last loaded approvals"
     case .unavailable: "Approvals unavailable"
+    case .restricted: "Access to approvals is restricted"
     }
   }
 
