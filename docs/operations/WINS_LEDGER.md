@@ -16,6 +16,25 @@ A PR with a measurable before/after fills the `## Win` section of the PR templat
 PR merges, `wins-ledger.yml` runs `node scripts/wins-ledger.mjs ingest --pr N --store` and
 writes the record to the runtime store (`summer-company/wins-ledger/<id>.json`, create-only). No bot PR: data is not shipped as PRs (JovieInc/ci `canon/COMPANY.md`, "Data vs behaviour"). Without store credentials the Win stays in the merged PR body. `## Win` of `n/a` records nothing.
 
+
+### Merge-event consumer integration
+
+The Summer/Symphony consumer can pass its authenticated GitHub
+`pull_request` snapshot to `node scripts/wins-ledger.mjs ingest-merge-event`
+on stdin, or import `ingestWinsMergeEvent` from
+`scripts/lib/wins-merge-event.mjs`. The caller owns signature verification,
+event-type selection, and retry scheduling. Use the original event snapshot
+for replay. A complete snapshot needs no GitHub enrichment. An
+`incomplete-event` result identifies a candidate whose snapshot is missing
+fields needed to ingest. Any enrichment belongs in the existing consumer.
+
+The receipt identifies the merge by repository, PR number, and merge SHA.
+The writer keeps the existing create-only ledger path so the current writer,
+feed, and receipt updates address the same record during parity testing.
+Explicitly pending wins still enter measure-due. A store failure returns
+`wins-store-unavailable` (CLI exit 75) so the consumer can retry. Keep the
+Actions writer until the consumer's replay and feed readback establish parity.
+
 ## Capture is automatic
 
 - **Required.** A PR labeled `compounding`, or titled as ci, perf, build, queue, throughput or preflight work, fails Fleet Rules until its `## Win` section has a measured win. `n/a` does not satisfy it. The failure message prints a paste-ready template.
