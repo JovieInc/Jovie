@@ -418,3 +418,26 @@ describe('source evidence certificate states', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('ChatMarkdown element overrides', () => {
+  it('merges a surface-owned element renderer over the source-markdown maps', async () => {
+    fastRender(
+      <ChatMarkdown
+        content={'![Proof sheet](https://placehold.co/640x360)'}
+        components={{
+          img: ({ alt }) => (
+            <img data-testid='override-image' alt={alt} loading='lazy' />
+          ),
+        }}
+      />
+    );
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-source-markdown="ready"]')
+      ).toBeTruthy()
+    );
+    const image = screen.getByTestId('override-image');
+    expect(image).toHaveAttribute('alt', 'Proof sheet');
+    expect(image).toHaveAttribute('loading', 'lazy');
+  });
+});

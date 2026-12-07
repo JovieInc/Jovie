@@ -6,8 +6,12 @@ import type {
   AgentRoomView,
 } from '@jovie/agent-transport-contracts/agent-room';
 import { Button, NativeSelect } from '@jovie/ui';
+import Image from 'next/image';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Components } from 'streamdown';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
+import { ChatMarkdown } from '@/components/jovie/components/ChatMarkdown';
+import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
 import { UnifiedTable } from '@/components/organisms/table/organisms/UnifiedTable';
 import type { ColumnDef } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
@@ -49,6 +53,62 @@ function eventParticipants(event: AgentRoomEventView) {
 function eventSubject(event: AgentRoomEventView) {
   return [event.thread.ref, event.thread.title].filter(Boolean).join(' · ');
 }
+
+/** Lazy inline image; click/Enter opens the full-size dialog. Streamdown's
+ * urlTransform already stripped unsafe schemes; a missing src renders nothing. */
+function RoomMarkdownImage({
+  src,
+  alt,
+}: {
+  readonly src?: string | Blob;
+  readonly alt?: string;
+}) {
+  const [zoomed, setZoomed] = useState(false);
+  if (!src || typeof src !== 'string') return null;
+  return (
+    <>
+      <Button
+        variant='ghost'
+        size='sm'
+        className='max-w-full cursor-zoom-in'
+        aria-label={alt ? `Open image: ${alt}` : 'Open image fullscreen'}
+        onClick={() => setZoomed(true)}
+      >
+        <Image
+          src={src}
+          alt={alt ?? ''}
+          width={960}
+          height={540}
+          unoptimized
+          loading='lazy'
+          className='h-auto max-h-64 max-w-full object-contain'
+        />
+      </Button>
+      <Dialog open={zoomed} onClose={() => setZoomed(false)} size='5xl'>
+        <DialogTitle>
+          <span className='block truncate'>{alt || 'Attached image'}</span>
+        </DialogTitle>
+        <DialogBody>
+          {zoomed && (
+            <Image
+              src={src}
+              alt={alt ?? ''}
+              width={1920}
+              height={1080}
+              unoptimized
+              className='h-auto max-h-96 w-full object-contain'
+            />
+          )}
+        </DialogBody>
+      </Dialog>
+    </>
+  );
+}
+
+/** Message detail renders the full body as markdown, with owned images. */
+const ROOM_MARKDOWN_COMPONENTS: Components = {
+  img: ({ src, alt }) => <RoomMarkdownImage src={src} alt={alt} />,
+};
 
 function activityColumns(now: string): ColumnDef<AgentRoomEventView>[] {
   return [
@@ -387,9 +447,11 @@ export function AgentRoom({
                   {event.kind === 'error' && (
                     <HudStatusPill label='Failed' tone='bad' />
                   )}
-                  <p className='whitespace-pre-wrap break-words text-app'>
-                    {event.body ?? event.excerpt}
-                  </p>
+                  <ChatMarkdown
+                    content={event.body ?? event.excerpt}
+                    className='break-words'
+                    components={ROOM_MARKDOWN_COMPONENTS}
+                  />
                   <ThreadLink thread={event.thread} eventId={event.id} />
                   {replyTo && !replyOpen && (
                     <Button
