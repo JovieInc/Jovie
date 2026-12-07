@@ -41,8 +41,47 @@ final class MacNativeAuthPortTests: XCTestCase {
     XCTAssertEqual(snapshot.sequence, 3)
     XCTAssertEqual(snapshot.pending, [
       .init(id: "card-1", question: "Review this artwork?", recommendation: "See the screenshot.",
-            evidenceRevision: "rev-1", evidencePath: "/api/admin/hud/visual-qa/run/surface/after")
+            evidenceRevision: "rev-1", evidencePath: "/api/admin/hud/visual-qa/run/surface/after", revision: "rev-1")
     ])
+  }
+
+  func testDecisionTransportPinsTheOperatorItemRevisionAndWorkspace() throws {
+    let id = "38b825bb-9371-4ca8-b9aa-5da61c54f2e3"
+    let revision = String(repeating: "a", count: 32)
+    let input = MacApprovalDecisionRequest(
+      workspace: .ovie, cardID: id, revision: revision, decision: .reject, sequence: 8
+    )
+    let baseURL = MacNativeEnvironment.staging.configuration.apiBaseURL
+    let request = try MacApprovalsClient.decisionRequest(baseURL: baseURL, input)
+    XCTAssertEqual(request.httpMethod, "POST")
+    XCTAssertEqual(request.url?.path, "/api/mobile/v1/approvals/\(id)/decision")
+    XCTAssertEqual(request.url?.query, "workspace=ov")
+    let body = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: String]
+    XCTAssertEqual(body, ["decision": "reject", "revision": revision, "via": "app"])
+    XCTAssertThrowsError(try MacApprovalsClient.decisionRequest(
+      baseURL: baseURL, .init(workspace: .jovie, cardID: id, revision: revision, decision: .reject, sequence: 8)
+    ))
+    XCTAssertThrowsError(try MacApprovalsClient.decisionRequest(
+      baseURL: baseURL, .init(workspace: .ovie, cardID: "../other", revision: revision, decision: .reject, sequence: 8)
+    ))
+  }
+
+  func testDecisionResponseRejectsTheWrongChoiceAndKeepsUnsupportedCardsReadOnly() throws {
+    let input = MacApprovalDecisionRequest(
+      workspace: .ovie, cardID: "removed", revision: "revision", decision: .approve, sequence: 3
+    )
+    let envelope = String(decoding: payload(), as: UTF8.self)
+    let accepted = Data("{\"decision\":\"approve\",\"observation\":\(envelope)}".utf8)
+    let observation = try MacApprovalsClient.decisionObservation(from: accepted, request: input)
+    XCTAssertEqual(observation.pending.map(\.id), ["card-1"])
+    XCTAssertEqual(observation.sequence, 3)
+    XCTAssertEqual(observation.pending.first?.availableDecisions, [])
+    let wrongChoice = Data("{\"decision\":\"reject\",\"observation\":\(envelope)}".utf8)
+    XCTAssertThrowsError(try MacApprovalsClient.decisionObservation(from: wrongChoice, request: input))
+    let stillPending = MacApprovalDecisionRequest(
+      workspace: .ovie, cardID: "card-1", revision: "revision", decision: .approve, sequence: 3
+    )
+    XCTAssertThrowsError(try MacApprovalsClient.decisionObservation(from: accepted, request: stillPending))
   }
 
   func testApprovalResponseRejectsWrongWorkspaceCountsAndClosedItems() {
@@ -120,4 +159,125 @@ final class MacNativeAuthPortTests: XCTestCase {
     """.utf8)
   }
 
+}
+
+@MainActor
+final class MacApprovalDecisionStateTests: XCTestCase {
+  func testDecisionKeepsLoadedCardAndReusesTheServerObservationWithoutAnotherRead() async throws {
+    let state = MacApprovalPreviewState(workspace: .ovie)
+    let approval = decisionCard()
+    let next = MacApprovalPreviewCard(
+      id: "next-card", question: "Review next?", recommendation: "Inspect the details.",
+      evidenceRevision: nil
+    )
+    let original = MacApprovalPreviewObservation(workspace: .ovie, sequence: 1, pending: [approval, next])
+    XCTAssertTrue(state.receive(original))
+    let entered = expectation(description: "Decision transport suspended")
+    var complete: CheckedContinuation<MacApprovalPreviewObservation, Never>?
+    var requests = 0
+    let submitting = try XCTUnwrap(state.decide(.approve, for: approval) { request in
+      requests += 1
+      XCTAssertEqual(request.cardID, approval.id)
+      XCTAssertEqual(request.revision, approval.revision)
+      XCTAssertEqual(request.sequence, 2)
+      return await withCheckedContinuation { continuation in
+        complete = continuation
+        entered.fulfill()
+      }
+    })
+    await fulfillment(of: [entered], timeout: 2)
+    let refresh = state.refresh { _ in
+      XCTFail("The authoritative decision response supplies the next observation")
+      return original
+    }
+    XCTAssertNil(state.decide(.reject, for: approval) { _ in
+      XCTFail("The repeated click must not submit")
+      return original
+    })
+    XCTAssertTrue(state.isDeciding)
+    XCTAssertEqual(state.selected, approval)
+    XCTAssertEqual(state.pendingCount, 2)
+    XCTAssertEqual(state.status, .current)
+    XCTAssertFalse(state.needsForegroundRefresh())
+
+    try XCTUnwrap(complete).resume(returning: .init(workspace: .ovie, sequence: 2, pending: [next]))
+    await submitting.value
+    await refresh.value
+    XCTAssertEqual(requests, 1)
+    XCTAssertFalse(state.isDeciding)
+    XCTAssertEqual(state.selected, next)
+    XCTAssertEqual(state.pendingCount, 1)
+    XCTAssertEqual(state.observation?.sequence, 2)
+  }
+
+  func testCancelledDecisionCannotPublishAfterTheWorkspaceChanges() async throws {
+    let state = MacApprovalPreviewState(workspace: .ovie)
+    let card = decisionCard()
+    let original = MacApprovalPreviewObservation(workspace: .ovie, sequence: 2, pending: [card])
+    XCTAssertTrue(state.receive(original))
+    let entered = expectation(description: "Old workspace decision suspended")
+    var complete: CheckedContinuation<MacApprovalPreviewObservation, Never>?
+    let submitting = try XCTUnwrap(state.decide(.reject, for: card) { _ in
+      await withCheckedContinuation { continuation in
+        complete = continuation
+        entered.fulfill()
+      }
+    })
+    await fulfillment(of: [entered], timeout: 2)
+    state.cancelDecision()
+    try XCTUnwrap(complete).resume(returning: .init(workspace: .ovie, sequence: 3, pending: []))
+    await submitting.value
+    XCTAssertEqual(state.observation, original)
+    XCTAssertEqual(state.status, .stale)
+    XCTAssertFalse(state.isDeciding)
+  }
+
+  func testDecisionErrorsRetainTheQueueExceptForAuthoritativeAccessDenial() async throws {
+    let state = MacApprovalPreviewState(workspace: .ovie)
+    let card = decisionCard()
+    let original = MacApprovalPreviewObservation(workspace: .ovie, sequence: 2, pending: [card])
+    XCTAssertTrue(state.receive(original))
+    let failed = try XCTUnwrap(state.decide(.approve, for: card) { _ in
+      throw APIClientError.requestFailed(statusCode: 503)
+    })
+    await failed.value
+    XCTAssertEqual(state.status, .current)
+    XCTAssertEqual(state.observation, original)
+    XCTAssertNotNil(state.decisionError)
+
+    let invalid = try XCTUnwrap(state.decide(.approve, for: card) { _ in
+      .init(workspace: .jovie, sequence: 3, pending: [])
+    })
+    await invalid.value
+    XCTAssertEqual(state.observation, original)
+    XCTAssertEqual(state.status, .stale)
+    XCTAssertNotNil(state.decisionError)
+
+    XCTAssertTrue(state.receive(original))
+    let denied = try XCTUnwrap(state.decide(.approve, for: card) { _ in
+      throw MacApprovalAccessDenied()
+    })
+    await denied.value
+    XCTAssertEqual(state.status, .restricted)
+    XCTAssertNil(state.selected)
+    XCTAssertNil(state.pendingCount)
+  }
+
+  func testCreatorStateCannotSubmitEvenIfATestCardClaimsAnAction() {
+    let state = MacApprovalPreviewState(workspace: .jovie)
+    let card = decisionCard()
+    let observation = MacApprovalPreviewObservation(workspace: .jovie, sequence: 1, pending: [card])
+    XCTAssertTrue(state.receive(observation))
+    XCTAssertNil(state.decide(.approve, for: card) { _ in
+      XCTFail("Creator scope must not enter the Operator decision transport")
+      return observation
+    })
+    XCTAssertEqual(state.observation, observation)
+  }
+
+  private func decisionCard() -> MacApprovalPreviewCard {
+    .init(id: "review-artwork", question: "Keep the crop?", recommendation: "Use the narrower crop.",
+          evidenceRevision: nil, revision: String(repeating: "a", count: 32),
+          availableDecisions: [.approve, .reject])
+  }
 }

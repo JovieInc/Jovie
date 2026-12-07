@@ -133,6 +133,14 @@ private struct MacApprovalWorkspace: View {
           await onExpiry(receipt)
           throw NativeSessionRequestError.expired(receipt)
         }
+      },
+      submitDecision: { request in
+        do {
+          return try await client.decide(request)
+        } catch NativeSessionRequestError.expired(let receipt) {
+          await onExpiry(receipt)
+          throw NativeSessionRequestError.expired(receipt)
+        }
       }
     )
     .toolbar {
@@ -149,6 +157,7 @@ private struct MacApprovalWorkspace: View {
       guard !allowed else { return }
       workspace = .jovie
       ovie.cancelRefresh()
+      ovie.cancelDecision()
       ovie = MacApprovalPreviewState(workspace: .ovie)
     }
   }
