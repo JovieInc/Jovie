@@ -44,7 +44,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { parseAsString, useQueryState } from 'nuqs';
 import {
   createContext,
-  type MouseEvent,
   memo,
   type ReactNode,
   useCallback,
@@ -69,11 +68,15 @@ import {
   LibraryStatusBar,
 } from '@/app/app/(shell)/library/library-status-bar';
 import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
-import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
+import {
+  LibraryPreviewContext,
+  type LibraryPreviewToggle,
+  LibraryTableMediaCell,
+} from '@/components/features/library/LibraryTableMediaCell';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -277,22 +280,11 @@ const LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS = cn(
 );
 
 type LibraryPresetId = LibraryView;
-type LibraryPreviewToggle = (
-  asset: LibraryReleaseAsset,
-  event?: MouseEvent<HTMLElement>
-) => void;
 type LibraryContextMenuBuilder = (
   asset: LibraryReleaseAsset
 ) => ContextMenuItemType[];
 const noopPreviewToggle: LibraryPreviewToggle = () => undefined;
 const noopContextMenuBuilder: LibraryContextMenuBuilder = () => [];
-const LibraryPreviewContext = createContext<{
-  readonly playingPreviewId: string | null;
-  readonly onTogglePreview: LibraryPreviewToggle;
-}>({
-  playingPreviewId: null,
-  onTogglePreview: noopPreviewToggle,
-});
 const LibraryEntityActionContext = createContext<LibraryContextMenuBuilder>(
   noopContextMenuBuilder
 );
@@ -523,13 +515,7 @@ const ReleaseCell = memo(function ReleaseCell({
 }: {
   readonly asset: LibraryReleaseAsset;
 }) {
-  const { playingPreviewId, onTogglePreview } = useContext(
-    LibraryPreviewContext
-  );
   const dependency = useContext(LibraryDependencyContext).get(asset.id);
-  const hasPreview = hasVerifiedLibraryAudioPreview(asset);
-  const isPreviewPlaying = playingPreviewId === asset.id;
-
   return (
     // system-b-library-fluid-cell: no min-content width, so long titles
     // truncate instead of widening the table past its container.
@@ -540,40 +526,7 @@ const ReleaseCell = memo(function ReleaseCell({
       {dependency ? (
         <span className='sr-only'>Part of {dependency.parentTitle}</span>
       ) : null}
-      <ArtworkFrame
-        size='thumbnail'
-        className='system-b-library-artwork-shell group/artwork h-10 w-10'
-      >
-        <LibraryMediaThumbnail asset={asset} size='row' />
-        {hasPreview ? (
-          <Button
-            variant='ghost'
-            size='icon'
-            type='button'
-            onClick={event => onTogglePreview(asset, event)}
-            onKeyDown={event => event.stopPropagation()}
-            aria-label={
-              isPreviewPlaying
-                ? `Pause Preview for ${asset.title}`
-                : `Play Preview for ${asset.title}`
-            }
-            aria-pressed={isPreviewPlaying}
-            data-testid={`library-preview-row-${asset.id}`}
-            className={cn(
-              'system-b-library-preview-overlay absolute inset-0 grid place-items-center transition-opacity duration-subtle ease-subtle focus-visible:outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--linear-border-focus)/55',
-              isPreviewPlaying
-                ? 'opacity-100'
-                : 'opacity-0 group-hover/artwork:opacity-100'
-            )}
-          >
-            {isPreviewPlaying ? (
-              <Pause className='h-3.5 w-3.5' strokeWidth={2.5} />
-            ) : (
-              <PlayCircle className='h-3.5 w-3.5' strokeWidth={2.25} />
-            )}
-          </Button>
-        ) : null}
-      </ArtworkFrame>
+      <LibraryTableMediaCell asset={asset} className='h-10 w-10' />
       <span className='min-w-0'>
         <span className='system-b-library-release-title block truncate'>
           {asset.title}
@@ -3808,6 +3761,8 @@ export function LibrarySurface({
                 onSelect={openAsset}
                 onCursor={setSelectedId}
                 onRowToggle={handleTogglePreview}
+                playingPreviewId={playingPreviewId}
+                onTogglePreview={handleTogglePreview}
                 getContextMenuItems={getContextMenuItems}
               />
             ) : (

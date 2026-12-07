@@ -4,7 +4,6 @@
 
 import { StatusGlyph } from '@jovie/ui';
 import { memo, useMemo } from 'react';
-import { LibraryMediaThumbnail } from '@/app/app/(shell)/library/LibraryMediaThumbnail';
 import {
   formatLibraryDuration,
   hasVerifiedLibraryAudioPreview,
@@ -26,6 +25,7 @@ import { alignment } from '@/components/organisms/table/table.styles';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { LibraryTableMediaCell } from './LibraryTableMediaCell';
 
 export {
   formatLibraryStatus,
@@ -119,13 +119,7 @@ export const LibraryCatalogArtworkCell = memo(
   }: {
     readonly asset: LibraryReleaseAsset;
   }) {
-    return (
-      <LibraryMediaThumbnail
-        asset={asset}
-        size='row'
-        className='system-b-library-artwork-shell block h-6 w-6'
-      />
-    );
+    return <LibraryTableMediaCell asset={asset} className='h-6 w-6' />;
   }
 );
 
