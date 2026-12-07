@@ -1020,6 +1020,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
+  'scripts/design/pen-eval-ledger.test.mjs',
   'scripts/design/pen-draft-publish.test.mjs scripts/design/ref-boards.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
   'scripts/design/pen-draft-picture.test.mjs scripts/design/pen-draft-lint.test.mjs',
