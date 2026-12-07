@@ -278,10 +278,11 @@ test('fan subscribe form renders and the subscribe route validates input', async
 });
 
 test.describe('public profile document semantics @regression', () => {
+  test.skip(!hasDatabase, 'Profile document semantics require a real database');
+
   test('a seeded public profile remains a successful document', async ({
     page,
   }) => {
-    test.skip(!hasDatabase, 'The seeded profile requires a real database');
     const response = await page.goto('/dualipa', {
       waitUntil: 'domcontentloaded',
     });
@@ -292,7 +293,9 @@ test.describe('public profile document semantics @regression', () => {
     ).toBeVisible();
     await expect(page.getByTestId('not-found')).toHaveCount(0);
   });
+});
 
+test.describe('public 404 document semantics @regression', () => {
   // Keep the canonical public 404 recovery action at the
   // 44px minimum at both the desktop (1024x900) and mobile (390x844) proof
   // viewports, alongside document semantics and reduced-motion safety.
@@ -305,10 +308,6 @@ test.describe('public profile document semantics @regression', () => {
     test(`a missing valid handle returns the canonical public 404 at ${viewport.label}`, async ({
       page,
     }) => {
-      test.skip(
-        !hasDatabase && process.env.E2E_ENVIRONMENT !== 'production',
-        'Profile document semantics require a real database on local servers'
-      );
       await page.setViewportSize({
         width: viewport.width,
         height: viewport.height,
