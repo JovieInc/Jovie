@@ -310,7 +310,7 @@ IP block changes are staged as drafts — run `vercel firewall publish --yes` to
 vercel firewall ip-blocks list                                          # list all blocked IPs
 vercel firewall ip-blocks list --json                                   # JSON output
 vercel firewall ip-blocks block 1.2.3.4 --yes                          # block an IP on all hosts
-vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com --yes  # block CIDR on specific host
+vercel firewall ip-blocks block 192.0.2.0/24 --hostname example.com --yes  # block CIDR on specific host
 vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123" --yes  # block with a note
 vercel firewall ip-blocks unblock 1.2.3.4 --yes                        # unblock by IP
 vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com --yes # unblock scoped to hostname (when same IP blocked on multiple hosts)
@@ -326,12 +326,12 @@ Takes effect immediately — no publishing required.
 ```bash
 vercel firewall system-bypass list                                      # list all bypass rules
 vercel firewall system-bypass list --json                               # JSON output
-vercel firewall system-bypass add 10.0.0.1 --yes                       # bypass for an IP
-vercel firewall system-bypass add 10.0.0.0/24 --yes                    # bypass for a CIDR range
-vercel firewall system-bypass add 10.0.0.1 --domain example.com --yes  # bypass scoped to a domain
-vercel firewall system-bypass add 10.0.0.1 --domain "*.example.com" --yes  # bypass with wildcard domain
-vercel firewall system-bypass add 10.0.0.1 --notes "Office IP" --yes   # bypass with a note
-vercel firewall system-bypass remove 10.0.0.1 --yes                    # remove bypass
+vercel firewall system-bypass add 192.0.2.1 --yes                       # bypass for an IP
+vercel firewall system-bypass add 192.0.2.0/24 --yes                    # bypass for a CIDR range
+vercel firewall system-bypass add 192.0.2.1 --domain example.com --yes  # bypass scoped to a domain
+vercel firewall system-bypass add 192.0.2.1 --domain "*.example.com" --yes  # bypass with wildcard domain
+vercel firewall system-bypass add 192.0.2.1 --notes "Office IP" --yes   # bypass with a note
+vercel firewall system-bypass remove 192.0.2.1 --yes                    # remove bypass
 ```
 
 ## Attack Mode

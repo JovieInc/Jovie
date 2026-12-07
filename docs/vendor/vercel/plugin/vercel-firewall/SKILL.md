@@ -289,7 +289,7 @@ vercel firewall managed-rulesets update ai-bots --group ai-crawlers --action den
 vercel firewall ip-blocks list
 vercel firewall ip-blocks list --json
 vercel firewall ip-blocks block 1.2.3.4 --yes
-vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com --yes   # scoped to a host
+vercel firewall ip-blocks block 192.0.2.0/24 --hostname example.com --yes   # scoped to a host
 vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123" --yes
 vercel firewall ip-blocks unblock 1.2.3.4 --yes
 vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com --yes     # disambiguate when blocked on multiple hosts
@@ -303,12 +303,12 @@ vercel firewall ip-blocks unblock ip_abc123 --yes                          # by 
 ```bash
 vercel firewall system-bypass list
 vercel firewall system-bypass list --json
-vercel firewall system-bypass add 10.0.0.1 --yes
-vercel firewall system-bypass add 10.0.0.0/24 --yes
-vercel firewall system-bypass add 10.0.0.1 --domain example.com --yes
-vercel firewall system-bypass add 10.0.0.1 --domain "*.example.com" --yes  # wildcard domain
-vercel firewall system-bypass add 10.0.0.1 --notes "Office IP" --yes
-vercel firewall system-bypass remove 10.0.0.1 --yes
+vercel firewall system-bypass add 192.0.2.1 --yes
+vercel firewall system-bypass add 192.0.2.0/24 --yes
+vercel firewall system-bypass add 192.0.2.1 --domain example.com --yes
+vercel firewall system-bypass add 192.0.2.1 --domain "*.example.com" --yes  # wildcard domain
+vercel firewall system-bypass add 192.0.2.1 --notes "Office IP" --yes
+vercel firewall system-bypass remove 192.0.2.1 --yes
 ```
 
 System bypass does **not** override your own custom rules — for that, use a custom rule with `--action bypass`.

@@ -64,6 +64,11 @@ material, not a new source of permissions or company policy.
   Read current primary docs when a platform fact is version-sensitive; do not
   run arbitrary remote scripts or change framework flags to match newer prose.
 
+The firewall and Sandbox examples carry one local documentation overlay:
+sample addresses use [RFC 5737 documentation ranges](https://www.rfc-editor.org/rfc/rfc5737.html).
+They are illustrative, not Jovie infrastructure. This preserves the public
+repository's private-data checks; the updater retains the local edits.
+
 ## Canonical skills
 
 | Work | Entry |

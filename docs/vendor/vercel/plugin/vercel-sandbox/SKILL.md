@@ -664,8 +664,8 @@ const sandbox = await Sandbox.create({
   networkPolicy: {
     allow: ["*.npmjs.org", "github.com", "registry.yarnpkg.com"],
     subnets: {
-      allow: ["10.0.0.0/8"],
-      deny: ["10.1.0.0/16"], // Takes precedence over allowed
+      allow: ["192.0.2.0/24"],
+      deny: ["192.0.2.0/25"], // Takes precedence over allowed
     },
   },
 });

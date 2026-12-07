@@ -151,8 +151,8 @@
           "workflow/**/*.md"
         ]
       },
-      "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported.",
-      "computedHash": "e2c3b64ff1a7807b95286932eec0fa316b3e11d1ce11c14d2ecb4e20b56e0f2a"
+      "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported. Local overlay: firewall and Sandbox sample IPs use RFC 5737 documentation ranges so private-data checks stay active.",
+      "computedHash": "98a74c103892b1b39c184ebfdea5bc81683595f8ea66ac7143080b9edcd705c5"
     },
     {
       "name": "next-workflows-reference",
