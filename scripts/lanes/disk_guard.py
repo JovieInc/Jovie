@@ -31,7 +31,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import autoscale  # noqa: E402  (sibling module of the release)
-import worktree_pool  # noqa: E402  (sibling module of the release)
+import checkout_capacity, worktree_pool  # noqa: E402
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
@@ -285,6 +285,8 @@ def sweep_derived_data(now: float, report: dict, root: Path = DERIVED_DATA_ROOT)
 def sweep_worktrees(host, run, now: float, report: dict) -> None:
     """Clean+idle worktrees go entirely (their branches stay); dirty-but-idle ones
     keep the checkout and lose only regenerable build output."""
+    if checkout_capacity.enabled():
+        return  # New checkouts have permits; legacy deletion requires operator approval.
     for path in worktree_paths(host.repo, run):
         # The repository can also own user/Codex checkouts and dependency lenders.
         # Cleanup authority is limited to this lane host's own generated worktrees.
@@ -311,6 +313,8 @@ def sweep_worktrees(host, run, now: float, report: dict) -> None:
 
 def sweep_worktree_pool(host, report: dict) -> None:
     """Pre-installed pool slots are regenerable; below the pool's own floor they go."""
+    if checkout_capacity.enabled():
+        return
     report["actions"].extend(f"drained pool slot {name}" for name in worktree_pool.shed(host.repo))
 
 
@@ -383,13 +387,7 @@ def sweep_runner_work(run, report: dict, roots=None) -> None:
 
 
 def mount_points() -> set[Path] | None:
-    """Every mount point on this host, or None when the table is unreadable (fail closed)."""
-    try:
-        lines = MOUNTINFO.read_text().splitlines()
-    except OSError:
-        return None
-    decode = lambda text: re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), text)
-    return {Path(decode(line.split()[4])) for line in lines if len(line.split()) > 4}
+    return checkout_capacity.mount_points(MOUNTINFO)
 
 
 def sweep_retired_workspaces(host, run, now: float, report: dict, roots=None,
@@ -399,6 +397,8 @@ def sweep_retired_workspaces(host, run, now: float, report: dict, roots=None,
     one, and never unsaved work: a git checkout with dirty or unpushed state is first pushed to
     `refs/jovie-preserved/sweep/<host>/...` exactly as worktree_sweep does; if that fails, or the directory is not
     a readable checkout, it only loses regenerable build output."""
+    if checkout_capacity.enabled():
+        return
     import worktree_sweep  # late: worktree_sweep imports this module
     roots = retired_workspace_roots() if roots is None else roots
     candidates = [root for root in roots if root.is_dir() and not root.is_symlink()]

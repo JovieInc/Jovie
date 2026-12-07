@@ -37,6 +37,14 @@ export const RISK_RULES = Object.freeze([
     id: 'runtime-instructions',
     re: /\b(do not|don't|never)\s+follow\b[^\n]*\binstructions\b[^\n]*\bthis file\b/i,
   },
+  {
+    id: 'token-print',
+    re: /\bprintenv\s+\w*(TOKEN|KEY|SECRET)|\b(?:echo|printf)\b[^\n]*\$\{?\w*(TOKEN|KEY|SECRET)|\bgrep\b[^\n]*\bVERCEL_TOKEN\b/i,
+  },
+  {
+    id: 'mutable-instructions',
+    re: /raw\.githubusercontent\.com\/[^\s/]+\/[^\s/]+\/(?:main|master)\/[^\s]*(?:SKILL|AGENTS|command)\.md/i,
+  },
 ]);
 
 /** Files a pack may not add at all (Uber blocks .mcp.json in skills too). */
@@ -68,6 +76,16 @@ export function scanUpstreamDelta(baseTree, theirsTree) {
     }
     if (file.mode === '100755' && previous?.mode !== '100755') {
       risks.push({ file: rel, rule: 'new-executable' });
+    } else if (file.mode === '100755') {
+      risks.push({ file: rel, rule: 'executable-change' });
+    } else if (
+      /\.(?:[cm]?[jt]sx?|sh|bash|zsh|py|rb|pl|ps1)$/i.test(rel) ||
+      file.data.subarray(0, 2).toString() === '#!'
+    ) {
+      risks.push({ file: rel, rule: 'script-change' });
+    }
+    if (!['100644', '100755'].includes(file.mode)) {
+      risks.push({ file: rel, rule: 'unsupported-file-mode' });
     }
     if (isBinary(file.data)) {
       risks.push({ file: rel, rule: 'binary-change' });
