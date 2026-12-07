@@ -14,6 +14,17 @@ import { getCachedAuth } from '@/lib/auth/cached';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
+import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { parseJsonBody } from '@/lib/http/parse-json';
+import {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
+  createRateLimitHeaders,
+  getClientIP,
+  type RateLimitResult,
+  rateLimitDenialMessage,
+  rateLimitDenialStatus,
+} from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -49,6 +60,34 @@ const revokeSchema = z.object({
 const requestSchema = z.union([captureSchema, revokeSchema]);
 
 const ANONYMOUS_ACTOR_ID = 'system:acquisition-capture';
+const ACQUISITION_GLOBAL_RATE_LIMIT_KEY = 'global';
+export const ACQUISITION_MAX_BODY_BYTES = 64 * 1024;
+
+function invalidEvidenceResponse() {
+  return NextResponse.json(
+    { error: 'Invalid acquisition evidence' },
+    { status: 400, headers: NO_STORE_HEADERS }
+  );
+}
+
+function rateLimitResponse(result: RateLimitResult) {
+  return NextResponse.json(
+    {
+      error: rateLimitDenialMessage(
+        result,
+        'Too many acquisition requests. Please try again later.',
+        'Acquisition capture is temporarily unavailable. Please try again later.'
+      ),
+    },
+    {
+      status: rateLimitDenialStatus(result),
+      headers: {
+        ...NO_STORE_HEADERS,
+        ...createRateLimitHeaders(result),
+      },
+    }
+  );
+}
 
 /**
  * Persist first touch and, when authenticated, link exactly that browser
@@ -56,21 +95,39 @@ const ANONYMOUS_ACTOR_ID = 'system:acquisition-capture';
  * prevent one acquisition id from being reassigned across users.
  */
 export async function POST(request: NextRequest) {
-  const parsed = requestSchema.safeParse(
-    await request.json().catch(() => null)
-  );
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: 'Invalid acquisition evidence' },
-      { status: 400 }
-    );
-  }
-
   // Secretless PR visual capture has no database. Keep the render probe
   // deterministic without claiming that acquisition evidence was persisted.
   if (isVisualCaptureSyntheticAuthEnabled()) {
     return NextResponse.json({ recorded: false, linked: false });
   }
+
+  // Charge the client budget first so one address cannot burn the shared
+  // ceiling after it has been denied. Both durable checks happen before body
+  // parsing and every persistence path; an unavailable backend fails closed.
+  const clientLimit = await acquisitionCaptureIpLimiter.limit(
+    getClientIP(request)
+  );
+  if (!clientLimit.success) return rateLimitResponse(clientLimit);
+
+  const globalLimit = await acquisitionCaptureGlobalLimiter.limit(
+    ACQUISITION_GLOBAL_RATE_LIMIT_KEY
+  );
+  if (!globalLimit.success) return rateLimitResponse(globalLimit);
+
+  const body = await parseJsonBody<unknown>(request, {
+    route: 'POST /api/acquisition',
+    headers: NO_STORE_HEADERS,
+    maxBodySize: ACQUISITION_MAX_BODY_BYTES,
+    redactParseErrors: true,
+  });
+  if (!body.ok) {
+    return body.response.status === 413
+      ? body.response
+      : invalidEvidenceResponse();
+  }
+
+  const parsed = requestSchema.safeParse(body.data);
+  if (!parsed.success) return invalidEvidenceResponse();
 
   const envelope = await openFirstTouchEnvelope(
     request.cookies.get(FIRST_TOUCH_COOKIE)?.value

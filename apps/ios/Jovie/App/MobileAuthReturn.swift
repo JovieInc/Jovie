@@ -385,6 +385,11 @@ enum MobileAuthReturnParser {
   }
 
   private static func isSupportedCallback(_ url: URL) -> Bool {
+    #if os(macOS)
+    if url.scheme?.lowercased() == NativeAuthPlatform.callbackScheme {
+      return url.host == "auth" && url.path == "/complete"
+    }
+    #else
     if url.scheme?.lowercased() == NativeAuthPlatform.callbackScheme {
       if url.host == "auth", url.path == "/complete" {
         return true
@@ -396,6 +401,8 @@ enum MobileAuthReturnParser {
 
       return url.path == "/auth-return"
     }
+
+    #endif
 
     return isAllowlistedHttpsHandback(url)
   }
@@ -409,9 +416,13 @@ enum MobileAuthReturnParser {
     }
 
     let path = url.path
+    #if os(macOS)
+    guard path == NativeAuthPlatform.completionPath else { return false }
+    #else
     guard path == NativeAuthPlatform.completionPath || path == "/auth/native-return" else {
       return false
     }
+    #endif
 
     let isLoopback = host == "localhost"
       || host == "127.0.0.1"

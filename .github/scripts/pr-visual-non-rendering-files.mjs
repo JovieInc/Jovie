@@ -1,6 +1,6 @@
 // Non-rendering source paths for the PR visual capture router
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
-
+import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
@@ -14,6 +14,7 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   // Conversation history fetches data; the shell owns its rendered UI.
   'apps/web/lib/queries/useChatConversationsQuery.ts',
@@ -145,11 +146,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',

@@ -96,3 +96,30 @@ describe('PR visual capture routing for Subs links (JOV-16269)', () => {
     });
   });
 });
+
+describe('PR visual capture routing for canonical link labels (JOV-16906)', () => {
+  const rail =
+    '/iframe.html?id=features-dashboard-profilecontactsidebar-profileraildetails--links-only&viewMode=story';
+
+  it('covers the rail, Identity, and public profile when shared labels change', () => {
+    expect(
+      routeChangedFiles(['apps/web/lib/profile-surfaces/presence-labels.ts'])
+    ).toMatchObject({
+      routes: [
+        '/demo/showcase/public-profile',
+        rail,
+        '/renders/surfaces/presence-connections',
+      ],
+      review_status: 'advisory',
+    });
+  });
+
+  it('checks consumer-specific adapters on their rendered surfaces', () => {
+    expect(
+      routeChangedFiles(['apps/web/lib/utils/social-platform.ts']).routes
+    ).toEqual([rail]);
+    expect(
+      routeChangedFiles(['apps/web/lib/utils/public-url.ts']).routes
+    ).toEqual(['/demo/showcase/public-profile']);
+  });
+});

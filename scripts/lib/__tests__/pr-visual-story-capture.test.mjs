@@ -6,6 +6,17 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the Ovie bottleneck banner transitions when its refresh changes', () => {
+    expect(
+      routeChangedFiles(['apps/web/lib/queries/usePipelineBottleneckQuery.ts'])
+    ).toMatchObject({
+      routes: [
+        '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story',
+      ],
+      review_status: 'advisory',
+    });
+  });
+
   it('routes the hydrated settings and admin screens to their rendered states', () => {
     const result = routeChangedFiles([
       'apps/web/app/app/(shell)/admin/people/page.tsx',
