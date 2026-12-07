@@ -8,6 +8,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import {
+  isOvieInboxAccessDenied,
+  useOvieInboxSnapshot,
+} from '@/components/features/admin/hud/useOvieInboxDecisions';
 import { WorkspaceSelector } from '@/components/molecules/WorkspaceSelector';
 import {
   Sidebar,
@@ -38,6 +42,7 @@ import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCom
 import { useProfileData } from '@/hooks/useProfileData';
 import { APP_SHELL_WORKSPACES } from '@/lib/app-shell/workspaces';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
+import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
 import {
@@ -83,9 +88,11 @@ export interface UnifiedSidebarProps {
 function OperatorNavGroup({
   section,
   pathname,
+  inboxCount,
 }: Readonly<{
   readonly section: OperatorNavSection;
   readonly pathname: string;
+  readonly inboxCount: ReturnType<typeof operatorInboxCount>;
 }>) {
   const queryClient = useQueryClient();
   const prefetchShipping = (item: NavItem) => {
@@ -140,7 +147,28 @@ function OperatorNavGroup({
       ) : null}
       <div id={groupId} hidden={!open}>
         <SettingsNavGroup
-          items={items}
+          items={items.map(item =>
+            item.href === APP_ROUTES.ADMIN_INBOX &&
+            inboxCount &&
+            inboxCount.badge !== '0'
+              ? {
+                  ...item,
+                  badge: (
+                    <>
+                      <span
+                        aria-hidden='true'
+                        className='text-xs tabular-nums text-sidebar-muted'
+                      >
+                        {inboxCount.badge}
+                      </span>
+                      <span className='sr-only tabular-nums'>
+                        {inboxCount.label}
+                      </span>
+                    </>
+                  ),
+                }
+              : item
+          )}
           pathname={pathname}
           isItemActive={isActive}
           onPrefetch={prefetchShipping}
@@ -153,6 +181,10 @@ function OperatorNavGroup({
 /** Dedicated operator navigation; customer DashboardNav stays customer-only. */
 function OperatorNavigation({ pathname }: { readonly pathname: string }) {
   const { state, isMobile } = useSidebar();
+  const inbox = useOvieInboxSnapshot(true);
+  const inboxCount = isOvieInboxAccessDenied(inbox.error)
+    ? null
+    : operatorInboxCount(inbox.data, inbox.isRefetchError);
   return (
     <div className='flex flex-1 flex-col gap-4 overflow-y-auto pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
       <nav aria-label='OV Navigation' className='flex flex-col gap-4'>
@@ -161,6 +193,7 @@ function OperatorNavigation({ pathname }: { readonly pathname: string }) {
             key={section.id}
             section={section}
             pathname={pathname}
+            inboxCount={inboxCount}
           />
         ))}
       </nav>
