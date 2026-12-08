@@ -969,6 +969,9 @@ jobs:
         run: |
           node --run agent-context:check
           node --run agent-context:test
+      - name: Record agent PR first-attempt invariant scan
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'cursor/')
+        run: node --run agent-context:first-attempt || true
       - name: Classify CI risk
         id: classify
         shell: bash

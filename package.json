@@ -288,7 +288,7 @@
     "ci:harness:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__",
     "agent-context:check": "node scripts/agent-context/check.mjs",
     "agent-context:first-attempt": "node scripts/agent-context/first-attempt-invariants.mjs",
-    "agent-context:test": "node --test --experimental-test-coverage --test-coverage-include=\"scripts/agent-context/{check,grade,prompt,merge-budget,first-attempt-invariants}.mjs\" --test-coverage-include=\".agents/skills/gstack/scripts/resolvers/voice.mjs\" --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=90 scripts/agent-context/check.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs",
+    "agent-context:test": "node --test --experimental-test-coverage --test-coverage-include=\"scripts/agent-context/{check,grade,prompt,merge-budget,prove-agents-split,first-attempt-invariants}.mjs\" --test-coverage-include=\".agents/skills/gstack/scripts/resolvers/voice.mjs\" --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=90 scripts/agent-context/check.test.mjs scripts/agent-context/agents-split-gate.test.mjs && node --test scripts/agent-context/first-attempt-invariants.test.mjs",
     "doc:freshness:check": "node scripts/doc-freshness-lint.mjs",
     "doc:freshness:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs",
     "doc:gardening:run": "node scripts/doc-gardening-agent.mjs",
