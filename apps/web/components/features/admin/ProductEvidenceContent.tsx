@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { CapabilityEvidenceMatrix } from '@/components/features/admin/CapabilityEvidenceMatrix';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { StatusPipeline } from '@/components/molecules/StatusPipeline';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -23,7 +22,7 @@ export function ProductEvidenceContent({
 }) {
   return (
     <>
-      <ContentSurfaceCard surface='details' as='section'>
+      <section>
         <ContentSectionHeader
           title='Lifecycle'
           subtitle={capabilityEvidence.title}
@@ -35,11 +34,11 @@ export function ProductEvidenceContent({
             stages={capabilityLifecycleStages(capabilityEvidence)}
           />
         </div>
-      </ContentSurfaceCard>
+      </section>
 
       <CapabilityEvidenceMatrix record={capabilityEvidence} />
 
-      <ContentSurfaceCard surface='details' as='section'>
+      <section>
         <ContentSectionHeader
           title='Evidence Gaps'
           subtitle='Unknown is not treated as shipped. These observations need instrumentation.'
@@ -62,7 +61,7 @@ export function ProductEvidenceContent({
             </Link>
           </div>
         </div>
-      </ContentSurfaceCard>
+      </section>
     </>
   );
 }
