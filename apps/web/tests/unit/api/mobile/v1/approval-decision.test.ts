@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/mobile/v1/approvals/[id]/decision/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
+import * as profileApprovalDecision from '@/lib/approvals/profile-approval-decision.server';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 
@@ -17,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   recordAction: vi.fn(),
   refill: vi.fn(),
   sourceDecision: vi.fn(),
-  profileDecision: vi.fn(),
   captureError: vi.fn(),
 }));
 
@@ -27,13 +27,6 @@ vi.mock('@/lib/mobile/ready-profile-route', () => ({
 vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
 vi.mock('@/lib/ovie/summer-founder-auth', () => ({
   authorizeFounderSummerUser: mocks.authorizeFounder,
-}));
-vi.mock('@/lib/approvals/profile-approval-decision.server', () => ({
-  decideQueuedProfileApproval: mocks.profileDecision,
-}));
-vi.mock('@/lib/auth/session', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/session')>()),
-  withDbSessionTx: (operation: (tx: unknown) => unknown) => operation(null),
 }));
 vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { get: mocks.find, listOpen: mocks.listOpen },
@@ -264,10 +257,9 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       decision: 'approve',
       decidedVia: 'web',
     });
-    mocks.profileDecision.mockResolvedValue({
-      ok: false,
-      reason: 'not_pending',
-    });
+    const profileDecision = vi
+      .spyOn(profileApprovalDecision, 'decideNativeProfileApproval')
+      .mockResolvedValue({ ok: false, reason: 'not_pending' });
 
     const response = await decide({}, { workspace: 'customer' });
     expect(response.status).toBe(200);
@@ -275,14 +267,15 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       decision: 'approve',
       duplicate: true,
     });
-    expect(mocks.profileDecision).toHaveBeenCalledExactlyOnceWith(null, {
+    expect(profileDecision).toHaveBeenCalledExactlyOnceWith({
       approvalId: item.sourceRef,
       actorUserId: 'operator-1',
       decision: 'approve',
-      origin: { via: 'app', revision: item.revision },
+      revision: item.revision,
     });
     expect(mocks.recordAction).not.toHaveBeenCalled();
     expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    profileDecision.mockRestore();
   });
 
   it('leaves the Pen design candidate decision with its existing authority', async () => {

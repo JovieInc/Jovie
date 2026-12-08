@@ -31,10 +31,7 @@ vi.mock('@/lib/ovie/summer-founder-auth', () => ({
   authorizeFounderSummerUser: mocks.authorizeFounder,
 }));
 vi.mock('@/lib/approvals/queue.server', () => ({
-  approvalQueue: { refill: mocks.refill },
-}));
-vi.mock('@/lib/approvals/queue-store.server', () => ({
-  dbApprovalQueueStore: { listOpen: mocks.listOpen },
+  approvalQueue: { refill: mocks.refill, listOpen: mocks.listOpen },
 }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   getSummerCard: mocks.getSummerCard,

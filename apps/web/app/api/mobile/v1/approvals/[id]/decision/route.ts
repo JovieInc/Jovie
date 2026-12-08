@@ -2,11 +2,10 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import type { ApprovalDecision } from '@/lib/approvals/contract';
-import { decideQueuedProfileApproval } from '@/lib/approvals/profile-approval-decision.server';
+import { decideNativeProfileApproval } from '@/lib/approvals/profile-approval-decision.server';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
 import { dbApprovalQueueStore } from '@/lib/approvals/queue-store.server';
-import { withDbSessionTx } from '@/lib/auth/session';
 import { captureError } from '@/lib/error-tracking';
 import {
   isNativeDecisionSupported,
@@ -89,16 +88,12 @@ export const POST = defineRoute(
       if (item.state !== 'open') return errorResponse('approval_closed', 410);
 
       if (item.source === 'profile-approval') {
-        const result = await withDbSessionTx(
-          tx =>
-            decideQueuedProfileApproval(tx, {
-              approvalId: item.sourceRef,
-              actorUserId: auth.actorUserId,
-              decision: body.decision,
-              origin: { via: 'app', revision: body.revision },
-            }),
-          { clerkUserId: auth.actorUserId }
-        );
+        const result = await decideNativeProfileApproval({
+          approvalId: item.sourceRef,
+          actorUserId: auth.actorUserId,
+          decision: body.decision,
+          revision: body.revision,
+        });
         if (!result.ok) {
           if (result.reason === 'forbidden')
             return errorResponse('Forbidden', 403);

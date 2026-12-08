@@ -2,6 +2,7 @@ import 'server-only';
 
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { withDbSessionTx } from '@/lib/auth/session';
 import type { DbOrTransaction } from '@/lib/db';
 import { profileActionApprovals } from '@/lib/db/schema/profile-approvals';
 import { decideProfileApproval } from '@/lib/team/approvals';
@@ -53,4 +54,20 @@ export async function decideQueuedProfileApproval(
     throw new Error('Profile approval queue item closed during decision');
   }
   return result;
+}
+
+export function decideNativeProfileApproval(input: {
+  approvalId: string;
+  actorUserId: string;
+  decision: ApprovalDecision;
+  revision: string;
+}) {
+  return withDbSessionTx(
+    tx =>
+      decideQueuedProfileApproval(tx, {
+        ...input,
+        origin: { via: 'app', revision: input.revision },
+      }),
+    { clerkUserId: input.actorUserId }
+  );
 }
