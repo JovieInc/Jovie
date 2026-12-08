@@ -9,6 +9,7 @@ import {
 } from '@/data/homepageCertifiedOptimization';
 import { page, track } from '@/lib/analytics';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import { HomepageEditorialHero } from './HomepageEditorialHero';
 
 const { mockPush, mockSearch, mockClear } = vi.hoisted(() => ({

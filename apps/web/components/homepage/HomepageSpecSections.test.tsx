@@ -4,6 +4,7 @@ import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { DEFAULT_HOME_SPEC } from '@/lib/content-records/marketing-page';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import { HomepageSpecSections } from './HomepageSpecSections';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));

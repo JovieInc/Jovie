@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 
 /**
  * Approved people only (today: Tim White, his own photos). Renders the real

@@ -22,6 +22,7 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({

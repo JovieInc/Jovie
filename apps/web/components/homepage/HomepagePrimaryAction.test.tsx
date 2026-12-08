@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import { HomepagePrimaryAction } from './HomepagePrimaryAction';
 
 const { mockPush, mockSearch, mockClear } = vi.hoisted(() => ({

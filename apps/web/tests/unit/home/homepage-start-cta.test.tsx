@@ -8,6 +8,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signupEntries } from '../../../../../scripts/lib/prod-cert-truth.mjs';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
