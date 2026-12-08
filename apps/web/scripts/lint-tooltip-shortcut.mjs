@@ -104,8 +104,18 @@ export function countMatches() {
   return collectMatches().length;
 }
 
-function main() {
-  const args = new Set(process.argv.slice(2));
+/** @param {string[]} argv @param {{ baselinePath?: string, exit?: (code: number) => never }} [options] */
+export function runRatchetCli(argv, options = {}) {
+  const baselinePath = options.baselinePath ?? BASELINE_PATH;
+  const exit =
+    options.exit ??
+    /** @type {number} */ (
+      code => {
+        process.exit(code);
+      }
+    );
+
+  const args = new Set(argv);
   const matches = collectMatches();
   const count = matches.length;
 
@@ -118,33 +128,39 @@ function main() {
 
   if (args.has('--update')) {
     writeFileSync(
-      BASELINE_PATH,
+      baselinePath,
       `${JSON.stringify({ count, updatedAt: new Date().toISOString() }, null, 2)}\n`
     );
     console.log(`Updated baseline: ${count}`);
-    return;
+    return 0;
   }
 
   let baselineCount = Number.POSITIVE_INFINITY;
   try {
-    const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
     baselineCount = baseline.count;
   } catch {
     console.error(
-      `Missing baseline ${BASELINE_PATH}; run with --update after reviewing matches.`
+      `Missing baseline ${baselinePath}; run with --update after reviewing matches.`
     );
-    process.exit(1);
+    return exit(1);
   }
 
   if (count > baselineCount) {
     console.error(
       `tooltip-shortcut ratchet: ${count} > baseline ${baselineCount}. Run with --list.`
     );
-    process.exit(1);
+    return exit(1);
   }
 
-  if (args.has('--list')) return;
+  if (args.has('--list')) return 0;
   console.log(`tooltip-shortcut ratchet ok (${count} ≤ ${baselineCount})`);
+  return 0;
 }
 
-main();
+const isMain =
+  process.argv[1] && fileURLToPath(import.meta.url) === join(process.argv[1]);
+
+if (isMain) {
+  runRatchetCli(process.argv.slice(2));
+}

@@ -87,7 +87,7 @@ Sources
 | jovie-gradient         | new     | `lint:ui-feel` / `nonAccentGradient`                 | Use one blue, purple or pink accent at the center, fading to surface, black or transparent. Exclude extra stops, hue blends, meshes and noise.     |
 | jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
-| jovie-tooltip-shortcut | new     | `lint:tooltip-shortcut`                              | Tooltips are label-only; no keyboard shortcuts or `Kbd` keycaps inside tooltip content.                                                          |
+| jovie-tooltip-shortcut | covered | `lint:tooltip-shortcut`                              | Tooltips are label-only; no keyboard shortcuts or `Kbd` keycaps inside tooltip content.                                                          |
 
 ## Static enforcement
 

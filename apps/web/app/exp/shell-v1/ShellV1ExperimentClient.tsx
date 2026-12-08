@@ -2700,11 +2700,7 @@ function ShellV1ExperimentContent() {
                 back to the audio bar when it's collapsed. ChevronUp signals
                 the direction the bar will travel when revealed (up from the
                 bottom edge). */}
-            <Tooltip
-              label='Show Audio Bar'
-              shortcut={SHORTCUTS.toggleBar}
-              side='top'
-            >
+            <Tooltip label='Show Audio Bar' side='top'>
               <button
                 type='button'
                 onClick={() => setBarCollapsed(false)}
@@ -3768,10 +3764,7 @@ function Header({
 
   return (
     <header className='shrink-0 h-10 px-3 flex items-center gap-2'>
-      <Tooltip
-        label={sidebarHidden ? 'Dock sidebar' : 'Hide sidebar'}
-        shortcut={SHORTCUTS.toggleSidebar}
-      >
+      <Tooltip label={sidebarHidden ? 'Dock sidebar' : 'Hide sidebar'}>
         <button
           type='button'
           onClick={onToggleSidebar}

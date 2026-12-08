@@ -55,7 +55,6 @@ describe('SidebarCollapseButton', () => {
     render(<SidebarCollapseButton />);
     expect(vi.mocked(TooltipShortcut).mock.lastCall?.[0]).toMatchObject({
       label: 'Collapse sidebar',
-      shortcut: undefined,
     });
   });
 
