@@ -1,4 +1,8 @@
 import {
+  ACCOUNT_CAPTURE_FILES,
+  ACCOUNT_CAPTURE_ROUTE,
+} from './pr-visual-account-capture-files.mjs';
+import {
   APP_FIXTURE_SHARED_FILES,
   CHAT_TOOL_RESULT_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
@@ -67,9 +71,9 @@ export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
   '/renders/surfaces/chat-tool-result';
+export { ACCOUNT_CAPTURE_ROUTE } from './pr-visual-account-capture-files.mjs';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
-export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
 export const RECORDING_TASK_CAPTURE_ROUTE =
@@ -115,17 +119,6 @@ const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
   'apps/web/components/features/views/DashboardsTable.tsx',
-]);
-const ACCOUNT_CAPTURE_FILES = new Set([
-  'apps/web/app/api/auth/[...all]/route.ts',
-  'apps/web/app/app/(shell)/settings/account/page.tsx',
-  'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx',
-  'apps/web/lib/auth/api-key-policy.ts',
-  'apps/web/lib/auth/client.ts',
-  'apps/web/lib/screen-cert/account-read-fixture.server.ts',
 ]);
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
