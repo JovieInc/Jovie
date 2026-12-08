@@ -74,6 +74,7 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
     'unit',
     'a11y',
     'visual',
+    'storybook-surfaces',
     'source-base',
   ]);
   ready.needs = ready.needs.filter(id => id !== 'source-base');
@@ -85,13 +86,13 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
   assert.equal(
     readyProof.run,
     String.raw`set -euo pipefail
-test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+test "$RESULTS" = 'success,success,success,success,success,success,success,success,success'
 [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
 `
   );
   delete readyProof.env.SOURCE_BASE_SHA;
   readyProof.run =
-    'test "$RESULTS" = \'success,success,success,success,success,success,success\'';
+    'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'';
   const unit = workflow.jobs.unit;
   assert.equal(unit.needs, 'source-base');
   assert.deepEqual(unit.env, {

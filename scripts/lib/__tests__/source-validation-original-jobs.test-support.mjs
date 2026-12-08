@@ -293,7 +293,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     steps: job.steps?.filter(step => !owned.has(step.name)),
   });
   // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
-  const added = new Set(['cancel-superseded', 'visual']);
+  const added = new Set(['cancel-superseded', 'visual', 'storybook-surfaces']);
   const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
     Object.keys(current.jobs).filter(keep),

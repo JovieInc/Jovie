@@ -395,13 +395,13 @@ test('failed, skipped or missing resolver evidence blocks PR Ready', t => {
   assert.equal(resolver.needs, undefined);
   assert.equal(resolver['continue-on-error'], undefined);
   assert.equal(resolveStep['continue-on-error'], undefined);
-  const success = Array(8).fill('success').join(',');
+  const success = Array(9).fill('success').join(',');
   assert.equal(
     run(f, gate.run, { RESULTS: success, SOURCE_BASE_SHA: f.liveBase }).status,
     0
   );
   for (const result of ['failure', 'cancelled', 'skipped', '']) {
-    const statuses = Array(7).fill('success').concat(result).join(',');
+    const statuses = Array(8).fill('success').concat(result).join(',');
     requireFailure(
       run(f, gate.run, { RESULTS: statuses, SOURCE_BASE_SHA: f.liveBase })
     );

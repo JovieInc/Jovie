@@ -932,7 +932,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
   assert.equal(
     workflow.jobs.ready.steps[0].run,
     'set -euo pipefail\n' +
-      'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'\n' +
+      'test "$RESULTS" = \'success,success,success,success,success,success,success,success,success\'\n' +
       '[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\n'
   );
   assert.equal(

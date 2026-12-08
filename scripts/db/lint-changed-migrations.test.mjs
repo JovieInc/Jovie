@@ -240,7 +240,7 @@ test('source validation blocks dependency and migration diffs', () => {
   assert.match(workflow, /^on:\n {2}pull_request:/m);
   assert.match(
     workflow,
-    /needs: \[deterministic, security, migration, coverage, unit, a11y, visual, source-base\]/
+    /needs: \[deterministic, security, migration, coverage, unit, a11y, visual, storybook-surfaces, source-base\]/
   );
   assert.match(
     workflow,
