@@ -195,6 +195,7 @@ test.describe('OV responsive navigation exclusivity', () => {
         false
       );
 
+      const account = page.locator('[data-sidebar-footer-trigger]');
       for (const destination of [
         { label: 'OV', href: APP_ROUTES.OV },
         { label: 'Jovie', href: APP_ROUTES.DASHBOARD },
@@ -211,11 +212,27 @@ test.describe('OV responsive navigation exclusivity', () => {
           documentRequest,
           (async () => {
             if (entry === 'selector') {
+              const avatar = account.locator('.sidebar-footer-mark');
+              await expect(account).toBeVisible();
+              await expect(account.locator('[class*="chevron"]')).toHaveCount(
+                0
+              );
+              await expect(avatar).toHaveCSS('opacity', '0.38');
+              await account.hover();
+              await expect(avatar).toHaveCSS('opacity', '1');
+              await page.mouse.move(0, 0);
+              await page.keyboard.press('Tab');
+              await account.focus();
+              await expect(account).toBeFocused();
+              await expect(avatar).toHaveCSS('opacity', '1');
+              await account.press('Enter');
+              await expect(account).toHaveAttribute('aria-expanded', 'true');
+              await expect(avatar).toHaveCSS('opacity', '1');
               await page
-                .getByRole('button', { name: /^Switch Workspace: / })
-                .click();
+                .getByRole('menuitem', { name: 'Workspace', exact: true })
+                .press('ArrowRight');
               await page
-                .getByRole('menuitem', {
+                .getByRole('menuitemradio', {
                   name: destination.label,
                   exact: true,
                 })
@@ -230,17 +247,16 @@ test.describe('OV responsive navigation exclusivity', () => {
                 .click();
             } else {
               // The shortcut intentionally ignores focused text inputs.
-              await page
-                .getByRole('button', { name: /^Switch Workspace: / })
-                .focus();
+              await account.focus();
               await page.keyboard.press('Alt+Shift+KeyW');
             }
           })(),
         ]);
         await expect(page).toHaveURL(new RegExp(`${destination.href}/?$`));
+        await expect(account).toBeVisible();
         await expect(
-          page.getByRole('button', { name: /^Switch Workspace: / })
-        ).toHaveText(destination.label);
+          page.getByRole('button', { name: /^Switch Workspace:/ })
+        ).toHaveCount(0);
         if (destination.label === 'OV') {
           await expect(operatorNavigation).toBeVisible();
           await expect(customerNavigation).toHaveCount(0);
