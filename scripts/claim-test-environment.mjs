@@ -2,7 +2,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getIsolatedBranchTarget } from './ci/neon-orphan-reaper.mjs';
+import { getIsolatedBranchTarget } from './ci/claim-test-isolation.mjs';
 import { validateClaimTestEnvironment } from './lib/claim-test-environment.mjs';
 
 const OUTBOUND_KEYS = [

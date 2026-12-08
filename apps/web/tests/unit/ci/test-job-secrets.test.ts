@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { getIsolatedBranchTarget } from '../../../../../scripts/ci/neon-orphan-reaper.mjs';
+import { getIsolatedBranchTarget } from '../../../../../scripts/ci/claim-test-isolation.mjs';
 
 const root = resolve(import.meta.dirname, '../../../../..');
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
@@ -41,7 +41,7 @@ function credentialSkips(text: string): number[] {
   };
   collect(source);
   const credential =
-    /(?:CLERK|PASSWORD|USERNAME|USER_ID|SECRET|TOKEN|API_KEY|DATABASE_URL|AUTH.*SETUP)/i;
+    /(?:CLERK|CREDENTIAL|PASSWORD|USERNAME|USER_ID|SECRET|TOKEN|_KEY\b|DATABASE_URL|AUTH.*SETUP)/i;
   const depends = (node: ts.Node, seen = new Set<string>()): boolean => {
     if (ts.isStringLiteralLike(node)) return false;
     if (ts.isIdentifier(node)) {
