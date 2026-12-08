@@ -73,7 +73,7 @@ describe('app render fixture producers', () => {
     ).rejects.toThrow('Missing shell-releases-view');
   });
 
-  it('requires the populated tool card and its chart', async () => {
+  it('requires the Markdoc mention and the populated tool card with its chart', async () => {
     const route = '/renders/surfaces/chat-tool-result';
     const observed = await prepareAppFixtureCapture(pageFixture(), route);
     expect(hasLaunchCaptureState(route, observed)).toBe(true);
@@ -84,6 +84,12 @@ describe('app render fixture producers', () => {
         route
       )
     ).rejects.toThrow('Missing chat-ops-data-card-chart');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'entity-mention-span/Northstar Records' }),
+        route
+      )
+    ).rejects.toThrow('Missing entity-mention-span');
     await expect(
       prepareAppFixtureCapture(pageFixture({ cardKind: 'shipping' }), route)
     ).rejects.toThrow('Expected a revenue tool card');

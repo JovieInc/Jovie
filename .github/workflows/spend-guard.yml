@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# necessary-trust-boundary: A hosted hourly read of Vercel budget, usage and runtime logs with a read-only token outside the pausable Vercel team; it only files fingerprinted remediation issues and a Slack message, and never changes a budget.
+# necessary-trust-boundary: A hosted hourly read of Vercel budget, usage and runtime logs outside the pausable Vercel team; it only files fingerprinted remediation issues and a Slack message, and never changes a budget. It never passes --apply, so it writes nothing to Vercel.
 # removal-trigger: Remove when Summer's Vercel spend webhook (POST /summer/v1/events/vercel) and an independent usage reader deliver 50/75/90 percent and anomaly alerts for 30 consecutive days.
 name: Spend Guard
 
@@ -50,16 +50,23 @@ jobs:
       - name: Evaluate spend
         id: spend
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN || secrets.VERCEL_TOKEN }}
           SPEND_GUARD_AUDIT: ${{ runner.temp }}/spend-guard-audit.jsonl
         run: |
           set -euo pipefail
           # A guard that cannot read usage must fail red, not pass green: it ran
-          # blind from 2026-10-31 to the 2026-11-08 budget pause without one alert.
+          # blind from 2026-10-31 to the 2026-11-08 budget pause without one alert,
+          # then red but still blind every hour from 2026-11-17, because the
+          # dedicated read token was never minted. Vercel tokens have no read-only
+          # scope, so that token adds no least privilege over the deploy token this
+          # repo already holds: use the dedicated one when it exists, otherwise
+          # VERCEL_TOKEN. This step never passes --apply.
           fail_spend() {
             local message="$1"
             jq -n --arg message "$message" '{schema:"jovie.spend-guard/v1",readStatus:"unavailable",spentUsd:null,alert:true,message:$message}' > spend-report.json
             {
+              echo "remediation_required=true"
+              echo "remediation_detail=$message"
               echo "read_status=unavailable"
               echo "alert=true"
               echo "message=$message"
@@ -67,20 +74,31 @@ jobs:
             echo "::error::$message"
             exit 1
           }
-          test -n "$VERCEL_TOKEN" || fail_spend "VERCEL_READONLY_TOKEN is unavailable; spend protection is blind. Usage and forecast are unknown."
-          node scripts/spend-guard.mjs > spend-report.json || fail_spend "Vercel usage read or evaluation failed; spend protection is blind. Usage and forecast are unknown."
+          test -n "$VERCEL_TOKEN" || fail_spend "No Vercel token (VERCEL_READONLY_TOKEN or VERCEL_TOKEN) is available; spend protection is blind. Usage and forecast are unknown."
+          node scripts/spend-guard.mjs > spend-report.json || fail_spend "Vercel billing read or evaluation failed; spend protection is blind. Usage and forecast are unknown."
           jq -e '(.alert | type == "boolean") and (.message | type == "string" and length > 0)' spend-report.json >/dev/null || fail_spend "Vercel spend report is malformed; spend protection is blind. Usage and forecast are unknown."
+          drift="$(jq -r '.budgetDrift // empty' spend-report.json)"
+          alert="$(jq -r .alert spend-report.json)"
+          message="$(jq -r .message spend-report.json)"
           {
             echo "read_status=success"
-            echo "alert=$(jq -r .alert spend-report.json)"
-            echo "message=$(jq -r .message spend-report.json)"
+            if [ -n "$drift" ]; then
+              echo "remediation_required=true"
+              echo "remediation_detail=$drift | $message"
+            else
+              echo "remediation_required=$alert"
+              echo "remediation_detail=$message"
+            fi
+            echo "alert=$alert"
+            echo "message=$message"
           } >> "$GITHUB_OUTPUT"
           jq -r .message spend-report.json
+          if [ -n "$drift" ]; then echo "::warning::$drift"; fi
 
       - name: Collect runtime log signatures
         id: logs
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN || secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$VERCEL_TOKEN" || exit 0
@@ -112,7 +130,7 @@ jobs:
           echo "delivery_status=accepted" >> "$GITHUB_OUTPUT"
 
       - name: File or resolve spend remediation
-        if: ${{ !cancelled() && steps.spend.outputs.alert != '' }}
+        if: ${{ !cancelled() && steps.spend.outputs.remediation_required != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
@@ -120,8 +138,8 @@ jobs:
           REMEDIATION_MODE: monitor
           REMEDIATION_FINGERPRINT: vercel-spend-guard
           REMEDIATION_SOURCE: spend-guard.yml
-          REMEDIATION_CONCLUSION: ${{ steps.spend.outputs.alert == 'true' && 'failure' || 'success' }}
-          REMEDIATION_DETAIL: ${{ steps.spend.outputs.message }}
+          REMEDIATION_CONCLUSION: ${{ steps.spend.outputs.remediation_required == 'true' && 'failure' || 'success' }}
+          REMEDIATION_DETAIL: ${{ steps.spend.outputs.remediation_detail }}
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REMEDIATION_FAIL_OPEN: '1'
         run: node scripts/remediation-signal-intake.mjs

@@ -23,9 +23,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   canary:
     name: Summer fast chat canary
-    if: ${{ vars.E2E_PROD_SUMMER_CANARY == 'true' }}
+    needs: prod-pause
+    if: ${{ vars.E2E_PROD_SUMMER_CANARY == 'true' && needs.prod-pause.outputs.skip_prod_http == 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,6 +54,7 @@ jobs:
       - name: Probe Summer through production
         run: |
           status=$(curl -sS -o "$RUNNER_TEMP/summer-canary.json" -w '%{http_code}' --max-time 90 \
+            -A "JovieCI/1.0 (ovie-summer-canary)" \
             -H "authorization: Bearer ${CRON_SECRET}" https://jov.ie/api/cron/summer-canary)
           cat "$RUNNER_TEMP/summer-canary.json"; echo
           test "$status" = "200"

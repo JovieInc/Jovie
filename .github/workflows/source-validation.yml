@@ -518,6 +518,27 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --run agent-context:check
           node --run agent-context:test
+      # JOV-16988: measure whether agent first commits respect positive
+      # invariants (monitor Linear fingerprint intake, /l/ link URLs). Advisory
+      # only — RUN_MODE=report always exits 0; pass rate is logged via
+      # first-attempt-invariants-metric/v1.
+      - name: Agent first-attempt invariants (advisory)
+        if: matrix.lane == 'control-contracts'
+        continue-on-error: ${{ true }}
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          RUN_MODE: report
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if ! test -f scripts/agent-context/first-attempt-invariants.mjs; then
+            echo "first-attempt invariants check not present; skipping."
+            exit 0
+          fi
+          # The control checkout already fetched the event base. Keep origin/base
+          # pinned for the required contract that runs after this advisory step.
+          node --run agent-context:first-attempt
       - name: Verify the UI reference pack
         if: matrix.lane == 'components'
         env:

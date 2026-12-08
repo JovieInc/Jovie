@@ -4,6 +4,7 @@ import { GET as GET_EVIDENCE } from '@/app/api/mobile/v1/approvals/[id]/evidence
 import { GET } from '@/app/api/mobile/v1/approvals/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
+import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 import {
   summerCardId,
@@ -93,6 +94,13 @@ describe('GET /api/mobile/v1/approvals', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.authorizeFounder.mockReturnValue('forbidden');
     mocks.listOpen.mockResolvedValue([]);
+    vi.spyOn(approvalQueue, 'refill').mockResolvedValue({
+      ran: true,
+      opened: 0,
+      closed: 0,
+      issues: [],
+      failedSources: [],
+    });
   });
 
   it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
@@ -102,7 +110,6 @@ describe('GET /api/mobile/v1/approvals', () => {
     const request = makeRequest();
     const response = await GET(request);
     const body = await response.json();
-
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('no-store');
     const sessionRequest = mocks.resolveProfile.mock.calls[0]?.[0] as Request;
@@ -111,6 +118,10 @@ describe('GET /api/mobile/v1/approvals', () => {
       'Bearer test-session'
     );
     expect(sessionRequest.headers.has('cookie')).toBe(false);
+    expect(approvalQueue.refill).toHaveBeenCalledExactlyOnceWith(
+      { workspace: 'customer', recipientUserId: 'creator-1' },
+      { force: true }
+    );
     expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
       workspace: 'customer',
       recipientUserId: 'creator-1',
@@ -133,7 +144,6 @@ describe('GET /api/mobile/v1/approvals', () => {
       expect(item).not.toHaveProperty('leaseExpiresAt');
     }
   });
-
   it('refuses browser-only requests before resolving a mobile session', async () => {
     const request = new NextRequest('https://jov.ie/api/mobile/v1/approvals', {
       headers: { Cookie: 'unrelated=browser' },

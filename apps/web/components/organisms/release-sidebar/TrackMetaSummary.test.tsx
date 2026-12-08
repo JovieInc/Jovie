@@ -43,6 +43,25 @@ describe('TrackMetaSummary', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('displays provenance and an editable row for a missing genre', () => {
+    render(
+      <TrackMetaSummary
+        title='Midnight Drive'
+        trackNumber={1}
+        discNumber={1}
+        durationMs={null}
+        editor={{
+          tags: { bpm: { value: 124, source: 'measured' } },
+          commit: () => undefined,
+        }}
+      />
+    );
+    expect(screen.getByTitle('Measured')).toHaveTextContent('124');
+    expect(
+      screen.getByRole('button', { name: 'Edit Genre' })
+    ).toBeInTheDocument();
+  });
+
   it('drops the meta line without duration or a shown ISRC', async () => {
     const { container } = render(
       <TrackMetaSummary

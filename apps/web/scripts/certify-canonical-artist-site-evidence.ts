@@ -40,7 +40,7 @@ export function canonicalNavigationCheck(
   return {
     passed,
     detail: passed
-      ? 'Live mobile and desktop Events → Home → 15-second wait → reload and Back/Forward passed on the observed profile revision.'
+      ? 'Home was current on first paint without JavaScript. Music → Home → 15-second wait → reload and Back/Forward passed at 390px and 1440px on the observed profile revision.'
       : (revisionDeferralDetail ??
         'Live mobile/desktop profile navigation failed, was skipped, or lacks bound profile evidence.'),
     defectRef: 'canonical-artist-site-refresh-back-retry',

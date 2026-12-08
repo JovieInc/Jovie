@@ -22,6 +22,18 @@ const FOUNDER_FUNNEL_FILES = [
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it('routes Markdoc and Streamdown to the populated chat fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/chat/markdoc.ts',
+        'apps/web/lib/markdown/streamdown-config.ts',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/chat-tool-result'],
+      review_status: 'advisory',
+    });
+  });
+
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
     const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {

@@ -57,7 +57,7 @@
   <key>NSPhotoLibraryUsageDescription</key>
   <string>Jovie picks and edits your best recent photos for you to approve. Nothing is posted without you.</string>
   <key>NSFaceIDUsageDescription</key>
-  <string>Jovie uses Face ID to protect your creator account when you open the app.</string>
+  <string>Jovie uses Face ID to protect access to your creator account and its approval key.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>Jovie transcribes your voice on-device when available (Apple Speech may use a network path only if on-device is unavailable) and sends it when you tap Send. Jovie does not store the recording.</string>
   <key>UIBackgroundModes</key>
