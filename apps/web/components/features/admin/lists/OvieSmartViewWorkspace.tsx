@@ -32,7 +32,7 @@ export function OvieSmartViewWorkspace({
   );
 
   const run = useCallback(
-    (listId: string, batch: ClientListAction[]) =>
+    (listId: string, batch: readonly ClientListAction[]) =>
       actions.mutate(
         { listId, actions: batch },
         { onError: error => toast.error(getListErrorMessage(error)) }

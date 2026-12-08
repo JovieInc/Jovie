@@ -59,7 +59,7 @@ export function OvieListMembersTable({
     null;
 
   const { handleKeyDown } = useAdminTableKeyboardNavigation({
-    items: rows,
+    items: [...rows],
     selectedId: selected?.rowKey ?? null,
     onSelect: setSelectedKey,
     onToggleSidebar: () =>
@@ -153,7 +153,12 @@ export function OvieListMembersTable({
 
   if (isLoading) {
     return (
-      <div data-testid={testId} role='status' aria-busy='true'>
+      <div
+        data-testid={testId}
+        role='status'
+        aria-busy='true'
+        aria-label='Loading List'
+      >
         <UnifiedTableSkeleton
           columns={columns}
           skeletonRows={8}

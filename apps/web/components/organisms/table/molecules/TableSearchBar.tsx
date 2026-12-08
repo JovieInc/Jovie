@@ -7,7 +7,10 @@
  */
 
 import { useEffect } from 'react';
-import { AppSearchField } from '@/components/molecules/AppSearchField';
+import {
+  AppSearchField,
+  type AppSearchFieldInputProps,
+} from '@/components/molecules/AppSearchField';
 import { useDebouncedInput } from '@/lib/pacer/hooks';
 
 export interface TableSearchBarProps
@@ -17,7 +20,7 @@ export interface TableSearchBarProps
     readonly placeholder?: string;
     readonly debounceMs?: number;
     readonly className?: string;
-    readonly inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
+    readonly inputProps?: AppSearchFieldInputProps;
   }> {}
 
 export function TableSearchBar({

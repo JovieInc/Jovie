@@ -21,6 +21,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/feedback', () => ({
   toast: { info: mocks.info, error: mocks.error },
 }));
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
 vi.mock('@/lib/queries/useOvieListsQuery', () => ({
   getListErrorMessage: () => 'That change did not save. Try again.',
   useOvieListDetailQuery: () => mocks.detail,
@@ -128,9 +131,7 @@ describe('OvieListWorkspace certificate', () => {
     expect(screen.getByTestId('suggestion-precision')).toHaveTextContent(
       'No suggestion decisions yet'
     );
-    expect(
-      screen.getByRole('list', { name: 'Collab list creators' })
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('ovie-list-members-table')).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Favorite Ava' }));
@@ -143,7 +144,7 @@ describe('OvieListWorkspace certificate', () => {
     );
     expect(lastAction().actions).toEqual([{ type: 'remove', creatorId: 'a' }]);
 
-    const section = screen.getByRole('region', { name: 'Suggested By Jovie' });
+    const section = screen.getByTestId('ovie-list-suggestions-table');
     await user.click(within(section).getByRole('button', { name: 'Skip Bo' }));
     expect(lastAction().actions).toEqual([
       { type: 'reject_suggestion', creatorId: 'b' },

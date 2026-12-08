@@ -2,7 +2,10 @@
 
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
-import { EntityHeader } from '@/components/molecules/drawer';
+import {
+  DrawerCardActionBar,
+  EntityHeader,
+} from '@/components/molecules/drawer';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { APP_ROUTES } from '@/constants/routes';
 import { AdminDetailRail } from '@/features/admin/layout/AdminDetailRail';
@@ -36,7 +39,18 @@ export function OvieListCreatorDetailRail({
       onClose={onClose}
       ariaLabel={`${name} list details`}
     >
-      <EntityHeader title={name} onClose={onClose} />
+      <EntityHeader
+        title={name}
+        actions={
+          <DrawerCardActionBar
+            primaryActions={[]}
+            onClose={onClose}
+            overflowTriggerPlacement='card-top-right'
+            overflowTriggerIcon='vertical'
+            className='border-0 bg-transparent px-0 py-0'
+          />
+        }
+      />
       <div className='flex flex-col gap-4 px-4 py-3'>
         <PersonCell
           name={name}

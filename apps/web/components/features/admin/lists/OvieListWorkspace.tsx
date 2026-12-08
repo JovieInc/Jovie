@@ -123,7 +123,7 @@ export function OvieListWorkspace({ listId }: { readonly listId: string }) {
   );
 
   const run = useCallback(
-    (batch: ClientListAction[]) =>
+    (batch: readonly ClientListAction[]) =>
       actions.mutate(
         { listId, actions: batch },
         { onError: error => toast.error(getListErrorMessage(error)) }
