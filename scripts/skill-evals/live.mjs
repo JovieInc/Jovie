@@ -171,6 +171,7 @@ export async function evaluateSkill({
   );
   return {
     schema: RECEIPT_SCHEMA,
+    status: 'executed',
     skill,
     route: ROUTE_ID,
     model,
