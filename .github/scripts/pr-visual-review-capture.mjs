@@ -29,6 +29,7 @@ import {
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
 import {
+  CATALOG_SCAN_CAPTURE_ROUTE,
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
@@ -331,6 +332,15 @@ try {
       }
       await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
+      if (route === CATALOG_SCAN_CAPTURE_ROUTE) {
+        const catalog = page.getByRole('region', { name: 'Catalog Scan' });
+        await catalog
+          .getByRole('button', { name: 'Scan Catalog' })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        actions.push('assert-catalog-scan-form');
+        result.assertion.expectedOutcome =
+          'Catalog Scan renders the scan control for the selected artist.';
+      }
       await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';

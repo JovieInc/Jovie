@@ -152,6 +152,10 @@ const stories = [
 // Stories outside components/features, keyed by repository path.
 const pageStories = [
   [
+    'apps/web/app/app/(shell)/dashboard/catalog-scan/CatalogScanForm.stories.tsx',
+    'app-catalog-scan--provider-results',
+  ],
+  [
     'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
     'molecules-filters-tablefilterdropdown--keyboard-focus',
   ],

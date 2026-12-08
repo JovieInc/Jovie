@@ -225,7 +225,17 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 
 const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 /** @type {Array<[Set<string>, string | string[]]>} */
+export const CATALOG_SCAN_CAPTURE_ROUTE = '/app/dashboard/catalog-scan';
+
 const EXACT_CAPTURE_ROUTES = [
+  [
+    new Set([
+      'apps/web/app/app/(shell)/dashboard/catalog-scan/CatalogScanForm.tsx',
+      'apps/web/app/app/(shell)/dashboard/catalog-scan/actions.ts',
+      'apps/web/app/app/(shell)/dashboard/catalog-scan/page.tsx',
+    ]),
+    CATALOG_SCAN_CAPTURE_ROUTE,
+  ],
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [

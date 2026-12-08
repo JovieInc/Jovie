@@ -3,7 +3,6 @@
 import { Button } from '@jovie/ui';
 import { useActionState } from 'react';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import type { CatalogScanResult } from './actions';
 
 type ProviderResult = Extract<
@@ -79,7 +78,7 @@ export function CatalogScanForm({
   );
 
   return (
-    <ContentSurfaceCard as='section' className='overflow-hidden'>
+    <section className='min-w-0'>
       <form action={action}>
         <ContentSectionHeader
           title='Catalog Scan'
@@ -117,6 +116,6 @@ export function CatalogScanForm({
           </div>
         )}
       </div>
-    </ContentSurfaceCard>
+    </section>
   );
 }
