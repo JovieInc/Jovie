@@ -73,6 +73,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
+  // JOV-16952: landed-PR SQL and cost receipt classification return data only.
+  'apps/web/lib/coding-agent-runs/cost-per-landed-pr.ts',
+  'apps/web/lib/coding-agent-runs/cost-receipts.ts',
   // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
   // route contract checks the response bytes and digest.
   'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
