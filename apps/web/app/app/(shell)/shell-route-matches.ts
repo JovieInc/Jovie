@@ -167,6 +167,10 @@ export function isPresenceShellRoute(pathname: string | null): boolean {
   );
 }
 
+export function isSetupShellRoute(pathname: string | null): boolean {
+  return matchesRoutePrefix(pathname, APP_ROUTES.SETUP);
+}
+
 export function isTouringShellRoute(pathname: string | null): boolean {
   return matchesRoutePrefix(
     pathname,
@@ -234,6 +238,7 @@ function isLightweightShellRoute(pathname: string | null): boolean {
     isAudienceShellRoute(pathname) ||
     isCalendarShellRoute(pathname) ||
     isOvShellRoute(pathname) ||
+    isSetupShellRoute(pathname) ||
     isDashboardSubRoute(pathname) ||
     isSettingsShellRoute(pathname)
   );

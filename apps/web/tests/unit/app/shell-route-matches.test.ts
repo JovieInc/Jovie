@@ -13,6 +13,7 @@ import {
   isPresenceShellRoute,
   isReleasesShellRoute,
   isSettingsShellRoute,
+  isSetupShellRoute,
   isTasksShellRoute,
   isThreadsShellRoute,
   isTouringShellRoute,
@@ -374,6 +375,10 @@ describe('shouldUseEssentialShellData', () => {
     expect(shouldUseEssentialShellData(APP_ROUTES.SETTINGS_PROFILE)).toBe(true);
   });
 
+  it('returns true for the guided setup canvas route', () => {
+    expect(shouldUseEssentialShellData(APP_ROUTES.SETUP)).toBe(true);
+  });
+
   it('returns false for null', () => {
     expect(shouldUseEssentialShellData(null)).toBe(false);
   });
@@ -409,6 +414,18 @@ describe('shouldRedirectToOnboarding', () => {
 
   it('returns false for null', () => {
     expect(shouldRedirectToOnboarding(null)).toBe(false);
+  });
+
+  it('does not redirect the in-shell guided setup canvas', () => {
+    expect(shouldRedirectToOnboarding(APP_ROUTES.SETUP)).toBe(false);
+  });
+});
+
+describe('isSetupShellRoute', () => {
+  it('matches the setup canvas route prefix', () => {
+    expect(isSetupShellRoute(APP_ROUTES.SETUP)).toBe(true);
+    expect(isSetupShellRoute(`${APP_ROUTES.SETUP}/step-handle`)).toBe(true);
+    expect(isSetupShellRoute(APP_ROUTES.DASHBOARD)).toBe(false);
   });
 });
 

@@ -70,6 +70,8 @@ export const APP_ROUTES = {
   PROFILES: '/app/profiles',
   /** Public-facing output generated for the active identity. */
   PRESENCE: '/app/presence',
+  /** Guided onboarding canvas inside the authenticated app shell (DSC-1). */
+  SETUP: '/app/setup',
 
   // Settings
   SETTINGS: '/app/settings',

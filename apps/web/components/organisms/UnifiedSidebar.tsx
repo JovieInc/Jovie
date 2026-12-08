@@ -33,6 +33,7 @@ import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext'
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
+import { resolveAppShellSetupMode } from '@/lib/app-shell/setup-mode-registry';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
@@ -190,6 +191,7 @@ export function UnifiedSidebar({
   const sidebarOverride = useShellSidebarOverride();
   const { state: sidebarState, isMobile } = useSidebar();
   const pathname = usePathname();
+  const setupMode = resolveAppShellSetupMode(pathname);
   const isDemoRoute = isDemoRoutePath(pathname);
   const isInSettings = section === 'settings';
   const isOperatorSection = section === 'admin' || section === 'ov';
@@ -206,6 +208,7 @@ export function UnifiedSidebar({
     !isOperatorSection &&
     !isRouteSidebar &&
     !isDemoRoute &&
+    !setupMode?.hideProfileCompletionWidget &&
     (profileCompletion?.percentage ?? 100) < 100;
 
   return (
@@ -321,6 +324,11 @@ export function UnifiedSidebar({
                 </div>
               ) : sidebarOverride ? (
                 sidebarOverride.content
+              ) : setupMode?.hidePrimaryNavigation ? (
+                <div
+                  className='flex flex-1 flex-col'
+                  data-testid='setup-shell-sidebar'
+                />
               ) : (
                 <DashboardNav
                   penRail={penRail}

@@ -20,6 +20,7 @@ import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfil
 import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { allowsMobileShellSwipe } from '@/lib/app-shell/mobile-swipe-target';
 import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
+import { resolveAppShellSetupMode } from '@/lib/app-shell/setup-mode-registry';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
@@ -102,6 +103,10 @@ function AuthShellInner({
   const previewPanelState = usePreviewPanelState();
   const isElectron = useIsElectronRuntime();
   const pathname = usePathname();
+  const setupMode = useMemo(
+    () => resolveAppShellSetupMode(pathname),
+    [pathname]
+  );
   const [contextRailPath, setContextRailPath] = useState<string | null>(null);
   const canSwipe =
     enableMobileSwipe && isMobile && !isElectron && !framePlaceholder;
@@ -265,7 +270,11 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
-          searchSurface={section === 'admin' ? null : <HeaderSearchFieldLazy />}
+          searchSurface={
+            section === 'admin' || setupMode?.hideHeaderSearch ? null : (
+              <HeaderSearchFieldLazy />
+            )
+          }
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.
@@ -290,6 +299,7 @@ function AuthShellInner({
       isTableRoute,
       railToggle,
       section,
+      setupMode?.hideHeaderSearch,
       sidebarTrigger,
       togglePreviewPanel,
       usesMobileContextRail,

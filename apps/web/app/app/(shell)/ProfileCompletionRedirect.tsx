@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { isAccountLevelSettingsRoute } from '@/app/app/(shell)/account-level-settings-routes';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { APP_ROUTES } from '@/constants/routes';
+import { isAppShellSetupModePath } from '@/lib/app-shell/setup-mode-registry';
 import { isProfileComplete } from '@/lib/auth/profile-completeness';
 
 /**
@@ -29,7 +30,11 @@ export function ProfileCompletionRedirect() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (isAdmin || isAccountLevelSettingsRoute(pathname)) {
+    if (
+      isAdmin ||
+      isAccountLevelSettingsRoute(pathname) ||
+      isAppShellSetupModePath(pathname)
+    ) {
       return;
     }
 
