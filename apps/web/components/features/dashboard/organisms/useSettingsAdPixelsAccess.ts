@@ -8,6 +8,34 @@ export function isPixelAccessDeniedError(error: unknown): boolean {
   return error instanceof FetchError && error.status === 403;
 }
 
+export function resolveSettingsAdPixelsPlanState(input: {
+  readonly isProOverride?: boolean;
+  readonly canAccessAdPixels: boolean;
+  readonly isPlanLoading: boolean;
+  readonly isPlanError: boolean;
+}): {
+  readonly canAccess: boolean;
+  readonly pixelsQueryEnabled: boolean;
+  readonly isPlanLoading: boolean;
+} {
+  const hasPlanOverride = typeof input.isProOverride === 'boolean';
+  const canAccess = hasPlanOverride
+    ? input.isProOverride
+    : input.canAccessAdPixels;
+  if (hasPlanOverride) {
+    return {
+      canAccess,
+      pixelsQueryEnabled: input.isProOverride && !input.isPlanError,
+      isPlanLoading: false,
+    };
+  }
+  return {
+    canAccess,
+    pixelsQueryEnabled: !input.isPlanLoading && !input.isPlanError && canAccess,
+    isPlanLoading: input.isPlanLoading,
+  };
+}
+
 export function useSettingsAdPixelsAccess(isProOverride?: boolean) {
   const {
     canAccessAdPixels,
@@ -15,14 +43,21 @@ export function useSettingsAdPixelsAccess(isProOverride?: boolean) {
     isError: isPlanError,
   } = usePlanGate();
   const { refetch: refetchBilling } = useBillingStatusQuery();
-  const canAccess =
-    typeof isProOverride === 'boolean' ? isProOverride : canAccessAdPixels;
-  const pixelsQueryEnabled = !isPlanLoading && !isPlanError && canAccess;
+  const {
+    canAccess,
+    pixelsQueryEnabled,
+    isPlanLoading: planLoading,
+  } = resolveSettingsAdPixelsPlanState({
+    isProOverride,
+    canAccessAdPixels,
+    isPlanLoading,
+    isPlanError,
+  });
 
   return {
     canAccess,
     pixelsQueryEnabled,
-    isPlanLoading,
+    isPlanLoading: planLoading,
     isPlanError,
     refetchBilling,
   };

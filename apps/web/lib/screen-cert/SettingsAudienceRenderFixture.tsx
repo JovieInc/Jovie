@@ -1,5 +1,6 @@
 'use client';
 
+import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import '@/styles/system-b-app.css';
@@ -88,23 +89,25 @@ function PixelsFixtureShell({
  */
 export function SettingsAudienceRenderFixture() {
   return (
-    <div
-      data-testid='settings-audience-render-fixture'
-      className='min-h-screen space-y-8 bg-base p-4 text-primary-token'
-    >
-      <div data-testid='settings-audience-pixels-configured'>
-        <PixelsFixtureShell
-          settings={configuredSettings}
-          health={healthyStatus}
-        >
-          <SettingsAdPixelsSection isPro />
-        </PixelsFixtureShell>
+    <TooltipProvider>
+      <div
+        data-testid='settings-audience-render-fixture'
+        className='min-h-screen space-y-8 bg-base p-4 text-primary-token'
+      >
+        <div data-testid='settings-audience-pixels-configured'>
+          <PixelsFixtureShell
+            settings={configuredSettings}
+            health={healthyStatus}
+          >
+            <SettingsAdPixelsSection isPro />
+          </PixelsFixtureShell>
+        </div>
+        <div data-testid='settings-audience-pixels-gated'>
+          <PixelsFixtureShell settings={null} health={null}>
+            <SettingsAdPixelsSection isPro={false} />
+          </PixelsFixtureShell>
+        </div>
       </div>
-      <div data-testid='settings-audience-pixels-gated'>
-        <PixelsFixtureShell settings={null} health={null}>
-          <SettingsAdPixelsSection isPro={false} />
-        </PixelsFixtureShell>
-      </div>
-    </div>
+    </TooltipProvider>
   );
 }

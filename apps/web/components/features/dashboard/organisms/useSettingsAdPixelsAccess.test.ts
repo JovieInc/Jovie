@@ -3,6 +3,7 @@ import { FetchError } from '@/lib/queries/fetch';
 import {
   isPixelAccessDeniedError,
   resolveAdPixelsSectionPhase,
+  resolveSettingsAdPixelsPlanState,
 } from './useSettingsAdPixelsAccess';
 
 describe('resolveAdPixelsSectionPhase', () => {
@@ -41,6 +42,38 @@ describe('resolveAdPixelsSectionPhase', () => {
         pixelsError: new FetchError('forbidden', 403),
       })
     ).toBe('gated');
+  });
+});
+
+describe('resolveSettingsAdPixelsPlanState', () => {
+  it('enables pixels immediately when isPro is overridden true', () => {
+    expect(
+      resolveSettingsAdPixelsPlanState({
+        isProOverride: true,
+        canAccessAdPixels: false,
+        isPlanLoading: true,
+        isPlanError: false,
+      })
+    ).toEqual({
+      canAccess: true,
+      pixelsQueryEnabled: true,
+      isPlanLoading: false,
+    });
+  });
+
+  it('gates pixels immediately when isPro is overridden false', () => {
+    expect(
+      resolveSettingsAdPixelsPlanState({
+        isProOverride: false,
+        canAccessAdPixels: true,
+        isPlanLoading: true,
+        isPlanError: false,
+      })
+    ).toEqual({
+      canAccess: false,
+      pixelsQueryEnabled: false,
+      isPlanLoading: false,
+    });
   });
 });
 
