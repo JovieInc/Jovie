@@ -123,7 +123,8 @@ export function deriveClaimedOnboardingStateFromToolEvents(
 ): ClaimedOnboardingState {
   let artist: ClaimedOnboardingArtist | null = null;
   let catalogPreview: OnboardingCatalogPreview | null = null;
-  let handle: string | null = null;
+  let confirmedHandle: string | null = null;
+  let suggestedHandle: string | null = null;
   const socialLinks: string[] = [];
   const interviewSignals: InterviewSignal[] = [];
   let profileDraft: OnboardingProfileDraft | null = null;
@@ -139,11 +140,13 @@ export function deriveClaimedOnboardingStateFromToolEvents(
         catalogPreview = readOnboardingCatalogPreview(output.catalogPreview);
       }
 
-      if (
-        output.action === WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED ||
-        (output.action === 'check_handle' && output.available !== false)
+      if (output.action === WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED) {
+        confirmedHandle = cleanHandle(output.handle) ?? confirmedHandle;
+      } else if (
+        output.action === 'check_handle' &&
+        output.available !== false
       ) {
-        handle = cleanHandle(output.handle) ?? handle;
+        suggestedHandle = cleanHandle(output.handle) ?? suggestedHandle;
       }
 
       if (output.action === 'propose_social_link') {
@@ -160,7 +163,7 @@ export function deriveClaimedOnboardingStateFromToolEvents(
     ...(profileDraft ? { profileDraft } : {}),
     ...(catalogPreview ? { catalogPreview } : {}),
     artist,
-    handle,
+    handle: confirmedHandle ?? suggestedHandle,
     socialLinks: Array.from(
       new Set([
         ...socialLinks,
