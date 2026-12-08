@@ -83,7 +83,7 @@ describe('LibraryShareDropSurface', () => {
     fireEvent.change(screen.getByLabelText('Passphrase'), {
       target: { value: 'label-review' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock launch' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

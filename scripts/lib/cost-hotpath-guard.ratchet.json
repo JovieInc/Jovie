@@ -168,7 +168,7 @@
     "force-dynamic|apps/web/app/artists/page.tsx": 2,
     "force-dynamic|apps/web/app/billing/layout.tsx": 1,
     "force-dynamic|apps/web/app/desktop-auth/page.tsx": 1,
-    "force-dynamic|apps/web/app/drop/[token]/page.tsx": 1,
+    "force-dynamic|apps/web/app/launch/[token]/page.tsx": 1,
     "force-dynamic|apps/web/app/hud/page.tsx": 1,
     "force-dynamic|apps/web/app/investor-portal/deck/[...path]/route.ts": 1,
     "force-dynamic|apps/web/app/investor-portal/layout.tsx": 1,

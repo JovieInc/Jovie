@@ -707,9 +707,9 @@
       "sources": [
         "apps/web/app/account/page.tsx",
         "apps/web/app/app/money/page.tsx",
-        "apps/web/app/drop/[token]/page.tsx",
         "apps/web/app/l/[code]/claim/page.tsx",
         "apps/web/app/l/[code]/page.tsx",
+        "apps/web/app/launch/[token]/page.tsx",
         "apps/web/app/out/[id]/page.tsx",
         "apps/web/app/p/[token]/page.tsx",
         "apps/web/app/r/[slug]/page.tsx",
@@ -940,6 +940,13 @@
       "to": "migrating",
       "at": "2026-12-07T23:59:00Z",
       "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/launch/[token]/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-08T13:31:20Z",
+      "evidence": "JOV-16754 moves the existing token-gated share page under the launch URL prefix and preserves its utility holdout status."
     }
   ]
 }
