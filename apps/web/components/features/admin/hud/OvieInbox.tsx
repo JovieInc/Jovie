@@ -13,6 +13,7 @@ import {
   summarizeSourceIssues,
 } from '@/lib/ovie/home/operator-copy';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
+import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
 import {
   DecisionCard,
@@ -20,6 +21,7 @@ import {
 } from '../decision-card/DecisionCard';
 import { useNowMinute } from './useNowMinute';
 import {
+  isOvieInboxAccessDenied,
   isSwipeDecision,
   type OvieInboxFailure,
   useOvieInboxDecisions,
@@ -59,7 +61,11 @@ export function OvieInbox({
     setRefreshing(true);
     void query.refetch().finally(() => setRefreshing(false));
   }
-  const cases = query.data?.cases ?? [];
+  const snapshot = isOvieInboxAccessDenied(query.error)
+    ? undefined
+    : query.data;
+  const cases = snapshot?.cases ?? [];
+  const count = operatorInboxCount(snapshot, query.isRefetchError);
   const selectedId = selection === undefined ? caseId : selection;
   // A requested case stays bound to the current response, even if it disappears.
   const selectedIndex = cases.findIndex(entry => entry.id === selectedId);
@@ -96,9 +102,9 @@ export function OvieInbox({
               Inbox
             </h2>
           ) : null}
-          {showQueue && query.isSuccess ? (
+          {showQueue && count ? (
             <p role='status' className='text-app text-secondary-token'>
-              {cases.length} open {cases.length === 1 ? 'case' : 'cases'}
+              {count.label}
             </p>
           ) : null}
           <DrawerButton
@@ -118,7 +124,7 @@ export function OvieInbox({
               : 'mt-3 min-h-0 flex-1 overflow-y-auto'
           }
         >
-          {showQueue && query.isSuccess && cases.length > 0 ? (
+          {showQueue && cases.length > 0 ? (
             <ul
               aria-label='Open Cases'
               className='min-w-0 divide-y divide-subtle'
@@ -141,13 +147,13 @@ export function OvieInbox({
           ) : null}
           <div
             className={
-              showQueue && (!query.isSuccess || cases.length === 0)
+              showQueue && cases.length === 0
                 ? 'min-w-0 space-y-3 md:col-span-2'
                 : 'min-w-0 space-y-3'
             }
             aria-busy={query.isPending || submitting}
           >
-            {showQueue && item && query.isSuccess ? (
+            {showQueue && item ? (
               <DrawerButton
                 type='button'
                 tone='secondary'
@@ -173,7 +179,7 @@ export function OvieInbox({
                   width='w-24'
                 />
               </div>
-            ) : query.isError ? (
+            ) : query.isError && !snapshot ? (
               <div role='alert'>
                 <p>{query.error.message}</p>
                 <DrawerButton type='button' tone='secondary' onClick={refresh}>
@@ -366,8 +372,8 @@ export function OvieInbox({
                 {error}
               </p>
             ) : null}
-            {query.data?.issues.length ? (
-              <SourceIssues issues={query.data.issues} />
+            {snapshot?.issues.length ? (
+              <SourceIssues issues={snapshot.issues} />
             ) : null}
           </div>
           <details
