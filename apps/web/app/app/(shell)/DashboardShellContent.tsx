@@ -42,20 +42,13 @@ import {
 
 type AppFlagsSnapshot = Awaited<ReturnType<typeof getAppFlagsSnapshot>>;
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
+type ShellCookieReader = Pick<CookieStore, 'get'>;
 type WorkspacePayload = readonly [ServerDashboardData, AppFlagsSnapshot];
 
-function shellFallbackCookieStore(sidebarDefaultOpen: boolean): CookieStore {
-  const sidebarValue = sidebarDefaultOpen ? 'true' : 'false';
+function shellStreamingFallbackCookies(): ShellCookieReader {
   return {
-    get(name: string) {
-      if (name === 'sidebar:state') {
-        return { name: 'sidebar:state', value: sidebarValue };
-      }
-      return undefined;
-    },
-    has: () => false,
-    getAll: () => [],
-  } as unknown as CookieStore;
+    get: () => undefined,
+  };
 }
 
 /**
@@ -111,7 +104,8 @@ function shellStreamingFallback({
     mode,
     dashboardData: essentialShellPlaceholder(userId),
     initialFlags: {},
-    cookieStore: shellFallbackCookieStore(sidebarDefaultOpen),
+    cookieStore: shellStreamingFallbackCookies(),
+    sidebarDefaultOpenOverride: sidebarDefaultOpen,
     initiallyLocked: false,
     privacyEnabled: false,
     lockedUntil: null,
@@ -128,6 +122,7 @@ function renderShellFrame({
   dashboardData,
   initialFlags,
   cookieStore,
+  sidebarDefaultOpenOverride,
   initiallyLocked,
   privacyEnabled,
   lockedUntil,
@@ -140,7 +135,8 @@ function renderShellFrame({
   readonly mode: AppShellMode;
   readonly dashboardData: ServerDashboardData | null;
   readonly initialFlags: AppFlagsSnapshot;
-  readonly cookieStore: CookieStore;
+  readonly cookieStore: ShellCookieReader;
+  readonly sidebarDefaultOpenOverride?: boolean;
   readonly initiallyLocked: boolean;
   readonly privacyEnabled: boolean;
   readonly lockedUntil: string | null;
@@ -155,9 +151,11 @@ function renderShellFrame({
     cookieStore.get(MONEY_HIDDEN_COOKIE)?.value
   );
   const sidebarCookie = cookieStore.get('sidebar:state');
-  const sidebarDefaultOpen = sidebarCookie
-    ? sidebarCookie.value !== 'false'
-    : !dashboardData?.sidebarCollapsed;
+  const sidebarDefaultOpen =
+    sidebarDefaultOpenOverride ??
+    (sidebarCookie
+      ? sidebarCookie.value !== 'false'
+      : !dashboardData?.sidebarCollapsed);
   const privacyBoundaryKey = JSON.stringify([
     mode,
     userId,
