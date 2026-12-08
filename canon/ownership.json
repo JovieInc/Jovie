@@ -98,6 +98,7 @@
     {"id": "workflow:staging-profile-mirror", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/staging-profile-mirror.yml"},
     {"id": "workflow:next-build-cache-warm", "kind": "workflow", "owner": "gem-hostops", "status": "active", "ref": ".github/workflows/next-build-cache-warm.yml"},
     {"id": "workflow:nightly-testing-agent", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/nightly-testing-agent.yml"},
+    {"id": "workflow:live-contract", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/live-contract.yml", "note": "JOV-17060 daily Gem-clock provider contracts, environment-scoped credentials and bounded call attempts."},
     {"id": "workflow:nightly-tests", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/nightly-tests.yml"},
     {"id": "workflow:node-runtime-compatibility", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/node-runtime-compatibility.yml"},
     {"id": "workflow:node-runtime-freshness", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/node-runtime-freshness.yml"},

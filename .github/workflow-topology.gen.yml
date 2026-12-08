@@ -885,6 +885,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:sync_done
     jobCount: 1
+  - name: Live Contract
+    path: .github/workflows/live-contract.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - repository_dispatch
+      - workflow_dispatch
+    terminalReceipt: job:live-contract
+    jobCount: 1
   - name: M2 Revenue-Path Canary
     path: .github/workflows/m2-revenue-path-canary.yml
     active: true
