@@ -527,6 +527,7 @@ jobs:
         continue-on-error: ${{ true }}
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           RUN_MODE: report
         run: |
@@ -536,9 +537,8 @@ jobs:
             echo "first-attempt invariants check not present; skipping."
             exit 0
           fi
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
-          GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt
+          # Reuse the event base pinned above so later control proofs see the same ref.
+          GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt
       - name: Verify the UI reference pack
         if: matrix.lane == 'components'
         env:
