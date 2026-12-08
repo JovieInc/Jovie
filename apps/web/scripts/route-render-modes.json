@@ -98,6 +98,7 @@
     "/app/admin/growth/yc-metrics": "dynamic",
     "/app/admin/hud": "dynamic",
     "/app/admin/inbox": "dynamic",
+    "/app/admin/design-review": "dynamic",
     "/app/admin/ingest": "dynamic",
     "/app/admin/integrations": "dynamic",
     "/app/admin/interviews": "dynamic",
