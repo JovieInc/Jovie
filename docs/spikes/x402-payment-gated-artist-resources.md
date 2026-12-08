@@ -83,7 +83,7 @@ Pay Per Crawl sets **one price per zone** (closed beta, Cloudflare as Merchant o
 The x402-proxy template's `PROTECTED_PATTERNS` supports **per-route pricing**:
 
 ```jsonc
-{ "pattern": "/drop/*/assets/*", "price": "$0.01" },
+{ "pattern": "/launch/*/assets/*", "price": "$0.01" },
 { "pattern": "/api/mcp/artist/*/press-kit", "price": "$0.10" }
 ```
 
@@ -149,7 +149,7 @@ Agent / MCP client
                ▼
 ┌──────────────────────────────────────┐
 │  Origin: staging.jov.ie              │
-│  /drop/[token]/assets/*  (press kit) │
+│  /launch/[token]/assets/*  (press kit) │
 │  /api/mcp/artist/*       (#11034)    │
 └──────────────────────────────────────┘
 ```

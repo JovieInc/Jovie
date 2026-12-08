@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   if (!view) {
     return {
-      title: 'Drop not found · Jovie',
+      title: 'Launch link not found · Jovie',
       robots: { index: false, follow: false },
     };
   }

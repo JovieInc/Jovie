@@ -247,7 +247,7 @@
     "/developers": "static html=73800",
     "/developers/agents": "static html=72591",
     "/download": "static html=99263",
-    "/drop/[token]": "dynamic",
+    "/launch/[token]": "dynamic",
     "/engineering": "static",
     "/engineering/[slug]": "param-prerender",
     "/engineering/feed.json": "static",

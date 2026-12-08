@@ -29,7 +29,7 @@ interface LibraryShareDropCreatorProps {
   readonly onCreated?: (shareUrl: string) => void;
   /**
    * Controlled mode: the parent share affordance (the link row) owns the
-   * entry point, so no standalone "Share drop" trigger renders.
+   * entry point, so no standalone "Share launch" trigger renders.
    */
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
@@ -153,7 +153,7 @@ export function LibraryShareDropCreator({
 
       const shareUrl = body.shareUrl?.trim();
       if (!response.ok || !shareUrl) {
-        throw new Error(body.error ?? 'Failed to create share drop');
+        throw new Error(body.error ?? 'Failed to create launch link');
       }
 
       setCreatedShare({
@@ -165,7 +165,7 @@ export function LibraryShareDropCreator({
       onCreated?.(shareUrl);
     } catch (error) {
       const messageText =
-        error instanceof Error ? error.message : 'Failed to create share drop';
+        error instanceof Error ? error.message : 'Failed to create launch link';
       toast.error(messageText);
     } finally {
       setLoading(false);
@@ -260,7 +260,7 @@ export function LibraryShareDropCreator({
         data-testid='library-share-create-trigger'
       >
         <Share2 className='h-3.5 w-3.5' strokeWidth={2.25} />
-        Share drop
+        Share launch
       </button>
     );
   }

@@ -267,7 +267,7 @@
       "/error/user-creation-failed": 535,
       "/waitlist/invite": 535,
       "/a/[handle]/[slug]": 525,
-      "/drop/[token]": 522,
+      "/launch/[token]": 522,
       "/p/[token]": 522,
       "/claim": 521,
       "/hud/wiki": 520,

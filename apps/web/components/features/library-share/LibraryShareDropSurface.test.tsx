@@ -105,9 +105,20 @@ describe('web-171 library share drop source contract', () => {
     }
   });
 
+  it('permanently redirects previously shared links to the launch route', async () => {
+    const nextConfigModule = await import('../../../next.config.js');
+    const nextConfig = nextConfigModule.default ?? nextConfigModule;
+
+    expect(await nextConfig.redirects()).toContainEqual({
+      source: '/drop/:token',
+      destination: '/launch/:token',
+      permanent: true,
+    });
+  });
+
   it('keeps token lookup and passphrase access in the server route', () => {
     const route = readFileSync(
-      resolve(process.cwd(), 'app/drop/[token]/page.tsx'),
+      resolve(process.cwd(), 'app/launch/[token]/page.tsx'),
       'utf8'
     );
     const story = readFileSync(
@@ -122,8 +133,8 @@ describe('web-171 library share drop source contract', () => {
     expect(route).toContain('hasLibraryShareDropAccess(token)');
     expect(route).toContain('<LibraryShareDropSurface');
     expect(story).toContain('component: LibraryShareDropSurface');
-    expect(story).toContain("registryId: 'web-171-drop--[token]'");
-    expect(story).toContain("route: '/drop/[token]'");
+    expect(story).toContain("registryId: 'web-171-launch--[token]'");
+    expect(story).toContain("route: '/launch/[token]'");
     expect(story).toContain('FOUNDER_DEMO_PERSONA.releases[0]');
     expect(story).toContain("token: 'drop-token'");
     expect(story).not.toContain('passphrase:');
