@@ -140,13 +140,13 @@ describe('DashboardNav states', () => {
   });
 });
 
-describe('Chat routes without a sidebar Chat row (JOV-16959)', () => {
+describe('Chat routes with header-owned history', () => {
   afterEach(() => {
     resetDashboardNavTestMocks();
   });
 
   it.each([APP_ROUTES.CHAT, `${APP_ROUTES.CHAT}/existing-thread`])(
-    'does not render a sidebar Chat link at %s',
+    'keeps direct Chat access without a second history disclosure at %s',
     path => {
       mockUsePathname.mockReturnValue(path);
       renderDashboardNav({
@@ -154,7 +154,11 @@ describe('Chat routes without a sidebar Chat row (JOV-16959)', () => {
         headerOwnsInbox: true,
         penRail: true,
       });
-      expect(screen.queryByRole('link', { name: 'Chat' })).toBeNull();
+      const chatLink = screen.getByRole('link', { name: 'Chat', exact: true });
+      expect(chatLink).not.toHaveAttribute('aria-expanded');
+      expect(chatLink.getAttribute('aria-current')).toBe(
+        path === APP_ROUTES.CHAT ? 'page' : null
+      );
       expect(screen.queryByRole('dialog', { name: 'Recent Chats' })).toBeNull();
     }
   );
