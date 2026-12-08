@@ -136,6 +136,7 @@
 		D179CCF9F0BD00565174ACF6 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6FDEFEB6D7C1D0251FDA1E61 /* Foundation.framework */; };
 		D7BCD277F96E47648D68C062 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B53DAA4BCC9D40A3A2C1552B /* PrivacyInfo.xcprivacy */; };
 		DA0F3A9E1C4B4B149B7D4C21 /* NativeSessionTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44B3D151E21A49C2876932A8 /* NativeSessionTokenStore.swift */; };
+		2062D351FDC18402E7DF77F0 /* NativeSessionKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D2DA781E6F183A45DDC94FF /* NativeSessionKeychain.swift */; };
 		DA762182661489283A851F6B /* ScreenBrightnessManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 178C37B20F46EAF919EB2031 /* ScreenBrightnessManagerTests.swift */; };
 		E26FB0F0CBAA2DE24B6BC572 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9924B177AFB753A4C23A4098 /* APIClient.swift */; };
 		FE4CE0000000000000000001 /* APIClientSessionFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4CE0000000000000000002 /* APIClientSessionFence.swift */; };
@@ -215,6 +216,7 @@
 		3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenBrightnessManager.swift; sourceTree = "<group>"; };
 		448ADF9C21BB11784C6AD119 /* QRCodeRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QRCodeRendererTests.swift; sourceTree = "<group>"; };
 		44B3D151E21A49C2876932A8 /* NativeSessionTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeSessionTokenStore.swift; sourceTree = "<group>"; };
+		4D2DA781E6F183A45DDC94FF /* NativeSessionKeychain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeSessionKeychain.swift; sourceTree = "<group>"; };
 		47976CA8BC5B309FDB2B6215 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C2C97BF3A0B42C58A62529F /* AppShellView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellView.swift; sourceTree = "<group>"; };
 		4C8753F36E077F69D925EE26 /* APIClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIClientTests.swift; sourceTree = "<group>"; };
@@ -631,6 +633,7 @@
 				10CDA6A50000000000000002 /* MobileHomeDataStore.swift */,
 				A0B10F00000000000000000B /* Observability */,
 				44B3D151E21A49C2876932A8 /* NativeSessionTokenStore.swift */,
+				4D2DA781E6F183A45DDC94FF /* NativeSessionKeychain.swift */,
 				FE4CE0000000000000000012 /* NativeSessionRevoker.swift */,
 				FE4CE0000000000000000002 /* APIClientSessionFence.swift */,
 				A0J0V26350000000000000001 /* MobileAuthFinalization.swift */,
@@ -775,10 +778,8 @@
 				9607D3EAD9248E14256BAD75 /* Frameworks */,
 				512E4DD09163D8BA50039830 /* Resources */,
 			);
-			buildRules = (
-			);
-			dependencies = (
-			);
+			buildRules = ();
+			dependencies = ();
 			name = Jovie;
 			packageProductDependencies = (
 				A0B10F000000000000000011 /* Sentry */,
@@ -796,8 +797,7 @@
 				32B4081D6793A65D0C279A32 /* Frameworks */,
 				3666449E588ADD0326E313BC /* Resources */,
 			);
-			buildRules = (
-			);
+			buildRules = ();
 			dependencies = (
 				87AD3BF953180708922D0183 /* PBXTargetDependency */,
 			);
@@ -817,8 +817,7 @@
 				67ABBC6FE841BBE2576C3F8D /* Frameworks */,
 				645E20697184D9248CEAE3B6 /* Resources */,
 			);
-			buildRules = (
-			);
+			buildRules = ();
 			dependencies = (
 				4495BBFA7C126CA1F69E40DD /* PBXTargetDependency */,
 			);
@@ -999,6 +998,7 @@
 				A0GH12706000000000000004 /* MobileActionLoopCalendarResponse.swift in Sources */,
 				10CDA6A50000000000000001 /* MobileHomeDataStore.swift in Sources */,
 				DA0F3A9E1C4B4B149B7D4C21 /* NativeSessionTokenStore.swift in Sources */,
+				2062D351FDC18402E7DF77F0 /* NativeSessionKeychain.swift in Sources */,
 				FE4CE0000000000000000013 /* NativeSessionRevoker.swift in Sources */,
 				FE4CE0000000000000000001 /* APIClientSessionFence.swift in Sources */,
 				A0J0V26350000000000000002 /* MobileAuthFinalization.swift in Sources */,

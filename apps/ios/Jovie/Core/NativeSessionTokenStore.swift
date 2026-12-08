@@ -89,21 +89,6 @@ struct NativeAuthResolution: Equatable, Sendable {
   fileprivate let delivery = UUID()
 }
 
-/// Only the raw Security calls are replaceable; classification always runs here.
-struct NativeSessionSecurityOperations: Sendable {
-  var delete: @Sendable (CFDictionary) -> OSStatus
-  var add: @Sendable (CFDictionary) -> OSStatus
-  var copy: @Sendable (CFDictionary) -> (OSStatus, Data?)
-  static let live = Self(
-    delete: { SecItemDelete($0) }, add: { SecItemAdd($0, nil) },
-    copy: { query in
-      var item: CFTypeRef?
-      let status = SecItemCopyMatching(query, &item)
-      return (status, item as? Data)
-    }
-  )
-}
-
 enum NativeSessionRequestError: Error, Equatable {
   case expired(NativeSessionExpiryReceipt)
   case superseded
@@ -121,11 +106,12 @@ enum NativeSessionTokenStore {
     var pendingAuth: UUID?
     var delivery: UUID?
     var security = NativeSessionSecurityOperations.live
+#if os(macOS)
+    var keychainBackend: NativeSessionKeychainBackend?
+#endif
   }
 
   private static let state = State()
-  private static let service = NativeAuthPlatform.service
-  private static let account = "nativeSessionToken"
   private static let fallbackTokenKey = NativeAuthPlatform.storagePrefix + ".nativeSession.token"
   private static let userIDKey = NativeAuthPlatform.storagePrefix + ".nativeSession.userID"
   private static let expiresAtKey = NativeAuthPlatform.storagePrefix + ".nativeSession.expiresAt"
@@ -156,13 +142,9 @@ enum NativeSessionTokenStore {
 
   @discardableResult
   private static func saveLocked(token: String, userID: String, expiresAt: Date) -> WriteResult {
-    let data = Data(token.utf8)
-    let deleted = clearToken()
-
-    var addQuery = baseQuery()
-    addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    addQuery[kSecValueData as String] = data
-    let status = state.security.add(addQuery as CFDictionary)
+    let backend = keychainBackendLocked()
+    let deleted = state.security.deleteSessionToken(using: backend)
+    let status = state.security.addSessionToken(Data(token.utf8), using: backend)
 
     if status == errSecSuccess {
       defaultsLocked.removeObject(forKey: fallbackTokenKey)
@@ -227,7 +209,7 @@ enum NativeSessionTokenStore {
       if Task.isCancelled { return cancelAuthLocked(before) }
       let write = saveLocked(token: session.token, userID: session.userID, expiresAt: session.expiresAt)
       let after = storageSnapshotLocked()
-      var persisted = write.added == errSecSuccess && after.backend == .keychain
+      var persisted = write.added == errSecSuccess && after.backend?.isKeychain == true
 #if targetEnvironment(simulator)
       persisted = persisted || (write.added == errSecMissingEntitlement && after.backend == .fallback)
 #endif
@@ -371,12 +353,21 @@ enum NativeSessionTokenStore {
     withLock {
       let previous = state.security
       state.security = operations
+#if os(macOS)
+      state.keychainBackend = nil
+#endif
       return previous
     }
   }
 
   private struct StorageSnapshot: Equatable {
-    enum Backend { case keychain, fallback }
+    enum Backend: Equatable {
+      case keychain(NativeSessionKeychainBackend)
+      case fallback
+
+      var isKeychain: Bool { self != .fallback }
+    }
+    let keychain: NativeSessionKeychainBackend
     let status: OSStatus
     let data: Data?
     let userID: String?
@@ -390,7 +381,7 @@ enum NativeSessionTokenStore {
 #endif
     }
     var backend: Backend? {
-      if status == errSecSuccess { return .keychain }
+      if status == errSecSuccess { return .keychain(keychain) }
 #if targetEnvironment(simulator)
       if readable, fallback != nil { return .fallback }
 #endif
@@ -398,7 +389,7 @@ enum NativeSessionTokenStore {
     }
     var session: NativeStoredSession? {
       guard readable, let backend, let userID, !userID.isEmpty, let expiry, expiry.isFinite else { return nil }
-      let token = backend == .keychain ? data.flatMap { String(data: $0, encoding: .utf8) } : fallback
+      let token = backend.isKeychain ? data.flatMap { String(data: $0, encoding: .utf8) } : fallback
       guard let token, !token.isEmpty else { return nil }
       return NativeStoredSession(userID: userID, token: token, expiresAt: Date(timeIntervalSince1970: expiry))
     }
@@ -409,13 +400,14 @@ enum NativeSessionTokenStore {
   }
 
   private static func storageSnapshotLocked() -> StorageSnapshot {
-    let (status, data) = copyToken()
+    let backend = keychainBackendLocked()
+    let (status, data) = state.security.copySessionToken(using: backend)
 #if targetEnvironment(simulator)
     let fallback = defaultsLocked.string(forKey: fallbackTokenKey)
 #else
     let fallback: String? = nil
 #endif
-    return StorageSnapshot(status: status, data: data,
+    return StorageSnapshot(keychain: backend, status: status, data: data,
       userID: defaultsLocked.string(forKey: userIDKey),
       expiry: defaultsLocked.object(forKey: expiresAtKey) as? Double,
       fallback: fallback)
@@ -756,7 +748,7 @@ enum NativeSessionTokenStore {
     state.generation = UUID()
     state.bearerRevision = UUID()
     state.expiryReceipt = nil
-    clearToken()
+    state.security.deleteSessionToken(using: keychainBackendLocked())
     defaultsLocked.removeObject(forKey: fallbackTokenKey)
     defaultsLocked.removeObject(forKey: userIDKey)
     defaultsLocked.removeObject(forKey: expiresAtKey)
@@ -803,7 +795,7 @@ enum NativeSessionTokenStore {
   }
 
   private static func loadToken() -> String? {
-    let (status, data) = copyToken()
+    let (status, data) = state.security.copySessionToken(using: keychainBackendLocked())
     guard status == errSecSuccess else {
 #if targetEnvironment(simulator)
       return defaultsLocked.string(forKey: fallbackTokenKey)
@@ -819,27 +811,26 @@ enum NativeSessionTokenStore {
     return String(data: data, encoding: .utf8)
   }
 
-  private static func copyToken() -> (OSStatus, Data?) {
-    var query = baseQuery()
-    query[kSecReturnData as String] = true
-    query[kSecMatchLimit as String] = kSecMatchLimitOne
-    return state.security.copy(query as CFDictionary)
-  }
-
-  @discardableResult
-  private static func clearToken() -> OSStatus {
-    state.security.delete(baseQuery() as CFDictionary)
-  }
-
-  private static func baseQuery() -> [String: Any] {
-    var query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: service,
-      kSecAttrAccount as String: account,
-    ]
+  private static func keychainBackendLocked() -> NativeSessionKeychainBackend {
 #if os(macOS)
-    query[kSecUseDataProtectionKeychain as String] = true
+    if let backend = state.keychainBackend { return backend }
+
+    let backend = state.security.probeSessionKeychainBackend()
+    state.keychainBackend = backend
+    MobileAuthDiagnostics.recordSessionKeychainBackend(backend.rawValue)
+    return backend
+#else
+    return .dataProtection
 #endif
-    return query
   }
 }
+
+#if os(macOS)
+extension MobileAuthDiagnostics {
+  static let sessionKeychainBackendKey = "ie.jov.Jovie.mobileAuth.sessionKeychainBackend"
+
+  fileprivate static func recordSessionKeychainBackend(_ backend: String) {
+    UserDefaults.standard.set(backend, forKey: sessionKeychainBackendKey)
+  }
+}
+#endif

@@ -1,11 +1,9 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = {
-	};
+	classes = {};
 	objectVersion = 60;
 	objects = {
-
 /* Begin PBXBuildFile section */
 		A0DEC600000000000000006F /* MobileBrowserAuthURLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000006E /* MobileBrowserAuthURLBuilder.swift */; };
 		A0DEC600000000000000004F /* MacApprovalState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC600000000000000004E /* MacApprovalState.swift */; };
@@ -50,11 +48,13 @@
 		BAFBC828F71AF1EDD6AD73A4 /* MacDevelopmentContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF034425181827A1F0DE391F /* MacDevelopmentContent.swift */; };
 		E283E047266C50CE787D64D8 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E8620D0FAF554FF421D51A6C /* Cocoa.framework */; };
 		E55663FD7607AEF97C8ACC9D /* MacDevelopmentBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */; };
+		534D2F8B7F5481EDF7850E75 /* MacSessionKeychainBackendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00BE32EFDA7F95B8119BC1FA /* MacSessionKeychainBackendTests.swift */; };
 		F75280000000000000000001 /* JovieKit in Frameworks */ = {isa = PBXBuildFile; productRef = F75280000000000000000003 /* JovieKit */; };
 		F75280000000000000000002 /* JovieKit in Frameworks */ = {isa = PBXBuildFile; productRef = F75280000000000000000004 /* JovieKit */; };
 		A076610000000000000000C9 /* ChatRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000C8 /* ChatRepository.swift */; };
 		A076610000000000000000CB /* ChatCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000CA /* ChatCache.swift */; };
 		A076610000000000000000CD /* NativeSessionTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000CC /* NativeSessionTokenStore.swift */; };
+		BE7B946512E7D2D6875CB6C9 /* NativeSessionKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29EFC4561AAD22F619DA8171 /* NativeSessionKeychain.swift */; };
 		A076610000000000000000E1 /* NativeSessionRevoker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000E0 /* NativeSessionRevoker.swift */; };
 		A076610000000000000000CF /* MobileChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000CE /* MobileChatClient.swift */; };
 		A076610000000000000000D1 /* NativeAPIContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A076610000000000000000D0 /* NativeAPIContracts.swift */; };
@@ -77,7 +77,6 @@
 			remoteInfo = JovieMac;
 		};
 /* End PBXContainerItemProxy section */
-
 /* Begin PBXFileReference section */
 		A0DEC600000000000000006E /* MobileBrowserAuthURLBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MobileBrowserAuthURLBuilder.swift; path = Jovie/App/MobileBrowserAuthURLBuilder.swift; sourceTree = SOURCE_ROOT; };
 		A0DEC600000000000000004E /* MacApprovalState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacApprovalState.swift; path = JovieMac/MacApprovalState.swift; sourceTree = SOURCE_ROOT; };
@@ -116,6 +115,7 @@
 		A07571000000000000000001 /* MacComposerTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacComposerTextView.swift; sourceTree = "<group>"; };
 		0ED25F3AE58B87A3EC2CB07D /* Inter-Variable.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Inter-Variable.ttf"; sourceTree = "<group>"; };
 		29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacDevelopmentBoundaryTests.swift; sourceTree = "<group>"; };
+		00BE32EFDA7F95B8119BC1FA /* MacSessionKeychainBackendTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSessionKeychainBackendTests.swift; sourceTree = "<group>"; };
 		757F8502356A59A5F57050B8 /* JovieMacApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieMacApp.swift; sourceTree = "<group>"; };
 		B6A8941AB0E3F97761A1A4C5 /* JovieMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JovieMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB44E21E153FB9E310A070D5 /* JovieTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieTheme.swift; sourceTree = "<group>"; };
@@ -126,6 +126,7 @@
 		A076610000000000000000C8 /* ChatRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRepository.swift; sourceTree = "<group>"; };
 		A076610000000000000000CA /* ChatCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatCache.swift; sourceTree = "<group>"; };
 		A076610000000000000000CC /* NativeSessionTokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSessionTokenStore.swift; sourceTree = "<group>"; };
+		29EFC4561AAD22F619DA8171 /* NativeSessionKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSessionKeychain.swift; sourceTree = "<group>"; };
 		A076610000000000000000E0 /* NativeSessionRevoker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSessionRevoker.swift; sourceTree = "<group>"; };
 		A076610000000000000000CE /* MobileChatClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileChatClient.swift; sourceTree = "<group>"; };
 		A076610000000000000000D0 /* NativeAPIContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAPIContracts.swift; sourceTree = "<group>"; };
@@ -167,6 +168,7 @@
 				A0DEC6000000000000000003 /* MacApprovalPreviewTests.swift */,
 				A0DEC6000000000000000128 /* MacApprovalLayoutTests.swift */,
 				29D5ED72B96DE18C73D3034E /* MacDevelopmentBoundaryTests.swift */,
+				00BE32EFDA7F95B8119BC1FA /* MacSessionKeychainBackendTests.swift */,
 			);
 			path = JovieMacTests;
 			sourceTree = "<group>";
@@ -263,6 +265,7 @@
 				A076610000000000000000E4 /* ChatRepository+PostIdentityMeasurementMac.swift */,
 				A076610000000000000000CA /* ChatCache.swift */,
 				A076610000000000000000CC /* NativeSessionTokenStore.swift */,
+				29EFC4561AAD22F619DA8171 /* NativeSessionKeychain.swift */,
 				A076610000000000000000E0 /* NativeSessionRevoker.swift */,
 				A076610000000000000000CE /* MobileChatClient.swift */,
 				A076610000000000000000D0 /* NativeAPIContracts.swift */,
@@ -302,8 +305,7 @@
 				4C85955945058957365EC35B /* Frameworks */,
 				41AA80BCC20AA47A08A29ED2 /* Resources */,
 			);
-			buildRules = (
-			);
+			buildRules = ();
 			dependencies = (
 				F284D7AD2F86DC60816A961D /* PBXTargetDependency */,
 			);
@@ -323,10 +325,8 @@
 				549AEECA238B8EF85B87C083 /* Frameworks */,
 				DA673EF3F4BC0ABC126887A2 /* Resources */,
 			);
-			buildRules = (
-			);
-			dependencies = (
-			);
+			buildRules = ();
+			dependencies = ();
 			name = JovieMac;
 			packageProductDependencies = (
 				F75280000000000000000003 /* JovieKit */,
@@ -371,8 +371,7 @@
 		41AA80BCC20AA47A08A29ED2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (
-			);
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		DA673EF3F4BC0ABC126887A2 /* Resources */ = {
@@ -385,7 +384,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		14340CAC181C949E592F83E0 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -394,6 +392,7 @@
 				A0DEC6000000000000000004 /* MacApprovalPreviewTests.swift in Sources */,
 				A0DEC6000000000000000129 /* MacApprovalLayoutTests.swift in Sources */,
 				E55663FD7607AEF97C8ACC9D /* MacDevelopmentBoundaryTests.swift in Sources */,
+				534D2F8B7F5481EDF7850E75 /* MacSessionKeychainBackendTests.swift in Sources */,
 				A0DEC6000000000000000107 /* MacNativeAuthPortTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -408,6 +407,7 @@
 				A076610000000000000000E5 /* ChatRepository+PostIdentityMeasurementMac.swift in Sources */,
 				A076610000000000000000CB /* ChatCache.swift in Sources */,
 				A076610000000000000000CD /* NativeSessionTokenStore.swift in Sources */,
+				BE7B946512E7D2D6875CB6C9 /* NativeSessionKeychain.swift in Sources */,
 				A076610000000000000000E1 /* NativeSessionRevoker.swift in Sources */,
 				A0DEC6000000000000000105 /* AuthTokenExchange.swift in Sources */,
 				A0DEC6000000000000000103 /* MobileAuthReturn.swift in Sources */,
