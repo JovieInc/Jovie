@@ -242,7 +242,7 @@ describe('AdminWaitlistTableUnified', () => {
     );
     expect(screen.getByText(LONG_NAME)).toBeInTheDocument();
     expect(screen.getByText('Streams')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Spotify/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Spotify/ })).toBeInTheDocument();
     expect(
       screen.getByText(/A friend at the label showcase mentioned it/)
     ).toBeInTheDocument();
