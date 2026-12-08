@@ -52,7 +52,7 @@ export function countJourneyTests(report, specFile = JOURNEY_SPEC) {
 
 /**
  * @param {{report: any, candidateSha: string, runId: string, runUrl: string,
- *   stepOutcome: string, stripeMode: string, completedAt?: Date}} input
+ *   stepOutcome: string, stripeMode: string, completedAt?: Date, providerFixtures?: string[]}} input
  * @returns {object[]} one evidence document per required journey
  */
 export function buildJourneyEvidence({

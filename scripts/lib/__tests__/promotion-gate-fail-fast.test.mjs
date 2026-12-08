@@ -77,7 +77,9 @@ describe('fail-fast pre-promotion journey preflight', () => {
 });
 
 const yaml = file =>
-  yamlLoad(readFileSync(resolve(root, '.github/workflows', file), 'utf8'));
+  /** @type {any} */ (
+    yamlLoad(readFileSync(resolve(root, '.github/workflows', file), 'utf8'))
+  );
 it('isolates capped provider contracts from per-push journey secrets', () => {
   const golden = yaml('golden-path.yml');
   expect(JSON.stringify(golden)).not.toMatch(

@@ -32,13 +32,16 @@ jobs:
           restore-keys: live-contract-ledger-${{ steps.day.outputs.day }}-
       - name: Capped live provider contracts
         working-directory: apps/web
-        run: pnpm exec playwright test --config playwright.live.config.ts
+        run: |
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test --config playwright.live.config.ts
         env:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
           MUSICFETCH_API_TOKEN: ${{ secrets.MUSICFETCH_API_TOKEN }}
           JOVIE_API_STATE_DIR: ${{ runner.temp }}/live-contract-ledger
           LIVE_CONTRACT_RECEIPT: ${{ runner.temp }}/live-contract-receipt.json
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
         with:
