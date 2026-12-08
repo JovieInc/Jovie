@@ -34,6 +34,8 @@ on:
         required: false
       LINEAR_API_KEY:
         required: false
+      VERCEL_READONLY_TOKEN:
+        required: false
 permissions:
   contents: read
 
