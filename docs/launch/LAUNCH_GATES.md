@@ -1,21 +1,25 @@
 # Launch Gates
 
 The [production Golden Path policy](../launch-readiness.md#when-the-golden-path-gates-production)
-covers the complete end-to-end journey. The PR lock below checks the narrower
-homepage-to-waitlist path.
+keeps complete end-to-end journey failures report-only for production promotion
+until a working production baseline is accepted. The PR lock below checks the
+narrower homepage-to-waitlist path and still blocks merge.
 
 ## Founder lock (JOV-5085) — fail-closed on every PR
 
 Locked path: homepage **name search** (“Search your name” → “Find me”, JOV-5864 certified homepage) → `/start` → logged-out first message sends → waitlist write only after verified auth. `Golden Path Lock` (`ci-golden-path-lock`) always runs and fans into `PR Ready`. Red cannot merge. No stub/skip for missing `E2E_PROD`. Local: `node scripts/golden-path-lock.mjs merge-gate`. Prod autofix is event-driven off Production Controller (not a cron); missing `CURSOR_API_KEY` fails closed. JOV-5084-class 401→“Too many messages” lies fail the lock. Prod-break intake dedupes by fingerprint and files P0s straight into Todo, skipping Triage (JOV-5966). This is not the manual signup→Stripe Playwright suite below.
 
-> **Read first:** [docs/launch-readiness.md](../launch-readiness.md) is the launch-ready bar and records, per golden-path step, which checks actually block merge and release. The sections below predate it. In particular, `Golden Path (PR)` and `Golden Path (manual)` run only on manual dispatch (the nightly dispatch reports through a Linear issue); they are not part of `PR Ready`. Do not read this page as proof that a browser journey blocks merge.
+The standalone [Golden Path workflow](../../.github/workflows/golden-path.yml)
+runs on pushes to `main` and on manual dispatch. Its report job uses Linear to
+track failures. The report is separate from `PR Ready`. The
+[launch-readiness bar](../launch-readiness.md#the-bar) describes what must be
+true before launch.
 
 ## Required CI Jobs For Launch-Candidate PRs
 
 Launch-candidate PRs are not launch-ready unless all of these jobs are green when the launch gate is triggered. The Lighthouse gates run on the merge-group combined head (`merge_group`) for launch-gate paths; the same lanes remain available via manual dispatch for deep evidence:
 
 - `PR Ready`
-- `Golden Path (PR)`
 - `Lighthouse (dashboard gate)`
 - `Lighthouse (onboarding gate)`
 
@@ -32,7 +36,7 @@ Docs-only changes do not trigger launch-gate jobs.
 
 ## What Each Gate Means
 
-- `Golden Path (PR)`: `tests/e2e/golden-path.spec.ts` passes in CI against an ephemeral Neon database. Manual dispatch only; it does not block merge. The blocking browser journey is `Golden Path (blocking journey)` on the merge group.
+- `Golden Path (manual)`: runs `tests/e2e/golden-path.spec.ts` against an ephemeral Neon database in the standalone workflow. Use its results as launch-readiness evidence.
 - `Lighthouse (dashboard gate)`: first `tests/e2e/dashboard-click-navigation.spec.ts` clicks the desktop sidebar as the `creator-ready` and `admin` personas, and `tests/e2e/shell-nav-click-through.spec.ts` taps the mobile tabs and the More menu; each click must change the route without a reload, and the mobile taps must also clear the pending state and render without a route error. `tests/e2e/shell-route-health.spec.ts` then opens every sidebar destination by full document load and by click, and fails on any unexpected console error, uncaught exception or route error boundary. `tests/e2e/releases-first-paint-visual.spec.ts` fails if the releases view's list moves after it first paints or any layout shift lands inside it. Then, in its own step, signed-in Lighthouse measures `/app` and the releases view (`/app/library?view=releases`) against [apps/web/.lighthouserc.dashboard.pr.json](../../apps/web/.lighthouserc.dashboard.pr.json), chat against [apps/web/.lighthouserc.chat.pr.json](../../apps/web/.lighthouserc.chat.pr.json) (its performance score only warns until chat's fix lands: it measured 0.75 against 0.85), and onboarding (as the `creator` persona, which has not finished onboarding) against [apps/web/.lighthouserc.onboarding.pr.json](../../apps/web/.lighthouserc.onboarding.pr.json). Accessibility, best practices and layout shift must meet the configured budgets. The timing audits (performance score, FCP, LCP, TBT, speed index, time to interactive) are judged against the commit the change lands on, built and measured in the same job on the same runner: a timing audit fails as a regression when the best run of the change is worse than the best run of that base by more than the audit's tolerance and every run of the change is worse than every run of the base (runs that overlap are runner noise), and it fails when the best run passes a ceiling derived from the configured budget. A failed timing verdict is measured again with three more runs on both sides before it fails the job; if those runs do not all land on both sides, the first verdict stands. When no base build exists (no base commit, changed dependency manifests, a failed base build) every configured budget applies as written. The rules and tolerances live in [apps/web/scripts/lighthouse-relative-budget.mjs](../../apps/web/scripts/lighthouse-relative-budget.mjs). Each page runs even when an earlier one misses, so one run reports every miss. It needs no external identity secret.
 - `Lighthouse (onboarding gate)`: onboarding Lighthouse stays within the blocking thresholds in [apps/web/.lighthouserc.onboarding.pr.json](../../apps/web/.lighthouserc.onboarding.pr.json). It admits on `E2E_CLERK_USER_ID` and reports green without measuring when that secret is absent, so the dashboard gate's onboarding run is the one that blocks.
 
