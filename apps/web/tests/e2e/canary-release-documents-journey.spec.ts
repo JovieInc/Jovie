@@ -202,7 +202,8 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
             .first();
           if (await documentsHeading.isVisible()) {
             releaseATitle = title;
-            releaseBTitle = titles.find(candidate => candidate !== title) ?? null;
+            releaseBTitle =
+              titles.find(candidate => candidate !== title) ?? null;
             return `oracle: the release inspector shows its "Documents" section for "${title}"`;
           }
         }
