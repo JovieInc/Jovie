@@ -38,6 +38,23 @@ describe('web-171 library share drop source contract', () => {
     await expect(LibrarySharePage(props)).rejects.toThrow('Not found');
   });
 
+  it('keeps launch previews private and uses release metadata', async () => {
+    const view = { ...WEB171_DROP_VIEW, message: null };
+    vi.mocked(buildLibraryShareDropPublicView).mockResolvedValueOnce(view);
+    const title = `${view.title} · ${view.artistName} · Jovie`;
+    const description = `Curated release assets from ${view.artistName}, shared via Jovie.`;
+
+    await expect(
+      generateMetadata({ params: Promise.resolve({ token: view.token }) })
+    ).resolves.toMatchObject({
+      title,
+      description,
+      robots: { index: false, follow: false },
+      openGraph: { title, description },
+      twitter: { title, description },
+    });
+  });
+
   it('checks existing passphrase access for the same token on the launch route', async () => {
     const view = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
     vi.mocked(buildLibraryShareDropPublicView).mockResolvedValueOnce(view);
