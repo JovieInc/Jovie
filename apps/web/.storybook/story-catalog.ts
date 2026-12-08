@@ -17,6 +17,7 @@ export const FULL_CATALOG_STORIES = [
     files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
   },
   '../app/claim/ClaimArtistSearch.stories.tsx',
+  '../app/app/(shell)/dashboard/catalog-scan/CatalogScanForm.stories.tsx',
   // packages/ui atoms — highest-reuse surface; must enter Storybook
   // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
   '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
