@@ -14,8 +14,8 @@ const verifiedPayload = {
   currency: 'USD',
   sourceLabel: 'Backstage',
   sourceType: 'backstage',
-  sourceAccount: 't@timwhite.co',
-  requiredSourceAccount: 't@timwhite.co',
+  sourceAccount: 'creator@example.com',
+  requiredSourceAccount: 'creator@example.com',
   sourceReference: 'https://www.backstage.com/casting/example',
   observedAt: '2026-07-29T10:00:00.000Z',
   evidenceStatus: 'verified',
@@ -130,7 +130,7 @@ describe('parseBrandDealOpportunity', () => {
     );
     expect(deal).not.toBeNull();
     expect(formatBrandDealOpportunityMetadata(deal!)).toBe(
-      '$7.5k-$12.5k · Alex Buyer @ Example Brand · Backstage (t@timwhite.co) · verified · score 75.0 · 90-day organic usage, no exclusivity'
+      '$7.5k-$12.5k · Alex Buyer @ Example Brand · Backstage (creator@example.com) · verified · score 75.0 · 90-day organic usage, no exclusivity'
     );
   });
 });
