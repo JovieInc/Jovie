@@ -13,6 +13,10 @@ import {
 } from './interaction-case';
 import { parseLinearAsk } from './linear-ask';
 import {
+  linearAskEvidenceRefs,
+  prepareOperatorInboxBody,
+} from './linear-inbox-body';
+import {
   pendingSummerInboxCards,
   SUMMER_CARD_ESCALATION_HOURS,
   type SummerCard,
@@ -316,7 +320,7 @@ export function projectOvieInbox(
       source: { system: 'linear', id: issue.id, revision: null },
       title: issue.title,
       body:
-        ask.body ||
+        (ask.body ? prepareOperatorInboxBody(ask.body) : '') ||
         `Review ${issue.identifier} and complete the requested work before marking it done.`,
       recommendation: ask.options[0]
         ? `Answer: ${ask.options.join(' or ')}.`
@@ -324,7 +328,7 @@ export function projectOvieInbox(
       ...(ask.options.length > 0 ? { answers: ask.options } : {}),
       priority: issue.priority || 5,
       createdAt: issue.createdAt,
-      evidence: [issue.url],
+      evidence: linearAskEvidenceRefs(issue.description, issue.url),
       decisionTarget: { kind: 'linear', id: issue.id },
     });
   }

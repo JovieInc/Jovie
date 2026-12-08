@@ -1433,6 +1433,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts",
+      "kind": "handler",
+      "route": "/api/admin/hud/linear-upload/[...path]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/admin/hud/ovie-launchers/route.ts",
       "kind": "handler",
       "route": "/api/admin/hud/ovie-launchers",
