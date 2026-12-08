@@ -27,6 +27,9 @@ import {
   totalCost,
 } from './lib/spend-guard.mjs';
 
+// JOV-17077 sets the advisory monthly target separately from the provider cap.
+const PACE_TARGET_USD = 100;
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const policyFile = JSON.parse(
   readFileSync(resolve(ROOT, 'ops/registry/vercel-projects.json'), 'utf8')
@@ -185,10 +188,10 @@ const anomalies = [
   ...serviceAnomalies(series, { now }),
 ];
 const periodEnd = periodEndFor(now, policyFile.budget.cycleStartDay);
-const registryProjection = project({
+const paceProjection = project({
   series,
   spentUsd,
-  budgetUsd: registryUsd,
+  budgetUsd: PACE_TARGET_USD,
   periodEnd,
   now,
 });
@@ -264,15 +267,15 @@ const alertMessage = oneLiner({
   decision: report.level >= 75 ? 'raise budget or accept pause' : undefined,
 });
 const crossing =
-  spentUsd >= registryUsd
+  spentUsd >= PACE_TARGET_USD
     ? 'already reached'
-    : (registryProjection.projectedPauseDate ?? 'not projected this cycle');
-const pace = `cycle-end $${registryProjection.projectedUsd.toFixed(2)} at $${registryProjection.ratePerDayUsd.toFixed(2)}/day, $${registryUsd} crossing: ${crossing}`;
+    : (paceProjection.projectedPauseDate ?? 'not projected this cycle');
+const pace = `cycle-end $${paceProjection.projectedUsd.toFixed(2)} at $${paceProjection.ratePerDayUsd.toFixed(2)}/day, $${PACE_TARGET_USD} crossing: ${crossing}`;
 const priorSpend =
   previousClosedDay.spentUsd === null
     ? 'unavailable'
     : `$${previousClosedDay.spentUsd.toFixed(2)}`;
 const message = `${alertMessage} | ${pace} | ${previousDay} PT charges: ${priorSpend}`;
 process.stdout.write(
-  `${JSON.stringify({ ...report, periodEnd, registryUsd, registryProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
+  `${JSON.stringify({ ...report, periodEnd, registryUsd, paceTargetUsd: PACE_TARGET_USD, paceProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
 );

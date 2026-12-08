@@ -41,7 +41,7 @@ Hardening after the November pauses (2026-12-06):
 - Spend Guard reads spend and budget live each run with the existing token fallback and never
   passes `--apply`. A missing billing read fails the job. The period end comes from
   `cycleStartDay`. The hourly output shows prior closed Pacific day charges, projected
-  cycle-end spend, and when the trailing seven-day pace would cross the registered cap.
+  cycle-end spend, and when the trailing seven-day pace would cross the advisory $100 target.
 - The guard compares the live team budget against `vercel-team-usage.cap.amountUsd` in
   `ops/registry/spend.json` and reports both values through the existing deduplicated
   remediation. The registry snapshot and historical period dates are reference data.

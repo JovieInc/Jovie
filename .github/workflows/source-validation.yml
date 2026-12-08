@@ -529,6 +529,7 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           RUN_MODE: report
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
@@ -536,9 +537,8 @@ jobs:
             echo "first-attempt invariants check not present; skipping."
             exit 0
           fi
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
-          GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt
+          # Keep the exact event base pinned by the control-contracts setup.
+          GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt
       - name: Verify the UI reference pack
         if: matrix.lane == 'components'
         env:

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -245,9 +246,26 @@ test('protection failures still reach existing notification and remediation step
   );
 });
 
-test('CLI reports live budget drift and registry pace, and fails closed on blind reads', () => {
+test('CLI reports live budget drift and pace against the advisory target, and fails closed on blind reads', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spend-provider-test-'));
   try {
+    mkdirSync(join(dir, 'scripts/lib'), { recursive: true });
+    mkdirSync(join(dir, 'ops/registry'), { recursive: true });
+    const cli = join(dir, 'scripts/spend-guard.mjs');
+    copyFileSync(new URL('../../spend-guard.mjs', import.meta.url), cli);
+    const library = join(dir, 'scripts/lib/spend-guard.mjs');
+    copyFileSync(new URL('../spend-guard.mjs', import.meta.url), library);
+    writeFileSync(
+      join(dir, 'ops/registry/vercel-projects.json'),
+      '{"team":"fixture","budget":{"cycleStartDay":15},"projects":{}}'
+    );
+    const setRegistryCap = amountUsd =>
+      writeFileSync(
+        join(dir, 'ops/registry/spend.json'),
+        `{"providers":[{"id":"vercel-team-usage","cap":{"amountUsd":${amountUsd}}}]}`
+      );
+    setRegistryCap(100);
+
     const provider = join(dir, 'vercel-fixture');
     writeFileSync(
       provider,
@@ -276,24 +294,16 @@ if (args.includes('budgets')) {
       { mode: 0o755 }
     );
     const run = fixtureRead =>
-      spawnSync(
-        process.execPath,
-        [
-          new URL('../../spend-guard.mjs', import.meta.url).pathname,
-          '--now',
-          '2026-12-08T20:00:00Z',
-        ],
-        {
-          encoding: 'utf8',
-          timeout: 5000,
-          env: {
-            ...process.env,
-            VERCEL_BIN: provider,
-            FIXTURE_READ: fixtureRead,
-            VERCEL_TOKEN: 'fixture-only',
-          },
-        }
-      );
+      spawnSync(process.execPath, [cli, '--now', '2026-12-08T20:00:00Z'], {
+        encoding: 'utf8',
+        timeout: 5000,
+        env: {
+          ...process.env,
+          VERCEL_BIN: provider,
+          FIXTURE_READ: fixtureRead,
+          VERCEL_TOKEN: 'fixture-only',
+        },
+      });
     const healthy = run('healthy');
     assert.equal(healthy.status, 0, healthy.stderr);
     const report = JSON.parse(healthy.stdout);
@@ -301,8 +311,9 @@ if (args.includes('budgets')) {
     assert.equal(report.spentUsd, 40);
     assert.equal(report.registryUsd, 100);
     assert.match(report.budgetDrift, /registry \$100, live \$250/);
-    assert.equal(report.registryProjection.ratePerDayUsd, 10);
-    assert.equal(report.registryProjection.projectedPauseDate, '2026-12-14');
+    assert.equal(report.paceTargetUsd, 100);
+    assert.equal(report.paceProjection.ratePerDayUsd, 10);
+    assert.equal(report.paceProjection.projectedPauseDate, '2026-12-14');
     assert.equal(report.projection.projectedPauseDate, null);
     assert.deepEqual(report.previousClosedDay, {
       day: '2026-12-07',
@@ -312,6 +323,15 @@ if (args.includes('budgets')) {
       report.message,
       /cycle-end \$105.00.*\$100 crossing: 2026-12-14/
     );
+
+    setRegistryCap(250);
+    const reconciled = run('healthy');
+    assert.equal(reconciled.status, 0, reconciled.stderr);
+    const alignedReport = JSON.parse(reconciled.stdout);
+    assert.equal(alignedReport.registryUsd, 250);
+    assert.equal(alignedReport.budgetDrift, null);
+    assert.equal(alignedReport.paceTargetUsd, 100);
+    assert.deepEqual(alignedReport.paceProjection, report.paceProjection);
 
     for (const blindRead of ['budget', 'project']) {
       const result = run(blindRead);

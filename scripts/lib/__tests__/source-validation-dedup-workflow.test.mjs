@@ -18,6 +18,7 @@ import { requiredContexts } from '../queue-parity.mjs';
 import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
 import {
   readSourceValidationBase,
+  withPinnedAdvisoryBase,
   withValidationReleaseCaches,
 } from './source-validation-release-cache.test-support.mjs';
 
@@ -471,7 +472,10 @@ test('metadata-only edits and label events still use the exact-head proof path i
 });
 
 test('all original jobs retain base permissions, runners, steps and blocking behavior', () => {
-  assertOriginalJobsRetained(workflow, withValidationReleaseCaches(baseline));
+  assertOriginalJobsRetained(
+    workflow,
+    withPinnedAdvisoryBase(withValidationReleaseCaches(baseline))
+  );
 });
 
 test('local preflight never includes the independent CI cleanup job', () => {
