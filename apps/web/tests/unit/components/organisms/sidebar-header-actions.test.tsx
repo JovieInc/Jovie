@@ -326,14 +326,11 @@ describe('sidebar header brand', () => {
     expect(screen.queryByTestId('ask-jovie-trigger')).toBeNull();
   });
 
-  it('shows the admin workspace as text and a chevron with no glyph', () => {
+  it('keeps the workspace selector off the admin header', () => {
     renderHeader({ data: { isAdmin: true } });
-    const trigger = screen.getByRole('button', {
-      name: 'Switch Workspace: Jovie',
-    });
-    expect(trigger).toHaveTextContent('Jovie');
-    expect(trigger.querySelector('svg.lucide-chevron-down')).not.toBeNull();
-    expect(trigger.querySelector('[data-brand-variant]')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /^Switch Workspace:/ })
+    ).not.toBeInTheDocument();
   });
 
   it('leaves only the collapse control in the icon rail header', () => {
