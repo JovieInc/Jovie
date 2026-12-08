@@ -12,14 +12,14 @@ dotenv.config({ path: '.env.test' });
 export default defineConfig({
   plugins: [react()],
   test: {
-    setupFiles: [],
+    setupFiles: ['../../scripts/lib/test-network-setup.mjs'],
     environment: 'jsdom',
     env: {
       URL_ENCRYPTION_KEY: 'test-encryption-key-32-chars!!',
       NODE_ENV: 'test',
     },
     include: ['tests/unit/api/**/*.test.{ts,tsx}'],
-    exclude: ['node_modules/**', '.next/**'],
+    exclude: ['**/*.live.test.ts', 'node_modules/**', '.next/**'],
     pool: 'forks',
     minWorkers: 1,
     testTimeout: 10000,

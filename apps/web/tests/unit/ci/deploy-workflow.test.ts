@@ -3977,9 +3977,7 @@ describe('ci-fast critical deploy contract', () => {
       expect(command).not.toContain('--affected');
       expect(command).not.toContain('--passWithNoTests');
     }
-
-    // The contract config swaps only the environment: node, no browser setup,
-    // scoped to tests/unit/ci, everything else inherited from the fast config.
+    // The node contract runner inherits fast settings with transport-only setup.
     const contractConfig = readFileSync(
       resolve(repoRoot, 'apps/web/vitest.config.ci-contracts.mts'),
       'utf8'
@@ -3988,7 +3986,11 @@ describe('ci-fast critical deploy contract', () => {
       "import baseConfig from './vitest.config.fast.mts';"
     );
     expect(contractConfig).toContain("environment: 'node',");
-    expect(contractConfig).toContain('setupFiles: [],');
+    expect(contractConfig).toContain(
+      "setupFiles: ['../../scripts/lib/test-network-setup.mjs'],"
+    );
+    expect(contractConfig).not.toContain('./tests/setup.ts');
+    expect(contractConfig).not.toContain('./tests/setup-optimized.ts');
     expect(contractConfig).toContain(
       "include: ['tests/unit/ci/**/*.test.ts'],"
     );

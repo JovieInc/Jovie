@@ -194,7 +194,10 @@ export default defineConfig({
   },
   test: {
     // Use optimized setup file (resolved to real path for Windows compatibility)
-    setupFiles: [path.resolve(realRoot, 'tests/setup-optimized.ts')],
+    setupFiles: [
+      path.resolve(__dirname, '../../scripts/lib/test-network-setup.mjs'),
+      path.resolve(realRoot, 'tests/setup-optimized.ts'),
+    ],
 
     // Optimized environment settings
     environment: 'jsdom',
@@ -222,6 +225,7 @@ export default defineConfig({
 
     // Exclude slow test categories
     exclude: [
+      '**/*.live.test.ts',
       // These suites use Node's built-in test runner and are exercised by the
       // repository's Node test lane, not Vitest's browser-oriented pipeline.
       'scripts/atomic-issue-output.test.mjs',

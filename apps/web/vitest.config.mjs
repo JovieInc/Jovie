@@ -21,8 +21,12 @@ export default defineConfig({
   root: realRoot,
   test: {
     environment: 'jsdom',
-    setupFiles: [path.resolve(realRoot, 'tests/setup.ts')],
+    setupFiles: [
+      path.resolve(__dirname, '../../scripts/lib/test-network-setup.mjs'),
+      path.resolve(realRoot, 'tests/setup.ts'),
+    ],
     exclude: [
+      '**/*.live.test.ts',
       'tests/a11y/**',
       'tests/e2e/**',
       'tests/performance/**',

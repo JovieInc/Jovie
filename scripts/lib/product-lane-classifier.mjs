@@ -149,7 +149,7 @@ const RULES = /** @type {Array<[string, string, string[], RegExp]>} */ ([
     'shared-release-admission',
     'operations-tooling',
     [],
-    /^(config\/node-runtime-policy\.json|\.github\/(workflows\/(ci|production-controller)\.yml|ci-harness\/)|scripts\/ci-fast-lanes\.mjs|scripts\/lib\/(blog-content-ci|ci-harness|merge-queue-guard|product-lane-(classifier|finalize)|production-lane-range)\.mjs|scripts\/lib\/__tests__\/(blog-content-ci|ci-harness|merge-group-workflow-contract|product-lane-classifier|production-lane-range)\.test\.mjs)$/,
+    /^(config\/(?:node-runtime-policy|test-network-allowlist)\.json|\.github\/(workflows\/(ci|production-controller)\.yml|ci-harness\/)|scripts\/ci-fast-lanes\.mjs|scripts\/lib\/(blog-content-ci|ci-harness|merge-queue-guard|product-lane-(classifier|finalize)|production-lane-range)\.mjs|scripts\/lib\/__tests__\/(blog-content-ci|ci-harness|merge-group-workflow-contract|product-lane-classifier|production-lane-range)\.test\.mjs)$/,
   ],
   [
     'operations-release-contract-test',

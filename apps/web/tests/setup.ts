@@ -1,3 +1,4 @@
+import '../../../scripts/lib/test-network-setup.mjs';
 // Import test matchers (lightweight, always needed)
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup } from '@testing-library/react';

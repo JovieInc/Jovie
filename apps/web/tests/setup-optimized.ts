@@ -1,3 +1,4 @@
+import '../../../scripts/lib/test-network-setup.mjs';
 /**
  * Optimized Test Setup
  *

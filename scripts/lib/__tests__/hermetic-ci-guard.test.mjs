@@ -14,10 +14,15 @@ import {
   seedsIn,
   sharedStateIn,
   tighten,
+  tightenRuntime,
   unpinnedIn,
   violations,
 } from '../../hermetic-ci-guard.mjs';
 import { JS_RANDOM_DRAW } from '../quoted-draws.mjs';
+
+import { defineNetworkPolicyTests } from './test-network-policy.cases.mjs';
+
+defineNetworkPolicyTests();
 
 const ROOT = new URL('../../../', import.meta.url);
 const SHA = 'a'.repeat(40);
@@ -25,6 +30,48 @@ const SHA = 'a'.repeat(40);
 const FIXED = ['', 'tmp', 'out.json'].join('/');
 
 describe('hermetic-ci-guard', () => {
+  it('lowers observed runtime budgets without adding, raising, or erasing unobserved files', () => {
+    const log = records =>
+      records
+        .map(
+          ([file, blocked]) =>
+            'test-network-deny-observation: ' +
+            JSON.stringify({ file, blocked })
+        )
+        .join('\n');
+    expect(
+      tightenRuntime(
+        log([
+          ['a', 1],
+          ['a', 3],
+          ['b', 0],
+          ['new', 4],
+        ]),
+        { a: 2, b: 1, absent: 3 }
+      )
+    ).toEqual({ a: 2, absent: 3 });
+    expect(tightenRuntime(log([['a', 1]]), { a: 2 })).toEqual({ a: 1 });
+    expect(() => tightenRuntime(log([['a', -1]]), {})).toThrow(/Invalid/);
+  });
+
+  it('detects SDK clients and provider URLs stored in variables', () => {
+    for (const call of [
+      'new Stripe(key)',
+      'new OpenAI()',
+      'new Anthropic()',
+      'new Resend(key)',
+      'Redis.fromEnv()',
+      "const url = 'https://api.openai.com'; fetch(url)",
+    ])
+      expect(networkIn(call), call).toBeGreaterThan(0);
+    expect(networkIn("vi.mock('stripe'); new Stripe(key)")).toBe(0);
+    expect(networkIn("vi.mock('unrelated'); new Stripe(key)")).toBe(1);
+    expect(
+      networkIn(
+        "vi.mock('unrelated'); const url = 'https://api.openai.com'; fetch(url)"
+      )
+    ).toBe(1);
+  });
   it('network: flags a live host, passes loopback, reserved names and a replaced transport', () => {
     expect(networkIn("await fetch('https://api.github.com/zen');")).toBe(1);
     expect(

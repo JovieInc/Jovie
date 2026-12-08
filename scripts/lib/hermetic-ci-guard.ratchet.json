@@ -1,10 +1,7 @@
 {
   "schema": "jovie.hermetic-ci-guard-ratchet/v1",
   "entries": {
-    "network": {
-      "scripts/lib/__tests__/external-api-guard.test.mjs": 3,
-      "scripts/lib/__tests__/mail-send-guard.test.mjs": 2
-    },
+    "network": {},
     "unpinned": {
       ".github/actions/setup-doppler/action.yml": 2,
       ".github/workflows/e2e-full-matrix.yml": 1,
