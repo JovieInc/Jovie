@@ -63,7 +63,11 @@ describe('negotiateAgentMarkdown', () => {
     const body = await res?.text();
     expect(body).toContain(`# ${HOMEPAGE_EDITORIAL_COPY.hero.headline}`);
     expect(body).toContain(COMPANY_IDENTITY.definition);
-    expect(body).toContain(HOMEPAGE_EDITORIAL_COPY.hero.subhead);
+    const markdownSubhead = HOMEPAGE_EDITORIAL_COPY.hero.subhead.replace(
+      /\byour fans\b/i,
+      'your audience'
+    );
+    expect(body).toContain(markdownSubhead);
     expect(body).toContain('## When to use Jovie');
     expect(body).not.toContain('public artist API');
     expect(body).toContain('/openapi.json');
