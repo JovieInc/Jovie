@@ -54,6 +54,19 @@ const NEW_RULE_SKIP_PATH =
  * - white-label / remove branding: branding stays on every profile.
  * - revolutionary / all-in-one: filler claims with no evidence.
  */
+/** Pen-locked rendered copy that intentionally keeps a grandfathered term. */
+const BANNED_PHRASE_ALLOWLIST: ReadonlyArray<{
+  readonly file: string;
+  readonly rule: string;
+  readonly substring: string;
+}> = [
+  {
+    file: 'apps/web/data/homepageEditorialCopy.ts',
+    rule: 'banned-fan',
+    substring: 'growth loops with your fans',
+  },
+];
+
 const PHRASE_RULES = [
   {
     id: 'banned-fan',
@@ -309,6 +322,17 @@ function collectPatternHits(
       if (
         (rule.id === 'link-in-bio' || rule.id === 'niche-music') &&
         isPathOrSlug(text, rule.id)
+      ) {
+        continue;
+      }
+      if (
+        BANNED_PHRASE_ALLOWLIST.some(
+          entry =>
+            entry.file === file &&
+            entry.rule === rule.id &&
+            source.includes(entry.substring)
+        ) &&
+        text.includes('fans')
       ) {
         continue;
       }
