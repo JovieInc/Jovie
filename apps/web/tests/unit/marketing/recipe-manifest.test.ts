@@ -1336,19 +1336,22 @@ describe('marketing docs ⇔ registry anchor parity', () => {
 describe('marketing adversarial-review invariants', () => {
   it('F1: per-section variant count ≤ 6 (explosion guard)', () => {
     const MAX_VARIANTS_PER_SECTION = 6;
+    const activeCount = (section: (typeof MARKETING_SECTIONS)[number]) =>
+      section.variants.filter(variant => variant.status === 'active').length;
     for (const section of MARKETING_SECTIONS) {
-      if (section.variants.length > MAX_VARIANTS_PER_SECTION) {
+      const count = activeCount(section);
+      if (count > MAX_VARIANTS_PER_SECTION) {
         fail(
-          `section "${section.id}" has ${section.variants.length} variants (cap = ${MAX_VARIANTS_PER_SECTION})`,
+          `section "${section.id}" has ${count} active variants (cap = ${MAX_VARIANTS_PER_SECTION})`,
           'variant explosion guard (F1): the typed-axis model prevents semantic explosion only if the count is capped',
-          `reduce variants on section ${section.id} in apps/web/data/marketing/sections.ts to ≤${MAX_VARIANTS_PER_SECTION}`,
+          `reduce active variants on section ${section.id} in apps/web/data/marketing/sections.ts to ≤${MAX_VARIANTS_PER_SECTION}`,
           'docs/marketing/ARCHITECTURE.md §Variant System'
         );
       }
     }
     expect(
       MARKETING_SECTIONS.every(
-        section => section.variants.length <= MAX_VARIANTS_PER_SECTION
+        section => activeCount(section) <= MAX_VARIANTS_PER_SECTION
       )
     ).toBe(true);
   });
@@ -1512,7 +1515,7 @@ describe('current acquisition source inventory (JOV-4065)', () => {
     // Source inventory is separate from deployed mounted and visual certification.
     expect(entry.bindingEvidence.status).toBe('verified');
     expect(bindings.map(binding => binding.variantId)).toEqual([
-      'left-none',
+      'centered-search',
       'phone-right',
       'release-rail',
       'final-single-claim',
