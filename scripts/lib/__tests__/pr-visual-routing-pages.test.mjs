@@ -388,6 +388,20 @@ test('audio matching and ISRC parsing are non-rendering and neighboring UI still
   ]);
 });
 
+test('audio catalog enrichment is non-rendering and still requires evidence for neighboring UI', () => {
+  const files = [
+    'apps/web/lib/audio/enrich-audio-catalog.ts',
+    'apps/web/lib/audio/enrich-audio-catalog.test.ts',
+    'apps/web/lib/dsp-enrichment/types.ts',
+  ];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
+
+  const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('Customer Voice transport uses functional checks and preserves capture for nearby UI', () => {
   const backend = [
     'apps/web/lib/customer-voice/capture.server.ts',

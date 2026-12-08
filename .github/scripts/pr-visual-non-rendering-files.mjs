@@ -457,9 +457,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/webhooks/resend/event-effects.ts',
   'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
-  // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
-  // before any UI receives it. The matcher and parser unit suites cover them.
+  // Audio upload matching, provider metadata and ISRC parsing are data-only.
+  // Resolver, matcher and parser tests cover their behavior (JOV-16718, JOV-16721).
   'apps/web/lib/audio/match-audio-upload.ts',
+  'apps/web/lib/audio/enrich-audio-catalog.ts',
+  'apps/web/lib/dsp-enrichment/types.ts',
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
   // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
