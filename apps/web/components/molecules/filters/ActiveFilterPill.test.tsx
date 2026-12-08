@@ -11,6 +11,18 @@ describe('ActiveFilterPill', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps a long mixed-direction value readable and its clear action named', () => {
+    const value = 'شركة التسجيلات المستقلة Independent Recording Company';
+    render(
+      <ActiveFilterPill groupLabel='Label' values={[value]} onClear={vi.fn()} />
+    );
+
+    expect(screen.getByText(value)).toHaveAttribute('dir', 'auto');
+    expect(
+      screen.getByRole('button', { name: 'Clear Label filter' })
+    ).toBeEnabled();
+  });
+
   it('summarises multiple values with the AA accent text token and clears', () => {
     const onClear = vi.fn();
     render(

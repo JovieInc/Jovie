@@ -30,12 +30,31 @@ test.describe('narrow viewport with reduced motion', () => {
     await page.goto(
       '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story'
     );
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+    });
     const trigger = page.getByRole('button', { name: /^Filter Releases/ });
-    for (const group of ['Release Type', 'Popularity', 'Label']) {
-      await page
-        .getByRole('button', { name: `Clear ${group} filter` })
-        .press('Space');
+    const groups = ['Release Type', 'Popularity', 'Label'];
+    const getClearButton = (group: string) =>
+      page.getByRole('button', { name: `Clear ${group} filter` });
+    await expect(trigger).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('narrow-active-pills.png'),
+    });
+    for (const group of groups) {
+      await expect(getClearButton(group)).toBeInViewport({ ratio: 1 });
+    }
+    const scrollBefore = await page.evaluate(() => [
+      window.scrollX,
+      window.scrollY,
+    ]);
+    for (const group of groups) {
+      await getClearButton(group).press('Space');
       await expect(trigger).toBeFocused();
+      await expect(trigger).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => [window.scrollX, window.scrollY])
+      ).toEqual(scrollBefore);
     }
     await expect(trigger).toHaveAccessibleName('Filter Releases');
     await trigger.press('Enter');
