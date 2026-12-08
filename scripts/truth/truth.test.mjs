@@ -55,6 +55,29 @@ test('a founder line cannot change without newer founder words', () => {
   assert.deepEqual(compareToBase(truth, head), []);
 });
 
+test('the launch flag gate can be restored to the already cited founder quote', () => {
+  const base = clone(truth);
+  const entry = base.entries.find(e => e.id === 'wont.flags-prelaunch');
+  entry.statement =
+    'No feature flags on launch or core work before launch: changes ship live or stay a draft.';
+  assert.deepEqual(compareToBase(base, truth), []);
+
+  const head = clone(truth);
+  const changed = head.entries.find(e => e.id === entry.id);
+  changed.status = 'retired';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+
+  changed.status = entry.status;
+  changed.statement = 'Launch flags are allowed after internal testing.';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+});
+
 test('a founder line cannot be removed or turned into signal', () => {
   const removed = clone(truth);
   removed.entries.shift();
