@@ -11,8 +11,6 @@ import { useHeaderActions } from '@/contexts/HeaderActionsContext';
 export function HeaderSearchField() {
   const { isCommandPaletteOpen, openCommandPalette } = useHeaderActions();
 
-  if (isCommandPaletteOpen) return null;
-
   return (
     <Button
       variant='outline'
@@ -20,10 +18,18 @@ export function HeaderSearchField() {
       type='button'
       data-app-search-trigger='true'
       data-testid='header-search-field'
-      onClick={openCommandPalette}
+      hidden={isCommandPaletteOpen}
+      onClick={event => {
+        event.currentTarget.focus();
+        openCommandPalette();
+      }}
       aria-label='Search Jovie'
       aria-keyshortcuts='Meta+K'
-      className='hidden w-56 justify-start sm:inline-flex'
+      className={
+        isCommandPaletteOpen
+          ? 'hidden'
+          : 'hidden w-56 justify-start sm:inline-flex'
+      }
     >
       <Icon
         name='Search'

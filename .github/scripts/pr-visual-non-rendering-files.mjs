@@ -29,6 +29,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
+  // Canonical marketing assembler: page-spec schema + loader, no standalone paint.
+  'apps/web/lib/content-records/page-spec.ts',
+  'apps/web/lib/marketing/loadMarketingPageSpec.ts',
+  'apps/web/data/marketing/marketingAssembler.ts',
+  'apps/web/data/marketing/pageSpecSeeds.ts',
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
   // Release policy, revision events, and rights planning return data without markup.
