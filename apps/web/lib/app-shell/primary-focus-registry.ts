@@ -9,6 +9,7 @@ export const PRIMARY_FOCUS_TARGET_ATTR = 'data-primary-focus-target';
  */
 export const APP_SHELL_PRIMARY_FOCUS_TARGETS = {
   chatComposerInput: 'chat-composer-input',
+  ovieListSearch: 'ovie-list-search',
 } as const;
 
 export type AppShellPrimaryFocusTargetId =
@@ -22,11 +23,19 @@ type RoutePrimaryFocusRule = Readonly<{
 const CHAT_ROUTE_PREFIX = `${APP_ROUTES.CHAT}/`;
 
 /** First match wins; keep the list small and explicit per route slice. */
+const ADMIN_LISTS_ROUTE_PREFIX = `${APP_ROUTES.ADMIN_LISTS}/`;
+
 const ROUTE_PRIMARY_FOCUS_RULES: readonly RoutePrimaryFocusRule[] = [
   {
     matches: pathname =>
       pathname === APP_ROUTES.CHAT || pathname.startsWith(CHAT_ROUTE_PREFIX),
     primaryFocusTarget: APP_SHELL_PRIMARY_FOCUS_TARGETS.chatComposerInput,
+  },
+  {
+    matches: pathname =>
+      pathname === APP_ROUTES.ADMIN_LISTS ||
+      pathname.startsWith(ADMIN_LISTS_ROUTE_PREFIX),
+    primaryFocusTarget: APP_SHELL_PRIMARY_FOCUS_TARGETS.ovieListSearch,
   },
 ];
 

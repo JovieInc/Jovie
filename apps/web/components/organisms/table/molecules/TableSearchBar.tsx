@@ -17,6 +17,7 @@ export interface TableSearchBarProps
     readonly placeholder?: string;
     readonly debounceMs?: number;
     readonly className?: string;
+    readonly inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   }> {}
 
 export function TableSearchBar({
@@ -25,6 +26,7 @@ export function TableSearchBar({
   placeholder = 'Search...',
   debounceMs = 300,
   className,
+  inputProps,
 }: TableSearchBarProps) {
   const {
     value: localValue,
@@ -49,6 +51,7 @@ export function TableSearchBar({
       placeholder={placeholder}
       ariaLabel={placeholder}
       className={className}
+      inputProps={inputProps}
     />
   );
 }

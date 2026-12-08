@@ -18,6 +18,7 @@ export interface AppSearchFieldProps {
   readonly showClearButton?: boolean;
   readonly className?: string;
   readonly inputClassName?: string;
+  readonly inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }
 
 export function AppSearchField({
@@ -32,6 +33,7 @@ export function AppSearchField({
   showClearButton = true,
   className,
   inputClassName,
+  inputProps,
 }: AppSearchFieldProps) {
   const internalInputRef = React.useRef<HTMLInputElement>(null);
   React.useImperativeHandle(inputRef, () => internalInputRef.current!, []);
@@ -56,6 +58,7 @@ export function AppSearchField({
         }}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        {...inputProps}
         className={cn(
           'h-full appearance-none border-0 bg-transparent px-0 text-app tracking-tight text-secondary-token shadow-none ring-0 placeholder:text-tertiary-token focus-visible:border-0 focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden',
           inputClassName

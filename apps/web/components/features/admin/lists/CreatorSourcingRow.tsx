@@ -3,7 +3,7 @@
 import { Button, IconButton } from '@jovie/ui';
 import { Heart, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Avatar } from '@/components/molecules/Avatar';
+import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { followerTier } from '@/lib/ovie/lists/learner';
 import type { ListMember } from '@/lib/ovie/lists/model';
 import type { ListCreator } from '@/lib/ovie/lists/types';
@@ -66,36 +66,29 @@ export function CreatorSourcingRow({
       data-testid='creator-sourcing-row'
       data-state={member.state}
     >
-      <Avatar
-        src={creator?.avatarUrl ?? null}
-        alt=''
-        name={name}
-        size='sidebar'
-        shape='person'
-        verified={Boolean(creator?.isVerified)}
-      />
-      {/* One 32px line (Pen Xe4PP): name, then quiet facts, then WHY. */}
-      <div className='flex min-w-0 flex-1 items-baseline gap-2'>
-        <span className='shrink-0 truncate text-app font-medium text-primary-token'>
-          {name}
-        </span>
-        <span className='min-w-0 truncate text-xs text-tertiary-token'>
-          {creatorFacts(creator)}
-        </span>
-        {meta ? (
-          <span className='shrink-0 truncate text-xs text-tertiary-token'>
-            {meta}
-          </span>
-        ) : null}
-        {suggested && member.suggestionReasons?.length ? (
-          <span
-            className='shrink-0 truncate rounded-sm bg-surface-0 px-1.5 text-xs text-secondary-token'
-            title={member.suggestionReasons.join('\n')}
-          >
-            <span className='sr-only'>Why suggested: </span>
-            {member.suggestionReasons[0]}
-          </span>
-        ) : null}
+      <div className='min-w-0 flex-1'>
+        <PersonCell
+          name={name}
+          secondary={
+            <>
+              {creatorFacts(creator)}
+              {meta ? (
+                <span className='ml-2 text-tertiary-token'>{meta}</span>
+              ) : null}
+              {suggested && member.suggestionReasons?.length ? (
+                <span
+                  className='ml-2 rounded-sm bg-surface-0 px-1.5 text-secondary-token'
+                  title={member.suggestionReasons.join('\n')}
+                >
+                  <span className='sr-only'>Why suggested: </span>
+                  {member.suggestionReasons[0]}
+                </span>
+              ) : null}
+            </>
+          }
+          avatarUrl={creator?.avatarUrl ?? null}
+          verified={Boolean(creator?.isVerified)}
+        />
       </div>
       <div className='flex shrink-0 items-center gap-1'>
         {suggested ? (

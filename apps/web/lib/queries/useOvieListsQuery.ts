@@ -119,7 +119,9 @@ export function useOvieListActionsMutation() {
       );
     },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.lists.all() }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.lists.sidebar(),
+      }),
   });
 }
 
@@ -131,7 +133,15 @@ export function useSuggestOvieListMutation(id: string) {
         `${OVIE_LISTS_ENDPOINT}/${id}/suggest`,
         { method: 'POST', timeout: 20_000 }
       ),
+    onSuccess: ({ list }) => {
+      queryClient.setQueryData<ListDetail>(
+        queryKeys.admin.lists.detail(list.id),
+        current => (current ? { ...current, list } : current)
+      );
+    },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.lists.all() }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.lists.sidebar(),
+      }),
   });
 }

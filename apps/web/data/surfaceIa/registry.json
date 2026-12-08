@@ -19,12 +19,20 @@
     "targets": {
       "chat-composer-input": {
         "owner": "apps/web/components/jovie/chat-composer-copy.ts"
+      },
+      "ovie-list-search": {
+        "owner": "apps/web/components/features/admin/lists/ovie-list-focus.ts"
       }
     },
     "routes": [
       {
         "path": "/app/chat",
         "primaryFocusTarget": "chat-composer-input",
+        "match": "prefix"
+      },
+      {
+        "path": "/app/ov/lists",
+        "primaryFocusTarget": "ovie-list-search",
         "match": "prefix"
       }
     ]
