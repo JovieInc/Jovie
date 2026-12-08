@@ -77,7 +77,7 @@ export function baselineFile(root) {
 
 /**
  * @param {{ cwd?: string, baseRef?: string }} [options]
- * @returns {{ fails: string[], count: number }}
+ * @returns {{ fails: string[], combinedFails: string[], count: number }}
  */
 export function run({ cwd = process.cwd(), baseRef } = {}) {
   const root = repoRoot(cwd);
@@ -102,6 +102,7 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
     ? JSON.parse(readFileSync(path, 'utf8'))
     : {};
   const fails = compare(current, baseline);
+  let combinedFails = [];
   if (baseRef) {
     const git = args =>
       execFileSync('git', args, {
@@ -111,7 +112,9 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
       });
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
-    const tree = git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
+    // A conflicting merge still writes its tree and exits 1; that tree is the
+    // combined content the queue would have to resolve, so measure it.
+    const tree = mergeTreeOid(git, baseRef);
     const changed = git([
       'diff',
       '--name-only',
@@ -123,14 +126,34 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
       .split('\0')
       .filter(Boolean);
     const merged = measure(changed, file => git(['show', `${tree}:${file}`]));
-    fails.push(
-      ...compare(merged, baseline).map(fail => `merged tree: ${fail}`)
+    combinedFails = compare(merged, baseline).map(
+      fail => `merged tree: ${fail}`
     );
+    fails.push(...combinedFails);
   }
   return {
     fails,
+    combinedFails,
     count: Object.keys(current).length,
   };
+}
+
+/**
+ * `git merge-tree --write-tree` tree for base + HEAD, including the tree a
+ * conflicted merge writes (it exits 1 and prints the oid first).
+ * @param {(args: string[]) => string} git
+ * @param {string} baseRef
+ */
+function mergeTreeOid(git, baseRef) {
+  try {
+    return git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
+  } catch (error) {
+    const oid = String(error?.stdout ?? '')
+      .split('\n')[0]
+      .trim();
+    if (/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(oid)) return oid;
+    throw error;
+  }
 }
 
 function invokedDirectly() {
@@ -155,12 +178,40 @@ function main() {
     console.error('size-500: --base-ref requires a revision');
     process.exit(2);
   }
-  const result = run({
-    baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
-  });
-  for (const fail of result.fails) console.error(`size-500: ${fail}`);
+  // --combined-only reports the merged tree (base + head) alone. CI uses it in
+  // the tree it checks out, where the working-tree verdict is the pinned
+  // guard's job and this mirror's only unique signal is the merge of two
+  // independently-compliant PRs (497 + 4 lines merged to 501 on 2026-12-08).
+  const combinedOnly = process.argv.includes('--combined-only');
+  if (combinedOnly && baseIndex === -1) {
+    console.error('size-500: --combined-only requires --base-ref');
+    process.exit(2);
+  }
+  let result;
+  try {
+    result = run({
+      baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
+    });
+  } catch (error) {
+    // A checkout too old for `git merge-tree --write-tree` must not turn this
+    // additive check into a red required job; the pinned guard still runs.
+    if (
+      combinedOnly &&
+      /merge-tree|unknown (?:option|switch)/i.test(
+        String(error?.stderr ?? error)
+      )
+    ) {
+      console.log(
+        '::warning title=size-500 combined tree skipped::git merge-tree --write-tree is unavailable in this checkout'
+      );
+      process.exit(0);
+    }
+    throw error;
+  }
+  const reported = combinedOnly ? result.combinedFails : result.fails;
+  for (const fail of reported) console.error(`size-500: ${fail}`);
   console.log(`size-500: ${result.count} oversize file(s) baselined/seen`);
-  if (result.fails.length) process.exit(1);
+  if (reported.length) process.exit(1);
 }
 
 if (invokedDirectly()) main();
