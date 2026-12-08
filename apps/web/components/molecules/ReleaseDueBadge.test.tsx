@@ -51,6 +51,18 @@ describe('ReleaseDueBadge', () => {
     expect(badge?.className).not.toMatch(/\bred-\d/);
   });
 
+  it('does not use a native title tooltip on the due badge (JOV-17017)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-04-01T12:00:00.000Z'));
+    render(
+      <ReleaseDueBadge
+        dueDate={new Date('2026-04-10T12:00:00.000Z')}
+        dueDaysOffset={null}
+      />
+    );
+    expect(screen.getByText(/\d+d/)).not.toHaveAttribute('title');
+  });
+
   it('uses the warning token for the set-date prompt', () => {
     render(<ReleaseDueBadge dueDate={null} dueDaysOffset={3} />);
     const prompt = screen.getByRole('button', { name: 'Set date' });

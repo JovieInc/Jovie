@@ -27,6 +27,7 @@ describe('sidebar controls', () => {
     const user = userEvent.setup();
     const { container } = render(<SidebarRail />);
     const rail = screen.getByRole('button', { name: 'Toggle Sidebar' });
+    expect(rail).not.toHaveAttribute('title');
     expect(rail).toHaveAttribute('aria-expanded', 'true');
     expect(rail).toHaveAttribute('data-slot', 'plain-button');
     await user.tab();
