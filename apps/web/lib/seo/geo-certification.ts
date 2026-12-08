@@ -117,8 +117,8 @@ export function geoFamilyFor(
   if (/^\/changelog(?:\/|$)/.test(pathname)) return 'changelog';
   if (/^\/(?:blog|engineering)\/(?!category\/|authors\/)[^/]+$/.test(pathname))
     return 'article';
-  if (recipeId && RECIPE_FAMILY[recipeId]) return RECIPE_FAMILY[recipeId];
   if (pathname === '/compare' || pathname === '/alternatives') return 'hub';
+  if (recipeId && RECIPE_FAMILY[recipeId]) return RECIPE_FAMILY[recipeId];
   if (/^\/(?:compare|alternatives)\//.test(pathname)) return 'comparison';
   if (
     /^\/(?:developers|api-versioning|cli|support|about|values)$/.test(pathname)

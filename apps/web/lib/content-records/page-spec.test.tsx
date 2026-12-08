@@ -194,8 +194,8 @@ describe('page-spec content kind', () => {
     }
   });
 
-  it('is empty in production until a route migrates', () => {
-    expect(PAGE_SPEC_KIND.keys).toEqual([]);
+  it('lists only migrated page-spec routes', () => {
+    expect(PAGE_SPEC_KIND.keys).toEqual(['compare']);
   });
 
   it('structure smoke reports a repeated id and a second h1', () => {

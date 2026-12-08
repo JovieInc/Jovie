@@ -5,6 +5,7 @@ import {
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
+  RELEASE_ASSIGNEE_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
@@ -14,6 +15,10 @@ import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import {
+  FACE_APPROVALS_CAPTURE_FILES,
+  FACE_APPROVALS_CAPTURE_ROUTE,
+} from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import {
   NATIVE_UI_FILE,
@@ -179,14 +184,6 @@ const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
-const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
-  'apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx',
-  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx',
-  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
-  'apps/web/lib/release-tasks/types.ts',
-  'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
-]);
-
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -330,6 +327,7 @@ const EXACT_CAPTURE_ROUTES = [
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+  [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
 export function routeChangedFiles(files) {
@@ -364,6 +362,8 @@ export function routeChangedFiles(files) {
     const story = resolveStoryCaptureRoute(file, changed);
     if (story) {
       routes.add(story);
+      if (FACE_APPROVALS_CAPTURE_FILES.has(file))
+        routes.add(FACE_APPROVALS_CAPTURE_ROUTE);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);
