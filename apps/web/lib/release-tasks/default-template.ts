@@ -106,6 +106,17 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
 
   // ─── Artwork ────────────────────────────────────────────────────
   {
+    title: 'Review face approvals for release visuals',
+    description:
+      'List each recognizable face by asset and record whether you have approval for the planned use.',
+    explainerText:
+      'Review cover art, videos, and promo assets. Note where each face appears and record the signed release or mark approval as pending or missing. Before publishing, obtain permission or use edited assets that remove or replace unapproved faces.',
+    category: 'Artwork',
+    assigneeType: 'human',
+    priority: 'high',
+    dueDaysOffset: -21,
+  },
+  {
     title: 'Finalize cover artwork (3000×3000)',
     explainerText:
       'Your cover art must be 3000×3000 pixels, JPEG or PNG. No blurry images, no text that gets cut off at small sizes. This is the first thing people see — make it count.',
