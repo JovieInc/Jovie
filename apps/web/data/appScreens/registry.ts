@@ -385,7 +385,7 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
     redirectTo: '/app?view=done',
   },
   'apps/web/app/app/(shell)/feature-flags/page.tsx': {
-    conceptId: '/app/admin/features',
+    conceptId: '/app/admin/feature-registry',
     redirectTo: '/app/ov/features',
   },
   'apps/web/app/app/(shell)/profiles/page.tsx': {

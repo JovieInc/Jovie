@@ -146,7 +146,7 @@ describe('OperatorMobileNavigation', () => {
     expect(more).not.toHaveFocus();
   });
 
-  it('marks only the exact Home destination current while keeping Ops in utilities', async () => {
+  it('marks only the exact Home destination current while keeping Tools utilities inactive', async () => {
     pathnameMock.mockReturnValue(APP_ROUTES.ADMIN_NOW);
     const user = userEvent.setup();
     render(<OperatorMobileNavigation />);
@@ -166,7 +166,7 @@ describe('OperatorMobileNavigation', () => {
       name: 'OV Navigation Menu',
     });
     expect(
-      within(expandedNavigation).getByRole('link', { name: 'Ops' })
+      within(expandedNavigation).getByRole('link', { name: 'Capacity' })
     ).not.toHaveAttribute('aria-current');
     expect(
       within(expandedNavigation).getByRole('link', { name: 'Home' })

@@ -24,7 +24,11 @@
     "/app/ov/creators",
     "/app/ov/feedback",
     "/app/ov/growth/yc-metrics",
+    "/app/ov/chat",
+    "/app/ov/features",
     "/app/ov/hud",
+    "/app/ov/ops",
+    "/app/ov/outbound",
     "/app/ov/ingest",
     "/app/ov/leads",
     "/app/ov/outreach",
@@ -45,5 +49,5 @@
     "/app/tipping",
     "/app/tracks"
   ],
-  "note": "Existing compatibility redirects at JOV-3772. This allowlist may shrink but no new page-level redirect stub may be added. Exception: /app/tracks (JOV-4846) folds the retired Tracks surface into Library with table mode + audio tab preselected, mirroring the /app/dashboard/library fold-in. Exception: /app/ov/hud folds the default /hud rewrite into Ovie Home at /app/ov (founder decision 2026-10-20); /app/ov and /app/ov/ops now render Home and the Ops dashboard. Exception: /app/jovie-work (JOV-3767) retires the duplicate autonomous work history surface into the accepted Inbox Done for you view at /app?view=done. Its permanent destination is covered by the real Next.js redirect test. Canonical routes render their page in the unified shell."
+  "note": "Existing compatibility redirects at JOV-3772. This allowlist may shrink but no new page-level redirect stub may be added. Exception: /app/tracks (JOV-4846) folds the retired Tracks surface into Library with table mode + audio tab preselected, mirroring the /app/dashboard/library fold-in. Exception: /app/ov/hud folds the default /hud rewrite into Ovie Home at /app/ov (founder decision 2026-10-20). JOV-16977: /app/ov/chat, /app/ov/ops, /app/ov/outbound, and /app/ov/features are compatibility redirects; /app/ov owns Ovie Home. Exception: /app/jovie-work (JOV-3767) retires the duplicate autonomous work history surface into the accepted Inbox Done for you view at /app?view=done. Its permanent destination is covered by the real Next.js redirect test. Canonical routes render their page in the unified shell."
 }

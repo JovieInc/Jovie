@@ -107,17 +107,10 @@ describe('exclusive customer vs OV navigation', () => {
       ADMIN_NAV_REGISTRY.filter(item => item.section === 'business').map(
         item => item.label
       )
-    ).toEqual([
-      'Growth',
-      'People',
-      'Outbound',
-      'Interviews',
-      'Investors',
-      'Revenue Lift',
-    ]);
+    ).toEqual(['Growth', 'People', 'Interviews', 'Investors', 'Revenue Lift']);
     expect(ADMIN_SETTINGS_TOOL_IDS.slice(0, 2)).toEqual([
-      'ops',
       'certifications',
+      'platform_connections',
     ]);
     // Product and Timeline are Shipping views, Agents is a Fleet view: they
     // keep their routes but have no sidebar row.

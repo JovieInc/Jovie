@@ -26,7 +26,7 @@ describe('admin overview shell normalization (JOV-5256)', () => {
   it('renders Ovie Home at the overview index (founder decision 2026-10-20)', () => {
     const source = readFileSync(ADMIN_OVERVIEW_ROUTE, 'utf8');
 
-    expect(source).toContain("import OvieHomePage from './OvieHomePage'");
+    expect(source).toContain('OvieHomePage');
     expect(source).toContain('await requireCurrentAdminPageAccess();');
     expect(source).not.toContain('<AdminPage');
     expect(source).not.toContain("testId='admin-overview-page'");

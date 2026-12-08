@@ -30,7 +30,8 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Saved shared views reached from the shared view page and by direct link; sidebar placement is owned by the nav work',
   '/app/chat': 'New Chat utility and contextual Identity link editor',
   '/app/chat/[id]': 'Thread detail is reached from chat history',
-  '/app/ov/chat': 'Deep-link alias that renders Ovie Home (/app/ov)',
+  '/app/ov/chat':
+    'Deep-link compatibility redirect into Ovie Home (/app/ov); JOV-16977',
   '/app/library': 'Canonical Work surface with stable library route ownership',
   '/app/links':
     'Contextual smart-link workspace reached from Cmd-K and the G then K shortcut, plus the legacy /app/dashboard/links redirect. Desktop rail placement stays founder-locked',
@@ -55,7 +56,7 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
   [APP_ROUTES.ADMIN_FEATURE_REGISTRY]:
     'Compatibility entry renders the canonical Certifications workspace filtered to capabilities',
   [APP_ROUTES.ADMIN_FEATURES]:
-    'Operational incident controls retained for direct admin access; founder reviews use Certifications',
+    'Compatibility redirect into the feature registry workspace (JOV-16977)',
   [APP_ROUTES.ADMIN_ROOM]:
     'Admin-only fleet room, reached by direct link until the founder approves a Fleet view door',
   '/app/ov/hud':
@@ -95,7 +96,7 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Settings Connections page loads shared shell route context directly (data-backed since JOV-4799)',
   '/app/ov/integrations':
     'Account settings sub-tool reached from Platform Connections',
-  '/app/settings/admin': 'Legacy admin settings route redirected to Ops',
+  '/app/settings/admin': 'Legacy admin settings route redirected to Ovie Home',
   '/app/dashboard/release-plan':
     'Release plan demo page (gated by RELEASE_PLAN_DEMO flag)',
   '/app/insights':

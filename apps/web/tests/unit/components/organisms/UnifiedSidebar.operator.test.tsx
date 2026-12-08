@@ -49,7 +49,7 @@ describe('UnifiedSidebar operator navigation', () => {
 
   it('renders dedicated operator navigation without the customer dashboard nav', () => {
     const { container } = renderUnifiedSidebar({
-      pathname: APP_ROUTES.ADMIN_OPS,
+      pathname: APP_ROUTES.ADMIN_CAPACITY,
       section: 'ov',
       variant: 'ov',
     });
@@ -209,15 +209,18 @@ describe('UnifiedSidebar operator navigation', () => {
   });
 
   it('renders founder lists in the Ovie sidebar outside the canonical landmark', async () => {
-    renderUnifiedSidebar({ pathname: APP_ROUTES.ADMIN_OPS, section: 'ov' });
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.ADMIN_CAPACITY,
+      section: 'ov',
+    });
     const operatorNavigation = screen.getByRole('navigation', {
       name: 'OV Navigation',
     });
     // Lazy chunk: the lists block is split out of creator routes.
     const lists = await screen.findByTestId('operator-lists-nav');
     expect(operatorNavigation).not.toContainElement(lists);
-    // Ovie is one Home plus Tools (Tim 2026-10-21). Tools holds the active
-    // Ops page, so it is open and cannot be collapsed over it.
+    // Tools opens over the active utility route and cannot collapse while it
+    // is current (JOV-16977 retired the duplicate Ops door).
     expect(
       within(operatorNavigation).queryByText(/^(Workspaces|Utilities)$/)
     ).toBeNull();
@@ -227,7 +230,7 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(tools).toHaveAttribute('aria-expanded', 'true');
     expect(tools).toBeDisabled();
     expect(
-      within(operatorNavigation).getByRole('link', { name: 'Ops' })
+      within(operatorNavigation).getByRole('link', { name: 'Capacity' })
     ).toBeVisible();
     expect(lists).toBeInTheDocument();
 
