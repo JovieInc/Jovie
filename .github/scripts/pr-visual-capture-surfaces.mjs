@@ -93,7 +93,7 @@ export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
 export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
   '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
-  /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
+  /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/|audience\/|dashboard\/audience\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
 export const NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE = '/auth/native-complete';
 export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';

@@ -1,5 +1,6 @@
 // Non-rendering source paths for the PR visual capture router
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { AUDIENCE_IA_NON_RENDERING_FILES } from './pr-visual-non-rendering-audience-ia.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
@@ -9,7 +10,6 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
-
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
 // These HTTP/SQL/tool operations still require their functional source checks;
@@ -80,6 +80,7 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
   // decision behavior is covered by profile-approval-queue.test.ts.
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
+  ...AUDIENCE_IA_NON_RENDERING_FILES,
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',

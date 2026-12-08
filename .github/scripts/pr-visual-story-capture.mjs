@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerDashboardNavStoryRoutes } from './pr-visual-story-capture-dashboard-nav.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
@@ -186,6 +187,8 @@ const storyRoutes = new Map(
     ...pageStories,
   ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
+
+registerDashboardNavStoryRoutes(storyRoutes);
 
 // The populated usage chart renders the shared neutral delta.
 storyRoutes.set(
