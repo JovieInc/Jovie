@@ -87,7 +87,7 @@ Sources
 | jovie-gradient         | new     | `lint:ui-feel` / `nonAccentGradient`                 | Use one blue, purple or pink accent at the center, fading to surface, black or transparent. Exclude extra stops, hue blends, meshes and noise.     |
 | jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
-| jovie-text-3xs         | covered | `lint:text-3xs`                                      | Reserve `text-3xs` (10px) for micro-labels — badge counts, compact metadata, Kbd-adjacent hints. Default UI copy starts at `text-2xs` / `text-app`. The ratchet only shrinks. |
+| jovie-micro-type       | covered | lint:text-3xs                                        | Reserve text-3xs (10px) for micro-labels: badge counts, compact metadata, and Kbd-adjacent hints. Default UI copy starts at text-2xs or text-app. The ratchet only shrinks. |
 
 ## Static enforcement
 
