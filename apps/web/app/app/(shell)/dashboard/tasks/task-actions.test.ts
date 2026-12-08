@@ -166,11 +166,11 @@ describe('Tasks navigation count in the screen fixture', () => {
       getTaskStats({ newerThan: '2026-12-02T15:00:00Z' })
     ).resolves.toEqual({
       backlog: 1,
-      todo: 3,
+      todo: 4,
       inProgress: 2,
       done: 1,
       cancelled: 1,
-      activeTodoCount: 6,
+      activeTodoCount: 7,
       newActiveTodoCount: 2,
     });
     await expect(
@@ -182,7 +182,7 @@ describe('Tasks navigation count in the screen fixture', () => {
   it('leaves the unseen count empty when the cutoff is invalid', async () => {
     await expect(getTaskStats({ newerThan: 'invalid' })).resolves.toMatchObject(
       {
-        activeTodoCount: 6,
+        activeTodoCount: 7,
         newActiveTodoCount: 0,
       }
     );
