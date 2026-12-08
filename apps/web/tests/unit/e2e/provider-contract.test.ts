@@ -122,12 +122,14 @@ describe('golden-path loopback provider transport', () => {
         const albums = await (
           await fetch(`https://api.spotify.com/v1/artists/${id}/albums`)
         ).json();
+        expect(albums.items[0].id).toMatch(/^[A-Za-z0-9]{22}$/);
         const full = await (
           await fetch(
             `https://api.spotify.com/v1/albums?ids=${albums.items[0].id}`
           )
         ).json();
         expect(full.albums[0].artists[0].id).toBe(id);
+        expect(full.albums[0].tracks.items[0].id).toMatch(/^[A-Za-z0-9]{22}$/);
         expect(full.albums[0].tracks.items[0].external_ids.isrc).toBe(
           id === '1ZlSI1juLMMN1HU8X7RViN' ? 'USAAA2600001' : 'USAAA2600002'
         );
