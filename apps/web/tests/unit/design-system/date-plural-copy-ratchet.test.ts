@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   formatEnCountLabel,
@@ -11,9 +10,8 @@ import {
   BASELINE_PATH,
   collectMatches,
   countByRule,
+  runRatchetCli,
 } from '../../../scripts/lint-date-plural-copy.mjs';
-
-const webRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 describe('date/plural copy ratchet (JOV-17012)', () => {
   it('shared plural helpers pick en-US forms', () => {
@@ -33,33 +31,65 @@ describe('date/plural copy ratchet (JOV-17012)', () => {
     );
   });
 
-  it('lint CLI passes shrink-only guard', () => {
-    const out = execFileSync('node', ['scripts/lint-date-plural-copy.mjs'], {
-      cwd: webRoot,
-      encoding: 'utf8',
+  it('runRatchetCli passes shrink-only guard against committed baseline', () => {
+    const code = runRatchetCli([], {
+      exit: () => {
+        throw new Error('unexpected exit');
+      },
     });
-    expect(out).toMatch(/date-plural-copy guard ok/);
+    expect(code).toBe(0);
+  });
+
+  it('runRatchetCli fails when manualPlural exceeds baseline', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'date-plural-ratchet-'));
+    const baselinePath = join(dir, 'baseline.json');
+    const totals = countByRule();
+    writeFileSync(
+      baselinePath,
+      `${JSON.stringify(
+        {
+          _comment: 'test',
+          toLocaleDateString: totals.toLocaleDateString,
+          manualPlural: totals.manualPlural - 1,
+          count: totals.toLocaleDateString + totals.manualPlural,
+        },
+        null,
+        2
+      )}\n`
+    );
+
+    let exitCode = 0;
+    const code = runRatchetCli([], {
+      baselinePath,
+      exit: c => {
+        exitCode = c;
+      },
+    });
+    expect(code).toBe(1);
+    expect(exitCode).toBe(1);
+  });
+
+  it('runRatchetCli --update writes current totals', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'date-plural-ratchet-'));
+    const baselinePath = join(dir, 'baseline.json');
+    const totals = countByRule();
+    writeFileSync(
+      baselinePath,
+      `${JSON.stringify({ _comment: 'test', count: 0 }, null, 2)}\n`
+    );
+
+    runRatchetCli(['--update'], { baselinePath });
+
+    const written = JSON.parse(readFileSync(baselinePath, 'utf8')) as {
+      toLocaleDateString: number;
+      manualPlural: number;
+    };
+    expect(written.toLocaleDateString).toBe(totals.toLocaleDateString);
+    expect(written.manualPlural).toBe(totals.manualPlural);
   });
 
   it('product UI date/plural debt does not exceed baseline', () => {
     const totals = countByRule();
-
-    if (!existsSync(BASELINE_PATH)) {
-      writeFileSync(
-        BASELINE_PATH,
-        `${JSON.stringify(
-          {
-            _comment:
-              'Shrink-only raw date/plural copy in apps/web product UI.',
-            ...totals,
-            count: totals.toLocaleDateString + totals.manualPlural,
-          },
-          null,
-          2
-        )}\n`
-      );
-    }
-
     const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as {
       toLocaleDateString: number;
       manualPlural: number;

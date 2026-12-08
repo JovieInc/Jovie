@@ -1,6 +1,6 @@
 {
   "_comment": "Shrink-only raw date/plural copy in apps/web product UI (lint-date-plural-copy.mjs).",
   "toLocaleDateString": 33,
-  "manualPlural": 67,
-  "count": 100
+  "manualPlural": 66,
+  "count": 99
 }

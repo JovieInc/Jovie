@@ -2,6 +2,7 @@
 
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@jovie/ui';
 import type { ReactNode } from 'react';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 
 /** Keep issue collections within the row budget, with the full list one activation away. */
 export function TableIssueSummary({
@@ -14,6 +15,7 @@ export function TableIssueSummary({
 }) {
   if (issues.length === 0)
     return <span className='text-2xs text-tertiary-token'>—</span>;
+  const issueCountLabel = formatEnCountLabel(issues.length, 'issue', 'issues');
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -21,10 +23,10 @@ export function TableIssueSummary({
           variant='ghost'
           size='sm'
           className='max-w-full'
-          aria-label={`View ${issues.length} ${issues.length === 1 ? 'issue' : 'issues'}`}
+          aria-label={`View ${issueCountLabel}`}
           onClick={event => event.stopPropagation()}
         >
-          {issues.length} {issues.length === 1 ? 'issue' : 'issues'}
+          {issueCountLabel}
         </Button>
       </PopoverTrigger>
       <PopoverContent align='start' aria-label='Issues' className='w-64'>

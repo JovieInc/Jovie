@@ -84,8 +84,18 @@ export function countByRule() {
   return totals;
 }
 
-function main() {
-  const args = new Set(process.argv.slice(2));
+/** @param {string[]} argv @param {{ baselinePath?: string, exit?: (code: number) => number | void }} [options] */
+export function runRatchetCli(argv, options = {}) {
+  const baselinePath = options.baselinePath ?? BASELINE_PATH;
+  const exit =
+    options.exit ??
+    /** @type {(code: number) => void} */ (
+      code => {
+        process.exit(code);
+      }
+    );
+
+  const args = new Set(argv);
   const matches = collectMatches();
   const totals = countByRule();
   const count = matches.length;
@@ -100,9 +110,9 @@ function main() {
   }
 
   if (args.has('--update')) {
-    const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
     writeFileSync(
-      BASELINE_PATH,
+      baselinePath,
       `${JSON.stringify(
         {
           ...baseline,
@@ -117,12 +127,12 @@ function main() {
     console.log(
       `date-plural-copy baseline updated (${JSON.stringify(totals)})`
     );
-    return;
+    return 0;
   }
 
-  if (args.has('--list')) return;
+  if (args.has('--list')) return 0;
 
-  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   const regressions = [];
   if (totals.toLocaleDateString > baseline.toLocaleDateString) {
     regressions.push(
@@ -139,7 +149,8 @@ function main() {
       `date-plural-copy regression: ${regressions.join('; ')}. ` +
         '`pnpm --filter web run lint:date-plural-copy -- --list`'
     );
-    process.exit(1);
+    exit(1);
+    return 1;
   }
   const shrank =
     totals.toLocaleDateString < baseline.toLocaleDateString ||
@@ -150,8 +161,9 @@ function main() {
     );
   }
   console.log(`date-plural-copy guard ok (${JSON.stringify(totals)})`);
+  return 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  runRatchetCli(process.argv.slice(2));
 }
