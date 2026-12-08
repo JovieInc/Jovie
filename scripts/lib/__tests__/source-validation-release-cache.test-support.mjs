@@ -81,30 +81,3 @@ export function withValidationReleaseCaches(baseline) {
   }
   return expected;
 }
-
-/** Apply only the pinned-base change to the legacy advisory step.
- * @template {{jobs: Record<string, {steps: Array<{name?: string, run?: string, env?: Record<string, string>}>}>}} T
- * @param {T} baseline
- */
-export function withPinnedAdvisoryBase(baseline) {
-  const step = baseline.jobs.deterministic.steps.find(
-    candidate => candidate.name === 'Agent first-attempt invariants (advisory)'
-  );
-  const oldTail = [
-    'git fetch --no-tags origin "${{ github.base_ref }}"',
-    'base="$(git rev-parse \'origin/${{ github.base_ref }}^{commit}\')"',
-    'GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt',
-  ].join('\n');
-  if (step?.run?.includes(oldTail)) {
-    step.env = {
-      ...step.env,
-      GITHUB_BASE_SHA: '${{ github.event.pull_request.base.sha }}',
-    };
-    step.run = step.run.replace(
-      oldTail,
-      '# Keep the exact event base pinned by the control-contracts setup.\n' +
-        'GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt'
-    );
-  }
-  return baseline;
-}

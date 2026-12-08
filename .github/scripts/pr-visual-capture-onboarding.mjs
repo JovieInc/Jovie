@@ -50,6 +50,9 @@ const COMPONENTS = new Set([
 const DEPENDENCIES = new Set([
   'apps/web/app/api/chat/onboarding-handler.ts',
   'apps/web/app/api/onboarding/conversation/route.ts',
+  'apps/web/components/features/onboarding/onboardingChatHelpers.ts',
+  'apps/web/lib/onboarding/claimed-state.ts',
+  'apps/web/lib/onboarding/conversation.server.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
   'apps/web/lib/onboarding/handle-availability.ts',
   'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
@@ -59,6 +62,7 @@ const DEPENDENCIES = new Set([
     'artist-search-turn',
     'classifier',
     'engine',
+    'handle-confirm-turn',
     'respond',
     'route',
     'script',

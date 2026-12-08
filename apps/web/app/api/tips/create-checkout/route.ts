@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
@@ -25,6 +26,7 @@ const createCheckoutSchema = z.object({
   profileId: z.string().uuid(),
   amountCents: z.number().int().min(100).max(50000),
   handle: z.string().min(1).max(64),
+  attemptId: z.string().uuid().optional(),
 });
 
 const checkoutCapabilitySchema = z.union([
@@ -58,7 +60,10 @@ export async function GET(req: NextRequest) {
       .where(
         'profileId' in parsed.data
           ? eq(creatorProfiles.id, parsed.data.profileId)
-          : eq(creatorProfiles.username, parsed.data.handle.toLowerCase())
+          : eq(
+              creatorProfiles.usernameNormalized,
+              parsed.data.handle.toLowerCase()
+            )
       )
       .limit(1);
     const stripeConnectEnabled = await getAppFlagValue(
@@ -132,7 +137,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { profileId, amountCents, handle } = parsed.data;
+    const {
+      profileId,
+      amountCents,
+      handle,
+      attemptId = randomUUID(),
+    } = parsed.data;
 
     // Look up the artist profile (including Stripe Connect fields)
     const [profile] = await db
@@ -235,7 +245,14 @@ export async function POST(req: NextRequest) {
     sessionParams.payment_intent_data!.application_fee_amount =
       platformFeeCents;
 
-    const session = await stripe.checkout.sessions.create(sessionParams);
+    // Scope the attempt to the exact Stripe payload. Identical tips from
+    // different user actions must still create independent sessions.
+    const payloadHash = createHash('sha256')
+      .update(JSON.stringify(sessionParams))
+      .digest('hex');
+    const session = await stripe.checkout.sessions.create(sessionParams, {
+      idempotencyKey: `tip-checkout:${attemptId}:${payloadHash}`,
+    });
 
     if (!session.url) {
       return NextResponse.json(

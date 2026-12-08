@@ -225,9 +225,9 @@ test('source-validation workflow exposes advisory first-attempt step', () => {
   assert.match(step, /RUN_MODE:\s*report/u);
   assert.match(
     step,
-    /GITHUB_BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/u
+    /GITHUB_EVENT_PATH:\s*\$\{\{\s*github\.event_path\s*\}\}/u
   );
-  assert.doesNotMatch(step, /git fetch/u);
+  assert.doesNotMatch(step, /\bgit\s+fetch\b/u);
 });
 
 test('pathMatchesGlobs honors exclude patterns via evaluateFirstAttempt', () => {
