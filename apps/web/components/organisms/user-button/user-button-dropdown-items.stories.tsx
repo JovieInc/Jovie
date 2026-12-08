@@ -33,7 +33,7 @@ const usageFixture: ChatUsageData = {
 
 queryClient.setQueryData(queryKeys.chat.usage(), usageFixture);
 
-function DropdownPreview(params: Partial<BuildDropdownItemsParams>) {
+function UserButtonDropdownItems(params: Partial<BuildDropdownItemsParams>) {
   const items = buildDropdownItems({
     billingStatus: { loading: false, isPro: true },
     loading: { manageBilling: false, upgrade: false, signOut: false },
@@ -73,9 +73,9 @@ function DropdownPreview(params: Partial<BuildDropdownItemsParams>) {
   );
 }
 
-const meta: Meta<typeof DropdownPreview> = {
+const meta: Meta<typeof UserButtonDropdownItems> = {
   title: 'Organisms/UserButton/DropdownItems',
-  component: DropdownPreview,
+  component: UserButtonDropdownItems,
   parameters: {
     layout: 'centered',
     backgrounds: { default: 'dark' },
