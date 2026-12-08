@@ -33,15 +33,16 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
       'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx'
     );
   }
+  const component = file.replace(/\.stories\.tsx$/, '.tsx');
   // The voice input flag removal touches shared public env and its sole consumer.
   if (
-    file === 'apps/web/lib/env-public.ts' &&
-    changedFiles.includes(groupedLinksManager)
+    component === groupedLinksManager ||
+    (file === 'apps/web/lib/env-public.ts' &&
+      changedFiles.includes(groupedLinksManager))
   ) {
-    return storyCaptureRoute(groupedLinksManager);
+    return '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story';
   }
 
-  const component = file.replace(/\.stories\.tsx$/, '.tsx');
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
   return storyCaptureRoute(file) ?? storyCaptureRoute(component);
