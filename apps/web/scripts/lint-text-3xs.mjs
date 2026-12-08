@@ -65,21 +65,35 @@ export function countMatches() {
   return collectMatches().length;
 }
 
-function main() {
-  const args = new Set(process.argv.slice(2));
-  const matches = collectMatches();
-  const count = matches.length;
+/**
+ * @param {string[]} argv
+ * @param {{
+ *   baselinePath?: string,
+ *   collectMatches?: () => { file: string, line: number, snippet: string }[],
+ *   count?: () => number,
+ *   log?: (line: string) => void,
+ *   error?: (line: string) => void,
+ * }} [deps]
+ */
+export function runLintText3xs(argv = process.argv.slice(2), deps = {}) {
+  const args = new Set(argv);
+  const collect = deps.collectMatches ?? collectMatches;
+  const matches = collect();
+  const count = deps.count ? deps.count() : matches.length;
+  const baselinePath = deps.baselinePath ?? BASELINE_PATH;
+  const log = deps.log ?? console.log;
+  const error = deps.error ?? console.error;
 
   if (args.has('--list')) {
     for (const m of matches) {
-      console.log(`${m.file}:${m.line}  ${m.snippet}`);
+      log(`${m.file}:${m.line}  ${m.snippet}`);
     }
-    console.log(`text-3xs: ${count} occurrence(s)`);
+    log(`text-3xs: ${count} occurrence(s)`);
   }
 
   if (args.has('--update')) {
     writeFileSync(
-      BASELINE_PATH,
+      baselinePath,
       `${JSON.stringify(
         {
           _comment:
@@ -90,26 +104,32 @@ function main() {
         2
       )}\n`
     );
-    console.log(`text-3xs baseline updated (count=${count})`);
-    return;
+    log(`text-3xs baseline updated (count=${count})`);
+    return 0;
   }
 
-  if (args.has('--list')) return;
+  if (args.has('--list')) return 0;
 
-  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   if (count > baseline.count) {
-    console.error(
+    error(
       `text-3xs regression: ${count} > baseline ${baseline.count}. ` +
         'Prefer text-2xs for readable UI; micro-label use only. `pnpm --filter web run lint:text-3xs -- --list`'
     );
-    process.exit(1);
+    return 1;
   }
   if (count < baseline.count) {
-    console.log(
+    log(
       `::notice title=text-3xs::debt shrank (${count} < ${baseline.count}); run --update to lock in.`
     );
   }
-  console.log(`text-3xs guard ok (${count}/${baseline.count})`);
+  log(`text-3xs guard ok (${count}/${baseline.count})`);
+  return 0;
+}
+
+function main() {
+  const code = runLintText3xs();
+  if (code !== 0) process.exit(code);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
