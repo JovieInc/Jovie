@@ -140,7 +140,7 @@ describe('scripts test inventory guard', () => {
       expect(
         commands.some(command =>
           command.includes(
-            'run lib/__tests__/merge-group-failure-hold.test.mjs lib/__tests__/mesh-host-ack.test.mjs'
+            'run lib/__tests__/merge-group-failure-hold.test.mjs lib/__tests__/instruction-contract-errors.test.mjs lib/__tests__/mesh-host-ack.test.mjs'
           )
         )
       ).toBe(true);
