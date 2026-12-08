@@ -41,14 +41,19 @@ function settingsHtml(fake: FakeProduction): string {
   const cards = getConnectorDefinitions()
     .map(d => {
       const available = fake.googleConfigured || d.oauthBundle === 'spotify';
+      const identityBlocked =
+        d.accountScope === 'identity' && fake.profileId === null;
+      const unavailableReason = identityBlocked
+        ? 'Select an identity to connect this account.'
+        : available
+          ? undefined
+          : 'Connection setup is unavailable. This connector cannot be connected yet.';
       return renderToString(
         createElement(ConnectorCard, {
           provider: d.id,
           status: 'not_connected',
-          available,
-          unavailableReason: available
-            ? undefined
-            : 'Connection setup is unavailable. This connector cannot be connected yet.',
+          available: available && !identityBlocked,
+          unavailableReason,
           onConnect: () => undefined,
         })
       );
@@ -179,9 +184,11 @@ describe('connector outcome probe against a fake production', () => {
       canonicalOrigin: CANONICAL,
       cookies: COOKIES,
     });
-    expect(results.find(r => r.provider === 'youtube' && !r.ok)?.detail).toBe(
-      'Settings has no selected identity to connect with'
-    );
+    expect(
+      results.find(
+        r => r.provider === 'youtube' && r.check === 'authorize' && !r.ok
+      )?.detail
+    ).toBe('Settings has no selected identity to connect with');
   });
 
   it('fails when the signed-in session cannot open Settings', async () => {
