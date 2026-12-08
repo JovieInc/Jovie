@@ -3,6 +3,8 @@
 import { PlainButton } from '@jovie/ui';
 import { createContext, useContext } from 'react';
 import { DotBadge } from '@/components/atoms/DotBadge';
+import { Tooltip } from '@/components/shell/Tooltip';
+import { formatShortDate } from '@/lib/utils/date-formatting';
 
 interface ReleaseDueBadgeProps {
   readonly dueDate: Date | null;
@@ -91,12 +93,13 @@ export function ReleaseDueBadge({
 
   const { label, variant } = formatRelativeDue(dueDate, now);
 
+  const dateLabel = formatShortDate(dueDate) ?? '';
+
   return (
-    <DotBadge
-      label={label}
-      size='sm'
-      variant={VARIANT_STYLES[variant]}
-      title={dueDate.toLocaleDateString()}
-    />
+    <Tooltip label={dateLabel} disabled={!dateLabel}>
+      <span className='inline-flex'>
+        <DotBadge label={label} size='sm' variant={VARIANT_STYLES[variant]} />
+      </span>
+    </Tooltip>
   );
 }
