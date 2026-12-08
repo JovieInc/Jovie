@@ -466,9 +466,9 @@ export function RightDrawer({
         // Keep controls, text, and scroll geometry at their open width while
         // the outer allocation clips/reveals them; no rewrapping per frame.
         style={{
-          width: isOpen ? Math.max(0, width - 2) : 0,
-          maxWidth: isOpen ? 'calc(50cqw - var(--app-shell-gap) - 2px)' : 0,
-          flexShrink: isOpen ? 0 : 1,
+          width: Math.max(0, width - 2),
+          maxWidth: 'calc(50cqw - var(--app-shell-gap) - 2px)',
+          flexShrink: 0,
         }}
       >
         {content}

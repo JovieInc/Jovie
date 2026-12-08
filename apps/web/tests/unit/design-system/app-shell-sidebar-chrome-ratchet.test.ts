@@ -21,9 +21,9 @@ describe('app shell sidebar chrome ratchet (mac dogfood pass 2)', () => {
       expect(source, file).toMatch(/min-w-0/);
       expect(source, file).toMatch(/overflow-x-clip/);
     }
-    expect(read('components/molecules/drawer/RightDrawer.tsx')).toMatch(
-      /width: isOpen \? Math\.max\(0, width - 2\) : 0/
-    );
+    const drawer = read('components/molecules/drawer/RightDrawer.tsx');
+    expect(drawer).toMatch(/width: isOpen \? width : 0/);
+    expect(drawer).toMatch(/width: Math\.max\(0, width - 2\)/);
   });
 
   it('keeps Chat active styling on the shared nav pill, not the outline ring', () => {
