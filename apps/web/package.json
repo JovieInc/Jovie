@@ -57,6 +57,7 @@
     "lint:ui-feel": "node scripts/lint-ui-feel.mjs",
     "lint:composite-field": "node scripts/lint-composite-field.mjs",
     "lint:design-noise": "node scripts/lint-design-noise.mjs",
+    "lint:router-push-literal": "node scripts/lint-router-push-literal.mjs",
     "tokens:build": "node scripts/build-design-tokens.mjs",
     "tokens:check": "node scripts/build-design-tokens.mjs --check",
     "lint:tab-canon-ratchet": "vitest run --config=vitest.config.mts tests/unit/design-system/tab-canon-ratchet.test.ts",

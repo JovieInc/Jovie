@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { APP_ROUTES } from '@/constants/routes';
 import type { JovieSignOutOptions } from '@/hooks/useJovieAuth';
 import { track } from '@/lib/analytics';
 import {
@@ -222,7 +223,7 @@ export function useUserMenuActions({
         );
       }
 
-      router.push('/pricing');
+      router.push(APP_ROUTES.PRICING);
     }
   };
 
