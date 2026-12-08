@@ -15,7 +15,7 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 
 ## What Jovie is
 
-- **Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.**
+- **Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full. The test is whether that work keeps moving “as soon as I walk away,” in Tim’s words.**
   - "as soon as I walk away" — 2026-12-05, founder call (project memory)
   - (paraphrase) Jovie solves the creator's bandwidth problem; creators keep doing the real thing (music, modelling, acting, founding) while Jovie builds a content universe around them and keeps every channel full — 2026-12-05, founder call (project memory)
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
