@@ -756,10 +756,6 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
-          sparse-checkout: |
-            scripts/lib/merge-group-admission.mjs
-            scripts/lib/github-rate-limit.mjs
-          sparse-checkout-cone-mode: false
       # JOV-8754: admission is the queue's highest-priority REST caller. The
       # repo GITHUB_TOKEN bucket (5,000/h, shared by every workflow) ran dry
       # hourly on 2026-10-21 (07:41-07:52Z, 08:23-08:52Z) and every merge
@@ -858,7 +854,6 @@ jobs:
       - name: Report-only security gate
         env:
           GH_TOKEN: ${{ github.token }}
-          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           SECURITY_GATE_ENABLED: ${{ vars.SECURITY_GATE_ENABLED }}
         run: node scripts/security/security-gate.mjs
 
