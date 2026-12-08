@@ -58,6 +58,13 @@ describe('SettingsPlanGateLabel', () => {
       screen.getByRole('link', { name: 'Upgrade to Artist Presence Max' })
     ).toBeInTheDocument();
   });
+
+  it('keeps a gap between the lock icon and the Max plan label', () => {
+    renderLabel(<SettingsPlanGateLabel planName='Max' />);
+
+    const link = screen.getByRole('link', { name: 'Upgrade to Max' });
+    expect(link.firstElementChild).toHaveClass('gap-1.5');
+  });
   it('starts checkout from keyboard with settings context and keeps the nudge signal', async () => {
     const user = userEvent.setup();
     globalThis.history.replaceState(
