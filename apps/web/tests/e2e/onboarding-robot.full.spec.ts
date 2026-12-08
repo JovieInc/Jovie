@@ -42,7 +42,7 @@ test.describe('Onboarding Robot Full Synthetic', () => {
     }
 
     if (!hasRealEnv()) {
-      test.skip(true, 'Real Clerk/DB env vars not configured');
+      throw new Error('An isolated test database is required');
     }
 
     const productionRobotAuth = shouldUseProductionRobotAuth();
@@ -51,7 +51,7 @@ test.describe('Onboarding Robot Full Synthetic', () => {
       process.env.E2E_USE_TEST_AUTH_BYPASS !== '1' &&
       process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true'
     ) {
-      test.skip(true, 'Clerk testing setup was not successful');
+      throw new Error('Clerk testing setup was not successful');
     }
 
     await installOnboardingAnalyticsCapture(page);

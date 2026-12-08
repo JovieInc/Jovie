@@ -73,8 +73,7 @@ test.describe('Prebuilt profile claim flow @smoke', () => {
     test.setTimeout(180_000);
 
     if (!hasDatabase) {
-      test.skip(true, 'DATABASE_URL required for prebuilt claim fixture');
-      return;
+      throw new Error('DATABASE_URL required for prebuilt claim fixture');
     }
 
     const fixtureReady = await assertPrebuiltClaimFixture();
@@ -84,11 +83,9 @@ test.describe('Prebuilt profile claim flow @smoke', () => {
           `Required Golden Path fixture is missing for unclaimed ${E2E_PREBUILT_CLAIM_USERNAME} with claim token + releases`
         );
       }
-      test.skip(
-        true,
+      throw new Error(
         `Seed fixture missing for unclaimed ${E2E_PREBUILT_CLAIM_USERNAME} with claim token + releases`
       );
-      return;
     }
 
     await page.route('**/api/profile/view', r =>

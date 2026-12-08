@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 cd apps/web
 
-if [ -z "$E2E_CLERK_USER_ID" ]; then
-  echo "E2E_CLERK_USER_ID empty (no E2E_ADMIN_CLERK_USER_ID secret) — skipping admin Lighthouse."
-  exit 0
-fi
-
 export E2E_USE_TEST_AUTH_BYPASS=1
 export NEXT_PUBLIC_AUTH_MOCK=1
 export NEXT_PUBLIC_AUTH_PROXY_DISABLED=1

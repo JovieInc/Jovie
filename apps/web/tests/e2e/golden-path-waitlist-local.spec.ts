@@ -241,7 +241,9 @@ test.describe('local seeded waitlist golden path', () => {
       process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
       'Local seeded golden path requires E2E_USE_TEST_AUTH_BYPASS=1'
     );
-    test.skip(!process.env.DATABASE_URL, 'DATABASE_URL is required');
+    if (!process.env.DATABASE_URL) {
+      throw new Error('DATABASE_URL is required');
+    }
 
     test.setTimeout(180_000);
     const seed = `wl-${Date.now().toString(36)}`;

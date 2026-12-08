@@ -1077,7 +1077,10 @@ describe('deploy workflow Vercel env resolution', () => {
       getJobBlock(previewWorkflow, 'ci-pr-vercel-preview'),
       'Deploy (PR preview, fast deployment for UI-only changes)'
     );
-    expect(previewDeploy).toContain('export DATABASE_URL="$POOLED_URL"');
+    expect(previewDeploy).toContain(
+      'DATABASE_URL: ${{ steps.resolve-preview-db.outputs.database_url }}'
+    );
+    expect(previewDeploy).not.toContain('secrets.DATABASE_URL');
     expect(previewDeploy).toContain('export GIT_BRANCH');
     expect(previewDeploy).toContain('--env DATABASE_URL');
     expect(previewDeploy).toContain('--env GIT_BRANCH');
@@ -3663,10 +3666,8 @@ describe('CI public lighthouse workflow', () => {
     expect(resolveDbStep).toContain(
       'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
     );
-    // credential_source only fills missing username/password; ephemeral host
-    // still comes from the neon-db artifact (see resolve-neon-database-url).
-    expect(resolveDbStep).toContain('credential_source_url:');
-    expect(resolveDbStep).toContain('secrets.DATABASE_URL_MAIN');
+    expect(resolveDbStep).not.toContain('credential_source_url:');
+    expect(resolveDbStep).not.toContain('secrets.DATABASE_URL_MAIN');
     expect(verifyDbStep).toContain('tests/e2e/verify-neon-db-connectivity.ts');
     expect(failClosedStep).toContain(
       'Refusing to run public Lighthouse against staging/production DBs'

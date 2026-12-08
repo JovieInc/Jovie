@@ -574,13 +574,13 @@ test.describe('YC Demo Recording', () => {
   test.beforeEach(async ({ page }) => {
     const dbUrl = process.env.DATABASE_URL ?? '';
     if (dbUrl.includes('production') || dbUrl.includes('prod')) {
-      test.skip(true, 'Refusing to record against a production database');
+      throw new Error('Refusing to record against a production database');
     }
     if (process.env.E2E_USE_TEST_AUTH_BYPASS !== '1') {
       test.skip(true, 'Set E2E_USE_TEST_AUTH_BYPASS=1 to record the demo');
     }
     if (!process.env.DEMO_CLERK_USER_ID?.trim()) {
-      test.skip(true, 'DEMO_CLERK_USER_ID not configured');
+      throw new Error('DEMO_CLERK_USER_ID not configured');
     }
 
     await interceptTrackingCalls(page);

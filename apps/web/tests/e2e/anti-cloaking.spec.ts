@@ -504,9 +504,9 @@ test.describe('Anti-Cloaking Link Wrapping', () => {
         'User-agent response parity runs in the slower anti-cloaking lane'
       );
 
-      // This test needs database to create wrapped links
-      test.skip(!hasDatabase, 'Requires database for wrapped links');
-
+      if (!hasDatabase) {
+        throw new Error('Requires database for wrapped links');
+      }
       const linkResponse = await createWrappedLink(page, {
         url: TEST_URLS.normal,
         platform: 'spotify',

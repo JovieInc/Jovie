@@ -2,6 +2,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getIsolatedBranchTarget } from './ci/claim-test-isolation.mjs';
 import { validateClaimTestEnvironment } from './lib/claim-test-environment.mjs';
 
 const OUTBOUND_KEYS = [
@@ -12,7 +13,10 @@ const OUTBOUND_KEYS = [
 ];
 
 /** Read only runner-owned files. Errors deliberately exclude parser/URL text. */
-export function checkClaimTestEnvironment(env, { now = Date.now() } = {}) {
+export function checkClaimTestEnvironment(
+  env,
+  { now = Date.now(), branchIsolation = null } = {}
+) {
   try {
     if (
       !env.CLAIM_CONNECTION_FILE ||
@@ -34,6 +38,7 @@ export function checkClaimTestEnvironment(env, { now = Date.now() } = {}) {
       {
         admission,
         connection,
+        branchIsolation,
         databaseUrl: env.DATABASE_URL,
         protectedDatabaseUrls: [
           env.PROTECTED_DATABASE_URL,
@@ -69,7 +74,13 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const result = checkClaimTestEnvironment(process.env);
+  const branchIsolation = await getIsolatedBranchTarget({
+    branchId: process.env.CLAIM_EXPECTED_BRANCH_ID,
+    branchName: process.env.CLAIM_EXPECTED_BRANCH_NAME,
+    neonApiKey: process.env.NEON_API_KEY,
+    neonProjectId: process.env.NEON_PROJECT_ID,
+  });
+  const result = checkClaimTestEnvironment(process.env, { branchIsolation });
   const receipt = {
     schema: 'jovie.claim-test-environment/v1',
     checkedAt: new Date().toISOString(),

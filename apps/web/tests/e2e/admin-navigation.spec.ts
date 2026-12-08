@@ -68,7 +68,9 @@ test.describe('Admin Navigation Persistence @smoke', () => {
   test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasAdminCredentials(), 'Admin auth not available');
+    if (!hasAdminCredentials()) {
+      throw new Error('Admin auth not available');
+    }
 
     page.on('pageerror', error => {
       console.log(`[Page Error] ${error.message}`);

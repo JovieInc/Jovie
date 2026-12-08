@@ -119,10 +119,23 @@ export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
   )
     fail('database_artifact_mismatch');
 
+  const isolation = input.branchIsolation;
+  const liveBranchIdentityVerified = Boolean(
+    target &&
+      isolation?.branchId === expected.branchId &&
+      isolation?.branchName === expected.branchName &&
+      Array.isArray(isolation?.hosts) &&
+      isolation.hosts.includes(target.host)
+  );
   const protectedUrls = input.protectedDatabaseUrls;
-  if (!Array.isArray(protectedUrls) || protectedUrls.length === 0) {
+  if (isolation && !liveBranchIdentityVerified)
+    fail('live_branch_identity_mismatch');
+  if (
+    !liveBranchIdentityVerified &&
+    (!Array.isArray(protectedUrls) || protectedUrls.length === 0)
+  ) {
     fail('protected_database_reference_missing');
-  } else {
+  } else if (!liveBranchIdentityVerified) {
     for (const value of protectedUrls) {
       const protectedTarget = databaseTarget(value);
       if (!protectedTarget) fail('protected_database_reference_invalid');
@@ -166,7 +179,7 @@ export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
     webhookDelivery: 'signed-fixture',
     providerObjectValidation: 'required-in-journey',
     databaseEvidence: 'runner-artifact-binding',
-    liveBranchIdentityVerified: false,
+    liveBranchIdentityVerified,
     databaseContentsVerified: false,
     outboundEvidence: 'credential-presence-only',
     genuineSignupProven: false,

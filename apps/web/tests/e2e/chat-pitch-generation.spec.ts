@@ -10,7 +10,7 @@
 
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import { ensureTestUserFree, setTestUserPlan } from './helpers/plan-helpers';
 import {
   chatComposerInputLocator,
@@ -20,12 +20,6 @@ import {
 
 test.describe
   .serial('Chat pitch generation (paid tier)', () => {
-    test.beforeAll(() => {
-      if (!hasClerkCredentials()) {
-        test.skip(true, 'Clerk credentials not configured');
-      }
-    });
-
     test.afterAll(async ({ browser }) => {
       // Clean up: reset test user to free plan
       const page = await browser.newPage();

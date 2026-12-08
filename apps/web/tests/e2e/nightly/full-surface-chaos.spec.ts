@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import {
   ensureSignedInUser,
   getAdminCredentials,
-  hasAdminCredentials,
-  hasClerkCredentials,
   setTestAuthBypassSession,
   signInUser,
 } from '../../helpers/auth';
@@ -30,18 +28,6 @@ const ROUTES: readonly DashboardRouteDescriptor[] = [
 
 function usesBypassAuth() {
   return process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
-}
-
-function hasAuthForRoute(route: DashboardRouteDescriptor) {
-  if (route.authRole === 'anonymous') {
-    return true;
-  }
-
-  if (route.authRole === 'admin') {
-    return usesBypassAuth() ? hasClerkCredentials() : hasAdminCredentials();
-  }
-
-  return hasClerkCredentials();
 }
 
 async function stubPassiveTracking(page: import('@playwright/test').Page) {
@@ -241,11 +227,6 @@ test.describe('Full Surface Chaos @full-surface-chaos', () => {
 
   for (const route of ROUTES) {
     test(`${route.surface}: ${route.name}`, async ({ page }, testInfo) => {
-      test.skip(
-        !hasAuthForRoute(route),
-        `Auth prerequisites not configured for ${route.name}`
-      );
-
       await stubPassiveTracking(page);
       const { getContext, cleanup } = setupPageMonitoring(page);
 

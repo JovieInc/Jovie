@@ -1,6 +1,6 @@
 // Contracts for the merge-group Lighthouse launch gates in ci.yml: the
 // dashboard gate runs signed-in shell navigation without an identity secret;
-// the onboarding gate still admits on E2E_CLERK_USER_ID.
+// the onboarding gate uses the same deterministic Better Auth identity path.
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -352,53 +352,15 @@ describe('Lighthouse identity admission', () => {
 
   for (const surface of ['onboarding'] as const) {
     const job = workflow.jobs[`ci-lighthouse-${surface}-pr`];
-    it(`${surface}: missing identity succeeds before any checkout, provisioning or build`, () => {
-      const [first] = job.steps;
-      if (!first) throw new Error('job has no steps');
-      expect(first.id).toBe('lighthouse-identity');
-      expect(first.uses).toBeUndefined();
-      expect(first.env.E2E_CLERK_USER_ID).toBe(
-        '${{ secrets.E2E_CLERK_USER_ID }}'
+    it(`${surface}: Better Auth runs without a Clerk identity secret`, () => {
+      expect(job.steps[0].uses).toContain('actions/checkout@');
+      expect(JSON.stringify(job.steps)).not.toContain('E2E_CLERK');
+      expect(job.steps.some(step => step.id === 'lighthouse-identity')).toBe(
+        false
       );
-      const dir = mkdtempSync(join(tmpdir(), 'lighthouse-identity-'));
-      try {
-        for (const identity of ['', 'fixture-identity']) {
-          const output = join(dir, identity ? 'present' : 'absent');
-          const result = spawnSync('bash', ['-e', '-c', first.run], {
-            env: {
-              ...process.env,
-              E2E_CLERK_USER_ID: identity,
-              GITHUB_OUTPUT: output,
-            },
-            encoding: 'utf8',
-          });
-          expect(result.status, result.stderr).toBe(0);
-          const available = identity ? 'true' : 'false';
-          expect(readFileSync(output, 'utf8')).toBe(`available=${available}\n`);
-          expect(result.stdout).not.toContain('fixture-identity');
-          if (!identity) {
-            expect(result.stdout).toContain(`skipping ${surface} Lighthouse`);
-            expect(
-              job.steps.slice(1).filter(step => selected(step, available))
-            ).toEqual([]);
-            // The previous probe's existing missing-identity branch also exits
-            // successfully: moving it must not turn the job into SKIPPED/red.
-            const probe = stepNamed(job, PROBE_NAMES[surface]);
-            const oldEarlyExit = probe.run.slice(
-              probe.run.indexOf('if [ -z'),
-              probe.run.indexOf('export E2E_USE_TEST_AUTH_BYPASS')
-            );
-            expect(
-              spawnSync('bash', ['-e', '-c', oldEarlyExit], {
-                env: { ...process.env, E2E_CLERK_USER_ID: '' },
-                encoding: 'utf8',
-              }).status
-            ).toBe(result.status);
-          }
-        }
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
+      const probe = stepNamed(job, PROBE_NAMES[surface]);
+      expect(probe.env.LIGHTHOUSE_TEST_PERSONA).toBe('creator');
+      expect(probe.run).not.toContain('skipping onboarding Lighthouse');
     });
   }
 
@@ -430,9 +392,7 @@ describe('Lighthouse identity admission', () => {
         "trap 'kill $SERVER_PID 2>/dev/null || true' EXIT"
       );
       expect(probe.env.BASE_URL).toBe('http://localhost:3000');
-      expect(probe.env.E2E_CLERK_USER_ID).toBe(
-        surface === 'dashboard' ? undefined : '${{ secrets.E2E_CLERK_USER_ID }}'
-      );
+      expect(probe.env.E2E_CLERK_USER_ID).toBeUndefined();
       expect(
         selected(byName(`Upload ${surface} Lighthouse artifacts`), 'true', {
           failed: true,
@@ -462,18 +422,18 @@ describe('Lighthouse identity admission', () => {
         expect(selected(probe, 'true', { relevant: false })).toBe(false);
       } else {
         expect(
-          selected(byName('Export DATABASE_URL (main — non-DB PR)'), 'true')
+          job.steps.some(
+            step => step.name === 'Export DATABASE_URL (main — non-DB PR)'
+          )
+        ).toBe(false);
+        expect(
+          selected(byName('Download Neon DB connection artifact'), 'true')
         ).toBe(true);
         expect(
           selected(byName('Run migrations (ephemeral Neon)'), 'true', {
             ephemeral: true,
           })
         ).toBe(true);
-        expect(
-          selected(byName('Export DATABASE_URL (main — non-DB PR)'), 'true', {
-            ephemeral: true,
-          })
-        ).toBe(false);
       }
     });
   }

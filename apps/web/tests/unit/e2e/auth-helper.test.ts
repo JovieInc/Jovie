@@ -2,6 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
 import {
   fillControlledInputUntilEnabled,
+  getAdminCredentials,
+  hasTestAuthCredentials,
   resolveBypassFallbackUserId,
   setTestAuthBypassSession,
   signInUser,
@@ -358,5 +360,27 @@ describe('describeShellReadyStall', () => {
     expect(detail).toContain('boundary-restore-state=absent');
     expect(detail).toContain('boundary-restore-error=absent');
     expect(detail).toContain('boundary-auth-state=absent');
+  });
+});
+
+describe('credential-free Better Auth identities (JOV-17062)', () => {
+  it('uses the canonical non-secret admin identity', () => {
+    expect(getAdminCredentials()).toEqual({
+      username: 'browse-admin+clerk_test@jov.ie',
+      password: '',
+    });
+  });
+  it('fails visibly when the test-auth bypass is disabled', async () => {
+    const original = process.env.E2E_USE_TEST_AUTH_BYPASS;
+    delete process.env.E2E_USE_TEST_AUTH_BYPASS;
+    try {
+      expect(hasTestAuthCredentials()).toBe(false);
+      await expect(signInUser({} as Page)).rejects.toMatchObject({
+        code: 'MISSING_CREDENTIALS',
+      });
+    } finally {
+      if (original === undefined) delete process.env.E2E_USE_TEST_AUTH_BYPASS;
+      else process.env.E2E_USE_TEST_AUTH_BYPASS = original;
+    }
   });
 });

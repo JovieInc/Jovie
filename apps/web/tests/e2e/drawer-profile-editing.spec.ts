@@ -21,7 +21,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   setupPageMonitoring,
   waitForHydration,
@@ -125,7 +125,6 @@ test.describe('Profile drawer — tab rendering', () => {
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -320,7 +319,6 @@ test.describe('Profile drawer — enriched link data', () => {
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -373,7 +371,6 @@ test.describe('Profile drawer — link add and remove', () => {
   test.setTimeout(240_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     test.skip(IS_FAST_ITERATION, 'Link CRUD runs in the full suite only');
     await ensureSignedInUser(page);
   });
@@ -504,7 +501,6 @@ test.describe('Social link suggestion API contracts', () => {
   test.setTimeout(60_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 

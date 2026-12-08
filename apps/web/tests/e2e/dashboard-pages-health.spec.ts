@@ -10,7 +10,6 @@ import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
 import {
   ensureSignedInUser,
   getAdminCredentials,
-  hasClerkCredentials,
   isProductionTarget,
   setTestAuthBypassSession,
   signInUser,
@@ -77,14 +76,6 @@ type ClerkCredentials = {
 
 function isTestAuthBypassEnabled(): boolean {
   return process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
-}
-
-function hasDashboardAuthConfiguration(): boolean {
-  if (isTestAuthBypassEnabled()) {
-    return true;
-  }
-
-  return hasClerkCredentials();
 }
 
 async function prepareDashboardAuthSession(
@@ -592,24 +583,11 @@ test.describe('Dashboard Pages Health Check @smoke', () => {
       return;
     }
 
-    if (!hasDashboardAuthConfiguration()) {
-      test.skip(
-        true,
-        'Dashboard health tests require Clerk credentials or test auth bypass user id'
-      );
-      return;
-    }
-
     await stubPassiveTracking(page);
 
-    try {
-      await prepareDashboardAuthSession(page, {
-        persona: CREATOR_DASHBOARD_PERSONA,
-      });
-    } catch (error) {
-      console.error('Failed to sign in test user:', error);
-      test.skip();
-    }
+    await prepareDashboardAuthSession(page, {
+      persona: CREATOR_DASHBOARD_PERSONA,
+    });
   });
 
   test('all creator, settings, dynamic, and alias routes resolve without errors', async ({
@@ -659,25 +637,12 @@ test.describe('Admin Pages Health Check @smoke', () => {
       return;
     }
 
-    if (!hasDashboardAuthConfiguration()) {
-      test.skip(
-        true,
-        'Admin health tests require Clerk credentials or test auth bypass user id'
-      );
-      return;
-    }
-
     await stubPassiveTracking(page);
 
-    try {
-      await prepareDashboardAuthSession(page, {
-        persona: 'admin',
-        credentials: getAdminCredentials(),
-      });
-    } catch (error) {
-      console.error('Failed to sign in admin or fallback user:', error);
-      test.skip();
-    }
+    await prepareDashboardAuthSession(page, {
+      persona: 'admin',
+      credentials: getAdminCredentials(),
+    });
   });
 
   test('admin routes either render correctly or fail closed to the dashboard', async ({
@@ -721,23 +686,11 @@ test.describe('Dashboard Routing', () => {
   test.setTimeout(DASHBOARD_ROUTING_TIMEOUT);
 
   test.beforeEach(async ({ page }) => {
-    if (!hasDashboardAuthConfiguration()) {
-      test.skip(
-        true,
-        'Routing checks require Clerk credentials or test auth bypass user id'
-      );
-      return;
-    }
-
     await stubPassiveTracking(page);
 
-    try {
-      await prepareDashboardAuthSession(page, {
-        persona: CREATOR_DASHBOARD_PERSONA,
-      });
-    } catch {
-      test.skip();
-    }
+    await prepareDashboardAuthSession(page, {
+      persona: CREATOR_DASHBOARD_PERSONA,
+    });
   });
 
   test('browser back/forward navigation works across chat and settings', async ({

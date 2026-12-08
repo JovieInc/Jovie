@@ -128,7 +128,7 @@ export async function proveCompletedWorkflowBranch({
  * fetches. Callers narrow with Array.isArray before reading list fields.
  * @typedef {{
  *   branches?: Array<{ id?: string, name?: string, default?: boolean, protected?: boolean }>,
- *   endpoints?: Array<{ branch_id?: string, current_state?: string }>,
+ *   endpoints?: Array<{ branch_id?: string, current_state?: string, host?: string }>,
  *   pagination?: { next?: string | null },
  * }} NeonJsonEnvelope
  */
@@ -138,7 +138,7 @@ export async function proveCompletedWorkflowBranch({
  * @param {{ method?: string, headers?: Record<string, string> }=} options
  * @returns {Promise<NeonJsonEnvelope | null>}
  */
-async function requestJson(url, options = {}) {
+export async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   if (!response.ok) {
     throw new Error(

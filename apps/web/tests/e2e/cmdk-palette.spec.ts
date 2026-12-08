@@ -14,7 +14,7 @@
 
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -23,12 +23,6 @@ import {
 const PALETTE_INPUT = 'input[aria-label="Command Palette Search"]';
 
 test.describe('Command palette — Cmd+K contract', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Clerk credentials not configured');
-    }
-  });
-
   test('Meta+K opens, search + Enter navigates, Esc closes', async ({
     page,
   }) => {

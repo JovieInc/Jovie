@@ -93,10 +93,9 @@ test.describe('HUD kiosk scroll regression', () => {
     page,
   }) => {
     const token = process.env.HUD_KIOSK_TOKEN;
-    test.skip(
-      !token,
-      'HUD_KIOSK_TOKEN not set in env (Doppler) — skip kiosk scroll check'
-    );
+    if (!token) {
+      throw new Error('HUD_KIOSK_TOKEN is required for the kiosk scroll check');
+    }
 
     await page.goto(`/hud?kiosk=${encodeURIComponent(token!)}`);
     await expect(page.getByTestId('hud-bottom-marker')).toBeAttached();
@@ -108,10 +107,9 @@ test.describe('HUD kiosk scroll regression', () => {
     page,
   }) => {
     const token = process.env.HUD_KIOSK_TOKEN;
-    test.skip(
-      !token,
-      'HUD_KIOSK_TOKEN not set in env (Doppler) — skip kiosk scroll check'
-    );
+    if (!token) {
+      throw new Error('HUD_KIOSK_TOKEN is required for the kiosk scroll check');
+    }
 
     await page.goto(`/hud?kiosk=${encodeURIComponent(token!)}`);
     await expect(page.getByTestId('hud-bottom-marker')).toBeAttached();

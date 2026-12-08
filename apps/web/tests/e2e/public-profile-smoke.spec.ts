@@ -278,7 +278,11 @@ test('fan subscribe form renders and the subscribe route validates input', async
 });
 
 test.describe('public profile document semantics @regression', () => {
-  test.skip(!hasDatabase, 'Profile document semantics require a real database');
+  test.beforeAll(() => {
+    if (!hasDatabase) {
+      throw new Error('Profile document semantics require a real database');
+    }
+  });
 
   test('a seeded public profile remains a successful document', async ({
     page,
