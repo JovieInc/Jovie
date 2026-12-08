@@ -18,6 +18,7 @@
  */
 
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
 /** The cookie name the middleware uses to flag consent-required regions */
@@ -295,13 +296,13 @@ test.describe('Cookie banner @smoke', () => {
         await menuButton.click();
         const mobileNav = page.locator('#mobile-nav-panel');
         await expect(mobileNav).toBeVisible();
-        // Homepage header CTA (EVENT 2026-10-20): "Claim your profile" -> /start.
+        const claim = getClaimProfileIntent();
         const frontDoor = mobileNav.getByRole('link', {
-          name: 'Claim your profile',
+          name: claim.label,
           exact: true,
         });
         await expect(frontDoor).toBeVisible();
-        await expect(frontDoor).toHaveAttribute('href', '/start');
+        await expect(frontDoor).toHaveAttribute('href', claim.href);
       }
     });
   }

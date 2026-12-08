@@ -39,7 +39,7 @@ vi.mock(
   })
 );
 
-vi.mock('@/app/app/(shell)/dashboard/releases/loading', () => ({
+vi.mock('@/app/app/(shell)/releases/loading', () => ({
   ReleaseTableSkeleton: () => <div data-testid='release-table-skeleton' />,
 }));
 
@@ -59,14 +59,11 @@ vi.mock('@/lib/flags/client', () => ({
   useAppFlag: () => false,
 }));
 
-const { ReleasesPageClient } = await import(
-  '@/app/app/(shell)/dashboard/releases/ReleasesPageClient'
-);
 const { ReleaseCatalogPageClient } = await import(
   '@/app/app/(shell)/dashboard/releases/ReleaseCatalogPageClient'
 );
 
-describe('ReleasesPageClient skeleton behavior', () => {
+describe('ReleaseCatalogPageClient skeleton behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useDashboardDataMock.mockReturnValue({
@@ -77,7 +74,7 @@ describe('ReleasesPageClient skeleton behavior', () => {
   afterEach(() => cleanup());
 
   function renderPage() {
-    return render(<ReleasesPageClient />);
+    return render(<ReleaseCatalogPageClient view='list' />);
   }
 
   it('renders the skeleton when data is undefined', async () => {

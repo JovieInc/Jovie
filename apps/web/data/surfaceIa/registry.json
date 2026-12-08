@@ -14,6 +14,21 @@
     ],
     "audiencePrimaryDoor": "/app/contacts?tab=audience"
   },
+  "primaryFocus": {
+    "_comment": "After navigation, AuthShell focuses primaryFocusTarget when policy allows (JOV-16975). Resolver: lib/app-shell/primary-focus-registry.ts.",
+    "targets": {
+      "chat-composer-input": {
+        "owner": "apps/web/components/jovie/chat-composer-copy.ts"
+      }
+    },
+    "routes": [
+      {
+        "path": "/app/chat",
+        "primaryFocusTarget": "chat-composer-input",
+        "match": "prefix"
+      }
+    ]
+  },
   "northStar": {
     "source": "https://linear.app/jovie/issue/JOV-9748",
     "statement": "The main content area is a living canvas. Chrome recedes; one motion grammar (circle, composer, voice) carries presence.",
@@ -112,8 +127,8 @@
       "label": "Jovie app",
       "shell": "appShell",
       "navigation": {
-        "source": "components/features/dashboard/dashboard-nav/config.ts",
-        "export": "primaryNavigation",
+        "source": "lib/app-shell/sidebar-ia.ts",
+        "export": "SHELL_SIDEBAR_PRIMARY_SLOT_IDS",
         "model": "rail",
         "maxRootItems": 4
       },
@@ -133,9 +148,10 @@
       "label": "Ovie",
       "shell": "appShell",
       "navigation": {
-        "source": "components/organisms/operator-navigation.ts",
-        "export": "OPERATOR_NAV_ITEMS",
-        "model": "rail"
+        "source": "lib/app-shell/sidebar-ia.ts",
+        "export": "resolveShellSidebarCanonicalNavigation",
+        "model": "rail",
+        "workspace": "ov"
       },
       "header": "pageHeader",
       "routes": ["/app/admin", "/app/admin/inbox"],

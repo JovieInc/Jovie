@@ -119,6 +119,7 @@ import { scriptContractNodeArgs } from './lib/script-contract-node-args.mjs';
 import { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 import { testsAffectedBy } from './lib/test-file-dependencies.mjs';
 import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';
+import { WEB_SOURCE_READ_GUARD_INPUTS } from './lib/web-source-read-tests.mjs';
 
 export {
   extractDiagnosticLines,
@@ -454,12 +455,12 @@ export const SOURCE_GUARDS = Object.freeze([
   }),
   Object.freeze({
     // Growth loop registry + experiment ledger (Tim 2026-10-26): malformed
-    // entries, outbound/paid loops without Tim approval and duplicate sources fail.
+    // entries, outbound/paid loops without Tim approval, duplicate sources and bad tactics fail.
     id: 'growth-registry',
     command:
-      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs',
+      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
     inputs:
-      /^(?:canon\/growth-(?:loops|experiments)\.jsonl|scripts\/lib\/(?:growth-registry\.mjs|__tests__\/growth-registry\.test\.mjs))$/u,
+      /^(?:canon\/growth-(?:loops|experiments|tactics)\.jsonl|canon\/growth-tactic-sources\.json|docs\/growth\/TACTICS\.md|scripts\/growth-tactics\.mjs|scripts\/lib\/(?:growth-(?:registry|tactics)\.mjs|__tests__\/growth-(?:registry|tactics)\.test\.mjs))$/u,
     prOnly: false,
   }),
   Object.freeze({
@@ -591,7 +592,7 @@ export const SOURCE_GUARDS = Object.freeze([
     // runs with the script contracts (SCRIPT_CONTRACT_VITEST_TESTS).
     // Also runs model-id-guard (same inputs): a concrete OpenAI model id lives only in
     // ops/registry/capacity.json modelFamilies; grandfathered sites only shrink.
-    // Also runs ai-call-guard: model calls go through apps/web/lib/ai/sdk.ts so Gateway spend is tagged.
+    // Also runs ai-call-guard (Gateway spend is tagged via apps/web/lib/ai/sdk.ts) and cost-hotpath-guard (shrink-only).
     // Also runs subscription-cli-guard: no `claude -p` / `codex exec` from automation, evals or CI
     // outside the allowlisted mesh executors (JOV-10091).
     // Also runs price-literal-guard: a `$<digits>` price typed into apps/web app/components
@@ -600,9 +601,9 @@ export const SOURCE_GUARDS = Object.freeze([
     // date without controlling the clock fails (44 merge groups on 2026-11-10).
     // Also runs hermetic-ci-guard: live network, unpinned tools, floating runner images,
     // unprovisioned toolchains, shared temp state and unseeded randomness (.claude/rules/hermetic-ci.md).
-    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
+    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./cost-hotpath-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
     inputs:
-      /(?:\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:price-literal-guard|wall-clock-test-guard|hermetic-ci-guard)\.ratchet\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$)/u,
+      /(?:\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:price-literal-guard|wall-clock-test-guard|hermetic-ci-guard|cost-hotpath-guard)\.ratchet\.json$|^(?:apps\/web\/)?vercel\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$)/u,
     prOnly: false, // metric-owners-guard: one computing owner per metric in canon/metrics.json (JOV-16610).
   }),
   Object.freeze({
@@ -617,18 +618,11 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
-    // Every disk-reading web unit test whose path literals name a changed
-    // file (scripts/lib/web-source-read-tests.mjs). Such tests ejected ~45
-    // merge groups in the 7 days to 2026-10-12 because the import-graph
-    // selection never picked them. Any path can be read, so any change
-    // selects the guard; the script narrows to the tests (p50 2, p90 15).
     id: 'web-source-read-tests',
-    // Resolved beside this module: Source Validation loads guards from the
-    // trusted base archive, so heads older than the script still get it.
     command: `node ${JSON.stringify(
       fileURLToPath(new URL('./lib/web-source-read-tests.mjs', import.meta.url))
     )}`,
-    inputs: /./u,
+    inputs: WEB_SOURCE_READ_GUARD_INPUTS,
     prOnly: true,
   }),
   Object.freeze({
@@ -1004,7 +998,10 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
   ...STRUCTURAL_PYTEST_PARTS,
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
-  'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs',
+  'scripts/agent-identity-parity.test.mjs',
+  'scripts/skill-evals/receipt.test.mjs scripts/skill-evals/live-outcome.test.mjs',
+  'scripts/actions-runway/report.test.mjs',
+  'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs scripts/skill-packs/risk.test.mjs',
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
   // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
@@ -1017,7 +1014,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/chat-outcome-intake.test.mjs', // Daily chat outcome judge intake.
   'scripts/canon-merged-sources.test.mjs',
   'scripts/desktop-stamp-evidence.test.mjs scripts/desktop-stamp-ownership.test.mjs',
-  'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs',
+  'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs scripts/summer/pr-no-stall-apply.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
   'scripts/design/pen-eval-ledger.test.mjs',
@@ -1035,7 +1032,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
   'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
   'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-ios-auth.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-account.test.mjs',
-  'scripts/lib/__tests__/spend-guard.test.mjs',
+  'scripts/lib/__tests__/spend-guard.test.mjs scripts/lib/__tests__/spend-guard-anomalies.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
   'scripts/lib/__tests__/wins-measure.test.mjs',
   'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-merge-event.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
@@ -1078,11 +1075,10 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/web-source-read-tests.test.mjs',
   '.claude/hooks/post-task-validate.test.mjs',
   '.claude/hooks/prod-db-session-guard.test.mjs .claude/hooks/session-budget.test.mjs scripts/agent/codex-context-event.test.mjs',
-  'scripts/agent-context/check.test.mjs',
-  'scripts/agent-context/memory.test.mjs',
-  'scripts/agent/fix-claim.test.mjs',
+  'scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/check.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs',
+  'scripts/agent-context/memory.test.mjs scripts/agent/fix-claim.test.mjs',
   'scripts/agent/pen-native-semantic-manifest-contract.test.mjs',
-  'scripts/agent/pen-registry-audit.test.mjs scripts/agent/pen-workspace-profiles.test.mjs',
+  'scripts/agent/pen-registry-audit.test.mjs scripts/agent/pen-workspace-profiles.test.mjs scripts/agent/pen-workspace-authority-alignment.test.mjs',
   'scripts/api-route-pruning.test.mjs',
   'scripts/artist-profile-conformance.test.mjs',
   'scripts/backlog-orchestrator/__tests__/admission-disposition.test.mjs',
@@ -1171,6 +1167,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/model-audit-contract.test.mjs',
   'scripts/invariants/pr-lifecycle-contract.test.mjs',
   'scripts/invariants/quality-saturation.test.mjs',
+  'scripts/invariants/screen-audit-filing.test.mjs',
   'scripts/invariants/screen-audit.test.mjs',
   'scripts/invariants/oasdiff-breaking-change.test.mjs',
   'scripts/invariants/ui-escape-holdout.test.mjs',
@@ -1298,7 +1295,7 @@ export const VALIDATION_LIFECYCLE_COVERAGE_COMMAND =
 export const RELEASE_LINEAGE_CONTRACT_COMMAND =
   'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/recheck-main-lineage-auth.test.mjs lib/__tests__/recheck-main-lineage-advancing.test.mjs lib/__tests__/production-release-supersession.test.mjs lib/__tests__/staging-controller-supersession.test.mjs lib/__tests__/staging-receipt-fetch-real-gh.test.mjs lib/__tests__/staging-generation-lineage.test.mjs lib/__tests__/release-lineage-gate.test.mjs lib/__tests__/release-lineage-yield-outputs.test.mjs lib/__tests__/release-risk-policy.test.mjs lib/__tests__/release-range-risk.test.mjs lib/__tests__/vitest-retry-reporter.test.mjs';
 export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
-  'scripts/lib/__tests__/merge-group-failure-hold.test.mjs',
+  'scripts/lib/__tests__/merge-group-failure-hold.test.mjs scripts/lib/__tests__/instruction-contract-errors.test.mjs',
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs',
   'scripts/lib/__tests__/automation-liveness-lost-state-recovery.test.mjs scripts/lib/__tests__/summer-pr-age-rule.test.mjs',
@@ -1416,6 +1413,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/remediation-detector-plans.test.mjs scripts/lib/__tests__/billing-sync-intake-breakdown.test.mjs',
   'scripts/lib/__tests__/workflow-outcome-proof.test.mjs',
   'scripts/lib/__tests__/linear-sync-on-merge.test.mjs',
+  'scripts/lib/__tests__/automation-liveness-build-info-retry.test.mjs scripts/lib/__tests__/automation-liveness-outcome-sweep.test.mjs scripts/lib/__tests__/automation-liveness-production-continuity.test.mjs scripts/lib/__tests__/cost-anomaly-catchup.test.mjs',
   'scripts/lib/__tests__/linear-merge-receipt.test.mjs',
   'scripts/lib/__tests__/automation-liveness-outcome-sweep.test.mjs scripts/lib/__tests__/automation-liveness-production-continuity.test.mjs scripts/lib/__tests__/cost-anomaly-catchup.test.mjs',
   'scripts/lib/__tests__/outcome-sweep-proof.test.mjs',
@@ -1527,6 +1525,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/ci-unit-selection.test.mjs',
   'scripts/lib/__tests__/merge-group-fail-fast.test.mjs',
   'scripts/lib/__tests__/merge-group-local-evidence.test.mjs',
+  'scripts/lib/__tests__/skill-pack-review-gate.test.mjs',
   'scripts/lib/__tests__/merge-group-token-budget.test.mjs scripts/lib/__tests__/merge-group-typecheck-lint-reuse.test.mjs scripts/lib/__tests__/merge-group-proof-shadow.test.mjs',
   'scripts/lib/__tests__/merge-group-dead-run-sweep.test.mjs',
   'scripts/lib/__tests__/workflow-triggers.test.mjs',
@@ -1537,7 +1536,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/source-validation-manifest.test.mjs',
   'scripts/lib/__tests__/model-id-guard.test.mjs scripts/lib/__tests__/metric-owners-guard.test.mjs scripts/lib/__tests__/stats.test.mjs',
   'scripts/lib/__tests__/ai-gateway-report.test.mjs',
-  'scripts/lib/__tests__/ai-call-guard.test.mjs',
+  'scripts/lib/__tests__/ai-call-guard.test.mjs scripts/lib/__tests__/cost-hotpath-guard.test.mjs',
   'scripts/lib/__tests__/price-literal-guard.test.mjs',
   'scripts/lib/__tests__/hermetic-ci-guard.test.mjs',
   'scripts/lib/__tests__/wall-clock-test-guard.test.mjs',
@@ -2970,7 +2969,7 @@ export async function runStructural(opts = {}) {
     MESH_RUNTIME_BUNDLE_COVERAGE_COMMAND,
     MESH_CURRENT_WIRE_COVERAGE_COMMAND,
     'pnpm ci:control:test',
-    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
+    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-work-ia-capture.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
     // merge-group-workflow-contract runs in ci:control:test's Vitest run.
     RELEASE_LINEAGE_CONTRACT_COMMAND,
     "pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/ci/production-marker-state.test.ts --coverage --coverage.include='**/production-marker-state.mjs' --coverage.allowExternal=true --coverage.thresholds.lines=82 --coverage.thresholds.branches=79 --coverage.thresholds.functions=97",

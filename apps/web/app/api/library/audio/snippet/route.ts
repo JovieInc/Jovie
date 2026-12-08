@@ -4,7 +4,7 @@
  * Reads and persists promo snippet trim windows on the recording shown in the release player.
  */
 
-import { and, eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -155,7 +155,6 @@ export async function POST(request: NextRequest) {
     }
 
     const nextMetadata = {
-      ...recording.metadata,
       [AUDIO_SNIPPET_METADATA_KEY]: {
         ...normalized,
         updatedAt: new Date().toISOString(),
@@ -165,7 +164,7 @@ export async function POST(request: NextRequest) {
     await db
       .update(discogRecordings)
       .set({
-        metadata: nextMetadata,
+        metadata: drizzleSql`coalesce(${discogRecordings.metadata}, '{}'::jsonb) || ${JSON.stringify(nextMetadata)}::jsonb`,
         updatedAt: new Date(),
       })
       .where(

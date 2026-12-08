@@ -9,17 +9,36 @@ import {
 } from '@/lib/chat/tool-events';
 import { db } from '@/lib/db';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
+import { deriveClaimedOnboardingStateFromToolEvents } from './claimed-state';
 
 export interface OnboardingConversationPrincipal {
   readonly userId: string | null;
   readonly sessionId: string | null;
 }
 
-/** Account ownership wins over a leftover anonymous cookie after sign-in. */
+/** Resume the signed browser session before falling back to account history. */
 export async function findOnboardingConversation({
   userId,
   sessionId,
 }: OnboardingConversationPrincipal) {
+  if (sessionId) {
+    const [anonymous] = await db
+      .select({
+        id: chatConversations.id,
+        sessionId: chatConversations.sessionId,
+      })
+      .from(chatConversations)
+      .where(
+        and(
+          eq(chatConversations.sessionId, sessionId),
+          isNull(chatConversations.userId),
+          isNull(chatConversations.creatorProfileId)
+        )
+      )
+      .orderBy(desc(chatConversations.createdAt), desc(chatConversations.id))
+      .limit(1);
+    if (anonymous) return { ...anonymous, owned: false };
+  }
   if (userId) {
     const [owned] = await db
       .select({
@@ -37,23 +56,7 @@ export async function findOnboardingConversation({
       .limit(1);
     if (owned) return { ...owned, owned: true };
   }
-  if (!sessionId) return null;
-  const [anonymous] = await db
-    .select({
-      id: chatConversations.id,
-      sessionId: chatConversations.sessionId,
-    })
-    .from(chatConversations)
-    .where(
-      and(
-        eq(chatConversations.sessionId, sessionId),
-        isNull(chatConversations.userId),
-        isNull(chatConversations.creatorProfileId)
-      )
-    )
-    .orderBy(desc(chatConversations.createdAt), desc(chatConversations.id))
-    .limit(1);
-  return anonymous ? { ...anonymous, owned: false } : null;
+  return null;
 }
 
 /** Read-only restoration: persisted tool artifacts are rendered, never executed. */
@@ -72,15 +75,36 @@ export async function readOnboardingMessages(
     .where(eq(chatMessages.conversationId, conversationId))
     .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
     .limit(200);
-  return rows.flatMap(row => {
+  const transcript = rows.map(row => ({
+    ...row,
+    events:
+      row.role === 'assistant' ? decodeToolEvents(row.toolCalls).events : [],
+  }));
+  const { handle } = deriveClaimedOnboardingStateFromToolEvents(
+    transcript.flatMap(row => row.events)
+  );
+
+  return transcript.flatMap(row => {
     if (row.role !== 'user' && row.role !== 'assistant') return [];
     const parts: UIMessage['parts'] = row.content
       ? [{ type: 'text', text: row.content }]
       : [];
-    if (row.role === 'assistant')
+    for (const event of row.events) {
+      const output = event.output;
+      // Restore legacy auth cards from the same server record the claim uses.
       parts.push(
-        ...decodeToolEvents(row.toolCalls).events.map(toolEventToMessagePart)
+        toolEventToMessagePart(
+          event.toolName === 'proposeNextStep' &&
+            output &&
+            typeof output === 'object'
+            ? {
+                ...event,
+                output: { ...output, claimHandle: handle ?? undefined },
+              }
+            : event
+        )
       );
+    }
     return [{ id: row.clientMessageId ?? row.id, role: row.role, parts }];
   });
 }

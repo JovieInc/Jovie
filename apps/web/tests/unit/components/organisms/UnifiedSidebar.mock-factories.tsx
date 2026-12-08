@@ -29,6 +29,7 @@ export function nextLinkMock() {
 export function nextNavigationMock() {
   return {
     usePathname: () => unifiedPathnameMock(),
+    useSearchParams: () => new URLSearchParams(),
     useParams: () => ({}),
     useRouter: () => ({
       push: vi.fn(),
@@ -62,6 +63,7 @@ export function dashboardNavMock() {
     }: {
       readonly children?: ReactNode;
       readonly penRail?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
     }) => (
       <div data-testid='dashboard-nav'>
         {penRail ? <button type='button'>Search Sidebar</button> : children}
@@ -84,9 +86,10 @@ export async function userButtonMock() {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
       readonly footerStatus?: object;
+      readonly canSwitchWorkspaces?: boolean;
     }) => {
       userButtonPropsMock(props);
-      return props.footerStatus ? (
+      return props.footerStatus || props.showUserInfo ? (
         <button
           type='button'
           data-testid='user-button'
@@ -112,6 +115,7 @@ export async function sidebarDockBridgeMock() {
     SidebarDockBridge: (props: {
       readonly collapsed: boolean;
       readonly penRail?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
       readonly showEditorial?: boolean;
       readonly profileHref?: string;
       readonly userState?: { readonly hasClaimedHandle: boolean };
@@ -142,6 +146,7 @@ export async function sidebarDockBridgeMock() {
                 ? status => (
                     <UserButton
                       footerStatus={status}
+                      canSwitchWorkspaces={props.canSwitchWorkspaces}
                       profileHref={props.profileHref}
                       showUserInfo
                     />

@@ -600,7 +600,7 @@ describe('OpportunityInboxPageClient', () => {
               title: 'Connect Spotify',
               body: 'Link your catalog so Jovie can spot releases.',
               actionLabel: 'Connect Spotify',
-              href: '/app/dashboard/releases?connect=spotify',
+              href: '/app/library?view=releases&connect=spotify',
             },
           ],
         }}
@@ -1275,6 +1275,9 @@ describe('OpportunityInboxPageClient', () => {
     expect(
       screen.getByTestId('opportunity-inbox-tour-date-review')
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByTestId(`tour-date-row-${pendingTourDate.id}`)
+    ).toHaveLength(1);
   });
 });
 

@@ -5,6 +5,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { FilterSearchInput } from './FilterSearchInput';
 
 describe('FilterSearchInput', () => {
+  it('composes CompositeField + HostDrawnInput (single focus owner)', () => {
+    const { container } = render(
+      <FilterSearchInput value='' onChange={vi.fn()} onClear={vi.fn()} />
+    );
+    expect(
+      container.querySelector('[data-component="composite-field"]')
+    ).toHaveAttribute('data-filter-search-input');
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toMatch(/focus-visible:ring-/);
+    expect(input.className).toMatch(/min-w-0/);
+  });
+
   it('renders a clear control when the query is non-empty', async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();

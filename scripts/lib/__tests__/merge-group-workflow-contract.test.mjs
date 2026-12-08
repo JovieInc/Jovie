@@ -3376,7 +3376,7 @@ ${selectedGateScript}`,
     expect(sizeGuard).toContain("MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}");
     expect(sizeGuard).not.toContain('members were size-checked as source PRs');
     const sourceSizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'size');
-    expect(sourceSizeGuard).toContain("github.event_name == 'pull_request'");
+    expect(sourceSizeGuard).toContain('name: skill-pack-review-gate');
     expect(sourceSizeGuard).toContain('name: Check out exact PR head');
     expect(sourceSizeGuard).toContain(
       'ref: ${{ github.event.pull_request.head.sha }}'

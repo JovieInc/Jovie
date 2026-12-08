@@ -1,7 +1,6 @@
 'use client';
 
-import { IconButton, Input } from '@jovie/ui';
-import { CompositeField } from '@jovie/ui/atoms/composite-field';
+import { CompositeField, HostDrawnInput, IconButton } from '@jovie/ui';
 import { Search, X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
@@ -41,10 +40,10 @@ export function AppSearchField({
       shape='pill'
       size='sm'
       surface='shell'
-      className={className}
+      className={cn('min-w-0', className)}
     >
       <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-      <Input
+      <HostDrawnInput
         ref={internalInputRef}
         autoFocus={autoFocus}
         type='search'
@@ -57,7 +56,8 @@ export function AppSearchField({
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={cn(
-          'h-full appearance-none border-0 bg-transparent px-0 text-app tracking-tight text-secondary-token shadow-none ring-0 placeholder:text-tertiary-token focus-visible:border-0 focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden',
+          'min-w-0 flex-1 self-stretch appearance-none text-app tracking-tight text-secondary-token placeholder:text-tertiary-token',
+          '[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden',
           inputClassName
         )}
       />

@@ -11,8 +11,8 @@ This cloud agent cannot reach the founder desktop Pen:
 | Check | Result |
 | --- | --- |
 | `pen` CLI | not installed (`command not found`) |
-| Canonical path | `~/Documents/Jovie/.../Jovie Design Studio — canonical.lib.pen` missing |
-| Lock profile | `jovie-founder-design-studio` (see `scripts/agent/pen-workspace-locks.json`) |
+| Canonical path | `jovie-homepage-live.pen` on founder machine (see `pen-workspace-locks.json`) |
+| Lock profile | `jovie-canonical` (`default_profile` in `scripts/agent/pen-workspace-locks.json`) |
 | Headless draft secrets | `PEN_CLI_KEY` / `PEN_GOLDEN_PATH_FILE_URL` not available in this VM (GitHub Actions only) |
 
 Until Tim attaches the live canvas (or a Mac agent with Pen + secrets runs),
@@ -23,8 +23,8 @@ manifest rows stay `pending-no-design`. Do not fake ids.
 ```bash
 # On Tim’s Mac, with the Design Studio canvas already open:
 pen interactive -a desktop
-# lock: jovie-founder-design-studio
-# file: ~/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen
+# lock: jovie-canonical
+# file: ~/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen
 
 node scripts/pen-review/run.mjs lease acquire --holder <you> --scope golden-path-missing-frames
 # Author frames from briefs (compose from existing atoms; dark 1440):

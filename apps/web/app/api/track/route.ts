@@ -1,6 +1,5 @@
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
-import { writeDailyProfileViews } from '@/lib/analytics/daily-profile-views';
 import type { AudienceSourceType } from '@/lib/audience/activity-types';
 import {
   resolveAudienceClickEventType,
@@ -18,7 +17,7 @@ import {
   parseConsentCookieValue,
   TRACKING_CONSENT_COOKIE_NAME,
 } from '@/lib/cookies/consent-state';
-import { db, doesTableExist } from '@/lib/db';
+import { db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -486,10 +485,6 @@ export async function POST(request: NextRequest) {
         })
       : null;
 
-    const hasDailyProfileViewsTable = await doesTableExist(
-      'daily_profile_views'
-    );
-
     const trackingResult = await withSystemIngestionSession(async tx => {
       const metadata = buildClickMetadata(
         target,
@@ -522,23 +517,6 @@ export async function POST(request: NextRequest) {
           audienceMemberId,
         })
         .returning({ id: clickEvents.id });
-
-      // Click implies profile view: keep daily_profile_views in sync when
-      // /api/audience/visit did not fire (e.g. blocked scripts, token failures).
-      if (
-        insertedClickEvent &&
-        !clickClassification.isBot &&
-        hasDailyProfileViewsTable
-      ) {
-        const now = new Date();
-        await writeDailyProfileViews(
-          tx,
-          profile.id,
-          now.toISOString().slice(0, 10),
-          now,
-          { route: 'api/track' }
-        );
-      }
 
       if (insertedClickEvent && audienceMemberId) {
         await recordAudienceEvent(tx, {
@@ -577,26 +555,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update social link click count in the background
-    // Errors are captured but don't block the response.
     // Synthetic certification clicks never inflate the public click counter.
     if (linkType === 'social' && linkId && !clickClassification.synthetic) {
-      db.update(socialLinks)
-        .set({
-          clicks: drizzleSql`${socialLinks.clicks} + 1`,
-          updatedAt: new Date(),
-        })
-        .where(eq(socialLinks.id, linkId))
-        .catch(error => {
-          // Ensure error is always captured even if background task fails
-          captureError('Failed to update social link click count', error, {
-            route: '/api/track',
-            creatorProfileId: profile.id,
-            handle,
-            linkId,
-            linkType,
-          }).catch(() => {});
-        });
+      try {
+        await db
+          .update(socialLinks)
+          .set({
+            clicks: drizzleSql`${socialLinks.clicks} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(socialLinks.id, linkId),
+              eq(socialLinks.creatorProfileId, profile.id)
+            )
+          );
+      } catch (error) {
+        // The event already committed, so acknowledge it even if the counter fails.
+        await captureError('Failed to update social link click count', error, {
+          route: '/api/track',
+          creatorProfileId: profile.id,
+          handle,
+          linkId,
+          linkType,
+        }).catch(() => undefined);
+      }
     }
 
     return NextResponse.json(

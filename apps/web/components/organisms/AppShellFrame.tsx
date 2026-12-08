@@ -95,7 +95,9 @@ export const AppShellFrame = memo(function AppShellFrame({
         containerClassName
       )}
     >
-      {placeholder ? null : <AppShellFrameDedupe />}
+      {placeholder ? null : (
+        <AppShellFrameDedupe revealSidebarShortcuts={sidebar != null} />
+      )}
       <DesktopTitlebarSlot />
       <div
         data-app-shell-body='true'

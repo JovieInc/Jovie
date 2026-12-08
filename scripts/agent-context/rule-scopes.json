@@ -7,12 +7,12 @@
   {
     "file": ".claude/rules/auth.md",
     "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "75c6e6ebb898dfa5265b39f4a57844cd1c0fd0452adf105262e244e008650936"
+    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
   },
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "1446014ed54249c991905ac56b9551be78a2f9fa86b2d569f1db048c5bda50e7"
+    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f0601db128861684e7e5defaaaa541e9d7e0a34d9ea119ccdbeb7cc025bffeae"
+    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -51,7 +51,7 @@
       "canon/automation-registry.jsonl",
       "docs/metrics/**"
     ],
-    "bodySha256": "75f921f49b129ee4392c581b6997613dc262552ffa97a50893d4b45916d49496"
+    "bodySha256": "bc263b56178ed1bb8b5c36418ab8eb9e7c2159f64af9519a04d39f567d13a8d2"
   },
   {
     "file": ".claude/rules/external-apis.md",
@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "9605aa195a54a7b0d7ba13f83df86d3ec3d5688270f949ff22380830a7fb917d"
+    "bodySha256": "adaface3a5013d47ea7f48a477a7198d10b7034463a3200a96fac292887d955e"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -125,7 +125,7 @@
       "scripts/lanes/**",
       "docs/PR_FLOW.md"
     ],
-    "bodySha256": "28377aac48191ef98d4e8a32ef4071cb5c3abb3baebd9ec0d5891f3c0d5843f5"
+    "bodySha256": "59edcd010d553fdfbb2935592e0c0d4bf25e23da0752b38e24063b0295b74a9d"
   },
   {
     "file": ".claude/rules/macos.md",
@@ -153,7 +153,7 @@
   {
     "file": ".claude/rules/pen.md",
     "paths": ["**/*.pen", "scripts/agent/pen*", "docs/design-system/**"],
-    "bodySha256": "68338448f639ab63bfaa0702f7183fe614a268b2ae45f687f1d6a799bfab6e40"
+    "bodySha256": "e807368a6caafa2949d2175acfd390d456c87a23a47a3bf6ec9a243b29ee8006"
   },
   {
     "file": ".claude/rules/pr-stacking.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "93a630db0745f305e7ac3eaf019aaa0ef5a8fbaa2ec1055432d10d2a5bb1e386"
+    "bodySha256": "d5398232d74f86dfa59ee3fc47a74cc6785f7bd6989ca7a0b26c539b78a549b3"
   }
 ]
