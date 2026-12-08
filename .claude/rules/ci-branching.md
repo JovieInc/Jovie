@@ -4,6 +4,11 @@ paths: [".github/**", "scripts/ci-*", "scripts/lib/ci-*"]
 
 # CI Branching (24/7 Agent Development)
 
+Release and monitor checks target the isolated build or a preview. Production
+gets the smoke budget of 25 HTTP requests per release plus the one purchase
+walk. Every production request carries a caller tag. In review, verify that each
+new CI job declares its target host and request budget.
+
 > **Default is small sibling PRs straight to `main`** — see the canonical
 > [`docs/PR_FLOW.md`](../../docs/PR_FLOW.md). The integration-branch / train model
 > below is an **option** for a coordinated multi-agent wave on one domain, not the
