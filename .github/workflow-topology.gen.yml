@@ -1311,6 +1311,7 @@ nodes:
     triggeringStateTransition:
       - merge_group
       - pull_request
+      - pull_request_review
     terminalReceipt: job:size
     jobCount: 4
   - name: PR targets main

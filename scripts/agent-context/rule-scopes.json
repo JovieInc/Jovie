@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "9605aa195a54a7b0d7ba13f83df86d3ec3d5688270f949ff22380830a7fb917d"
+    "bodySha256": "adaface3a5013d47ea7f48a477a7198d10b7034463a3200a96fac292887d955e"
   },
   {
     "file": ".claude/rules/hermes-air.md",
