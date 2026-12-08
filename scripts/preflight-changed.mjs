@@ -57,6 +57,7 @@ import {
   failureSummaryLines,
   failureTestPaths,
 } from './lib/preflight-failure-summary.mjs';
+import { augmentGateWeakeningCommand } from './lib/preflight-gate-weakening.mjs';
 
 export { failureSummaryLines, failureTestPaths };
 
@@ -679,10 +680,6 @@ export async function main({
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href
-  );
-  const { augmentGateWeakeningCommand } = await import(
-    pathToFileURL(path.join(cwd, 'scripts/lib/preflight-gate-weakening.mjs'))
-      .href
   );
   const deferred = [];
   for (const guard of lanes.selectSourceGuards('pull_request', paths)) {
