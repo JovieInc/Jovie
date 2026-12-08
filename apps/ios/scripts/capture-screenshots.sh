@@ -340,13 +340,11 @@ main() {
   fi
 
   prepare_device "$iphone_udid"
-  capture "$iphone_udid" "00-loading" "-ui-testing-splash"
-  capture "$iphone_udid" "01-signed-out" "-ui-testing-signed-out"
-  capture "$iphone_udid" "02-profile" "-ui-testing-ready"
-  capture "$iphone_udid" "03-fullscreen-qr" "-ui-testing-venue-mode"
-  capture "$iphone_udid" "04-settings" "-ui-testing-settings"
-  capture "$iphone_udid" "05-needs-onboarding" "-ui-testing-needs-onboarding"
-  capture "$iphone_udid" "06-chat" "-ui-testing-chat"
+  local asr_i=0
+  for asr_mode in splash signed-out auth-callback waitlist-pending needs-onboarding needs-onboarding-unauthorized ready profile-error venue-mode qr-unavailable settings whats-new chat chat-all-components chat-entity-fixture chat-offline storefront-chat storefront-identity storefront-releases inbox inbox-loading inbox-offline calendar calendar-loading calendar-offline library library-empty audience; do
+    asr_i=$((asr_i + 1))
+    capture "$iphone_udid" "$(printf 'iphone-%02d-%s' "$asr_i" "$asr_mode")" "-ui-testing-$asr_mode" || echo "ASR_CAPTURE_FAILED iphone $asr_mode"
+  done
 
   if [[ "${IOS_SCREENSHOT_CAPTURE_IPAD:-1}" != "1" ]]; then
     echo "Skipped iPad shell screenshot because IOS_SCREENSHOT_CAPTURE_IPAD=${IOS_SCREENSHOT_CAPTURE_IPAD:-0}."
@@ -355,8 +353,12 @@ main() {
     while IFS= read -r candidate_udid; do
       [[ -z "$candidate_udid" ]] && continue
 
-      if IOS_SCREENSHOT_BOOT_TIMEOUT="${IOS_SCREENSHOT_IPAD_BOOT_TIMEOUT:-90}" prepare_device "$candidate_udid" &&
-        capture "$candidate_udid" "07-ipad-shell" "-ui-testing-ready"; then
+      if IOS_SCREENSHOT_BOOT_TIMEOUT="${IOS_SCREENSHOT_IPAD_BOOT_TIMEOUT:-90}" prepare_device "$candidate_udid"; then
+        asr_i=0
+        for asr_mode in splash signed-out auth-callback waitlist-pending needs-onboarding needs-onboarding-unauthorized ready profile-error venue-mode qr-unavailable settings whats-new chat chat-all-components chat-entity-fixture chat-offline storefront-chat storefront-identity storefront-releases inbox inbox-loading inbox-offline calendar calendar-loading calendar-offline library library-empty audience; do
+          asr_i=$((asr_i + 1))
+          capture "$candidate_udid" "$(printf 'ipad-%02d-%s' "$asr_i" "$asr_mode")" "-ui-testing-$asr_mode" || echo "ASR_CAPTURE_FAILED ipad $asr_mode"
+        done
         captured_ipad=true
         break
       fi
