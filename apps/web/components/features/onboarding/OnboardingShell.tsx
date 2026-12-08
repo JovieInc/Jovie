@@ -59,6 +59,7 @@ export type { OnboardingShellProps } from './onboarding-shell-types';
 export { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
 
 const SIGN_IN_LABEL = 'Sign in';
+const ONBOARDING_SIGN_IN_URL = `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`;
 
 export function OnboardingShell({
   isSignedIn = false,
@@ -351,7 +352,7 @@ export function OnboardingOverflowMenu({
         ) : null}
         {!isSignedIn ? (
           <DropdownMenuItem asChild>
-            <NextLink href={APP_ROUTES.SIGNIN}>{SIGN_IN_LABEL}</NextLink>
+            <NextLink href={ONBOARDING_SIGN_IN_URL}>{SIGN_IN_LABEL}</NextLink>
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -434,7 +435,7 @@ export function OnboardingIdentityConflict({
             </Button>
           ) : !isSignedIn ? (
             <JovieLink asChild variant='compact' touchTarget>
-              <NextLink href={APP_ROUTES.SIGNIN}>
+              <NextLink href={ONBOARDING_SIGN_IN_URL}>
                 Sign In with Original Account
               </NextLink>
             </JovieLink>
