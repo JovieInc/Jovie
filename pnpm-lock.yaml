@@ -468,6 +468,9 @@ importers:
       '@jovie/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@markdoc/markdoc':
+        specifier: 0.7.0
+        version: 0.7.0(@types/react@19.3.0)(react@19.3.1)
       '@modelcontextprotocol/sdk':
         specifier: '>=1.26.0'
         version: 1.32.2(zod@4.6.7(patch_hash=xgqys3kibty2pp6zwqlbzuvwbm))
@@ -3386,6 +3389,16 @@ packages:
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
     engines: {node: '>=18'}
     hasBin: true
+
+  '@markdoc/markdoc@0.7.0':
+    resolution: {integrity: sha512-ucOnEIfrIu6HePyZiWEDCXmDumXtxmvm6K/avyzurPqQD34VAYGAFnxz9Kxg5mXfPTMHcNxoWsmLyOZmYhWtiQ==}
+    engines: {node: '>=14.7.0'}
+    peerDependencies:
+      '@types/react': '*'
+      react: 19.3.1
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -19394,6 +19407,12 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
+
+  '@markdoc/markdoc@0.7.0(@types/react@19.3.0)(react@19.3.1)':
+    dependencies:
+      '@types/react': 19.3.0
+    optionalDependencies:
+      react: 19.3.1
 
   '@mdx-js/mdx@3.1.1':
     dependencies:
