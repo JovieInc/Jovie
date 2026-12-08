@@ -59,6 +59,36 @@ import {
 } from './fixtures/failure-hold-cli.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+function seedAgentContextSplit(dir) {
+  for (const rel of [
+    'canon/OPERATING_SYSTEM.md',
+    'canon/FLEET.md',
+    '.claude/skills/vercel-ecosystem/SKILL.md',
+  ]) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), '# Valid\n');
+  }
+  for (const rel of [
+    'scripts/agent-context/agents-split-manifest.json',
+    'scripts/agent-context/agents-sections.json',
+  ]) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    cpSync(join(REPO_ROOT, rel), join(dir, rel));
+  }
+  const manifest = JSON.parse(
+    readFileSync(
+      join(dir, 'scripts/agent-context/agents-split-manifest.json'),
+      'utf8'
+    )
+  );
+  for (const shard of Object.keys(manifest)) {
+    if (shard === 'AGENTS.md') continue;
+    mkdirSync(dirname(join(dir, shard)), { recursive: true });
+    cpSync(join(REPO_ROOT, shard), join(dir, shard));
+  }
+}
 
 it('imports the real failure policy from both workflow sparse checkouts', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1040,8 +1070,14 @@ describe('failure classification and revision-scoped suppression', () => {
         mkdirSync(dirname(join(dir, file)), { recursive: true });
         writeFileSync(join(dir, file), '# Valid\n');
       }
+      const paddedAgents =
+        readFileSync(join(REPO_ROOT, 'AGENTS.md'), 'utf8') +
+        ' '.repeat(
+          6081 - readFileSync(join(REPO_ROOT, 'AGENTS.md'), 'utf8').length
+        );
+      writeFileSync(join(dir, 'CLAUDE.md'), paddedAgents);
+      seedAgentContextSplit(dir);
       symlinkSync('CLAUDE.md', join(dir, 'AGENTS.md'));
-      writeFileSync(join(dir, 'CLAUDE.md'), 'x'.repeat(6081));
       const decide = annotationText =>
         classifyMergeGroupFailure({
           conclusion: 'failure',
@@ -1050,7 +1086,9 @@ describe('failure classification and revision-scoped suppression', () => {
           changedFiles: ['docs/agent-context/RESULTS.md'],
         });
       const pure = evaluate(dir);
-      expect(pure.errors).toEqual(['CLAUDE.md: 6081 bytes exceeds 6000']);
+      expect(pure.errors).toEqual([
+        `CLAUDE.md: ${pure.sizes['CLAUDE.md']} bytes exceeds 6000`,
+      ]);
       expect(decide(pure.errors.join('\n'))).toBe('base-branch');
       writeFileSync(
         join(dir, 'docs/agent-context/RESULTS.md'),
