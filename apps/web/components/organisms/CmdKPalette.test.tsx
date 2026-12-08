@@ -214,7 +214,16 @@ describe('CmdKPalette', () => {
       name: 'Command Palette Results',
     });
     expect(plane).toContainElement(results);
-    expect(results).toHaveClass('overflow-y-scroll');
+    expect(results).toHaveClass('overflow-y-auto');
+  });
+
+  it('opens dialog mode with scrim and bounded width (MDF-011)', () => {
+    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
+    const dialog = screen.getByTestId('cmdk-dialog');
+    expect(dialog.className).toContain('max-w-2xl');
+    expect(dialog.className).toContain('w-overlay-viewport');
+    expect(dialog.className).not.toContain('h-dvh');
+    expect(screen.getByTestId('dialog-overlay')).toBeInTheDocument();
   });
 
   it('opens Contacts exactly once when its result is clicked', async () => {

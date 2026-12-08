@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { InlinePalette, type PaletteSection } from './SharedCommandPalette';
+import {
+  InlinePalette,
+  PaletteList,
+  type PaletteSection,
+} from './SharedCommandPalette';
 
 const navSection: PaletteSection = {
   id: 'go-to',
@@ -174,5 +178,22 @@ describe('SharedCommandPalette InlinePalette', () => {
     const label = screen.getByText('Go To');
     expect(label).toHaveClass('text-tertiary-token');
     expect(label.className).not.toMatch(/uppercase|tracking-\[/);
+  });
+
+  it('sizes cmdk rows for stacked title and description on narrow widths', () => {
+    render(
+      <PaletteList
+        sections={[navSection]}
+        selectedIndex={0}
+        setSelectedIndex={() => undefined}
+        commitIndex={() => undefined}
+        emptyHint={null}
+        variant='cmdk'
+      />
+    );
+    expect(screen.getByRole('option', { name: /Library/ })).toHaveClass(
+      'h-auto',
+      'sm:h-8'
+    );
   });
 });
