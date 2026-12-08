@@ -38,6 +38,9 @@ export function isExemptFromIntegrationTarget({ headRef, labels = [] }) {
   if (headRef.startsWith(INTEGRATION_BRANCH_PREFIX)) return true;
   if (headRef.startsWith('dependabot/')) return true;
   if (headRef.startsWith('screenshots/')) return true;
+  // Cloud agents are required to use cursor/* branches against main (see
+  // cloud agent branch contract); integration trains are optional waves.
+  if (headRef.startsWith('cursor/')) return true;
   return false;
 }
 
