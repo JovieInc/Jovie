@@ -91,18 +91,13 @@ const BASELINE_RUNNER_GROUPS = [
       'ci-pr-vercel-preview',
       'ci-pr-ready',
       'ci-summary',
-      'security-gate',
       'main-release-ready',
     ],
   },
   {
     labels:
       '${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}',
-    jobs: [
-      'ci-merge-group-admission',
-      'ci-merge-group-supersede',
-      'ci-merge-group-ready',
-    ],
+    jobs: ['ci-merge-group-gates', 'ci-merge-group-ready'],
   },
 ];
 const BASELINE_REQUIRED_NAMES = {
@@ -124,7 +119,7 @@ const BASELINE_REQUIRED_NAMES = {
 const BASELINE_AGGREGATOR_NEEDS = {
   'ci-fast': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-fast-typecheck',
     'ci-fast-remaining',
     'ci-profile-admission-browser',
@@ -150,7 +145,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   ],
   'ci-merge-group-ready': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-risk-classifier',
     'ci-fast',
     'ci-blog-content',
@@ -176,7 +171,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   ],
   'ci-product-lane-receipt': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-risk-classifier',
     'ci-fast',
     'ci-blog-content',
