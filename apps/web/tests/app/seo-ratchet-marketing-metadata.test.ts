@@ -1,5 +1,5 @@
+import type { Metadata } from 'next';
 import { expect, it, vi } from 'vitest';
-import { resolveTitle } from '@/lib/seo/metadata-contract';
 import { generateMetadata as generateHomeMetadata } from '../../app/(home)/page';
 import { metadata as artistProfilesMetadata } from '../../app/(marketing)/artist-profiles/page';
 import { metadata as downloadMetadata } from '../../app/(marketing)/download/page';
@@ -12,6 +12,14 @@ const MARKETING_PAGES = [
   { path: '/download', metadata: () => downloadMetadata },
 ] as const;
 const SITEMAP_ORIGIN = 'https://jov.ie';
+
+function readPageTitle(title: Metadata['title']): string {
+  if (typeof title === 'string') return title;
+  if (title && 'absolute' in title && typeof title.absolute === 'string') {
+    return title.absolute;
+  }
+  return title && 'default' in title ? title.default : '';
+}
 
 it('expects each covered marketing page to have its own title, description, and canonical URL', async () => {
   const titles = new Map<string, string>();
@@ -36,7 +44,8 @@ it('expects each covered marketing page to have its own title, description, and 
       `${path}: canonical must match the sitemap URL`
     ).toBe(new URL(path, SITEMAP_ORIGIN).href);
 
-    const title = resolveTitle(metadata.title)
+    const title = readPageTitle(metadata.title)
+      .trim()
       .toLowerCase()
       .replace(/\s+/gu, ' ');
     const description =
