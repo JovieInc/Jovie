@@ -24,6 +24,7 @@
     "/app/tour-dates": 827,
     "/app/dashboard/releases/[releaseId]/tasks": 826,
     "/app/admin/growth": 825,
+    "/app/releases/[releaseId]/faces": 738,
     "/app/releases/[releaseId]/tasks": 824,
     "/app/chat/[id]": 823,
     "/app/admin/operations": 822,
