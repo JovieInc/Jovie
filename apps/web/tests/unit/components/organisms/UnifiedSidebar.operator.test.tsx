@@ -81,9 +81,11 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       screen.queryByRole('button', { name: 'Search Sidebar' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Account' })).toContainElement(
-      screen.getByTestId('user-button')
-    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Open user menu' })
+        .closest('[data-sidebar="footer"]')
+    ).not.toBeNull();
     expect(userButtonPropsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ showUserInfo: true, profileHref: undefined })
     );
@@ -100,6 +102,44 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       container.querySelector('[data-sidebar-dock="true"]')
     ).toContainElement(screen.getByTestId('sidebar-now-playing-bridge'));
+  });
+
+  it('shows a truthful pending count from a partial Operator snapshot', async () => {
+    const responses = vi.fn(async (url: string) => {
+      if (url === '/api/ovie/inbox')
+        return Response.json({ cases: [], issues: [] });
+      if (url === '/api/admin/design-lab/proposals')
+        return new Response(null, { status: 503 });
+      if (url === '/api/admin/hud/tim-actions')
+        return Response.json({
+          observation: 'ok',
+          issues: [
+            {
+              id: 'one',
+              identifier: 'JOV-1',
+              title: 'Waiting for your review',
+              description: 'Read the render',
+              priority: 0,
+              createdAt: '2026-10-02T00:00:00Z',
+              url: 'https://example.com/ask',
+              stateType: 'backlog',
+            },
+          ],
+        });
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal('fetch', responses);
+    try {
+      renderUnifiedSidebar({ pathname: APP_ROUTES.OV, section: 'ov' });
+      const link = screen.getByRole('link', { name: /Operator Inbox/ });
+      expect(await within(link).findByText('1+')).toBeVisible();
+      expect(
+        within(link).getByText('At least 1 open case')
+      ).toBeInTheDocument();
+      expect(link).toHaveAttribute('href', APP_ROUTES.ADMIN_INBOX);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('marks only the exact Fleet destination current', () => {

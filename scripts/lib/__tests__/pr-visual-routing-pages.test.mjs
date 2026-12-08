@@ -399,3 +399,18 @@ test('Customer Voice transport uses functional checks and preserves capture for 
     { file: ui, reason: 'unsupported-surface' },
   ]);
 });
+
+test('homepage artboard revisions are non-rendering and neighboring UI still fails closed', () => {
+  const contract = 'apps/web/lib/artboards/homepage-hero.ts';
+  const preview = 'apps/web/lib/artboards/HomepageHeroPreview.tsx';
+
+  assert.deepEqual(routeChangedFiles([contract]), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  assert.deepEqual(routeChangedFiles([contract, preview]).missingCoverage, [
+    { file: preview, reason: 'unsupported-surface' },
+  ]);
+});
