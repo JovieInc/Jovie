@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -14,10 +15,16 @@ import { parseAddedLines } from '../anti-slop/docs-first.mjs';
 import { execFileSync } from '../lib/child-process.mjs';
 import {
   diffForCommit,
+  emitMetricLine,
   evaluateFirstAttempt,
   loadRules,
+  METRIC_LOG_PREFIX,
+  main,
+  pathMatchesGlobs,
   resolveFirstCommitSha,
+  resolveRangeFromEnv,
   runFirstAttemptCheck,
+  SCHEMA,
 } from './first-attempt-invariants.mjs';
 
 const rules = loadRules();
@@ -128,4 +135,192 @@ test('source-validation workflow exposes advisory first-attempt step', () => {
   assert.match(step, /continue-on-error:\s*\$\{\{\s*true\s*\}\}/u);
   assert.match(step, /agent-context:first-attempt/u);
   assert.match(step, /RUN_MODE:\s*report/u);
+});
+
+test('pathMatchesGlobs honors exclude patterns via evaluateFirstAttempt', () => {
+  assert.equal(
+    pathMatchesGlobs('scripts/lib/linear-issue-intake.mjs', ['scripts/lib/**']),
+    true
+  );
+  const diff = `diff --git a/scripts/lib/linear-issue-intake.mjs b/scripts/lib/linear-issue-intake.mjs
++++ b/scripts/lib/linear-issue-intake.mjs
+@@ -0,0 +1,1 @@
++await issueCreate(input);
++`;
+  assert.equal(evaluateFirstAttempt(parseAddedLines(diff), rules).ok, true);
+});
+
+test('loadRules rejects unknown schema', () => {
+  const rulesPath = resolve(tmpdir(), `bad-rules-${Date.now()}.json`);
+  writeFileSync(rulesPath, JSON.stringify({ schema: 'other' }));
+  assert.throws(() => loadRules(rulesPath), /Expected rules schema/);
+});
+
+test('runFirstAttemptCheck skips when branch has no commits', () => {
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  const result = runFirstAttemptCheck({
+    base,
+    head,
+    root: process.cwd(),
+  });
+  assert.equal(result.skipped, 'no_commits_on_branch');
+  assert.equal(result.ok, true);
+});
+
+test('resolveRangeFromEnv reads argv shas', t => {
+  const base = 'c'.repeat(40);
+  const head = 'd'.repeat(40);
+  const prior = process.argv;
+  process.argv = ['node', 'script.mjs', base, head];
+  t.after(() => {
+    process.argv = prior;
+  });
+  assert.deepEqual(resolveRangeFromEnv(), { base, head });
+});
+
+test('emitMetricLine prints metric prefix json', () => {
+  const line = emitMetricLine({
+    ok: true,
+    violations: [],
+    firstCommit: null,
+    skipped: null,
+  });
+  assert.match(line, new RegExp(`^${METRIC_LOG_PREFIX}`));
+  assert.match(line, /"ok":true/);
+});
+
+test('main uses report mode exit code on violations', t => {
+  const repo = initRepo(t);
+  const base = git(repo, ['rev-parse', 'HEAD']);
+  mkdirSync(resolve(repo, 'scripts'), { recursive: true });
+  writeFileSync(
+    resolve(repo, 'scripts', 'synthetic-intake.mjs'),
+    "export const x = 'issueCreate(';\n"
+  );
+  git(repo, ['add', 'scripts/synthetic-intake.mjs']);
+  git(repo, ['commit', '-m', 'bad']);
+  const head = git(repo, ['rev-parse', 'HEAD']);
+  const priorMode = process.env.RUN_MODE;
+  process.env.RUN_MODE = 'report';
+  t.after(() => {
+    if (priorMode === undefined) delete process.env.RUN_MODE;
+    else process.env.RUN_MODE = priorMode;
+  });
+  const result = main({ base, head, root: repo });
+  assert.equal(result.ok, false);
+  assert.equal(process.exitCode ?? 0, 0);
+});
+
+test('loadRules loads default rules file', () => {
+  const loaded = loadRules();
+  assert.equal(loaded.schema, SCHEMA);
+});
+
+test('diffForCommit works for the initial commit', t => {
+  const repo = initRepo(t);
+  const sha = git(repo, ['rev-parse', 'HEAD']);
+  assert.match(diffForCommit(sha, repo), /README/);
+});
+
+test('resolveRangeFromEnv reads pull_request event file', t => {
+  const base = 'e'.repeat(40);
+  const head = 'f'.repeat(40);
+  const eventPath = resolve(tmpdir(), `pr-event-${Date.now()}.json`);
+  writeFileSync(
+    eventPath,
+    JSON.stringify({
+      pull_request: { base: { sha: base }, head: { sha: head } },
+    })
+  );
+  const prior = process.env.GITHUB_EVENT_PATH;
+  process.env.GITHUB_EVENT_PATH = eventPath;
+  t.after(() => {
+    if (prior === undefined) delete process.env.GITHUB_EVENT_PATH;
+    else process.env.GITHUB_EVENT_PATH = prior;
+  });
+  assert.deepEqual(resolveRangeFromEnv(), { base, head });
+});
+
+test('resolveRangeFromEnv reads GITHUB_BASE_SHA and GITHUB_HEAD_SHA', t => {
+  const base = '1'.repeat(40);
+  const head = '2'.repeat(40);
+  const prior = {
+    GITHUB_BASE_SHA: process.env.GITHUB_BASE_SHA,
+    GITHUB_HEAD_SHA: process.env.GITHUB_HEAD_SHA,
+    GITHUB_EVENT_PATH: process.env.GITHUB_EVENT_PATH,
+  };
+  delete process.env.GITHUB_EVENT_PATH;
+  process.env.GITHUB_BASE_SHA = base;
+  process.env.GITHUB_HEAD_SHA = head;
+  t.after(() => {
+    for (const [key, value] of Object.entries(prior)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  assert.deepEqual(resolveRangeFromEnv(), { base, head });
+});
+
+test('main throws when range cannot be resolved', t => {
+  const prior = {
+    GITHUB_EVENT_PATH: process.env.GITHUB_EVENT_PATH,
+    GITHUB_BASE_SHA: process.env.GITHUB_BASE_SHA,
+    GITHUB_HEAD_SHA: process.env.GITHUB_HEAD_SHA,
+  };
+  delete process.env.GITHUB_EVENT_PATH;
+  delete process.env.GITHUB_BASE_SHA;
+  delete process.env.GITHUB_HEAD_SHA;
+  const priorArgv = process.argv;
+  process.argv = ['node', 'script.mjs'];
+  t.after(() => {
+    process.argv = priorArgv;
+    for (const [key, value] of Object.entries(prior)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  assert.throws(() => main(), /Need pull_request shas/);
+});
+
+test('diffForCommit falls back to show when diff fails', () => {
+  let calls = 0;
+  const patch = 'diff --git a/x b/x\n';
+  const out = diffForCommit('a'.repeat(40), process.cwd(), args => {
+    calls += 1;
+    if (args[0] === 'diff') throw new Error('no parent');
+    assert.equal(args[0], 'show');
+    return patch;
+  });
+  assert.equal(calls, 2);
+  assert.equal(out, patch);
+});
+
+test('CLI reports missing range in report mode', () => {
+  const script = fileURLToPath(
+    new URL('./first-attempt-invariants.mjs', import.meta.url)
+  );
+  const result = spawnSync(process.execPath, [script], {
+    encoding: 'utf8',
+    env: { ...process.env, RUN_MODE: 'report' },
+  });
+  assert.equal(result.status, 0);
+});
+
+test('CLI entry runs in report mode', t => {
+  const repo = initRepo(t);
+  const base = git(repo, ['rev-parse', 'HEAD']);
+  writeFileSync(resolve(repo, 'noop.txt'), 'x\n');
+  git(repo, ['add', 'noop.txt']);
+  git(repo, ['commit', '-m', 'noop']);
+  const head = git(repo, ['rev-parse', 'HEAD']);
+  const script = fileURLToPath(
+    new URL('./first-attempt-invariants.mjs', import.meta.url)
+  );
+  const result = execFileSync(process.execPath, [script, base, head], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { ...process.env, RUN_MODE: 'report' },
+  });
+  assert.match(result, /first-attempt-invariants-metric\/v1/);
 });

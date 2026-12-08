@@ -47,19 +47,11 @@ export function resolveFirstCommitSha({ base, head, root = process.cwd() }) {
 /**
  * @param {string} commit
  * @param {string} root
+ * @param {(args: string[]) => string} [runGit]
  */
-export function diffForCommit(commit, root) {
-  try {
-    return git(root, [
-      'diff',
-      '--unified=0',
-      '--no-color',
-      '--no-ext-diff',
-      '--diff-filter=AM',
-      `${commit}^!`,
-    ]);
-  } catch {
-    return git(root, [
+export function diffForCommit(commit, root, runGit = args => git(root, args)) {
+  const showPatch = () =>
+    runGit([
       'show',
       commit,
       '--format=',
@@ -67,7 +59,21 @@ export function diffForCommit(commit, root) {
       '--no-color',
       '--no-ext-diff',
     ]);
+
+  try {
+    const diff = runGit([
+      'diff',
+      '--unified=0',
+      '--no-color',
+      '--no-ext-diff',
+      '--diff-filter=AM',
+      `${commit}^!`,
+    ]);
+    if (diff.trim()) return diff;
+  } catch {
+    // Root commit or missing parent: fall back to show.
   }
+  return showPatch();
 }
 
 /** @param {string} path @param {string[]} globs */
