@@ -2,15 +2,51 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import LibrarySharePage, { generateMetadata } from '@/app/launch/[token]/page';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
+import { hasLibraryShareDropAccess } from '@/lib/library-share/access';
+import { buildLibraryShareDropPublicView } from '@/lib/library-share/service';
 import { LibraryShareDropSurface } from './LibraryShareDropSurface';
 import { WEB171_DROP_VIEW } from './LibraryShareDropSurface.stories';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
+  notFound: () => {
+    throw new Error('Not found');
+  },
+}));
+
+vi.mock('@/lib/library-share/access', () => ({
+  hasLibraryShareDropAccess: vi.fn(),
+}));
+vi.mock('@/lib/library-share/service', () => ({
+  buildLibraryShareDropPublicView: vi.fn(),
 }));
 
 describe('web-171 library share drop source contract', () => {
+  it('uses launch metadata and returns a 404 for an unknown token', async () => {
+    vi.mocked(buildLibraryShareDropPublicView).mockResolvedValueOnce(null);
+    const props = { params: Promise.resolve({ token: 'unknown' }) };
+
+    await expect(generateMetadata(props)).resolves.toMatchObject({
+      title: 'Launch link not found · Jovie',
+      robots: { index: false, follow: false },
+    });
+
+    vi.mocked(buildLibraryShareDropPublicView).mockResolvedValueOnce(null);
+    await expect(LibrarySharePage(props)).rejects.toThrow('Not found');
+  });
+
+  it('checks existing passphrase access for the same token on the launch route', async () => {
+    const view = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
+    vi.mocked(buildLibraryShareDropPublicView).mockResolvedValueOnce(view);
+    vi.mocked(hasLibraryShareDropAccess).mockResolvedValueOnce(false);
+
+    await LibrarySharePage({ params: Promise.resolve({ token: view.token }) });
+
+    expect(hasLibraryShareDropAccess).toHaveBeenCalledWith(view.token);
+  });
+
   it('derives its visible asset from the checked-in founder release', () => {
     const release = FOUNDER_DEMO_PERSONA.releases[0];
     const artist = FOUNDER_DEMO_PERSONA.profile;
