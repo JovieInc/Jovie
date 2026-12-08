@@ -82,9 +82,8 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:is(
+  .sidebar-pen-chat:not([aria-current="page"]):is(
     :hover,
-    [aria-current="page"],
     [aria-busy="true"],
     [aria-expanded="true"]
   ) {

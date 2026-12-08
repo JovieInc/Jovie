@@ -33,7 +33,9 @@ import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext'
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
+import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
+import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
 import { IdentitySwitcher } from './ProfileSwitcher';
@@ -197,6 +199,14 @@ export function UnifiedSidebar({
   const hasMultipleIdentities = identities.length >= 2;
   const penRail =
     !isMobile && !isOperatorSection && !isDemoRoute && !sidebarOverride;
+  const isDesktop = useIsElectronRuntime();
+  const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
+    isDesktop,
+    penRail,
+    isRouteSidebar,
+    isOperatorSection,
+    isDemoRoute,
+  });
 
   const { profileHref } = useProfileData(section !== 'ov');
   const isSidebarCollapsed = sidebarState === 'closed';
@@ -226,31 +236,33 @@ export function UnifiedSidebar({
       )}
     >
       <SidebarDockStatusProvider>
-        <SidebarHeader
-          data-electron-drag-region='true'
-          // Same height as the content header, so the logo row and the page
-          // title share one center line (Tim, Nov 14: the 64px header sat the
-          // brand row 12px below "Home").
-          // Every sidebar (customer, route and operator) uses the one unified
-          // header-height token (founder lock 2026-09-25).
-          className={cn(
-            'relative justify-center gap-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0',
-            'h-(--app-shell-header-height) shrink-0 py-0.5'
-          )}
-        >
-          <SidebarHeaderNav
-            headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
-            penRail={penRail}
-            isRouteSidebar={isRouteSidebar}
-            isOperatorSection={isOperatorSection}
-            canSwitchWorkspaces={canSwitchWorkspaces}
-            hasMultipleIdentities={hasMultipleIdentities}
-            isDemoRoute={isDemoRoute}
-            variant={variant}
-            routeBackHref={sidebarOverride?.backHref}
-            routeBackLabel={sidebarOverride?.backLabel}
-          />
-        </SidebarHeader>
+        {hidePenSidebarHeader ? null : (
+          <SidebarHeader
+            data-electron-drag-region='true'
+            // Same height as the content header, so the logo row and the page
+            // title share one center line (Tim, Nov 14: the 64px header sat the
+            // brand row 12px below "Home").
+            // Every sidebar (customer, route and operator) uses the one unified
+            // header-height token (founder lock 2026-09-25).
+            className={cn(
+              'relative justify-center gap-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0',
+              'h-(--app-shell-header-height) shrink-0 py-0.5'
+            )}
+          >
+            <SidebarHeaderNav
+              headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
+              penRail={penRail}
+              isRouteSidebar={isRouteSidebar}
+              isOperatorSection={isOperatorSection}
+              canSwitchWorkspaces={canSwitchWorkspaces}
+              hasMultipleIdentities={hasMultipleIdentities}
+              isDemoRoute={isDemoRoute}
+              variant={variant}
+              routeBackHref={sidebarOverride?.backHref}
+              routeBackLabel={sidebarOverride?.backLabel}
+            />
+          </SidebarHeader>
+        )}
         {!penRail && (
           <div
             data-sidebar-top-identity=''

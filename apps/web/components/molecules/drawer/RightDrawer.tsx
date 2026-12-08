@@ -426,7 +426,7 @@ export function RightDrawer({
         // lifecycle; its width transition is the allocation the route follows.
         // The border is the only hairline; a ring is clipped on three sides
         // by the main plane and doubles the left seam. Use the shell's soft shadow.
-        'z-10 shrink-0 h-full min-h-0 flex flex-col rounded-(--app-shell-radius) border border-(--app-shell-frame-seam) bg-surface-1 shadow-(--app-shell-shadow)',
+        'z-10 min-w-0 shrink-0 h-full min-h-0 flex flex-col rounded-(--app-shell-radius) border border-(--app-shell-frame-seam) bg-surface-1 shadow-(--app-shell-shadow)',
         'outline-none focus:outline-none focus-visible:ring-0',
         'overflow-hidden',
         SHELL_RAIL_ALLOCATION,
@@ -462,13 +462,13 @@ export function RightDrawer({
       }}
     >
       <div
-        className='relative flex h-full min-h-0 flex-col'
+        className='relative flex h-full min-h-0 min-w-0 flex-col overflow-x-clip'
         // Keep controls, text, and scroll geometry at their open width while
         // the outer allocation clips/reveals them; no rewrapping per frame.
         style={{
-          width: Math.max(0, width - 2),
-          maxWidth: 'calc(50cqw - var(--app-shell-gap) - 2px)',
-          flexShrink: 0,
+          width: isOpen ? Math.max(0, width - 2) : 0,
+          maxWidth: isOpen ? 'calc(50cqw - var(--app-shell-gap) - 2px)' : 0,
+          flexShrink: isOpen ? 0 : 1,
         }}
       >
         {content}

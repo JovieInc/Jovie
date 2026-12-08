@@ -46,9 +46,11 @@ export function SidebarHeaderActions({
   const { state, isMobile, isPreview, open: pinned } = useSidebar();
   const chromeHidden = state === 'closed' && !isMobile;
 
+  const bellInTitlebar = penRail && isDesktop;
+
   return (
     <>
-      {showActions ? (
+      {showActions && !bellInTitlebar ? (
         <RailStagedContent
           hidden={chromeHidden}
           className={cn(
