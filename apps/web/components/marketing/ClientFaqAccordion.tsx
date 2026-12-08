@@ -22,7 +22,7 @@ function ClientFaqAccordionSingle({
 }: Readonly<{ question: string; answer: string }>) {
   return (
     <div className='mt-10 border-y border-border-primary py-6'>
-      <h3 className='text-balance text-lg font-semibold leading-snug tracking-[-0.018em] text-primary-token'>
+      <h3 className='text-balance text-lg font-semibold leading-snug text-primary-token'>
         {question}
       </h3>
       <p className='faq-accordion__answer mt-3 max-w-prose text-base leading-7 text-secondary-token'>
