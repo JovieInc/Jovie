@@ -57,11 +57,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
-  // JOV-16675: native API transport, push registration, and device persistence.
-  'apps/ios/Jovie/Core/APIClient.swift',
-  'apps/web/app/api/mobile/v1/push-devices/route.ts',
-  'apps/web/lib/db/schema/ios-push-devices.ts',
-  'apps/web/lib/notifications/ios-push-devices.ts',
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
@@ -78,6 +73,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
+  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',

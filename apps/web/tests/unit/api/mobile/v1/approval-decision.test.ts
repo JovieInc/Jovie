@@ -6,6 +6,7 @@ import {
   APPROVAL_RISKS,
   isGuardedRisk,
 } from '@/lib/approvals/contract';
+import * as profileApprovalDecision from '@/lib/approvals/profile-approval-decision.server';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 
@@ -244,6 +245,41 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     expect(await response.json()).toEqual({ error: 'decision_not_supported' });
     expect(mocks.claim).not.toHaveBeenCalled();
     expect(mocks.sourceDecision).not.toHaveBeenCalled();
+  });
+
+  it('returns the recorded legacy decision when mobile loses the source race', async () => {
+    const item = {
+      ...approval,
+      sourceRef: '79a98840-698f-4063-8cfe-1eb008166033',
+      recipientUserId: 'operator-1',
+      revision: queuedTaste.revision,
+      risk: 'outbound',
+    };
+    mocks.find.mockResolvedValueOnce(item).mockResolvedValueOnce({
+      ...item,
+      state: 'decided',
+      decision: 'approve',
+      decidedVia: 'web',
+    });
+    const profileDecision = vi
+      .spyOn(profileApprovalDecision, 'decideNativeProfileApproval')
+      .mockResolvedValue({ ok: false, reason: 'not_pending' });
+
+    const response = await decide({}, { workspace: 'customer' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      decision: 'approve',
+      duplicate: true,
+    });
+    expect(profileDecision).toHaveBeenCalledExactlyOnceWith({
+      approvalId: item.sourceRef,
+      actorUserId: 'operator-1',
+      decision: 'approve',
+      revision: item.revision,
+    });
+    expect(mocks.recordAction).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    profileDecision.mockRestore();
   });
 
   it('leaves the Pen design candidate decision with its existing authority', async () => {
