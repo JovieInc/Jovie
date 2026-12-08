@@ -50,3 +50,10 @@ jobs:
           name: live-contract-receipt
           path: ${{ runner.temp }}/live-contract-receipt.json
           if-no-files-found: error
+      - uses: ./.github/actions/report-outcome
+        if: always()
+        with:
+          conclusion: ${{ job.status }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'
