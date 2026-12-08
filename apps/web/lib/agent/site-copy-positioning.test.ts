@@ -69,10 +69,15 @@ describe('agent-facing site copy positioning (JOV-7638 follow-up)', () => {
 
     expectCreatorPositioning(body);
     const { hero, profile, releases, claim, invite } = HOMEPAGE_EDITORIAL_COPY;
+    const markdownSubhead = hero.subhead.replace(
+      /\byour fans\b/i,
+      'your audience'
+    );
     expect(body.startsWith(`# ${hero.headline}`)).toBe(true);
-    expect(body).toContain(hero.subhead);
+    expect(body).toContain(markdownSubhead);
+    expect(body).not.toContain('growth loops with your fans');
     expect(body.indexOf(COMPANY_IDENTITY.definition)).toBeGreaterThan(
-      body.indexOf(hero.subhead)
+      body.indexOf(markdownSubhead)
     );
     for (const chapter of [profile, releases, claim]) {
       expect(body).toContain(`## ${chapter.headline}`);
