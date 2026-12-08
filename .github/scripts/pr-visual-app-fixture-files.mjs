@@ -19,6 +19,9 @@ export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
   '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
+  'apps/web/components/features/dashboard/organisms/LiquidGlassMenu.tsx',
+  'apps/web/components/features/opportunity-inbox/HomeSetupComplete.tsx',
+  'apps/web/components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
