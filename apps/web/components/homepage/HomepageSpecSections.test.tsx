@@ -7,6 +7,19 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomepageSpecSections } from './HomepageSpecSections';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() }),
@@ -33,22 +46,24 @@ describe('HomepageSpecSections', () => {
     return spec;
   }
 
-  it('fills copy slots from the spec and keeps the locked headline and claim action', () => {
+  it('fills copy slots from the spec and keeps the locked headline and name search', () => {
     const spec = slottedSpec();
     render(<HomepageSpecSections sections={spec.sections} />);
 
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Make your work easy to find.',
+        name: 'Your catalog, always on.',
       })
     ).toBeTruthy();
     expect(screen.getByText('Spec subhead.')).toBeTruthy();
     expect(screen.getByText('Spec profile headline.')).toBeTruthy();
     expect(screen.getByText('Spec gallery headline.')).toBeTruthy();
-    // The claim actions come from the shared CTA intent, not the record.
-    const claim = getClaimProfileIntent();
     expect(screen.queryByRole('link', { name: 'Ask In' })).toBeNull();
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Find me'
+    );
+    const claim = getClaimProfileIntent();
     expect(
       screen.getAllByRole('link', { name: claim.label }).length
     ).toBeGreaterThan(0);

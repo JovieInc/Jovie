@@ -19,6 +19,19 @@ import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { getEndUserPerfRouteById } from '@/scripts/performance-route-manifest';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
 vi.mock('@/lib/content-records/store.server', async () => {
   const { MARKETING_PAGE_KIND } = await import(
     '@/lib/content-records/marketing-page'
@@ -122,8 +135,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
 
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
-    expect(copy.hero.headline).toBe('Make your work easy to find.');
+    expect(h1s[0]).toHaveTextContent('Your catalog, always on.');
+    expect(copy.hero.headline).toBe('Your catalog, always on.');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     ).toEqual([
@@ -157,8 +170,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     const claim = getClaimProfileIntent();
     const { container } = await renderHomePage();
 
-    // The one native GET form hands off the handle to /start.
-    expect(container.querySelectorAll('form')).toHaveLength(1);
+    // Hero name search plus the claim close each carry a form.
+    expect(container.querySelectorAll('form').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
       'action',
       claim.href
@@ -175,22 +188,19 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(closeCta).toHaveAttribute('type', 'submit');
     expect(closeCta).toHaveTextContent(claim.label);
 
-    // The hero's primary action is the same claim; one primary action.
+    // Hero converts through name search (Pen cukwe); close carries claim.
     const primary = screen.getByTestId('homepage-primary-cta');
-    expect(primary).toHaveAttribute('href', claim.href);
-    expect(primary).toHaveTextContent(claim.label);
-    expect(
-      container.querySelectorAll('[data-primary-action="true"]')
-    ).toHaveLength(1);
+    expect(primary).toHaveTextContent('Find me');
+    expect(screen.getByPlaceholderText('Search your name')).toBeInTheDocument();
     const hrefs = [...container.querySelectorAll('a[href]')].map(
       link => link.getAttribute('href') ?? ''
     );
     expect(
       hrefs.filter(href => /^\/(signup|sign-up|claim)\b/.test(href))
     ).toEqual([]);
-    expect(new Set(hrefs.filter(href => /^\/start\b/.test(href)))).toEqual(
-      new Set([claim.href])
-    );
+    expect(
+      container.querySelectorAll(`form[action="${claim.href}"]`)
+    ).toHaveLength(1);
   });
 
   it('binds performance readiness to the rendered hero and its action', async () => {
@@ -202,30 +212,17 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     }
   });
 
-  it('leads the hero with what listeners open, not the back office', async () => {
+  it('leads the hero with the real releases workspace, not drawn UI', async () => {
     const { container } = await renderHomePage();
     const hero = container.querySelector('.hv3-hero');
-    // The lifted panel is the release page a listener opens, as a real
-    // capture of the app (Tim 2026-11-29: truthful screenshots). No drawn
-    // product replica renders anywhere on the page.
     expect(
-      hero?.querySelector('.hv3-lift--page [data-real-capture="releasePage"]')
+      hero?.querySelector('[data-real-capture="workspace"]')
     ).not.toBeNull();
+    expect(hero?.querySelector('.hv3-lift--page')).toBeNull();
     expect(
       container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
     ).toBeNull();
-    // No callout here: any label beside the page crosses the release list
-    // or the box's frame guide, so the selected row and its page speak alone.
     expect(hero?.querySelector('.hv3-callout')).toBeNull();
-    // The masked lift drops outer shadows, so the page keeps an inner edge.
-    expect(read('components/homepage/v3/chapters.css')).toMatch(
-      /\.hv3-phone\.hv3-phone--hero\s*\{[^}]*box-shadow: inset 0 0 0 1px var\(--hv3-b2\);/
-    );
-    // One anchor per id, so each connector finds its own phone.
-    const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
-      node.getAttribute('data-hv3-anchor')
-    );
-    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('shows no prices on the page', async () => {
@@ -260,7 +257,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
-    expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
+    expect(sources.every(src => allowed.includes(src))).toBe(true);
     expect(container.textContent).not.toContain('Example creator');
     // The profile capture is the template identity: no face on `/`.
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');

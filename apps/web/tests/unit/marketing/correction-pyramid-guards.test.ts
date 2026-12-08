@@ -177,7 +177,7 @@ describe('correction pyramid guards', () => {
 
   it('locks the homepage H1 to the homepage copy module', () => {
     expect(HOMEPAGE_EDITORIAL_COPY.hero.headline).toBe(LOCKED_HOMEPAGE_H1);
-    expect(LOCKED_HOMEPAGE_H1).toBe('Make your work easy to find.');
+    expect(LOCKED_HOMEPAGE_H1).toBe('Your catalog, always on.');
     expect(HOMEPAGE_EDITORIAL_COPY.seo.title).toBe(
       'Jovie | Public Profiles and Release Smart Links'
     );
@@ -189,7 +189,9 @@ describe('correction pyramid guards', () => {
       path.join(webRoot, 'app/(home)/page.tsx'),
       'utf8'
     );
-    expect(hero).toContain('HOMEPAGE_EDITORIAL_COPY.hero.headline');
+    expect(hero).toMatch(
+      /copy\.headline|HOMEPAGE_EDITORIAL_COPY\.hero\.headline/
+    );
     expect(hero).not.toContain(`>${LOCKED_HOMEPAGE_H1}<`);
     // The page renders the published spec; the hero headline has no spec
     // slot, so the hero always reads the locked copy module headline.

@@ -251,7 +251,7 @@ describe('migration for the retired spec revision (JOV-12824)', () => {
     // The killed hero copy does not survive the migration; the approved
     // editorial copy fills the retired slots.
     const hero = migrated?.sections[0];
-    expect(hero).toMatchObject({ section: 'hero', variant: 'left-none' });
+    expect(hero).toMatchObject({ section: 'hero', variant: 'centered-search' });
     // A still-valid published section passes through untouched.
     const featureSplit = migrated?.sections[1];
     expect(featureSplit).toMatchObject({

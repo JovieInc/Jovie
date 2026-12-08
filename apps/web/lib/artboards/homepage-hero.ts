@@ -8,7 +8,7 @@ export const homepageHeroBoard = {
   schemaVersion: 1,
   id: 'homepage-hero',
   componentId: heroComponentId,
-  variant: 'left-none',
+  variant: 'centered-search',
   frames: {
     desktop: { id: 'homepage-hero-desktop', width: 1440 },
     phone: { id: 'homepage-hero-phone', width: 390 },

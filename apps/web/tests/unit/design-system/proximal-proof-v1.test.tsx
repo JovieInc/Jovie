@@ -24,6 +24,19 @@ import {
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/features/waitlist/WaitlistRoleForm', () => ({
   WaitlistRoleForm: ({ title }: { title: string }) => (
@@ -58,8 +71,9 @@ describe('JOV-INV-038 proximal-proof evaluator (homepage hero)', () => {
     expect(claim).toHaveTextContent(HOMEPAGE_EDITORIAL_COPY.hero.headline);
 
     const intent = getClaimProfileIntent();
-    const action = within(hero).getByTestId('homepage-primary-cta');
-    expect(action).toHaveAttribute('href', intent.href);
+    expect(within(hero).getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Find me'
+    );
     const target = container.querySelector(`#${HOMEPAGE_INVITE_ANCHOR}`);
     expect(target).not.toBeNull();
     expect(
@@ -77,7 +91,7 @@ describe('JOV-INV-038 proximal-proof evaluator (homepage hero)', () => {
     })) {
       expect(image).toHaveAccessibleName(/^Jovie for Mac:/);
     }
-    expect(hero.querySelectorAll('a[href^="/start"]')).toHaveLength(1);
+    expect(hero.querySelectorAll('a[href^="/start"]')).toHaveLength(0);
     expect(hero.querySelector('a[href="/signup"]')).toBeNull();
     expect(
       screen.queryByText(/Claimed|Verified customer|Illustrative/i)
