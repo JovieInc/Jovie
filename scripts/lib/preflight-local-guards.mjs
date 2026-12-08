@@ -102,6 +102,16 @@ export const LOCAL_GUARDS = Object.freeze([
       p === 'scripts/lib/shrink-only-baseline.mjs',
   },
   {
+    id: 'skill-eval-inventory',
+    name: 'skill catalog and routing eval inventory (scripts/skill-evals/)',
+    command:
+      'node scripts/skill-catalog.mjs && node scripts/skill-evals/route.mjs',
+    when: p =>
+      /^(?:\.claude\/skills\/|\.agents\/skills\/|skills-lock\.json$|scripts\/skill-evals\/|scripts\/skill-packs\/|scripts\/skill-(?:catalog|lint|governance-guard)\.mjs$)/.test(
+        p
+      ),
+  },
+  {
     id: 'route-js-budget',
     name: 'route JS budgets and render modes on a production build (apps/web/scripts/route-js-budgets.json, route-render-modes.json)',
     command: `${BUILD_ENV} pnpm turbo build --filter=@jovie/web && node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next && node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next`,

@@ -225,6 +225,7 @@ export const GUARDRAIL_INPUT_DIR_PREFIXES = Object.freeze([
   'docs/vendor/vercel-labs/',
   'docs/vendor/vercel/',
   'scripts/skill-packs/',
+  'scripts/skill-evals/',
 ]);
 
 export function isGuardrailInput(file) {

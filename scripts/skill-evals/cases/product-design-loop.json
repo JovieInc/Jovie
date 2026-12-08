@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "product-design-loop",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Turn customer feedback and competitor moves into a pressure-tested product spec under docs/product/specs",
+        "source": "golden"
+      },
+      {
+        "prompt": "Run product-design-loop to benchmark competitors, gate the spec, and score predictions before engineering builds it",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Install and connect gbrain MCP on this machine",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

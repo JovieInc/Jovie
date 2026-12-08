@@ -38,7 +38,7 @@ export const BASELINE_SCHEMA = 'jovie-skill-lint-baseline/v1';
 export const MAX_DESCRIPTION = 1024;
 export const MAX_BODY_LINES = 500;
 export const MAX_NAME = 64;
-const PACKS_PATH = 'scripts/skill-packs/packs.json';
+export const PACKS_PATH = 'scripts/skill-packs/packs.json';
 const META = new Set(['path', 'vendored']);
 
 const TRIGGER =
@@ -52,7 +52,7 @@ const UNPINNED = [
   { re: /\bcurl\b[^\n|]*\|\s*(?:ba|z)?sh\b/g, why: 'curl piped to a shell' },
 ];
 
-/** Minimal YAML frontmatter reader: scalars and | or > blocks. */
+/** Minimal YAML frontmatter reader: scalars, plain multiline scalars, and | or > blocks. */
 export function parseFrontmatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!match) return { data: null, body: text };
@@ -69,6 +69,30 @@ export function parseFrontmatter(text) {
         block.push(lines[i].trim());
       }
       data[key] = block.join(raw.startsWith('>') ? ' ' : '\n').trim();
+    } else if (
+      raw === '' &&
+      i + 1 < lines.length &&
+      /^\s+\S/.test(lines[i + 1])
+    ) {
+      const block = [];
+      let lookahead = i;
+      while (
+        lookahead + 1 < lines.length &&
+        /^(\s+|$)/.test(lines[lookahead + 1])
+      ) {
+        lookahead += 1;
+        block.push(lines[lookahead].trim());
+      }
+      const nonEmpty = block.filter(Boolean);
+      const isNestedMapOrList = nonEmpty.every(
+        line => /^-\s/.test(line) || /^[A-Za-z0-9_-]+:(?:\s|$)/.test(line)
+      );
+      if (!isNestedMapOrList) {
+        i = lookahead;
+        data[key] = nonEmpty.join(' ').trim();
+      } else {
+        data[key] = '';
+      }
     } else {
       data[key] = raw.trim().replace(/^(['"])([\s\S]*)\1$/, '$2');
     }
@@ -111,7 +135,7 @@ export function lintSkill({ name, text }) {
  * Pack name when the linted SKILL.md is a pack's copy, byte for byte. A Jovie
  * file that only shares a name with a pack skill (an override) is ours.
  */
-function vendoredPack(root, paths, text, packs) {
+export function vendoredPack(root, paths, text, packs) {
   for (const pack of packs) {
     for (const local of pack.localPaths ?? []) {
       const copy = paths.find(path => path.startsWith(`${local}/`));

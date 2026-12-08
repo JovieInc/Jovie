@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "design-audit-swarm",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Run the read-only design audit swarm for anti-slop fragmentation and Pen code parity",
+        "source": "golden"
+      },
+      {
+        "prompt": "Collect design governance and media-gen inventory and propose Linear issues only",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Sync Google OAuth redirect URIs across preview domains",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

@@ -32,6 +32,23 @@ test('parseFrontmatter reads scalars and block descriptions', () => {
   assert.equal(body, 'Body\n');
 });
 
+test('parseFrontmatter reads YAML plain multiline descriptions', () => {
+  const { data } = parseFrontmatter(
+    [
+      '---',
+      'name: vercel-composition-patterns',
+      'description:',
+      '  React composition patterns that scale. Use when refactoring components with',
+      '  boolean prop proliferation.',
+      '---',
+      'Body',
+      '',
+    ].join('\n')
+  );
+  assert.match(data.description, /boolean prop proliferation/);
+  assert.match(data.description, /Use when refactoring/);
+});
+
 test('a well-formed skill has no findings', () => {
   assert.deepEqual(lintSkill({ name: 'tidy', text: GOOD }), {});
 });

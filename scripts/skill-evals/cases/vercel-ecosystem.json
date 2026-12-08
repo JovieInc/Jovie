@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "vercel-ecosystem",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Route me to official Vercel, Next.js, React, AI SDK, or Eve guidance for Jovie's installed versions",
+        "source": "golden"
+      },
+      {
+        "prompt": "Reviewing and optimizing Jovie's Next.js and Vercel engineering stack",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Import these VC and angel investor records into Airtable",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

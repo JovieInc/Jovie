@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "qa-swarm",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Run the qa-swarm recipes like flaky-hunter, vision-critique, and design-jury for flaw discovery",
+        "source": "golden"
+      },
+      {
+        "prompt": "Use agent-swarm QA recipes to propose enriched Linear issues and fast-track P0 remediation",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Add a new card border radius token to the design system",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

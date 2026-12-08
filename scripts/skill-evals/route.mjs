@@ -21,6 +21,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { parseFrontmatter } from '../skill-lint.mjs';
+import {
+  changedPathsFromBase,
+  formatInventorySummary,
+  reconcileSkillEvalInventory,
+} from './inventory.mjs';
 
 export const CASES_DIR = 'scripts/skill-evals/cases';
 export const CASE_SCHEMA = 'jovie-skill-eval/v1';
@@ -157,27 +162,64 @@ export function runRouting({ catalog, cases, k = TOP_K }) {
 
 function main(argv) {
   const root = process.cwd();
-  const { results, misses } = runRouting({
-    catalog: loadCatalog({ root }),
-    cases: loadCases({ root }),
+  const strictExpiry = argv.includes('--strict-expiry');
+  const changedPaths = strictExpiry
+    ? undefined
+    : changedPathsFromBase({ root });
+  const failOnStale = strictExpiry
+    ? true
+    : changedPaths === null
+      ? false
+      : undefined;
+  const catalog = loadCatalog({ root });
+  const cases = loadCases({ root });
+  const inventory = reconcileSkillEvalInventory({
+    root,
+    cases,
+    changedPaths,
+    failOnStale,
   });
-  if (argv.includes('--json')) {
-    process.stdout.write(`${JSON.stringify({ results, misses }, null, 2)}\n`);
-  }
+  const { results, misses } = runRouting({ catalog, cases });
   const passed = results.reduce((sum, r) => sum + r.passed, 0);
   const total = results.reduce((sum, r) => sum + r.total, 0);
-  if (misses.length === 0) {
-    console.log(
-      `[skill-evals] routing clean: ${passed}/${total} prompts across ${results.length} skills`
+  if (argv.includes('--json')) {
+    process.stdout.write(
+      `${JSON.stringify({ inventory, results, misses }, null, 2)}\n`
     );
+  } else {
+    console.log(`[skill-evals] ${formatInventorySummary(inventory)}`);
+    for (const warning of inventory.warnings) {
+      console.warn(`  warn: ${warning}`);
+    }
+    for (const error of inventory.errors) {
+      console.error(`  fail: ${error}`);
+    }
+  }
+  const routingOk = misses.length === 0;
+  if (routingOk && inventory.ok) {
+    if (!argv.includes('--json')) {
+      console.log(
+        `[skill-evals] routing clean: ${passed}/${total} prompts across ${results.length} skills`
+      );
+    }
     return;
   }
-  console.error(`[skill-evals] routing misses (${passed}/${total} passed):`);
-  for (const line of misses) console.error(`  - ${line}`);
-  console.error(
-    '  Fix the skill description so it names what the prompt asks for, or move the prompt to the skill that should win.'
-  );
-  process.exitCode = 1;
+  if (!inventory.ok) {
+    if (!argv.includes('--json')) {
+      console.error(
+        '[skill-evals] inventory reconciliation failed; fix measurement before trusting green.'
+      );
+    }
+    process.exitCode = 1;
+  }
+  if (!routingOk) {
+    console.error(`[skill-evals] routing misses (${passed}/${total} passed):`);
+    for (const line of misses) console.error(`  - ${line}`);
+    console.error(
+      '  Fix the skill description so it names what the prompt asks for, or move the prompt to the skill that should win.'
+    );
+    process.exitCode = 1;
+  }
 }
 
 const invokedPath = process.argv[1]

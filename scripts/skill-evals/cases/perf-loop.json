@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "perf-loop",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Run perf-loop because route budgets, bundle size, and Playwright throughput regressed",
+        "source": "golden"
+      },
+      {
+        "prompt": "Use the measurement-first performance hardening loop for DB query and CI duration regressions",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Write onboarding email copy for new creators",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

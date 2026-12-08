@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "autoplan",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Run autoplan and all reviews with the deterministic preflight receipt",
+        "source": "golden"
+      },
+      {
+        "prompt": "Auto review this plan with the full autoplan pipeline",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Rewrite the pricing page headline copy",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

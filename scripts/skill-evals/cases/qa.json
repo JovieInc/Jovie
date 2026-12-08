@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "qa",
+  "routing": {
+    "should": [
+      {
+        "prompt": "QA Jovie with in-repo Playwright and dogfood the signup user flow",
+        "source": "golden"
+      },
+      {
+        "prompt": "Test the site, find bugs, and verify this deployment with Playwright",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Score this YouTube thumbnail for CTR",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

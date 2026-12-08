@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { reconcileSkillEvalInventory } from './inventory.mjs';
 import { planRuns, RECEIPT_SCHEMA } from './live.mjs';
 
 import { shouldRun } from './schedule.mjs';
@@ -81,15 +82,20 @@ function main(args) {
   writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
   const executed = receipt.status === 'executed';
   const rows = Array.isArray(receipts) ? receipts : [receipts];
+  const inventory = reconcileSkillEvalInventory({
+    failOnStale: true,
+  });
   const qualified =
     executed &&
     evalStepOutcome === 'success' &&
+    inventory.ok &&
+    inventory.scoreboardStatus === 'green' &&
     rows.every(row => row.verdict === 'earns-its-place');
   appendFileSync(
     GITHUB_OUTPUT,
     `outcome=${receipt.status}\nremediation_qualified=${qualified}\n`
   );
-  const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks)`;
+  const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks); inventory ${inventory.scoreboardStatus}`;
   appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
   if (!qualified && receipt.status !== 'skipped-not-due') {
     throw new Error(

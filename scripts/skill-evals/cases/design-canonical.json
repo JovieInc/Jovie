@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "design-canonical",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Use the canonical design operating system for this cross-platform UX mockup and visual audit",
+        "source": "golden"
+      },
+      {
+        "prompt": "Start a design-plan task under the shared audit-first anti-slop contract for Jovie and Ovie",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Load angel investor records into Airtable",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

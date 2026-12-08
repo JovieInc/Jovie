@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "sync-gbrain",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Sync gbrain and re-index this repo because gbrain search isn't finding things",
+        "source": "golden"
+      },
+      {
+        "prompt": "Refresh gbrain code-surface registration and update agent search guidance in CLAUDE.md",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Verify a deployment with Playwright",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}
