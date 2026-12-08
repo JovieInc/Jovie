@@ -1,5 +1,15 @@
+import { PlainButton } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
+import { DEMO_RELEASE_VIEW_MODELS } from '@/components/features/demo/mock-release-data';
+import {
+  TrackSidebar,
+  type TrackSidebarData,
+} from '@/components/organisms/release-sidebar/TrackSidebar';
+import { readTrackTags } from '@/lib/discography/track-tags';
 import type { ProviderKey, TrackViewModel } from '@/lib/discography/types';
+import { useExpandedTracks } from '../hooks/useExpandedTracks';
 import { TrackRow, TrackRowsContainer } from './TrackRow';
 
 const allProviders: ProviderKey[] = ['spotify', 'apple_music', 'youtube_music'];
@@ -146,4 +156,64 @@ export const ExpandedRelease: Story = {
       </tbody>
     </table>
   ),
+};
+
+const release = DEMO_RELEASE_VIEW_MODELS[0];
+const seededTracks = {
+  [release.id]: [
+    {
+      ...track,
+      releaseId: release.id,
+      recordingId: 'recording-1',
+      tags: readTrackTags({
+        trackTags: { bpm: { value: 124, source: 'measured' } },
+      }),
+    },
+  ],
+};
+
+function TrackTagInspectorStory() {
+  const { toggleExpansion, getTracksForRelease } =
+    useExpandedTracks(seededTracks);
+  const [selected, setSelected] = useState<TrackSidebarData | null>(null);
+
+  return (
+    <div className='mx-auto w-full max-w-lg space-y-3'>
+      <PlainButton onClick={() => void toggleExpansion(release)}>
+        {release.title}
+      </PlainButton>
+      <TrackRowsContainer
+        tracks={getTracksForRelease(release.id) ?? []}
+        release={release}
+        providerConfig={providerConfig}
+        allProviders={allProviders}
+        columnCount={9}
+        renderMode='stack'
+        onTrackClick={setSelected}
+      />
+      <TrackSidebar
+        track={selected}
+        isOpen={selected !== null}
+        onClose={() => setSelected(null)}
+      />
+    </div>
+  );
+}
+
+export const TrackTagInspector: Story = {
+  render: () => <TrackTagInspectorStory />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: release.title }));
+    await userEvent.click(
+      await canvas.findByRole('button', {
+        name: /Open details for .*Skyline Dreams/,
+      })
+    );
+    const inspector = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await inspector.findByTitle('Measured'));
+    await expect(
+      inspector.getByRole('textbox', { name: 'Edit BPM' })
+    ).toHaveValue('124');
+  },
 };

@@ -11,11 +11,9 @@ name: Summer Eve identity check
 on:
   workflow_dispatch:
   schedule:
-    # Hourly: summer.jov.ie deploys from JovieInc/summer-config, which sends
-    # this repository no event, so the identity readback needs a clock. A
-    # Summer identity regression is advisory (no Jovie traffic depends on the
-    # hourly result), so */30 bought nothing an hour does not.
-    - cron: '17 * * * *'
+    # JOV-17080: one daily advisory identity request. summer-config does not
+    # send this repository a deploy event. Manual checks remain available.
+    - cron: '17 7 * * *'
   # PRs run the pin guard. Trusted main-branch jobs verify live identity.
   pull_request:
 
@@ -84,7 +82,8 @@ jobs:
       needs.guard.outputs.identity == 'true' &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' &&
-      (needs.prod-pause.result == 'skipped' || needs.prod-pause.outputs.skip_prod_http != 'true') }}
+      needs.prod-pause.result == 'success' &&
+      needs.prod-pause.outputs.skip_prod_http == 'false' }}
     permissions:
       contents: read
       id-token: write

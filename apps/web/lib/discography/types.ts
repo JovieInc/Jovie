@@ -1,3 +1,4 @@
+import type { TrackTags } from './track-tags';
 export type ProviderKey =
   | 'spotify'
   | 'apple_music'
@@ -226,6 +227,7 @@ export interface TrackViewModel {
   releaseTrackId?: string;
   /** Canonical recording ID (new model) — absent for legacy data */
   recordingId?: string;
+  tags?: TrackTags;
   releaseId: string;
   /** Parent release slug for constructing nested deep link paths */
   releaseSlug: string;

@@ -19,7 +19,17 @@ const adminStoryRoutes = new Map([
   ],
 ]);
 
-export function resolveStoryCaptureRoute(file) {
+export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  // A track-tag change exercises TrackViewModel through the Library inspector.
+  // Other edits to this shared catalog contract still capture the release demo.
+  if (
+    file === 'apps/web/lib/discography/types.ts' &&
+    changedFiles.includes('apps/web/lib/discography/track-tags.ts')
+  ) {
+    return storyCaptureRoute(
+      'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx'
+    );
+  }
   const component = file.replace(/\.stories\.tsx$/, '.tsx');
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
