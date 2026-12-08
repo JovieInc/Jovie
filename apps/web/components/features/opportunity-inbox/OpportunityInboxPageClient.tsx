@@ -41,6 +41,7 @@ import {
   type SignalTypeFilter,
 } from './signalTypeFilters';
 import { useHomeSetup } from './useHomeSetup';
+import { useInboxTourDateUndo } from './useInboxTourDateUndo';
 
 const PreviewDataHydrator = dynamic(
   () =>
@@ -170,7 +171,9 @@ export function OpportunityInboxPageClient({
     nextStepMutation,
   } = useOpportunityInboxMutations();
   const { confirmMutation, rejectMutation, undoRejectMutation } =
-    useTourDateReviewMutations();
+    useTourDateReviewMutations({
+      onUndoReject: (id, keyboard) => handleUndoRejectTourDate(id, keyboard),
+    });
 
   const pendingActionId = useMemo(() => {
     if (approveMutation.isPending) {
@@ -367,21 +370,14 @@ export function OpportunityInboxPageClient({
     });
   };
 
-  const handleUndoRejectTourDate = (id: string) => {
-    const item = rejectedTourDates.find(candidate => candidate.id === id);
-    undoRejectMutation.mutate(id, {
-      onSuccess: () => {
-        setRejectedTourDates(current =>
-          current.filter(candidate => candidate.id !== id)
-        );
-        if (item) {
-          setPendingTourDates(current =>
-            sortByStartDate([...current, { ...item, status: 'pending' }])
-          );
-        }
-      },
-    });
-  };
+  const handleUndoRejectTourDate = useInboxTourDateUndo({
+    pendingTourDates,
+    rejectedTourDates,
+    setPendingTourDates,
+    setRejectedTourDates,
+    undoRejectMutation,
+    inboxPageRef,
+  });
 
   const selectSignalTypeFilter = useCallback(
     (filter: SignalTypeFilter, focusIndex: number) => {

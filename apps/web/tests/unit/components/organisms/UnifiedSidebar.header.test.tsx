@@ -125,6 +125,18 @@ describe('UnifiedSidebar header', () => {
     );
   });
 
+  it('keeps the operator inbox and its badge out of the customer sidebar', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+    });
+
+    expect(
+      screen.queryByRole('navigation', { name: 'OV Navigation' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ open cases?$/)).not.toBeInTheDocument();
+  });
+
   it('uses the in-sidebar collapse control as the web dashboard toggle', () => {
     electronRuntimeMock.isElectronRuntime = false;
 

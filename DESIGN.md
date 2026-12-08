@@ -32,12 +32,11 @@ instructions, use this order:
    skills. These are implementation aids or historical evidence, never
    authority over the sources above.
 
-**Pen is the master design canvas** (founder-locked 2026-11-28; supersedes
-Figma). Production matches Tim's locked frames: approved bindings in
-`docs/design-system/pen-bindings.json`. Load them with `pnpm design:pen-refs`
-before UI work; a mismatch fails. No locked frame:
-propose in Pen, never invent in code. See `.claude/rules/pen.md`. Figma is
-supporting only (token variables, Code Connect). Code owns tokens and
+**Ship path (2026-12-07):** invariants → code
+([`INVARIANTS_TO_CODE.md`](docs/design-system/INVARIANTS_TO_CODE.md)). Pen
+optional (reps/parity); bindings in `pen-bindings.json`; `pnpm design:pen-refs`
+when matching. `design:pen-diff` / `pen.matches-production` where locks exist.
+Pen edits: `.claude/rules/pen.md`. Figma supporting only. Code owns tokens and
 behavior. Color: ZiaWI `ziawi-color-sot-v1`
 (`apps/web/design/ziawi-color-sot.json`): ion `#11AFFF`,
 ultra/pulse/mint/orange/red, 5 elevations; no React-only color root.

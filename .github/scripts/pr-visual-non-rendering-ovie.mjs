@@ -34,6 +34,7 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/approvals/queue.ts',
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
+  'apps/web/lib/ovie/operator-inbox-preview.ts',
   // JOV-16727: design candidate ingest, private image route, founder access
   // policy and card contract return data or PNG bytes; no markup. The card
   // they file captures through the DecisionCard design candidate story.

@@ -11,6 +11,7 @@ import {
   installBillingSuccessCapture,
 } from './pr-visual-capture-billing-success.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
+import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -74,7 +75,6 @@ const exactHead = (() => {
       if (isExactSha(pullRequestHead)) return pullRequestHead;
     } catch {}
   }
-
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
 })();
 const viewports = {
@@ -439,6 +439,7 @@ await writeShellGeometry({
   viewports,
   captures,
 });
+if (!enforceShellGeometryRatchet(outDir)) process.exitCode = 1;
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

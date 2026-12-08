@@ -52,6 +52,13 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Resolve dry run
+        id: mode
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: printf 'dry_run=%s\n' "$DRY_RUN" >> "$GITHUB_OUTPUT"
+
       - name: Generate cross-repository read token
         id: github-read-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -80,11 +87,6 @@ jobs:
           path: ops-private
           sparse-checkout: jovie-private
           persist-credentials: false
-
-      - name: Resolve dry run
-        id: mode
-        if: github.event_name == 'workflow_dispatch'
-        run: echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
 
       - name: Install whois
         run: command -v whois >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq whois)
