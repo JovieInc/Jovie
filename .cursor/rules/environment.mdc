@@ -1,0 +1,17 @@
+---
+description: Toolchain pins, bootstrap, installs, and workspace commands
+globs:
+  - "package.json"
+  - "pnpm-lock.yaml"
+  - "pnpm-workspace.yaml"
+  - ".nvmrc"
+  - ".node-version"
+  - "scripts/setup*"
+  - ".codex/**"
+alwaysApply: false
+---
+
+Read [`.claude/rules/environment.md`](../../.claude/rules/environment.md) in full before editing.
+- Set `JOVIE_AGENT_PROFILE=coder` before edits; run `./scripts/setup.sh` in fresh worktrees.
+- Use pinned Node and pnpm from the repo root; install offline-first with the frozen lockfile.
+- Use the root wrappers for development and tests; keep secrets in the configured environment.

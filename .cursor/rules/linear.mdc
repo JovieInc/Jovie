@@ -1,0 +1,14 @@
+---
+description: Linear intake, issue ownership, and follow-up capture
+globs:
+  - "scripts/backlog-orchestrator/**"
+  - "scripts/lanes/**"
+  - "docs/PR_FLOW.md"
+alwaysApply: false
+---
+
+Read [`.claude/rules/linear.md`](../../.claude/rules/linear.md) in full before editing.
+
+- Reconcile existing issues before creating new work; keep one accountable owner.
+- Claim Linear-tracked work before editing, preserve non-closing PR references, and follow the ownership-specific review handoff.
+- Merge is not Done; require the applicable validation receipts and record deferred work in Linear.

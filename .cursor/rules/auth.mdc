@@ -1,0 +1,15 @@
+---
+description: Authentication with Better Auth, OAuth, and local test bypass
+globs:
+  - "apps/web/**/auth/**"
+  - "apps/web/proxy.ts"
+  - "apps/web/tests/**"
+alwaysApply: false
+---
+
+Read [`.claude/rules/auth.md`](../../.claude/rules/auth.md) in full before editing.
+
+- Use self-hosted Better Auth; no Clerk imports, environment variables, or test users.
+- Read sessions server-side via Better Auth or its cached wrappers; keep the proxy to a cookie-presence check.
+- Use the Apple and Google allowlist for OAuth buttons, not environment flags.
+- Use the canonical Better Auth bypass for local authenticated tests and local E2E.

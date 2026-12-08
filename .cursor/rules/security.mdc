@@ -1,0 +1,16 @@
+---
+description: Trust boundaries, rate limits, secrets, and entitlements
+globs:
+  - "apps/web/app/api/**"
+  - "apps/web/lib/**"
+  - "packages/**"
+  - ".github/**"
+  - "scripts/**"
+alwaysApply: false
+---
+
+Read [`.claude/rules/security.md`](../../.claude/rules/security.md) in full before editing.
+
+- Use durable rate limits and deduplication for public endpoints and webhooks. Verify webhook signatures before business logic.
+- Fail closed on unavailable rate-limit storage for public abuse writers and sensitive auth paths.
+- Bound external HTTP with the shared timeout/retry wrapper. Never log or commit secrets.
