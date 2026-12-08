@@ -23,6 +23,7 @@ const assertion = () => ({
   with: { 'api-key-env': 'API_KEY', 'webhook-secret-env': 'SIGNER' },
   env: { API_KEY: api, SIGNER: webhook },
 });
+/** @param {Array<Record<string, any>>} [steps] @returns {Record<string, any>} */
 const workflow = (steps = [checkout, assertion()]) => ({
   jobs: {
     test: {
@@ -37,13 +38,15 @@ const workflow = (steps = [checkout, assertion()]) => ({
   },
 });
 const check = (value, file = path) => checkWorkflow(file, dump(value));
-const action = load(
-  readFileSync(
-    new URL(
-      '../.github/actions/assert-stripe-test-key/action.yml',
-      import.meta.url
-    ),
-    'utf8'
+const action = /** @type {{runs: {steps: Array<{run: string}>}}} */ (
+  load(
+    readFileSync(
+      new URL(
+        '../.github/actions/assert-stripe-test-key/action.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
   )
 );
 const runAction = (env = {}) =>

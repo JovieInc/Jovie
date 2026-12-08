@@ -42,7 +42,7 @@ function secretRef(value) {
 }
 
 export function checkWorkflow(path, source) {
-  const workflow = load(source);
+  const workflow = /** @type {Record<string, any> | null} */ (load(source));
   const errors = [];
   for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
     const key = `${path}:${id}`;
