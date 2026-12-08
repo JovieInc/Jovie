@@ -1771,7 +1771,7 @@ jobs:
   remediation:
     name: File post-deploy probe remediation
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true') }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -1830,7 +1830,7 @@ jobs:
   notify-failure:
     name: Alert on post-deploy probe failure
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
