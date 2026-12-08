@@ -177,7 +177,7 @@ export function DesignReviewInboxWorkbench({
       data-testid='design-review-inbox-workbench'
       aria-busy={mutation.isPending}
     >
-      <ContentSurfaceCard className='min-w-0'>
+      <ContentSurfaceCard className='min-w-0' intent='collection'>
         <div className='p-3'>
           <AdminDataTable
             data={[...items]}
@@ -215,7 +215,7 @@ export function DesignReviewInboxWorkbench({
           </p>
         ) : null}
         {selected ? (
-          <ContentSurfaceCard>
+          <ContentSurfaceCard intent='selectable'>
             <div className='space-y-3 p-3'>
               <div className='space-y-1'>
                 <h2 className='text-balance text-sm font-semibold text-primary-token'>
