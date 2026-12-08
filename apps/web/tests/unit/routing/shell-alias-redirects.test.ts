@@ -93,35 +93,18 @@ describe('shell alias redirects', () => {
     );
   });
 
-  it.each([
-    {
-      source:
-        '/app/dashboard/releases?status=draft&status=scheduled&q=A%26B&view=audio',
-      destination: '/app/library',
-      query: { status: ['draft'], q: ['A&B'], view: ['releases'] },
-    },
-    {
-      source: '/app/dashboard/releases/release_123/tasks?tab=checklist',
-      destination: '/app/releases/release_123/tasks',
-      query: { tab: ['checklist'] },
-    },
-  ])(
-    'preserves deep-link query parameters from $source',
-    async ({ source, destination, query }) => {
-      const { default: nextConfig } = await import('../../../next.config.js');
-      const response = await unstable_getResponseFromNextConfig({
-        url: `https://jov.ie${source}`,
-        nextConfig: { redirects: nextConfig.redirects },
-      });
+  it('preserves the task tab when redirecting a release task deep link', async () => {
+    const { default: nextConfig } = await import('../../../next.config.js');
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://jov.ie/app/dashboard/releases/release_123/tasks?tab=checklist',
+      nextConfig: { redirects: nextConfig.redirects },
+    });
 
-      expect(response.status).toBe(307);
-      const target = new URL(getRedirectUrl(response) ?? '');
-      expect(target.pathname).toBe(destination);
-      for (const [key, values] of Object.entries(query)) {
-        expect(target.searchParams.getAll(key)).toEqual(values);
-      }
-    }
-  );
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(
+      'https://jov.ie/app/releases/release_123/tasks?tab=checklist'
+    );
+  });
 
   it('retains repeated filters in the redirect query', async () => {
     const { default: nextConfig } = await import('../../../next.config.js');
@@ -135,11 +118,12 @@ describe('shell alias redirects', () => {
       appendParamsToQuery: false,
       destination: rule.destination,
       params: {},
-      query: { status: ['draft', 'scheduled'], view: 'audio' },
+      query: { status: ['draft', 'scheduled'], q: 'A&B', view: 'audio' },
     });
 
     expect(parsedDestination.query).toEqual({
       status: ['draft', 'scheduled'],
+      q: 'A&B',
       view: 'releases',
     });
   });
