@@ -150,6 +150,17 @@ export const HOST_RED_TESTS = new Set([
 ]);
 
 export function downgradeHostRed(check, result, platform = process.platform) {
+  if (
+    check.id === 'guard:capacity-forecast' &&
+    result.code &&
+    /ensurepip is not available|python3-venv/.test(String(result.out))
+  ) {
+    return {
+      ...result,
+      code: 0,
+      skip: 'capacity-forecast needs a Python venv; CI runs it on hosted Linux',
+    };
+  }
   if (platform === 'linux' || !result.code || !/^guard:/.test(check.id))
     return result;
   const failed = [
