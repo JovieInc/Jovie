@@ -10,6 +10,7 @@ import { type ReactNode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { SIDEBAR_PERSIST_DEBOUNCE_MS } from '@/hooks/useSidebarPreferencePersist';
+import * as appShellPrimaryFocus from '@/lib/app-shell/useAppShellPrimaryFocus';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AuthShellWrapper, usePendingShell } from './AuthShellWrapper';
 
@@ -37,9 +38,6 @@ vi.mock('@/hooks/useAuthRouteConfig', () => ({
 }));
 vi.mock('@/hooks/useGlobalShortcutActions', () => ({
   useGlobalShortcutActions: vi.fn(),
-}));
-vi.mock('@/lib/app-shell/useAppShellPrimaryFocus', () => ({
-  useAppShellPrimaryFocus: vi.fn(),
 }));
 vi.mock('@/hooks/RightRailKeyboardHandler', () => ({
   RightRailKeyboardHandler: () => null,
@@ -137,6 +135,9 @@ beforeEach(() => {
   routeConfig.section = 'dashboard';
   routeConfig.breadcrumbs = [];
   captureError.mockClear();
+  vi.spyOn(appShellPrimaryFocus, 'useAppShellPrimaryFocus').mockImplementation(
+    () => {}
+  );
 });
 
 describe('AuthShellWrapper accessibility', () => {

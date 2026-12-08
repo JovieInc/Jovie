@@ -55,6 +55,7 @@ describe('useAppShellPrimaryFocus guardrail', () => {
       back: vi.fn(),
       forward: vi.fn(),
       prefetch: vi.fn(),
+      bfcacheId: '0',
     });
     mockPush.mockImplementation((href: string) => {
       mockUsePathname.mockReturnValue(

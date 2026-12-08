@@ -248,9 +248,12 @@ invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../
 ## Primary focus after navigation (JOV-16975)
 
 After client-side shell navigation, `AuthShell` focuses each route's declared
-**primary-focus target** when policy allows:
+**primary-focus target** when policy allows. This is **not** focus-return after
+modals (owned under JOV-16948 audit / Summer) and does **not** change focus-ring
+tokens or `focus-ring-themed` usage.
 
-- Registry: `surfaceIa/registry.json` → `primaryFocus` (route → target id).
+- Registry: `apps/web/data/surfaceIa/registry.json` → `primaryFocus` (route →
+  target id).
 - Resolver and hook: `lib/app-shell/primary-focus-registry.ts`,
   `useAppShellPrimaryFocus`.
 - DOM: `data-primary-focus-target="<id>"` on the focusable control.

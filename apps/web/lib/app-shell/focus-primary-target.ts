@@ -28,8 +28,12 @@ function isTextEntry(element: HTMLElement): boolean {
 }
 
 function isDestructiveFocusTarget(element: HTMLElement): boolean {
-  if (element.getAttribute('data-destructive') === 'true') return true;
-  return Boolean(element.closest('[data-destructive="true"]'));
+  let node: HTMLElement | null = element;
+  while (node) {
+    if (node.getAttribute('data-destructive') === 'true') return true;
+    node = node.parentElement;
+  }
+  return false;
 }
 
 function isCoarsePointerEnvironment(doc: Document): boolean {
@@ -38,22 +42,41 @@ function isCoarsePointerEnvironment(doc: Document): boolean {
   return view.matchMedia('(pointer: coarse)').matches;
 }
 
-function selectorForPrimaryFocusTarget(
+function findDeclaredPrimaryFocusTarget(
+  doc: Document,
   targetId: AppShellPrimaryFocusTargetId
-): string {
-  if (targetId === APP_SHELL_PRIMARY_FOCUS_TARGETS.chatComposerInput) {
-    return `[${PRIMARY_FOCUS_TARGET_ATTR}="${targetId}"], textarea[aria-label="${CHAT_COMPOSER_INPUT_ARIA_LABEL}"]`;
+): HTMLElement | null {
+  for (const node of doc.getElementsByTagName('*')) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.getAttribute(PRIMARY_FOCUS_TARGET_ATTR) !== targetId) continue;
+    return node;
   }
-  return `[${PRIMARY_FOCUS_TARGET_ATTR}="${targetId}"]`;
+  if (targetId === APP_SHELL_PRIMARY_FOCUS_TARGETS.chatComposerInput) {
+    for (const node of doc.getElementsByTagName('textarea')) {
+      if (node.getAttribute('aria-label') === CHAT_COMPOSER_INPUT_ARIA_LABEL) {
+        return node;
+      }
+    }
+  }
+  return null;
+}
+
+function isNativelyFocusable(element: HTMLElement): boolean {
+  const tag = element.tagName;
+  return (
+    tag === 'TEXTAREA' ||
+    tag === 'INPUT' ||
+    tag === 'SELECT' ||
+    tag === 'BUTTON' ||
+    (tag === 'A' && element.hasAttribute('href'))
+  );
 }
 
 function queryPrimaryFocusTarget(
   doc: Document,
   targetId: AppShellPrimaryFocusTargetId
 ): HTMLElement | null {
-  const node = doc.querySelector<HTMLElement>(
-    selectorForPrimaryFocusTarget(targetId)
-  );
+  const node = findDeclaredPrimaryFocusTarget(doc, targetId);
   if (!node || isDestructiveFocusTarget(node)) return null;
   if (
     node.hasAttribute('disabled') ||
@@ -61,10 +84,7 @@ function queryPrimaryFocusTarget(
   ) {
     return null;
   }
-  if (
-    node.tabIndex < 0 &&
-    !node.matches('textarea, input, select, button, a[href]')
-  ) {
+  if (node.tabIndex < 0 && !isNativelyFocusable(node)) {
     return null;
   }
   return node;
