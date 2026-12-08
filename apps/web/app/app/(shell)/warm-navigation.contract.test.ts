@@ -22,6 +22,10 @@ const warmNavigationLoadingBoundaries = [
   'settings/touring/loading.tsx',
 ] as const;
 const shellLayout = readFileSync(join(shellDirectory, 'layout.tsx'), 'utf8');
+const dashboardShellContent = readFileSync(
+  join(shellDirectory, 'DashboardShellContent.tsx'),
+  'utf8'
+);
 
 describe('authenticated shell warm navigation contract', () => {
   it('does not install a loading boundary that replaces primary customer routes during warm navigation', () => {
@@ -41,5 +45,13 @@ describe('authenticated shell warm navigation contract', () => {
     expect(shellLayout).toContain('const shellFallback = (');
     expect(shellLayout).toContain('<AppShellSkeleton');
     expect(shellLayout).toContain('<Suspense fallback={shellFallback}>');
+  });
+
+  it('suspends shell data on an inner boundary so warm navigation keeps the live frame', () => {
+    expect(dashboardShellContent).toContain(
+      'export function DashboardShellContent'
+    );
+    expect(dashboardShellContent).toContain('DashboardShellContentAsync');
+    expect(dashboardShellContent).toContain('shellStreamingFallback');
   });
 });
