@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
-  testDir: './tests',
+  testDir: './tests/e2e',
   testMatch: ['**/*.live.spec.ts', '**/*.live.test.ts'],
   workers: 1,
   retries: 0,
