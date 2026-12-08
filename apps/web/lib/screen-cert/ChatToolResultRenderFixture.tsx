@@ -5,6 +5,7 @@ import '@/styles/system-b-app.css';
 import { CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME } from '@/components/jovie/chat-layout';
 import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { EntityResolutionProvider } from '@/components/jovie/components/EntityResolutionProvider';
+import { hydratePersistedMessageParts } from '@/components/jovie/message-parts';
 import { toolEventToMessagePart } from '@/lib/chat/tool-events';
 import { buildRevenueChartCard } from '@/lib/ovie/summer-chart-cards';
 
@@ -32,7 +33,20 @@ const messages = [
   {
     id: 'fixture-chat-user',
     role: 'user',
-    parts: [{ type: 'text', text: 'Show me the revenue trend.' }],
+    parts: hydratePersistedMessageParts('Show me the revenue trend.', null, [
+      {
+        type: 'file',
+        mediaType: 'image/webp',
+        url: '/img/demo-artists/ivo-lindqvist/low-sun.webp',
+        filename: 'low-sun.webp',
+      },
+      {
+        type: 'file',
+        mediaType: 'video/mp4',
+        url: '/demo/jovie-demo.mp4',
+        filename: 'jovie-demo.mp4',
+      },
+    ]),
   },
   {
     id: 'fixture-chat-assistant',

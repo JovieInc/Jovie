@@ -73,6 +73,7 @@ import {
   detectAlbumArtGenerationIntent,
 } from '@/lib/chat/album-art-capability';
 import { fetchArtistContext } from '@/lib/chat/artist-context.server';
+import { extractLastUserMediaAttachments } from '@/lib/chat/attachment-policy';
 import { fetchCatalogTrackTitlesForChat } from '@/lib/chat/catalog-titles';
 import { assertChatToolsRegistered } from '@/lib/chat/chat-tool-inventory';
 import {
@@ -82,7 +83,6 @@ import {
 } from '@/lib/chat/locked-tools';
 import {
   extractLastUserImageUrl,
-  extractLastUserMediaAttachments,
   extractLastUserText,
 } from '@/lib/chat/message-text';
 import { canUseOvChatMode, parseChatMode } from '@/lib/chat/ov-mode';

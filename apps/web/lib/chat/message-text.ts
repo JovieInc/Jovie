@@ -1,4 +1,4 @@
-import type { FileUIPart, UIMessage } from 'ai';
+import type { UIMessage } from 'ai';
 
 type MessagePart = { type: string; text?: string };
 
@@ -39,26 +39,6 @@ export function extractLastUserText(uiMessages: UIMessage[]): string {
   }
 
   return extractUIMessageText(lastUserMsg.parts as MessagePart[]).trim();
-}
-
-/** Keep only the display fields of validated media parts on the current turn. */
-export function extractLastUserMediaAttachments(
-  messages: readonly UIMessage[]
-): FileUIPart[] {
-  const message = messages.findLast(candidate => candidate.role === 'user');
-  return (message?.parts ?? [])
-    .filter(
-      (part): part is FileUIPart =>
-        part.type === 'file' &&
-        (part.mediaType.startsWith('image/') ||
-          part.mediaType.startsWith('video/'))
-    )
-    .map(({ url, mediaType, filename }) => ({
-      type: 'file',
-      url,
-      mediaType,
-      ...(typeof filename === 'string' ? { filename } : {}),
-    }));
 }
 
 type FilePartLike = {

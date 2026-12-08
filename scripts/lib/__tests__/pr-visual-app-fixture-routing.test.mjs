@@ -22,6 +22,18 @@ const FOUNDER_FUNNEL_FILES = [
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it.each([
+    'apps/web/app/api/chat/conversations/[id]/route.ts',
+    'apps/web/lib/chat/conversation-queries.ts',
+    'apps/web/lib/chat/turns.ts',
+    'apps/web/lib/db/schema/chat.ts',
+    'apps/web/lib/queries/useChatMutations.ts',
+  ])('captures a populated chat for %s', file => {
+    const plan = routeChangedFiles([file]);
+    expect(plan.routes).toEqual(['/renders/surfaces/chat-tool-result']);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('routes Markdoc and Streamdown to the populated chat fixture', () => {
     expect(
       routeChangedFiles([

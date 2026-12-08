@@ -78,6 +78,12 @@ describe('app render fixture producers', () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), route);
     expect(hasLaunchCaptureState(route, observed)).toBe(true);
     expect(hasLaunchCaptureState(route, undefined)).toBe(false);
+    for (const kind of ['image', 'video']) {
+      const missing = `${kind}-attachment-chip-trigger`;
+      await expect(
+        prepareAppFixtureCapture(pageFixture({ missing }), route)
+      ).rejects.toThrow(`Missing ${missing}`);
+    }
     await expect(
       prepareAppFixtureCapture(
         pageFixture({ missing: 'chat-ops-data-card-chart' }),

@@ -3,6 +3,12 @@
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
 // a change to the shared registry routes to every surface.
 export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
+  // These paths determine the saved messages and media the transcript paints.
+  'apps/web/app/api/chat/conversations/[id]/route.ts',
+  'apps/web/lib/chat/conversation-queries.ts',
+  'apps/web/lib/chat/turns.ts',
+  'apps/web/lib/db/schema/chat.ts',
+  'apps/web/lib/queries/useChatMutations.ts',
   'apps/web/components/jovie/components/ChatOpsDataCard.stories.tsx',
   'apps/web/components/jovie/components/ChatOpsDataCard.tsx',
   'apps/web/components/jovie/tool-ui.stories.tsx',
