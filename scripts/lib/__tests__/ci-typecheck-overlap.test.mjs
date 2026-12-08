@@ -11,9 +11,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { shouldOverlapTypecheckLanes } from '../ci-typecheck-overlap.mjs';
+import { laneResult, noteLaneOverlap } from '../ci-typecheck-lane-process.mjs';
+import {
+  overlapFitsRunnerMemory,
+  RUNNER_MEMORY_MB,
+  RUNNER_MEMORY_RESERVE_MB,
+  shouldOverlapTypecheckLanes,
+  typecheckHeapCeilingsMb,
+  typecheckHeapTotalMb,
+  typecheckOverlapReason,
+} from '../ci-typecheck-overlap.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
+const TYPECHECK_LANES = [
+  'typecheck',
+  'web-tests-typecheck',
+  'web-stories-typecheck',
+];
 
 it('keeps co-located web tests in the dedicated test typecheck program', () => {
   const web = resolve(REPO_ROOT, 'apps/web');
@@ -42,20 +56,75 @@ it('keeps co-located web tests in the dedicated test typecheck program', () => {
 });
 
 describe('typecheck lane overlap policy', () => {
-  it('overlaps on merge_group and workflow_dispatch; serializes pull_request', () => {
-    expect(shouldOverlapTypecheckLanes('pull_request', {})).toBe(false);
-    expect(shouldOverlapTypecheckLanes('merge_group', {})).toBe(true);
-    expect(shouldOverlapTypecheckLanes('workflow_dispatch', {})).toBe(true);
+  it('serializes every event unless the declared heaps fit the runner', () => {
+    // Declared ceilings today: 3 x 8192 MB on a 16 GB runner.
+    const declared = typecheckHeapCeilingsMb();
+    expect(shouldOverlapTypecheckLanes({}, declared)).toBe(false);
     expect(
-      shouldOverlapTypecheckLanes('pull_request', {
-        CI_FAST_TYPECHECK_OVERLAP: 'true',
-      })
-    ).toBe(true);
-    expect(
-      shouldOverlapTypecheckLanes('merge_group', {
-        CI_FAST_TYPECHECK_OVERLAP: 'false',
-      })
+      shouldOverlapTypecheckLanes(
+        { GITHUB_EVENT_NAME: 'merge_group' },
+        declared
+      )
     ).toBe(false);
+    expect(
+      shouldOverlapTypecheckLanes(
+        { CI_FAST_TYPECHECK_OVERLAP: 'true' },
+        declared
+      )
+    ).toBe(false);
+    expect(typecheckOverlapReason({}, declared)).toMatch(/^serial \(/);
+
+    // An opt-in that fits the budget still overlaps.
+    const fitting = { web: 4096, tests: 2048, stories: 2048 };
+    expect(
+      shouldOverlapTypecheckLanes(
+        { CI_FAST_TYPECHECK_OVERLAP: 'true' },
+        fitting
+      )
+    ).toBe(true);
+    expect(shouldOverlapTypecheckLanes({}, fitting)).toBe(false);
+  });
+
+  it('reads the heap ceilings from the scripts the lanes run', () => {
+    const scripts = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'apps/web/package.json'), 'utf8')
+    ).scripts;
+    const declared = typecheckHeapCeilingsMb();
+    expect(Object.keys(declared).sort()).toEqual(['stories', 'tests', 'web']);
+    for (const script of [
+      'typecheck',
+      'typecheck:tests',
+      'typecheck:stories',
+    ]) {
+      const ceiling = Number(
+        /--max-old-space-size=(\d+)/.exec(scripts[script])[1]
+      );
+      expect(Object.values(declared)).toContain(ceiling);
+    }
+    expect(typecheckHeapTotalMb(declared)).toBe(
+      Object.values(declared).reduce((sum, mb) => sum + mb, 0)
+    );
+  });
+
+  it('never overlaps more heap than the runner can hold', () => {
+    for (const ceilings of [
+      { web: 8192, tests: 8192, stories: 8192 },
+      { web: 6144, tests: 4096, stories: 3072 },
+      { web: 2048, tests: 1024, stories: 1024 },
+      { web: 8192, tests: 8192, stories: 8192, extra: 8192 },
+    ]) {
+      const fits = overlapFitsRunnerMemory(ceilings);
+      expect(
+        shouldOverlapTypecheckLanes(
+          { CI_FAST_TYPECHECK_OVERLAP: 'true' },
+          ceilings
+        )
+      ).toBe(fits);
+      expect(fits).toBe(
+        typecheckHeapTotalMb(ceilings) <=
+          RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB
+      );
+    }
   });
 
   it('serializes typecheck lanes on pull_request Source Validation twins', () => {
@@ -102,5 +171,62 @@ describe('typecheck lane overlap policy', () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+});
+
+describe('lane process reporting', () => {
+  it('names the signal that killed a lane instead of reporting code 1', () => {
+    expect(
+      laneResult({
+        code: null,
+        signal: 'SIGTERM',
+        stdout: [Buffer.from('partial lane output')],
+        stderr: [Buffer.from('stderr tail')],
+        command: 'pnpm turbo typecheck --affected --force',
+      })
+    ).toEqual({
+      code: 143,
+      output:
+        'partial lane outputstderr tail\n[ci-fast] pnpm turbo typecheck --affected --force: terminated by SIGTERM\n',
+    });
+    expect(
+      laneResult({
+        code: null,
+        signal: 'SIGKILL',
+        stdout: [],
+        stderr: [],
+        command: 'tsc',
+      }).code
+    ).toBe(137);
+  });
+
+  it('leaves a clean exit untouched', () => {
+    expect(
+      laneResult({
+        code: 0,
+        signal: null,
+        stdout: [Buffer.from('ok')],
+        stderr: [],
+        command: 'pnpm run typecheck',
+      })
+    ).toEqual({ code: 0, output: 'ok' });
+  });
+
+  it('notes the concurrency decision only for a typecheck group run', () => {
+    const lines = [];
+    expect(
+      noteLaneOverlap([{ id: 'biome' }], TYPECHECK_LANES, line =>
+        lines.push(line)
+      )
+    ).toBe('');
+    expect(lines).toEqual([]);
+    expect(
+      noteLaneOverlap(
+        [{ id: 'typecheck' }, { id: 'structural' }],
+        TYPECHECK_LANES,
+        line => lines.push(line)
+      )
+    ).toMatch(/^\[ci-fast\] typecheck lanes: serial \(/);
+    expect(lines).toHaveLength(1);
   });
 });
