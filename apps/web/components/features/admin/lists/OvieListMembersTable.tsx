@@ -35,6 +35,7 @@ export function OvieListMembersTable({
   showListNameColumn = false,
   enableRemove = true,
   testId = 'ovie-list-members-table',
+  searchDebounceMs = 300,
 }: {
   readonly rows: readonly OvieListMemberRow[];
   readonly busy: boolean;
@@ -48,6 +49,7 @@ export function OvieListMembersTable({
   readonly showListNameColumn?: boolean;
   readonly enableRemove?: boolean;
   readonly testId?: string;
+  readonly searchDebounceMs?: number;
 }) {
   const [memberFilter, setMemberFilter] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -177,6 +179,7 @@ export function OvieListMembersTable({
                 onChange={setMemberFilter}
                 placeholder='Search this list'
                 className='w-48'
+                debounceMs={searchDebounceMs}
                 inputProps={OVIE_LIST_SEARCH_PRIMARY_FOCUS_PROPS}
               />
             </div>

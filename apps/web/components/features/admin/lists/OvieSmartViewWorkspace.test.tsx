@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/components/feedback', () => ({ toast: { error: vi.fn() } }));
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
 vi.mock('@/lib/queries/useOvieListsQuery', () => ({
   getListErrorMessage: () => 'failed',
   useOvieSmartViewQuery: () => mocks.view,
@@ -35,7 +38,10 @@ describe('OvieSmartViewWorkspace', () => {
   it('shows a busy placeholder while the view loads', () => {
     mocks.view.isPending = true;
     renderView();
-    expect(screen.getByRole('status', { name: 'Loading View' })).toBeVisible();
+    expect(screen.getByTestId('ovie-list-members-table')).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
   });
 
   it('offers a retry when the view cannot load', () => {

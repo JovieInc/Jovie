@@ -52,6 +52,26 @@ describe('TableSearchBar', () => {
     ).toHaveValue('summer');
   });
 
+  it('forwards inputProps onto the search field', () => {
+    render(
+      <TableSearchBar
+        value=''
+        onChange={vi.fn()}
+        inputProps={{
+          'data-primary-focus-target': 'ovie-list-search',
+          id: 'ovie-list-search-input',
+        }}
+      />
+    );
+
+    const input = screen.getByRole('searchbox', { name: 'Search...' });
+    expect(input).toHaveAttribute(
+      'data-primary-focus-target',
+      'ovie-list-search'
+    );
+    expect(input).toHaveAttribute('id', 'ovie-list-search-input');
+  });
+
   it('stays axe-clean with an RTL query', async () => {
     const user = userEvent.setup();
     const { container } = render(

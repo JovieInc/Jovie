@@ -1,4 +1,5 @@
 'use client';
+// @coverage-via apps/web/components/features/admin/lists/OvieListMembersTable.test.tsx
 
 import { Button, IconButton } from '@jovie/ui';
 import { Heart, X } from 'lucide-react';
