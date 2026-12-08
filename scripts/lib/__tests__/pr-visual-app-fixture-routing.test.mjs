@@ -91,11 +91,20 @@ describe('app render fixture routing', () => {
     const plan = routeChangedFiles([
       `${growth}/page.tsx`,
       `${growth}/OfferLeaderboard.tsx`,
-      `${growth}/OfferLeaderboard.stories.tsx`,
     ]);
 
     expect(plan.routes).toEqual([
       '/iframe.html?id=admin-growth-board--desktop&viewMode=story',
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
+  it('captures the leaderboard when its catalog story changes by itself', () => {
+    const plan = routeChangedFiles([
+      'apps/web/components/features/admin/leads/OfferLeaderboard.stories.tsx',
+    ]);
+    expect(plan.routes).toEqual([
       '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
     ]);
     expect(plan.missingCoverage).toBeUndefined();

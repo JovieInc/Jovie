@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { OfferLeaderboard } from './OfferLeaderboard';
+import { OfferLeaderboard } from '@/app/app/(shell)/admin/growth/OfferLeaderboard';
 
 const meta = {
   title: 'Admin/Growth/Offer Leaderboard',

@@ -14,8 +14,12 @@ export function registerGrowthStoryRoutes(storyRoutes) {
 
   // The Growth acquisition view reads operator data. Capture its leaderboard
   // with a populated cohort fixture at the same phone and desktop viewports.
-  storyRoutes.set(
+  const offerLeaderboardRoute =
+    '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story';
+  for (const file of [
     'apps/web/app/app/(shell)/admin/growth/OfferLeaderboard.tsx',
-    '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story'
-  );
+    'apps/web/components/features/admin/leads/OfferLeaderboard.stories.tsx',
+  ]) {
+    storyRoutes.set(file, offerLeaderboardRoute);
+  }
 }
