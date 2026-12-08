@@ -21,5 +21,13 @@ describe('CompareIndexPage', () => {
       'href',
       `${APP_ROUTES.COMPARE}/linkfire`
     );
+    expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.PRICING
+    );
+    expect(screen.getByRole('link', { name: 'Product' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.PRODUCT
+    );
   });
 });

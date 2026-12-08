@@ -43,6 +43,28 @@ function buildCompareIndexSpec(): PageSpec {
         items,
       },
       {
+        id: 'explore',
+        type: 'feature-list',
+        background: 'base',
+        title: 'Explore Jovie',
+        items: [
+          {
+            id: 'pricing',
+            title: 'Pricing',
+            body: 'See what Jovie costs and what ships on the free profile.',
+            href: APP_ROUTES.PRICING,
+            icon: 'credit-card',
+          },
+          {
+            id: 'product',
+            title: 'Product',
+            body: 'Smart links, releases and the profile musicians share.',
+            href: APP_ROUTES.PRODUCT,
+            icon: 'music',
+          },
+        ],
+      },
+      {
         id: 'close',
         type: 'cta',
         mode: 'link',
