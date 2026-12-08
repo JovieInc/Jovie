@@ -1549,7 +1549,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'source binding audit 2026-09-01; JOV-5376 public waitlist front door',
       notes:
-        'Signed-out /waitlist is the AuthShell email capture while public signup is closed (kill-switch state). One front door (Tim, 2026-11-09): with signup open it hands off into the /start onboarding chat; the signed-in pending receipt is untouched. The stub recipe remains intentionally incomplete.',
+        'Signed-out /waitlist is the AuthShell email capture while public signup is closed (kill-switch state). With signup open it hands off to the Pro claim funnel; the signed-in pending receipt is untouched. The stub recipe remains intentionally incomplete.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -1558,13 +1558,9 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     healthCheck: {
       path: '/waitlist',
       expected: 'redirect',
-      allowedFinalPaths: ['/start'],
-      // One front door (Tim, 2026-11-09): /start is the (dynamic)/ onboarding chat —
-      // outside this manifest (global page contract pins the static roots); the cert
-      // follows the redirect and certifies the /start DOM. Canaries cover /start itself.
+      allowedFinalPaths: ['/claim'],
       destinationIsAppRoute: true,
-      waitFor: '[data-testid="onboarding-chat"]',
-      allowsAuthShell: true,
+      waitFor: '[data-testid="claim-page"]',
       requiresSharedChrome: false,
     },
   },
@@ -1590,7 +1586,10 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     healthCheck: {
       path: '/waitlist/invite',
-      expected: 'page',
+      expected: 'redirect',
+      allowedFinalPaths: ['/claim'],
+      destinationIsAppRoute: true,
+      waitFor: '[data-testid="claim-page"]',
       requiresSharedChrome: false,
     },
   },

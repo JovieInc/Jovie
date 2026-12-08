@@ -66,17 +66,17 @@ for (const route of [APP_ROUTES.WAITLIST, '/error/user-creation-failed']) {
 }
 
 for (const width of [390, 768, 1440]) {
-  test(`waitlist invite recovery has one main landmark at ${width}px @smoke`, async ({
+  test(`tokenless waitlist invite reaches claim with one main landmark at ${width}px @smoke`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/waitlist/invite', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(
+      url => url.pathname === '/claim' && url.searchParams.get('plan') === 'pro'
+    );
     await expect(
-      page.getByRole('heading', { name: 'Invite link missing' })
+      page.getByRole('heading', { name: 'Claim Your Artist Profile' })
     ).toBeVisible();
     await expect(page.getByRole('main')).toHaveCount(1);
-    await expect(
-      page.getByRole('link', { name: 'Check waitlist status' })
-    ).toHaveAttribute('href', '/waitlist');
   });
 }
