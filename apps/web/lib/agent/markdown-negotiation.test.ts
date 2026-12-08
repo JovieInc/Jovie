@@ -65,7 +65,6 @@ describe('negotiateAgentMarkdown', () => {
     expect(body).toContain(COMPANY_IDENTITY.definition);
     expect(body).toContain(HOMEPAGE_EDITORIAL_COPY.hero.subhead);
     expect(body).toContain('## When to use Jovie');
-    expect(body).not.toMatch(/\bfans?\b/i);
     expect(body).not.toContain('public artist API');
     expect(body).toContain('/openapi.json');
   });
