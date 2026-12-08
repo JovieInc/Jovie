@@ -361,7 +361,7 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = resolveStoryCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file, changed);
     if (story) {
       routes.add(story);
       continue;
