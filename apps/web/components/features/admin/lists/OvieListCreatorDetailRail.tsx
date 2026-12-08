@@ -84,7 +84,7 @@ export function OvieListCreatorDetailRail({
         ) : null}
         {member?.suggestionReasons?.length ? (
           <div>
-            <h3 className='text-xs font-medium text-secondary-token'>
+            <h3 className='text-balance text-xs font-medium text-secondary-token'>
               Why Suggested
             </h3>
             <ul className='mt-1 list-disc space-y-1 pl-4 text-xs text-tertiary-token'>

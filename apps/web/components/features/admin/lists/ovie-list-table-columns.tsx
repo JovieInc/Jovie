@@ -157,7 +157,7 @@ function OvieListActionsCell({
           className={cn(
             row.member.favorite
               ? 'fill-current text-primary-token'
-              : 'text-quaternary-token'
+              : 'text-tertiary-token'
           )}
         />
       </IconButton>
