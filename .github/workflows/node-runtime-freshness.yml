@@ -307,6 +307,7 @@ jobs:
     # its SKILL.md and once without, and any skill that shows no lift fails
     # this job so report-outcome opens a repair issue. The called workflow
     # caps runs at 24 and checks the last executed receipt for staleness.
+    # A missed eval fails this job. A not-due skip cannot prove repair.
     name: Prove skills earn their place
     uses: ./.github/workflows/skill-evals-live.yml
     secrets:

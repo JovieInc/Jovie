@@ -28,7 +28,7 @@ export function runOutcome(decision, receipts, plannedTasks, now) {
     );
   const status = executed
     ? 'executed'
-    : decision === 'skipped-not-due'
+    : ['skipped-not-due', 'skipped-overdue'].includes(decision)
       ? decision
       : 'not-run';
   return {
@@ -69,19 +69,32 @@ function main(args) {
     return;
   }
   if (command !== 'verify') throw new Error('expected due or verify');
-  const decision = process.env.DECISION;
-  const receipts = readReceipt(path);
+  const { DECISION: decision, EVAL_STEP_OUTCOME: evalStepOutcome } =
+    process.env;
+  const evalRan =
+    evalStepOutcome === 'success' || evalStepOutcome === 'failure';
+  const receipts = evalRan ? readReceipt(path) : null;
   const plannedTasks = receipts
     ? planRuns({ maxRuns: Number(process.env.MAX_RUNS) }).runs / 2
     : 0;
   const receipt = runOutcome(decision, receipts, plannedTasks, now);
   writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
   const executed = receipt.status === 'executed';
-  appendFileSync(GITHUB_OUTPUT, `remediation_qualified=${executed}\n`);
+  const rows = Array.isArray(receipts) ? receipts : [receipts];
+  const qualified =
+    executed &&
+    evalStepOutcome === 'success' &&
+    rows.every(row => row.verdict === 'earns-its-place');
+  appendFileSync(
+    GITHUB_OUTPUT,
+    `outcome=${receipt.status}\nremediation_qualified=${qualified}\n`
+  );
   const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks)`;
   appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
-  if (receipt.status === 'not-run') {
-    throw new Error(`${summary}. A due eval requires a complete live receipt.`);
+  if (!qualified && receipt.status !== 'skipped-not-due') {
+    throw new Error(
+      `${summary}. A due eval requires a complete passing live receipt.`
+    );
   }
   console.log(summary);
 }

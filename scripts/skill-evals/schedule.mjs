@@ -32,6 +32,6 @@ export function shouldRun({ previous, now = new Date(), weekday, force }) {
       return false;
     }
     const age = now.getTime() - Date.parse(receipt.ranAt);
-    return age >= 0 && age <= MAX_RECEIPT_AGE_MS;
+    return age >= 0 && age < MAX_RECEIPT_AGE_MS;
   });
 }
