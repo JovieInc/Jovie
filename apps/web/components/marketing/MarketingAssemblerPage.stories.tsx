@@ -1,25 +1,28 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PAGE_SPEC_SEED_DEFAULTS } from '@/data/marketing/pageSpecSeeds';
+import { MarketingAssemblerPage } from './MarketingAssemblerPage';
 import { PageSpecSections } from './page-spec/PageSpecSections';
 
 const meta = {
   title: 'Marketing/MarketingAssemblerPage',
-  component: PageSpecSections,
+  component: MarketingAssemblerPage,
   parameters: {
+    jovie: { uncoveredProps: ['recordKey'] },
     docs: {
       description: {
         component:
-          'Server wrapper loads `page-spec/<key>`; stories render the compare seed body.',
+          'Server wrapper loads `page-spec/<recordKey>`. This story renders the compare seed body synchronously.',
       },
     },
   },
-  args: {
-    sections: PAGE_SPEC_SEED_DEFAULTS.compare.sections,
-  },
-} satisfies Meta<typeof PageSpecSections>;
+} satisfies Meta<typeof MarketingAssemblerPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const CompareHub: Story = {};
+export const CompareHub: Story = {
+  render: () => (
+    <PageSpecSections sections={PAGE_SPEC_SEED_DEFAULTS.compare.sections} />
+  ),
+};
