@@ -12,28 +12,33 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..', '..', '..');
 const BASELINE_PATH = join(__dirname, 'native-title-tooltip.baseline.json');
 
+const SKIP_FILES = /\.(test|stories|spec)\.tsx$/;
+const TITLE_PROP_PATTERN = /\btitle=\{/g;
+
 function countNativeTitleProps(): number {
-  const out = execFileSync(
-    'rg',
-    [
-      '-c',
-      'title=\\{',
-      'apps/web/components',
-      'packages/ui',
-      '--glob',
-      '*.tsx',
-      '--glob',
-      '!*.test.*',
-      '--glob',
-      '!*.stories.*',
-    ],
-    { cwd: REPO_ROOT, encoding: 'utf8' }
-  );
-  return out
-    .trim()
+  const out = execFileSync('git', ['ls-files', 'apps/web', 'packages/ui'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const files = out
     .split('\n')
-    .filter(Boolean)
-    .reduce((sum, line) => sum + Number(line.split(':')[1] ?? 0), 0);
+    .filter(f => f.endsWith('.tsx') && !SKIP_FILES.test(f));
+  let total = 0;
+  for (const file of files) {
+    let source: string;
+    try {
+      source = readFileSync(join(REPO_ROOT, file), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const line of source.split('\n')) {
+      if (!line.includes('title={')) continue;
+      TITLE_PROP_PATTERN.lastIndex = 0;
+      while (TITLE_PROP_PATTERN.exec(line) !== null) total += 1;
+    }
+  }
+  return total;
 }
 
 describe('native title tooltip ratchet (generator rule 14)', () => {

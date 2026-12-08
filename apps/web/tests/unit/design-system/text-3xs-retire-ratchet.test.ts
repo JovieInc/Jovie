@@ -12,28 +12,37 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..', '..', '..');
 const BASELINE_PATH = join(__dirname, 'text-3xs-retire.baseline.json');
 
+const CLASS_PATTERN = /\btext-3xs\b/g;
+const SKIP_FILES = /\.(test|stories|spec)\.tsx$/;
+const SKIP_DIRS =
+  /\/(demo|exp|fixtures|__tests__|node_modules|app\/ui\/|app\/sandbox\/|app\/brand\/)/;
+
+/** Same scope as lint-text-3xs / generator rule 11; avoid `rg` (not on CI runners). */
 function countText3xs(): number {
-  const out = execFileSync(
-    'rg',
-    [
-      '-c',
-      'text-3xs',
-      'apps/web/components',
-      'packages/ui',
-      '--glob',
-      '*.tsx',
-      '--glob',
-      '!*.test.*',
-      '--glob',
-      '!*.stories.*',
-    ],
-    { cwd: REPO_ROOT, encoding: 'utf8' }
-  );
-  return out
-    .trim()
+  const out = execFileSync('git', ['ls-files', 'apps/web', 'packages/ui'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const files = out
     .split('\n')
-    .filter(Boolean)
-    .reduce((sum, line) => sum + Number(line.split(':')[1] ?? 0), 0);
+    .filter(f => f.endsWith('.tsx'))
+    .filter(f => !SKIP_FILES.test(f) && !SKIP_DIRS.test(f));
+  let total = 0;
+  for (const file of files) {
+    let source: string;
+    try {
+      source = readFileSync(join(REPO_ROOT, file), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const line of source.split('\n')) {
+      if (!line.includes('text-3xs')) continue;
+      CLASS_PATTERN.lastIndex = 0;
+      while (CLASS_PATTERN.exec(line) !== null) total += 1;
+    }
+  }
+  return total;
 }
 
 describe('text-3xs retire ratchet (generator rule 11)', () => {
