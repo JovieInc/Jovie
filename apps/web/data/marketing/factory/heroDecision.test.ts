@@ -34,8 +34,8 @@ describe('factory hero decision', () => {
           "variant": "left-buttons",
         },
         {
-          "penId": "OxwR1",
-          "useWhen": "homepage only",
+          "penId": "bSK2m",
+          "useWhen": "homepage only (Pen cukwe frame)",
           "variant": "centered-homepage",
         },
         {
@@ -64,7 +64,7 @@ describe('factory hero decision', () => {
       ['split-link-claim', 'xm2iz'],
       ['left-content', 'WQe2p'],
       ['left-buttons', 'lnKPH'],
-      ['centered-homepage', 'OxwR1'],
+      ['centered-homepage', 'bSK2m'],
       ['npm-copy', 'KhYER'],
       ['f-layout-desktop-screenshot', 'joK4X'],
       ['mobile-390', 'qENyP'],
@@ -75,7 +75,7 @@ describe('factory hero decision', () => {
     [{ useCase: 'claim-conversion', conversion: 'claim-profile' }, 'xm2iz'],
     [{ useCase: 'informational' }, 'WQe2p'],
     [{ useCase: 'two-actions', actionCount: 2 }, 'lnKPH'],
-    [{ useCase: 'homepage', route: '/' }, 'OxwR1'],
+    [{ useCase: 'homepage', route: '/' }, 'bSK2m'],
     [
       {
         useCase: 'copy-command',
@@ -140,7 +140,7 @@ describe('hero code bindings', () => {
       )
     ).toMatchInlineSnapshot(`
       {
-        "centered-homepage": null,
+        "centered-homepage": "centered-search",
         "f-layout-desktop-screenshot": "split-screenshot-right",
         "left-buttons": null,
         "left-content": "left-none",
@@ -219,7 +219,7 @@ describe('route hero audit', () => {
     // mismatch means the route chose a hero the table does not allow.
     expect(summary).toMatchInlineSnapshot(`
       {
-        "/": "wrong-variant: left-none -> centered-homepage",
+        "/": "ok: centered-homepage",
         "/about": "ok: left-content",
         "/alternatives/*": "ok: left-content",
         "/artist-notifications": "ok: f-layout-desktop-screenshot",

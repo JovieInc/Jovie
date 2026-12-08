@@ -364,13 +364,10 @@ test('flags a drifted homepage H1', () => {
     name: 'Home',
   });
   assert.match(
-    lintRaw(home('Make your work easy to find')),
-    /homepage H1 is "Make your work easy to find"/
+    lintRaw(home('Your catalog, always on')),
+    /homepage H1 is "Your catalog, always on"/
   );
-  assert.doesNotMatch(
-    lintRaw(home('Make your work easy to find.')),
-    /homepage H1/
-  );
+  assert.doesNotMatch(lintRaw(home('Your catalog, always on.')), /homepage H1/);
 });
 
 test('flags fake 3D controls but allows flat pills with a separation shadow', () => {

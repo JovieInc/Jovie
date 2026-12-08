@@ -28,6 +28,10 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
+  workspace: capture(
+    'dashboard-releases-sidebar-desktop',
+    'Jovie on desktop: Tim White’s releases workspace with sidebar and catalog.'
+  ),
   releases: capture(
     'dashboard-releases-desktop',
     'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'

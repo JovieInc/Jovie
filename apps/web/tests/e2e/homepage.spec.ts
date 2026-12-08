@@ -3,7 +3,6 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -75,17 +74,10 @@ test.describe('Homepage', () => {
     ).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 
-    const claim = getClaimProfileIntent();
     const cta = page.getByTestId('homepage-primary-cta');
-    await expect(cta).toHaveText(claim.label);
-    await expect(cta).toHaveAttribute('href', claim.href);
-    const live = page.getByTestId('homepage-hero-live-profile');
-    await expect(live).toHaveText(COPY.hero.secondaryAction);
-    await expect(live).toHaveAttribute(
-      'href',
-      TIM_WHITE_PROFILE.publicProfilePath
-    );
-    await expect(page.getByPlaceholder('Search your name')).toHaveCount(0);
+    await expect(cta).toHaveText('Find me');
+    await expect(page.getByPlaceholder('Search your name')).toBeVisible();
+    await expect(page.getByTestId('homepage-hero-live-profile')).toHaveCount(0);
   });
 
   test('sends every claim action to /start and shows no prices', async ({

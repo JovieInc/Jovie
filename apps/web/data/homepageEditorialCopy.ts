@@ -46,16 +46,15 @@ export const HOMEPAGE_EDITORIAL_COPY = {
       'Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.',
   },
   hero: {
-    headline: 'Make your work easy to find.',
+    headline: 'Your catalog, always on.',
     subhead:
-      'Claim your name. Jovie makes you easy to reach, for people and for agents.',
+      "Jovie is an always-on marketing department that turns what you've already made into growth loops with your fans.",
     primaryAction: 'Join the waitlist',
     primaryHref: `#${HOMEPAGE_INVITE_ANCHOR}`,
     secondaryAction: 'See a live profile',
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
-    // Names what the real captures show: the releases list and The Deep End.
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
+    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} releases workspace`,
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],
@@ -147,7 +146,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
 export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
   Record<string, readonly string[]>
 > = {
-  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Make your work', 'easy to find.'],
+  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Your catalog,', 'always on.'],
   [HOMEPAGE_EDITORIAL_COPY.profile.headline]: [
     'One name.',
     'Found everywhere.',

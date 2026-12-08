@@ -1,23 +1,25 @@
 // @coverage-via apps/web/tests/unit/home/homepage-contract.test.tsx
 import { Button, Input } from '@jovie/ui';
-import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { WaitlistRoleForm } from '@/components/features/waitlist/WaitlistRoleForm';
+import {
+  HOMEPAGE_CERTIFIED_CONTEXT,
+  HOMEPAGE_CERTIFIED_EVENTS,
+} from '@/data/homepageCertifiedOptimization';
 import {
   HOMEPAGE_EDITORIAL_COPY,
   HOMEPAGE_HEADLINE_BREAKS,
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
-import {
-  isHomepageStartCtaEnabled,
-  resolveHomepageHeroPrimaryAction,
-} from '@/data/homepageStartCta';
+import { HOMEPAGE_SEARCH_COPY } from '@/data/homepageSearchCopy';
+import { isHomepageStartCtaEnabled } from '@/data/homepageStartCta';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
+import { HomepageCertifiedExposure } from './HomepageCertifiedExposure';
+import { HomepagePrimaryAction } from './HomepagePrimaryAction';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
 import './v3/product-ui.css';
@@ -103,109 +105,80 @@ function ChapterRule({
 }
 
 /**
- * Hero: the locked line beside the lede and actions, then Jovie for Mac shot
- * straight on, its release page lifted out of the window, standing in one
- * key light from above. No rings or glow blobs: hairline light, edge and shadow only.
+ * Hero (Pen `cukwe` / landing.homepage): centered headline and lede, one name
+ * search into `/start`, then the real releases workspace in a key light. Pen
+ * node bSK2m on frame Desktop 1440; golden-path still
+ * docs/pen-stills/golden-path/landing.homepage.dark.1440.png.
  */
 export function HomepageStoryHero({
   copy = HOMEPAGE_EDITORIAL_COPY.hero,
   headingId = 'home-hero-heading',
-  chapters = DEFAULT_CHAPTERS,
 }: Readonly<{
   copy?: HeroCopy;
   headingId?: string;
+  /** @deprecated Chapter index removed from the hero in Pen cukwe. */
   chapters?: readonly HomepageChapter[];
 }>) {
-  const primary = resolveHomepageHeroPrimaryAction(copy);
   return (
     <section
       data-pen-section='hero'
       data-testid='marketing-section-hero'
-      data-marketing-variant='left-none'
+      data-marketing-variant='centered-search'
       data-accent='ion'
       data-marketing-owner={OWNER}
       aria-labelledby={headingId}
-      className='hv3 hv3-hero marketing-hero-dock'
+      className='hv3 hv3-hero hv3-hero--cukwe marketing-hero-dock'
     >
+      <HomepageCertifiedExposure />
+      <div aria-hidden className='hv3-keylight hv3-keylight--cukwe' />
       <div className='hv3-hero__copy'>
         <h1
           id={headingId}
           className='hv3-display marketing-hero-headline text-balance'
         >
-          {lines(HOMEPAGE_EDITORIAL_COPY.hero.headline)}
+          {lines(copy.headline)}
         </h1>
-        <div className='hv3-hero__side'>
-          <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
-          <div className='hv3-ctas'>
-            <Link
-              href={primary.href}
-              prefetch={false}
-              className='hv3-btn hv3-btn--primary'
-              data-testid='homepage-primary-cta'
-              data-primary-action='true'
-            >
-              {primary.label}
-            </Link>
-            <Link
-              href={copy.secondaryHref}
-              prefetch={false}
-              className='hv3-btn hv3-btn--ghost'
-              data-testid='homepage-hero-live-profile'
-            >
-              {copy.secondaryAction}
-              <ArrowRight className='size-4' aria-hidden />
-            </Link>
-          </div>
-          {primary.showInviteNote ? (
-            <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
-          ) : null}
+        <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
+        <div
+          className='hv3-hero__search'
+          data-testid='homepage-editorial-hero-search'
+        >
+          <HomepagePrimaryAction
+            appearance='editorial'
+            inputId='homepage-name-search'
+            placeholder={HOMEPAGE_SEARCH_COPY.placeholder}
+            submitLabel='Find me'
+            submitTestId='homepage-primary-cta'
+            submitAnalytics={{
+              eventName: HOMEPAGE_CERTIFIED_EVENTS.SEARCH_SUBMITTED,
+              properties: {
+                ...HOMEPAGE_CERTIFIED_CONTEXT,
+                placement: 'hero',
+              },
+            }}
+          />
         </div>
       </div>
-      {/* Product mockups under the 3D camera: their boxes overlap by projection,
-          not by layout, so the DOM layout detectors skip them. */}
       <div
         className='hv3-stage hv3-stage--hero'
         data-dom-certification='ignore'
       >
-        {/* The key light: one Ion wedge from above the frame, falling onto the
-            selected release. The window stands in it; it shows only as haze
-            above the window and as spill below it. */}
-        <div aria-hidden className='hv3-keylight' />
         <div
-          className='hv3-rig hv3-rig--hero'
+          className='hv3-rig hv3-rig--hero hv3-rig--workspace'
           role='img'
           aria-label={COPY.hero.windowLabel}
         >
           <div className='hv3-window hv3-edge'>
             <RealCapture
-              capture='releases'
+              capture='workspace'
               decorative
               priority
-              sizes='(min-width: 1024px) 70vw, 100vw'
+              sizes='(min-width: 1024px) 75rem, 100vw'
             />
             <div className='hv3-sheen' />
           </div>
-          {/* What a listener gets from the selected row: its release page,
-              on the third column, down to its first listen rows. */}
-          <div
-            aria-hidden
-            className='hv3-lift hv3-lift--page hv3-edge'
-            data-hv3-parallax
-          >
-            <div className='hv3-phone hv3-phone--hero'>
-              <RealCapture capture='releasePage' decorative priority />
-            </div>
-          </div>
         </div>
       </div>
-      <nav className='hv3-index' aria-label={COPY.chaptersLabel}>
-        {chapters.map(chapter => (
-          <a key={chapter.id} href={`#${chapter.anchor}`} className='hv3-mono'>
-            <b>{chapter.number}</b>
-            {chapter.label}
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }
