@@ -10,7 +10,10 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..');
 
-const sourcePath = resolve(REPO_ROOT, 'fixtures/agents-md-pre-split/AGENTS.md');
+const sourcePath = resolve(
+  HERE,
+  'fixtures/agents-md-pre-split-AGENTS.md'
+);
 const manifest = JSON.parse(
   readFileSync(resolve(HERE, 'agents-split-manifest.json'), 'utf8')
 );
