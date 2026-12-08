@@ -413,7 +413,7 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
   },
   'apps/web/app/app/(shell)/dashboard/audience/page.tsx': {
     conceptId: '/app/contacts',
-    redirectTo: '/app/audience',
+    redirectTo: '/app/contacts?tab=audience',
   },
   'apps/web/app/app/(shell)/dashboard/catalog-scan/page.tsx': {
     conceptId: '/app/presence',

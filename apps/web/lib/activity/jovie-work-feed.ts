@@ -493,7 +493,7 @@ export function mapFanNotificationToJovieWorkItem(input: {
     icon: 'notification',
     timestamp,
     statusLabel: phaseToStatusLabel(phase),
-    href: APP_ROUTES.AUDIENCE,
+    href: APP_ROUTES.CONTACTS_AUDIENCE,
   };
 }
 

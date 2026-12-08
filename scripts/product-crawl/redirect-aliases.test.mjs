@@ -132,7 +132,7 @@ test('an admin page that sent the non-admin test identity to /app is not covered
 test('a reviewed alias that landed on its declared target is redirected as expected', () => {
   const pages = [
     signedInAt('/app/settings', '/app/settings/account'),
-    // A chain: /app/dashboard/audience -> /app/audience -> /app/contacts.
+    // Legacy audience aliases land on Contacts with tab=audience.
     signedInAt('/app/dashboard/audience', '/app/contacts?tab=audience'),
     // The same alias landing elsewhere is a failure, not a pass.
     signedInAt('/app/threads', '/app/library'),

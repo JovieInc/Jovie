@@ -10,6 +10,12 @@ import AudiencePage, {
 } from '@/app/app/(shell)/audience/page';
 
 describe('legacy audience route', () => {
+  it('redirects bare /app/audience links to the canonical Contacts audience tab', () => {
+    expect(buildAudienceContactsRedirectPath({})).toBe(
+      APP_ROUTES.CONTACTS_AUDIENCE
+    );
+  });
+
   it('preserves audience state while moving it into Contacts', () => {
     expect(
       buildAudienceContactsRedirectPath({

@@ -13,6 +13,7 @@ import {
   updateAllowProfilePhotoDownloads,
   updateShowOldReleases,
 } from '@/app/app/(shell)/dashboard/actions/creator-profile';
+import { APP_ROUTES } from '@/constants/routes';
 import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
@@ -1122,5 +1123,11 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
     expect(screen.getByTestId('bio-value').parentElement).toBe(aboutContent);
     expect(status).toHaveClass('h-7', 'shrink-0', 'overflow-hidden');
+  });
+});
+
+describe('ProfileContactSidebar audience navigation', () => {
+  it('routes pay traffic analytics to the Contacts audience workspace', () => {
+    expect(APP_ROUTES.CONTACTS_AUDIENCE).toBe('/app/contacts?tab=audience');
   });
 });

@@ -872,7 +872,7 @@ export function ProfileContactSidebar({
   }, [monetizationSummary, router]);
 
   const handleViewAnalytics = useCallback(() => {
-    router.push(APP_ROUTES.AUDIENCE);
+    router.push(APP_ROUTES.CONTACTS_AUDIENCE);
   }, [router]);
 
   const leaveEditMode = useCallback(() => {

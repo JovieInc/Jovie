@@ -46,6 +46,16 @@ describe('legacy dashboard redirect stubs', () => {
     );
   });
 
+  it('sends legacy dashboard audience traffic to the canonical Contacts audience tab', async () => {
+    const { default: LegacyDashboardAudiencePage } = await import(
+      '../../../app/app/(shell)/dashboard/audience/page'
+    );
+
+    LegacyDashboardAudiencePage();
+
+    expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.CONTACTS_AUDIENCE);
+  });
+
   it('sends tracks traffic to the library table mode with the audio tab preselected (JOV-4846)', async () => {
     const { default: TracksPage } = await import(
       '../../../app/app/(shell)/tracks/page'

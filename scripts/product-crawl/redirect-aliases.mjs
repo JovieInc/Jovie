@@ -43,7 +43,7 @@ export const REDIRECT_ALIASES = Object.freeze({
   '/app/admin/releases': '/app/ov/people',
   '/app/audience': '/app/contacts',
   '/app/contact': '/app/settings/contacts',
-  '/app/dashboard/audience': '/app/audience',
+  '/app/dashboard/audience': '/app/contacts',
   '/app/dashboard/catalog-scan': '/app/presence',
   '/app/dashboard/contacts': '/app/settings/contacts',
   '/app/dashboard/insights': '/app/insights',

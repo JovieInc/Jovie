@@ -135,7 +135,7 @@ export function SettingsPaySection() {
   }, [router, summary]);
 
   const handleViewAnalytics = useCallback(() => {
-    router.push(APP_ROUTES.AUDIENCE);
+    router.push(APP_ROUTES.CONTACTS_AUDIENCE);
   }, [router]);
 
   return (

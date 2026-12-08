@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import ContactPage from '@/app/app/(shell)/contact/page';
+import LegacyDashboardAudiencePage from '@/app/app/(shell)/dashboard/audience/page';
 import DashboardChatPage from '@/app/app/(shell)/dashboard/chat/page';
 import DashboardContactsPage from '@/app/app/(shell)/dashboard/contacts/page';
 import DashboardLinksPage from '@/app/app/(shell)/dashboard/links/page';
@@ -37,6 +38,31 @@ beforeEach(() => {
 });
 
 describe('shell alias redirects', () => {
+  it('redirects legacy analytics aliases straight to the Contacts audience tab', async () => {
+    const nextConfigModule = await import('../../../next.config.js');
+    const nextConfig = nextConfigModule.default ?? nextConfigModule;
+    const redirects = (await nextConfig.redirects()) as RedirectRule[];
+
+    for (const source of ['/app/analytics', '/app/dashboard/analytics']) {
+      expect(redirects.find(redirect => redirect.source === source)).toEqual({
+        source,
+        destination: APP_ROUTES.CONTACTS_AUDIENCE,
+        permanent: false,
+      });
+    }
+
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://jov.ie/app/analytics?view=identified',
+      nextConfig: { redirects: nextConfig.redirects },
+    });
+
+    expect(response.status).toBe(307);
+    const redirectUrl = new URL(getRedirectUrl(response)!);
+    expect(redirectUrl.pathname).toBe(APP_ROUTES.CONTACTS);
+    expect(redirectUrl.searchParams.get('tab')).toBe('audience');
+    expect(redirectUrl.searchParams.get('view')).toBe('identified');
+  });
+
   it('redirects the legacy appearance alias to Account without a page stub', async () => {
     const nextConfigModule = await import('../../../next.config.js');
     const nextConfig = nextConfigModule.default ?? nextConfigModule;
@@ -200,6 +226,14 @@ describe('shell alias redirects', () => {
     expect(destination.pathname).toBe(APP_ROUTES.SETTINGS_PROFILE);
     expect(destination.searchParams.get('tab')).toBe('earn');
     expect(destination.hash).toBe('#pay');
+  });
+
+  it('routes the legacy dashboard audience alias to the Contacts audience tab', () => {
+    expect(() => LegacyDashboardAudiencePage()).toThrow(
+      `REDIRECT:${APP_ROUTES.CONTACTS_AUDIENCE}`
+    );
+
+    expect(redirectMock).toHaveBeenCalledTimes(1);
   });
 
   it('routes legacy dashboard chat through the shell and preserves query params', async () => {

@@ -90,7 +90,7 @@ it('roams navigation rows with the arrow keys inside the rail', async () => {
         <nav aria-label='Primary'>
           <Link href='/app'>Home</Link>
           <Link href='/app/library'>Library</Link>
-          <Link href='/app/audience'>Audience</Link>
+          <Link href='/app/contacts?tab=audience'>Audience</Link>
         </nav>
       </Sidebar>
     </SidebarProvider>

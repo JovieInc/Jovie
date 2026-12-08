@@ -49,6 +49,7 @@ export const APP_ROUTES = {
   RELEASES: '/app/releases',
   TOUR_DATES: '/app/tour-dates',
   CALENDAR: '/app/calendar',
+  /** Legacy audience path. Redirect stub only — use CONTACTS_AUDIENCE for navigation. */
   AUDIENCE: '/app/audience',
   EARNINGS: '/app/earnings',
   /** Private Money overview — individual financial owner only (JOV-4618). */
