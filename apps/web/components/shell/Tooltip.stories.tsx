@@ -35,12 +35,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Label: Story = {};
 
-export const Shortcut: Story = {
-  args: {
-    shortcut: { keys: 'G A', description: 'Open audience' },
-  },
-};
-
 export const LongLabel: Story = {
   args: {
     label: 'Ask Jovie about audience engagement over the last quarter',
@@ -91,7 +85,6 @@ export const Rtl: Story = {
       </Button>
     ),
     label: 'افتح صفحة الجمهور لمراجعة التفاعل خلال الربع الأخير',
-    shortcut: { keys: 'G A', description: 'افتح الجمهور' },
   },
   render: args => (
     <RtlDocument>
