@@ -18,6 +18,8 @@ export const NON_RENDERING_FILES = new Set([
   ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',
+  'apps/web/lib/discography/release-track-loader.ts',
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
