@@ -50,10 +50,7 @@ test.describe('Onboarding Completion & Empty States', () => {
 
   test.beforeEach(async ({ page }) => {
     if (!hasRealEnv()) {
-      test.skip(true, 'Real Clerk/DB env vars not configured');
-    }
-    if (process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true') {
-      test.skip(true, 'Clerk testing setup was not successful');
+      throw new Error('An isolated test database is required');
     }
 
     // Clean up before each test to avoid cap/rate-limit issues
@@ -241,10 +238,7 @@ test.describe('Onboarding State Persistence', () => {
 
   test('mid-flow abandon preserves state on return', async ({ page }) => {
     if (!hasRealEnv()) {
-      test.skip(true, 'Real Clerk/DB env vars not configured');
-    }
-    if (process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true') {
-      test.skip(true, 'Clerk testing setup was not successful');
+      throw new Error('An isolated test database is required');
     }
 
     await purgeStaleClerkTestUsers();

@@ -25,7 +25,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   setupPageMonitoring,
   smokeNavigateWithRetry,
@@ -45,7 +45,6 @@ test.describe('DSP enrichment status API', () => {
   test.setTimeout(60_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -241,7 +240,6 @@ test.describe('MusicFetch error handling — chaos', () => {
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     test.skip(
       IS_FAST_ITERATION,
       'Chaos tests run in the full resilience suite'
@@ -373,8 +371,7 @@ test.describe('MusicFetch platform coverage — DB verification', () => {
   }) => {
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) {
-      test.skip(true, 'DATABASE_URL not configured');
-      return;
+      throw new Error('DATABASE_URL not configured');
     }
 
     const sql = neon(databaseUrl);

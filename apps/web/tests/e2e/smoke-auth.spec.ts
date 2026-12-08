@@ -24,23 +24,6 @@ const TEST_AUTH_BYPASS_ENABLED = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
  * @smoke
  */
 
-function hasRealClerkConfig(): boolean {
-  if (TEST_AUTH_BYPASS_ENABLED) {
-    return true;
-  }
-
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-  const sk = process.env.CLERK_SECRET_KEY ?? '';
-  return (
-    pk.length > 0 &&
-    sk.length > 0 &&
-    !pk.toLowerCase().includes('dummy') &&
-    !pk.toLowerCase().includes('mock') &&
-    !sk.toLowerCase().includes('dummy') &&
-    !sk.toLowerCase().includes('mock')
-  );
-}
-
 async function assertDashboardRouteLoaded(
   page: import('@playwright/test').Page,
   path: string,
@@ -128,24 +111,6 @@ test.describe('Dashboard Navigation @smoke', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ page }) => {
-    if (!hasRealClerkConfig()) {
-      test.skip(true, 'No real Clerk config');
-      return;
-    }
-    if (
-      !TEST_AUTH_BYPASS_ENABLED &&
-      process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true'
-    ) {
-      test.skip(true, 'Auth setup not available');
-      return;
-    }
-
-    const username = process.env.E2E_CLERK_USER_USERNAME;
-    if (!username) {
-      test.skip(true, 'No E2E credentials');
-      return;
-    }
-
     await page.route('**/api/profile/view', r =>
       r.fulfill({ status: 200, body: '{}' })
     );
@@ -229,8 +194,7 @@ test.describe('Dashboard Navigation @smoke', () => {
       await ensureSignedInUser(page);
     } catch (error) {
       if (error instanceof ClerkTestError) {
-        test.skip(true, `Clerk auth failed: ${error.message}`);
-        return;
+        throw error;
       }
       // Don't silently skip on network errors — if sign-in fails after retries,
       // that's a real problem. Only Clerk SDK issues (ClerkTestError) warrant skipping.
@@ -274,8 +238,7 @@ test.describe('Dashboard Navigation @smoke', () => {
             await signInUser(page);
           } catch (error) {
             if (error instanceof ClerkTestError) {
-              test.skip(true, `Clerk auth failed: ${error.message}`);
-              return;
+              throw error;
             }
             throw error;
           }

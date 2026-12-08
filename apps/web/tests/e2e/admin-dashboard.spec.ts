@@ -35,7 +35,9 @@ test.describe('Admin Dashboard', () => {
   test.setTimeout(480_000); // 8 min: sign-in (180s) + admin page compilation
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasAdminCredentials(), 'Admin credentials not configured');
+    if (!hasAdminCredentials()) {
+      throw new Error('Admin credentials not configured');
+    }
 
     await signInAsAdmin(page);
   });

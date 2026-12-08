@@ -15,7 +15,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -84,12 +84,6 @@ function partitionByImpact(summaries: AxeViolationSummary[]) {
 
 test.describe('Chat /app/chat axe audit', () => {
   test.setTimeout(120_000);
-
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Clerk credentials not configured');
-    }
-  });
 
   test.beforeEach(async ({ page }) => {
     await ensureSignedInUser(page);

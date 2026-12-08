@@ -12,32 +12,10 @@ import {
   smokeNavigate,
 } from '../utils/smoke-test-utils';
 
-function hasRealClerkConfig(): boolean {
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-  const sk = process.env.CLERK_SECRET_KEY ?? '';
-  return (
-    pk.length > 0 &&
-    sk.length > 0 &&
-    !pk.toLowerCase().includes('dummy') &&
-    !pk.toLowerCase().includes('mock') &&
-    !sk.toLowerCase().includes('dummy') &&
-    !sk.toLowerCase().includes('mock')
-  );
-}
-
-function canRunAuthenticatedFixtures(): boolean {
-  return (
-    hasRealClerkConfig() &&
-    Boolean(process.env.E2E_CLERK_USER_USERNAME) &&
-    Boolean(process.env.DATABASE_URL) &&
-    process.env.CLERK_TESTING_SETUP_SUCCESS === 'true'
-  );
-}
-
 /**
  * Auth Flow Tests - Nightly
  *
- * Comprehensive authentication flow tests that require real Clerk credentials
+ * Comprehensive authentication flow tests using the Better Auth test bypass
  * and database access. Too slow and complex for smoke tests.
  *
  * @nightly
@@ -47,10 +25,6 @@ test.describe('Auth flows @nightly', () => {
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
-
-    if (!canRunAuthenticatedFixtures()) {
-      test.skip();
-    }
 
     const { getContext, cleanup } = setupPageMonitoring(page);
 

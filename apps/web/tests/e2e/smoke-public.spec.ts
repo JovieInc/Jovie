@@ -308,12 +308,6 @@ test('signin and signup pages load without server errors', async ({ page }) => {
   test.setTimeout(120_000);
   await blockAnalytics(page);
 
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-  if (!pk || pk.includes('mock') || pk.includes('dummy')) {
-    test.skip(true, 'No real Clerk config');
-    return;
-  }
-
   for (const route of ['/signin', '/sign-up']) {
     let response: Awaited<ReturnType<typeof page.goto>>;
     try {

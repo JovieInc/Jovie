@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { getDeterministicDevTestAuthPersonaUserId } from '@/lib/auth/dev-test-auth-identity';
+import {
+  DEFAULT_DEV_TEST_AUTH_EMAILS,
+  getDeterministicDevTestAuthPersonaUserId,
+} from '@/lib/auth/dev-test-auth-identity';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
 import {
   TEST_AUTH_BYPASS_MODE,
@@ -25,8 +28,7 @@ export {
 // Better Auth test helper (Clerk → Better Auth migration, commit ⑩)
 // ============================================================================
 // Replaces the 1354-line `clerk-auth.ts` with a <400-line BA-native helper.
-// First-class names are Better Auth (`hasTestAuthCredentials` /
-// `TestAuthError`). Clerk-era aliases remain so existing specs do not churn.
+// Better Auth sessions use deterministic personas; missing auth fails the test.
 //
 // Under Better Auth the E2E auth path is:
 //   1. Navigate to `/api/dev/test-auth/enter?persona=creator&redirect=/app`
@@ -78,9 +80,6 @@ export function hasTestAuthCredentials(): boolean {
   return isTestAuthBypassEnabled();
 }
 
-/** @deprecated Use `hasTestAuthCredentials`. */
-export const hasClerkCredentials = hasTestAuthCredentials;
-
 export function hasAdminCredentials(): boolean {
   return isTestAuthBypassEnabled();
 }
@@ -90,8 +89,8 @@ export function getAdminCredentials(): {
   readonly password: string;
 } {
   return {
-    username: process.env.E2E_CLERK_USER_USERNAME ?? 'test-admin',
-    password: process.env.E2E_CLERK_USER_PASSWORD ?? 'test-password',
+    username: DEFAULT_DEV_TEST_AUTH_EMAILS.admin,
+    password: '',
   };
 }
 
@@ -123,11 +122,7 @@ export function hasClerkOriginMismatchSignal(
 export function canFallbackToBypassUserId(
   persona: DevTestAuthPersona | null
 ): boolean {
-  return Boolean(
-    persona ||
-      process.env.E2E_BETTER_AUTH_USER_ID ||
-      process.env.E2E_CLERK_USER_ID
-  );
+  return Boolean(persona || process.env.E2E_BETTER_AUTH_USER_ID);
 }
 
 export function resolveBypassFallbackUserId(
@@ -135,14 +130,10 @@ export function resolveBypassFallbackUserId(
   overrideUserId?: string | null
 ): string {
   if (overrideUserId) return overrideUserId;
-  const envUserId =
-    process.env.E2E_BETTER_AUTH_USER_ID ?? process.env.E2E_CLERK_USER_ID;
+  const envUserId = process.env.E2E_BETTER_AUTH_USER_ID;
   if (envUserId) return envUserId;
   if (persona) {
-    return getDeterministicDevTestAuthPersonaUserId(
-      persona,
-      process.env.E2E_CLERK_ADMIN_USERNAME
-    );
+    return getDeterministicDevTestAuthPersonaUserId(persona);
   }
   throw new TestAuthError(
     'E2E_BETTER_AUTH_USER_ID or persona is required for test auth bypass.',

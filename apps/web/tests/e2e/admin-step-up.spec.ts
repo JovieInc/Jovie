@@ -193,7 +193,9 @@ async function openGrowthVerification(page: Page) {
 
 test.describe('Admin passkey step-up (JOV-6892)', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasAdminCredentials(), 'Admin credentials not configured');
+    if (!hasAdminCredentials()) {
+      throw new Error('Admin credentials not configured');
+    }
     await signInAsAdmin(page);
   });
 

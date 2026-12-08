@@ -60,7 +60,9 @@ test.describe('Admin GTM Health @smoke', () => {
     // The shared storage state carries the lane's creator persona; admin
     // surfaces redirect non-admins to /app, so establish the admin session
     // before the first navigation (JOV-4326).
-    test.skip(!hasAdminCredentials(), 'Admin auth not available');
+    if (!hasAdminCredentials()) {
+      throw new Error('Admin auth not available');
+    }
     await signInAsAdmin(page);
   });
 

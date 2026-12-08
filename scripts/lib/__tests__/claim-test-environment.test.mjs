@@ -9,6 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { checkClaimTestEnvironment } from '../../claim-test-environment.mjs';
 import { validateClaimTestEnvironment } from '../claim-test-environment.mjs';
 import { buildPreviewEnvAdmission } from '../preview-env-contract.mjs';
 
@@ -82,6 +83,30 @@ describe('claim test environment binding', () => {
       databaseContentsVerified: false,
       outboundEvidence: 'credential-presence-only',
     });
+  });
+  it('accepts API-bound run-owned branch metadata without production credentials', () => {
+    const input = valid();
+    input.protectedDatabaseUrls = [];
+    input.branchIsolation = {
+      branchId: input.expected.branchId,
+      branchName: input.expected.branchName,
+      hosts: ['ep-synthetic.us-east-2.aws.neon.tech'],
+    };
+    expect(check(input).ok).toBe(true);
+    expect(check(input).liveBranchIdentityVerified).toBe(true);
+    for (const changed of [
+      { branchId: 'br-other' },
+      { branchName: 'main' },
+      { hosts: ['ep-main.neon.tech'] },
+    ]) {
+      const invalid = {
+        ...input,
+        branchIsolation: { ...input.branchIsolation, ...changed },
+      };
+      expect(check(invalid).blockers).toContain(
+        'live_branch_identity_mismatch'
+      );
+    }
   });
   it.each(['ep-synthetic.us-east-2.aws', 'ep-synthetic-pooler.us-east-2.aws'])(
     'rejects the protected target through either Neon hostname: %s',
@@ -270,8 +295,30 @@ describe('runner preflight and workflow boundary', () => {
     expect(child.stdout + child.stderr + JSON.stringify(saved)).not.toContain(
       'postgresql://'
     );
-    return { child, saved };
+    return { child, saved, env };
   }
+  it('passes live endpoint isolation into the real file-reading preflight', () => {
+    const { env } = run();
+    delete env.PROTECTED_DATABASE_URL;
+    const input = valid();
+    const branchIsolation = {
+      branchId: input.expected.branchId,
+      branchName: input.expected.branchName,
+      hosts: ['ep-synthetic.us-east-2.aws.neon.tech'],
+    };
+    expect(checkClaimTestEnvironment(env, { branchIsolation }).ok).toBe(true);
+    expect(
+      checkClaimTestEnvironment(env, {
+        branchIsolation: { ...branchIsolation, hosts: ['ep-main.neon.tech'] },
+      }).ok
+    ).toBe(false);
+    expect(
+      checkClaimTestEnvironment({
+        ...env,
+        CLAIM_CONNECTION_FILE: '/missing/fixture',
+      }).ok
+    ).toBe(false);
+  });
   it('executes the real CLI and records bounded bypass evidence', () => {
     const { child, saved } = run();
     expect(child.status).toBe(0);

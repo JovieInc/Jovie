@@ -125,8 +125,8 @@ jobs:
           CLAIM_EXPECTED_BRANCH_NAME: claim-dogfood-${{ github.run_id }}-${{ github.run_attempt }}
           CLAIM_APP_ORIGIN: http://localhost:3260
           CLAIM_AUTH_MODE: local-test-auth-bypass
-          PROTECTED_DATABASE_URL: ${{ secrets.DATABASE_URL_MAIN }}
-          PROTECTED_FALLBACK_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv

@@ -1,9 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import {
-  ensureSignedInUser,
-  getAdminCredentials,
-  hasClerkCredentials,
-} from '../helpers/auth';
+import { ensureSignedInUser, setTestAuthBypassSession } from '../helpers/auth';
 import {
   DASHBOARD_ROUTE_MATRIX,
   getRoutePaths,
@@ -398,14 +394,11 @@ async function navigateChaosRoute(
  * Throws if credentials are missing or sign-in fails — chaos tests must not silently skip.
  */
 async function setupChaosAuth(page: Page, useAdmin = false): Promise<void> {
-  if (!hasClerkCredentials()) {
-    throw new Error(
-      'Chaos tests require Clerk credentials. Ensure E2E_CLERK_USER_USERNAME, E2E_CLERK_USER_PASSWORD, and CLERK_TESTING_SETUP_SUCCESS are set. Run with: doppler run -- pnpm exec playwright test'
-    );
+  if (useAdmin) {
+    await setTestAuthBypassSession(page, 'admin');
+  } else {
+    await ensureSignedInUser(page);
   }
-
-  const credentials = useAdmin ? getAdminCredentials() : undefined;
-  await ensureSignedInUser(page, credentials);
 }
 
 // ============================================================================

@@ -66,8 +66,7 @@ test.describe('Tipping MVP', () => {
         // Skip if no database or testartist profile doesn't exist.
         if (!hasDatabase) {
           console.log('⚠ Skipping tipping test — no database configured');
-          test.skip();
-          return;
+          throw new Error('Required E2E credentials unavailable');
         }
 
         // Create a mock profile with Venmo link (kept for reference but doesn't affect SSR)
@@ -196,8 +195,7 @@ test.describe('Tipping MVP', () => {
 
       test('generates and displays QR code on desktop', async ({ page }) => {
         if (!hasDatabase) {
-          test.skip();
-          return;
+          throw new Error('Required E2E credentials unavailable');
         }
 
         // Set viewport to desktop size
@@ -285,8 +283,7 @@ test.describe('Tipping MVP', () => {
 
       test('selects amount and opens Venmo link', async ({ page, context }) => {
         if (!hasDatabase) {
-          test.skip();
-          return;
+          throw new Error('Required E2E credentials unavailable');
         }
 
         await page.route('**/api/profile/view', route =>
@@ -355,8 +352,7 @@ test.describe('Tipping MVP', () => {
         page,
       }) => {
         if (!hasDatabase) {
-          test.skip();
-          return;
+          throw new Error('Required E2E credentials unavailable');
         }
 
         await page.route('**/api/profile/view', route =>

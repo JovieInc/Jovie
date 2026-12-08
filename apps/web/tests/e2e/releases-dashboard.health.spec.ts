@@ -4,7 +4,7 @@ import {
   disabledRuleIds,
   wcag22AaAxeOptions,
 } from '@/lib/a11y-gates/wcag-standard.cjs';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import { assertFastPageLoad } from './utils/performance-assertions';
 import {
   assertNoCriticalErrors,
@@ -176,14 +176,6 @@ test.describe('Releases Dashboard Health', () => {
   test('real route stays healthy and exposes an explicit content state', async ({
     page,
   }, testInfo) => {
-    if (!hasClerkCredentials()) {
-      test.skip(
-        true,
-        'Authenticated releases health requires Clerk credentials'
-      );
-      return;
-    }
-
     await stubPassiveTracking(page);
     await ensureSignedInUser(page);
     const { getContext, cleanup } = setupPageMonitoring(page);

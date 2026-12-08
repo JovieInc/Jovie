@@ -505,7 +505,9 @@ test.describe('Anti-Cloaking Link Wrapping', () => {
       );
 
       // This test needs database to create wrapped links
-      test.skip(!hasDatabase, 'Requires database for wrapped links');
+      if (!hasDatabase) {
+        throw new Error('Requires database for wrapped links');
+      }
 
       const linkResponse = await createWrappedLink(page, {
         url: TEST_URLS.normal,

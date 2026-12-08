@@ -18,7 +18,6 @@ import type {
 } from '@/lib/tasks/types';
 import {
   ensureSignedInUser,
-  hasClerkCredentials,
   resolveBypassFallbackUserId,
 } from '../helpers/auth';
 
@@ -531,14 +530,6 @@ test.describe('Tasks layout', () => {
   test.describe.configure({ timeout: 180_000 });
 
   test.beforeEach(async ({ page }, testInfo) => {
-    if (
-      process.env.E2E_USE_TEST_AUTH_BYPASS !== '1' &&
-      !hasClerkCredentials()
-    ) {
-      testInfo.skip();
-      return;
-    }
-
     await stubPassiveTracking(page);
     if (process.env.E2E_USE_TEST_AUTH_BYPASS === '1') {
       await seedTaskLayoutBypassSession(page);

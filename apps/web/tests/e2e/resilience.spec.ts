@@ -1,6 +1,6 @@
 import { expect, type Route, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 
 const FAST_ITERATION = process.env.E2E_FAST_ITERATION === '1';
 
@@ -66,7 +66,6 @@ test.describe('Slow network resilience', () => {
   test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -131,7 +130,6 @@ test.describe('API failure resilience', () => {
   test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -244,7 +242,6 @@ test.describe('Rapid navigation resilience', () => {
   test.setTimeout(480_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     await ensureSignedInUser(page);
   });
 
@@ -360,8 +357,6 @@ test.describe('Auth expiry resilience', () => {
     );
     test.setTimeout(120_000);
 
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
-
     // Start from an authenticated state. This test exercises session expiry,
     // not the initial sign-in flow itself.
     await ensureSignedInUser(page);
@@ -458,7 +453,6 @@ test.describe('MusicFetch enrichment chaos', () => {
   test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }) => {
-    test.skip(!hasClerkCredentials(), 'Clerk credentials not configured');
     test.skip(
       FAST_ITERATION,
       'MusicFetch chaos runs in the slower resilience lane'

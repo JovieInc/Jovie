@@ -867,7 +867,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       if (IS_REQUIRED_GOLDEN_PATH) {
         throw new Error('Required Golden Path is missing its real database');
       }
-      test.skip(true, 'Better Auth/DB env vars not configured');
+      throw new Error('Better Auth/DB env vars not configured');
     }
 
     if (

@@ -18,11 +18,7 @@
 
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import {
-  ensureSignedInUser,
-  hasClerkCredentials,
-  setTestAuthBypassSession,
-} from '../helpers/auth';
+import { ensureSignedInUser, setTestAuthBypassSession } from '../helpers/auth';
 import {
   chatComposerInputLocator,
   gotoAuthenticatedChatRoute,
@@ -55,12 +51,6 @@ async function authenticateAndGoToChat(
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Chat @smoke', () => {
-  test.beforeAll(() => {
-    if (!USE_TEST_AUTH_BYPASS && !hasClerkCredentials()) {
-      test.skip(true, 'No Clerk credentials and test auth bypass not enabled');
-    }
-  });
-
   test('chat page loads for authenticated user', async ({ page }) => {
     test.setTimeout(CHAT_SMOKE_TEST_TIMEOUT_MS);
 

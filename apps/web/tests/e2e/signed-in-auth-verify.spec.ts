@@ -9,35 +9,6 @@ import {
 
 const TEST_AUTH_BYPASS_ENABLED = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
 
-function hasRealClerkConfig(): boolean {
-  if (TEST_AUTH_BYPASS_ENABLED) {
-    return true;
-  }
-
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-  const sk = process.env.CLERK_SECRET_KEY ?? '';
-  return (
-    pk.length > 0 &&
-    sk.length > 0 &&
-    !pk.toLowerCase().includes('dummy') &&
-    !pk.toLowerCase().includes('mock') &&
-    !sk.toLowerCase().includes('dummy') &&
-    !sk.toLowerCase().includes('mock')
-  );
-}
-
-function canRunSignedInAuthVerification(): boolean {
-  if (TEST_AUTH_BYPASS_ENABLED) {
-    return true;
-  }
-
-  return (
-    hasRealClerkConfig() &&
-    Boolean(process.env.E2E_CLERK_USER_USERNAME) &&
-    process.env.CLERK_TESTING_SETUP_SUCCESS === 'true'
-  );
-}
-
 async function bootstrapSignedInSession(page: import('@playwright/test').Page) {
   if (TEST_AUTH_BYPASS_ENABLED) {
     await smokeNavigateWithRetry(
@@ -91,12 +62,6 @@ async function assertAuthenticatedApiAccess(
  * @smoke
  */
 test.describe('Signed-in auth verification @smoke', () => {
-  // Intentional conditional skip when Clerk credentials or dev test-auth bypass are unavailable. NOSONAR S1607
-  test.skip(
-    !canRunSignedInAuthVerification(),
-    'Requires Clerk test credentials or E2E_USE_TEST_AUTH_BYPASS=1'
-  ); // NOSONAR
-
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test('web signed-in auth start, session, API access, and sign-out', async ({

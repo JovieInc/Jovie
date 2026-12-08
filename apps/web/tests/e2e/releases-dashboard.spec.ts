@@ -1,9 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import {
-  ClerkTestError,
-  hasClerkCredentials,
-  signInUser,
-} from '../helpers/auth';
+import { signInUser } from '../helpers/auth';
 
 /**
  * Timeout constants for E2E tests.
@@ -197,55 +193,8 @@ async function openFirstReleaseSidebar(page: Page) {
 }
 
 test.describe('Releases dashboard', () => {
-  // Skip entire suite if Clerk auth fails during beforeEach
-  test.beforeEach(async ({ page }, testInfo) => {
-    const usingBypass = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
-
-    if (!hasClerkCredentials()) {
-      testInfo.skip();
-      return;
-    }
-
-    // Skip if Clerk setup wasn't successful (no real Clerk keys)
-    if (!usingBypass && process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true') {
-      console.warn(
-        `⚠ Skipping ${testInfo.title}: Clerk testing setup was not successful`
-      );
-      testInfo.skip();
-      return;
-    }
-
-    try {
-      await signInUser(page);
-    } catch (error) {
-      // Skip test if Clerk fails to load (e.g., CDN issues or setup issues)
-      if (
-        error instanceof ClerkTestError &&
-        (error.code === 'CLERK_NOT_READY' ||
-          error.code === 'CLERK_SETUP_FAILED')
-      ) {
-        console.warn(`⚠ Skipping ${testInfo.title}: ${error.message}`);
-        testInfo.skip();
-        return;
-      }
-
-      // Handle Webkit navigation race: signInUser's page.goto can be interrupted
-      // by a client-side redirect (e.g., Clerk redirecting to /app after sign-in)
-      const msg = error instanceof Error ? error.message : String(error);
-      if (
-        msg.includes('Navigation interrupted') ||
-        msg.includes('net::ERR_') ||
-        msg.includes('Timeout') ||
-        msg.includes('page.goto')
-      ) {
-        console.warn(
-          `⚠ Skipping ${testInfo.title}: Navigation interrupted during sign-in (${msg.slice(0, 100)})`
-        );
-        testInfo.skip();
-        return;
-      }
-      throw error;
-    }
+  test.beforeEach(async ({ page }) => {
+    await signInUser(page);
   });
 
   test('copies a smart link and follows the redirect @smoke', async ({

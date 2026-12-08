@@ -248,11 +248,7 @@ test.describe('Public-profile canary', () => {
   }) => {
     test.setTimeout(60_000);
     if (!hasDatabase) {
-      test.skip(
-        true,
-        'DATABASE_URL not available — audience-visit check skipped'
-      );
-      return;
+      throw new Error('DATABASE_URL is required for the audience-visit check');
     }
 
     // We need a real profile ID for this test. Navigate to the canary first so we
@@ -326,8 +322,7 @@ test.describe('Public-profile canary', () => {
   }) => {
     test.setTimeout(60_000);
     if (!hasDatabase) {
-      test.skip(true, 'DATABASE_URL not available — subscription test skipped');
-      return;
+      throw new Error('DATABASE_URL is required for the subscription test');
     }
 
     await allowAnalyticsPassthrough(page);

@@ -42,10 +42,13 @@ async function getAppUserId(betterAuthUserId: string): Promise<string> {
 }
 
 test.describe('admin impersonation with Better Auth bypass', () => {
-  test.skip(
-    !canRun,
-    'Requires Better Auth bypass, DATABASE_URL, and an impersonation secret'
-  );
+  test.beforeAll(() => {
+    if (!canRun) {
+      throw new Error(
+        'Requires Better Auth bypass, DATABASE_URL, and an impersonation secret'
+      );
+    }
+  });
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test('starts, isolates target data, renders the banner, and restores admin state', async ({

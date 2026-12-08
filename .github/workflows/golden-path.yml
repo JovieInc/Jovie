@@ -83,7 +83,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
@@ -100,8 +99,8 @@ jobs:
         with:
           candidate_url: ${{ steps.neon-branch.outputs.db_url_pooled }}
           fallback_candidate_url: ${{ steps.neon-branch.outputs.db_url }}
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+
+
 
       - name: Export DATABASE_URL (ephemeral branch)
         run: echo "DATABASE_URL=${{ steps.resolve-golden-path-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"

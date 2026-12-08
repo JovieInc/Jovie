@@ -66,7 +66,9 @@ test('page builder renders preview content for authenticated admins', async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  test.skip(!hasAdminCredentials(), 'Admin auth not available');
+  if (!hasAdminCredentials()) {
+    throw new Error('Admin auth not available');
+  }
 
   await signInAsAdmin(page);
   const response = await page.goto('/exp/page-builder', {

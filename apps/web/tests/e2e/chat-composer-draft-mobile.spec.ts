@@ -20,7 +20,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -70,12 +70,6 @@ async function expectInsideViewport(locator: ReturnType<Page['locator']>) {
 }
 
 test.describe('Chat composer draft — iOS visibility', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Test auth bypass not configured');
-    }
-  });
-
   test('empty state: composer draft is visible and accepts text entry', async ({
     page,
   }) => {

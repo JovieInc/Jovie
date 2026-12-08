@@ -643,8 +643,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           'Required production auth smoke credentials are missing.'
         );
       }
-      test.skip(true, 'No production auth credentials configured');
-      return;
+      throw new Error('No production auth credentials configured');
     }
 
     const baseUrl = testInfo.project.use.baseURL;

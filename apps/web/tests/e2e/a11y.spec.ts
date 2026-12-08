@@ -27,7 +27,7 @@ import {
   disabledRuleIds,
   wcag22AaAxeOptions,
 } from '@/lib/a11y-gates/wcag-standard.cjs';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -269,19 +269,6 @@ test.describe('Sign-in page axe', () => {
 test.describe('Authenticated dashboard axe', () => {
   test.setTimeout(120_000);
 
-  test.beforeAll(() => {
-    // Auth is required for these tests. Skip if neither bypass nor Clerk
-    // credentials are configured (safe to skip in CI without secrets).
-    const hasBypass = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
-    const hasClerk = hasClerkCredentials();
-    if (!hasBypass && !hasClerk) {
-      test.skip(
-        true,
-        'Auth not configured (E2E_USE_TEST_AUTH_BYPASS or Clerk credentials required)'
-      );
-    }
-  });
-
   test.beforeEach(async ({ page }) => {
     await ensureSignedInUser(page);
   });
@@ -379,16 +366,6 @@ test.describe('Shell route document titles announce the route once', () => {
   ] as const;
 
   test.beforeEach(async ({ page }) => {
-    if (
-      process.env.E2E_USE_TEST_AUTH_BYPASS !== '1' &&
-      !hasClerkCredentials()
-    ) {
-      throw new Error(
-        'Shell document-title assertions need E2E_USE_TEST_AUTH_BYPASS=1 ' +
-          '(or Clerk credentials) — the shell routes are authenticated and ' +
-          'must fail closed rather than silently pass when unrunnable.'
-      );
-    }
     await ensureSignedInUser(page);
   });
 

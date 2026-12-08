@@ -4,6 +4,7 @@ import {
   ClerkTestError,
   ensureSignedInUser,
   isProductionTarget,
+  setTestAuthBypassSession,
   signInUser,
 } from '../helpers/auth';
 import {
@@ -211,14 +212,8 @@ test.describe('Content Gate — Public Pages', () => {
     await assertMainContent(page, 'Pricing', { minLength: 200 });
   });
 
-  test('Auth pages render Clerk forms', async ({ page }, testInfo) => {
+  test('Auth pages render Better Auth forms', async ({ page }, testInfo) => {
     test.setTimeout(60_000);
-
-    const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-    if (!pk || pk.includes('mock') || pk.includes('dummy')) {
-      test.skip(true, 'No real Clerk config');
-      return;
-    }
 
     for (const authPage of [
       { path: APP_ROUTES.SIGNUP, name: 'Sign-up' },
@@ -494,32 +489,6 @@ test.describe('Content Gate — Authenticated Pages', () => {
       test.skip(true, 'Skipped on production target');
       return;
     }
-
-    const username = process.env.E2E_CLERK_USER_USERNAME;
-    const hasTestCredentials =
-      username &&
-      (username.includes('+clerk_test') || process.env.E2E_CLERK_USER_PASSWORD);
-
-    if (!hasTestCredentials) {
-      test.skip(true, 'No test user credentials');
-      return;
-    }
-    if (process.env.CLERK_TESTING_SETUP_SUCCESS !== 'true') {
-      test.skip(true, 'Clerk testing setup not successful');
-      return;
-    }
-
-    for (const [key, value] of Object.entries({
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
-        process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-      CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
-      DATABASE_URL: process.env.DATABASE_URL,
-    })) {
-      if (!value || value.includes('mock') || value.includes('dummy')) {
-        test.skip(true, `${key} not configured`);
-        return;
-      }
-    }
   });
 
   test('Dashboard pages render real content', async ({ page }, testInfo) => {
@@ -533,8 +502,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
         (error.code === 'CLERK_NOT_READY' ||
           error.code === 'CLERK_SETUP_FAILED')
       ) {
-        test.skip(true, `Clerk auth failed: ${error.message}`);
-        return;
+        throw error;
       }
       const msg = error instanceof Error ? error.message : String(error);
       if (
@@ -543,8 +511,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
         msg.includes('Timeout') ||
         msg.includes('Target closed')
       ) {
-        test.skip(true, 'Sign-in navigation issue');
-        return;
+        throw error;
       }
       throw error;
     }
@@ -603,8 +570,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
             await signInUser(page);
           } catch (error) {
             if (error instanceof ClerkTestError) {
-              test.skip(true, `Clerk auth failed: ${error.message}`);
-              return;
+              throw error;
             }
             throw error;
           }
@@ -648,8 +614,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
       await ensureSignedInUser(page);
     } catch (error) {
       if (error instanceof ClerkTestError) {
-        test.skip(true, `Clerk auth failed: ${error.message}`);
-        return;
+        throw error;
       }
       const msg = error instanceof Error ? error.message : String(error);
       if (
@@ -657,8 +622,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
         msg.includes('Timeout') ||
         msg.includes('Target closed')
       ) {
-        test.skip(true, 'Sign-in navigation issue');
-        return;
+        throw error;
       }
       throw error;
     }
@@ -752,39 +716,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
       'Admin content gate duplicates dedicated admin dashboard/navigation/chaos coverage in the fast lane'
     );
 
-    const adminUsername =
-      process.env.E2E_CLERK_ADMIN_USERNAME ||
-      process.env.E2E_CLERK_USER_USERNAME;
-    const adminPassword =
-      process.env.E2E_CLERK_ADMIN_PASSWORD ||
-      process.env.E2E_CLERK_USER_PASSWORD;
-
-    if (!adminUsername) {
-      test.skip(true, 'No admin credentials');
-      return;
-    }
-
-    try {
-      await ensureSignedInUser(page, {
-        username: adminUsername,
-        password: adminPassword,
-      });
-    } catch (error) {
-      if (error instanceof ClerkTestError) {
-        test.skip(true, `Clerk auth failed: ${error.message}`);
-        return;
-      }
-      const msg = error instanceof Error ? error.message : String(error);
-      if (
-        msg.includes('net::ERR_') ||
-        msg.includes('Timeout') ||
-        msg.includes('Target closed')
-      ) {
-        test.skip(true, 'Sign-in navigation issue');
-        return;
-      }
-      throw error;
-    }
+    await setTestAuthBypassSession(page, 'admin');
 
     const adminPages = fastIteration
       ? [
@@ -820,10 +752,7 @@ test.describe('Content Gate — Authenticated Pages', () => {
 
         const url = page.url();
         if (url.includes('/signin') || url.includes('/sign-in')) {
-          await ensureSignedInUser(page, {
-            username: adminUsername,
-            password: adminPassword,
-          });
+          await setTestAuthBypassSession(page, 'admin');
           continue;
         }
 

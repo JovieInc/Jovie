@@ -89,7 +89,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Create ephemeral Neon database branch
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
@@ -109,8 +108,8 @@ jobs:
           connection_file: ${{ steps.neon-branch.outputs.connection_file }}
           candidate_json_key: db_url
           fallback_json_key: db_url_pooled
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+
+
 
       - name: Export DATABASE_URL
         run: echo "DATABASE_URL=${{ steps.resolve-visual-neon-db-url-early.outputs.database_url }}" >> "$GITHUB_ENV"
@@ -238,7 +237,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
@@ -628,7 +626,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Cleanup Neon branch
         if: always()
         env:
@@ -675,7 +672,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Verify founder approval receipt matches the branch
         run: node scripts/homepage-baseline-approval.mjs verify
 
@@ -697,7 +693,7 @@ jobs:
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
-          E2E_CLERK_USER_ID: user_test
+
 
       - name: Render approved homepage baselines
         run: |
@@ -750,7 +746,7 @@ jobs:
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
-          E2E_CLERK_USER_ID: user_test
+
 
       - name: Keep only homepage baselines
         id: diff

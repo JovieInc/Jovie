@@ -14,7 +14,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -361,12 +361,6 @@ async function readComposerVisualMetrics(page: Page) {
 }
 
 test.describe('Chat composer — Variant F surface morph', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Clerk credentials not configured');
-    }
-  });
-
   test('A: empty -> typing surface morph', async ({ page }) => {
     await openComposer(page);
 

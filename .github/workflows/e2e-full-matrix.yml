@@ -43,7 +43,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       # The product screenshot catalog is in Git LFS; sync-standalone-assets
       # refuses to copy its pointers into the standalone public/ tree.
       - name: Pull product screenshots (Git LFS)
@@ -118,7 +117,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
-
       - name: Create ephemeral Neon database branch
         if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
         id: neon-branch
@@ -161,9 +159,10 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
+          E2E_PROD_USER_EMAIL: browse-ready+clerk_test@jov.ie
+
+
+
 
       - name: Start standalone E2E server
         if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
@@ -214,7 +213,7 @@ jobs:
           BASE_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_BETTER_AUTH_URL: http://127.0.0.1:3100
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
+
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_FAST_ONBOARDING: '1'
           E2E_TEST_AUTH_PERSONA: creator
@@ -336,13 +335,12 @@ jobs:
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true'
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
+          E2E_PROD_USER_EMAIL: browse-ready+clerk_test@jov.ie
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
           # Bypass real Clerk FAPI; Playwright webServer also sets MOCK/PROXY flags.
           # Required so auth.setup + dashboard resolvers do not need sk_live_ keys.
           E2E_USE_TEST_AUTH_BYPASS: '1'
+          IMPERSONATION_SECRET: e2e-impersonation-fixture-only-key
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_TEST_MODE: '1'
           NEXT_PUBLIC_AUTH_MOCK: '1'

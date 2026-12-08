@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   assertNoCriticalErrors,
   setupPageMonitoring,
@@ -197,13 +197,6 @@ test.describe('Releases Dashboard Chaos', () => {
   test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }) => {
-    if (!hasClerkCredentials()) {
-      test.skip(
-        true,
-        'Authenticated releases chaos requires Clerk credentials'
-      );
-      return;
-    }
     await stubPassiveTracking(page);
     await ensureSignedInUser(page);
   });
