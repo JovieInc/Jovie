@@ -16,7 +16,23 @@ interface ClientFaqAccordionProps {
   readonly analyticsProperties?: Record<string, string | number | boolean>;
 }
 
-export function ClientFaqAccordion({
+function ClientFaqAccordionSingle({
+  question,
+  answer,
+}: Readonly<{ question: string; answer: string }>) {
+  return (
+    <div className='mt-10 border-y border-border-primary py-6'>
+      <h3 className='text-lg font-semibold leading-snug tracking-[-0.018em] text-primary-token'>
+        {question}
+      </h3>
+      <p className='faq-accordion__answer mt-3 max-w-prose text-base leading-7 text-secondary-token'>
+        {answer}
+      </p>
+    </div>
+  );
+}
+
+function ClientFaqAccordionMulti({
   items,
   analyticsEventName,
   analyticsProperties,
@@ -124,4 +140,20 @@ export function ClientFaqAccordion({
       })}
     </div>
   );
+}
+
+export function ClientFaqAccordion(props: Readonly<ClientFaqAccordionProps>) {
+  const { items } = props;
+  if (items.length === 0) {
+    return null;
+  }
+  if (items.length === 1) {
+    return (
+      <ClientFaqAccordionSingle
+        question={items[0].question}
+        answer={items[0].answer}
+      />
+    );
+  }
+  return <ClientFaqAccordionMulti {...props} />;
 }

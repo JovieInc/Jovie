@@ -47,11 +47,14 @@ describe('NumberedSection states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders a single sub-item with no anchor id', async () => {
+  it('renders a single sub-item without accordion disclosure', async () => {
     const { container } = render(
       <NumberedSection {...meta.args} {...PartialSingleSubItem.args} />
     );
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(
+      screen.getByText('Confirm the public profile surface.')
+    ).toBeVisible();
     expect(container.querySelector('section')).not.toHaveAttribute('id');
     await expectNoA11yViolations(container);
   });
@@ -76,7 +79,6 @@ describe('NumberedSection states', () => {
   });
 
   it('renders Arabic section copy in a right-to-left document', async () => {
-    const user = userEvent.setup();
     const { container } = render(
       <div dir='rtl' lang='ar'>
         <NumberedSection {...meta.args} {...RtlArabic.args} />
@@ -85,7 +87,7 @@ describe('NumberedSection states', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'ابدأ بالإصدار.' })
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /الملف/ }));
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByText('أكد واجهة الملف العامة.')).toBeVisible();
     await expectNoA11yViolations(container);
   });

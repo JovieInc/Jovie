@@ -15,6 +15,10 @@ interface FeatureAccordionProps {
 export function FeatureAccordion({ items }: FeatureAccordionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
+  if (items.length < 2) {
+    return null;
+  }
+
   return (
     <div className='flex flex-wrap gap-2'>
       {items.map((item, index) => {

@@ -67,11 +67,28 @@ export function NumberedSection({
             {children}
           </div>
 
-          {subItems && subItems.length > 0 && (
+          {subItems?.length === 1 ? (
+            <div className='reveal-on-scroll mt-8 lg:mt-10' data-delay='160'>
+              <div className='space-y-2 text-app text-secondary-token'>
+                <div className='flex items-baseline gap-2'>
+                  <span className='section-number-label'>
+                    {subItems[0].number}
+                  </span>
+                  <span className='font-medium text-primary-token'>
+                    {subItems[0].title}
+                  </span>
+                </div>
+                <p className='max-w-prose leading-relaxed text-tertiary-token'>
+                  {subItems[0].description}
+                </p>
+              </div>
+            </div>
+          ) : null}
+          {subItems && subItems.length >= 2 ? (
             <div className='reveal-on-scroll mt-8 lg:mt-10' data-delay='160'>
               <FeatureAccordion items={subItems} />
             </div>
-          )}
+          ) : null}
         </div>
       </MarketingContainer>
     </section>

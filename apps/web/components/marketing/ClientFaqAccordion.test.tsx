@@ -24,6 +24,17 @@ describe('ClientFaqAccordion', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('renders a single item inline without accordion disclosure', async () => {
+    const { container } = render(
+      <ClientFaqAccordion items={[{ question: 'Solo?', answer: 'Yes.' }]} />
+    );
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Solo?')).toBeVisible();
+    expect(screen.getByText('Yes.')).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
   it('opens and closes an answer and tracks only opens', async () => {
     const user = userEvent.setup();
     const { container } = render(

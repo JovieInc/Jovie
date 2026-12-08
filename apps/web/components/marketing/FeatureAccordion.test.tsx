@@ -17,6 +17,11 @@ describe('FeatureAccordion', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('renders nothing when there is only one item', () => {
+    const { container } = render(<FeatureAccordion items={[items[0]]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('starts collapsed and axe-clean', async () => {
     const { container } = render(<FeatureAccordion items={items} />);
 
