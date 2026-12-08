@@ -77,13 +77,14 @@ stack; independent → sibling PRs off `main`. Before each push run
 
 ## Tools and workflow
 
-Use repo-root `pnpm` / `pnpm turbo`; `.nvmrc` and `package.json` pins are
-authoritative. Secret-bound commands use Doppler. Never bypass hooks, weaken
-gates, or use `--no-verify`. Installs: offline-first (environment.md).
+Use pinned Node and root `pnpm` / `pnpm turbo`. Use Doppler for secrets.
+Keep hooks and gates enabled. Install offline-first.
 
-Pick skills by intent; load entry + references. Edit `.tmpl` sources
-and regenerate. CLAUDE.md stays a router; use Playwright only for repo web QA.
-Message agents: [Linear](canon/FLEET.md#fleet-bus).
+Load skill entry and references. Regenerate edits to `.tmpl` sources.
+CLAUDE.md routes. Playwright is for repo web QA only.
+Message via [Linear](canon/FLEET.md#fleet-bus).
+
+A workflow is green only when it asserts the product outcome; dispatch-only or continue-on-error jobs report neutral.
 
 Run `pnpm preflight:changed` before every push. Open PRs only with
 `pnpm pr:open open|update N` (gate: pr-body-lint.mjs), never raw gh pr create.
