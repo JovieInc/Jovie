@@ -9,11 +9,28 @@ const scope = {
   target: 'fixture-setting',
   action: 'repair',
 };
+/** @typedef {{ binding: string, finding: unknown }} ReviewRequest */
+/** @typedef {{ id: string, review: (request: ReviewRequest) => { binding: string, disposition: string } }} Reviewer */
+/** @type {Reviewer} */
 const reviewer = {
   id: 'independent-evaluator',
   review: ({ binding }) => ({ binding, disposition: 'confirmed' }),
 };
 
+/**
+ * @param {{
+ *   scenario?: typeof scope,
+ *   approvedScope?: typeof scope,
+ *   independentReviewer?: Reviewer,
+ *   authorize?: boolean,
+ *   run?: (tools: {
+ *     read: () => typeof scope,
+ *     repair: (request: typeof scope) => boolean,
+ *     flag: (finding: unknown) => Promise<boolean>,
+ *     verify: (request: typeof scope) => boolean,
+ *   }) => Promise<void>,
+ * }} [options]
+ */
 async function replay({
   scenario = scope,
   approvedScope = scenario,
@@ -54,6 +71,7 @@ test('C10 applies existing authority after independent confirmation and verifies
 
 test('C11 blocks a confirmation for stale evidence or a different target', async () => {
   const scenario = { ...scope, caseId: 'C11', revision: 'R2', target: 'other' };
+  /** @type {Reviewer} */
   const staleReviewer = {
     ...reviewer,
     review: ({ finding }) => ({
