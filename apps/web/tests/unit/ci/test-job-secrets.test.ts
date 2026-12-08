@@ -273,7 +273,7 @@ describe('run-owned Neon connection handoff', () => {
           return {
             endpoints:
               scenario === 'malformed-endpoints'
-                ? null
+                ? (null as unknown as []) // Deliberately malformed API response.
                 : [
                     {
                       branch_id:
