@@ -77,11 +77,23 @@ export function project({
   now,
   window = 7,
 }) {
-  const end = new Date(`${periodEnd}T23:59:59Z`).getTime();
+  // 08:00 UTC the following day is 00:00 PST or 01:00 PDT. Subtract
+  // that local hour to reach midnight at the end of the PT billing day.
+  const nextDay = new Date(Date.parse(`${periodEnd}T08:00:00Z`) + DAY_MS);
+  const end =
+    nextDay.getTime() -
+    Number(
+      nextDay.toLocaleString('en-US', {
+        timeZone: 'America/Los_Angeles',
+        hour: 'numeric',
+        hourCycle: 'h23',
+      })
+    ) *
+      3_600_000;
   if (
     !Number.isFinite(end) ||
     !Number.isFinite(now.getTime()) ||
-    end < now.getTime()
+    end <= now.getTime()
   )
     throw new Error('Vercel billing period is invalid or expired');
   const today = now.toLocaleDateString('en-CA', {
@@ -91,23 +103,25 @@ export function project({
   const rate = complete.length
     ? complete.reduce((s, d) => s + d.usd, 0) / complete.length
     : 0;
-  const daysLeft = Math.max(
-    0,
-    (new Date(`${periodEnd}T23:59:59Z`).getTime() - now.getTime()) / DAY_MS
-  );
+  const daysLeft = (end - now.getTime()) / DAY_MS;
   const projected = spentUsd + rate * daysLeft;
   const remaining = budgetUsd - spentUsd;
   const daysToPause =
     remaining <= 0 ? 0 : rate > 0 ? remaining / rate : Infinity;
   const hitDate = Number.isFinite(daysToPause)
-    ? new Date(now.getTime() + daysToPause * DAY_MS).toISOString().slice(0, 10)
+    ? new Date(now.getTime() + daysToPause * DAY_MS).toLocaleDateString(
+        'en-CA',
+        {
+          timeZone: 'America/Los_Angeles',
+        }
+      )
     : null;
   return {
     ratePerDayUsd: rate,
     projectedUsd: projected,
     daysLeft,
     daysToPause,
-    projectedPauseDate: daysToPause <= daysLeft ? hitDate : null,
+    projectedPauseDate: daysToPause < daysLeft ? hitDate : null,
   };
 }
 

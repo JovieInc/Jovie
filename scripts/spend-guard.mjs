@@ -19,6 +19,7 @@ import {
   evaluate,
   oneLiner,
   periodEndFor,
+  project,
   projectAnomalies,
   projectTotals,
   serviceAnomalies,
@@ -30,6 +31,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const policyFile = JSON.parse(
   readFileSync(resolve(ROOT, 'ops/registry/vercel-projects.json'), 'utf8')
 );
+const ledger = JSON.parse(
+  readFileSync(resolve(ROOT, 'ops/registry/spend.json'), 'utf8')
+);
+const registryUsd = ledger.providers.find(row => row.id === 'vercel-team-usage')
+  ?.cap?.amountUsd;
+if (!Number.isFinite(registryUsd) || registryUsd <= 0)
+  throw new Error('Spend registry is missing a valid vercel-team-usage cap');
+
 const args = process.argv.slice(2);
 const flag = n => args.includes(n);
 const opt = n => {
@@ -41,64 +50,75 @@ const scope = process.env.VERCEL_SCOPE || policyFile.team;
 const bin = (process.env.VERCEL_BIN || 'npx -y vercel@latest').split(' ');
 
 function vercel(rest) {
-  const out = execFileSync(
-    bin[0],
-    [
-      ...bin.slice(1),
-      ...rest,
-      '--scope',
-      scope,
-      ...(process.env.VERCEL_TOKEN
-        ? ['--token', process.env.VERCEL_TOKEN]
-        : []),
-    ],
-    {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }
-  );
-  const start = out.search(/[[{]/u);
-  return JSON.parse(out.slice(start));
+  try {
+    const out = execFileSync(
+      bin[0],
+      [
+        ...bin.slice(1),
+        ...rest,
+        '--scope',
+        scope,
+        ...(process.env.VERCEL_TOKEN
+          ? ['--token', process.env.VERCEL_TOKEN]
+          : []),
+      ],
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }
+    );
+    const start = out.search(/[[{]/u);
+    return JSON.parse(out.slice(start));
+  } catch {
+    // Child-process errors include the command line and its token.
+    throw new Error(`Vercel ${rest[0]} read or command failed`);
+  }
 }
 /** Vercel usage days are midnight to midnight Los Angeles time. */
 const isoDay = d =>
   d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const cycleStart = (d, day) => {
+  d = new Date(isoDay(d));
   const s = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), day));
   if (d.getUTCDate() < day) s.setUTCMonth(s.getUTCMonth() - 1);
   return s;
 };
 
-/**
- * The team budget, read live. Vercel CLI 68 moved budgets under `billing budgets inspect`; older
- * CLIs answer `budgets --format json`. Either shape works, and the registry amount is the floor so a
- * renamed command degrades to the recorded budget instead of blinding the guard.
- */
+/** Read the team budget without using a stale policy amount as a fallback. */
 function readTeamBudget() {
   for (const args of [
     ['billing', 'budgets', 'inspect', '--json'],
+    ['budgets', 'inspect', '--json'],
     ['budgets', '--format', 'json'],
   ]) {
     try {
       const r = vercel(args);
-      const b =
-        (r.budgets ?? []).find(x => x.scope === 'team') ?? r.budget ?? r;
-      if (Number(b?.amount ?? b?.amountUsd) > 0) return b;
+      const b = r.budgets?.find(x => x.scope === 'team') ?? r.budget ?? r;
+      const amountUsd = Number(b.amount ?? b.amountUsd);
+      if (
+        (!b.scope || b.scope === 'team') &&
+        (!b.amountUnit || b.amountUnit === 'usd') &&
+        Number.isFinite(amountUsd) &&
+        amountUsd > 0
+      ) {
+        return { ...b, amountUsd, currentSpend: r.spend?.currentSpend };
+      }
     } catch {
       /* try the next CLI shape */
     }
   }
-  return null;
+  throw new Error('Vercel live team budget is unavailable');
 }
 const team = readTeamBudget();
-const budgetUsd = Number(
-  team?.amount ?? team?.amountUsd ?? policyFile.budget.amountUsd
-);
+const budgetUsd = team.amountUsd;
 const start = cycleStart(now, policyFile.budget.cycleStartDay);
-const cycleUsage = vercel(['usage', '--since', isoDay(start), '--json']);
-const spentUsd =
-  totalCost(cycleUsage.services) * policyFile.spentCalibration.factor;
+const spentUsd = Number.isFinite(team.currentSpend)
+  ? team.currentSpend
+  : totalCost(
+      vercel(['usage', '--since', start.toISOString().slice(0, 10), '--json'])
+        .services
+    ) * policyFile.spentCalibration.factor;
 const series = dailySeries(
   vercel([
     'usage',
@@ -164,11 +184,30 @@ const anomalies = [
   ...buildAnomalies(buildCounts),
   ...serviceAnomalies(series, { now }),
 ];
+const periodEnd = periodEndFor(now, policyFile.budget.cycleStartDay);
+const registryProjection = project({
+  series,
+  spentUsd,
+  budgetUsd: registryUsd,
+  periodEnd,
+  now,
+});
+const budgetDrift =
+  budgetUsd === registryUsd
+    ? null
+    : `Vercel team budget drift: registry $${registryUsd}, live $${budgetUsd}`;
+const previousDay = new Date(Date.parse(isoDay(now)) - 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+const previousClosedDay = {
+  day: previousDay,
+  spentUsd: series.find(d => d.day === previousDay)?.usd ?? null,
+};
 const report = evaluate({
   budgetUsd,
   spentUsd,
   series,
-  periodEnd: periodEndFor(now, policyFile.budget.cycleStartDay),
+  periodEnd,
   now,
   anomalies,
   projects,
@@ -211,7 +250,7 @@ for (const a of report.actions.filter(x => x.autoApply)) {
   }
 }
 const percent = (spentUsd / budgetUsd) * 100;
-const message = oneLiner({
+const alertMessage = oneLiner({
   percent,
   spentUsd,
   budgetUsd,
@@ -224,6 +263,16 @@ const message = oneLiner({
   autoFixed,
   decision: report.level >= 75 ? 'raise budget or accept pause' : undefined,
 });
+const crossing =
+  spentUsd >= registryUsd
+    ? 'already reached'
+    : (registryProjection.projectedPauseDate ?? 'not projected this cycle');
+const pace = `cycle-end $${registryProjection.projectedUsd.toFixed(2)} at $${registryProjection.ratePerDayUsd.toFixed(2)}/day, $${registryUsd} crossing: ${crossing}`;
+const priorSpend =
+  previousClosedDay.spentUsd === null
+    ? 'unavailable'
+    : `$${previousClosedDay.spentUsd.toFixed(2)}`;
+const message = `${alertMessage} | ${pace} | ${previousDay} PT charges: ${priorSpend}`;
 process.stdout.write(
-  `${JSON.stringify({ ...report, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team?.webhookUrl) })}\n`
+  `${JSON.stringify({ ...report, periodEnd, registryUsd, registryProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
 );

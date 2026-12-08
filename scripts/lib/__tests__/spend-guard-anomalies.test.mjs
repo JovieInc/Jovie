@@ -33,7 +33,7 @@ test('periodEndFor derives the cycle end so a stored date can never go stale', (
     /cycle start day/
   );
   // The derived end always passes project(): it is never before now.
-  const now = new Date('2026-12-14T23:00:00Z');
+  const now = new Date('2026-12-15T06:00:00Z');
   assert.doesNotThrow(() =>
     project({
       series: [],

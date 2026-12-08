@@ -38,11 +38,14 @@ Vercel's own budget webhook (`POST /summer/v1/events/vercel` on Summer) is the e
 
 Hardening after the November pauses (2026-12-06):
 
-- Spend Guard reads with `VERCEL_READONLY_TOKEN`, falling back to the deploy `VERCEL_TOKEN`
-  (Vercel tokens have no read-only scope, and the job never passes `--apply`). It was red and blind
-  from 2026-11-17 with no token, and its stored period end had expired on 2026-11-15; the end is
-  now derived from `cycleStartDay` each run and the budget amount is read live
-  (`vercel billing budgets inspect`), so neither can go stale again.
+- Spend Guard reads spend and budget live each run with the existing token fallback and never
+  passes `--apply`. A missing billing read fails the job. The period end comes from
+  `cycleStartDay`. The hourly output shows prior closed Pacific day charges, projected
+  cycle-end spend, and when the trailing seven-day pace would cross the registered cap.
+- The guard compares the live team budget against `vercel-team-usage.cap.amountUsd` in
+  `ops/registry/spend.json` and reports both values through the existing deduplicated
+  remediation. The registry snapshot and historical period dates are reference data.
+  A PR that changes a budget entry records the live value and the date it was read.
 - Per-service rate-of-change alerts on the team's daily charges: a `resource-spike` (yesterday
   over 3x the prior 7-day mean, at least $0.50) and a `resource-creep` (last 7 days at least
   1.5x the 7 before and $1/day more). The November CDN rise climbed $3 to $13/day without ever

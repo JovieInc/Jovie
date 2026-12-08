@@ -3,10 +3,8 @@
   "description": "Every paid Vercel project and its ignored-build policy. The spend guard sets ignoreCommand where `ignoreCommand` is a string and reports projects where it is null. Reversible: PATCH the project back to the recorded `from` value in the audit trail.",
   "team": "jovie",
   "budget": {
-    "amountUsd": 250,
     "pause": true,
     "cycleStartDay": 15,
-    "setBy": "Tim, 2026-11-14 (raised from $210 after the crawl fix merged; pause stays on). Spend Guard reads the live amount from `vercel budgets`; this is the fallback.",
     "webhook": "https://summer.jov.ie/summer/v1/events/vercel",
     "periodEndNote": "Derived from cycleStartDay each run (scripts/lib/spend-guard.mjs periodEndFor); never stored, because a stored end date went stale on 2026-11-15."
   },

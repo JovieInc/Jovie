@@ -1,7 +1,7 @@
 {
   "schema": "jovie.spend-ledger/v1",
   "description": "Per-provider balance, burn, runway and caps. Metadata only. Snapshots are dated readings; the live check overlays fresh reads where a read path exists.",
-  "updatedAt": "2026-12-06T05:40:00Z",
+  "updatedAt": "2026-11-07T21:05:00Z",
   "thresholds": {
     "runwayAlertDays": 14,
     "runwayPageDays": 3,
@@ -149,11 +149,11 @@
       "owner": "tim",
       "kind": "capped-spend",
       "cap": {
-        "amountUsd": 250,
+        "amountUsd": 100,
         "period": "billing-cycle",
         "enforcement": "provider-hard-pause",
-        "periodKey": "cycle-starts-15th",
-        "resetNote": "Cycle runs the 15th to the 14th; Spend Guard derives the end each run and reads the live amount.",
+        "periodKey": "2026-10-15..2026-11-14",
+        "resetDate": "2026-11-14",
         "onHit": "pauses production deployments of every project on the team (503 DEPLOYMENT_PAUSED); not an overage"
       },
       "snapshot": {
