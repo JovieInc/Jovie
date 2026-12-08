@@ -9,7 +9,8 @@ import { ReleasePlanUpgradeInterstitial } from '@/components/features/dashboard/
 import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { readArtworkFaceReview } from '@/lib/services/canvas/artwork-face-review';
-import { ArtworkFaceReviewPanel } from './ArtworkFaceReviewPanel';
+import { saveArtworkFaceReview } from './artwork-face-review-action';
+import { LazyArtworkFaceReview } from './LazyArtworkFaceReview';
 import { loadReleaseTaskRouteRelease } from './release-tasks-data';
 
 interface ReleaseTasksRouteProps {
@@ -68,9 +69,10 @@ async function ReleaseTasksContent({
       releaseDate={release.releaseDate}
       artworkFaceReview={
         release.artworkUrl ? (
-          <ArtworkFaceReviewPanel
+          <LazyArtworkFaceReview
             key={release.artworkUrl}
             releaseId={releaseId}
+            saveReview={saveArtworkFaceReview}
             artworkUrl={release.artworkUrl}
             savedReview={readArtworkFaceReview(
               release.metadata,

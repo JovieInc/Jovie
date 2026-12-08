@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { isArtworkClearedForCanvas } from './artwork-face-clearance';
 import {
   artworkFaceReviewKey,
-  isArtworkClearedForCanvas,
   readArtworkFaceReview,
 } from './artwork-face-review';
 

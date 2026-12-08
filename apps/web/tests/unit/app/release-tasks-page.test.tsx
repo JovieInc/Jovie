@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -68,15 +67,12 @@ vi.mock('@/components/features/dashboard/release-tasks', () => ({
   ReleaseTaskPage: ({
     releaseId,
     releaseTitle,
-    artworkFaceReview,
   }: {
     releaseId: string;
     releaseTitle: string;
-    artworkFaceReview: ReactNode;
   }) => (
     <div data-testid='release-task-page'>
       {releaseId}:{releaseTitle}
-      {artworkFaceReview}
     </div>
   ),
   ReleaseTaskPageSkeleton: () => (
@@ -119,6 +115,7 @@ async function renderResolvedTasksContent() {
     tasksContentElement.props
   );
   render(resolvedElement);
+  return resolvedElement.props.artworkFaceReview;
 }
 
 describe('release tasks page', () => {
@@ -167,14 +164,19 @@ describe('release tasks page', () => {
       canAccessMetadataSubmissionAgent: false,
     });
 
-    await renderResolvedTasksContent();
+    const artworkFaceReview = await renderResolvedTasksContent();
 
     expect(screen.getByTestId('release-task-page')).toHaveTextContent(
       'release_1:My Release'
     );
-    expect(
-      screen.getByRole('region', { name: 'Artwork Face Review' })
-    ).toBeInTheDocument();
+    expect(artworkFaceReview).toMatchObject({
+      props: {
+        releaseId: 'release_1',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
+        savedReview: null,
+        saveReview: expect.any(Function),
+      },
+    });
   });
 
   it('keeps release task shell/profile loading on the shared route context', () => {

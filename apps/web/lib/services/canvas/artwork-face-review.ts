@@ -25,7 +25,7 @@ const storedReviewSchema = artworkFaceReviewInput.extend({
 });
 
 export type ArtworkFaceReview = z.infer<typeof storedReviewSchema>;
-export type ArtworkFaceAssessment = ArtworkFaceReview['assessment'];
+export type ArtworkFaceReviewInput = z.infer<typeof artworkFaceReviewInput>;
 export type ArtworkFace = z.infer<typeof faceSchema>;
 
 export function readArtworkFaceReview(
@@ -36,12 +36,4 @@ export function readArtworkFaceReview(
   return review.success && review.data.artworkUrl === artworkUrl
     ? review.data
     : null;
-}
-
-export function isArtworkClearedForCanvas(review: ArtworkFaceReview | null) {
-  return (
-    review !== null &&
-    (review.assessment.kind === 'no-faces' ||
-      review.assessment.faces.every(face => face.decision === 'approved'))
-  );
 }

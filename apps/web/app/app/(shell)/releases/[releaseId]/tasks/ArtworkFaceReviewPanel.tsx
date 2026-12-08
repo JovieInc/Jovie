@@ -4,26 +4,30 @@ import { Button, Input } from '@jovie/ui';
 import { useId, useRef, useState, useTransition } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import {
-  type ArtworkFace,
-  type ArtworkFaceReview,
-  isArtworkClearedForCanvas,
+import { isArtworkClearedForCanvas } from '@/lib/services/canvas/artwork-face-clearance';
+import type {
+  ArtworkFace,
+  ArtworkFaceReview,
+  ArtworkFaceReviewInput,
 } from '@/lib/services/canvas/artwork-face-review';
-import { saveArtworkFaceReview } from './artwork-face-review-action';
 
 const initialFace: ArtworkFace = { label: '', decision: 'pending' };
 
-interface ArtworkFaceReviewPanelProps {
+export interface ArtworkFaceReviewPanelProps {
   readonly releaseId: string;
   readonly artworkUrl: string;
   readonly savedReview: ArtworkFaceReview | null;
+  readonly saveReview: (
+    releaseId: string,
+    input: ArtworkFaceReviewInput
+  ) => Promise<{ review?: ArtworkFaceReview; error?: string }>;
 }
 
 export function ArtworkFaceReviewPanel({
   releaseId,
   artworkUrl,
   savedReview,
+  saveReview,
 }: ArtworkFaceReviewPanelProps) {
   const idPrefix = useId();
   const [review, setReview] = useState(savedReview);
@@ -52,7 +56,7 @@ export function ArtworkFaceReviewPanel({
     setError('');
     startTransition(async () => {
       try {
-        const result = await saveArtworkFaceReview(releaseId, {
+        const result = await saveReview(releaseId, {
           artworkUrl,
           assessment: noFaces
             ? { kind: 'no-faces' }
@@ -86,7 +90,7 @@ export function ArtworkFaceReviewPanel({
   }
 
   return (
-    <ContentSurfaceCard as='section' aria-label='Artwork Face Review'>
+    <section aria-label='Artwork Face Review'>
       <ContentSectionHeader
         title='Artwork Face Review'
         subtitle='List every face in the artwork. Mark a face approved only if you already have permission to use it.'
@@ -199,6 +203,6 @@ export function ArtworkFaceReviewPanel({
           {error || (dirty ? 'Unsaved changes.' : status)}
         </output>
       </form>
-    </ContentSurfaceCard>
+    </section>
   );
 }

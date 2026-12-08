@@ -15,9 +15,9 @@ import {
 } from '@/lib/entitlements/registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
+import { isArtworkClearedForCanvas } from '@/lib/services/canvas/artwork-face-clearance';
 import {
   artworkFaceReviewKey,
-  isArtworkClearedForCanvas,
   readArtworkFaceReview,
 } from '@/lib/services/canvas/artwork-face-review';
 import {

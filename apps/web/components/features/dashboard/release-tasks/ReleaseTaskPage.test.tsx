@@ -163,7 +163,7 @@ describe('ReleaseTaskPage certificate', () => {
       faces: [{ label: 'Left foreground', decision: 'swap' }],
     } as const;
     vi.mocked(saveArtworkFaceReview)
-      .mockResolvedValueOnce({ error: 'Unable to save the review. Try again.' })
+      .mockRejectedValueOnce(new Error('Connection lost'))
       .mockResolvedValueOnce({
         review: {
           artworkUrl,
@@ -178,6 +178,7 @@ describe('ReleaseTaskPage certificate', () => {
           releaseId='release_1'
           artworkUrl={artworkUrl}
           savedReview={null}
+          saveReview={saveArtworkFaceReview}
         />
       ),
     });
