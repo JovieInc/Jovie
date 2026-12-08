@@ -58,6 +58,14 @@ export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);
 
+export const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
+  'apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
+  'apps/web/lib/release-tasks/types.ts',
+  'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
+]);
+
 export const QUERY_HYDRATION_STORIES = new Map();
 // Hydrated query state is exercised in the real settings panels and Assets table.
 for (const [page, story, id] of [
