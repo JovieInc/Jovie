@@ -25,6 +25,7 @@ export const REDIRECT_ALIASES = Object.freeze({
   '/app/settings': '/app/settings/account',
   '/app/settings/artist-profile': '/app/settings/profile',
   '/app/settings/delete-account': '/app/settings/data-privacy',
+  '/app/settings/notifications': '/app/settings/account',
   '/app/admin/waitlist': '/app/ov/people',
   '/app/admin/creators': '/app/ov/people',
   '/app/admin/users': '/app/ov/people',

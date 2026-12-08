@@ -53,6 +53,8 @@ export const SIGNED_IN_SAFE = Object.freeze({
   // redirects to /app/settings/data-privacy; deleting needs a click there
   '/app/settings/delete-account':
     'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
+  '/app/settings/notifications':
+    'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   // redirects to /pricing
   '/billing/remove-branding': 'apps/web/app/billing/remove-branding/page.tsx',
 });

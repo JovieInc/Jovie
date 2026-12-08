@@ -41,6 +41,7 @@
     "/app/settings/admin",
     "/app/settings/artist-profile",
     "/app/settings/delete-account",
+    "/app/settings/notifications",
     "/app/threads",
     "/app/tipping",
     "/app/tracks"
