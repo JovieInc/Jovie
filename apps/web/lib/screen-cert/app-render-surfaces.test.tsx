@@ -6,6 +6,7 @@ import { ChatToolResultRenderFixture } from './ChatToolResultRenderFixture';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
 import { ReferralLinkRenderFixture } from './ReferralLinkRenderFixture';
+import { ReleaseFaceApprovalsRenderFixture } from './ReleaseFaceApprovalsRenderFixture';
 
 const DEAD_END = /unavailable|not available|coming soon/i;
 
@@ -74,6 +75,22 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(fixture.textContent).not.toMatch(DEAD_END);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+
+  it('renders the release review fixture with both decision states', () => {
+    expect(isAppRenderSurfaceId('release-face-approvals')).toBe(true);
+    render(<ReleaseFaceApprovalsRenderFixture />);
+    const fixture = within(
+      screen.getByTestId('release-face-approvals-render-fixture')
+    );
+    const [approved, unapproved] = fixture.getAllByRole('listitem');
+    expect(within(approved).getByText('Face 1')).toBeVisible();
+    expect(within(approved).getByText('Approved')).toBeVisible();
+    expect(within(unapproved).getByText('Face 2')).toBeVisible();
+    expect(within(unapproved).getByText('Unapproved')).toBeVisible();
+    expect(
+      fixture.getByRole('button', { name: 'Save face status' })
+    ).toBeEnabled();
   });
 
   it('renders the referral section loaded and reserved, with no payout claim', () => {

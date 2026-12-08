@@ -36,6 +36,12 @@ const MetadataAgentRenderFixture = dynamic(() =>
   )
 );
 
+const ReleaseFaceApprovalsRenderFixture = dynamic(() =>
+  import('./ReleaseFaceApprovalsRenderFixture').then(
+    mod => mod.ReleaseFaceApprovalsRenderFixture
+  )
+);
+
 const ReferralLinkRenderFixture = dynamic(() =>
   import('./ReferralLinkRenderFixture').then(
     mod => mod.ReferralLinkRenderFixture
@@ -66,6 +72,8 @@ export function AppRenderSurface({
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  if (surfaceId === 'release-face-approvals')
+    return <ReleaseFaceApprovalsRenderFixture />;
   if (surfaceId === 'settings-connectors')
     return <SettingsConnectorsRenderFixture />;
   return <ReferralLinkRenderFixture />;

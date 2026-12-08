@@ -173,6 +173,7 @@
     "/app/profile": "dynamic",
     "/app/profiles": "dynamic",
     "/app/releases": "dynamic",
+    "/app/releases/[releaseId]/faces": "dynamic",
     "/app/releases/[releaseId]/tasks": "dynamic",
     "/app/settings": "dynamic",
     "/app/settings/account": "dynamic",

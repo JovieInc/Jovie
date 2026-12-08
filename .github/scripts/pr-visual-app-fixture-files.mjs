@@ -36,6 +36,15 @@ export const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
 // The fixture composes the route's section, loaded row and reserved row.
+export const RELEASE_FACE_APPROVALS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewForm.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.stories.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
+  'apps/web/lib/releases/face-review.server.ts',
+  'apps/web/lib/releases/face-review.ts',
+  'apps/web/lib/screen-cert/ReleaseFaceApprovalsRenderFixture.tsx',
+]);
 export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx',
   'apps/web/app/app/(shell)/settings/referral/ReferralLinkRow.tsx',

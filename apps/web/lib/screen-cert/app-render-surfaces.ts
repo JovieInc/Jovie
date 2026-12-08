@@ -12,6 +12,7 @@ export const APP_RENDER_SURFACE_IDS = [
   'library-documents',
   'library-approved-photos',
   'metadata-agent',
+  'release-face-approvals',
   'referral-link',
   'presence-connections',
   'settings-connectors',

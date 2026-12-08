@@ -34,6 +34,19 @@ describe('app render fixture routing', () => {
     });
   });
 
+  it.each([
+    'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
+    'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.tsx',
+    'apps/web/lib/releases/face-review.server.ts',
+    'apps/web/lib/screen-cert/ReleaseFaceApprovalsRenderFixture.tsx',
+  ])('captures release face approvals for %s', file => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/release-face-approvals',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
     const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
@@ -268,6 +281,7 @@ describe('app render fixture routing', () => {
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
         '/renders/surfaces/referral-link',
+        '/renders/surfaces/release-face-approvals',
         '/renders/surfaces/settings-connectors',
       ]);
     }
