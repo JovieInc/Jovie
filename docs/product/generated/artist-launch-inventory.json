@@ -6276,6 +6276,13 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/dashboard/catalog-scan/actions.ts",
+      "kind": "action",
+      "export": "scanCatalog",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/dashboard/catalog-scan/page.tsx",
       "kind": "page",
       "route": "/app/dashboard/catalog-scan",
