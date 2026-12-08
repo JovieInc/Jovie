@@ -10,7 +10,8 @@
   "selfPaths": [
     "scripts/invariants/gate-weakening-detector.mjs",
     "scripts/invariants/gate-weakening-detector.config.json",
-    "scripts/invariants/gate-weakening-detector.test.mjs"
+    "scripts/invariants/gate-weakening-detector.test.mjs",
+    "scripts/invariants/gate-weakening-guard-ids.mjs"
   ],
   "requiredKinds": [
     "required-check-removed",

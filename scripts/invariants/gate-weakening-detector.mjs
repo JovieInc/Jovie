@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { productGuardContextFrom, removedSourceGuardIds } from './gate-weakening-guard-ids.mjs';
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
 const SKIP_NAME = ['it', 'test', 'describe'].join('|');
@@ -38,13 +39,7 @@ export function loadConfig(url = CONFIG_URL) {
 }
 export function evaluateGateWeakening(files, config = loadConfig()) {
   const findings = [];
-  const productGuards = (files ?? []).find(
-    file => file.path === config.productSourceGuardPath
-  );
-  const productGuardContext = {
-    before: productGuards?.before ?? null,
-    after: productGuards?.after ?? null,
-  };
+  const productGuardContext = productGuardContextFrom(files, config.productSourceGuardPath);
   for (const file of files ?? []) {
     if (!file?.path) continue;
     if ((config.jumpPolicyPin?.paths ?? []).includes(file.previousPath)) findings.push(finding('jump-policy-changed', file.path, `${file.previousPath} renamed out of the watched paths`));
@@ -174,9 +169,7 @@ function inspectGateFile(file, config, productGuardContext = {}) {
     }
   }
   if (file.path === config.sourceGuardPath) {
-    const beforeIds = unionGuardIds(file.before, productGuardContext.before);
-    const afterIds = unionGuardIds(file.after, productGuardContext.after);
-    const removed = removedNames(beforeIds, afterIds);
+    const removed = removedSourceGuardIds(file, productGuardContext, textOf);
     for (const name of removed) add('source-guard-removed', name);
     if (removed.includes(config.jumpPolicyPin?.guardId)) add('jump-policy-changed', `${config.jumpPolicyPin.guardId} guard removed`);
   }
@@ -394,23 +387,6 @@ function needsIn(block) {
   return [...sequence[1].matchAll(/^[ \t]+-[ \t]+['"]?([^'"\s#]+)/gm)].map(match => match[1]);
 }
 const stepNames = text => [...textOf(text).matchAll(/^[\s-]*- name:\s*(.+)$/gm)].map(match => match[1].trim().replace(/^['"]|['"]$/g, ''));
-function guardIds(text) {
-  const start = textOf(text).indexOf('export const SOURCE_GUARDS');
-  const end = textOf(text).indexOf('export function selectSourceGuards');
-  if (start < 0 || end < start) return [];
-  return [
-    ...textOf(text)
-      .slice(start, end)
-      .matchAll(/id:\s*['"]([^'"]+)['"]/g),
-  ].map(match => match[1]);
-}
-function productGuardIds(text) {
-  if (text == null) return [];
-  return [...textOf(text).matchAll(/id:\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
-}
-function unionGuardIds(ciFastLanesText, productGuardsText) {
-  return [...new Set([...guardIds(ciFastLanesText), ...productGuardIds(productGuardsText)])];
-}
 const quotedItems = text => [...textOf(text).matchAll(/^\s*-\s+['"]([^'"]+)['"]/gm)].map(match => match[1]);
 const removedNames = (before, after) => before.filter(name => !new Set(after).has(name));
 const reviewCount = text => {
