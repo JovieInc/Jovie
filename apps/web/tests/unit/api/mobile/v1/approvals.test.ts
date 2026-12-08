@@ -110,7 +110,6 @@ describe('GET /api/mobile/v1/approvals', () => {
     const request = makeRequest();
     const response = await GET(request);
     const body = await response.json();
-
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('no-store');
     const sessionRequest = mocks.resolveProfile.mock.calls[0]?.[0] as Request;
@@ -145,7 +144,6 @@ describe('GET /api/mobile/v1/approvals', () => {
       expect(item).not.toHaveProperty('leaseExpiresAt');
     }
   });
-
   it('refuses browser-only requests before resolving a mobile session', async () => {
     const request = new NextRequest('https://jov.ie/api/mobile/v1/approvals', {
       headers: { Cookie: 'unrelated=browser' },
