@@ -152,15 +152,14 @@ export function resolveTaskStatusGlyphState(
   status: TaskStatus,
   agentStatus: TaskAgentStatus = 'idle'
 ): StatusGlyphState {
+  if (status in { backlog: 1, todo: 1 }) {
+    return STATUS_GLYPH_QUEUED;
+  }
   switch (status) {
     case 'cancelled':
       return 'cancelled';
     case 'done':
       return 'success';
-    case 'backlog':
-      return STATUS_GLYPH_QUEUED;
-    case 'todo':
-      return STATUS_GLYPH_QUEUED;
     case 'in_progress':
       return agentStatus === 'awaiting_review' || agentStatus === 'approved'
         ? 'in_review'

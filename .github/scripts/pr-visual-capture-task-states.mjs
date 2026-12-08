@@ -26,7 +26,7 @@ async function preparePopulatedTasks(page, timeout) {
   await row.click({ timeout });
   const pane = visible(page.locator('[data-testid="task-document-pane"]'));
   await pane.waitFor({ state: 'visible', timeout });
-  const title = pane.getByText(TASK_TITLE, { exact: true });
+  const title = pane.getByText(TASK_TITLE, { exact: true }).first();
   await title.waitFor({ state: 'visible', timeout });
   await pane.scrollIntoViewIfNeeded();
   return {
