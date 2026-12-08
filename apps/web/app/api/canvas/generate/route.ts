@@ -2,7 +2,9 @@ import * as Sentry from '@sentry/nextjs';
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { buildReleaseTasksRoute } from '@/constants/routes';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { mergeOwnedArtworkMetadata } from '@/lib/chat/release-writes';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { discogReleases } from '@/lib/db/schema/content';
@@ -13,6 +15,11 @@ import {
 } from '@/lib/entitlements/registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
+import {
+  artworkFaceReviewKey,
+  isArtworkClearedForCanvas,
+  readArtworkFaceReview,
+} from '@/lib/services/canvas/artwork-face-review';
 import {
   buildCanvasMetadata,
   getCanvasGenerationJob,
@@ -157,8 +164,43 @@ export async function POST(req: Request) {
       );
     }
 
-    // Start the generation job
-    const job = await startCanvasGeneration(release.creatorProfileId, {
+    const faceReview = readArtworkFaceReview(
+      release.metadata,
+      release.artworkUrl
+    );
+    const reviewRequired = () =>
+      NextResponse.json(
+        {
+          error:
+            'Review all faces in the current artwork before generating a Canvas.',
+          reviewPath: buildReleaseTasksRoute(release.id),
+        },
+        { status: 409, headers: corsHeaders }
+      );
+    if (!faceReview || !isArtworkClearedForCanvas(faceReview)) {
+      return reviewRequired();
+    }
+
+    const jobId = crypto.randomUUID();
+    const metadataPatch = {
+      ...buildCanvasMetadata('not_set'),
+      canvasJobId: jobId,
+    };
+    // Admit the job only if the artwork and its review still match the
+    // authorized snapshot. Merge the patch without replacing other metadata.
+    const admitted = await mergeOwnedArtworkMetadata({
+      releaseId,
+      creatorProfileId: profile.id,
+      artworkUrl: release.artworkUrl,
+      patch: metadataPatch,
+      expected: { key: artworkFaceReviewKey, value: faceReview },
+    });
+
+    if (!admitted) {
+      return reviewRequired();
+    }
+
+    const job = await startCanvasGeneration(jobId, release.creatorProfileId, {
       releaseId: release.id,
       artworkUrl: release.artworkUrl,
       releaseTitle: release.title,
@@ -169,19 +211,6 @@ export async function POST(req: Request) {
         upscale,
       },
     });
-
-    // Update release metadata to track canvas generation
-    await db
-      .update(discogReleases)
-      .set({
-        metadata: {
-          ...release.metadata,
-          ...buildCanvasMetadata('not_set'),
-          canvasJobId: job.id,
-        },
-        updatedAt: new Date(),
-      })
-      .where(eq(discogReleases.id, releaseId));
 
     Sentry.addBreadcrumb({
       category: 'canvas',

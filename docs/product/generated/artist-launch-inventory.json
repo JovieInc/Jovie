@@ -7079,6 +7079,13 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action.ts",
+      "kind": "action",
+      "export": "saveArtworkFaceReview",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx",
       "kind": "page",
       "route": "/app/releases/[releaseId]/tasks",

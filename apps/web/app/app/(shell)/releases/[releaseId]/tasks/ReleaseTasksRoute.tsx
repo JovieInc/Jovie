@@ -8,6 +8,8 @@ import {
 import { ReleasePlanUpgradeInterstitial } from '@/components/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { readArtworkFaceReview } from '@/lib/services/canvas/artwork-face-review';
+import { ArtworkFaceReviewPanel } from './ArtworkFaceReviewPanel';
 import { loadReleaseTaskRouteRelease } from './release-tasks-data';
 
 interface ReleaseTasksRouteProps {
@@ -64,6 +66,19 @@ async function ReleaseTasksContent({
       releaseId={releaseId}
       releaseTitle={release.title ?? 'Release'}
       releaseDate={release.releaseDate}
+      artworkFaceReview={
+        release.artworkUrl ? (
+          <ArtworkFaceReviewPanel
+            key={release.artworkUrl}
+            releaseId={releaseId}
+            artworkUrl={release.artworkUrl}
+            savedReview={readArtworkFaceReview(
+              release.metadata,
+              release.artworkUrl
+            )}
+          />
+        ) : null
+      }
       showMetadataAgentPanel={
         entitlements.isAdmin || entitlements.canAccessMetadataSubmissionAgent
       }

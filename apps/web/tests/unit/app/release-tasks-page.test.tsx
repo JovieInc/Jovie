@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
-  mockCanAccessTasksWorkspace,
   mockDbSelect,
   mockDbRows,
   mockGetCurrentUserEntitlements,
@@ -12,7 +12,6 @@ const {
   mockNotFound,
   mockRedirect,
 } = vi.hoisted(() => ({
-  mockCanAccessTasksWorkspace: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbRows: { rows: [] as Array<Record<string, unknown>> },
   mockGetCurrentUserEntitlements: vi.fn(),
@@ -56,24 +55,28 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
 }));
 
-vi.mock('@/lib/entitlements/tasks-gate', () => ({
-  canAccessTasksWorkspace: mockCanAccessTasksWorkspace,
-}));
-
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: mockLoadAppShellRouteContext,
 }));
+
+vi.mock(
+  '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action',
+  () => ({ saveArtworkFaceReview: vi.fn() })
+);
 
 vi.mock('@/components/features/dashboard/release-tasks', () => ({
   ReleaseTaskPage: ({
     releaseId,
     releaseTitle,
+    artworkFaceReview,
   }: {
     releaseId: string;
     releaseTitle: string;
+    artworkFaceReview: ReactNode;
   }) => (
     <div data-testid='release-task-page'>
       {releaseId}:{releaseTitle}
+      {artworkFaceReview}
     </div>
   ),
   ReleaseTaskPageSkeleton: () => (
@@ -135,14 +138,13 @@ describe('release tasks page', () => {
     setupReleaseQueryRows([
       {
         title: 'My Release',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
         releaseDate: new Date('2025-06-01T00:00:00.000Z'),
       },
     ]);
   });
 
   it('renders the upgrade interstitial for locked users', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(false);
-
     await renderResolvedTasksContent();
 
     expect(mockLoadAppShellRouteContext).toHaveBeenCalledWith({
@@ -170,6 +172,9 @@ describe('release tasks page', () => {
     expect(screen.getByTestId('release-task-page')).toHaveTextContent(
       'release_1:My Release'
     );
+    expect(
+      screen.getByRole('region', { name: 'Artwork Face Review' })
+    ).toBeInTheDocument();
   });
 
   it('keeps release task shell/profile loading on the shared route context', () => {
