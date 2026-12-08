@@ -3,7 +3,7 @@
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { neon } from '@neondatabase/serverless';
-import { unambiguousWorkClaimsStatement } from '@/lib/db/unambiguous-work-claims';
+import { unambiguousWorkClaimsStatement } from './unambiguous-work-claims';
 
 export async function backfillUnambiguousWorkClaims(
   args: string[],
