@@ -56,7 +56,7 @@ export function buildPreviewUrl(username: string): string {
  * Generate the email subject line
  */
 export function getClaimInviteSubject(_data: ClaimInviteTemplateData): string {
-  return `I made you a ${APP_NAME} profile`;
+  return `Your ${APP_NAME} profile is ready`;
 }
 
 /**
@@ -79,25 +79,15 @@ export function getClaimInviteText(data: ClaimInviteTemplateData): string {
 
   return `${greeting}
 
-What up. It's Tim White, artist and founder of ${APP_NAME}.
-
-I got sick of sending fans to a generic Linktree page and losing people there, so I built something just for music acts.
-
-Saw you're on Linktree, so I went ahead and made you a free ${APP_NAME} profile:
+We created a free ${APP_NAME} profile for you based on your public music presence.
 
 ${previewUrl}
 
 Claim it here: ${claimUrl}
 
-No pressure to use it. But if you check it out, I'd really love your honest take.
-
-Even if you hate it, a quick reply with what felt off would be super helpful. I'm still shaping this with artists.
-
-P.S. If you claim it and message me, I'll get your profile verified.
-
 The claim link expires in 30 days.
 
-Tim
+The ${APP_NAME} team
 
 ---
 You received this because we created a profile for you based on your public music presence.
@@ -228,13 +218,7 @@ export function getClaimInviteHtml(data: ClaimInviteTemplateData): string {
                 ${safeGreetingName ? `${safeGreetingName}!` : 'Ayyy!'}
               </h1>
               <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                What up. It's Tim White, artist and founder of ${APP_NAME}.
-              </p>
-              <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                I got sick of sending fans to a generic Linktree page and losing people there, so I built something just for music acts.
-              </p>
-              <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                Saw you're on Linktree, so I went ahead and made you a free ${APP_NAME} profile.
+                We created a free ${APP_NAME} profile for you based on your public music presence.
               </p>
 
               <!-- Profile Preview Card -->
@@ -252,20 +236,6 @@ export function getClaimInviteHtml(data: ClaimInviteTemplateData): string {
                 </a>
               </div>
 
-              <p style="margin: 0 0 24px; font-size: 14px; color: #666; text-align: center;">
-                No pressure to use it. But if you check it out, I'd really love your honest take.
-              </p>
-
-              <p style="margin: 0 0 24px; font-size: 14px; color: #666; text-align: center;">
-                Even if you hate it, a quick reply with what felt off would be super helpful. I'm still shaping this with artists.
-              </p>
-
-              <!-- Founder Note -->
-              <div style="border-top: 1px solid #eee; padding-top: 24px;">
-                <p style="margin: 0; font-size: 14px; line-height: 1.8; color: #555;">
-                  P.S. If you claim it and message me, I'll get your profile verified.
-                </p>
-              </div>
             </td>
           </tr>
 
@@ -280,7 +250,7 @@ export function getClaimInviteHtml(data: ClaimInviteTemplateData): string {
                 <br>If this wasn't you, you can ignore this email.
               </p>
               <p style="margin: 16px 0 0; font-size: 12px; color: #666; text-align: center;">
-                Tim
+                The ${APP_NAME} team
               </p>
               ${unsubscribeSection}
               ${getEmailPostalFooterHtml()}
