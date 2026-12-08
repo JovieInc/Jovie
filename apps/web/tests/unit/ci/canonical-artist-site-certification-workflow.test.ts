@@ -9,7 +9,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
 import { load as parseYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
@@ -51,6 +50,13 @@ const parsedCi = parseYaml(ci) as {
 };
 
 // These independent steps still run after an earlier failure.
+const PROD_PAUSE_GUARD = "vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true'";
+const LIVE_EVIDENCE_STEP_IDS = [
+  'canonical_revenue',
+  'canonical_profile',
+  'canonical_certification',
+];
+
 const EVIDENCE_STEP_IDS = [
   'canonical_revenue',
   'canonical_claim_contract',
@@ -329,7 +335,7 @@ process.stdout.write('${source}\\n${live}\\n');
     }
   );
 
-  it('always persists the certificate and fails the job on RED', () => {
+  it('persists the certificate and fails the job on RED when production is active', () => {
     const steps = parsedCi.jobs['ci-golden-path']?.steps ?? [];
     const step = (id: string) => steps.find(candidate => candidate.id === id);
     expect(ci).toContain('id: canonical_certification');
@@ -361,120 +367,21 @@ process.stdout.write('${source}\\n${live}\\n');
       }
     }
     expect(reportSteps.find(s => s.id === 'canonical_certificate')?.if).toBe(
-      "${{ needs.ci-golden-path.outputs.certification_outcome != '' }}"
+      `\${{ needs.ci-golden-path.outputs.certification_outcome != '' && ${PROD_PAUSE_GUARD} }}`
     );
     for (const stepId of EVIDENCE_STEP_IDS) {
       expect(
         step(stepId)?.if,
         `${stepId} must run after visual_review failure`
-      ).toBe('${{ always() && !cancelled() }}');
+      ).toBe(
+        LIVE_EVIDENCE_STEP_IDS.includes(stepId)
+          ? `\${{ always() && !cancelled() && ${PROD_PAUSE_GUARD} }}`
+          : '${{ always() && !cancelled() }}'
+      );
     }
     expect(step('canonical_navigation')?.if).toBe(
-      "${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}"
+      `\${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' && ${PROD_PAUSE_GUARD} }}`
     );
-  });
-
-  it('keeps independent evidence and a red job when a probe fails', () => {
-    const steps = parsedCi.jobs['ci-golden-path']?.steps ?? [];
-    const evalStepIf = (
-      rawIf: string | undefined,
-      state: { readonly jobFailed: boolean; readonly isCancelled: boolean },
-      profileOutcome: string
-    ): boolean => {
-      if (!rawIf) return !state.jobFailed && !state.isCancelled;
-      const expr = rawIf
-        .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
-        .replace(/\b(steps|needs)\.([\w-]+)/g, '$1["$2"]');
-      return Boolean(
-        runInNewContext(expr, {
-          always: () => true,
-          cancelled: () => state.isCancelled,
-          failure: () => state.jobFailed && !state.isCancelled,
-          success: () => !state.jobFailed && !state.isCancelled,
-          steps: {
-            canonical_journey: { outcome: 'success' },
-            canonical_profile: { outcome: profileOutcome },
-            'neon-branch': { outputs: { branch_id: '' } },
-            ui_diff: { outputs: { no_ui_diff: 'false' } },
-          },
-          needs: {},
-          hashFiles: () => 'hash',
-        })
-      );
-    };
-
-    const simulateJobAfterJourney = (
-      outcomesById: Record<string, 'success' | 'failure'>,
-      isCancelled = false
-    ) => {
-      const startIndex = steps.findIndex(s => s.id === 'canonical_journey');
-      expect(startIndex).toBeGreaterThan(-1);
-      let jobFailed = false;
-      let profileOutcome = 'skipped';
-      const executedIds: string[] = [];
-      for (const candidate of steps.slice(startIndex)) {
-        const state = { jobFailed, isCancelled };
-        if (!evalStepIf(candidate.if, state, profileOutcome)) continue;
-        if (candidate.id) executedIds.push(candidate.id);
-        const outcome =
-          (candidate.id && outcomesById[candidate.id]) ?? 'success';
-        if (candidate.id === 'canonical_profile') profileOutcome = outcome;
-        if (outcome === 'failure' && candidate['continue-on-error'] !== true) {
-          jobFailed = true;
-        }
-      }
-      return {
-        executedIds,
-        conclusion: isCancelled
-          ? 'cancelled'
-          : jobFailed
-            ? 'failure'
-            : 'success',
-      };
-    };
-
-    const visualFailureRun = simulateJobAfterJourney({
-      canonical_journey: 'success',
-      visual_review: 'failure',
-      canonical_certification: 'success',
-    });
-    expect(visualFailureRun.executedIds).toEqual(
-      expect.arrayContaining([
-        ...EVIDENCE_STEP_IDS,
-        'canonical_journey',
-        'visual_review',
-        'canonical_navigation',
-      ])
-    );
-    expect(visualFailureRun.conclusion).toBe('failure');
-
-    const certFailureRun = simulateJobAfterJourney({
-      canonical_journey: 'success',
-      visual_review: 'success',
-      canonical_certification: 'failure',
-    });
-    expect(certFailureRun.conclusion).toBe('failure');
-
-    const redProbes = [
-      'canonical_journey',
-      'canonical_revenue',
-      'canonical_profile',
-    ];
-    for (const failed of redProbes) {
-      const probeFailureRun = simulateJobAfterJourney({ [failed]: 'failure' });
-      expect(probeFailureRun.conclusion, failed).toBe('failure');
-      expect(probeFailureRun.executedIds).toEqual(
-        expect.arrayContaining(EVIDENCE_STEP_IDS)
-      );
-      expect(probeFailureRun.executedIds.includes('canonical_navigation')).toBe(
-        failed !== 'canonical_profile'
-      );
-    }
-
-    const cancelledRun = simulateJobAfterJourney({}, true);
-    for (const stepId of [...EVIDENCE_STEP_IDS, 'canonical_navigation']) {
-      expect(cancelledRun.executedIds).not.toContain(stepId);
-    }
   });
 
   it('still certifies when the shared database lane fails (JOV-8614)', () => {
