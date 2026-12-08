@@ -98,7 +98,7 @@ const nextConfig = {
     ],
     '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
-    '/api/chat/files/confirm': ['node_modules/ffmpeg-static/ffmpeg*'],
+    '/api/chat/files/confirm': ['runtime-data/chat-ffmpeg/*'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],
     '/api/admin/outbound/readiness': [
@@ -753,7 +753,7 @@ const nextConfig = {
   // restores the original require path so Vercel's tracer includes the correct
   // linux-x64 or linux-arm64 binary in the serverless function bundle.
   // See JOV-2322.
-  serverExternalPackages: ['@statsig/statsig-node-core', 'ffmpeg-static'],
+  serverExternalPackages: ['@statsig/statsig-node-core'],
   experimental: {
     // GitHub-hosted ubuntu-latest/24.04 runners are 4 vCPU / 16 GB RAM — cap
     // at 4 (was 2, which halved build parallelism; revert to 2 if OOM recurs).

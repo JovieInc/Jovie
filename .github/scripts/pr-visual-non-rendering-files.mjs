@@ -111,9 +111,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/health/db/route.ts',
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
+  // Attachment confirmation returns playback metadata; the codec path has no UI.
+  'apps/web/app/api/chat/files/confirm/route.ts',
+  'apps/web/lib/chat/video-playback.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
-  // Welcome chat returns the owned thread as JSON. Its route and onboarding
-  // journey check the return, while the chat components remain capture inputs.
+  // Welcome chat returns JSON; the journey verifies the returned thread.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
