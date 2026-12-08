@@ -5,6 +5,7 @@ import {
   PLATFORMS_WITHOUT_PUBLISHED_GLYPH,
   SOCIAL_ICON_DATA,
 } from './icon-data';
+import { getSocialIconRowMark, shouldUseSocialIconRowMark } from './row-mark';
 
 // Keys that intentionally share one brand's glyph (legacy ids and slugs).
 const ALIAS_GROUPS: readonly (readonly string[])[] = [
@@ -61,6 +62,14 @@ describe('social icon data (JOV-7140)', () => {
       expect(SOCIAL_ICON_DATA[key], key).toBeUndefined();
       expect(normalizeSocialIconKey(key)).toBe(key);
     }
+  });
+
+  it('exposes a cropped Venmo row mark for Presence table scale', () => {
+    expect(shouldUseSocialIconRowMark('venmo')).toBe(true);
+    expect(getSocialIconRowMark('Venmo')).toMatchObject({
+      hex: '008CFF',
+      viewBox: '0 8 4.2 7',
+    });
   });
 
   it('resolves Presence provider ids to their brand glyph', () => {
