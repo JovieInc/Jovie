@@ -480,4 +480,21 @@ describe('Ovie Inbox', () => {
       expect.stringContaining('discuss=summer%3Aone')
     );
   });
+
+  it('renders linear portfolio bodies through the markdown detail pane', async () => {
+    mount(
+      response([
+        {
+          ...item,
+          id: 'linear:one',
+          kind: 'portfolio',
+          title: 'Pen draft for approval: claim',
+          body: '**Review** the attached draft.',
+          decisionTarget: { kind: 'linear', id: 'one' },
+        },
+      ])
+    );
+    const body = await screen.findByTestId('ovie-inbox-body');
+    expect(body.querySelector('strong')).toHaveTextContent('Review');
+  });
 });

@@ -1,4 +1,5 @@
 'use client';
+// @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import type { Components } from 'streamdown';
 import { ChatMarkdown } from '@/components/jovie/components/ChatMarkdown';
