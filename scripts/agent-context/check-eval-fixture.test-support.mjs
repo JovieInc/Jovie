@@ -36,6 +36,15 @@ export function checkEvalFixture(t) {
     resolve(dir, '.claude/skills/vercel-ecosystem/SKILL.md'),
     '# Valid\n'
   );
+  for (const file of [
+    'docs/agents/design-system.md',
+    'docs/design-system/INVARIANTS_TO_CODE.md',
+    'docs/design-system/generator-rules/index.md',
+    '.claude/rules/ui.md',
+  ]) {
+    mkdirSync(dirname(resolve(dir, file)), { recursive: true });
+    writeFileSync(resolve(dir, file), '# Valid\n');
+  }
   writeFileSync(
     resolve(dir, 'CLAUDE.md'),
     readFileSync(resolve(root, 'AGENTS.md'))
