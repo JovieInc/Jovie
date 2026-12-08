@@ -23,7 +23,6 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { RELEASE_FACE_APPROVALS_CAPTURE_FILES } from '../../.github/scripts/pr-visual-app-fixture-files.mjs';
 import { upsertLinearIssueByTitleFingerprint } from '../lib/linear-issue-intake.mjs';
 import {
   readAssuranceMatrix,
@@ -284,9 +283,10 @@ export function changedScreenManifest(
         screenId: entry.id,
         platform: entry.platform,
         viewports: entry.viewports,
-        producer: RELEASE_FACE_APPROVALS_CAPTURE_FILES.has(path)
-          ? 'pr-visual-fixture'
-          : screenProducer(entry.id).kind,
+        producer:
+          entry.id === 'web.release-face-approvals'
+            ? 'pr-visual-fixture'
+            : screenProducer(entry.id).kind,
         paths: [],
       };
       known.paths.push(path);
