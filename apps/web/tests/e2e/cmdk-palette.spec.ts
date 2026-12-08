@@ -82,14 +82,19 @@ test.describe('Command palette — Cmd+K contract', () => {
     await expect(page.locator(PALETTE_INPUT)).toBeHidden({ timeout: 5_000 });
   });
 
-  test('sidebar Search opens the persistent header search, not the palette', async ({
+  test('sidebar Search opens the palette overlay without blanking the shell', async ({
     page,
   }) => {
     await ensureSignedInUser(page);
-    await smokeNavigateWithRetry(page, APP_ROUTES.RELEASES, {
+    await smokeNavigateWithRetry(page, APP_ROUTES.LIBRARY, {
       timeout: 60_000,
     });
     await waitForHydration(page);
+
+    await expect(page.locator('[data-app-shell-frame="true"]')).toBeVisible();
+    await expect(
+      page.locator('[data-app-shell-placeholder="true"]')
+    ).toHaveCount(0);
 
     // The sidebar trigger's accessible name is `Search Jovie` (its visible
     // text is `Search`/`Search chats`), see HeaderSearchSurfaceFromContext.
@@ -99,14 +104,33 @@ test.describe('Command palette — Cmd+K contract', () => {
       .first()
       .click();
 
-    // Since #15240 the sidebar trigger opens the shell-owned main-plane
-    // search: its input lives in the header seam
-    // (command-palette-header-input) and results replace the route in the
-    // main plane. It must not open the full-page modal palette.
-    const headerInput = page.getByTestId('command-palette-header-input');
-    await expect(headerInput).toBeVisible({ timeout: 10_000 });
-    await expect(headerInput).toBeFocused();
-    await expect(page.getByTestId('cmdk-main-plane')).toBeVisible();
-    await expect(page.getByTestId('shared-command-palette')).toHaveCount(0);
+    const paletteInput = page.locator(PALETTE_INPUT);
+    await expect(paletteInput).toBeVisible({ timeout: 10_000 });
+    await expect(paletteInput).toBeFocused();
+    await expect(page.getByTestId('shared-command-palette')).toBeVisible();
+    await expect(page.locator('[data-app-shell-frame="true"]')).toBeVisible();
+    await expect(
+      page.locator('[data-app-shell-placeholder="true"]')
+    ).toHaveCount(0);
+  });
+
+  test('Meta+K keeps the shell frame visible (no placeholder skeleton)', async ({
+    page,
+  }) => {
+    await ensureSignedInUser(page);
+    await smokeNavigateWithRetry(page, APP_ROUTES.LIBRARY, {
+      timeout: 60_000,
+    });
+    await waitForHydration(page);
+
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Meta+k');
+
+    await expect(page.locator(PALETTE_INPUT)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-app-shell-frame="true"]')).toBeVisible();
+    await expect(
+      page.locator('[data-app-shell-placeholder="true"]')
+    ).toHaveCount(0);
+    await expect(page.getByTestId('shared-command-palette')).toBeVisible();
   });
 });

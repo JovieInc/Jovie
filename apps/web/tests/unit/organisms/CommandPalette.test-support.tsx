@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataContext } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { CommandPaletteMainSurface } from '@/components/organisms/CommandPalette';
 import {
   HeaderActionsProvider,
   useHeaderActions,
@@ -48,11 +47,7 @@ export function CommandPaletteState() {
   );
 }
 
-export function withDashboard(
-  node: ReactNode,
-  isAdmin = false,
-  mountMainSurface = true
-) {
+export function withDashboard(node: ReactNode, isAdmin = false) {
   const dashboard = makeDashboard(isAdmin);
 
   return (
@@ -65,7 +60,6 @@ export function withDashboard(
     >
       <HeaderActionsProvider>
         {node}
-        {mountMainSurface && <CommandPaletteMainSurface />}
         <CommandPaletteHeaderHarness />
       </HeaderActionsProvider>
     </DashboardDataContext.Provider>

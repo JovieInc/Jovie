@@ -66,7 +66,9 @@ async function readWindowNavProbe(page: import('@playwright/test').Page) {
  */
 async function openShellCommandPalette(page: import('@playwright/test').Page) {
   await waitForHydration(page);
-  const paletteInput = page.getByTestId('command-palette-header-input');
+  const paletteInput = page.locator(
+    'input[aria-label="Command Palette Search"]'
+  );
   await expect(async () => {
     if (!(await paletteInput.isVisible())) {
       await page.evaluate(eventName => {

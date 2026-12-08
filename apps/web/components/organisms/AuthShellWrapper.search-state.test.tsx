@@ -15,6 +15,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
 import { useKeyboardShortcuts } from '@/contexts/KeyboardShortcutsContext';
 import { AuthShellWrapper } from './AuthShellWrapper';
+import { OPEN_COMMAND_PALETTE_EVENT } from './command-palette-events';
 
 const {
   route,
@@ -283,7 +284,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('main-plane Search route recovery', () => {
+describe('Search dialog overlay', () => {
   it('routes operator G-keys from the mounted shell without exposing customer sequences', () => {
     route.pathname = APP_ROUTES.ADMIN_NOW;
     render(
@@ -362,7 +363,7 @@ describe('main-plane Search route recovery', () => {
     );
     const selectedDocument = screen.getByLabelText('Synthetic draft');
     await openSearch();
-    expect(selectedDocument).not.toBeVisible();
+    expect(selectedDocument).toBeVisible();
     closeSearch();
     expect(screen.getByLabelText('Synthetic draft')).toBe(selectedDocument);
     expect(selectedDocument).toBeVisible();
@@ -382,19 +383,23 @@ describe('main-plane Search route recovery', () => {
     const draft = screen.getByLabelText('Synthetic draft');
     fireEvent.change(draft, { target: { value: 'Unsaved synthetic draft' } });
     draft.focus();
-    await openSearch();
-    expect(draft).not.toBeVisible();
-    expect(screen.getByTestId('cmdk-main-plane')).toBeVisible();
-    expect(lifecycle).toHaveBeenLastCalledWith('cleanup', 'tasks');
+    act(() => {
+      globalThis.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT));
+    });
+    await screen.findByRole('combobox', { name: 'Command Palette Search' });
+    expect(draft).toBeVisible();
+    expect(screen.getByTestId('shared-command-palette')).toBeVisible();
+    expect(lifecycle).not.toHaveBeenCalledWith('cleanup', 'tasks');
     closeSearch();
     await waitFor(() =>
       expect(screen.getByLabelText('Synthetic draft')).toHaveFocus()
     );
     expect(screen.getByLabelText('Synthetic draft')).toBe(draft);
     expect(draft).toHaveValue('Unsaved synthetic draft');
-    expect(lifecycle).toHaveBeenLastCalledWith('setup', 'tasks');
     expect(routeEscape).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('cmdk-main-plane')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('shared-command-palette')
+    ).not.toBeInTheDocument();
   });
 
   it('suspends ambient route Escape while Search is visible and resumes it afterwards', async () => {
@@ -463,7 +468,9 @@ describe('main-plane Search route recovery', () => {
     expect(privateInput).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Synthetic draft')).not.toBeInTheDocument();
     expect(screen.queryByText('Private chrome')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('cmdk-main-plane')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('shared-command-palette')
+    ).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(routeEscape).not.toHaveBeenCalled();
   });
@@ -549,9 +556,27 @@ describe('main-plane Search route recovery', () => {
     expect(screen.getByText('Unlock Ovie')).toBeVisible();
     expect(lifecycle).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Search Jovie' }));
-    expect(screen.queryByTestId('cmdk-main-plane')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('shared-command-palette')
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Route tasks', hidden: true })
     ).not.toBeInTheDocument();
+  });
+
+  it('does not replace the shell frame with a placeholder while Search is open', async () => {
+    render(
+      <DashboardDataProvider value={dashboard}>
+        <AuthShellWrapper mode='customer'>
+          <RouteDocument />
+        </AuthShellWrapper>
+      </DashboardDataProvider>
+    );
+    expect(screen.getByRole('region', { name: 'Route tasks' })).toBeVisible();
+    await openSearch();
+    expect(
+      screen.getByRole('region', { name: 'Route tasks', hidden: true })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('shared-command-palette')).toBeVisible();
   });
 });

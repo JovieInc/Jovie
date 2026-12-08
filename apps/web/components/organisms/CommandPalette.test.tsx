@@ -10,7 +10,7 @@ import {
 } from '@/contexts/HeaderActionsContext';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { CommandPalette, CommandPaletteMainSurface } from './CommandPalette';
+import { CommandPalette } from './CommandPalette';
 import { OPEN_COMMAND_PALETTE_EVENT } from './command-palette-events';
 
 const { conversations, pushMock, pathnameMock } = vi.hoisted(() => ({
@@ -119,16 +119,13 @@ function Palette({ isAdmin = false }: { readonly isAdmin?: boolean }) {
       <HeaderActionsProvider>
         <CommandPalette />
         <PaletteState />
-        <main>
-          <CommandPaletteMainSurface />
-        </main>
       </HeaderActionsProvider>
     </DashboardDataContext.Provider>
   );
 }
 
 const paletteState = () =>
-  screen.getByRole('status', { name: 'Command palette state' });
+  screen.getByLabelText('Command palette state', { hidden: true });
 
 function conversation(id: string, title: string): ChatConversation {
   return {
