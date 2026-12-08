@@ -4,11 +4,17 @@
 
 import { PlainButton } from '@jovie/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { useContext, useEffect } from 'react';
+import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { SidebarContext } from '@/components/organisms/sidebar/context';
+import { SidebarInboxLink } from '@/components/shell/SidebarInboxLink';
+import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
+import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
 import { SIDEBAR_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useSidebarKeyboardShortcut';
+import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import {
   type DesktopBuildIdentity,
   observeDesktopFullScreen,
@@ -144,9 +150,28 @@ export function DesktopReleaseIdentity({
 /** Desktop-only controls share the page header's top row. */
 export function DesktopTitlebar() {
   const isDesktop = useIsElectronRuntime();
-  const { canGoBack, canGoForward, goBack, goForward } = useDesktopNavigation();
+  const pathname = usePathname();
+  const sidebarOverride = useShellSidebarOverride();
+  const { inboxNavigation } = useDashboardData();
   // useContext (not useSidebar) so this is safe outside SidebarProvider (e.g. demo shell)
   const sidebarCtx = useContext(SidebarContext);
+  const isDemoRoute = isDemoRoutePath(pathname);
+  const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
+  const isOperatorSection =
+    pathname.startsWith(APP_ROUTES.OV) || pathname.startsWith(APP_ROUTES.ADMIN);
+  const penRail =
+    !sidebarCtx?.isMobile &&
+    !isOperatorSection &&
+    !isDemoRoute &&
+    sidebarOverride === null;
+  const showPenTitlebarBell = usesElectronPenTitlebarHeader({
+    isDesktop,
+    penRail,
+    isRouteSidebar: isInSettings || sidebarOverride !== null,
+    isOperatorSection,
+    isDemoRoute,
+  });
+  const { canGoBack, canGoForward, goBack, goForward } = useDesktopNavigation();
   const sidebarOpen = sidebarCtx?.open === true;
   const toggleSidebar = sidebarCtx?.toggleSidebar;
   const isMobile = sidebarCtx?.isMobile === true;
@@ -269,6 +294,19 @@ export function DesktopTitlebar() {
             style={{ WebkitAppRegion: 'drag' } as CSSProperties}
             aria-hidden='true'
           />
+          {showPenTitlebarBell ? (
+            <div
+              data-testid='electron-titlebar-inbox-bell'
+              data-electron-no-drag='true'
+              className={cn(
+                'sidebar-pen-header-bell flex shrink-0 items-center',
+                'pe-(--app-shell-sidebar-inset)'
+              )}
+              style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+            >
+              <SidebarInboxLink availability={inboxNavigation} qualified />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
