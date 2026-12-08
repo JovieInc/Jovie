@@ -1,6 +1,6 @@
 # 16 — Component governance
 
-**CI:** `component-governance-ratchet` · `component-family-ratchet`  
+**CI:** `component-governance-ratchet` · `component-family-ratchet`
 **Inventory:** [`component-inventory.md`](../component-inventory.md) ·
 `pnpm design:component-inventory:snapshot` · `packages/ui/index.ts`
 

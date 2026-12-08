@@ -1,6 +1,6 @@
 # 10 — All-state contrast
 
-**CI:** `computed-contrast` · `noir-ion-workspace-states`  
+**CI:** `computed-contrast` · `noir-ion-workspace-states`
 **Primitive:** semantic text tokens · state stories (empty/loading/error/populated)
 
 ## Do this

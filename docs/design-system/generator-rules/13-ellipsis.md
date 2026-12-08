@@ -1,6 +1,6 @@
 # 13 — Typographic ellipsis
 
-**CI:** `lint-ui-feel` / `straightPunctuation`  
+**CI:** `lint-ui-feel` / `straightPunctuation`
 **Primitive:** `…` (U+2026) in copy; `type-punctuation` in interface rules
 
 ## Do this

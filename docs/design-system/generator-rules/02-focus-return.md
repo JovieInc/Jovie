@@ -1,6 +1,6 @@
 # 02 — Focus return after dismiss
 
-**CI:** `modal-focus-boundary`  
+**CI:** `modal-focus-boundary`
 **Primitive:** `useModalFocusBoundary` / Radix `onCloseAutoFocus` + `modal-focus-boundary.ts`
 
 ## Do this

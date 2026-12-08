@@ -1,6 +1,6 @@
 # 14 — No native `title` tooltips
 
-**CI:** `native-title-tooltip-ratchet` (shrink-only)  
+**CI:** `native-title-tooltip-ratchet` (shrink-only)
 **Primitive:** `@jovie/ui` `Tooltip` / `SimpleTooltip`
 
 ## Do this
