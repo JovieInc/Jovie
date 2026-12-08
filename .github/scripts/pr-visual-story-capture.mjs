@@ -61,6 +61,10 @@ const stories = [
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
   [
+    'dashboard/organisms/grouped-links/GroupedLinksManager.tsx',
+    'features-dashboard-groupedlinks-groupedlinksmanager--default',
+  ],
+  [
     'dashboard/atoms/CopyLinkInput.tsx',
     'dashboard-atoms-copylinkinput--default',
   ],
