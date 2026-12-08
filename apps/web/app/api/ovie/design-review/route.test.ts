@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESIGN_REVIEW_INBOX_CATALOG } from '@/lib/ovie/design-review-inbox/catalog';
 import { DESIGN_REVIEW_FEEDBACK_CONTRACT } from '@/lib/ovie/design-review-inbox/contract';
@@ -48,12 +49,14 @@ function feedbackBody(overrides: Record<string, unknown> = {}) {
 
 const post = (body: unknown) =>
   POST(
-    new Request(url, {
+    new NextRequest(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
   );
+
+const get = (target = url) => new NextRequest(target);
 
 describe('/api/ovie/design-review', () => {
   beforeEach(() => {
@@ -72,16 +75,16 @@ describe('/api/ovie/design-review', () => {
       isAuthenticated: false,
       isAdmin: false,
     });
-    expect((await GET(new Request(url))).status).toBe(401);
+    expect((await GET(get())).status).toBe(401);
     mocks.entitlements.mockResolvedValueOnce({
       isAuthenticated: true,
       isAdmin: false,
     });
-    expect((await GET(new Request(url))).status).toBe(403);
+    expect((await GET(get())).status).toBe(403);
   });
 
   it('lists catalog items and honors item selection', async () => {
-    const list = await GET(new Request(url));
+    const list = await GET(get());
     expect(list.status).toBe(200);
     expect(list.headers.get('Cache-Control')).toBe('private, no-store');
     const body = await list.json();
@@ -89,10 +92,10 @@ describe('/api/ovie/design-review', () => {
     expect(body.selected).toEqual(DESIGN_REVIEW_INBOX_CATALOG[0]);
 
     const item = DESIGN_REVIEW_INBOX_CATALOG[1]!;
-    const selected = await GET(new Request(`${url}?item=${item.id}`));
+    const selected = await GET(get(`${url}?item=${item.id}`));
     expect((await selected.json()).selected).toMatchObject({ id: item.id });
 
-    expect((await GET(new Request(`${url}?item=missing`))).status).toBe(404);
+    expect((await GET(get(`${url}?item=missing`))).status).toBe(404);
   });
 
   it('returns an existing receipt for duplicate action ids', async () => {
