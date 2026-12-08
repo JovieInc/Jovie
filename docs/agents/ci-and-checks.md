@@ -6,7 +6,7 @@ Done means the outcome works live: `pnpm done:check --pr N`.
    the problem.
 2. Prove it with the real runner; executable changes get a regression test.
    For UI: app or `gh run download -n pr-visual-review-<pr>-<sha>`; fix jank.
-   Ship per [INV→code](docs/design-system/INVARIANTS_TO_CODE.md). Doc evals aren't proof.
+   Ship per [INV→code](../../docs/design-system/INVARIANTS_TO_CODE.md). Doc evals aren't proof.
 3. Ship it yourself: `pr:open` opts new PRs into auto-ready; nobody reviews,
    green merges. `--park` only real WIP. Your PR's red CI is yours.
 4. Work the given task, not receipts, freshness markers or self-checks.
