@@ -1,9 +1,11 @@
+import { STATUS_GLYPH_QUEUED, type StatusGlyphState } from '@jovie/ui';
 import { Circle, CircleDashed, type LucideIcon, XCircle } from 'lucide-react';
 import type {
   TaskAgentStatus,
   TaskAssigneeKind,
   TaskPriority,
   TaskStatus,
+  TaskView,
 } from '@/lib/tasks/types';
 import type { AccentPaletteName } from '@/lib/ui/accent-palette';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
@@ -56,24 +58,24 @@ const TASK_VISUAL_STAGE_META: Record<
   }),
   todo: () => ({
     label: 'Not Started',
-    percent: 25,
-    accent: 'blue',
+    percent: 0,
+    accent: 'gray',
     icon: CircleDashed,
     isTerminal: false,
   }),
   in_progress: agentStatus =>
     agentStatus === 'awaiting_review' || agentStatus === 'approved'
       ? {
-          label: 'In Progress',
-          percent: 75,
-          accent: 'orange',
+          label: 'In Review',
+          percent: 50,
+          accent: 'green',
           icon: Circle,
           isTerminal: false,
         }
       : {
           label: 'In Progress',
-          percent: 50,
-          accent: 'blue',
+          percent: 25,
+          accent: 'orange',
           icon: Circle,
           isTerminal: false,
         },
@@ -102,13 +104,13 @@ const TASK_STATUS_VISUALS: Record<TaskStatus, TaskStatusVisual> = {
   },
   todo: {
     label: 'Todo',
-    accent: 'blue',
+    accent: 'gray',
     icon: CircleDashed,
     filled: false,
   },
   in_progress: {
     label: 'In Progress',
-    accent: 'blue',
+    accent: 'orange',
     icon: Circle,
     filled: false,
   },
@@ -143,6 +145,52 @@ export function getTaskStageVisual(
 
 export function getTaskStatusVisual(status: TaskStatus): TaskStatusVisual {
   return TASK_STATUS_VISUALS[status];
+}
+
+/** Maps task lifecycle to the canonical `@jovie/ui` StatusGlyph state. */
+export function resolveTaskStatusGlyphState(
+  status: TaskStatus,
+  agentStatus: TaskAgentStatus = 'idle'
+): StatusGlyphState {
+  switch (status) {
+    case 'cancelled':
+      return 'cancelled';
+    case 'done':
+      return 'success';
+    case 'backlog':
+      return STATUS_GLYPH_QUEUED;
+    case 'todo':
+      return STATUS_GLYPH_QUEUED;
+    case 'in_progress':
+      return agentStatus === 'awaiting_review' || agentStatus === 'approved'
+        ? 'in_review'
+        : 'in_progress';
+    default:
+      return 'unknown';
+  }
+}
+
+export interface TaskChildProgress {
+  readonly completed: number;
+  readonly total: number;
+}
+
+/** Reads optional parent-task rollup from task metadata when present. */
+export function getTaskChildProgress(task: TaskView): TaskChildProgress | null {
+  const raw = task.metadata?.childProgress;
+  if (!raw || typeof raw !== 'object') return null;
+
+  const record = raw as Record<string, unknown>;
+  const completed = Number(record.completed);
+  const total = Number(record.total);
+  if (!Number.isFinite(completed) || !Number.isFinite(total) || total <= 0) {
+    return null;
+  }
+
+  return {
+    completed: Math.min(Math.max(completed, 0), total),
+    total,
+  };
 }
 
 export function getTaskPriorityVisual(

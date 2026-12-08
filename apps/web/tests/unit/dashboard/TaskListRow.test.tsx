@@ -197,7 +197,9 @@ describe('TaskListRow', () => {
       />
     );
     expect(
-      within(working.container).getByText('Jovie working')
+      within(working.container).getByRole('img', {
+        name: 'Jovie is working on this',
+      })
     ).toBeInTheDocument();
 
     const human = fastRender(
@@ -207,7 +209,11 @@ describe('TaskListRow', () => {
         onOpenRelease={vi.fn()}
       />
     );
-    expect(within(human.container).queryByText('Jovie working')).toBeNull();
+    expect(
+      within(human.container).queryByRole('img', {
+        name: 'Jovie is working on this',
+      })
+    ).toBeNull();
   });
 
   it('mutes the shared row frame for terminal tasks and keeps it full otherwise', () => {

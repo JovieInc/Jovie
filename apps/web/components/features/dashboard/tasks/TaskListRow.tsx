@@ -1,8 +1,9 @@
 'use client';
 
 // @coverage-via apps/web/tests/unit/dashboard/TaskListRow.test.tsx
-import { PlainButton, UserAvatar } from '@jovie/ui';
-import { Layers, Sparkles, Tag } from 'lucide-react';
+import { PlainButton, StatusGlyph, UserAvatar } from '@jovie/ui';
+import { ProgressAggregateGlyph } from '@jovie/ui/atoms/progress-aggregate-glyph';
+import { Layers, Tag } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { TaskProjectionListRow } from '@/components/organisms/table';
 import { DueChip } from '@/components/shell/DueChip';
@@ -13,9 +14,11 @@ import { cn } from '@/lib/utils';
 import {
   getTaskAssigneeVisual,
   getTaskCategoryLabel,
+  getTaskChildProgress,
   getTaskPriorityVisual,
   getTaskStageVisual,
   isTaskAgentWorking,
+  resolveTaskStatusGlyphState,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
@@ -35,21 +38,28 @@ interface TaskListRowProps {
   readonly identifierLabel?: string;
 }
 
-function TaskStageGlyph({ task }: Readonly<{ task: TaskView }>) {
+function TaskRowProgressLeading({ task }: Readonly<{ task: TaskView }>) {
   const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const accent = getAccentCssVars(stage.accent);
-  const StageIcon = stage.icon;
+  const childProgress = getTaskChildProgress(task);
+
+  if (childProgress) {
+    return (
+      <ProgressAggregateGlyph
+        completed={childProgress.completed}
+        total={childProgress.total}
+        size='sm'
+        className='shrink-0'
+      />
+    );
+  }
 
   return (
-    <div
-      className='flex h-5 w-5 shrink-0 items-center justify-center'
-      style={{ color: accent.solid }}
-      title={`Progress ${stage.label}`}
-    >
-      <StageIcon
-        className={cn('h-3.5 w-3.5', task.status === 'done' && 'fill-current')}
-      />
-    </div>
+    <StatusGlyph
+      state={resolveTaskStatusGlyphState(task.status, task.agentStatus)}
+      size='sm'
+      tooltipLabel={stage.label}
+      className='shrink-0'
+    />
   );
 }
 
@@ -134,19 +144,12 @@ function TaskCategoryInline({ label }: Readonly<{ label: string }>) {
 
 function TaskAgentWorkingGlyph() {
   return (
-    <span
-      className='inline-flex h-4 w-4 shrink-0 items-center justify-center text-accent-blue'
-      title='Jovie is working on this'
-    >
-      <span className='relative inline-grid h-3 w-3 place-items-center'>
-        <span
-          aria-hidden='true'
-          className='absolute inset-0 rounded-full bg-accent-blue-subtle anim-calm-halo'
-        />
-        <Sparkles className='relative h-3 w-3' strokeWidth={2.25} />
-      </span>
-      <span className='sr-only'>Jovie working</span>
-    </span>
+    <StatusGlyph
+      state='working'
+      size='sm'
+      tooltipLabel='Jovie is working on this'
+      className='shrink-0'
+    />
   );
 }
 
@@ -181,7 +184,7 @@ export const TaskListRow = memo(function TaskListRow({
       testId={`task-list-row-${task.id}`}
       isSelected={isSelected}
       opacity={rowOpacity}
-      leading={<TaskStageGlyph task={task} />}
+      leading={<TaskRowProgressLeading task={task} />}
       title={hideTitle ? undefined : task.title}
       titleAfter={agentWorking ? <TaskAgentWorkingGlyph /> : null}
       titleClassName={cn(
