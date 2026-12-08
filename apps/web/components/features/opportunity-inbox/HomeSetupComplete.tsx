@@ -24,12 +24,12 @@ export function HomeSetupComplete() {
       data-home-setup-state='complete'
     >
       <header className='space-y-2'>
-        <h1
+        <h2
           id='home-chat-heading'
           className='text-balance text-lg font-semibold text-primary-token'
         >
           Plan Your Next Release
-        </h1>
+        </h2>
         <p className='text-pretty text-sm text-secondary-token'>
           Start with what you’re releasing, when it’s coming out, and what you
           need help with.

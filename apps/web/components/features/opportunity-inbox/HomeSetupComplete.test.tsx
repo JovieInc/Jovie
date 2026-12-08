@@ -9,8 +9,9 @@ describe('HomeSetupComplete', () => {
     const { container } = render(<HomeSetupComplete />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Plan Your Next Release' })
+      screen.getByRole('heading', { level: 2, name: 'Plan Your Next Release' })
     ).toBeVisible();
+    expect(container.querySelectorAll('h1')).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
