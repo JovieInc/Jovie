@@ -61,6 +61,21 @@ describe('resolveSettingsAdPixelsPlanState', () => {
     });
   });
 
+  it('still enables pixels when billing fails but isPro is overridden true', () => {
+    expect(
+      resolveSettingsAdPixelsPlanState({
+        isProOverride: true,
+        canAccessAdPixels: false,
+        isPlanLoading: false,
+        isPlanError: true,
+      })
+    ).toEqual({
+      canAccess: true,
+      pixelsQueryEnabled: true,
+      isPlanLoading: false,
+    });
+  });
+
   it('gates pixels immediately when isPro is overridden false', () => {
     expect(
       resolveSettingsAdPixelsPlanState({

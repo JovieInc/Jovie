@@ -2,7 +2,7 @@
 
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import '@/styles/system-b-app.css';
 import { SettingsAdPixelsSection } from '@/features/dashboard/organisms/SettingsAdPixelsSection';
 import { queryKeys } from '@/lib/queries/keys';
@@ -53,6 +53,38 @@ const healthyStatus: PixelHealthData = {
   },
 };
 
+function createPixelsFixtureQueryClient(
+  settings: PixelSettingsData | null,
+  health: PixelHealthData | null
+): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        refetchOnWindowFocus: false,
+        staleTime: Number.POSITIVE_INFINITY,
+      },
+    },
+  });
+  if (settings) {
+    const settingsKey = queryKeys.pixels.settings();
+    client.setQueryDefaults(settingsKey, {
+      queryFn: () => Promise.resolve(settings),
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    client.setQueryData(settingsKey, settings);
+  }
+  if (health) {
+    const healthKey = queryKeys.pixels.health();
+    client.setQueryDefaults(healthKey, {
+      queryFn: () => Promise.resolve(health),
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    client.setQueryData(healthKey, health);
+  }
+  return client;
+}
+
 function PixelsFixtureShell({
   settings,
   health,
@@ -62,21 +94,9 @@ function PixelsFixtureShell({
   readonly health: PixelHealthData | null;
   readonly children: ReactNode;
 }) {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        refetchOnWindowFocus: false,
-        staleTime: Infinity,
-      },
-    },
-  });
-  if (settings) {
-    queryClient.setQueryData(queryKeys.pixels.settings(), settings);
-  }
-  if (health) {
-    queryClient.setQueryData(queryKeys.pixels.health(), health);
-  }
+  const [queryClient] = useState(() =>
+    createPixelsFixtureQueryClient(settings, health)
+  );
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );

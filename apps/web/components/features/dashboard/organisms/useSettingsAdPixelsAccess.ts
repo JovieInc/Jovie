@@ -25,7 +25,7 @@ export function resolveSettingsAdPixelsPlanState(input: {
   if (hasPlanOverride) {
     return {
       canAccess,
-      pixelsQueryEnabled: input.isProOverride && !input.isPlanError,
+      pixelsQueryEnabled: Boolean(input.isProOverride),
       isPlanLoading: false,
     };
   }
@@ -37,6 +37,7 @@ export function resolveSettingsAdPixelsPlanState(input: {
 }
 
 export function useSettingsAdPixelsAccess(isProOverride?: boolean) {
+  const hasPlanOverride = typeof isProOverride === 'boolean';
   const {
     canAccessAdPixels,
     isLoading: isPlanLoading,
@@ -58,7 +59,7 @@ export function useSettingsAdPixelsAccess(isProOverride?: boolean) {
     canAccess,
     pixelsQueryEnabled,
     isPlanLoading: planLoading,
-    isPlanError,
+    isPlanError: hasPlanOverride ? false : isPlanError,
     refetchBilling,
   };
 }
