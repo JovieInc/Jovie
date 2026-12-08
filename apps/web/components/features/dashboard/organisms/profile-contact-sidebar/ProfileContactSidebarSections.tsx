@@ -12,6 +12,7 @@ import {
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { useProfileHeaderParts } from '@/components/organisms/profile-sidebar/ProfileSidebarHeader';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import { ProfileRailActivity } from './ProfileRailActivity';
 import { ProfileRailDetails } from './ProfileRailDetails';
 import {
@@ -136,7 +137,7 @@ export function ProfileSidebarHeaderCard({
       : previewData.profilePath;
   const detailChips = [
     previewData.location?.trim() || null,
-    `${previewData.links.length} link${previewData.links.length === 1 ? '' : 's'}`,
+    formatEnCountLabel(previewData.links.length, 'link', 'links'),
   ].filter(Boolean);
 
   return (

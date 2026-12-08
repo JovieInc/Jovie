@@ -13,6 +13,7 @@ import {
   useSetHeaderActions,
 } from '@/contexts/HeaderActionsContext';
 import { DashboardHeaderActionGroup } from '@/features/dashboard/atoms/DashboardHeaderActionGroup';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import { NewReleaseHeaderAction } from '../NewReleaseHeaderAction';
 import type { ShellReleaseColumn } from './ShellReleaseRow';
 
@@ -73,7 +74,7 @@ export function useReleasesToolbar({
         createElement(
           'span',
           { className: 'text-xs font-normal text-tertiary-token' },
-          `${releaseCount} ${releaseCount === 1 ? 'release' : 'releases'}`
+          formatEnCountLabel(releaseCount, 'release', 'releases')
         )
       )
     );

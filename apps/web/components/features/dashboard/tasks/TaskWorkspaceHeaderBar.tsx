@@ -17,6 +17,7 @@ import {
   type ViewMode,
 } from '@/components/organisms/table/molecules/DisplayMenuDropdown';
 import { cn } from '@/lib/utils';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 
 const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
   'sm:before:h-7 sm:before:min-w-0';
@@ -244,7 +245,7 @@ export function TaskSubviewTabs({
       <div className={cn('flex h-full items-center', className)}>
         {typeof taskCount === 'number' ? (
           <span className='text-3xs font-semibold text-tertiary-token'>
-            {taskCount === 1 ? '1 Task' : `${taskCount} Tasks`}
+            {formatEnCountLabel(taskCount, 'Task', 'Tasks')}
           </span>
         ) : null}
       </div>

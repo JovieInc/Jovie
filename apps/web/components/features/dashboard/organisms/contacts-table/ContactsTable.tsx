@@ -19,6 +19,7 @@ import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/Audience
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { SIDEBAR_WIDTH, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { cn } from '@/lib/utils';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import type { ContactRole } from '@/types/contacts';
 import { ContactDetailSidebar } from './ContactDetailSidebar';
 import { createContactColumns } from './columns';
@@ -207,9 +208,7 @@ export const ContactsTable = memo(function ContactsTable({
                     />
                   </>
                 ) : (
-                  `${contacts.length} ${
-                    contacts.length === 1 ? 'contact' : 'contacts'
-                  }`
+                  formatEnCountLabel(contacts.length, 'contact', 'contacts')
                 )}
               </span>
             </>

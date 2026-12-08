@@ -7,6 +7,7 @@ import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { usePlanGate } from '@/lib/queries/usePlanGate';
 import { cn } from '@/lib/utils';
+import { selectEnPluralForm } from '@/lib/utils/date-formatting';
 
 type SmartLinkGateBannerProps = {
   readonly className?: string;
@@ -34,7 +35,10 @@ function getUnreleasedCopy(
   nudgeState: ReturnType<typeof usePlanGate>['nudgeState'],
   unreleasedCount: number
 ): UnreleasedCopy {
-  const releaseLabel = unreleasedCount === 1 ? 'release' : 'releases';
+  const releaseLabel = selectEnPluralForm(unreleasedCount, {
+    one: 'release',
+    other: 'releases',
+  });
 
   switch (nudgeState) {
     case 'trial_honeymoon':

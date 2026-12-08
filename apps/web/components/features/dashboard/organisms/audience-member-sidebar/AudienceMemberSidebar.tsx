@@ -16,6 +16,7 @@ import {
   EntityTabbedRail,
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import { AudienceMemberActivityFeed } from './AudienceMemberActivityFeed';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
 import { AudienceMemberReferrers } from './AudienceMemberReferrers';
@@ -50,7 +51,7 @@ export function AudienceMemberSidebar({
       : undefined;
 
   const visitsLabel = member
-    ? `${member.visits} visit${member.visits === 1 ? '' : 's'}`
+    ? formatEnCountLabel(member.visits, 'visit', 'visits')
     : undefined;
   const activityLine =
     member && (member.locationLabel || member.visits > 0)

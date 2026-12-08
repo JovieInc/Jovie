@@ -32,7 +32,7 @@ import type {
 import { describeCreatorWorkOutcome } from '@/lib/metrics/creator-outcomes';
 import { useJovieWorkFeedQuery } from '@/lib/queries/useJovieWorkFeedQuery';
 import { cn } from '@/lib/utils';
-import { formatTimeAgo } from '@/lib/utils/date-formatting';
+import { formatEnCountLabel, formatTimeAgo } from '@/lib/utils/date-formatting';
 import type { JovieWorkFeedProps } from './types';
 
 const JOVIE_WORK_ICONS: Record<JovieWorkIcon, typeof Sparkles> = {
@@ -287,7 +287,7 @@ export function JovieWorkFeed({
       </div>
       <div className='sr-only' aria-live='polite' aria-atomic='true'>
         {items.length > 0 &&
-          `${items.length} ${items.length === 1 ? 'item' : 'items'} loaded`}
+          `${formatEnCountLabel(items.length, 'item', 'items')} loaded`}
         {isRefreshing && 'Refreshing Jovie work feed'}
         {error && `Error: ${error.message || 'Failed to load Jovie work feed'}`}
       </div>

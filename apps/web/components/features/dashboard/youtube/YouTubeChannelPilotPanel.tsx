@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/molecules/EmptyState';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { PageToolbar } from '@/components/organisms/table';
 import { APP_ROUTES } from '@/constants/routes';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import type { AuthorizedYouTubeChannelWorkspace } from '@/lib/youtube-library';
 
 export interface YouTubeChannelPilotPanelProps {
@@ -62,7 +63,7 @@ export function YouTubeChannelPilotPanel({
       start={
         <span className='text-xs text-tertiary-token'>
           {isConnected
-            ? `${workspace.videos.length} API-backed video${workspace.videos.length === 1 ? '' : 's'}`
+            ? `${formatEnCountLabel(workspace.videos.length, 'API-backed video', 'API-backed videos')}`
             : 'Authorization required'}
         </span>
       }
