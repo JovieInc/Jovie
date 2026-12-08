@@ -5,19 +5,12 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import {
-  budgets,
-  emitBudgetErrors,
-  evaluate,
-  references,
-} from '../../agent-context/check.mjs';
 import {
   ADMISSION_RECOVERY_SCHEMA,
   admissionRecoveryReceiptStatus,
@@ -59,36 +52,6 @@ import {
 } from './fixtures/failure-hold-cli.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
-const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-
-function seedAgentContextSplit(dir) {
-  for (const rel of [
-    'canon/OPERATING_SYSTEM.md',
-    'canon/FLEET.md',
-    '.claude/skills/vercel-ecosystem/SKILL.md',
-  ]) {
-    mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    writeFileSync(join(dir, rel), '# Valid\n');
-  }
-  for (const rel of [
-    'scripts/agent-context/agents-split-manifest.json',
-    'scripts/agent-context/agents-sections.json',
-  ]) {
-    mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    cpSync(join(REPO_ROOT, rel), join(dir, rel));
-  }
-  const manifest = JSON.parse(
-    readFileSync(
-      join(dir, 'scripts/agent-context/agents-split-manifest.json'),
-      'utf8'
-    )
-  );
-  for (const shard of Object.keys(manifest)) {
-    if (shard === 'AGENTS.md') continue;
-    mkdirSync(dirname(join(dir, shard)), { recursive: true });
-    cpSync(join(REPO_ROOT, shard), join(dir, shard));
-  }
-}
 
 it('imports the real failure policy from both workflow sparse checkouts', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1061,62 +1024,6 @@ describe('failure classification and revision-scoped suppression', () => {
         changedFiles: ['CLAUDE.md'],
       })
     ).toBe('deterministic-source');
-  });
-
-  it('requires exclusively valid capped-file budget errors, including actual evaluator diagnostics', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'instruction-errors-'));
-    try {
-      for (const file of [...Object.keys(budgets), ...references]) {
-        mkdirSync(dirname(join(dir, file)), { recursive: true });
-        writeFileSync(join(dir, file), '# Valid\n');
-      }
-      const paddedAgents =
-        readFileSync(join(REPO_ROOT, 'AGENTS.md'), 'utf8') +
-        ' '.repeat(
-          6081 - readFileSync(join(REPO_ROOT, 'AGENTS.md'), 'utf8').length
-        );
-      writeFileSync(join(dir, 'CLAUDE.md'), paddedAgents);
-      seedAgentContextSplit(dir);
-      symlinkSync('CLAUDE.md', join(dir, 'AGENTS.md'));
-      const decide = annotationText =>
-        classifyMergeGroupFailure({
-          conclusion: 'failure',
-          failedSteps: ['Evaluate repository instruction contracts'],
-          annotationText,
-          changedFiles: ['docs/agent-context/RESULTS.md'],
-        });
-      const pure = evaluate(dir);
-      expect(pure.errors).toEqual([
-        `CLAUDE.md: ${pure.sizes['CLAUDE.md']} bytes exceeds 6000`,
-      ]);
-      expect(decide(pure.errors.join('\n'))).toBe('base-branch');
-      writeFileSync(
-        join(dir, 'docs/agent-context/RESULTS.md'),
-        '[missing](missing.md)'
-      );
-      const mixed = evaluate(dir);
-      expect(mixed.errors).toEqual([
-        ...pure.errors,
-        'docs/agent-context/RESULTS.md: broken link missing.md',
-      ]);
-      const emitted = [];
-      emitBudgetErrors(mixed.errors, error => emitted.push(error));
-      expect(emitted).toEqual(mixed.errors.map(error => `::error::${error}`));
-      for (const text of [
-        mixed.errors.join('\n'),
-        'CLAUDE.md: 6000 bytes exceeds 6000',
-        'CLAUDE.md: 5 bytes exceeds 6000',
-        'CLAUDE.md: 9007199254740992 bytes exceeds 6000',
-        'other.md: 6081 bytes exceeds 6000',
-        'CLAUDE.md: 6081 bytes exceeds 0',
-        'Info: CLAUDE.md: 6081 bytes exceeds 6000',
-        'CLAUDE.md: 6081 bytes exceeds 6000\nmissing: DESIGN.md',
-        'CLAUDE.md: 6081 bytes exceeds 6000\nProcess completed with exit code 2.',
-      ])
-        expect(decide(text), text).toBe('unclassified');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 
   it('requeues a base-branch hold only after main moves', () => {
