@@ -74,7 +74,7 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **No outside provider can take down signup: we degrade, we don't die.**
   - "providers should nto take down signups" — 2026-11-28, founder chat (project memory)
   - "we should degrade not die" — 2026-11-28, founder chat (project memory)
-- **No feature flags on launch or core work before launch: changes ship live or stay a draft.**
+- **No feature flags on launch or core work until real people have completed golden tasks.**
   - "No feature flags on launch or core work until real people have completed golden tasks." — 2026-11-19, canon/OPERATING_SYSTEM.md EVENT
   - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
 - **No Spotify scraping: catalog comes from Apple Music and MusicBrainz first, Spotify only as an API fallback.**

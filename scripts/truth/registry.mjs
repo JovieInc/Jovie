@@ -109,6 +109,23 @@ function appliesIncomeShareCorrection(base, head) {
   );
 }
 
+// JOV-16774: restore the exact founder words already cited on main.
+function appliesLaunchFlagCorrection(base, head) {
+  const quote = {
+    text: 'No feature flags on launch or core work until real people have completed golden tasks.',
+    verbatim: true,
+    date: '2026-11-19',
+    where: 'canon/OPERATING_SYSTEM.md EVENT',
+  };
+  return (
+    base.id === 'wont.flags-prelaunch' &&
+    base.statement ===
+      'No feature flags on launch or core work before launch: changes ship live or stay a draft.' &&
+    JSON.stringify(base.words) === JSON.stringify([quote]) &&
+    JSON.stringify(head) === JSON.stringify({ ...base, statement: quote.text })
+  );
+}
+
 // The "never averaged" ratchet, checked against the base branch.
 export function compareToBase(base, head) {
   const errors = [];
@@ -135,7 +152,8 @@ export function compareToBase(base, head) {
     if (
       changed &&
       !(latest(h.words) > latest(b.words)) &&
-      !appliesIncomeShareCorrection(b, h)
+      !appliesIncomeShareCorrection(b, h) &&
+      !appliesLaunchFlagCorrection(b, h)
     )
       errors.push(
         `${b.id}: founder line changed without newer founder words (add a words item dated after ${latest(b.words)})`

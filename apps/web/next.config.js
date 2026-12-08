@@ -10,6 +10,9 @@ const {
   legacyProfileAliasRedirects,
 } = require('./lib/routing/legacy-profile-alias-redirects');
 const {
+  legacyReleaseRedirects,
+} = require('./lib/routing/legacy-release-redirects');
+const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
 const isVercelPreview = process.env.VERCEL_ENV === 'preview';
@@ -432,10 +435,7 @@ const nextConfig = {
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
-      {
-        source: '/app/releases',
-        destination: '/app/library?view=releases',
-      },
+      ...legacyReleaseRedirects,
       // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
       // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
       // aliases are intentionally omitted here. App Router pages handle their
