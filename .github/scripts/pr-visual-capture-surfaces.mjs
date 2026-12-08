@@ -398,13 +398,15 @@ export function routeChangedFiles(files) {
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
       routes.add(TASKS_CAPTURE_ROUTE);
-      // Product B/C change this shared fixture together with their real UI.
+      // External-assignee rows live in the shared fixture; recording-prepared
+      // only when recording task UI files also change (TaskRecordingAction).
       if (
         file ===
         'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts'
       ) {
-        routes.add(RECORDING_TASK_CAPTURE_ROUTE);
         routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+        if (changed.some(f => RECORDING_TASK_CAPTURE_FILES.has(f)))
+          routes.add(RECORDING_TASK_CAPTURE_ROUTE);
       }
       continue;
     }

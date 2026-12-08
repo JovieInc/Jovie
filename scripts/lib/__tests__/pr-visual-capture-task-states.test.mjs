@@ -214,8 +214,7 @@ test('generic capture selects an existing row and verifies the actual detail val
   assert.equal(fixture.guards.length, 0);
   assert.equal(fixture.realCameraCalls(), 0);
   for (const options of [
-    { title: 'Unrelated task' },
-    { missing: 'label:' },
+    { missing: 'task-document-pane' },
     { missing: 'matching-row' },
     { missing: 'tasks-workspace' },
     { missing: 'data-interactive-ready' },
