@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +15,12 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dump, load } from 'js-yaml';
-import { ACTION, ALLOWLIST, checkWorkflow } from './stripe-test-key-guard.mjs';
+import {
+  ACTION,
+  ALLOWLIST,
+  checkWorkflow,
+  main,
+} from './stripe-test-key-guard.mjs';
 
 const path = '.github/workflows/fixture.yml';
 const api = '${{ secrets.STRIPE_SECRET_KEY }}';
@@ -250,6 +258,44 @@ test('CLI fails deliberate-red fixture, reports advisory honestly, and rejects m
     assert.match(run().stderr, /cannot parse workflow/);
     writeFileSync(file, dump(workflow()));
     assert.match(run().stdout, /PASS \(0 violations\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('trusted archive uses source checkout dependencies and handles a head without workflows', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'stripe-key-archive-')));
+  const source = join(root, 'source');
+  const runner = join(root, 'trusted');
+  mkdirSync(source);
+  mkdirSync(runner);
+  const script = join(runner, 'stripe-test-key-guard.mjs');
+  copyFileSync(new URL('./stripe-test-key-guard.mjs', import.meta.url), script);
+  const run = () =>
+    spawnSync(process.execPath, [script], { cwd: source, encoding: 'utf8' });
+  try {
+    const empty = run();
+    assert.equal(empty.status, 0, empty.stderr);
+    assert.equal(main([], source), 0);
+    mkdirSync(join(source, '.github'));
+    writeFileSync(join(source, '.github/workflows'), 'not a directory');
+    assert.throws(() => main([], source), { code: 'ENOTDIR' });
+    rmSync(join(source, '.github/workflows'));
+    symlinkSync(
+      fileURLToPath(new URL('../node_modules/', import.meta.url)),
+      join(source, 'node_modules'),
+      'dir'
+    );
+    mkdirSync(join(source, '.github/workflows'), { recursive: true });
+    const file = join(source, path);
+    writeFileSync(file, dump(workflow([checkout])));
+    const red = run();
+    assert.equal(red.status, 1);
+    assert.match(red.stderr, /immediately after checkout/);
+    writeFileSync(file, dump(workflow()));
+    const green = run();
+    assert.equal(green.status, 0, green.stderr);
+    assert.match(green.stdout, /PASS \(0 violations\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

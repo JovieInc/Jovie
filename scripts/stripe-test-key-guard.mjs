@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { load } from 'js-yaml';
 
 export const ACTION = './.github/actions/assert-stripe-test-key';
 // Production price drift is a GET-only read; custody/permissions are not provable from YAML.
@@ -42,7 +42,15 @@ function secretRef(value) {
 }
 
 export function checkWorkflow(path, source) {
-  const workflow = /** @type {Record<string, any> | null} */ (load(source));
+  // Trusted archives share the source checkout's installed dependency generation.
+  const require = createRequire(
+    existsSync(join(process.cwd(), 'node_modules/js-yaml'))
+      ? join(process.cwd(), 'package.json')
+      : import.meta.url
+  );
+  const workflow = /** @type {Record<string, any> | null} */ (
+    require('js-yaml').load(source)
+  );
   const errors = [];
   for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
     const key = `${path}:${id}`;
@@ -95,9 +103,15 @@ export function checkWorkflow(path, source) {
 
 export function main(argv = process.argv.slice(2), root = process.cwd()) {
   const errors = [];
-  for (const file of readdirSync(join(root, '.github/workflows'))
-    .filter(file => /\.ya?ml$/.test(file))
-    .sort()) {
+  const directory = join(root, '.github/workflows');
+  let files;
+  try {
+    files = readdirSync(directory);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    files = [];
+  }
+  for (const file of files.filter(file => /\.ya?ml$/.test(file)).sort()) {
     const path = `.github/workflows/${file}`;
     try {
       errors.push(
