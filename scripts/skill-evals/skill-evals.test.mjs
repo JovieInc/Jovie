@@ -11,10 +11,12 @@ import {
   pickModel,
   planRuns,
   proxyLabel,
+  RECEIPT_SCHEMA,
   runRelay,
 } from './live.mjs';
 import { recordCase } from './record.mjs';
 import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
+import { shouldRun } from './schedule.mjs';
 
 const CATALOG = [
   { name: 'copywriting', description: 'Write or rewrite landing page copy.' },
@@ -165,6 +167,8 @@ test('evaluateSkill compares runs with and without the skill', async () => {
     const receipt = await evaluateSkill({ root, skill: 'a', model: 'm', run });
     assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
     assert.equal(receipt.verdict, 'earns-its-place');
+    assert.equal(receipt.status, 'executed');
+    assert.ok(Number.isFinite(Date.parse(receipt.ranAt)));
     assert.equal(receipt.route, 'dev.evals');
     assert.equal(receipt.costUsd, 1);
     assert.equal(receipt.proxy, 'm proxy, not a Claude result');
@@ -252,4 +256,39 @@ test('recordCase adds a failure case once and refuses secrets', () => {
     /needs an --expect/
   );
   rmSync(root, { recursive: true, force: true });
+});
+
+test('Tuesday delivery runs when the last executed eval is older than six days', () => {
+  const now = new Date('2026-12-08T00:14:00Z');
+  const executed = ranAt => ({
+    schema: RECEIPT_SCHEMA,
+    status: 'executed',
+    ranAt,
+    results: [{ id: 'case' }],
+  });
+  const old = executed('2026-12-01T00:14:00Z');
+  const recent = executed('2026-12-06T00:14:00Z');
+  const skip = {
+    schema: RECEIPT_SCHEMA,
+    status: 'skipped-not-due',
+    ranAt: '2026-12-07T00:14:00Z',
+  };
+
+  assert.equal(shouldRun({ now, previous: old }), true);
+  assert.equal(shouldRun({ now, previous: recent }), false);
+  assert.equal(shouldRun({ now, previous: [old, skip] }), true);
+  assert.equal(shouldRun({ now, previous: [old, recent] }), false);
+  assert.equal(shouldRun({ now, previous: skip }), true);
+  assert.equal(shouldRun({ now }), true);
+  assert.equal(
+    shouldRun({ now, previous: executed('2026-12-02T00:14:00Z') }),
+    false
+  );
+  assert.equal(
+    shouldRun({ now, previous: { ...recent, status: undefined } }),
+    false
+  );
+  assert.equal(shouldRun({ now, previous: old, weekday: '1' }), false);
+  assert.equal(shouldRun({ now, previous: recent, weekday: '2' }), true);
+  assert.equal(shouldRun({ now, previous: recent, force: true }), true);
 });

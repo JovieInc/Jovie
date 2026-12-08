@@ -149,7 +149,7 @@
     {"id": "workflow:shipping-origin", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/shipping-origin.yml"},
     {"id": "workflow:shipping-slo", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/shipping-slo.yml"},
     {"id": "workflow:wins-ledger", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/wins-ledger.yml"},
-    {"id": "workflow:skill-evals-live", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/skill-evals-live.yml", "note": "Weekly with/without skill ablation, called from node-runtime-freshness on Mondays; capped at 24 runs."},
+    {"id": "workflow:skill-evals-live", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/skill-evals-live.yml", "note": "Weekly with/without skill ablation, called from node-runtime-freshness when the last executed receipt is older than six days or missing; capped at 24 runs."},
     {"id": "workflow:sonarcloud", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/sonarcloud.yml"},
     {"id": "workflow:source-admission-review-signal", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/source-admission-review-signal.yml"},
     {"id": "workflow:source-validation", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/source-validation.yml"},
