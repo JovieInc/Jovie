@@ -7182,6 +7182,14 @@
       "classification": "A"
     },
     {
+      "source": "apps/web/app/app/(shell)/settings/notifications/page.tsx",
+      "kind": "page",
+      "route": "/app/settings/notifications",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/settings/page.tsx",
       "kind": "page",
       "route": "/app/settings",

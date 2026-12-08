@@ -146,6 +146,7 @@ describe('SettingsNavigation', () => {
     renderNav();
     const search = screen.getByRole('searchbox', { name: 'Search Settings' });
 
+    expect(search).toHaveAttribute('data-app-search-field', 'true');
     await userEvent.type(search, 'billing');
     const nav = screen.getByRole('navigation', { name: 'settings navigation' });
     expect(

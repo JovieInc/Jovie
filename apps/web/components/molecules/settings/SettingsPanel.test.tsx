@@ -34,6 +34,17 @@ describe('SettingsPanel', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('exposes an optional root id for in-page anchors', () => {
+    render(
+      <SettingsPanel id='notifications' title='Notifications'>
+        <p>Notification controls</p>
+      </SettingsPanel>
+    );
+    expect(document.getElementById('notifications')).toHaveTextContent(
+      'Notification controls'
+    );
+  });
+
   it('drops the header entirely when no header slot is set', async () => {
     const { container } = render(
       <SettingsPanel bodyClassName='px-4 py-4'>
