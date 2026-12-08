@@ -76,6 +76,7 @@ jobs:
             scripts/ci-fast-lanes.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -593,6 +594,7 @@ jobs:
             scripts/ci-fast-lanes.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -894,6 +896,7 @@ jobs:
             scripts/ci-fast-lanes.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -1055,6 +1058,7 @@ jobs:
             scripts/ci-fast-lanes.mjs
             scripts/lib/web-source-read-tests.mjs
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
