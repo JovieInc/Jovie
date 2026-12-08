@@ -413,13 +413,13 @@ bleeds.forEach(f =>
       n.type === 'text' &&
       (n.fontSize || 0) >= 48 &&
       !h1 &&
-      /sees you|easy to find|world|work/i.test(String(n.content || ''))
+      /catalog|always on|easy to find|sees you|world|work/i.test(
+        String(n.content || '')
+      )
     ) {
       h1 = String(n.content).replace(/\s+/g, ' ').trim();
-      if (h1 !== 'Make your work easy to find.')
-        out.push(
-          `homepage H1 is "${h1}" (must be "Make your work easy to find.")`
-        );
+      if (h1 !== 'Your catalog, always on.')
+        out.push(`homepage H1 is "${h1}" (must be "Your catalog, always on.")`);
     }
   })
 );

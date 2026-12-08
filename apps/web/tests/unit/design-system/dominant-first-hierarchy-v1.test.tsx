@@ -19,7 +19,23 @@ import { HomepageStoryHero } from '@/components/homepage/HomepageEditorial';
 import { contrastRatio } from '@/lib/utils/color';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/',
+}));
 vi.mock('next/image', () => ({
   default: (props: Record<string, unknown>) => {
     const { fill, priority, quality, ...rest } = props;

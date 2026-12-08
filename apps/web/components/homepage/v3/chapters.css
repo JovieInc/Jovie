@@ -61,6 +61,12 @@
   padding-top: 10.5rem;
 }
 
+/* Pen cukwe / bSK2m: 1440×900 hero, copy centered, name search, workspace. */
+.hv3-hero--cukwe {
+  height: 56.25rem;
+  padding-top: 5.5rem;
+}
+
 /* JOV-INV-038: the headline dominates and the support line recedes, both in
    semantic ink tokens. The approved v3 display scale (Tim, receipt
    home-canonical-v3) is larger than the shared marketing title ramp. */
@@ -89,6 +95,34 @@
   align-items: end;
   column-gap: 1.5rem;
   padding: 0 var(--hv3-side);
+}
+
+.hv3-hero--cukwe .hv3-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--hv3-side);
+  text-align: center;
+}
+
+.hv3-hero--cukwe .marketing-hero-headline {
+  font-size: clamp(2.75rem, 5.55vw, 5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  max-block-size: calc(2 * 1lh + 0.12em);
+}
+
+.hv3-hero--cukwe .marketing-hero-subtitle {
+  max-width: 42rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.hv3-hero--cukwe .hv3-hero__search {
+  width: min(100%, 35rem);
 }
 
 .hv3-hero__side {
@@ -128,6 +162,11 @@
   height: 47.5rem;
 }
 
+.hv3-hero--cukwe .hv3-stage--hero {
+  top: 28.25rem;
+  height: 32.5rem;
+}
+
 /*
  * Key light (Tim, 2026-11-12: "less ai slop more premium artdirected
  * lighting"). One source, one hue, asymmetric: an Ion wedge from above the
@@ -162,6 +201,18 @@
     transparent 80%
   );
   clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+
+.hv3-keylight--cukwe {
+  top: -11.25rem;
+  left: 8%;
+  /* container-width-allow: Pen cukwe key light geometry, not a page column */
+  width: 62.5rem;
+  height: 51.25rem;
+}
+
+.hv3-keylight--cukwe::before {
+  clip-path: none;
 }
 
 /* Where the beam meets the window's top edge: a hard 1px rim, brightest
@@ -206,6 +257,16 @@
   height: 36.5rem;
   transform: var(--hv3-cam);
   transform-origin: 0 0;
+}
+
+.hv3-rig--workspace {
+  top: 0;
+  left: 50%;
+  /* container-width-allow: Pen cukwe workspace capture frame, not a page column */
+  width: 75rem;
+  height: 32.5rem;
+  transform: translateX(-50%);
+  transform-origin: center top;
 }
 
 /* The release page the fan opens leads: the whole 390 phone page, scaled to

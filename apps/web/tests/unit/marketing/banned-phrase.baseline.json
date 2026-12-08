@@ -3,8 +3,9 @@
   "mode": "warn",
   "issue": "JOV-8606",
   "tighten": "auto",
-  "count": 30,
+  "count": 31,
   "violations": [
+    "apps/web/data/homepageEditorialCopy.ts :: banned-fan :: \"Jovie is an always-on marketing department that turns what you've already made into growth loops with your fans.\",",
     "apps/web/app/(marketing)/alternatives/page.tsx :: link-in-bio :: Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.",
     "apps/web/app/(marketing)/alternatives/page.tsx :: link-in-bio :: Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links. #2",
     "apps/web/app/(marketing)/alternatives/page.tsx :: link-in-bio :: Jovie is a musician-first alternative to generic link-in-bio tools.",

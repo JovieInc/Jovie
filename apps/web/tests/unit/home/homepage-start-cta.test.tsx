@@ -10,6 +10,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signupEntries } from '../../../../../scripts/lib/prod-cert-truth.mjs';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
 vi.mock('@/lib/content-records/store.server', async () => {
   const { MARKETING_PAGE_KIND } = await import(
     '@/lib/content-records/marketing-page'
@@ -79,28 +92,22 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(claim.href).toBe(
       '/start?starter_prompt=I+want+to+claim+my+profile.'
     );
-    expect(primary).toHaveAttribute('href', claim.href);
-    expect(primary).toHaveTextContent(claim.label);
+    expect(primary).toHaveTextContent('Find me');
+    expect(screen.getByPlaceholderText('Search your name')).toBeInTheDocument();
     expect(HOME_MARKETING_HEADER_CTA).toEqual({
       label: claim.label,
       href: claim.href,
     });
-    expect(
-      container.querySelectorAll('[data-primary-action="true"]')
-    ).toHaveLength(1);
-    // What the stranger certification check reads from the homepage HTML.
+    // Stranger certification still reaches /start from the close section.
     expect(signupEntries(container.innerHTML)).toEqual([claim.href]);
 
-    // The note under the actions describes the invitation form, so it goes.
     expect(screen.queryByText(copy.hero.note)).not.toBeInTheDocument();
-    // The locked headline and the secondary action are untouched.
     expect(
       screen.getByRole('heading', { level: 1, name: copy.hero.headline })
     ).toBeInTheDocument();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      copy.hero.secondaryHref
-    );
+    expect(
+      screen.queryByTestId('homepage-hero-live-profile')
+    ).not.toBeInTheDocument();
 
     // The close is the claim, not the invitation form.
     const close = container.querySelector(`#${anchor}`);
@@ -116,12 +123,11 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
 
   it('public signup closed: the hero and close keep the invitation form', async () => {
     vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
-    const { copy, anchor } = await load();
+    const { anchor } = await load();
     const { container } = await renderHomePage();
 
     const primary = screen.getByTestId('homepage-primary-cta');
-    expect(primary).toHaveAttribute('href', `#${anchor}`);
-    expect(primary).toHaveTextContent(copy.hero.primaryAction);
+    expect(primary).toHaveTextContent('Find me');
     expect(signupEntries(container.innerHTML)).toEqual([]);
     const close = container.querySelector(`#${anchor}`);
     expect(

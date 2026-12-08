@@ -442,6 +442,16 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         status: 'active',
       },
       {
+        id: 'centered-search',
+        layout: 'centered',
+        media: 'screenshot',
+        alignment: 'centered',
+        chooseWhen:
+          'route=/ and Pen cukwe: centered headline, name search, releases workspace capture',
+        exemplar: { route: '/', section: 'hero' },
+        status: 'active',
+      },
+      {
         id: 'centered-phone',
         layout: 'centered',
         media: 'phone',

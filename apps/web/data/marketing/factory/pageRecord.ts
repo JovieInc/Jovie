@@ -101,7 +101,7 @@ const PEN_CONTRACT_ID_VALUES = Object.values(
 
 /** Variants with a concrete, source-backed adapter in the solutions route. */
 export const SOLUTIONS_FACTORY_RENDERER_VARIANTS = {
-  hero: ['left-none', 'split-screenshot-right'],
+  hero: ['centered-search', 'left-none', 'split-screenshot-right'],
   'feature-grid': ['two-column-text'],
   'feature-split': ['editorial', 'phone-right'],
   faq: ['objection-handler', 'structured-data-list'],

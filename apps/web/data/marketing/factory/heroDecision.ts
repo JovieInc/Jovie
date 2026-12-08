@@ -36,8 +36,8 @@ export const HERO_DECISION_TABLE = [
   },
   {
     variant: 'centered-homepage',
-    penId: 'OxwR1',
-    useWhen: 'homepage only',
+    penId: 'bSK2m',
+    useWhen: 'homepage only (Pen cukwe frame)',
   },
   {
     variant: 'npm-copy',
@@ -122,10 +122,14 @@ export function selectHeroDecision(
  * null means the code has no variant for this Pen hero yet and a section
  * request (plan §1c) must build it before a route may select it.
  */
+export type HeroCodeComponent =
+  | 'components/marketing/MarketingHero'
+  | 'components/homepage/HomepageEditorial';
+
 export interface HeroCodeBinding {
-  readonly component: 'components/marketing/MarketingHero';
+  readonly component: HeroCodeComponent;
   readonly sectionVariantId: string | null;
-  /** How MarketingHero renders it, so a builder knows the target shape. */
+  /** How the hero shell renders it, so a builder knows the target shape. */
   readonly implementation: string;
 }
 
@@ -148,10 +152,10 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
       "content mode align='left' with primaryCta and secondaryCta",
   },
   'centered-homepage': {
-    component: 'components/marketing/MarketingHero',
-    sectionVariantId: null,
+    component: 'components/homepage/HomepageEditorial',
+    sectionVariantId: 'centered-search',
     implementation:
-      "content mode align='center' on / only (JOV-5085 name search)",
+      'HomepageStoryHero hv3-hero--cukwe: centered copy, name search, workspace capture (Pen bSK2m)',
   },
   'npm-copy': {
     component: 'components/marketing/MarketingHero',

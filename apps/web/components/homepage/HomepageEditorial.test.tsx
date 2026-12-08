@@ -18,6 +18,24 @@ vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
   isTurnstileClientConfigured: () => false,
 }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/',
+}));
 vi.mock('next/image', () => ({
   default: (props: Record<string, unknown>) => {
     const { fill, priority, quality, ...rest } = props;
@@ -66,72 +84,51 @@ describe('HomepageEditorial chapters', () => {
     );
   });
 
-  it('renders the hero as one labelled section with the locked headline and two actions', async () => {
+  it('renders the hero as one labelled section with the locked headline and name search', async () => {
     const { container } = render(<HomepageStoryHero />);
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero).toHaveAttribute('aria-labelledby', 'home-hero-heading');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-search');
     expect(
       screen.getByRole('heading', { level: 1, name: COPY.hero.headline })
     ).toHaveAttribute('id', 'home-hero-heading');
-    expect(screen.getByTestId('homepage-primary-cta')).toHaveAttribute(
-      'href',
-      getClaimProfileIntent().href
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Find me'
     );
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
-    );
+    expect(screen.getByPlaceholderText('Search your name')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: COPY.hero.windowLabel })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
-  it('shows the selected release page beside the app, with no label across the list', () => {
+  it('shows the releases workspace capture with no lifted phone panel', () => {
     const { container } = render(<HomepageStoryHero />);
 
-    const page = container.querySelector('.hv3-lift--page');
-    expect(page).toHaveAttribute('aria-hidden', 'true');
-    // Tim 2026-11-29: real captures only. The window is Tim's releases and
-    // the page is his real release page, never a drawn replica.
-    const desktopCapture = container.querySelector(
-      '.hv3-window [data-real-capture="releases"]'
+    expect(container.querySelector('.hv3-lift--page')).toBeNull();
+    const workspaceCapture = container.querySelector(
+      '.hv3-window [data-real-capture="workspace"]'
     );
-    const phoneCapture = page?.querySelector(
-      '[data-real-capture="releasePage"]'
-    );
-    expect(desktopCapture).toHaveAttribute(
+    expect(workspaceCapture).toHaveAttribute(
       'sizes',
-      '(min-width: 1024px) 70vw, 100vw'
+      '(min-width: 1024px) 75rem, 100vw'
     );
-    expect(phoneCapture).toHaveAttribute('width', '400');
-    expect(phoneCapture).not.toHaveAttribute('sizes');
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')
     ).toBeNull();
     expect(container.querySelector('.hv3-lift--inspector')).toBeNull();
   });
 
-  it('indexes every chapter and reaches the hero actions by keyboard', async () => {
+  it('reaches the hero name search by keyboard', async () => {
     const user = userEvent.setup();
     render(<HomepageStoryHero />);
 
-    const index = screen.getByRole('navigation', { name: COPY.chaptersLabel });
-    expect(
-      within(index)
-        .getAllByRole('link')
-        .map(link => link.getAttribute('href'))
-    ).toEqual([
-      '#feature-split',
-      '#product-gallery',
-      `#${HOMEPAGE_INVITE_ANCHOR}`,
-    ]);
-
+    const search = screen.getByPlaceholderText('Search your name');
+    await user.tab();
+    expect(search).toHaveFocus();
     await user.tab();
     expect(screen.getByTestId('homepage-primary-cta')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveFocus();
   });
 
   it('renders the profile chapter with its rows as a description list', async () => {
@@ -297,30 +294,22 @@ describe('HomepageEditorial chapters', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('enters /start by default and keeps the invitation action only while public signup is closed', async () => {
-    const claim = getClaimProfileIntent();
+  it('keeps name search as the hero conversion in every signup mode', async () => {
     const open = render(<HomepageStoryHero />);
-    const start = screen.getByTestId('homepage-primary-cta');
-    expect(start).toHaveAttribute('href', claim.href);
-    expect(claim.href).toContain('/start?starter_prompt=');
-    expect(start).toHaveAttribute('data-primary-action', 'true');
-    expect(start).toHaveTextContent(claim.label);
-    // The note describes the invitation form, so it leaves with that action.
-    expect(screen.queryByText(COPY.hero.note)).not.toBeInTheDocument();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Find me'
     );
+    expect(screen.getByPlaceholderText('Search your name')).toBeInTheDocument();
+    expect(screen.queryByText(COPY.hero.note)).not.toBeInTheDocument();
     await expectNoA11yViolations(open.container);
     open.unmount();
 
     vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
     try {
       render(<HomepageStoryHero />);
-      const invite = screen.getByTestId('homepage-primary-cta');
-      expect(invite).toHaveAttribute('href', COPY.hero.primaryHref);
-      expect(invite).toHaveTextContent(COPY.hero.primaryAction);
-      expect(screen.getByText(COPY.hero.note)).toBeInTheDocument();
+      expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+        'Find me'
+      );
     } finally {
       vi.unstubAllEnvs();
     }
