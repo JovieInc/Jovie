@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const hoisted = vi.hoisted(() => {
   const selectLimitMock = vi.fn();
   const selectOrderByMock = vi.fn(() => ({ limit: selectLimitMock }));
-  const selectWhereMock = vi.fn(() => ({ orderBy: selectOrderByMock }));
+  const selectWhereMock = vi.fn(() => ({
+    orderBy: selectOrderByMock,
+    limit: selectLimitMock,
+  }));
   const selectLeftJoinMock = vi.fn(() => ({ where: selectWhereMock }));
   const selectFromMock = vi.fn(() => ({
     where: selectWhereMock,
@@ -55,6 +58,7 @@ vi.mock('@/lib/db/schema/chat', () => ({
     userId: 'userId',
   },
   chatMessages: {
+    attachments: 'chat_messages.attachments',
     role: 'role',
     conversationId: 'conversationId',
     createdAt: 'createdAt',
@@ -89,7 +93,10 @@ vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn() },
 }));
 
-import { listCreatorConversations } from './conversation-queries';
+import {
+  getCreatorConversationDetail,
+  listCreatorConversations,
+} from './conversation-queries';
 
 describe('listCreatorConversations', () => {
   beforeEach(() => {
@@ -140,4 +147,48 @@ describe('listCreatorConversations', () => {
     expect(hoisted.isNullMock).toHaveBeenCalledWith('tasks.deleted_at');
     expect(hoisted.orMock).toHaveBeenCalled();
   });
+});
+
+it('loads stored media alongside legacy messages with no attachments', async () => {
+  const createdAt = new Date(0);
+  const attachments = [
+    {
+      type: 'file',
+      url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+      mediaType: 'video/mp4',
+      filename: 'clip.mp4',
+    },
+  ];
+  hoisted.selectLimitMock
+    .mockResolvedValueOnce([
+      { id: 'conv-1', title: null, createdAt, updatedAt: createdAt },
+    ])
+    .mockResolvedValueOnce([
+      { id: 'media', role: 'user', content: '', attachments, createdAt },
+      {
+        id: 'legacy',
+        role: 'user',
+        content: 'Hello',
+        attachments: null,
+        createdAt,
+      },
+    ]);
+
+  const detail = await getCreatorConversationDetail({
+    conversationId: 'conv-1',
+    creatorProfileId: 'profile-1',
+    userId: 'customer-1',
+  });
+
+  expect(hoisted.selectMock).toHaveBeenCalledWith(
+    expect.objectContaining({ attachments: 'chat_messages.attachments' })
+  );
+  expect(detail?.messages).toEqual([
+    expect.objectContaining({
+      id: 'legacy',
+      content: 'Hello',
+      attachments: null,
+    }),
+    expect.objectContaining({ id: 'media', content: '', attachments }),
+  ]);
 });

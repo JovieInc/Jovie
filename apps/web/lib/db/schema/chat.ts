@@ -1,3 +1,4 @@
+import type { FileUIPart } from 'ai';
 import { sql as drizzleSql } from 'drizzle-orm';
 import {
   check,
@@ -142,6 +143,7 @@ export const chatMessages = pgTable(
     clientMessageId: text('client_message_id'),
     role: chatMessageRoleEnum('role').notNull(),
     content: text('content').notNull(),
+    attachments: jsonb('attachments').$type<FileUIPart[]>(),
     toolCalls: jsonb('tool_calls'),
     /**
      * Which system produced an assistant message: 'llm' | 'script'

@@ -82,6 +82,7 @@ import {
 } from '@/lib/chat/locked-tools';
 import {
   extractLastUserImageUrl,
+  extractLastUserMediaAttachments,
   extractLastUserText,
 } from '@/lib/chat/message-text';
 import { canUseOvChatMode, parseChatMode } from '@/lib/chat/ov-mode';
@@ -1555,6 +1556,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const attachments = extractLastUserMediaAttachments(uiMessages);
     // Turn reservation is durable bookkeeping. If it fails (DB blip,
     // migration drift on optional columns), still answer the user —
     // do not convert every web chat turn into CHAT_STREAM_FAILED.
@@ -1566,7 +1568,9 @@ export async function POST(req: Request) {
         clientMessageId,
         source,
         toolIntent,
-        userMessage: userText || '(image attachment)',
+        userMessage:
+          userText || (attachments.length > 0 ? '' : '(image attachment)'),
+        attachments: attachments.length > 0 ? attachments : null,
         userId: sessionContext.user.id,
         creatorProfileId: resolvedProfileId,
         audience: 'customer',

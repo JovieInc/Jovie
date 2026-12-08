@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { FileUIPart } from 'ai';
 import type {
   ChatPersistenceMessage,
   PersistedToolEvent,
@@ -32,6 +33,7 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  attachments?: FileUIPart[] | null;
   toolCalls?: PersistedToolEvent[];
   clientMessageId?: string | null;
   turnId?: string | null;

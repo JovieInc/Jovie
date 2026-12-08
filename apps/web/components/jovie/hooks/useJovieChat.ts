@@ -631,6 +631,7 @@ export function useJovieChatController({
         role: string;
         content: string;
         toolCalls?: unknown;
+        attachments?: FileUIPart[] | null;
         createdAt: string;
         clientMessageId?: string | null;
         turnId?: string | null;
@@ -638,7 +639,11 @@ export function useJovieChatController({
       }): ChatTimelineServerMessage => ({
         id: msg.id,
         role: msg.role as 'user' | 'assistant',
-        parts: hydratePersistedMessageParts(msg.content, msg.toolCalls),
+        parts: hydratePersistedMessageParts(
+          msg.content,
+          msg.toolCalls,
+          msg.attachments
+        ),
         createdAt: new Date(msg.createdAt),
         clientMessageId: msg.clientMessageId ?? null,
         turnId: msg.turnId ?? null,

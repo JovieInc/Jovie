@@ -17,6 +17,7 @@ import {
 } from '@/lib/chat/tool-events';
 import { db } from '@/lib/db';
 import {
+  type ChatMessage,
   chatConversations,
   chatMessages,
   chatTurns,
@@ -41,6 +42,7 @@ export interface CreatorConversationMessageRow {
   readonly id: string;
   readonly role: 'user' | 'assistant' | 'system';
   readonly content: string;
+  readonly attachments: ChatMessage['attachments'];
   readonly clientMessageId: string | null;
   readonly turnId: string | null;
   readonly turnStatus: string | null;
@@ -158,6 +160,7 @@ export async function getCreatorConversationDetail(input: {
       id: chatMessages.id,
       role: chatMessages.role,
       content: chatMessages.content,
+      attachments: chatMessages.attachments,
       toolCalls: chatMessages.toolCalls,
       clientMessageId: chatMessages.clientMessageId,
       turnId: chatMessages.turnId,
@@ -200,6 +203,7 @@ export async function getCreatorConversationDetail(input: {
       id: row.id,
       role: row.role,
       content: row.content,
+      attachments: row.attachments,
       clientMessageId: row.clientMessageId,
       turnId: row.turnId,
       turnStatus: row.turnStatus,

@@ -1,3 +1,4 @@
+import type { FileUIPart } from 'ai';
 import {
   decodeToolEvents,
   encodeToolEvents,
@@ -11,12 +12,17 @@ export function extractPersistableToolCalls(parts: readonly MessagePart[]) {
 
 export function hydratePersistedMessageParts(
   content: string,
-  toolCalls: unknown
+  toolCalls: unknown,
+  attachments?: readonly FileUIPart[] | null
 ): MessagePart[] {
   const parts: MessagePart[] = [];
 
   if (content.length > 0) {
     parts.push({ type: 'text', text: content });
+  }
+
+  if (attachments) {
+    parts.push(...attachments);
   }
 
   const decoded = decodeToolEvents(toolCalls);
