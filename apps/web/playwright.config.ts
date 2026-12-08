@@ -130,9 +130,12 @@ export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
-  // Nightly and Storybook specs have dedicated servers/configs and must never
-  // be discovered against the default Next.js app server.
-  testIgnore: ['**/nightly/**', '**/storybook-*.spec.ts'],
+  // Nightly, Storybook, and the staging docs journey have dedicated configs.
+  testIgnore: [
+    '**/nightly/**',
+    '**/storybook-*.spec.ts',
+    '**/canary-release-documents-journey.spec.ts',
+  ],
   fullyParallel: !shouldSerializeLocalBypassRuns,
   forbidOnly: isCI,
   retries: getRetries(),
