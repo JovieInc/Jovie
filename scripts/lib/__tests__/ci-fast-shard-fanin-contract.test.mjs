@@ -28,15 +28,15 @@ const WORKFLOW = readCiWorkflowShellSource(
 const WORKER_NEEDS = [
   'ci-lockfile-preflight',
   'ci-path-changes',
-  'ci-merge-group-admission',
+  'ci-merge-group-gates',
   'ci-merge-group-workspace',
 ];
 const WORKER_IF = `!cancelled() && needs.ci-lockfile-preflight.result == 'success' && needs.ci-path-changes.result == 'success' && (
   github.event_name != 'merge_group' ||
   (
     needs.ci-merge-group-workspace.result == 'success' &&
-    needs.ci-merge-group-admission.result == 'success' &&
-    needs.ci-merge-group-admission.outputs.admitted == 'true'
+    needs.ci-merge-group-gates.result == 'success' &&
+    needs.ci-merge-group-gates.outputs.admitted == 'true'
   )
 )`;
 const FANIN_IF = WORKER_IF.replace('!cancelled()', 'always()');
