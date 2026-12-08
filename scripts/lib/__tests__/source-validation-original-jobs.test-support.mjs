@@ -51,12 +51,7 @@ import { normalizeSecurityMigration } from './source-validation-security-migrati
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
-
-/** Serial → pooled disk-read step is an owned migration (same guards, first
- * failure wins). Normalize both sides so the deepEqual still pins everything
- * else on the unit job.
- * @param {Step} step
- */
+/** Normalize pooled disk-read migration for unit job deepEqual. @param {Step} step */
 function normalizeDiskReadStep(step) {
   if (!step?.run?.includes('SOURCE_GUARD_MODULE')) return step;
   assert.match(step.run, /selectSourceGuards/);
@@ -276,6 +271,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     'Set up Python for brand safety',
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
+    'Agent first-attempt invariants (advisory)',
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const owned = new Set([
@@ -348,7 +344,6 @@ export function assertOriginalJobsRetained(current, baseline) {
         kept.length === added.length || firstLanding || intentionalRemoval,
         `${id}: ${name}`
       );
-      // The LFS pull's include may widen; its exact value is asserted below.
       if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
         continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
