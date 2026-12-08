@@ -51,7 +51,6 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
   [join('app', '(marketing)', 'changelog', 'ChangelogEmailSignup.tsx')]: 1,
   [join('app', '(marketing)', 'changelog', '[version]', 'page.tsx')]: 2,
   [join('app', '(marketing)', 'changelog', 'page.tsx')]: 1,
-  [join('app', '(marketing)', 'compare', 'page.tsx')]: 2,
   [join('app', '(marketing)', 'developers', 'page.tsx')]: 5,
   [join('app', '(marketing)', 'download', 'page.tsx')]: 1,
   [join('app', '(marketing)', 'instant-merch', 'InstantMerchLanding.tsx')]: 3,
