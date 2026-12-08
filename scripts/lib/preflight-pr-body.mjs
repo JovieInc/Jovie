@@ -7,7 +7,7 @@ import path from 'node:path';
  * @param {(cwd: string, ghArgs: string[]) => { status: number; stdout: string }} ghClient
  */
 export function loadBodyForPreflight(args, cwd, ghClient) {
-  const remote = args.pr ? pullRequestMetadata(args, cwd, ghClient) : null;
+  const remote = pullRequestMetadata(args, cwd, ghClient);
   if (args.bodyFile) {
     return {
       body: readFileSync(args.bodyFile, 'utf8'),
