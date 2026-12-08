@@ -29,6 +29,7 @@ export const WORK_IA_NAV_CAPTURE_FILES = [
   'apps/web/lib/app-shell/focus-primary-target.ts',
   'apps/web/lib/app-shell/primary-focus-registry.ts',
   'apps/web/lib/app-shell/useAppShellPrimaryFocus.ts',
+  'apps/web/lib/app-shell/electron-pen-titlebar.ts',
 ];
 
 // The signed-in releases table: its banners and the cell renderers that paint
