@@ -65,9 +65,6 @@ export default async function ProductPage() {
             ))}
           </ul>
           <div className='flex flex-wrap gap-3 text-2xs font-medium'>
-            <Link className={LINK_CLASS} href={APP_ROUTES.ADMIN_FEATURES}>
-              Inspect feature state →
-            </Link>
             <Link className={LINK_CLASS} href={APP_ROUTES.ADMIN_RELEASES}>
               Inspect release entities →
             </Link>
