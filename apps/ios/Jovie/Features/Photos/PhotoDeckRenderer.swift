@@ -47,11 +47,11 @@ enum PhotoDeckRenderer {
     let result = PHAsset.fetchAssets(with: .image, options: options)
 
     var assets: [PHAsset] = []
-    result.enumerateObjects { asset, _, stop in
-      if asset.mediaSubtypes.contains(.photoScreenshot) { return }
-      if skip(asset.localIdentifier) { return }
+    for index in 0..<result.count {
+      let asset = result.object(at: index)
+      if asset.mediaSubtypes.contains(.photoScreenshot) || skip(asset.localIdentifier) { continue }
       assets.append(asset)
-      if assets.count >= maxScored { stop.pointee = true }
+      if assets.count >= maxScored { break }
     }
 
     struct Scored {
