@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
 import { APP_ROUTES } from '@/constants/routes';
@@ -24,7 +25,12 @@ vi.mock('next/server', async importOriginal => ({
   connection: async () => {},
 }));
 
-const PAGE_LOADERS: Record<string, () => Promise<{ metadata?: unknown }>> = {
+type PageModule = {
+  metadata?: Metadata;
+  generateMetadata?: () => Promise<Metadata>;
+};
+
+const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   '/card': () => import('@/app/(marketing)/card/page'),
   '/voice': () => import('@/app/(marketing)/voice/page'),
   '/demovideo': () => import('@/app/(marketing)/demovideo/page'),
@@ -115,14 +121,21 @@ describe('withheld marketing routes', () => {
   it.each([...withheld])('serves %s with noindex metadata', async route => {
     const load = PAGE_LOADERS[route];
     expect(load, `no page loader for ${route}`).toBeDefined();
-    const { metadata } = (await load()) as {
-      metadata?: { robots?: { index?: boolean; follow?: boolean } };
-    };
-    expect(metadata?.robots?.index, `${route} must be noindex`).toBe(false);
+    const mod = await load();
+    const metadata = mod.metadata
+      ? mod.metadata
+      : mod.generateMetadata
+        ? await mod.generateMetadata()
+        : undefined;
+    const robots =
+      typeof metadata?.robots === 'object' && metadata.robots
+        ? metadata.robots
+        : undefined;
+    expect(robots?.index, `${route} must be noindex`).toBe(false);
     // Hubs keep follow so crawlers still reach their published leaf pages.
     const expectFollow = LEAF_PUBLISHING_HUBS.has(route);
     expect(
-      metadata?.robots?.follow,
+      robots?.follow,
       `${route} must be ${expectFollow ? 'follow' : 'nofollow'}`
     ).toBe(expectFollow);
   });
