@@ -79,6 +79,14 @@ describe('JOV-5466 token retire', () => {
   });
 });
 
+describe('task progress status glyphs', () => {
+  it('uses StatusGlyph for column headers and cards', () => {
+    const source = readFileSync(resolve(__dirname, './TaskBoard.tsx'), 'utf8');
+    expect(source).toContain('StatusGlyph');
+    expect(source).toContain('resolveTaskStatusGlyphState');
+  });
+});
+
 const task: TaskView = {
   id: 'task-1',
   taskNumber: 12,

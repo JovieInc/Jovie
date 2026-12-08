@@ -86,4 +86,11 @@ describe('TaskListRow', () => {
     render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
     expect(screen.getByText('J-12')).toBeInTheDocument();
   });
+
+  it('renders the canonical in-progress status glyph in the row leading slot', () => {
+    render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
+    expect(
+      screen.getByRole('img', { name: 'In progress' })
+    ).toBeInTheDocument();
+  });
 });
