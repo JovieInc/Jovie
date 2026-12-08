@@ -700,7 +700,7 @@ export const SOURCE_GUARDS = Object.freeze([
     id: 'jump-policy-pin',
     command: 'cd scripts && node --test invariants/jump-policy-pin.test.mjs',
     inputs:
-      /(?:^\.github\/workflows\/merge-queue-green-enroll\.yml$|^scripts\/invariants\/jump-policy-pin\.(?:json|test\.mjs)$|^scripts\/lib\/main-red-eject\.mjs$|^scripts\/lib\/wins-ledger\.mjs$|^scripts\/lanes\/bindings\.py$|^scripts\/lanes\/priority_admission\.py$|^\.github\/MERGE_QUEUE\.md$)/u,
+      /(?:^\.github\/workflows\/merge-queue-green-enroll\.yml$|^scripts\/invariants\/jump-policy-pin\.(?:json|test\.mjs)$|^scripts\/lib\/compounding-queue-jump\.mjs$|^scripts\/lib\/__tests__\/compounding-queue-jump\.test\.mjs$|^scripts\/lib\/main-red-eject\.mjs$|^scripts\/lib\/wins-ledger\.mjs$|^scripts\/lanes\/bindings\.py$|^scripts\/lanes\/priority_admission\.py$|^\.github\/MERGE_QUEUE\.md$|^canon\/MERGE_QUEUE_STEWARD\.md$)/u,
     prOnly: false,
   }),
   Object.freeze({
