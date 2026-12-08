@@ -26,6 +26,10 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import {
+  SETUP_CAPTURE_FILES,
+  SETUP_CAPTURE_ROUTE,
+} from './pr-visual-setup-capture.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
@@ -203,13 +207,7 @@ const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
 ]);
 
-/**
- * Authenticated `/app/chat` capture is for visual chat/shell surfaces.
- * API handlers, server turn execution, and onboarding helpers share the
- * "chat" path token but are not the workspace chrome the fixture proves.
- * App Router `(shell)` is a route group, not chat chrome; real chat pages
- * under that group still match `/chat/i`.
- */
+// Shell chat capture: lib/api/onboarding paths named "chat" are not UI chrome.
 function isAuthenticatedChatUiChange(file) {
   if (!/chat|shell/i.test(file)) return false;
   if (/onboarding/i.test(file)) return false;
@@ -236,12 +234,7 @@ const EXACT_CAPTURE_ROUTES = [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
-  [
-    // The demo Work list renders in the releases showcase surface (the same
-    // shell the hero capture route uses; /dev/hero-shell is development-only).
-    DEMO_RELEASES_CAPTURE_FILES,
-    DEMO_RELEASES_CAPTURE_ROUTE,
-  ],
+  [DEMO_RELEASES_CAPTURE_FILES, DEMO_RELEASES_CAPTURE_ROUTE],
   [
     new Set(['apps/web/app/(auth)/auth/native-complete/page.tsx']),
     NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
@@ -296,6 +289,7 @@ const EXACT_CAPTURE_ROUTES = [
     '/demo/showcase/music-ai-command',
   ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
+  [SETUP_CAPTURE_FILES, SETUP_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([
@@ -498,3 +492,7 @@ export function routeChangedFiles(files) {
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
 export { prepareLinksCapture } from './pr-visual-links-capture.mjs';
+export {
+  prepareSetupCapture,
+  SETUP_CAPTURE_ROUTE,
+} from './pr-visual-setup-capture.mjs';

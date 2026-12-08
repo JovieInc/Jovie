@@ -15,6 +15,7 @@ import {
 export {
   prepareContactsCapture,
   prepareLinksCapture,
+  prepareSetupCapture,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
 

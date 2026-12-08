@@ -47,6 +47,7 @@ import {
   summarizeScriptedCaptures,
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
+import { applySetupVisualCapture } from './pr-visual-setup-capture.mjs';
 import {
   measureShellGeometry,
   writeShellGeometry,
@@ -346,6 +347,7 @@ try {
         result.assertion.expectedOutcome =
           'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
       }
+      await applySetupVisualCapture(route, page, observed, actions, result);
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
         actions.push('assert-populated-launch-presentation');

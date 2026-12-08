@@ -10,7 +10,6 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   profile: 'Profile',
   profiles: 'Profile',
   presence: 'Profile',
-  setup: 'Set up',
   contacts: 'Contacts',
   library: 'Work',
   releases: 'Releases',
