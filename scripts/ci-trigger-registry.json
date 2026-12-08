@@ -156,7 +156,7 @@
     "summer-pr-no-stall.yml": {"runsPerMergedPr":1,"triggers":["push","workflow_dispatch"]},
     "surface-recertify.yml": {"runsPerMergedPr":0.4,"triggers":["push","workflow_dispatch"]},
     "sync-staging-canary-signer.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
-    "synthetic-monitoring.yml": {"runsPerMergedPr":0.1,"triggers":["schedule","workflow_dispatch"]},
+    "synthetic-monitoring.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "teleprompter-prod-smoke.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "test-account-grants.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "test-coverage-audit.yml": {"runsPerMergedPr":0.1,"triggers":["repository_dispatch:clock_test_coverage_audit","workflow_dispatch"]},

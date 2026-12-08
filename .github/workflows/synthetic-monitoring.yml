@@ -10,12 +10,8 @@ permissions:
   contents: read
 
 on:
-  schedule:
-    # Deep production coverage runs independently of the disabled Agent Tick
-    # monolith and is intentionally outside the deploy-blocking path.
-    - cron: '17 */6 * * *'
-    # JOV-6938: exactly five tiny production Gateway turns once per day.
-    - cron: '47 7 * * *'
+  # JOV-16969: scheduled production synthetics are paused. Restore the
+  # deep-browser (17 */6 * * *) and daily AI (47 7 * * *) crons on resumption.
   workflow_dispatch:
 
 concurrency:

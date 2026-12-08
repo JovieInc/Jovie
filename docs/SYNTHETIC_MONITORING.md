@@ -241,9 +241,11 @@ This document does not store secret values.
 
 ## GitHub Actions Workflow
 
-The synthetic monitoring runs automatically via GitHub Actions:
+Synthetic monitoring is available via manual dispatch in GitHub Actions.
 
 ### Schedule
+
+JOV-16969 pauses both schedules and the scheduled heartbeat check while production is paused. When production resumes, restore the cron triggers and their entries in the trigger registry, schedule inventory, and scheduler registry, mark the synthetic automation registry entry live, and regenerate the workflow topology.
 
 - Deep browser synthetics: `17 */6 * * *` UTC
 - Web AI health: `47 7 * * *` UTC (five model turns/day)
@@ -264,7 +266,7 @@ The synthetic monitoring runs automatically via GitHub Actions:
 
 JOV-7237 caps the Doppler `jovie-web/prd` sync at 100 secrets, so the canary values cannot be added there. The workflow no longer uses `doppler run --only-secrets … --no-fallback` for that set. Each name is taken from the GitHub secret of the same name when it is non-empty, and from Doppler only otherwise.
 
-`Production Synthetic Tests` runs on `17 */6 * * *` and on `workflow_dispatch`. The daily `47 7 * * *` run is Web AI health only, so a green workflow conclusion on that cron does not exercise the waitlist canary.
+A manual dispatch runs both the browser synthetics and Web AI health jobs.
 
 `E2E_PROD_OTP_CHECK_ORIGIN`, `E2E_PROD_OTP_CHECK_TOKEN`, and `E2E_PROD_OTP_CHECK_URL` are Tim-only and may be absent. When any of them is empty after resolution:
 
