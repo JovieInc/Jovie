@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   authorizeFounder: vi.fn(),
   assertPrivacyUnlocked: vi.fn(),
   listOpen: vi.fn(),
+  refill: vi.fn(),
   getSummerCard: vi.fn(),
   readDesignCandidateImage: vi.fn(),
   captureError: vi.fn(),
@@ -28,6 +29,9 @@ vi.mock('@/lib/mobile/ready-profile-route', () => ({
 vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
 vi.mock('@/lib/ovie/summer-founder-auth', () => ({
   authorizeFounderSummerUser: mocks.authorizeFounder,
+}));
+vi.mock('@/lib/approvals/queue.server', () => ({
+  approvalQueue: { refill: mocks.refill },
 }));
 vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { listOpen: mocks.listOpen },
@@ -93,6 +97,7 @@ describe('GET /api/mobile/v1/approvals', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.authorizeFounder.mockReturnValue('forbidden');
     mocks.listOpen.mockResolvedValue([]);
+    mocks.refill.mockResolvedValue({ failedSources: [] });
   });
 
   it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
@@ -111,6 +116,10 @@ describe('GET /api/mobile/v1/approvals', () => {
       'Bearer test-session'
     );
     expect(sessionRequest.headers.has('cookie')).toBe(false);
+    expect(mocks.refill).toHaveBeenCalledExactlyOnceWith(
+      { workspace: 'customer', recipientUserId: 'creator-1' },
+      { force: true }
+    );
     expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
       workspace: 'customer',
       recipientUserId: 'creator-1',
