@@ -8,6 +8,7 @@ import {
   createStorybookVitestOwnerToken,
   STORYBOOK_VITEST_OWNER_ARG,
 } from '../../scripts/component-live-storybook-lifecycle.mjs';
+import { browserNetworkCommands } from '../../scripts/lib/test-browser-network-deny.mjs';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 // Absolute configDir used by @storybook/addon-vitest when it filters projects as
@@ -74,9 +75,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    setupFiles: [
-      path.join(dirname, '../../scripts/lib/test-network-browser-setup.mjs'),
-    ],
+    setupFiles: [path.join(dirname, 'tests/setup-network-browser.mjs')],
     name: `storybook:${storybookConfigDir}`,
     globalSetup: [
       path.join(
@@ -86,6 +85,7 @@ export default defineConfig({
     ],
     browser: {
       enabled: true,
+      commands: browserNetworkCommands,
       provider: playwright({
         launchOptions: {
           args: [

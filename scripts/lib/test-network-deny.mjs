@@ -6,7 +6,10 @@ const http = require('node:http');
 const https = require('node:https');
 const { Socket } = require('node:net');
 
-/** Block before I/O. Socket guard also catches undici clients and redirects. */
+/**
+ * Block before I/O. Socket guard also catches undici clients and redirects.
+ * @param {{file?: string, onBlocked?: (error: Error) => void}} [options]
+ */
 export function installNetworkDeny({
   file = 'unknown test',
   onBlocked = () => {},

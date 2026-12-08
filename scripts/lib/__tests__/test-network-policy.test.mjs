@@ -9,7 +9,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  browserNetworkCommands,
+  installBrowserNetworkDeny,
+} from '../test-browser-network-deny.mjs';
 import { hostAllowed, reservedHost } from '../test-network-policy.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -65,6 +69,72 @@ describe('test network allowlist schema', () => {
       expect(output).toContain('2 failed');
     } finally {
       rmSync(directory, { recursive: true, force: true });
+    }
+  });
+  it('blocks browser resources and preserves the route fallback used by installed mocks', async () => {
+    const handlers = [];
+    await installBrowserNetworkDeny(
+      {
+        route: async (_pattern, callback) => {
+          handlers.push(callback);
+        },
+      },
+      'browser.test.ts'
+    );
+    expect(handlers).toHaveLength(1);
+    const [handler] = handlers;
+    const fallback = vi.fn();
+    const abort = vi.fn();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await handler({
+        request: () => ({ url: () => 'http://localhost:3000/fixture' }),
+        fallback,
+        abort,
+      });
+      expect(fallback).toHaveBeenCalledOnce();
+      expect(abort).not.toHaveBeenCalled();
+      await handler({
+        request: () => ({ url: () => 'https://api.stripe.com/pixel' }),
+        fallback,
+        abort,
+      });
+      expect(abort).toHaveBeenCalledWith('blockedbyclient');
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining('browser.test.ts: blocked host api.stripe.com')
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+  it('fails browser Vitest on swallowed resource errors and drains each test independently', async () => {
+    const handlers = [];
+    const context = {
+      route: async (_pattern, callback) => {
+        handlers.push(callback);
+      },
+    };
+    await browserNetworkCommands.installNetworkDeny({
+      context,
+      testPath: 'browser.test.ts',
+    });
+    expect(handlers).toHaveLength(1);
+    const [handler] = handlers;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await handler({
+        request: () => ({ url: () => 'https://api.stripe.com/pixel' }),
+        fallback: vi.fn(),
+        abort: vi.fn(),
+      });
+      await expect(
+        browserNetworkCommands.assertNoBlockedNetworkRequests({ context })
+      ).rejects.toThrow(/browser.test.ts: blocked host api.stripe.com/);
+      await expect(
+        browserNetworkCommands.assertNoBlockedNetworkRequests({ context })
+      ).resolves.toBeUndefined();
+    } finally {
+      error.mockRestore();
     }
   });
   it('covers every registered provider with a complete, unique row', () => {

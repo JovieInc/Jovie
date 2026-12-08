@@ -57,7 +57,7 @@ const PY_LIVE_CALL = new RegExp(
   'gu'
 );
 const JS_NETWORK_CONTROL =
-  /\bstubGlobal\(\s*['"]fetch['"]|\bspyOn\(\s*(?:globalThis|global|window)\s*,\s*['"]fetch['"]|\bmock\.method\(\s*(?:globalThis|global)\s*,\s*['"]fetch['"]|\b(?:globalThis|global|window)\.fetch\s*=[^=]|\bfetch\s*=\s*(?:vi|jest)\.fn|\b(?:vi|jest)\.mock\(|\bnock\(|\bsetupServer\(|\bfetchMock\b|\.route\(/u;
+  /\bstubGlobal\(\s*['"]fetch['"]|\bspyOn\(\s*(?:globalThis|global|window)\s*,\s*['"]fetch['"]|\bmock\.method\(\s*(?:globalThis|global)\s*,\s*['"]fetch['"]|\b(?:globalThis|global|window)\.fetch\s*=[^=]|\bfetch\s*=\s*(?:vi|jest)\.fn|\b(?:vi|jest)\.mock\(\s*['"](?:stripe|openai|@anthropic-ai\/sdk|resend|@upstash\/redis|@neondatabase\/serverless|statsig-node|@statsig\/[^'"]+|@sentry\/[^'"]+|undici|(?:node:)?(?:https?|net|tls)|[^'"]*\/(?:fetch|stripe\/client))['"]|\bnock\(|\bsetupServer\(|\bfetchMock\b|\.route\(/u;
 const PY_NETWORK_CONTROL =
   /\bpatch(?:\.object)?\(|\bmonkeypatch\b|\bresponses\.|\brespx\b|\brequests_mock\b|\bhttpretty\b|\bvcr\b/u;
 
@@ -69,30 +69,28 @@ export function networkIn(text, lang = 'js') {
   const code = stripComments(text, lang);
   const control = lang === 'py' ? PY_NETWORK_CONTROL : JS_NETWORK_CONTROL;
   const controlled = control.test(code);
-  let sites = controlled
+  // Preserve the old literal-call mock exemption; new SDK/provider discovery is stricter.
+  const literalControlled =
+    controlled || (lang !== 'py' && /\b(?:vi|jest)\.mock\(/u.test(code));
+  let sites = literalControlled
     ? 0
-    : count(code, lang === 'py' ? PY_LIVE_CALL : JS_LIVE_CALL);
-  if (lang !== 'py') {
-    // An unrelated module mock does not replace an SDK's transport.
-    const sdkCode = code.replace(
-      /\b(?:vi|jest)\.mock\(\s*['"](?!stripe['"]|openai['"]|@anthropic-ai\/sdk['"]|resend['"]|@upstash\/redis['"]|(?:node:)?(?:https?|net|tls)['"]|[^'"]*\/stripe\/client['"])[^'"]+['"]/gu,
-      'mockOther('
-    );
-    if (!JS_NETWORK_CONTROL.test(sdkCode))
-      sites += countDraws(code, SDK_CALL, lang);
-  }
-  // Host constants catch variable URLs; do not count a literal call twice.
-  for (const host of providerHosts) {
-    if (
-      !controlled &&
-      lang !== 'py' &&
-      /\b(?:fetch|axios\.\w+|https?\.(?:get|request))\(\s*[a-zA-Z_$]/u.test(
-        code
-      ) &&
-      code.includes(host) &&
-      !sites
-    )
-      sites += 1;
+    : lang === 'py'
+      ? count(code, PY_LIVE_CALL)
+      : countDraws(code, JS_LIVE_CALL, lang);
+  if (lang !== 'py' && !controlled) sites += countDraws(code, SDK_CALL, lang);
+  const variableCall =
+    /\b(?:fetch|axios\.\w+|https?\.(?:get|request))\(\s*[a-zA-Z_$]/gu;
+  if (
+    lang !== 'py' &&
+    !controlled &&
+    !sites &&
+    countDraws(code, variableCall, lang)
+  ) {
+    for (const host of providerHosts)
+      if (code.includes(host)) {
+        sites += 1;
+        break;
+      }
   }
   return sites;
 }
@@ -353,6 +351,30 @@ export function tighten(counts, ratchet) {
   return next;
 }
 
+export function tightenRuntime(log, entries) {
+  const next = { ...entries };
+  const observed = {};
+  for (const line of log.split('\n')) {
+    const marker = 'test-network-deny-observation: ';
+    const index = line.indexOf(marker);
+    if (index < 0) continue;
+    const { file, blocked } = JSON.parse(line.slice(index + marker.length));
+    if (
+      typeof file !== 'string' ||
+      !Number.isSafeInteger(blocked) ||
+      blocked < 0
+    )
+      throw new Error('Invalid runtime network observation');
+    observed[file] = Math.max(observed[file] ?? 0, blocked);
+  }
+  for (const [file, count] of Object.entries(observed)) {
+    if (!Object.hasOwn(entries, file)) continue;
+    if (count === 0) delete next[file];
+    else next[file] = Math.min(entries[file], count);
+  }
+  return next;
+}
+
 function root() {
   const top = spawnSync('git', ['rev-parse', '--show-toplevel'], {
     encoding: 'utf8',
@@ -373,6 +395,37 @@ export function main(argv = process.argv.slice(2)) {
   const cwd = root();
   const path = join(cwd, RATCHET_PATH);
   const counts = scan(cwd, trackedFiles(cwd));
+  const runtimePath = join(cwd, 'scripts/lib/test-network-deny.ratchet.json');
+  if (existsSync(runtimePath)) {
+    const runtime = JSON.parse(readFileSync(runtimePath, 'utf8'));
+    if (
+      runtime.schema !== 'jovie.test-network-deny-ratchet/v1' ||
+      !runtime.entries ||
+      typeof runtime.entries !== 'object' ||
+      Array.isArray(runtime.entries) ||
+      Object.values(runtime.entries).some(
+        n => !Number.isSafeInteger(n) || n < 1
+      )
+    )
+      throw new Error('Invalid runtime network ratchet');
+    const logIndex = argv.indexOf('--runtime-log');
+    if (logIndex >= 0) {
+      const log = readFileSync(argv[logIndex + 1], 'utf8');
+      if (argv.includes('--write'))
+        writeFileSync(
+          runtimePath,
+          JSON.stringify(
+            {
+              ...runtime,
+              entries: tightenRuntime(log, runtime.entries),
+            },
+            null,
+            2
+          ) + '\n'
+        );
+    }
+  }
+
   const sorted = byRule =>
     Object.fromEntries(
       Object.keys(RULES).map(rule => [

@@ -1,0 +1,6 @@
+{
+  "schema": "jovie.test-network-deny-ratchet/v1",
+  "entries": {
+    "apps/web/tests/unit/app/hud-page.test.ts": 6
+  }
+}

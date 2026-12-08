@@ -28,6 +28,9 @@ describe('runtime network deny', () => {
     await expect(fetch('https://api.stripe.com')).rejects.toThrow(
       /scenario.test.ts: blocked host api.stripe.com.*Mock/
     );
+    await expect(fetch(new Request('https://api.stripe.com'))).rejects.toThrow(
+      /blocked host api.stripe.com/
+    );
   });
   it('catches native undici fetch captured before setup and redirects', async () => {
     execFileSync(
@@ -98,6 +101,13 @@ describe('runtime network deny', () => {
     expect(() =>
       require('node:net').connect({ host: 'api.stripe.com', port: 443 })
     ).toThrow(/blocked host/);
+    const { Socket } = require('node:net');
+    expect(() => new Socket().connect(443, 'api.stripe.com')).toThrow(
+      /blocked host/
+    );
+    expect(() => new Socket().connect('443', 'api.stripe.com')).toThrow(
+      /blocked host/
+    );
   });
   it('allows loopback HTTP and fetch and rejects deceptive host suffixes', async () => {
     install();
