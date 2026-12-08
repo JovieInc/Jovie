@@ -26,10 +26,10 @@ import { finalizeShippingSloMeasurement } from './shipping-slo-freshness.mjs';
 import { deriveStageEvents } from './stage-derive.mjs';
 import { buildStageSummary, computeStageTimings } from './stage-events.mjs';
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ESCAPES_PATH = resolve(
-  REPO_ROOT,
-  'docs/metrics/review-escapes-latest.json'
+const MODULE_ROOT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..'
 );
 
 /** Raw input → metrics → flat values → evaluation. Pure after collection. */
@@ -43,6 +43,7 @@ export function buildReport(
     mergeQueueSpeed = null,
     lanesView = null,
     previousCiGateTiming = null,
+    repoRoot = MODULE_ROOT,
   } = {}
 ) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
@@ -245,7 +246,11 @@ export function buildReport(
   gistSlo.lanes = lanesFlowBlock(lanesView, { nowMs });
   // Escape tracking (scripts/review-escapes.mjs) writes its snapshot before
   // this report runs; Summer reads it through the same lanes status feed.
-  if (existsSync(ESCAPES_PATH)) {
+  const escapesPath = resolve(
+    repoRoot,
+    'docs/metrics/review-escapes-latest.json'
+  );
+  if (existsSync(escapesPath)) {
     try {
       const {
         windowDays,
@@ -254,7 +259,7 @@ export function buildReport(
         escapeRate,
         byLayer,
         guardRate,
-      } = JSON.parse(readFileSync(ESCAPES_PATH, 'utf8'));
+      } = JSON.parse(readFileSync(escapesPath, 'utf8'));
       gistSlo.escapes = {
         windowDays,
         mergedPrs,
@@ -286,7 +291,7 @@ export function buildReport(
   try {
     const tq = JSON.parse(
       readFileSync(
-        resolve(REPO_ROOT, 'docs/metrics/test-quality-latest.json'),
+        resolve(repoRoot, 'docs/metrics/test-quality-latest.json'),
         'utf8'
       )
     );

@@ -582,6 +582,7 @@ export async function main(args = process.argv.slice(2)) {
     mergeQueueSpeed,
     lanesView,
     previousCiGateTiming,
+    repoRoot: REPO_ROOT,
   });
 
   let baselineDoc = baseline;
