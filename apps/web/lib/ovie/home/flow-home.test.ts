@@ -22,11 +22,11 @@ const FLOW: DeliveryFlow = {
   candidatePool: 31,
   ownerless: 2,
   regressions: ['merge_queue.wait.p95', 'merge_queue.ejection_rate'],
-  at: '2026-10-21T12:56:29.000Z',
+  at: '2026-12-07T12:56:29.000Z',
 };
 
 const SUMMARY: StageSummary = {
-  at: '2026-10-21T12:00:00.000Z',
+  at: '2026-12-07T12:00:00.000Z',
   stagesTotal: 31,
   stagesWithData: 14,
   regressions: ['remediation:red->green.p95'],
@@ -113,6 +113,22 @@ describe('buildStageStrip', () => {
       items: [],
       coverage: 'Stage events not published yet',
     });
+  });
+
+  it('does not paint regression reds when snapshots are stale', () => {
+    const staleAt = '2020-01-01T00:00:00.000Z';
+    const strip = buildStageStrip(
+      withLanes({
+        stageSummary: {
+          ...SUMMARY,
+          at: staleAt,
+          collectionStatus: 'complete',
+        },
+        flow: { ...FLOW, at: staleAt },
+      })
+    );
+    expect(strip.items.some(item => item.tone === 'bad')).toBe(false);
+    expect(strip.coverage).toMatch(/stale|collector failed/i);
   });
 });
 
