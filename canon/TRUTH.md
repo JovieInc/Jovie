@@ -28,6 +28,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **We exist to help creators get successful before they burn out.**
   - "We exist to help artists get successful before they burn out." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **Replace the suit, not the artist.**
+  - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
+  - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
 - **AI replaces the busywork around the artist, never the artist. Their taste stays the bottleneck.**
   - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)

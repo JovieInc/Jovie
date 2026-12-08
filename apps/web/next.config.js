@@ -77,9 +77,8 @@ const nextConfig = {
   outputFileTracingRoot: isVercelPreview
     ? undefined
     : path.join(__dirname, '../../'),
-  // Request-time readers build data paths dynamically, so NFT cannot infer
-  // their files. List only the data they read; the broad directory entries
-  // are small content, chat-topic and chat-skill catalogs.
+  // Include only runtime files that NFT cannot infer, such as chat catalogs
+  // and the encoder binary used by attachment confirmation.
   // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
   outputFileTracingIncludes: {
     '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
@@ -99,6 +98,7 @@ const nextConfig = {
     ],
     '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
+    '/api/chat/files/confirm': ['runtime-data/chat-ffmpeg/*'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],
     '/api/admin/outbound/readiness': [

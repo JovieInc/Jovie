@@ -64,6 +64,14 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-recording-day': {
+    files: [
+      'App/AppRouteManifest.swift',
+      'Library/LibraryCollectionControls.swift',
+    ],
+    test: 'PRVisualUITests/testLibraryRecordingDay',
+    attachment: 'pr-visual-library-recording-day',
+  },
   'ios-library-photos': {
     files: [
       'Photos/PhotoDeckRenderer.swift',

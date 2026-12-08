@@ -217,8 +217,8 @@ enum AppRouteManifest {
       source: "Jovie/Features/Library/LibrarySurfaceView.swift",
       userTask: "Browse releases, products, videos, writing, and campaigns",
       stateOwner: "AppShellView.selectedTab + libraryHome",
-      entry: "Drawer surface row; vlog save lands here",
-      exit: "Drawer surface switch",
+      entry: "Drawer or vlog save; Collections can group vlog takes by recording day",
+      exit: "Back from a collection; tap a take → screen.libraryItem; drawer to switch surfaces",
       issue: "JOV-5075"
     ),
     AppRouteEntry(
