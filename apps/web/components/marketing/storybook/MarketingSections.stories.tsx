@@ -15,7 +15,6 @@ import { ArtistProfileFaq } from '@/components/marketing/artist-profile/ArtistPr
 import { ArtistProfileFinalCta } from '@/components/marketing/artist-profile/ArtistProfileFinalCta';
 import { ArtistProfileHero } from '@/components/marketing/artist-profile/ArtistProfileHero';
 import { ArtistProfileHowItWorks } from '@/components/marketing/artist-profile/ArtistProfileHowItWorks';
-import { ArtistProfileLandingPage } from '@/components/marketing/artist-profile/ArtistProfileLandingPage';
 import { ArtistProfileLogoBar } from '@/components/marketing/artist-profile/ArtistProfileLogoBar';
 import { ArtistProfileMonetizationSection } from '@/components/marketing/artist-profile/ArtistProfileMonetizationSection';
 import { ArtistProfileOpinionatedSection } from '@/components/marketing/artist-profile/ArtistProfileOpinionatedSection';
@@ -205,10 +204,9 @@ export const artistProfileAssembly: Story = {
   name: 'artist-profile-assembly',
   render: () => (
     <SectionFrame sectionId='feature-split'>
-      <ArtistProfileLandingPage
-        copy={ARTIST_PROFILE_COPY}
-        flags={{ FULL_PAGE: false, SOCIAL_PROOF: false, FAQ: false }}
-        logoPlacement={{ page: '/artist-profiles' }}
+      <ArtistProfileHero
+        hero={ARTIST_PROFILE_COPY.hero}
+        adaptive={ARTIST_PROFILE_COPY.adaptive}
       />
     </SectionFrame>
   ),

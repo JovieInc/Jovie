@@ -125,7 +125,7 @@
       "scripts/lanes/**",
       "docs/PR_FLOW.md"
     ],
-    "bodySha256": "28377aac48191ef98d4e8a32ef4071cb5c3abb3baebd9ec0d5891f3c0d5843f5"
+    "bodySha256": "59edcd010d553fdfbb2935592e0c0d4bf25e23da0752b38e24063b0295b74a9d"
   },
   {
     "file": ".claude/rules/macos.md",

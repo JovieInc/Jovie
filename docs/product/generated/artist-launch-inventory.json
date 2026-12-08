@@ -6292,6 +6292,13 @@
     {
       "source": "apps/web/app/app/(shell)/dashboard/contacts/actions.ts",
       "kind": "action",
+      "export": "loadContactsListForPrefetch",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/contacts/actions.ts",
+      "kind": "action",
       "export": "saveContact",
       "surface": "deferred",
       "classification": "C"

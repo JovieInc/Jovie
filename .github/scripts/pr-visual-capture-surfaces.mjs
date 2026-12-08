@@ -229,7 +229,10 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [
-    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set(['apps/web/lib/featureFlags.ts']),
+    ['/artist-profiles', '/solutions/artists'],
+  ],
+  [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
