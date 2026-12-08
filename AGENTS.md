@@ -52,14 +52,13 @@ reads when needed.
 | Auth/Better Auth | [auth](.claude/rules/auth.md) |
 | Security, billing, entitlements | [security](.claude/rules/security.md) |
 | External APIs | [external-apis](.claude/rules/external-apis.md) |
-| UI/design | [DESIGN](DESIGN.md), [ui](.claude/rules/ui.md) |
+| UI/design | [INV→code](docs/design-system/INVARIANTS_TO_CODE.md), [DESIGN](DESIGN.md), [ui](.claude/rules/ui.md) |
 | Marketing pages (fully static) | [marketing guide](docs/marketing/AGENT_GUIDE.md) |
 | Writing/copy | [writing contract](docs/writing/SURFACE_COVERAGE.md) |
 | Strategy (pricing, tiers, delegation) | [private strategy canon](canon/strategy/README.md) |
 | Tests/coverage | [testing](.claude/rules/testing.md) |
 | PR, CI, merge, deploy | [flow](docs/PR_FLOW.md), [queue](.github/MERGE_QUEUE.md), [protection](.github/BRANCH_PROTECTION.md), [release](.claude/rules/release.md) |
 | iOS/macOS | [ios](.claude/rules/ios.md) / [macos](.claude/rules/macos.md) |
-| Pen canvas/registry | [pen](.claude/rules/pen.md) |
 | Skills | [gstack](.claude/rules/gstack.md) |
 | New fact (price, limit, copy) | [owner first](.claude/rules/source-of-truth.md): `canon/sources-of-truth.json`; derive, never copy |
 
@@ -93,10 +92,8 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 1. First write the done-check (what a user sees when it works) and reproduce
    the problem.
 2. Prove it with the real runner; executable changes get a regression test.
-   For UI, look at it: run the app or `gh run download -n
-   pr-visual-review-<pr>-<sha>` (desktop and mobile), compare with the
-   [Pen](.claude/rules/pen.md) frame, and fix jank (shift, flicker, overflow,
-   clipped text) first. Doc evals aren't UI proof.
+   For UI: app or `gh run download -n pr-visual-review-<pr>-<sha>`; fix jank.
+   Ship per [INV→code](docs/design-system/INVARIANTS_TO_CODE.md). Doc evals aren't proof.
 3. Ship it yourself: `pr:open` opts new PRs into auto-ready; nobody reviews,
    green merges. `--park` only real WIP. Your PR's red CI is yours.
 4. Work the given task, not receipts, freshness markers or self-checks.
