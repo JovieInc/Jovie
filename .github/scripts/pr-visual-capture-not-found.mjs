@@ -15,10 +15,15 @@ export const RETIRED_EDITOR_CAPTURE_ROUTE = '/exp/page-builder';
 
 const BOTH = [NOT_FOUND_CAPTURE_ROUTE, PROFILE_NOT_FOUND_CAPTURE_ROUTE];
 const NOT_FOUND_ROUTES_BY_FILE = new Map([
-  ...['page.tsx', 'PageBuilderClient.tsx', 'page-builder.css'].map(file => [
-    `apps/web/app/exp/page-builder/${file}`,
+  ['apps/web/app/exp/page-builder/page.tsx', [RETIRED_EDITOR_CAPTURE_ROUTE]],
+  [
+    'apps/web/app/exp/page-builder/PageBuilderClient.tsx',
     [RETIRED_EDITOR_CAPTURE_ROUTE],
-  ]),
+  ],
+  [
+    'apps/web/app/exp/page-builder/page-builder.css',
+    [RETIRED_EDITOR_CAPTURE_ROUTE],
+  ],
   ['apps/web/app/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
   // Re-exports app/not-found.tsx, so the root capture renders it exactly.
   ['apps/web/app/[username]/[slug]/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
