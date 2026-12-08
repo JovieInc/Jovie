@@ -37,6 +37,9 @@ describe('RealCapture', () => {
     }
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
+    expect(HOMEPAGE_REAL_CAPTURES.workspace.src).toContain(
+      'dashboard-releases-sidebar-desktop'
+    );
   });
 
   it('names the capture for assistive tech unless a parent already does', async () => {
