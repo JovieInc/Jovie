@@ -3,17 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 import CatalogScanPage from './page';
 
 const mocks = vi.hoisted(() => ({
-  getDashboardDataEssential: vi.fn(),
+  loadAppShellRouteContext: vi.fn(),
   scanCatalog: vi.fn(),
 }));
 
-vi.mock('../actions/dashboard-data', () => mocks);
+vi.mock('../../app-shell-route-context', () => mocks);
 vi.mock('./actions', () => mocks);
 
 describe('CatalogScanPage', () => {
   it('scans the active profile and shows results from both providers', async () => {
-    mocks.getDashboardDataEssential.mockResolvedValue({
-      selectedProfile: { id: 'artist' },
+    mocks.loadAppShellRouteContext.mockResolvedValue({
+      ok: true,
+      activeIdentityId: 'artist',
     });
     let finishScan: (result: unknown) => void = () => {};
     mocks.scanCatalog.mockImplementation(
@@ -53,8 +54,9 @@ describe('CatalogScanPage', () => {
   });
 
   it('explains how to get started when no profile is selected', async () => {
-    mocks.getDashboardDataEssential.mockResolvedValue({
-      selectedProfile: null,
+    mocks.loadAppShellRouteContext.mockResolvedValue({
+      ok: true,
+      activeIdentityId: null,
     });
     render(await CatalogScanPage());
 
