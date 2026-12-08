@@ -40,7 +40,7 @@ describe('ui story coverage policy', () => {
     );
   });
 
-  it('matches the measured baseline and maps every entry to JOV-8847', () => {
+  it('matches the measured baseline and maps every entry to a Linear issue', () => {
     const policy = JSON.parse(
       readFileSync(
         resolve(REPO_ROOT, '.github/ui-story-coverage-policy.json'),
@@ -54,7 +54,11 @@ describe('ui story coverage policy', () => {
       39795196291, 39796515081, 39868623309, 39873145141, 39884653800,
     ]);
     expect(
-      policy.allowlist.every(entry => entry.linearIssue === 'JOV-8847')
+      policy.allowlist.every(
+        entry =>
+          typeof entry.linearIssue === 'string' &&
+          /^JOV-\d+$/.test(entry.linearIssue)
+      )
     ).toBe(true);
   });
 

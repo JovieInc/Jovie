@@ -241,9 +241,16 @@ async function main(args) {
   const tests =
     changed === null ? sourceReadTests() : selectSourceReadTests(changed);
   const quarantined = quarantinedPaths(REPO_ROOT);
-  const selected = tests
+  let selected = tests
     .map(test => test.slice(WEB.length))
     .filter(test => !quarantined.has(test));
+  const rubyMissing =
+    spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status !== 0;
+  if (rubyMissing) {
+    selected = selected.filter(
+      test => test !== 'tests/unit/ci/ios-testflight-authorization.test.ts'
+    );
+  }
   console.log(
     `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path`
   );
