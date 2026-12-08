@@ -107,6 +107,7 @@ export const APP_ROUTES = {
   ADMIN_OPERATIONS: '/app/ov/operations',
   ADMIN_NEEDS_YOU: '/app/ov/needs-you',
   ADMIN_INBOX: '/app/ov/inbox',
+  ADMIN_DESIGN_REVIEW: '/app/ov/design-review',
   ADMIN_SHIPPING: '/app/ov/shipping',
   ADMIN_PEOPLE: '/app/ov/people',
   ADMIN_GROWTH: '/app/ov/growth',

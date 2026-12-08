@@ -1,0 +1,3 @@
+{
+  "install": "bash scripts/hooks/configure-git-hooks.sh"
+}

@@ -6,6 +6,16 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures Ovie list query changes through the populated list workspace', () => {
+    const routing = routeChangedFiles([
+      'apps/web/lib/queries/useOvieListsQuery.ts',
+    ]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('captures tour-date recovery through the real Inbox consumer story', () => {
     for (const file of [
       'components/features/opportunity-inbox/OpportunityInboxTourDateSections.tsx',
@@ -150,6 +160,19 @@ describe('rendered visual evidence', () => {
     const routing = routeChangedFiles([`apps/web/${file}`]);
     expect(routing.routes).toEqual([
       '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it('routes the design review inbox workbench and page to its catalog story', () => {
+    const files = [
+      'app/app/(shell)/admin/design-review/page.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.stories.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.tsx',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-designreviewinbox-designreviewinboxworkbench--catalog&viewMode=story',
     ]);
     expect(routing.missingCoverage).toBeUndefined();
   });

@@ -227,7 +227,7 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
     'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
-    'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+    'apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift',
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);

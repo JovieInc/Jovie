@@ -4369,6 +4369,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/ovie/design-review/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-review",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/ovie/dogfooders/route.ts",
       "kind": "handler",
       "route": "/api/ovie/dogfooders",
@@ -5634,6 +5642,14 @@
       "kind": "handler",
       "route": "/app/admin/creators/toggle-verify",
       "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/admin/design-review/page.tsx",
+      "kind": "page",
+      "route": "/app/admin/design-review",
+      "methods": [],
       "surface": "deferred",
       "classification": "C"
     },

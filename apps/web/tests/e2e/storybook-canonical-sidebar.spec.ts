@@ -118,7 +118,7 @@ async function readSidebarAnchors(
     }
     const rail = document.querySelector('[data-shell-rail-motion="left"]');
     const brand = rail?.querySelector<HTMLElement>(
-      '[data-sidebar-o-presence] [data-brand-variant]'
+      '.sidebar-footer-mark, [data-sidebar-o-presence] [data-brand-variant]'
     );
     const header = rail?.querySelector('[data-sidebar="header"]');
     const footer = rail?.querySelector(
@@ -158,9 +158,9 @@ async function readSidebarAnchors(
     return {
       railWidth: rail.getBoundingClientRect().width,
       brandY: brandBox.top + brandBox.height / 2,
-      // AskJovieMark intentionally rests at 60% opacity. Ancestor staging
+      // The account avatar intentionally rests at 38% opacity. Ancestor staging
       // must never fade it below that visible resting treatment.
-      brandPainted: painted && opacity >= 0.5 && brandBox.width > 0,
+      brandPainted: painted && opacity >= 0.37 && brandBox.width > 0,
       headerBottom: header.getBoundingClientRect().bottom,
       footerTop: footer.getBoundingClientRect().top,
       accountTop: accountBox.top,
