@@ -150,6 +150,23 @@ test('release state banners capture the signed-in releases page', () => {
   assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
 });
 
+test('release alias retirement captures the live Library matrix', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
+      'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx',
+      'apps/web/app/app/(shell)/releases/loading.tsx',
+      'apps/web/lib/routing/legacy-release-redirects.js',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/library?view=releases'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('the shared toolbar search captures the real Work toolbar', () => {
   assert.deepEqual(
     routeChangedFiles([
