@@ -1862,7 +1862,6 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 9
