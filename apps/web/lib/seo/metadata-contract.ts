@@ -44,7 +44,7 @@ export const SEO_TAG_REMEDIATION: Readonly<Record<SeoTagKey, string>> = {
   twitterTitle: 'Set `twitter.title` for Twitter/X previews.',
 };
 
-function resolveTitle(title: Metadata['title']): string {
+export function resolveTitle(title: Metadata['title']): string {
   if (!title) return '';
   if (typeof title === 'string') return title.trim();
   if ('absolute' in title && typeof title.absolute === 'string') {
