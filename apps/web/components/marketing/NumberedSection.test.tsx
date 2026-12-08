@@ -44,7 +44,9 @@ describe('NumberedSection', () => {
             description: 'Confirm the public profile surface.',
           },
         ]}
-      />
+      >
+        <p>Release plan preview</p>
+      </NumberedSection>
     );
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
