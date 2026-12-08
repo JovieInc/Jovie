@@ -6,6 +6,28 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the Library track-tag edit and preserves the audio trim journey', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts',
+      'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx',
+      'apps/web/components/organisms/release-sidebar/TrackDetailPanel.tsx',
+      'apps/web/components/shell/InlineEditRow.tsx',
+      'apps/web/lib/discography/release-track-loader.ts',
+      'apps/web/lib/discography/track-tags.ts',
+      'apps/web/lib/discography/types.ts',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story',
+      '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story',
+      '/renders/surfaces/library-work?capture=audio',
+    ]);
+  });
+
   it('captures Ovie list query changes through the populated list workspace', () => {
     const routing = routeChangedFiles([
       'apps/web/lib/queries/useOvieListsQuery.ts',

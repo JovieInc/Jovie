@@ -76,7 +76,7 @@ export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
 export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
-export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
+export const RELEASES_CAPTURE_ROUTE = '/app/library?view=releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
@@ -360,7 +360,7 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = resolveStoryCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file, changed);
     if (story) {
       routes.add(story);
       continue;

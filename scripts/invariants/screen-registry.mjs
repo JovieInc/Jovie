@@ -109,7 +109,7 @@ web.smartlink-sounds|web|release-landing|apps/web/app/[username]/[slug]/sounds/p
 web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlug]/page.tsx|desktop,mobile
 web.out-link|web|wrapped-link-interstitial|apps/web/app/out/[id]/page.tsx,apps/web/app/out/[id]/loading.tsx|desktop,mobile
 web.report|web|abuse-report-intake|apps/web/app/report/page.tsx|desktop,mobile
-web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/dashboard/releases/page.tsx|desktop,mobile
+web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/library/LibraryPageClient.tsx,apps/web/app/app/(shell)/releases/loading.tsx|desktop,mobile
 web.release-face-approvals|web|release-face-approvals|apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx|desktop,mobile
 web.dashboard-release-plan|web|dashboard-release-plan|apps/web/app/app/(shell)/dashboard/release-plan/page.tsx|desktop,mobile
 web.dashboard-presence|web|dashboard-presence|apps/web/app/app/(shell)/dashboard/presence/page.tsx,apps/web/app/app/(shell)/dashboard/presence/loading.tsx|desktop,mobile
