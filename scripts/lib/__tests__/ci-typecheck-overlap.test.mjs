@@ -106,6 +106,22 @@ describe('typecheck lane overlap policy', () => {
     );
   });
 
+  it('accepts a declared runner large enough to hold the three heaps', () => {
+    const env = {
+      CI_FAST_TYPECHECK_OVERLAP: 'true',
+      CI_FAST_TYPECHECK_MEMORY_MB: '65536',
+    };
+    expect(shouldOverlapTypecheckLanes(env)).toBe(true);
+    expect(typecheckOverlapReason(env)).toMatch(/^overlapped \(/);
+    // A declared budget that cannot hold the heaps is still refused.
+    expect(
+      shouldOverlapTypecheckLanes({
+        CI_FAST_TYPECHECK_OVERLAP: 'true',
+        CI_FAST_TYPECHECK_MEMORY_MB: '8192',
+      })
+    ).toBe(false);
+  });
+
   it('never overlaps more heap than the runner can hold', () => {
     for (const ceilings of [
       { web: 8192, tests: 8192, stories: 8192 },

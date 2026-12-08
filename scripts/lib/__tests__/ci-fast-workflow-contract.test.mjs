@@ -1334,7 +1334,7 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it.each(['true', 'false'])(
-    'overlaps the three typecheck lanes with scoped observations (hosted=%s)',
+    'overlaps the three typecheck lanes with scoped observations when the runner can hold them (hosted=%s)',
     githubActions => {
       const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
       const binDir = join(repo, 'bin');
@@ -1356,9 +1356,10 @@ describe('ci-fast bounded parallel workflow', () => {
               ...process.env,
               CI_FAST_LANE_GROUP: 'typecheck',
               CI_FAST_LANES_OUT: join(repo, 'out.json'),
-              CI_FAST_ONLY_STRUCTURAL: 'false',
               GITHUB_EVENT_NAME: 'workflow_dispatch',
               GITHUB_ACTIONS: githubActions,
+              CI_FAST_TYPECHECK_OVERLAP: 'true',
+              CI_FAST_TYPECHECK_MEMORY_MB: '65536',
               WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
               TYPECHECK_SINGLEFLIGHT_DIR: '',
               PATH: `${binDir}:${process.env.PATH}`,

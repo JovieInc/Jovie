@@ -89,6 +89,18 @@ export function overlapFitsRunnerMemory(
 }
 
 /**
+ * The runner's memory budget, overridable for a larger runner:
+ * `CI_FAST_TYPECHECK_MEMORY_MB` declares the memory this job actually has.
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function runnerMemoryBudgetMb(env = process.env) {
+  const declared = Number.parseInt(env.CI_FAST_TYPECHECK_MEMORY_MB ?? '', 10);
+  if (!Number.isInteger(declared) || declared < RUNNER_MEMORY_RESERVE_MB)
+    return RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB;
+  return declared - RUNNER_MEMORY_RESERVE_MB;
+}
+
+/**
  * @param {NodeJS.ProcessEnv} [env]
  * @param {Record<string, number>} [ceilingsMb]
  * @returns {boolean}
@@ -98,7 +110,7 @@ export function shouldOverlapTypecheckLanes(
   ceilingsMb = typecheckHeapCeilingsMb()
 ) {
   if (env.CI_FAST_TYPECHECK_OVERLAP !== 'true') return false;
-  return overlapFitsRunnerMemory(ceilingsMb);
+  return overlapFitsRunnerMemory(ceilingsMb, runnerMemoryBudgetMb(env));
 }
 
 /**
@@ -112,7 +124,7 @@ export function typecheckOverlapReason(
   ceilingsMb = typecheckHeapCeilingsMb()
 ) {
   const total = typecheckHeapTotalMb(ceilingsMb);
-  const budget = RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB;
+  const budget = runnerMemoryBudgetMb(env);
   if (shouldOverlapTypecheckLanes(env, ceilingsMb)) {
     return `overlapped (declared heaps ${total} MB within the ${budget} MB budget)`;
   }
