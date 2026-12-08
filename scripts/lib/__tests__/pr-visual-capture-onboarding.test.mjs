@@ -178,6 +178,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
       '/renders/surfaces/metadata-agent',
       '/renders/surfaces/presence-connections',
       '/renders/surfaces/referral-link',
+      '/renders/surfaces/release-face-approvals',
       '/renders/surfaces/settings-connectors',
     ]);
 });
