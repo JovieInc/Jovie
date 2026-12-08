@@ -10,12 +10,8 @@ permissions:
   contents: read
 
 on:
-  schedule:
-    # Deep production coverage runs independently of the disabled Agent Tick
-    # monolith and is intentionally outside the deploy-blocking path.
-    - cron: '17 */6 * * *'
-    # JOV-6938: exactly five tiny production Gateway turns once per day.
-    - cron: '47 7 * * *'
+  # JOV-16969: scheduled production synthetics are paused. Restore the
+  # deep-browser (17 */6 * * *) and daily AI (47 7 * * *) crons on resumption.
   workflow_dispatch:
 
 concurrency:
@@ -27,13 +23,21 @@ concurrency:
   queue: max
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   synthetic-test:
     name: Production Synthetic Tests
+    needs: prod-pause
     outputs:
       test_status: ${{ steps.test-results.outputs.test_status }}
       flaky_tests: ${{ steps.test-results.outputs.flaky_tests }}
       recovery_identity: ${{ steps.scheduled-deep-proof.outputs.recovery_identity }}
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *' }}
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -402,7 +406,8 @@ jobs:
 
   web-ai-health:
     name: Web AI Health (Daily)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -535,7 +540,8 @@ jobs:
   # closed (hid the 09-24 quota outage for 3 days). Probe the limiter store.
   limiter-store-health:
     name: Limiter Store Health
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -588,7 +594,8 @@ jobs:
 
   billing-health-public:
     name: Billing health public probe
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -613,7 +620,8 @@ jobs:
 
   billing-sync-stale:
     name: Billing sync stale probe
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -650,7 +658,8 @@ jobs:
     # Music and the catalog cycle. Red keys land in Todo for Symphony; the
     # next day's run is the verification that resolves them.
     name: Dogfood account truth
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -693,7 +702,8 @@ jobs:
     # repair issue per stalled intent lands in Todo; the next day's run is the
     # verification that resolves it.
     name: Chat outcome judge
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -755,7 +765,7 @@ jobs:
   # two consecutive scheduled deep passes (JOV-16027).
   report-outcome:
     name: Report outcome
-    needs: [synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
+    needs: [prod-pause, synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -777,9 +787,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Skip reporting while prod deploy pause holds
+        if: ${{ needs.prod-pause.outputs.skip_prod_http == 'true' }}
+        run: echo "Prod deploy pause skip; no scheduled synthetic HTTP evidence this run."
+
       - name: Resolve the verified synthetic recovery
         id: scheduled-deep-recovery
         if: >-
+          needs.prod-pause.outputs.skip_prod_http != 'true' &&
           github.event_name == 'schedule' &&
           github.event.schedule == '17 */6 * * *' &&
           needs.synthetic-test.result == 'success'

@@ -1,4 +1,5 @@
 import AppKit
+import AuthenticationServices
 import SwiftUI
 import XCTest
 @testable import JovieMac
@@ -107,6 +108,7 @@ final class MacNativeAuthPortTests: XCTestCase {
       repository: MeRepository(apiClient: apiClient, cache: MeCache(defaults: defaults)),
       brightnessManager: MacScreenBrightnessManager()
     )
+    appState.route = .signedOut
     var callbacks: [@Sendable (URL?, Error?) -> Void] = []
     var cancellations = 0
     let (deliveries, delivered) = AsyncStream.makeStream(of: Void.self)
@@ -149,7 +151,18 @@ final class MacNativeAuthPortTests: XCTestCase {
     XCTAssertTrue(auth.isOpening)
     XCTAssertTrue(pending.isCurrent(replacement))
     XCTAssertNil(auth.authErrorMessage)
-    auth.cancelCurrentAuth()
+
+    // A callback from the current browser session still ends the wait.
+    let currentCallback = try XCTUnwrap(callbacks.last)
+    currentCallback(nil, NSError(
+      domain: ASWebAuthenticationSessionErrorDomain,
+      code: ASWebAuthenticationSessionError.Code.canceledLogin.rawValue
+    ))
+    _ = await delivery.next()
+    XCTAssertFalse(auth.isOpening)
+    XCTAssertFalse(pending.hasCodeVerifier())
+    XCTAssertEqual(auth.authErrorMessage, MobileAuthCopy.cancellation)
+    XCTAssertEqual(cancellations, 1)
   }
 
   func testApprovalResponseUsesTheServerCountAndProtectedCardRevision() throws {
@@ -312,6 +325,10 @@ final class MacApprovalDecisionStateTests: XCTestCase {
       return original
     })
     XCTAssertTrue(state.isDeciding)
+    XCTAssertFalse(state.canMoveNext)
+    state.move(by: 1)
+    XCTAssertEqual(state.selected, approval)
+    state.select(next.id)
     XCTAssertEqual(state.selected, approval)
     XCTAssertEqual(state.pendingCount, 2)
     XCTAssertEqual(state.status, .current)

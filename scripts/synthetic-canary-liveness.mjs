@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** JOV-6813: independent observer, called by the existing liveness backstop. */
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createGitHubClient } from '../packages/api-client/github.ts';
+import { hasCronSchedule } from './lib/automation-registry.mjs';
 import { QUOTA_DEFERRED_MARKER } from './lib/github-rate-limit.mjs';
 
 export const MAX_SILENCE_MINUTES = 420; // Six-hour interval + one-hour grace.
@@ -218,12 +219,23 @@ export async function dispatchSyntheticCanary({ github, repo }) {
   if (response.status !== 204) throw new Error('dispatch-rejected');
 }
 
-/** @param {{env?: NodeJS.ProcessEnv, github?: WorkflowReader, now?: number}} [options] */
+/** @param {{env?: NodeJS.ProcessEnv, github?: WorkflowReader, now?: number, workflowSource?: string}} [options] */
 export async function main({
   env = process.env,
   github,
   now = Date.now(),
+  workflowSource,
 } = {}) {
+  if (workflowSource !== undefined && !hasCronSchedule(workflowSource)) {
+    if (env.GITHUB_OUTPUT) {
+      appendFileSync(
+        env.GITHUB_OUTPUT,
+        'test_status=paused\nmissed_slot=false\n'
+      );
+    }
+    console.log('Scheduled synthetic monitoring is paused');
+    return 0;
+  }
   const client =
     github ??
     createGitHubClient({ token: env.GH_TOKEN || env.GITHUB_TOKEN || '' });
@@ -291,7 +303,15 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   try {
-    process.exitCode = await main();
+    process.exitCode = await main({
+      workflowSource: readFileSync(
+        new URL(
+          '../.github/workflows/synthetic-monitoring.yml',
+          import.meta.url
+        ),
+        'utf8'
+      ),
+    });
   } catch {
     console.error('Synthetic watchdog could not publish its receipt');
     process.exitCode = 1;

@@ -69,6 +69,7 @@ interface NavMenuInteractiveElementProps {
   readonly isActive: boolean;
   readonly pending: boolean;
   readonly highlighted: boolean;
+  readonly shortcutLabel?: string;
   readonly prefetch?: boolean;
   readonly preventNavigation: boolean;
   readonly renderAsButton: boolean;
@@ -85,6 +86,7 @@ function NavMenuInteractiveElement({
   isActive,
   pending,
   highlighted,
+  shortcutLabel,
   prefetch,
   preventNavigation,
   renderAsButton,
@@ -104,6 +106,7 @@ function NavMenuInteractiveElement({
         onMouseEnter={onPrefetch}
         onFocus={onPrefetch}
         aria-pressed={isActive}
+        aria-keyshortcuts={shortcutLabel}
         aria-busy={pending || undefined}
         data-navigation-item-id={item.id}
         data-navigation-pending={pending || undefined}
@@ -124,6 +127,7 @@ function NavMenuInteractiveElement({
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
       aria-current={isActive ? 'page' : undefined}
+      aria-keyshortcuts={shortcutLabel}
       aria-busy={pending || undefined}
       aria-disabled={preventNavigation || undefined}
       data-navigation-item-id={item.id}
@@ -294,12 +298,10 @@ export function NavMenuItem({
     showPendingShell,
   ]);
 
-  const shellTooltipShortcut = shortcut
-    ? {
-        keys: shortcut.keys,
-        description: shortcut.description ?? shortcut.label,
-      }
-    : undefined;
+  const shortcutLabel =
+    shortcut?.firstKey && shortcut.secondKey
+      ? `${shortcut.firstKey.toUpperCase()} ${shortcut.secondKey.toUpperCase()}`
+      : shortcut?.shortcutKey?.replaceAll('Ctrl', 'Control');
   const shellNavClassName = getSidebarNavRowClassName({
     calm,
     active: highlighted,
@@ -353,9 +355,26 @@ export function NavMenuItem({
       >
         {item.name}
       </span>
-      {item.badge != null ? (
-        <span className='justify-self-end shrink-0 group-data-[collapsible=icon]:hidden'>
-          {item.badge}
+      {item.badge != null || shortcutLabel ? (
+        <span className='grid shrink-0 justify-self-end group-data-[collapsible=icon]:hidden'>
+          {item.badge != null ? (
+            <span
+              className={cn(
+                'col-start-1 row-start-1 justify-self-end',
+                shortcutLabel &&
+                  'transition-opacity duration-(--duration-sidebar-shortcut-reveal) [[data-sidebar-shortcuts=revealed]_&]:opacity-0'
+              )}
+            >
+              {item.badge}
+            </span>
+          ) : null}
+          {shortcutLabel ? (
+            <span
+              aria-hidden='true'
+              data-shortcut-label={shortcutLabel}
+              className='pointer-events-none col-start-1 row-start-1 justify-self-end whitespace-nowrap text-2xs text-tertiary-token opacity-0 transition-opacity duration-(--duration-sidebar-shortcut-reveal) [[data-sidebar-shortcuts=revealed]_&]:opacity-100'
+            />
+          ) : null}
         </span>
       ) : null}
     </>
@@ -365,17 +384,13 @@ export function NavMenuItem({
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <SidebarMenuItem>
-          <Tooltip
-            label={item.name}
-            shortcut={shellTooltipShortcut}
-            side='right'
-            block
-          >
+          <Tooltip label={item.name} side='right' block>
             <NavMenuInteractiveElement
               item={item}
               isActive={isActive}
               pending={pending}
               highlighted={highlighted}
+              shortcutLabel={shortcutLabel}
               prefetch={prefetch}
               preventNavigation={preventNavigation}
               renderAsButton={renderAsButton}

@@ -42,14 +42,15 @@ What this means for every change made now, before the full language ships:
 | Surface | Shell (mounted once by the layout) | Navigation source | Page header |
 |---|---|---|---|
 | App (Jovie creator) | `AuthShell` → `AppShellFrame` | `primaryNavigation` (dashboard-nav/config.ts) | `DashboardHeader` breadcrumb |
-| Ovie (operator) | Same `AuthShell`, `ov` workspace mode | `OPERATOR_NAV_ITEMS` (operator-navigation.ts) | `DashboardHeader` breadcrumb |
+| Ovie (operator) | Same `AuthShell`, `ov` workspace mode | `lib/app-shell/sidebar-ia.ts` (shared with Jovie) | `DashboardHeader` breadcrumb |
 | Public profile | `ProfileShell` | `PUBLIC_PROFILE_NAVIGATION` (lib/profile/route-config.ts) | Profile identity block |
 | Smart link | `ProfileDrawerShell` (release landing) | None, one action per page | Release identity block |
 | Marketing | `PublicPageShell` with `MarketingHeader`/`MarketingFooter` | Site-chrome content record (`lib/content-records/site-chrome.ts`) | Page-spec hero (#23600) |
 
 Jovie and Ovie are one shell with two workspaces (`lib/app-shell/workspaces.ts`).
-An improvement to a shell owner lands in both. Ovie diverges only in nav
-content (`navigationDivergenceReason: 'operator-capabilities'`).
+An improvement to a shell owner lands in both. Primary sidebar slots are
+shared (`sidebar-ia.ts`); Ovie resolves different hrefs on the same structure.
+Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 
 ## App shell anatomy (Jovie and Ovie)
 
@@ -75,6 +76,13 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
   duplicates in the sidebar pen header. Owner: `DashboardHeader` +
   `AuthShell` `searchSurface`; guard:
   `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
+  toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
+  `HostDrawnInput` only (never the standalone `Input` inside the frame). The
+  container owns the single radius-following focus ring; the inner control paints
+  no border or ring (`min-w-0 flex-1` so query text is not clipped in tight
+  toolbars). Guard:
+  `apps/web/tests/unit/design-system/app-search-field-composite-contract.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.
@@ -178,8 +186,11 @@ Motion tokens and rules live in `.claude/rules/motion.md`. Shell additions:
 ## IA across surfaces
 
 - **App and Ovie.** Home first (what matters, then what is blocked on you, in
-  flight, done today, releases). Four Jovie roots: **Home**, Identity, Work,
-  Audience. Ovie: Home plus Operator Inbox and one collapsed Tools group.
+  flight, done today, releases). Four shared primary slots: **Home**, Work,
+  Audience, Profile (`lib/app-shell/sidebar-ia.ts`). Jovie hrefs stay on creator
+  routes; Ovie mirrors the same labels onto company routes. Follow-up below:
+  **Tasks** (Jovie) or **Operator Inbox** (Ovie). Deeper operator destinations
+  live in the command palette (`ADMIN_NAV_REGISTRY`), not duplicated in the rail.
 - **Public profile.** One right thing per visitor. Destinations come only from
   `PUBLIC_PROFILE_NAVIGATION` (Home, Music, Events, About).
 - **Smart link.** One release, one primary action, no site nav.

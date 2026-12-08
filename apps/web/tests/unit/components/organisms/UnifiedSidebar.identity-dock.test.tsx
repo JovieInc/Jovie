@@ -151,9 +151,7 @@ describe('UnifiedSidebar identity and dock', () => {
 
     expect(screen.getByText('Library-owned sidebar')).toBeInTheDocument();
     const panel = screen.getByTestId('sidebar-user-panel');
-    expect(
-      screen.getByTestId('user-button').closest('[data-sidebar="footer"]')
-    ).not.toBeNull();
+    expect(within(panel).getByTestId('user-button')).toBeInTheDocument();
     expect(
       within(panel).getByRole('link', { name: /Public Profile/i })
     ).toHaveAttribute('href', '/timwhite');

@@ -23,6 +23,7 @@ const GITHUB_SECRET_NAMES = [
   'LINEAR_API_KEY',
   'PRODUCTION_WAITLIST_CANARY_READ_TOKEN',
   'SLACK_WEBHOOK_URL',
+  'VERCEL_READONLY_TOKEN',
 ] as const;
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -286,10 +287,16 @@ describe('synthetic monitoring workflow parser', () => {
     );
   });
 
-  it('runs the five-surface Web AI health probe once daily through production cron auth', () => {
+  it('pauses both production schedules and preserves manual dispatch', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain("- cron: '47 7 * * *'");
+    expect(workflow).not.toMatch(/^\s+schedule:/m);
+    expect(workflow).toMatch(/^  workflow_dispatch:/m);
+  });
+
+  it('keeps the five-surface Web AI health probe available via manual dispatch', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+
     expect(workflow).toContain("github.event.schedule == '47 7 * * *'");
     expect(workflow).toContain('name: Web AI Health (Daily)');
     expect(workflow).toContain('secrets.CRON_SECRET');
