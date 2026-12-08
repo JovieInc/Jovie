@@ -83,6 +83,7 @@ jobs:
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-statuses: write
 
       - name: Auto-pass for Dependabot
         env:

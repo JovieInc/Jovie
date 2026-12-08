@@ -38,6 +38,18 @@ export function registerForkPrGateSecurityTests() {
     expect(comment?.run).toContain('--body-file "$BODY_FILE"');
   });
 
+  it('limits the Dependabot gate token to writing commit statuses', () => {
+    const token = workflow.jobs['dependabot-gate'].steps.find(
+      step => step.name === 'Generate Jovie Bot token'
+    );
+    const permissions = Object.entries(token?.with ?? {}).filter(([key]) =>
+      key.startsWith('permission-')
+    );
+    expect(Object.fromEntries(permissions)).toEqual({
+      'permission-statuses': 'write',
+    });
+  });
+
   it('limits the fork gate token to required metadata access', () => {
     const token = steps.find(step => step.name === 'Generate Jovie Bot token');
     expect(token?.with).toMatchObject({
