@@ -55,6 +55,7 @@
     "lint:touch-target": "tsx scripts/lint-touch-target.ts",
     "lint:ui-feel": "node scripts/lint-ui-feel.mjs",
     "lint:composite-field": "node scripts/lint-composite-field.mjs",
+    "lint:focus-ring-suppression": "node scripts/lint-focus-ring-suppression.mjs",
     "lint:design-noise": "node scripts/lint-design-noise.mjs",
     "tokens:build": "node scripts/build-design-tokens.mjs",
     "tokens:check": "node scripts/build-design-tokens.mjs --check",
