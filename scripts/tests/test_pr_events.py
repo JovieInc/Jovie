@@ -84,7 +84,9 @@ def _bridge_run_gh(args, **kwargs):
     return _real_run_gh(args, **kwargs)
 
 
-patch("apiclient.gh.run_gh", side_effect=_bridge_run_gh).start()
+def _bridge_run_gh_when_shell_active():
+    """Route budgeted label DELETEs through the active Shell fixture."""
+    return patch("apiclient.gh.run_gh", side_effect=_bridge_run_gh)
 
 
 def fake_lane(shell, claimed=False):
@@ -407,6 +409,14 @@ class ParkedRequeueTest(unittest.TestCase):
 
 
 class RelayTest(unittest.TestCase):
+    def setUp(self):
+        self._run_gh_bridge = _bridge_run_gh_when_shell_active()
+        self._run_gh_bridge.start()
+
+    def tearDown(self):
+        self._run_gh_bridge.stop()
+        _gh_shell_stack.clear()
+
     def test_empty_ci_association_resolves_one_exact_same_repo_head_then_deduplicates(self):
         sha = "a" * 40
         workflow = {"event": "pull_request", "conclusion": "failure", "head_sha": sha,
