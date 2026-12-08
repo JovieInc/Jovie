@@ -76,6 +76,10 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
   duplicates in the sidebar pen header. Owner: `DashboardHeader` +
   `AuthShell` `searchSurface`; guard:
   `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **Filter dropdown search (`FilterSearchInput`).** Submenu filter search uses
+  `CompositeField` + `HostDrawnInput` (`surface='field'`, `shape='md'`) — not a
+  raw `<input>` with both `focus-visible:border-*` and `focus-visible:ring-*`.
+  Guard: `apps/web/tests/unit/design-system/filter-search-input-composite-contract.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.
