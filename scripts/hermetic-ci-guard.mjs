@@ -31,6 +31,17 @@ import { language, stripComments } from './wall-clock-test-guard.mjs';
 export const RATCHET_PATH = 'scripts/lib/hermetic-ci-guard.ratchet.json';
 export const RATCHET_SCHEMA = 'jovie.hermetic-ci-guard-ratchet/v1';
 
+const registryPath = new URL(
+  '../packages/api-client/providers.json',
+  import.meta.url
+);
+const providerRegistry = existsSync(registryPath)
+  ? JSON.parse(readFileSync(registryPath, 'utf8'))
+  : { providers: {} };
+const providerHosts = Object.values(providerRegistry.providers).flatMap(
+  provider => provider.hosts
+);
+
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 
 // ---------------------------------------------------------------- network
@@ -50,15 +61,29 @@ const JS_NETWORK_CONTROL =
 const PY_NETWORK_CONTROL =
   /\bpatch(?:\.object)?\(|\bmonkeypatch\b|\bresponses\.|\brespx\b|\brequests_mock\b|\bhttpretty\b|\bvcr\b/u;
 
-/** Live network calls in a test that never replaces the transport. */
+const SDK_CALL =
+  /\bnew\s+(?:Stripe|OpenAI|Anthropic|Resend|Redis|Sentry|Statsig|Neon|GoogleGenerativeAI)\s*\(|\b(?:Redis\.fromEnv|createClient|createOpenAI|createAnthropic|createGateway)\s*\(/gu;
+
+/** Literal calls, SDK constructors and provider hosts without a mock transport. */
 export function networkIn(text, lang = 'js') {
-  const [call, control] =
-    lang === 'py'
-      ? [PY_LIVE_CALL, PY_NETWORK_CONTROL]
-      : [JS_LIVE_CALL, JS_NETWORK_CONTROL];
-  if (count(text, call) === 0) return 0;
   const code = stripComments(text, lang);
-  return control.test(code) ? 0 : count(code, call);
+  const control = lang === 'py' ? PY_NETWORK_CONTROL : JS_NETWORK_CONTROL;
+  if (control.test(code)) return 0;
+  let sites = count(code, lang === 'py' ? PY_LIVE_CALL : JS_LIVE_CALL);
+  if (lang !== 'py') sites += countDraws(code, SDK_CALL, lang);
+  // Host constants catch variable URLs; do not count a literal call twice.
+  for (const host of providerHosts) {
+    if (
+      lang !== 'py' &&
+      /\b(?:fetch|axios\.\w+|https?\.(?:get|request))\(\s*[a-zA-Z_$]/u.test(
+        code
+      ) &&
+      code.includes(host) &&
+      !sites
+    )
+      sites += 1;
+  }
+  return sites;
 }
 
 // ------------------------------------------------------------------ seeds

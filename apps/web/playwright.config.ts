@@ -132,7 +132,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   // Nightly and Storybook specs have dedicated servers/configs and must never
   // be discovered against the default Next.js app server.
-  testIgnore: ['**/nightly/**', '**/storybook-*.spec.ts'],
+  testIgnore: ['**/*.live.spec.ts', '**/nightly/**', '**/storybook-*.spec.ts'],
   fullyParallel: !shouldSerializeLocalBypassRuns,
   forbidOnly: isCI,
   retries: getRetries(),
@@ -169,6 +169,11 @@ export default defineConfig({
   snapshotPathTemplate: '{snapshotDir}/{testFilePath}/{arg}{ext}',
 
   use: {
+    serviceWorkers: /^(?:pull_request|pull_request_target|merge_group)$/u.test(
+      process.env.GITHUB_EVENT_NAME ?? ''
+    )
+      ? 'block'
+      : 'allow',
     baseURL,
     trace: isCI ? 'off' : 'on-first-retry',
     video: videoMode,

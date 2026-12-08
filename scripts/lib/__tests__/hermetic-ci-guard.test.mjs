@@ -25,6 +25,18 @@ const SHA = 'a'.repeat(40);
 const FIXED = ['', 'tmp', 'out.json'].join('/');
 
 describe('hermetic-ci-guard', () => {
+  it('detects SDK clients and provider URLs stored in variables', () => {
+    for (const call of [
+      'new Stripe(key)',
+      'new OpenAI()',
+      'new Anthropic()',
+      'new Resend(key)',
+      'Redis.fromEnv()',
+      "const url = 'https://api.github.com'; fetch(url)",
+    ])
+      expect(networkIn(call), call).toBeGreaterThan(0);
+    expect(networkIn("vi.mock('stripe'); new Stripe(key)")).toBe(0);
+  });
   it('network: flags a live host, passes loopback, reserved names and a replaced transport', () => {
     expect(networkIn("await fetch('https://api.github.com/zen');")).toBe(1);
     expect(

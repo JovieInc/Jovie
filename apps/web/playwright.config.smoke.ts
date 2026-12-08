@@ -60,6 +60,7 @@ export default defineConfig({
   ),
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
+  testIgnore: ['**/*.live.spec.ts'],
   // Source of truth: tests/e2e/smoke-manifest.ts → DESKTOP_SMOKE_SPECS.
   testMatch: [...DESKTOP_SMOKE_SPECS],
   fullyParallel: !shouldThrottleManagedTestAuthRun,
@@ -81,6 +82,11 @@ export default defineConfig({
   },
 
   use: {
+    serviceWorkers: /^(?:pull_request|pull_request_target|merge_group)$/u.test(
+      process.env.GITHUB_EVENT_NAME ?? ''
+    )
+      ? 'block'
+      : 'allow',
     baseURL,
     trace: isCI ? 'off' : 'on-first-retry',
     video: 'off',

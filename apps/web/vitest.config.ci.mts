@@ -17,6 +17,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
     exclude: [
+      '**/*.live.test.ts',
       'tests/e2e/**',
       'tests/eval/**',
       'tests/performance/**',

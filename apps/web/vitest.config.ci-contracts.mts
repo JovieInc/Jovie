@@ -14,7 +14,7 @@ export default {
   test: {
     ...baseConfig.test,
     environment: 'node',
-    setupFiles: [],
+    setupFiles: ['../../scripts/lib/test-network-setup.mjs'],
     // Scope the config so browser-dependent suites cannot run under it.
     include: ['tests/unit/ci/**/*.test.ts'],
     projects: undefined,

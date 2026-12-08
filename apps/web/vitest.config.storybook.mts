@@ -69,11 +69,14 @@ export default defineConfig({
     storybookTest({
       configDir: storybookConfigDir,
       tags: {
-        exclude: ['no-vitest'],
+        exclude: ['**/*.live.test.ts', 'no-vitest'],
       },
     }),
   ],
   test: {
+    setupFiles: [
+      path.join(dirname, '../../scripts/lib/test-network-browser-setup.mjs'),
+    ],
     name: `storybook:${storybookConfigDir}`,
     globalSetup: [
       path.join(

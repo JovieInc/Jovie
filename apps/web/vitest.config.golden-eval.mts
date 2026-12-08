@@ -37,7 +37,12 @@ export default defineConfig({
       'tests/eval/helpfulness/**/*.ci.test.ts',
       'tests/eval/assistant-bar/**/*.ci.test.ts',
     ],
-    exclude: ['node_modules/**', '.next/**', '.stryker-tmp/**'],
+    exclude: [
+      '**/*.live.test.ts',
+      'node_modules/**',
+      '.next/**',
+      '.stryker-tmp/**',
+    ],
     pool: 'forks',
     isolate: true,
     maxWorkers: 1,

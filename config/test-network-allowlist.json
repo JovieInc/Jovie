@@ -1,0 +1,315 @@
+{
+  "schema": "jovie.test-network-allowlist/v1",
+  "providers": [
+    {
+      "id": "github",
+      "hosts": ["api.github.com", "uploads.github.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "linear",
+      "hosts": ["api.linear.app"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "vercel",
+      "hosts": ["api.vercel.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "sentry",
+      "hosts": ["sentry.io"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "anthropic",
+      "hosts": ["api.anthropic.com"],
+      "tier": "T2",
+      "secrets": ["ANTHROPIC_API_KEY"],
+      "liveIn": "live-contract",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock on PR/MQ; live AI evals require JOVIE_RUN_LIVE_* in T2."
+    },
+    {
+      "id": "openai",
+      "hosts": ["api.openai.com"],
+      "tier": "T2",
+      "secrets": ["OPENAI_API_KEY"],
+      "liveIn": "live-contract",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock on PR/MQ; live AI evals require JOVIE_RUN_LIVE_* in T2."
+    },
+    {
+      "id": "ai-gateway",
+      "hosts": ["ai-gateway.vercel.sh"],
+      "tier": "T2",
+      "secrets": ["AI_GATEWAY_API_KEY"],
+      "liveIn": "live-contract",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock on PR/MQ; live AI evals require JOVIE_RUN_LIVE_* in T2."
+    },
+    {
+      "id": "apple-asc",
+      "hosts": ["api.appstoreconnect.apple.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "exa",
+      "hosts": ["api.exa.ai"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "firecrawl",
+      "hosts": ["api.firecrawl.dev"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "perplexity",
+      "hosts": ["api.perplexity.ai"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "cloudflare",
+      "hosts": ["api.cloudflare.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "hyperagent",
+      "hosts": ["hyperagent.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "xai-grok-cli",
+      "hosts": [],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "composio",
+      "hosts": ["backend.composio.dev"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "stripe",
+      "hosts": ["api.stripe.com"],
+      "tier": "T1",
+      "secrets": ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "SDK transport stub or stripe-mock on PR/MQ; test-mode keys only elsewhere."
+    },
+    {
+      "id": "spotify",
+      "hosts": ["api.spotify.com", "accounts.spotify.com"],
+      "tier": "T2",
+      "secrets": ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"],
+      "liveIn": "live-contract",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Recorded fixtures on PR/MQ; read-only live contract."
+    },
+    {
+      "id": "apple-music",
+      "hosts": ["api.music.apple.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "youtube",
+      "hosts": ["www.googleapis.com", "youtube.googleapis.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "deezer",
+      "hosts": ["api.deezer.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "tidal",
+      "hosts": ["openapi.tidal.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "musicfetch",
+      "hosts": ["api.musicfetch.io"],
+      "tier": "T2",
+      "secrets": ["MUSICFETCH_API_TOKEN", "MUSICFETCH_API_KEY"],
+      "liveIn": "live-contract",
+      "cap": 1,
+      "owner": "JOV-17057",
+      "reason": "One handle per daily live contract."
+    },
+    {
+      "id": "instagram",
+      "hosts": ["graph.instagram.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "x",
+      "hosts": ["api.x.com", "api.twitter.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "resend",
+      "hosts": ["api.resend.com"],
+      "tier": "T0",
+      "secrets": ["RESEND_API_KEY"],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live email sends."
+    },
+    {
+      "id": "statsig",
+      "hosts": ["api.statsig.com"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "upstash",
+      "hosts": ["*.upstash.io"],
+      "tier": "T0",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Mock transport; never live from tests."
+    },
+    {
+      "id": "neon",
+      "hosts": ["*.neon.tech"],
+      "tier": "T1",
+      "secrets": ["DATABASE_URL", "DATABASE_URL_MAIN", "NEON_API_KEY"],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Ephemeral branch only; DATABASE_URL_MAIN is never a test credential."
+    },
+    {
+      "id": "turnstile",
+      "hosts": ["challenges.cloudflare.com"],
+      "tier": "T1",
+      "secrets": ["TURNSTILE_SECRET_KEY"],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "Published test keys only on PR/MQ."
+    },
+    {
+      "id": "better-auth",
+      "hosts": [],
+      "tier": "T1",
+      "secrets": [],
+      "liveIn": "never",
+      "cap": null,
+      "owner": "JOV-17057",
+      "reason": "In-process auth or local test-auth bypass."
+    },
+    {
+      "id": "production-probes",
+      "hosts": ["jov.ie"],
+      "tier": "T2",
+      "secrets": [],
+      "liveIn": "postdeploy",
+      "cap": 1,
+      "owner": "JOV-17057",
+      "reason": "Postdeploy/schedule production probes only."
+    }
+  ]
+}

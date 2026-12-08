@@ -34,6 +34,7 @@ export default defineConfig({
   ),
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
+  testIgnore: ['**/*.live.spec.ts'],
   // Only collect Playwright specs. tests/e2e/utils contains node:test suites
   // (*.test.mjs) that named-import TypeScript sources and break discovery.
   testMatch: '**/*.spec.ts',
@@ -45,6 +46,11 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: isCI ? 'line' : 'html',
   use: {
+    serviceWorkers: /^(?:pull_request|pull_request_target|merge_group)$/u.test(
+      process.env.GITHUB_EVENT_NAME ?? ''
+    )
+      ? 'block'
+      : 'allow',
     baseURL,
     trace: isCI ? 'off' : 'on-first-retry',
     video: isCI ? 'off' : 'retain-on-failure',

@@ -11,8 +11,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     // Skip the setup file that requires testing-library
-    setupFiles: [],
+    setupFiles: ['../../scripts/lib/test-network-setup.mjs'],
     exclude: [
+      '**/*.live.test.ts',
       'tests/e2e/**',
       'tests/performance/**',
       'tests/integration/**',

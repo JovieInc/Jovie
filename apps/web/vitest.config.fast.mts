@@ -222,6 +222,7 @@ export default defineConfig({
 
     // Exclude slow test categories
     exclude: [
+      '**/*.live.test.ts',
       // These suites use Node's built-in test runner and are exercised by the
       // repository's Node test lane, not Vitest's browser-oriented pipeline.
       'scripts/atomic-issue-output.test.mjs',
