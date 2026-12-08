@@ -1353,13 +1353,13 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'hero',
         'left-none'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
         'feature-grid',
         undefined,
         'comparisons'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
         'cta',
         undefined,
