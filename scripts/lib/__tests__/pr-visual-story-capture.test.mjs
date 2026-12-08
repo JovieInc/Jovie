@@ -6,6 +6,21 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures tour-date recovery through the real Inbox consumer story', () => {
+    for (const file of [
+      'components/features/opportunity-inbox/OpportunityInboxTourDateSections.tsx',
+      'components/features/opportunity-inbox/useInboxTourDateUndo.ts',
+      'components/features/opportunity-inbox/OpportunityInboxPageClient.undo.stories.tsx',
+      'lib/queries/useTourDateReviewMutations.ts',
+    ]) {
+      const routing = routeChangedFiles([`apps/web/${file}`]);
+      expect(routing.routes).toEqual([
+        '/iframe.html?id=dashboard-opportunity-inbox-tour-date-recovery--keyboard-undo&viewMode=story',
+      ]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
   it.each([
     [
       'components/features/dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown',

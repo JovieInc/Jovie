@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Entry point for all Jovie design-system work: art direction, tokens, components, Pen operations, Pen to code parity, certification. Use first for any UI, design, token, Pen canvas, component or visual QA task; routes to one sub-guide.
+description: Entry point for Jovie design-system work: invariants→code ship path, tokens, components, optional Pen reps/parity, certification. Use first for UI, design, token, component or visual QA; routes to one sub-guide.
 ---
 
 # design-system (single entry)
@@ -16,14 +16,14 @@ Written precedence and stale-pattern checks: `DESIGN.md`, `.claude/rules/ui.md`,
 | Layer | Role | Canonical source |
 |---|---|---|
 | **Written contract** | Precedence, founder locks, guardrails | `canon/DESIGN.md`, `DESIGN.md`, `.claude/rules/ui.md` |
-| **Pen** | Master design canvas (Tim locks screens) | Approved bindings + stills in `docs/design-system/pen-bindings.json` (load with `pnpm design:pen-refs`); color projects **ZiaWI** (`ziawi-color-sot-v1`) — no parallel React-only color root |
+| **Pen (optional)** | Design reps + parity when locked | Bindings/stills in `docs/design-system/pen-bindings.json` (`pnpm design:pen-refs`; `--require-lock` for parity-only); **ZiaWI** color projects from `ziawi-color-sot-v1` |
 | **Code** | Tokens + runtime behavior | `apps/web/styles/design-system.css`, `design.tokens.json` write path, `@jovie/ui`, generated `docs/llms-design-manifest.txt` |
 | **Figma** | Supporting only: token variables export, Code Connect, bridge imports | `docs/design/FIGMA_VARIABLES.md`; never a gate or implementation reference |
 | **Paper / Figma MCP** | Scratch, import/export bridge | Reference only; never override `DESIGN.md` or source identities |
 
 3. Tim's decisions of 2026-10-25 (still in force where not superseded by `DESIGN.md`):
    - Tokens live in code. `design.tokens.json` is the one token source and generates the Pen variables and the CSS. Pen never originates a token value (color still projects from ZiaWI).
-   - Pen is where art direction happens. Code must match approved Pen masters where parity is in scope, enforced in CI.
+   - Ship from invariants → code (`docs/design-system/INVARIANTS_TO_CODE.md`). Pen is optional reps; code matches locked bindings where parity CI applies.
    - FOUNDER LOCKED / TIM-FINAL in a Pen node name is history, not a freeze. The art director may change those masters for cohesion; Tim reacts after ship.
    - Order of work: app golden path (onboarding, dashboard/releases/right rail, public profile, checkout), then Ovie, then marketing, then Mac and iOS.
    - Direction: evolve, same DNA. Dark first, current palette and type. Raise craft to Linear/Apple level: alignment, motion, density, delight.
@@ -49,8 +49,8 @@ Surface-specific rules that stay where they are: `docs/marketing/AGENT_GUIDE.md`
 
 ## Operating model (who does what)
 
-- One art director (strongest model, one at a time) owns direction and the Pen masters. It decides; it does not do mechanical edits.
-- Cheap parallel implementers (Hyperagent threads, Sonnet/Haiku, other-provider seats) change code to match a Pen master, one component or one surface per worker, in separate worktrees.
+- Implement from invariants and shared components in parallel worktrees; one surface or component per worker.
+- Optional art-direction loop: Pen masters when Tim requests reps — not a merge prerequisite.
 - System-1 judges (Jev/Clef through the shared system-1 router so calls are logged) do fast visual and conformance judgments on renders. Escalate to a stronger model when the measured judge accuracy is worse.
 - Machines review correctness. Humans review taste, after ship, on staging and the design lane (3440x1440 ultra-wide on the office display) with Pen side by side.
 - Every defect found leaves a guard (lint rule, token check, manifest entry, test, benchmark entry). Record defect -> guard in the PR.

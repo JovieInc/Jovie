@@ -26,7 +26,7 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
-import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -229,7 +229,10 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [
-    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set(['apps/web/lib/featureFlags.ts']),
+    ['/artist-profiles', '/solutions/artists'],
+  ],
+  [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
@@ -358,7 +361,7 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = storyCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file);
     if (story) {
       routes.add(story);
       continue;

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
 import { QUERY_HYDRATION_STORIES } from './pr-visual-app-fixture-files.mjs';
 
 const stories = [
@@ -191,18 +192,8 @@ storyRoutes.set(
   storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
-const richTextEditorRoute =
-  '/iframe.html?id=organisms-richtexteditor--document&viewMode=story';
-for (const file of [
-  'components/organisms/RichTextEditor.module.css',
-  'components/organisms/RichTextEditor.stories.tsx',
-  'components/organisms/RichTextEditor.tsx',
-  'lib/rich-text/document.ts',
-  'lib/rich-text/editor-commands.ts',
-  'lib/rich-text/extensions.ts',
-]) {
-  storyRoutes.set(`apps/web/${file}`, richTextEditorRoute);
-}
+for (const [file, route] of interactionStoryRoutes)
+  storyRoutes.set(file, route);
 
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
