@@ -457,9 +457,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         media: 'phone',
         alignment: 'centered',
         chooseWhen:
-          'audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle)',
+          'legacy phone hero retired; live routes bind left-phone (JOV-14242)',
         exemplar: { route: '/artist-profiles', section: 'hero' },
-        status: 'active',
+        status: 'deprecated',
       },
       {
         id: 'left-phone',
