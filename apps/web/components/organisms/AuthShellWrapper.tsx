@@ -301,6 +301,10 @@ function AuthShellWrapperInner({
                 headerBadge={headerBadge}
                 headerAction={headerAction}
                 railToggle={railToggle}
+                enableMobileSwipe={!config.isDemoRoute && !isWorkspaceLocked}
+                hasProfileRail={
+                  showArtistProfileRailToggle || config.isProfileSettings
+                }
                 commandPaletteHeader={headerActions.commandPaletteHeader}
                 showMobileTabs={config.showMobileTabs}
                 isTableRoute={config.isTableRoute}
