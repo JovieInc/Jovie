@@ -250,6 +250,28 @@ Read [the app ia & page scaffold reference](docs/design-system/DETAILS.md#app-ia
 
 Read [the component patterns reference](docs/design-system/DETAILS.md#component-patterns) when changing this area.
 
+### Task & progress status symbols (founder-locked 2026-12-08)
+
+Work surfaces express lifecycle with one circular ring/pie grammar owned by
+`@jovie/ui` `StatusGlyph` (Pen `jAcP1`) and `ProgressAggregateGlyph`. Never
+render task progress with raw Lucide circles, hex colors, or route-local SVG.
+
+| State | Geometry | Semantic tone (Tailwind utility) |
+| --- | --- | --- |
+| Queued / todo / backlog | Muted empty ring | `text-tertiary-token` |
+| In progress | Warning ring + quarter pie wedge | `text-warning` → `--color-warning` |
+| In review / waiting | Success ring + half pie fill | `text-success` → `--color-success` |
+| Done / completed | Filled circle + check cutout | `text-success` |
+| Canceled / skipped | Muted ring + `×` | `text-tertiary-token` |
+| Live agent work | Muted ring + 2×4 dot matrix | `text-secondary-token` (`StatusGlyph` `working`) |
+| Parent rollup (`14/33`) | Radial arc ring + tabular fraction | `text-tertiary-token` ring, `text-secondary-token` fraction (`ProgressAggregateGlyph`) |
+
+Task rows map `TaskStatus` + `TaskAgentStatus` through
+`resolveTaskStatusGlyphState` in
+`apps/web/components/features/dashboard/tasks/task-presentation.ts`.
+Optional parent rollups read `metadata.childProgress.{completed,total}`.
+Red and green remain reserved for failure and success glyphs globally.
+
 ### Sidebar (App Shell)
 
 Founder lock 2026-09-12, Pen `OqZTF`: combined search/inbox/new-chat bar;
