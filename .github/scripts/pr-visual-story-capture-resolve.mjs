@@ -22,7 +22,30 @@ const adminStoryRoutes = new Map([
   ],
 ]);
 
+const releaseTasksDirectory =
+  'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
+const artworkFaceReviewStory =
+  'dashboard-release-tasks-releasetaskpage--artwork-face-review';
+const artworkFaceReviewFiles = new Set([
+  'apps/web/app/api/canvas/generate/route.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.stories.tsx',
+  'apps/web/lib/chat/release-writes.ts',
+  'apps/web/lib/services/canvas/artwork-face-clearance.ts',
+  'apps/web/lib/services/canvas/artwork-face-review.ts',
+  'apps/web/lib/services/canvas/service.ts',
+  ...[
+    'ArtworkFaceReviewPanel.tsx',
+    'LazyArtworkFaceReview.tsx',
+    'ReleaseTasksRoute.tsx',
+    'artwork-face-review-action.ts',
+    'release-tasks-data.ts',
+  ].map(file => releaseTasksDirectory + '/' + file),
+]);
+
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (artworkFaceReviewFiles.has(file))
+    return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
   // A track-tag change exercises TrackViewModel through the Library inspector.
   // Other edits to this shared catalog contract still capture the release demo.
   if (

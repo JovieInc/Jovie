@@ -185,7 +185,16 @@ function renderSection(section: PageSpecSection) {
                     />
                   ) : null}
                   <h3 className='text-balance text-lg font-medium'>
-                    {item.title}
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong'
+                      >
+                        {item.title}
+                      </Link>
+                    ) : (
+                      item.title
+                    )}
                   </h3>
                   <p className='text-secondary-token'>{item.body}</p>
                 </li>
