@@ -88,7 +88,7 @@ Sources
 | jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
 | jovie-count-filter-authority | covered | count-filter-authority policy test               | Toolbar counts must use the same selector as the list they describe; filtered totals need a filter chip or an explicit hidden-set note (JOV-9022).   |
-| jovie-text-3xs         | covered | `lint:text-3xs`                                      | Reserve `text-3xs` (10px) for micro-labels — badge counts, compact metadata, Kbd-adjacent hints. Default UI copy starts at `text-2xs` / `text-app`. The ratchet only shrinks. |
+| jovie-micro-type       | covered | lint:text-3xs                                        | Reserve text-3xs (10px) for micro-labels: badge counts, compact metadata, and Kbd-adjacent hints. Default UI copy starts at text-2xs or text-app. The ratchet only shrinks. |
 
 ## Static enforcement
 
