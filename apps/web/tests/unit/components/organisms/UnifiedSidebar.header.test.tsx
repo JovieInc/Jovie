@@ -55,6 +55,12 @@ describe('UnifiedSidebar header', () => {
     ).toBeInTheDocument();
   });
 
+  it('hides primary navigation on setup shell routes', () => {
+    renderUnifiedSidebar({ pathname: APP_ROUTES.SETUP, section: 'dashboard' });
+    expect(screen.getByTestId('setup-shell-sidebar')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-nav')).not.toBeInTheDocument();
+  });
+
   it('uses existing subtle border token without growing --linear-* namespace', () => {
     const linearTokens = readFileSync(
       join(__dirname, '../../../..', 'styles/linear-tokens.css'),
