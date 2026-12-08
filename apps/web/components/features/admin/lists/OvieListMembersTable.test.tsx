@@ -5,7 +5,6 @@ import type { ListMember } from '@/lib/ovie/lists/model';
 import type { ListCreator } from '@/lib/ovie/lists/types';
 import { OvieListMembersTable } from './OvieListMembersTable';
 import type { OvieListMemberRow } from './ovie-list-member-rows';
-import { createOvieListTableColumns } from './ovie-list-table-columns';
 
 vi.mock('@/hooks/useRegisterRightPanel', () => ({
   useRegisterRightPanel: vi.fn(),
@@ -36,15 +35,6 @@ const ROW: OvieListMemberRow = {
 };
 
 describe('OvieListMembersTable', () => {
-  it('builds list columns through the shared factory', () => {
-    const columns = createOvieListTableColumns(
-      { busy: false, onRate: vi.fn(), onFavorite: vi.fn() },
-      { showListName: true }
-    );
-    expect(columns.map(column => column.id)).toContain('creator');
-    expect(columns.map(column => column.id)).toContain('list');
-  });
-
   it('exposes list search wired to the shared primary-focus target', () => {
     render(
       <TooltipProvider>

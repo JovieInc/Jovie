@@ -21,10 +21,9 @@ type RoutePrimaryFocusRule = Readonly<{
 }>;
 
 const CHAT_ROUTE_PREFIX = `${APP_ROUTES.CHAT}/`;
-
-/** First match wins; keep the list small and explicit per route slice. */
 const ADMIN_LISTS_ROUTE_PREFIX = `${APP_ROUTES.ADMIN_LISTS}/`;
 
+/** First match wins; keep the list small and explicit per route slice. */
 const ROUTE_PRIMARY_FOCUS_RULES: readonly RoutePrimaryFocusRule[] = [
   {
     matches: pathname =>
