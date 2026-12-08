@@ -238,6 +238,22 @@ describe('release tasks page', () => {
     expect(result).toEqual({ ok: true, revision: 1 });
   });
 
+  it('rejects conflicting approvals when submitted directly to the server', async () => {
+    const result = await saveFaceApprovals(
+      '07ccaf8b-932d-478c-b24e-73704ece9d7b',
+      {
+        revision: 0,
+        faces: { approved: [' Scene 1 '], unapproved: ['scene 1'] },
+      }
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: 'Give each face a unique label across both lists.',
+    });
+    expect(mockDbInsert).not.toHaveBeenCalled();
+  });
+
   it('rejects stale writes without overwriting the saved roster', async () => {
     mockCanAccessTasksWorkspace.mockResolvedValueOnce(true);
     setupReleaseQueryRows([{ releaseType: 'music_video' }]);

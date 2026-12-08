@@ -1,20 +1,30 @@
-import { z } from 'zod';
+export interface FaceApprovals {
+  approved: string[];
+  unapproved: string[];
+}
 
-const faceLabels = z.array(z.string().trim().min(1).max(120)).max(100);
+const maxLabels = 100;
+const maxLabelLength = 120;
+export const faceApprovalsInputLimit = maxLabels * (maxLabelLength + 1);
 
-export const faceApprovalsSchema = z
-  .object({
-    approved: faceLabels,
-    unapproved: faceLabels,
-  })
-  .refine(({ approved, unapproved }) => {
-    const labels = [...approved, ...unapproved];
-    return (
-      new Set(labels.map(label => label.toLowerCase())).size === labels.length
-    );
-  }, 'Give each face a unique label across both lists.');
+export function getFaceApprovalsError({ approved, unapproved }: FaceApprovals) {
+  if (approved.length > maxLabels || unapproved.length > maxLabels) {
+    return 'Enter up to 100 face labels per list.';
+  }
 
-export type FaceApprovals = z.infer<typeof faceApprovalsSchema>;
+  const labels = [...approved, ...unapproved];
+  if (labels.some(label => !label || label.length > maxLabelLength)) {
+    return 'Enter 1 to 120 characters per face label.';
+  }
+
+  if (
+    new Set(labels.map(label => label.toLowerCase())).size !== labels.length
+  ) {
+    return 'Give each face a unique label across both lists.';
+  }
+
+  return null;
+}
 
 export const emptyFaceApprovals: FaceApprovals = {
   approved: [],

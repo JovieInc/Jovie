@@ -7,12 +7,15 @@ import { buildReleaseTasksRoute } from '@/constants/routes';
 import { db } from '@/lib/db';
 import { releaseFaceApprovals } from '@/lib/db/schema/release-face-approvals';
 import { canAccessTasksWorkspace } from '@/lib/entitlements/tasks-gate';
-import { faceApprovalsSchema } from '@/lib/releases/face-approvals';
+import { getFaceApprovalsError } from '@/lib/releases/face-approvals';
 import { loadReleaseTaskRouteRelease } from './release-tasks-data';
 
 const saveInput = z.object({
   revision: z.number().int().min(0).max(2_147_483_646),
-  faces: faceApprovalsSchema,
+  faces: z.object({
+    approved: z.array(z.string().trim()),
+    unapproved: z.array(z.string().trim()),
+  }),
 });
 
 export async function saveFaceApprovals(
@@ -31,6 +34,11 @@ export async function saveFaceApprovals(
   }
 
   const { revision, faces } = parsed.data;
+  const validationError = getFaceApprovalsError(faces);
+  if (validationError) {
+    return { ok: false, message: validationError } as const;
+  }
+
   const routeContext = await loadAppShellRouteContext({
     route: buildReleaseTasksRoute(releaseId),
     dashboardErrorLogMessage:

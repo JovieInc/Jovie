@@ -2,10 +2,10 @@
 
 import { Button, Textarea } from '@jovie/ui';
 import { type FormEvent, useId, useState, useTransition } from 'react';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import {
   type FaceApprovals,
-  faceApprovalsSchema,
+  faceApprovalsInputLimit,
+  getFaceApprovalsError,
 } from '@/lib/releases/face-approvals';
 
 type SaveResult =
@@ -45,20 +45,21 @@ export function ReleaseFaceApprovals({
     if (pending) return;
 
     const form = new FormData(event.currentTarget);
-    const result = faceApprovalsSchema.safeParse({
+    const faces = {
       approved: readLabels(form, 'approved'),
       unapproved: readLabels(form, 'unapproved'),
-    });
+    };
+    const validationError = getFaceApprovalsError(faces);
 
-    if (!result.success) {
-      setMessage(result.error.issues[0]?.message ?? 'Check the face labels.');
+    if (validationError) {
+      setMessage(validationError);
       return;
     }
 
     setMessage('Saving…');
     startTransition(async () => {
       try {
-        const saved = await save({ faces: result.data, revision });
+        const saved = await save({ faces, revision });
         if (saved.ok) {
           setRevision(saved.revision);
           setMessage('Face approvals saved.');
@@ -82,48 +83,46 @@ export function ReleaseFaceApprovals({
       >
         Face Approvals
       </h2>
-      <ContentSurfaceCard surface='nested'>
-        <form
-          onSubmit={handleSubmit}
-          className='space-y-3 p-3'
-          aria-busy={pending}
-        >
-          <p className='text-pretty text-sm text-secondary-token'>
-            Add one face label per line, such as a scene and timestamp. Use
-            Approved for faces with permission already on file.
-          </p>
-          <div className='grid gap-3 sm:grid-cols-2'>
-            <div className='space-y-1 text-sm font-medium'>
-              <label htmlFor={`${fieldId}-approved`}>Approved</label>
-              <Textarea
-                id={`${fieldId}-approved`}
-                name='approved'
-                maxLength={12_100}
-                rows={4}
-                readOnly={pending}
-                defaultValue={initialFaces.approved.join('\n')}
-              />
-            </div>
-            <div className='space-y-1 text-sm font-medium'>
-              <label htmlFor={`${fieldId}-unapproved`}>Unapproved</label>
-              <Textarea
-                id={`${fieldId}-unapproved`}
-                name='unapproved'
-                maxLength={12_100}
-                rows={4}
-                readOnly={pending}
-                defaultValue={initialFaces.unapproved.join('\n')}
-              />
-            </div>
+      <form
+        onSubmit={handleSubmit}
+        className='space-y-3 px-1'
+        aria-busy={pending}
+      >
+        <p className='text-pretty text-sm text-secondary-token'>
+          Add one face label per line, such as a scene and timestamp. Use
+          Approved for faces with permission already on file.
+        </p>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <div className='space-y-1 text-sm font-medium'>
+            <label htmlFor={`${fieldId}-approved`}>Approved</label>
+            <Textarea
+              id={`${fieldId}-approved`}
+              name='approved'
+              maxLength={faceApprovalsInputLimit}
+              rows={4}
+              readOnly={pending}
+              defaultValue={initialFaces.approved.join('\n')}
+            />
           </div>
-          <Button type='submit' aria-disabled={pending} size='sm'>
-            Save Face Approvals
-          </Button>
-          <p role='status' className='min-h-10 text-sm text-secondary-token'>
-            {message}
-          </p>
-        </form>
-      </ContentSurfaceCard>
+          <div className='space-y-1 text-sm font-medium'>
+            <label htmlFor={`${fieldId}-unapproved`}>Unapproved</label>
+            <Textarea
+              id={`${fieldId}-unapproved`}
+              name='unapproved'
+              maxLength={faceApprovalsInputLimit}
+              rows={4}
+              readOnly={pending}
+              defaultValue={initialFaces.unapproved.join('\n')}
+            />
+          </div>
+        </div>
+        <Button type='submit' aria-disabled={pending} size='sm'>
+          Save Face Approvals
+        </Button>
+        <p role='status' className='min-h-10 text-sm text-secondary-token'>
+          {message}
+        </p>
+      </form>
     </section>
   );
 }
