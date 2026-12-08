@@ -159,7 +159,7 @@ Use the Better Auth helpers in `apps/web/tests/helpers/auth.ts`.
 
 ### Golden path references
 
-- `apps/web/tests/e2e/onboarding.spec.ts` — fresh-user onboarding via Better Auth helpers.
+- `apps/web/tests/e2e/onboarding-completion.spec.ts` — fresh-user onboarding via Better Auth helpers.
 - `apps/web/tests/e2e/auth.setup.ts` — shared auth bootstrap that writes `tests/.auth/user.json`.
 
 ### Test user cleanup
