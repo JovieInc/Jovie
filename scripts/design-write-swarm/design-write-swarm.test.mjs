@@ -45,10 +45,7 @@ describe('design-write-swarm', () => {
   it('contract + dry plan', () => {
     assert.equal(WRITE_SWARM_CONTRACT.forbidsInventAndRubberStamp, true);
     assert.equal(WRITE_SWARM_CONTRACT.dryMutatesPen, false);
-    assert.equal(
-      WRITE_SWARM_CONTRACT.lockProfile,
-      'jovie-founder-design-studio'
-    );
+    assert.equal(WRITE_SWARM_CONTRACT.lockProfile, 'jovie-canonical');
     assert.equal(WRITE_SWARM_STEPS.length, 8);
     const plan = planWriteSwarm({ mode: 'dry' });
     assert.equal(plan.contract.mutatesPen, false);
