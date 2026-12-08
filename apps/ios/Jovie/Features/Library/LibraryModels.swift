@@ -100,6 +100,7 @@ enum LibraryHome: String, CaseIterable, Identifiable, Sendable {
   case catalog
   case collections
   case ideas
+  case photos
 
   var id: String { rawValue }
 
@@ -108,11 +109,21 @@ enum LibraryHome: String, CaseIterable, Identifiable, Sendable {
     case .catalog: return "Catalog"
     case .collections: return "Collections"
     case .ideas: return "Ideas"
+    case .photos: return "Photos"
     }
   }
 
   var accessibilityIdentifier: String {
     "library-home-\(id)"
+  }
+
+  var emptyDetail: String {
+    switch self {
+    case .catalog: return "Switch filters or add assets from chat."
+    case .collections: return "A script and the takes that match it land here together."
+    case .ideas: return "Rough dumps land here untyped."
+    case .photos: return "Your best recent photos, edited on this iPhone."
+    }
   }
 }
 

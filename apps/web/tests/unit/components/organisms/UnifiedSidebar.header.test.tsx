@@ -7,6 +7,7 @@ import {
   electronRuntimeMock,
   renderUnifiedSidebar,
   resetUnifiedSidebarTestState,
+  userButtonPropsMock,
 } from './UnifiedSidebar.test-harness';
 
 vi.mock('next/link', async () =>
@@ -99,7 +100,7 @@ describe('UnifiedSidebar header', () => {
       screen.queryByRole('button', { name: 'Ask Jovie' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Tim White account' })
+      screen.getByRole('button', { name: 'Open user menu' })
     ).toBeEnabled();
     expect(
       screen.queryByRole('link', { name: 'New Chat' })
@@ -259,43 +260,32 @@ describe('UnifiedSidebar header', () => {
     },
     { section: 'ov' as const, variant: 'ov' as const, pathname: APP_ROUTES.OV },
   ])(
-    'keeps the canonical $variant logo exposed when restored collapsed',
+    'keeps the footer account available when $variant restores collapsed',
     ({ section, variant, pathname }) => {
       electronRuntimeMock.isElectronRuntime = false;
-      const { container } = renderUnifiedSidebar({
+      renderUnifiedSidebar({
         section,
         variant,
         pathname,
         isAdmin: true,
         sidebarDefaultOpen: false,
       });
-      const logos = container.querySelectorAll(
-        `[data-brand-variant="${variant}"]`
-      );
-      expect(logos).toHaveLength(1);
       expect(
-        logos[0].parentElement?.closest('[inert], [aria-hidden="true"]')
-      ).toBeNull();
+        screen
+          .getByRole('button', { name: 'Open user menu' })
+          .closest('[data-sidebar="footer"]')
+      ).not.toBeNull();
       expect(
-        screen.getByRole('button', { name: /Switch Workspace:/ })
-      ).toBeInTheDocument();
+        screen.queryByRole('button', { name: /Switch Workspace:/ })
+      ).not.toBeInTheDocument();
       expect(
         screen.getAllByRole('button', { name: 'Expand sidebar' })
       ).toHaveLength(1);
+      expect(userButtonPropsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ canSwitchWorkspaces: true })
+      );
     }
   );
-
-  it('turns the logo into a workspace selector for admins', () => {
-    renderUnifiedSidebar({
-      pathname: APP_ROUTES.DASHBOARD,
-      section: 'dashboard',
-      isAdmin: true,
-    });
-
-    expect(
-      screen.getByRole('button', { name: /Switch Workspace:/ })
-    ).toHaveTextContent('Jovie');
-  });
 
   it('does not expose the workspace selector to non-admins', () => {
     renderUnifiedSidebar({
@@ -311,22 +301,11 @@ describe('UnifiedSidebar header', () => {
       screen.queryByRole('button', { name: 'Ask Jovie' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Tim White account' })
+      screen.getByRole('button', { name: 'Open user menu' })
     ).toBeEnabled();
-  });
-
-  it('shows OV as the active admin workspace without changing header height', () => {
-    const { container } = renderUnifiedSidebar({
-      pathname: APP_ROUTES.OV,
-      section: 'ov',
-      isAdmin: true,
-      variant: 'ov',
-    });
-
-    const trigger = screen.getByRole('button', { name: /Switch Workspace:/ });
-    expect(trigger).toHaveTextContent('OV');
-    expect(trigger).toHaveClass('h-7');
-    expect(container.querySelector('[data-brand-variant="ov"]')).not.toBeNull();
+    expect(userButtonPropsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ canSwitchWorkspaces: false })
+    );
   });
 
   it('draws the OV O once, in the footer, with no header glyph', () => {
@@ -352,21 +331,23 @@ describe('UnifiedSidebar header', () => {
     ['settings', { pathname: APP_ROUTES.SETTINGS, section: 'settings' }],
     ['admin workspaces', { pathname: APP_ROUTES.DASHBOARD, isAdmin: true }],
     ['ov', { pathname: APP_ROUTES.OV, section: 'ov', variant: 'ov' }],
-  ] as const)('one O per sidebar: %s skin', (_skin, options) => {
-    it('has exactly one O glyph, docked in the footer and hidden from assistive tech', () => {
+  ] as const)('footer identity for the %s skin', (_skin, options) => {
+    it('docks account access and keeps standalone chat branding out of the header', () => {
       const { container } = renderUnifiedSidebar({ ...options });
 
       const presences = container.querySelectorAll('[data-sidebar-o-presence]');
       expect(presences).toHaveLength(1);
       expect(presences[0]?.closest('[data-sidebar="footer"]')).not.toBeNull();
-      expect(
-        presences[0]?.querySelectorAll('[data-brand-variant]')
-      ).toHaveLength(1);
-      expect(
-        presences[0]
-          ?.querySelector('[data-brand-variant]')
-          ?.closest('[aria-hidden="true"]')
-      ).not.toBeNull();
+      const account = screen.getByRole('button', { name: 'Open user menu' });
+      expect(account.closest('[data-sidebar="footer"]')).not.toBeNull();
+      const marks = presences[0]?.querySelectorAll('[data-brand-variant]');
+      const usesPenRail = Boolean(
+        container.querySelector('[data-pen-sidebar]')
+      );
+      expect(marks).toHaveLength(usesPenRail ? 0 : 1);
+      if (!usesPenRail) {
+        expect(marks?.[0]?.closest('[aria-hidden="true"]')).not.toBeNull();
+      }
       expect(
         container.querySelectorAll(
           '[data-sidebar="header"] [data-brand-variant]'
