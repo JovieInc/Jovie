@@ -1,3 +1,5 @@
+// JOV-17012: count/date copy uses shared date-formatting helpers.
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,6 +44,13 @@ describe('TableIssueSummary', () => {
     await user.keyboard('{Escape}');
     expect(trigger).toHaveFocus();
   });
+  it('uses singular issue grammar for a single issue', () => {
+    render(<TableIssueSummary issues={[{ label: 'Missing artwork' }]} />);
+    expect(
+      screen.getByRole('button', { name: 'View 1 issue' })
+    ).toHaveTextContent('1 issue');
+  });
+
   it('renders no action when there are no issues', () => {
     render(<TableIssueSummary issues={[]} />);
     expect(screen.queryByRole('button')).toBeNull();

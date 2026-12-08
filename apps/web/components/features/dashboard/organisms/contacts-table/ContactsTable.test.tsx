@@ -1,3 +1,5 @@
+// JOV-17012: count/date copy uses shared date-formatting helpers.
+
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

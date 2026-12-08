@@ -40,6 +40,49 @@ describe('date/plural copy ratchet (JOV-17012)', () => {
     expect(code).toBe(0);
   });
 
+  it('runRatchetCli --list prints rule-tagged rows', () => {
+    const logs: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => {
+      logs.push(args.map(String).join(' '));
+    };
+    try {
+      expect(runRatchetCli(['--list'])).toBe(0);
+      expect(logs.some(line => line.includes('date-plural-copy:'))).toBe(true);
+    } finally {
+      console.log = originalLog;
+    }
+  });
+
+  it('runRatchetCli fails when toLocaleDateString exceeds baseline', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'date-plural-ratchet-'));
+    const baselinePath = join(dir, 'baseline.json');
+    const totals = countByRule();
+    writeFileSync(
+      baselinePath,
+      `${JSON.stringify(
+        {
+          _comment: 'test',
+          toLocaleDateString: totals.toLocaleDateString - 1,
+          manualPlural: totals.manualPlural,
+          count: totals.toLocaleDateString + totals.manualPlural,
+        },
+        null,
+        2
+      )}\n`
+    );
+
+    let exitCode = 0;
+    const code = runRatchetCli([], {
+      baselinePath,
+      exit: c => {
+        exitCode = c;
+      },
+    });
+    expect(code).toBe(1);
+    expect(exitCode).toBe(1);
+  });
+
   it('runRatchetCli fails when manualPlural exceeds baseline', () => {
     const dir = mkdtempSync(join(tmpdir(), 'date-plural-ratchet-'));
     const baselinePath = join(dir, 'baseline.json');
@@ -86,6 +129,39 @@ describe('date/plural copy ratchet (JOV-17012)', () => {
     };
     expect(written.toLocaleDateString).toBe(totals.toLocaleDateString);
     expect(written.manualPlural).toBe(totals.manualPlural);
+  });
+
+  it('runRatchetCli logs shrink notice when debt drops below baseline', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'date-plural-ratchet-'));
+    const baselinePath = join(dir, 'baseline.json');
+    const totals = countByRule();
+    writeFileSync(
+      baselinePath,
+      `${JSON.stringify(
+        {
+          _comment: 'test',
+          toLocaleDateString: totals.toLocaleDateString + 1,
+          manualPlural: totals.manualPlural + 1,
+          count: totals.toLocaleDateString + totals.manualPlural + 2,
+        },
+        null,
+        2
+      )}\n`
+    );
+
+    const logs: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => {
+      logs.push(args.map(String).join(' '));
+    };
+    try {
+      expect(runRatchetCli([], { baselinePath })).toBe(0);
+      expect(
+        logs.some(line => line.includes('date-plural-copy::debt shrank'))
+      ).toBe(true);
+    } finally {
+      console.log = originalLog;
+    }
   });
 
   it('product UI date/plural debt does not exceed baseline', () => {

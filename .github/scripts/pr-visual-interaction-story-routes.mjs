@@ -71,4 +71,39 @@ export const interactionStoryRoutes = [
       '/iframe.html?id=admin-tables-waitlist--identity-links&viewMode=story',
     ]
   ),
+  ...[
+    [
+      'dashboard/molecules/universal-link-input/MultiLinkPasteDialog',
+      'features-dashboard-molecules-multilinkpastedialog--default',
+    ],
+    [
+      'dashboard/organisms/dashboard-activity-feed/DashboardActivityFeed',
+      'features-dashboard-dashboardactivityfeed--recentactivity',
+    ],
+    [
+      'dashboard/organisms/jovie-work-feed/JovieWorkFeed',
+      'features-dashboard-jovieworkfeed--with-autonomous-work',
+    ],
+    [
+      'dashboard/organisms/onboarding-v2/OnboardingV2DiscoverySteps',
+      'features-dashboard-onboarding-onboardingv2discoverysteps--dsp-matches',
+    ],
+    [
+      'dashboard/organisms/release-provider-matrix/SmartLinkGateBanner',
+      'dashboard-organisms-releaseprovidermatrix-smartlinkgatebanner--soft-cap',
+    ],
+    [
+      'dashboard/organisms/release-provider-matrix/SpotifyConnectDialog',
+      'features-dashboard-releases-spotifyconnectdialog--default',
+    ],
+    [
+      'dashboard/youtube/YouTubeChannelPilotPanel',
+      'features-youtube-channelpilotpanel--connected',
+    ],
+  ].flatMap(([rel, story]) =>
+    ['.tsx', '.stories.tsx'].map(extension => [
+      `apps/web/components/features/${rel}${extension}`,
+      `/iframe.html?id=${story}&viewMode=story`,
+    ])
+  ),
 ];

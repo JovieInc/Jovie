@@ -1,3 +1,5 @@
+// JOV-17012: count/date copy uses shared date-formatting helpers.
+
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
