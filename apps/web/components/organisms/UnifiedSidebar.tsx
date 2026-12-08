@@ -12,7 +12,6 @@ import {
   isOvieInboxAccessDenied,
   useOvieInboxSnapshot,
 } from '@/components/features/admin/hud/useOvieInboxDecisions';
-import { WorkspaceSelector } from '@/components/molecules/WorkspaceSelector';
 import {
   Sidebar,
   SidebarContent,
@@ -40,7 +39,6 @@ import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import type { NavItem } from '@/features/dashboard/dashboard-nav/types';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
-import { APP_SHELL_WORKSPACES } from '@/lib/app-shell/workspaces';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
 import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { cn } from '@/lib/utils';
@@ -212,7 +210,6 @@ function SidebarHeaderNav({
   penRail,
   isRouteSidebar,
   isOperatorSection,
-  canSwitchWorkspaces,
   hasMultipleIdentities,
   isDemoRoute,
   variant = 'jovie',
@@ -223,7 +220,6 @@ function SidebarHeaderNav({
   penRail: boolean;
   isRouteSidebar: boolean;
   isOperatorSection: boolean;
-  canSwitchWorkspaces: boolean;
   hasMultipleIdentities: boolean;
   isDemoRoute: boolean;
   variant?: BrandVariant;
@@ -242,10 +238,7 @@ function SidebarHeaderNav({
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
       >
         {(() => {
-          if (
-            penRail &&
-            (isRouteSidebar || (!canSwitchWorkspaces && !hasMultipleIdentities))
-          )
+          if (penRail && (isRouteSidebar || !hasMultipleIdentities))
             return null;
           if (isRouteSidebar) {
             return (
@@ -282,14 +275,6 @@ function SidebarHeaderNav({
                   {selectedProfile?.displayName ?? 'Demo'}
                 </span>
               </div>
-            );
-          }
-          if (canSwitchWorkspaces) {
-            return (
-              <WorkspaceSelector
-                currentWorkspaceId={variant === 'ov' ? 'ov' : 'customer'}
-                workspaces={APP_SHELL_WORKSPACES}
-              />
             );
           }
           if (hasMultipleIdentities && !isOperatorSection) {
@@ -398,7 +383,6 @@ export function UnifiedSidebar({
             penRail={penRail}
             isRouteSidebar={isRouteSidebar}
             isOperatorSection={isOperatorSection}
-            canSwitchWorkspaces={canSwitchWorkspaces}
             hasMultipleIdentities={hasMultipleIdentities}
             isDemoRoute={isDemoRoute}
             variant={variant}
@@ -406,16 +390,15 @@ export function UnifiedSidebar({
             routeBackLabel={sidebarOverride?.backLabel}
           />
         </SidebarHeader>
-        {!penRail && (
+        {!penRail && isRouteSidebar && section !== 'ov' && profileHref && (
           <div
             data-sidebar-top-identity=''
             className='shrink-0 border-b border-subtle [&_[data-slot=common-dropdown-trigger]]:min-h-8'
           >
             <SidebarIdentityGroup
               calm={!isRouteSidebar}
-              profileHref={section === 'ov' ? undefined : profileHref}
-              showAccountMenu={!isInSettings}
-              label={section === 'ov' ? 'Account' : undefined}
+              profileHref={profileHref}
+              showAccountMenu={false}
             />
           </div>
         )}
@@ -496,6 +479,7 @@ export function UnifiedSidebar({
         >
           <SidebarDockBridge
             userId={user?.id ?? ''}
+            canSwitchWorkspaces={canSwitchWorkspaces && !isDemoRoute}
             penRail={penRail}
             profileHref={profileHref}
             userState={{ hasClaimedHandle: Boolean(dockProfile?.username) }}

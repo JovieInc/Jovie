@@ -62,6 +62,7 @@ export function dashboardNavMock() {
     }: {
       readonly children?: ReactNode;
       readonly penRail?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
     }) => (
       <div data-testid='dashboard-nav'>
         {penRail ? <button type='button'>Search Sidebar</button> : children}
@@ -79,21 +80,19 @@ export function headerSearchSurfaceMock() {
 }
 
 export async function userButtonMock() {
-  const { BrandLogo } = await import('@/components/atoms/BrandLogo');
   return {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
       readonly footerStatus?: object;
+      readonly canSwitchWorkspaces?: boolean;
     }) => {
       userButtonPropsMock(props);
       return props.footerStatus ? (
         <button
           type='button'
           data-testid='user-button'
-          aria-label='Tim White account'
-        >
-          <BrandLogo size='control' aria-hidden />
-        </button>
+          aria-label='Open user menu'
+        />
       ) : (
         <div data-testid='user-button' />
       );
@@ -112,6 +111,7 @@ export async function sidebarDockBridgeMock() {
     SidebarDockBridge: (props: {
       readonly collapsed: boolean;
       readonly penRail?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
       readonly showEditorial?: boolean;
       readonly profileHref?: string;
       readonly userState?: { readonly hasClaimedHandle: boolean };
@@ -142,6 +142,7 @@ export async function sidebarDockBridgeMock() {
                 ? status => (
                     <UserButton
                       footerStatus={status}
+                      canSwitchWorkspaces={props.canSwitchWorkspaces}
                       profileHref={props.profileHref}
                       showUserInfo
                     />
@@ -149,6 +150,14 @@ export async function sidebarDockBridgeMock() {
                 : undefined
             }
           />
+          {!props.penRail && (
+            <UserButton
+              showUserInfo
+              footerStatus={{}}
+              canSwitchWorkspaces={props.canSwitchWorkspaces}
+              profileHref={props.profileHref}
+            />
+          )}
         </>
       );
     },

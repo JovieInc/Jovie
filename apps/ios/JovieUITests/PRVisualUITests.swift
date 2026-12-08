@@ -9,18 +9,28 @@ final class PRVisualUITests: XCTestCase {
   }
 
   func testLibraryPhotos() {
-    let app = launch("-ui-testing-library")
+    let app = launch("-ui-testing-library", extraArguments: ["-ui-testing-photo-fixture"])
     let switcher = app.buttons["library-home-photos"]
     XCTAssertTrue(switcher.waitForExistence(timeout: 8))
     switcher.tap()
 
-    let photos = app.descendants(matching: .any)["photo-swipe"].firstMatch
-    let access = app.buttons["photo-swipe-action"]
-    XCTAssertTrue(photos.waitForExistence(timeout: 5))
-    XCTAssertTrue(access.waitForExistence(timeout: 5))
-    XCTAssertTrue(access.isHittable)
-    XCTAssertEqual(access.label, "Allow Photos")
+    let card = app.descendants(matching: .any)["photo-swipe-card"].firstMatch
+    XCTAssertTrue(card.waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["1 of 2"].exists)
     capture("pr-visual-library-photos", app: app)
+    card.swipeRight()
+    XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 4))
+    card.swipeLeft()
+
+    let summary = app.staticTexts["1 new photo added to your queue"]
+    XCTAssertTrue(summary.waitForExistence(timeout: 4))
+    let undo = app.buttons["photo-swipe-undo"]
+    XCTAssertTrue(undo.exists)
+    undo.tap()
+    XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 4))
+    card.swipeLeft()
+    XCTAssertTrue(summary.waitForExistence(timeout: 4))
+    capture("pr-visual-library-photos-complete", app: app)
   }
 
   func testShell() {
@@ -35,9 +45,9 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-shell", app: app)
   }
 
-  private func launch(_ argument: String) -> XCUIApplication {
+  private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = [argument, "-ui-testing-allow-exit"]
+    app.launchArguments = [argument, "-ui-testing-allow-exit"] + extraArguments
     app.launch()
     return app
   }

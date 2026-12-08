@@ -403,7 +403,7 @@ describe('UnifiedSidebar identity composition contract', () => {
     );
 
     expect(source).toMatch(
-      /<SidebarIdentityGroup\s+calm=\{!isRouteSidebar\}\s+profileHref=\{section === 'ov' \? undefined : profileHref\}/
+      /<SidebarIdentityGroup\s+calm=\{!isRouteSidebar\}\s+profileHref=\{profileHref\}\s+showAccountMenu=\{false\}/
     );
     expect(source).not.toContain("tooltip='Public Profile'");
     expect(source).not.toContain('CustomerUserPanel');
