@@ -216,7 +216,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Local-dev session reset: a JSON route that clears cookies, no markup.
   'apps/web/app/api/dev/clear-session/route.ts',
   // The local dev toolbar and its admin toggle are unmounted and deleted. They
   // only ever painted under `next dev`, never in a capture build, and leave no
@@ -300,6 +299,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
   // Repository guidance; no rendered route or application import consumes it.
+  'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',

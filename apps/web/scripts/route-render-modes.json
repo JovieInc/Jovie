@@ -256,7 +256,6 @@
     "/exp/component-checker": "dynamic",
     "/exp/dev-overlay": "dynamic",
     "/exp/library-v1": "dynamic",
-    "/exp/page-builder": "dynamic",
     "/exp/right-rail-shotgun": "dynamic",
     "/exp/shell-v1": "dynamic",
     "/ga-consent-init.js": "static",

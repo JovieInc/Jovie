@@ -15,9 +15,8 @@ import type { ProfileUnifiedDrawer } from '@/features/profile/ProfileUnifiedDraw
  * affordance is the drawer, so only it pays this tax).
  *
  * Importing once at mount keeps the module a separate chunk (routes that
- * embed this surface, like the /exp page builder, do not inherit its bytes
- * in first-load JS) while letting the chunk fetch overlap hydration. The
- * module lands in state, so the drawer renders synchronously in the same
+ * embed this surface do not inherit its bytes in first-load JS) while letting the chunk fetch
+ * overlap hydration. The module lands in state, so the drawer renders synchronously in the same
  * commit the drawer-open state flips — no suspension, no retry lane.
  */
 export function useProfileUnifiedDrawerModule():
