@@ -23,6 +23,7 @@ import {
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
 import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
+import { installSettingsAudienceCapture } from './pr-visual-capture-settings-fixtures.mjs';
 import { assertSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import {
   assertAuthenticatedShell,
@@ -207,6 +208,7 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       await installAccountCapture(page, route, baseUrl);
+      await installSettingsAudienceCapture(page, route);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {
