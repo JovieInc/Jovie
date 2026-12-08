@@ -32,7 +32,7 @@ const STEP_FREE_FILES = [
   'components/features/pay/PayLanding.tsx',
   'components/organisms/VoicePageContent.tsx',
   'app/(marketing)/instant-merch/InstantMerchLanding.tsx',
-  'app/(marketing)/ai/page.tsx',
+  'app/(marketing)/profile-personalization/page.tsx',
   'components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
 ] as const;
 

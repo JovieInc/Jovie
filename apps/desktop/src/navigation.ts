@@ -50,6 +50,7 @@ const SAME_ORIGIN_EXTERNAL_ROUTE_PREFIXES = [
   '/a',
   '/about',
   '/ai',
+  '/profile-personalization',
   '/alternatives',
   '/api-versioning',
   '/artist-notifications',

@@ -130,7 +130,7 @@ describe('public identity metadata', () => {
       'app/(marketing)/artist-profile/page.tsx',
       'app/(marketing)/artist-profiles/page.tsx',
       'app/(marketing)/artist-notifications/page.tsx',
-      'app/(marketing)/ai/page.tsx',
+      'app/(marketing)/profile-personalization/page.tsx',
     ];
     for (const file of files) {
       const source = readFileSync(resolve(webRoot, file), 'utf8');

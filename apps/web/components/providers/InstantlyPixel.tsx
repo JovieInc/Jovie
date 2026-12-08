@@ -25,7 +25,7 @@ const ALLOWED_PREFIXES = [
   '/support',
   '/download',
   '/artist-profiles',
-  '/ai',
+  '/profile-personalization',
   '/compare',
   '/alternatives',
 ] as const;

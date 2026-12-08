@@ -41,7 +41,7 @@ const THEME_SWITCHING_ROUTE_POLICY = {
     '/proof/methodology',
     '/api-versioning',
     '/cli',
-    '/ai',
+    '/profile-personalization',
     '/demovideo',
     '/demo/video',
     '/investors',

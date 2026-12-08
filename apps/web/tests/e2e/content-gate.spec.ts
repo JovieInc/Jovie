@@ -270,12 +270,10 @@ test.describe('Content Gate — Public Pages', () => {
 
     const routes = [
       {
-        // /ai is the public, noindex AI brief (#19086), no longer a
-        // token-gated investor-portal redirect.
-        path: '/ai',
-        name: 'AI brief',
-        expectedUrl: /\/ai$/,
-        readyText: /the ai operating system behind every jovie profile/i,
+        path: '/profile-personalization',
+        name: 'Profile personalization',
+        expectedUrl: /\/profile-personalization$/,
+        readyText: /put your latest work first with jovie/i,
         minLength: 250,
       },
       {

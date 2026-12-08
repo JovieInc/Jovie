@@ -61,7 +61,7 @@ the existing `humanOptIn` artifact; it does not create a new section type.
 | `/compare/*`, `/alternatives/*` | verified actual sequences; both differ from comparison recipe | none |
 | `/blog`, `/blog/category/*` | verified `hero → blog-feed`; capture/CTA recipe beats missing | none |
 | `/waitlist` | unverified authenticated success view or redirect | none |
-| `/ai`, `/blog/*` articles, `/blog/authors/*`, `/changelog`, `/demo/video`, `/demovideo`, `/investors`, `/renders*` | sanctioned non-composable exemption with empty bindings | none |
+| `/profile-personalization`, `/blog/*` articles, `/blog/authors/*`, `/changelog`, `/demo/video`, `/demovideo`, `/investors`, `/renders*` | sanctioned non-composable exemption with empty bindings | none |
 
 Every manifest route carries audited `renderedSections` plus evidence status.
 Repeated section IDs are intentional; aliases carry their own explicit list.

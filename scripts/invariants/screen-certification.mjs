@@ -93,7 +93,7 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   // registry row (source changes still demand proof) but has no producer on
   // this workflow until one exists.
   'web.engineering-publication': '/engineering',
-  'web.marketing-ai': '/ai',
+  'web.marketing-ai': '/profile-personalization',
   'web.marketing-compare': '/compare',
   'web.marketing-alternatives': '/alternatives',
   'web.blog': '/blog',

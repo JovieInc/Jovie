@@ -15,7 +15,7 @@ const SIGNUP_PAGES = new Set([
   '/developers',
   '/launch',
   '/cli',
-  '/ai',
+  '/profile-personalization',
   '/download',
   '/instant-merch',
   '/youtube-thumbnails',

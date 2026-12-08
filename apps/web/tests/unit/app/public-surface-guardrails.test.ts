@@ -146,7 +146,7 @@ describe('public surface guardrails', () => {
       import('../../../app/hud/page'),
       import('../../../app/investor-portal/layout'),
       import('../../../app/investor-portal/respond/page'),
-      import('../../../app/(marketing)/ai/page'),
+      import('../../../app/(marketing)/profile-personalization/page'),
       import('../../../app/(marketing)/engineering/preview/page'),
       import('../../../app/(marketing)/engineering/preview/[slug]/page'),
     ]);

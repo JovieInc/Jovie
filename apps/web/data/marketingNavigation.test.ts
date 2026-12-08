@@ -79,7 +79,14 @@ describe('public marketing navigation', () => {
       column.links.map(link => link.href)
     );
 
-    for (const href of ['/engineering', '/ai', '/cli', '/card', '/compare']) {
+    for (const href of [
+      '/engineering',
+      '/ai',
+      '/profile-personalization',
+      '/cli',
+      '/card',
+      '/compare',
+    ]) {
       expect(hrefs).not.toContain(href);
     }
   });

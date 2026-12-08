@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { describe, expect, it } from 'vitest';
 import { metadata as aboutMetadata } from '@/app/(marketing)/about/page';
-import { metadata as aiMetadata } from '@/app/(marketing)/ai/page';
 import { metadata as alternativesMetadata } from '@/app/(marketing)/alternatives/page';
 import { metadata as apiVersioningMetadata } from '@/app/(marketing)/api-versioning/page';
 import { metadata as cardMetadata } from '@/app/(marketing)/card/page';
@@ -15,6 +14,7 @@ import { metadata as integrationsMetadata } from '@/app/(marketing)/integrations
 import { metadata as pricingLayoutMetadata } from '@/app/(marketing)/pricing/layout';
 import { metadata as pricingMetadata } from '@/app/(marketing)/pricing/page';
 import { metadata as productMetadata } from '@/app/(marketing)/product/page';
+import { metadata as profilePersonalizationMetadata } from '@/app/(marketing)/profile-personalization/page';
 import { APP_NAME } from '@/constants/app';
 import { PAGE_SPEC_SEED_DEFAULTS } from '@/data/marketing/pageSpecSeeds';
 import {
@@ -108,7 +108,7 @@ describe('marketing document titles', () => {
 
   it('keeps every branded marketing title to a single announcement', () => {
     const titles: Metadata['title'][] = [
-      aiMetadata.title,
+      profilePersonalizationMetadata.title,
       apiVersioningMetadata.title,
       cardMetadata.title,
       changelogMetadata.title,

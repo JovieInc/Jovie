@@ -277,7 +277,6 @@
       },
       "sources": [
         "apps/web/app/(marketing)/about/page.tsx",
-        "apps/web/app/(marketing)/ai/page.tsx",
         "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
         "apps/web/app/(marketing)/alternatives/page.tsx",
         "apps/web/app/(marketing)/api-versioning/page.tsx",
@@ -311,6 +310,7 @@
         "apps/web/app/(marketing)/product/pre-save/page.tsx",
         "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
         "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/profile-personalization/page.tsx",
         "apps/web/app/(marketing)/proof/methodology/page.tsx",
         "apps/web/app/(marketing)/smart-links/page.tsx",
         "apps/web/app/(marketing)/solutions/[audience]/page.tsx",
@@ -940,6 +940,13 @@
       "to": "migrating",
       "at": "2026-12-07T23:59:00Z",
       "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/(marketing)/profile-personalization/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-08T22:34:07Z",
+      "evidence": "JOV-16939 moves the profile brief to /profile-personalization and redirects the old URL. This event records source registration."
     }
   ]
 }

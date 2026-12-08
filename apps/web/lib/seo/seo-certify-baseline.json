@@ -2,7 +2,7 @@
   "schema": "jovie.seo-certify-baseline/v1",
   "failures": {
     "/": ["geo:geo-sibling-links"],
-    "/ai": ["agentic:structured-data"],
+    "/profile-personalization": ["agentic:structured-data"],
     "/alternatives/linktree": ["geo:geo-last-updated", "geo:geo-sibling-links"],
     "/api-versioning": ["geo:geo-jsonld-type", "geo:geo-sibling-links"],
     "/artist-notifications": [

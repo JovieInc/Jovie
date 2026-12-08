@@ -179,7 +179,7 @@ export const APP_ROUTES = {
   HOME: '/',
   ABOUT: '/about',
   VALUES: '/values',
-  AI: '/ai',
+  AI: '/profile-personalization', // Stable internal key for the renamed brief.
   ALTERNATIVES: '/alternatives',
   ARTIST_NOTIFICATIONS: '/artist-notifications',
   ARTIST_PROFILES: '/artist-profiles',

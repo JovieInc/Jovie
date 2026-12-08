@@ -121,6 +121,14 @@ describe('InstantlyPixel', () => {
     );
   });
 
+  it('keeps the profile brief in the consent-controlled marketing route list', async () => {
+    _pathname = '/profile-personalization';
+    render(<InstantlyPixel />);
+    await waitFor(() =>
+      expect(runtimeAttr()).toBe('disabled-vendor-runtime-isolation')
+    );
+  });
+
   it('suppresses without marketing consent', async () => {
     _marketingAllowed = false;
     render(<InstantlyPixel />);

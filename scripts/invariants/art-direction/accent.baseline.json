@@ -18,7 +18,6 @@
     "hardcoded-hex:apps/web/app/(home)/home.css:#fafafa",
     "hardcoded-hex:apps/web/app/(home)/home.css:#ff3b8a",
     "hardcoded-hex:apps/web/app/(marketing)/renders/[state]/MarketingStateRenderClient.tsx:#030507",
-    "missing-accent:apps/web/app/(marketing)/ai/page.tsx",
     "missing-accent:apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
     "missing-accent:apps/web/app/(marketing)/alternatives/page.tsx",
     "missing-accent:apps/web/app/(marketing)/api-versioning/page.tsx",

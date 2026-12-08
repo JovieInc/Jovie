@@ -81,6 +81,13 @@ describe('launch page System B source contract', () => {
     }
   });
 
+  it('leads the release planning section with the artist outcome', () => {
+    const source = readFileSync(resolve(process.cwd(), pageSourcePath), 'utf8');
+
+    expect(source).toContain("title='Plan your next release.'");
+    expect(source).not.toMatch(/(?:title|eyebrow)[:=]\s*['"]AI\b/i);
+  });
+
   it('does not publish the unsupported launch uplift statistic', () => {
     const source = readFileSync(resolve(process.cwd(), pageSourcePath), 'utf8');
 

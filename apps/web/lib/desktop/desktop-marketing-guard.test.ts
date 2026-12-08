@@ -51,6 +51,7 @@ describe('desktop marketing guard', () => {
     '/Pricing',
     '/blog/launch-week',
     '/compare/linktree',
+    '/profile-personalization',
     '/%70ricing',
   ])('treats %s as a marketing page', pathname => {
     expect(isDesktopMarketingPath(pathname)).toBe(true);

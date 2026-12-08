@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import AiPage, { metadata } from './page';
+import ProfilePersonalizationPage, { metadata } from './page';
 
-describe('AiPage', () => {
+describe('ProfilePersonalizationPage', () => {
   it('keeps the complete hero headline within the shared two-line contract', () => {
-    render(<AiPage />);
+    render(<ProfilePersonalizationPage />);
 
     const heading = screen.getByRole('heading', {
       level: 1,
@@ -29,6 +29,6 @@ describe('AiPage', () => {
   });
 
   it('declares its own canonical now that the root layout no longer sets one', () => {
-    expect(metadata.alternates?.canonical).toBe('/ai');
+    expect(metadata.alternates?.canonical).toBe('/profile-personalization');
   });
 });

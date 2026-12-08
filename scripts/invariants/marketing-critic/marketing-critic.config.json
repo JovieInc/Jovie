@@ -32,7 +32,7 @@
   "routes": [
     "/",
     "/about",
-    "/ai",
+    "/profile-personalization",
     "/alternatives",
     "/alternatives/linktree",
     "/artist-notifications",

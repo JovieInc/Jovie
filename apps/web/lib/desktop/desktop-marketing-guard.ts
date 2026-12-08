@@ -47,6 +47,7 @@ export const DESKTOP_MARKETING_ROUTE_SEGMENTS = [
   'pay',
   'pricing',
   'product',
+  'profile-personalization',
   'proof',
   'renders',
   'smart-links',

@@ -41,7 +41,6 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
   'components/marketing/engineering/EngineeringPublication.tsx': 3,
   'components/marketing/homepage-v2/HomepageV2Ctas.tsx': 1,
   'components/marketing/homepage-v2/HomepageV2Route.tsx': 2,
-  [join('app', '(marketing)', 'ai', 'page.tsx')]: 7,
   [join('app', '(marketing)', 'alternatives', '[slug]', 'page.tsx')]: 4,
   [join('app', '(marketing)', 'alternatives', 'page.tsx')]: 2,
   [join('app', '(marketing)', 'api-versioning', 'page.tsx')]: 4,
