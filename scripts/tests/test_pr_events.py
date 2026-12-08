@@ -40,11 +40,14 @@ PROVIDERS = {"devin": {"slots": 4}, "codex": {"slots": 3}, "claude": {"enabled":
              "hyperagent": {"enabled": False}}
 NOW = 2_000_000_000.0
 
+_gh_shell_stack = []
+
 
 class Shell:
     """Canned `gh`: routes by argv prefix, records every call."""
     def __init__(self, routes=None):
         self.routes, self.calls = routes or {}, []
+        _gh_shell_stack.append(self)
 
     def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False):
         self.calls.append(args)
@@ -64,6 +67,24 @@ class Shell:
 
     def made(self, *prefix):
         return [call for call in self.calls if tuple(call[:len(prefix)]) == prefix]
+
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from apiclient.gh import run_gh as _real_run_gh  # noqa: E402
+
+
+def _bridge_run_gh(args, **kwargs):
+    if _gh_shell_stack:
+        cp = _gh_shell_stack[-1](["gh", *args])
+        return {
+            "code": cp.returncode,
+            "stdout": getattr(cp, "stdout", "") or "",
+            "stderr": getattr(cp, "stderr", "") or "",
+        }
+    return _real_run_gh(args, **kwargs)
+
+
+patch("apiclient.gh.run_gh", side_effect=_bridge_run_gh).start()
 
 
 def fake_lane(shell, claimed=False):

@@ -506,12 +506,32 @@ test('an UNKNOWN merge state after main moves is re-read instead of dropping the
   assert.deepEqual(settled.reads, [1]);
 });
 
+const REQUIRED_CHECK_NAMES =
+  'PR Ready,Migration Guard,Fork PR Gate,PR Size Guard,Company guards'.split(
+    ','
+  );
 const greenCommit = (state = 'SUCCESS') => ({
   nodes: [
     {
       commit: {
         committedDate: '2026-10-02T12:00:00Z',
-        statusCheckRollup: { state },
+        statusCheckRollup: {
+          state,
+          contexts: {
+            pageInfo: { hasNextPage: false },
+            nodes: REQUIRED_CHECK_NAMES.map(name => ({
+              __typename: 'CheckRun',
+              name,
+              status: state === 'PENDING' ? 'IN_PROGRESS' : 'COMPLETED',
+              conclusion:
+                state === 'SUCCESS'
+                  ? 'SUCCESS'
+                  : state === 'PENDING'
+                    ? null
+                    : 'FAILURE',
+            })),
+          },
+        },
       },
     },
   ],
