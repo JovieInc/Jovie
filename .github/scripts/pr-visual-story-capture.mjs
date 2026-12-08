@@ -310,6 +310,15 @@ for (const file of [
   storyRoutes.set(file, chartConsumersRoute);
 }
 
+const faceApprovalTaskStory =
+  '/iframe.html?id=features-dashboard-release-tasks-releasetaskrow--face-approval-review&viewMode=story';
+for (const file of [
+  'apps/web/lib/release-tasks/default-template.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskRow.stories.tsx',
+]) {
+  storyRoutes.set(file, faceApprovalTaskStory);
+}
+
 registerGrowthStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
