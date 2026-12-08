@@ -8,7 +8,7 @@
 // its runner. On 2026-11-11 (~21:10Z) 64 of the queued/in-progress merge_group
 // runs belonged to deleted refs while live groups sat queued past the
 // ruleset's 30-minute check timeout, were dequeued as UNMERGEABLE, re-formed
-// and spawned more runs. ci-merge-group-supersede (ci.yml) only cancels older
+// and spawned more runs. ci-merge-group-gates (ci.yml) only cancels older
 // CI runs of the same PR from inside the next group's CI, so it never touched
 // the other workflows or a PR that was dequeued outright.
 //
