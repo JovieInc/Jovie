@@ -73,6 +73,9 @@ PR/issue labels, Linear state) are event-driven. The Gem lanes tick
   `CRON_ALLOWLIST` in `scripts/lib/ci-schedule-inventory.mjs`. The allowlist,
   `ADMISSION_CRON_DEBT`, and `POLLING_DEBT` only shrink: removing a cron deletes
   its entry and lowers the ceiling.
+- For periodic evals on an existing schedule, decide when to run from the
+  last executed receipt. Treat an overdue skip or a due run without results
+  as a failure, and keep fresh-receipt skips out of recovery evidence.
 - Never hold a runner polling GitHub, git, or queue state. React to the
   completion event. A capped retry (at most 5 attempts) of one transient call
   is the only allowed wait.

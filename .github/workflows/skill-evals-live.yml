@@ -1,8 +1,8 @@
 name: Skill evals (live)
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# necessary-trust-boundary: The eval reads its last main-branch Actions receipt with a read-only token to carry cadence across isolated runners.
-# removal-trigger: Remove the receipt lookup when the live ablation runs only on PRs that change skill instructions.
+# necessary-trust-boundary: The existing upstream-advisory clock calls the sanctioned eval relay and reads the last executed receipt from Actions so delayed runs can decide when to spend relay credits.
+# removal-trigger: Remove this receipt lookup when skill ablation runs on changes to its inputs.
 
 # With/without (ablation) evals for every skill that has tasks in
 # scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
@@ -10,7 +10,7 @@ name: Skill evals (live)
 # skill's instructions and without them. A skill that fails its
 # tasks or does no better than no skill fails the run, and the job log names
 # it. node-runtime-freshness.yml calls this on its existing upstream-advisory
-# clock when the last executed receipt is stale. A red run opens that
+# clock when its last executed receipt is stale, so it adds no timer. A red run opens that
 # workflow's repair issue. Run it by hand from the Actions tab for a baseline.
 #
 # Spend: Cloudflare Startup Program credits through the relay
@@ -34,19 +34,19 @@ on:
       max_runs:
         description: Most relay calls this run may make (two per task)
         type: string
-        default: '24'
+        default: "24"
   workflow_call:
     inputs:
       weekday:
-        description: Override the receipt cadence with this ISO weekday (1 is Monday)
+        description: Override the cadence on this ISO weekday (1 is Monday). Empty uses receipt age alone.
         type: string
-        default: ''
+        default: ""
     outputs:
       outcome:
         description: Whether the live eval executed, was not due, or missed its run
         value: ${{ jobs.evals.outputs.outcome }}
       remediation_qualified:
-        description: Whether this run can prove recovery of the live eval
+        description: True only when a complete live eval passed
         value: ${{ jobs.evals.outputs.remediation_qualified }}
     secrets:
       GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
@@ -67,77 +67,94 @@ jobs:
     # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
     timeout-minutes: 60
     outputs:
-      outcome: ${{ steps.outcome.outputs.outcome }}
-      remediation_qualified: ${{ steps.outcome.outputs.remediation_qualified }}
+      outcome: ${{ steps.verify.outputs.outcome }}
+      remediation_qualified: ${{ steps.verify.outputs.remediation_qualified }}
+    env:
+      MAX_RUNS: ${{ inputs.max_runs || '24' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: '.nvmrc'
+          node-version-file: ".nvmrc"
 
-      # github-token-budget: 2 calls/run - list prior executed receipts and download the newest one
-      - name: Decide whether the eval is due
-        id: due
+      - name: Prepare receipt directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/skill-evals"
+          echo "RECEIPT_DIR=$RUNNER_TEMP/skill-evals" >> "$GITHUB_ENV"
+
+      # Successful execution publishes cadence state even when model verdicts
+      # are red. Skips and incomplete runs upload diagnostics under other names.
+      # github-token-budget: 2 calls/run - list + binary zip
+      - name: Restore last executed receipt
+        if: ${{ !startsWith(github.workflow_ref, format('{0}/.github/workflows/skill-evals-live.yml@', github.repository)) }}
         env:
           GH_TOKEN: ${{ github.token }}
-          WEEKDAY: ${{ inputs.weekday }}
-          FORCE_EVAL: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, format('{0}/.github/workflows/skill-evals-live.yml@', github.repository)) }}
         run: |
           set -euo pipefail
-          dir="$RUNNER_TEMP/skill-evals"
-          mkdir -p "$dir"
-          if [[ "$FORCE_EVAL" != true && ( -z "$WEEKDAY" || "$(date -u +%u)" != "$WEEKDAY" ) ]]; then
-            # Only executed artifacts from this repository's main branch
-            # advance the cadence. Skip receipts have a different name.
-            artifact=$(node packages/api-client/cli.ts gh --priority poll -- api \
-              "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=skill-evals-live&per_page=100" \
-              --jq '[.artifacts[] | select(.expired == false
-                and .workflow_run.head_branch == "main"
-                and .workflow_run.head_repository_id == .workflow_run.repository_id)]
-                | max_by(.created_at) | .id // empty')
-            if [[ -n "$artifact" ]]; then
-              node packages/api-client/cli.ts gh --priority poll -- api \
-                "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact}/zip" > "$dir/previous.zip"
-              unzip -p "$dir/previous.zip" receipts.json > "$dir/previous.json"
-            fi
+          id="$(node packages/api-client/cli.ts gh --priority poll -- api \
+            "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=skill-evals-live&per_page=100" \
+            --jq '([.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at) | .id) // empty')"
+          if [ -n "$id" ]; then
+            node packages/api-client/cli.ts gh --priority poll -- api \
+              "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$RECEIPT_DIR/prior.zip"
+            unzip -p "$RECEIPT_DIR/prior.zip" receipts.json > "$RECEIPT_DIR/prior.json"
           fi
-          node scripts/skill-evals/schedule.mjs "$dir/previous.json" "$dir/receipts.json" \
-            | tee -a "$GITHUB_OUTPUT"
+
+      - name: Decide if the eval is due
+        id: due
+        env:
+          WEEKDAY: ${{ inputs.weekday }}
+          FORCE_EVAL: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, format('{0}/.github/workflows/skill-evals-live.yml@', github.repository)) }}
+        run: >-
+          node scripts/skill-evals/receipt.mjs due "$RECEIPT_DIR/prior.json"
 
       - name: Run skill evals
         id: eval
-        if: ${{ steps.due.outputs.run == 'true' }}
+        if: steps.due.outputs.decision == 'run'
         env:
           WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
-          MAX_RUNS: ${{ inputs.max_runs || '24' }}
           SKILL_EVAL_MODEL: ${{ vars.SKILL_EVAL_MODEL }}
         run: |
           if [[ -z "${WORKERS_AI_TOKEN//[[:space:]]/}" ]]; then
-            echo "::error title=Skill eval token missing::Configure GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN for the live skill eval."
+            echo "::error::Missing skill eval relay token."
             exit 1
           fi
           node scripts/skill-evals/live.mjs --all --max-runs "$MAX_RUNS" \
-            --out "$RUNNER_TEMP/skill-evals/receipts.json"
+            --out "$RECEIPT_DIR/receipts.json"
 
-      - name: Report live eval outcome
-        id: outcome
+      - name: Verify the eval ran when due
+        id: verify
         if: ${{ !cancelled() }}
         env:
-          RUN_TODAY: ${{ steps.due.outputs.run }}
+          DECISION: ${{ steps.due.outputs.decision }}
           EVAL_STEP_OUTCOME: ${{ steps.eval.outcome }}
-        run: node scripts/skill-evals/live-outcome.mjs
+        run: >-
+          node scripts/skill-evals/receipt.mjs verify
+          "$RECEIPT_DIR/receipts.json" "$RECEIPT_DIR/outcome.json"
 
-      - name: Upload receipts
-        if: ${{ !cancelled() && (steps.outcome.outputs.outcome == 'executed' || steps.outcome.outputs.outcome == 'skipped-not-due') }}
+      - name: Upload skip or incomplete-run diagnostics
+        if: ${{ !cancelled() && steps.verify.outputs.outcome != 'executed' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.outcome.outputs.outcome == 'executed' && 'skill-evals-live' || 'skill-evals-live-skipped' }}
-          path: ${{ runner.temp }}/skill-evals/receipts.json
+          name: ${{ steps.due.outputs.decision == 'skipped-not-due' && 'skill-evals-live-skipped' || 'skill-evals-live-incomplete' }}
+          path: |
+            ${{ runner.temp }}/skill-evals/receipts.json
+            ${{ runner.temp }}/skill-evals/outcome.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish the executed receipt for the next daily run
+        if: ${{ !cancelled() && steps.verify.outputs.outcome == 'executed' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: skill-evals-live
+          path: |
+            ${{ runner.temp }}/skill-evals/receipts.json
+            ${{ runner.temp }}/skill-evals/outcome.json
           if-no-files-found: error
           retention-days: 30

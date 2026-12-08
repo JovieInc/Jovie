@@ -278,6 +278,10 @@ test('Tuesday delivery runs when the last executed eval is at least six days old
   assert.equal(shouldRun({ now, previous: recent }), false);
   assert.equal(shouldRun({ now, previous: [old, skip] }), true);
   assert.equal(shouldRun({ now, previous: [old, recent] }), false);
+  assert.equal(
+    shouldRun({ now, previous: [recent, { ...recent, verdict: 'error' }] }),
+    true
+  );
   assert.equal(shouldRun({ now, previous: skip }), true);
   assert.equal(shouldRun({ now }), true);
   assert.equal(
