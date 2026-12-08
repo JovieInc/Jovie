@@ -11,9 +11,17 @@ describe('ovie-list-table-columns', () => {
       { busy: false, onRate: vi.fn(), onFavorite: vi.fn() },
       { showListName: true }
     );
-    expect(columns.map(column => column.id)).toEqual(
-      expect.arrayContaining(['list', 'creator', 'rating', 'actions'])
+    expect(columns.map(column => column.id)).toEqual([
+      'person',
+      'list',
+      'actions',
+    ]);
+
+    const withoutList = createOvieListTableColumns(
+      { busy: false, onRate: vi.fn(), onFavorite: vi.fn() },
+      { showListName: false }
     );
+    expect(withoutList.map(column => column.id)).toEqual(['person', 'actions']);
   });
 
   it('renders the suggestions section caption', () => {
