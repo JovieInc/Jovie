@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { InlineEditRow } from './InlineEditRow';
 
@@ -64,6 +65,33 @@ describe('InlineEditRow', () => {
     expect(onCommit).not.toHaveBeenCalled();
     // After cancel, the read-only row should be back
     expect(screen.queryByRole('textbox', { name: 'Edit Title' })).toBeNull();
+  });
+
+  it('saves on Tab and moves focus to the next field', async () => {
+    const user = userEvent.setup();
+    const saveTitle = vi.fn();
+    render(
+      <dl>
+        <InlineEditRow
+          label='Title'
+          value='Old'
+          onCommit={saveTitle}
+          sourceLabel='From file tags'
+        />
+        <InlineEditRow label='Genre' value='House' onCommit={vi.fn()} />
+      </dl>
+    );
+
+    await user.tab();
+    expect(screen.getByTitle('From file tags')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const input = screen.getByRole('textbox', { name: 'Edit Title' });
+    await user.clear(input);
+    await user.type(input, 'New');
+    await user.tab();
+
+    expect(saveTitle).toHaveBeenCalledExactlyOnceWith('New');
+    expect(screen.getByText('House').parentElement).toHaveFocus();
   });
 
   it('skips onCommit when the value is unchanged', () => {

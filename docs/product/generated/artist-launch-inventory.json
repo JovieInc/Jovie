@@ -6428,14 +6428,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases/[releaseId]/tasks",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/actions.ts",
       "kind": "action",
       "export": "archiveLibraryRelease",
@@ -6681,14 +6673,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "addReleaseTask",
@@ -6734,6 +6718,13 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "updateReleaseTask",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts",
+      "kind": "action",
+      "export": "saveTrackTag",
       "surface": "deferred",
       "classification": "C"
     },
@@ -7084,6 +7075,13 @@
       "kind": "page",
       "route": "/app/profiles",
       "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action.ts",
+      "kind": "action",
+      "export": "saveArtworkFaceReview",
       "surface": "deferred",
       "classification": "C"
     },
@@ -7584,14 +7582,6 @@
       "source": "apps/web/app/exp/library-v1/page.tsx",
       "kind": "page",
       "route": "/exp/library-v1",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/exp/page-builder/page.tsx",
-      "kind": "page",
-      "route": "/exp/page-builder",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

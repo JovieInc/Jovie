@@ -12,7 +12,7 @@
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "63d3120f285061c7b7892bc9c3b2ceeef29848056abcc85c327264c36dedbfec"
+    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f0601db128861684e7e5defaaaa541e9d7e0a34d9ea119ccdbeb7cc025bffeae"
+    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
   },
   {
     "file": ".claude/rules/event-driven.md",

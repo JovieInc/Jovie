@@ -39,11 +39,12 @@ describe('feature flags shell normalization', () => {
     expect(source).not.toContain('getCurrentUserEntitlements');
   });
 
-  it('keeps the canonical operational feature-flags surface under admin', () => {
+  it('keeps the canonical route as a retirement notice', () => {
     const source = readFileSync(ADMIN_FEATURES_PAGE, 'utf8');
 
-    expect(source).toContain('AdminFeaturesTable');
+    expect(source).not.toContain('AdminFeaturesTable');
+    expect(source).not.toContain('FeatureFlagAuditSection');
     expect(source).toContain("testId='admin-features-page'");
-    expect(source).toContain("title='Features'");
+    expect(source).toContain("title='Feature Flags Retired'");
   });
 });

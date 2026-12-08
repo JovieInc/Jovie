@@ -52,6 +52,25 @@ describe('TrackSidebar', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows editable provenance rows for canonical recordings', () => {
+    render(
+      <TrackSidebar
+        track={{
+          ...track,
+          profileId: 'profile-1',
+          recordingId: 'recording-1',
+          tags: { genre: { value: 'House', source: 'apple_music' } },
+        }}
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTitle('Apple Music')).toHaveTextContent('House');
+    expect(
+      screen.getByRole('button', { name: 'Edit Title' })
+    ).toBeInTheDocument();
+  });
+
   it('toggles preview playback from the assets tab, axe-clean', async () => {
     const user = userEvent.setup();
     toggleTrack.mockClear();

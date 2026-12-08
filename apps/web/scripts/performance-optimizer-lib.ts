@@ -913,11 +913,11 @@ const DASHBOARD_HYPOTHESES: PerfHypothesis[] = [
     summary:
       'Make the releases loading shell appear with less work before the heavy matrix subtree hydrates.',
     evidence: [
-      'apps/web/app/app/(shell)/dashboard/releases/loading.tsx already exposes data-testid=releases-loading and is a clean optimization boundary.',
+      'apps/web/app/app/(shell)/releases/loading.tsx already exposes data-testid=releases-loading and is a clean optimization boundary.',
       'The dashboard target is warm visible shell response, not total content completion, so shaving shell work matters directly.',
     ],
     targetFiles: [
-      'apps/web/app/app/(shell)/dashboard/releases/loading.tsx',
+      'apps/web/app/app/(shell)/releases/loading.tsx',
       'apps/web/app/app/(shell)/dashboard/releases/ReleasesClientBoundary.tsx',
     ],
   },

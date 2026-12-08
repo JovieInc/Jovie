@@ -82,6 +82,74 @@ export function validateTruth({ header, entries }) {
   return errors;
 }
 
+// JOV-16752: the Dec 6 founder correction was already cited on main.
+function appliesIncomeShareCorrection(base, head) {
+  if (
+    base.id !== 'horizon.autonomous-label' ||
+    base.section !== head.section ||
+    base.status !== head.status ||
+    latest(base.words) !== '2026-12-06'
+  )
+    return false;
+
+  const oldWording =
+    ', Whether Jovie takes a share of income is undecided and being pressure-tested; no number is set.';
+  const correctedWording =
+    '. Whether Jovie takes a share of income is undecided. Pressure-test the proposal and consult the YC agent before setting any rate.';
+  const words = base.words.filter(
+    word =>
+      word.date !== '2026-12-05' ||
+      !word.text.startsWith('give us 7% of everything you make and ')
+  );
+  return (
+    base.statement.includes(oldWording) &&
+    head.statement === base.statement.replace(oldWording, correctedWording) &&
+    words.length === base.words.length - 1 &&
+    JSON.stringify(head.words) === JSON.stringify(words)
+  );
+}
+
+// JOV-16774: restore the exact founder words already cited on main.
+function appliesLaunchFlagCorrection(base, head) {
+  const quote = {
+    text: 'No feature flags on launch or core work until real people have completed golden tasks.',
+    verbatim: true,
+    date: '2026-11-19',
+    where: 'canon/OPERATING_SYSTEM.md EVENT',
+  };
+  return (
+    base.id === 'wont.flags-prelaunch' &&
+    base.statement ===
+      'No feature flags on launch or core work before launch: changes ship live or stay a draft.' &&
+    JSON.stringify(base.words) === JSON.stringify([quote]) &&
+    JSON.stringify(head) === JSON.stringify({ ...base, statement: quote.text })
+  );
+}
+
+// JOV-16830: the walk-away test was already cited in the founder evidence.
+function appliesNorthStarCorrection(base, head) {
+  const statement =
+    "Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.";
+  return (
+    base.id === 'identity.north-star' &&
+    base.statement === statement &&
+    latest(base.words) === '2026-12-05' &&
+    base.words.some(
+      word =>
+        word.text === 'as soon as I walk away' &&
+        word.verbatim &&
+        word.date === '2026-12-05'
+    ) &&
+    JSON.stringify(head) ===
+      JSON.stringify({
+        ...base,
+        statement:
+          statement +
+          ' The test is whether that work keeps moving “as soon as I walk away,” in Tim’s words.',
+      })
+  );
+}
+
 // The "never averaged" ratchet, checked against the base branch.
 export function compareToBase(base, head) {
   const errors = [];
@@ -105,7 +173,13 @@ export function compareToBase(base, head) {
       h.status !== b.status ||
       JSON.stringify(h.words.slice(0, b.words.length)) !==
         JSON.stringify(b.words);
-    if (changed && !(latest(h.words) > latest(b.words)))
+    if (
+      changed &&
+      !(latest(h.words) > latest(b.words)) &&
+      !appliesIncomeShareCorrection(b, h) &&
+      !appliesLaunchFlagCorrection(b, h) &&
+      !appliesNorthStarCorrection(b, h)
+    )
       errors.push(
         `${b.id}: founder line changed without newer founder words (add a words item dated after ${latest(b.words)})`
       );

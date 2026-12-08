@@ -6,6 +6,48 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures artwork rights changes through the release checklist face review', () => {
+    const tasks = 'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
+    const result = routeChangedFiles([
+      tasks + '/ReleaseTasksRoute.tsx',
+      tasks + '/ArtworkFaceReviewPanel.tsx',
+      tasks + '/LazyArtworkFaceReview.tsx',
+      tasks + '/artwork-face-review-action.ts',
+      tasks + '/release-tasks-data.ts',
+      'apps/web/app/api/canvas/generate/route.ts',
+      'apps/web/lib/services/canvas/artwork-face-review.ts',
+      'apps/web/lib/services/canvas/artwork-face-clearance.ts',
+      'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=dashboard-release-tasks-releasetaskpage--artwork-face-review&viewMode=story',
+    ]);
+  });
+
+  it('captures the Library track-tag edit and preserves the audio trim journey', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts',
+      'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx',
+      'apps/web/components/organisms/release-sidebar/TrackDetailPanel.tsx',
+      'apps/web/components/shell/InlineEditRow.tsx',
+      'apps/web/lib/discography/release-track-loader.ts',
+      'apps/web/lib/discography/track-tags.ts',
+      'apps/web/lib/discography/types.ts',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story',
+      '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story',
+      '/renders/surfaces/library-work?capture=audio',
+    ]);
+  });
+
   it('captures Ovie list query changes through the populated list workspace', () => {
     const routing = routeChangedFiles([
       'apps/web/lib/queries/useOvieListsQuery.ts',
@@ -249,6 +291,31 @@ describe('rendered visual evidence', () => {
     for (const file of files) {
       expect(routeChangedFiles([file]).routes).toHaveLength(1);
     }
+  });
+
+  it.each([
+    [
+      'features/dashboard/organisms/dashboard-audience-table/cells/AudienceAlertsCell.tsx',
+      'dashboard-organisms-dashboardaudiencetable-cells-audiencealertscell-states--long-content-all-channels',
+    ],
+    [
+      'organisms/table/atoms/AudienceTypeBadge.tsx',
+      'organisms-table-atoms-audiencetypebadge--spotify',
+    ],
+    [
+      'organisms/table/atoms/AudienceTouringBadge.tsx',
+      'organisms-table-atoms-audiencetouringbadge--default',
+    ],
+    [
+      'organisms/table/atoms/AudienceUserCell.tsx',
+      'organisms-table-atoms-audienceusercell--bot',
+    ],
+  ])('routes %s to its rendered chip story', (file, storyId) => {
+    const routing = routeChangedFiles([`apps/web/components/${file}`]);
+    expect(routing.routes).toEqual([
+      `/iframe.html?id=${storyId}&viewMode=story`,
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
   });
 
   it('routes money, release clicks and loading charts to their responsive fixture', () => {
