@@ -63,6 +63,14 @@ const stories = [
     'dashboard-atoms-copylinkinput--default',
   ],
   [
+    'dashboard/audience/AudienceInsightsView.tsx',
+    'features-dashboard-audience-audienceinsightsview--default',
+  ],
+  [
+    'dashboard/audience/AudienceInsightsView.stories.tsx',
+    'features-dashboard-audience-audienceinsightsview--default',
+  ],
+  [
     'dashboard/molecules/MatchConfidenceBreakdown.tsx',
     'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
   ],
