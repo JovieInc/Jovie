@@ -481,7 +481,7 @@ describe('UserButton account surface layout', () => {
   it('keeps arrow-key navigation and Escape focus return', async () => {
     const user = userEvent.setup();
     render(<UserButton showUserInfo footerStatus={{}} />);
-    const trigger = screen.getByRole('button', { name: /Adele Adkins/i });
+    const trigger = screen.getByRole('button', { name: 'Open user menu' });
     trigger.focus();
     await user.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');

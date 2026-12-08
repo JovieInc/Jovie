@@ -11,6 +11,7 @@ struct LibrarySurfaceView: View {
   let onSelectAsset: (LibraryAsset) -> Void
   @State private var filter: LibraryFilter = .all
   @State private var query = ""
+  @State private var photoSwipe = PhotoSwipeModel()
   @State private var localVideoAssets: [LibraryAsset] = []
   @State private var openCollection: LibraryCollection?
 
@@ -37,7 +38,9 @@ struct LibrarySurfaceView: View {
           collectionHeader(openCollection)
         } else {
           homeSwitcher
-          searchField
+          if home != .photos {
+            searchField
+          }
           if home == .catalog {
             catalogChips
           }
@@ -74,6 +77,8 @@ struct LibrarySurfaceView: View {
           collectionList
         case .ideas:
           ideasEmpty
+        case .photos:
+          PhotoSwipeView(model: photoSwipe)
         }
       }
     }
@@ -235,16 +240,7 @@ struct LibrarySurfaceView: View {
     )
   }
 
-  private var emptyDetail: String {
-    switch home {
-    case .catalog:
-      return "Switch filters or add assets from chat."
-    case .collections:
-      return "A script and the takes that match it land here together."
-    case .ideas:
-      return "Rough dumps land here untyped."
-    }
-  }
+  private var emptyDetail: String { home.emptyDetail }
 
   private func emptyState(title: String, detail: String) -> some View {
     VStack(spacing: JovieSpacing.medium) {
