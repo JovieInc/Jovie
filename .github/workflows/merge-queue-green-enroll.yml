@@ -234,6 +234,7 @@ jobs:
             scripts/lib/admission-hold-labels.json
             scripts/lib/merge-queue-guard-hold.mjs
             scripts/lib/manual-queue-jumps.mjs
+            scripts/lib/pr-preparation-safety.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
