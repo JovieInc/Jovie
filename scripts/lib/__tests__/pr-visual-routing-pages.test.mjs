@@ -284,6 +284,18 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
       review_status: 'advisory',
     }
   );
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test-helpers.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
   const neighbor = 'apps/web/app/app/(shell)/UnknownShellPanel.tsx';
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
