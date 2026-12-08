@@ -20,6 +20,10 @@ import {
 } from '../../hermetic-ci-guard.mjs';
 import { JS_RANDOM_DRAW } from '../quoted-draws.mjs';
 
+import { defineNetworkPolicyTests } from './test-network-policy.cases.mjs';
+
+defineNetworkPolicyTests();
+
 const ROOT = new URL('../../../', import.meta.url);
 const SHA = 'a'.repeat(40);
 // Built at run time so this file holds no fixed temp path of its own.

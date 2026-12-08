@@ -1,9 +1,13 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
+import { installBrowserNetworkDeny } from '../../../../scripts/lib/test-browser-network-deny.mjs';
 
 test('browser denies external calls, permits loopback and installed routes', async ({
   page,
-}) => {
+  context,
+}, testInfo) => {
+  // The guard's own scenario must also be safe outside PR/MQ events.
+  await installBrowserNetworkDeny(context, testInfo.file);
   const server = createServer((_req, res) => {
     res.setHeader('Content-Type', 'text/html');
     res.end('<html><body>fixture</body></html>');
