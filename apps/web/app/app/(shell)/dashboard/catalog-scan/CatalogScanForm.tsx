@@ -20,7 +20,7 @@ function ProviderCatalog({
 }) {
   return (
     <section className='min-w-0'>
-      <h2 className='text-balance text-app font-medium text-primary-token'>
+      <h2 className='line-clamp-2 text-balance text-app font-medium text-primary-token'>
         {name}
       </h2>
       {result.status === 'disconnected' && (
