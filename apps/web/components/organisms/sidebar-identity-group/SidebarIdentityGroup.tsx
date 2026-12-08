@@ -93,7 +93,7 @@ export function SidebarIdentityGroup({
           '[&_[data-slot=common-dropdown-trigger]]:flex-1',
           '[&_[data-slot=common-dropdown-trigger]]:hover:bg-transparent',
           '[&_[data-slot=common-dropdown-trigger]]:focus-visible:bg-transparent',
-          '[&_[data-slot=common-dropdown-trigger]]:focus-visible:ring-0'
+          'focus-within:outline-none focus-within:ring-2 focus-within:ring-focus/20'
         )}
       >
         {showAccountMenu ? (
