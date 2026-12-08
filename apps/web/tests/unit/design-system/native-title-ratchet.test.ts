@@ -39,6 +39,26 @@ describe('native title= ratchet (JOV-17017)', () => {
     expect(out).toMatch(/native-title: \d+ occurrence/);
   });
 
+  it('lint CLI --update refreshes baseline from current scan', () => {
+    const before = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as {
+      count: number;
+    };
+    const out = execFileSync(
+      'node',
+      ['scripts/lint-native-title.mjs', '--update'],
+      { cwd: webRoot, encoding: 'utf8' }
+    );
+    expect(out).toMatch(/baseline updated/);
+    const after = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as {
+      count: number;
+    };
+    expect(after.count).toBe(countMatches());
+    writeFileSync(
+      BASELINE_PATH,
+      `${JSON.stringify({ ...after, count: before.count }, null, 2)}\n`
+    );
+  });
+
   it('title= attribute count does not exceed baseline', () => {
     const current = countMatches();
 
