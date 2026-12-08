@@ -4,6 +4,7 @@ import type { NavCommand } from '@/lib/commands/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   buildRegistrySections,
+  filterAdditionalSections,
   InlinePalette,
   type PaletteSection,
 } from './SharedCommandPalette';
@@ -211,6 +212,35 @@ describe('buildRegistrySections', () => {
     ).toHaveLength(1);
     expect(
       buildRegistrySections('Contactsy', [], [audienceNav], [], [])
+    ).toEqual([]);
+  });
+
+  it('filters additional nav sections via search keywords', () => {
+    const sections = filterAdditionalSections('contacts', [
+      {
+        id: 'extra-nav',
+        label: 'Also',
+        items: [{ kind: 'nav', nav: audienceNav }],
+      },
+    ]);
+    expect(sections[0]?.items).toHaveLength(1);
+    expect(
+      filterAdditionalSections('audience', [
+        {
+          id: 'extra-nav',
+          label: 'Also',
+          items: [{ kind: 'nav', nav: audienceNav }],
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      filterAdditionalSections('zzzz', [
+        {
+          id: 'extra-nav',
+          label: 'Also',
+          items: [{ kind: 'nav', nav: audienceNav }],
+        },
+      ])
     ).toEqual([]);
   });
 });
