@@ -94,6 +94,7 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
   '/app/ov/integrations':
     'Account settings sub-tool reached from Platform Connections',
   '/app/settings/admin': 'Legacy admin settings route redirected to Ops',
+  [APP_ROUTES.CATALOG_SCAN]: 'Catalog scan reached from the Profiles toolbar',
   '/app/dashboard/release-plan':
     'Release plan demo page (gated by RELEASE_PLAN_DEMO flag)',
   '/app/insights':
