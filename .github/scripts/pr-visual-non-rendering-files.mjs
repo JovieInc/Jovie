@@ -28,6 +28,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/creator-documents.ts',
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
+  // JOV-16702: the publication policy returns rights decisions and emits no markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
   // JOV-16788: launch event mapping returns revision data without rendering.
   'apps/web/lib/release-planning/plan-events.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
