@@ -72,7 +72,7 @@ const INSTRUCTION_FAILURE_SUMMARIES = new Set([
   'Join exact lane results',
   'Evaluate combined-head checks',
 ]);
-// Merge Group Admission and the PR Ready summary that reports it. When the
+// Merge Group Gates and the PR Ready summary that reports it. When the
 // admission step only gave up on API quota or a gateway error, the group says
 // nothing about the source revision (JOV-7780: run 37167458268).
 export const ADMISSION_STEP =

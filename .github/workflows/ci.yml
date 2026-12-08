@@ -1,7 +1,7 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: TimWhite
 # capability-gap: GitHub merge queue keys no concurrency by PR, so a rebuilt group's run keeps its predecessor's runs busy; the Jovie Bot token lists runs off the shared GITHUB_TOKEN quota.
-# removal-trigger: Remove ci-merge-group-supersede when GitHub cancels superseded merge_group runs natively or merge_group concurrency can key on the queued PR number.
+# removal-trigger: Fold supersede steps out of ci-merge-group-gates when GitHub cancels superseded merge_group runs natively or merge_group concurrency can key on the queued PR number.
 name: CI
 
 on:
@@ -401,6 +401,7 @@ jobs:
 
   ci-lockfile-preflight:
     name: Lockfile Specifier Preflight
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -646,8 +647,8 @@ jobs:
 
   # Do not allocate unit/build/Xcode/eval capacity after a required external
   # queue gate has already failed or GitHub has deleted the synthetic ref.
-  ci-merge-group-admission:
-    name: Merge Group Admission
+  ci-merge-group-gates:
+    name: Merge Group Gates
     needs: [ci-path-changes]
     if: ${{ needs.ci-path-changes.result == 'success' && github.event_name == 'merge_group' }}
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
@@ -668,11 +669,84 @@ jobs:
       current_queue_state: ${{ steps.admission.outputs.current_queue_state || '' }}
       replacement_combined_head: ${{ steps.admission.outputs.replacement_combined_head || '' }}
     permissions:
-      actions: read
+      actions: write
       checks: read
       contents: read
       pull-requests: read
     steps:
+      # JOV-17039: one billed job for supersede, admission, lockfile preflight,
+      # and report-only security on merge_group (PR Ready stays separate).
+      - name: Generate Jovie Bot read token
+        id: supersede-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: read
+      - name: Cancel older runs of the same queued PR
+        env:
+          READ_TOKEN: ${{ steps.supersede-token.outputs.token }}
+          CANCEL_TOKEN: ${{ github.token }}
+          QUEUE_REF: ${{ github.ref }}
+          HEAD_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          GIT_SERVER: ${{ github.server_url }}
+        run: |
+          set -uo pipefail
+          if [[ ! "$QUEUE_REF" =~ ^refs/heads/gh-readonly-queue/main/pr-([1-9][0-9]*)-[0-9a-f]{40}$ ]]; then
+            echo "::notice::$QUEUE_REF is not a main queue ref; nothing to supersede."
+            exit 0
+          fi
+          pr="${BASH_REMATCH[1]}"
+          if [[ -z "${READ_TOKEN:-}" ]]; then
+            echo "::warning::No Jovie Bot read token; skipping supersession."
+            exit 0
+          fi
+          workflow="${WORKFLOW_REF%%@*}"
+          workflow="${workflow##*/}"
+          if ! page="$(GH_TOKEN="$READ_TOKEN" gh api \
+            "repos/$REPOSITORY/actions/workflows/$workflow/runs?event=merge_group&per_page=100")"; then
+            echo "::warning::Could not list merge_group runs; skipping supersession."
+            exit 0
+          fi
+          if ! older="$(jq -r --argjson own "$RUN_ID" --arg sha "$HEAD_SHA" \
+            --arg branch "^gh-readonly-queue/main/pr-${pr}-[0-9a-f]{40}$" '
+              .workflow_runs[]
+              | select(.status != "completed" and .id < $own and .head_sha != $sha)
+              | select((.head_branch // "") | test($branch))
+              | "\(.id) \(.head_branch)"' <<<"$page")"; then
+            echo "::warning::Unreadable run listing; skipping supersession."
+            exit 0
+          fi
+          if [[ -z "$older" ]]; then
+            echo "::notice::No older run for PR #$pr to supersede."
+            exit 0
+          fi
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$READ_TOKEN" | base64 | tr -d '\n')"
+          if ! live="$(GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.$GIT_SERVER/.extraheader" \
+            GIT_CONFIG_VALUE_0="$auth" \
+            GIT_TERMINAL_PROMPT=0 \
+            git ls-remote "$GIT_SERVER/$REPOSITORY" \
+              "refs/heads/gh-readonly-queue/main/pr-${pr}-*")"; then
+            echo "::warning::Could not list queue refs for PR #$pr; skipping supersession."
+            exit 0
+          fi
+          live="$(awk '{print $2}' <<<"$live")"
+          while read -r id branch; do
+            if grep -qxF "refs/heads/$branch" <<<"$live"; then
+              echo "::notice::Run $id keeps running: $branch is still a live queue ref."
+              continue
+            fi
+            echo "::notice::Cancelling run $id ($branch), superseded by $QUEUE_REF."
+            GH_TOKEN="$CANCEL_TOKEN" gh api -X POST \
+              "repos/$REPOSITORY/actions/runs/$id/cancel" >/dev/null \
+              || echo "::warning::Cancel request for run $id failed."
+          done <<<"$older"
       - name: Check out trusted admission policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -691,7 +765,7 @@ jobs:
       # hourly on 2026-10-21 (07:41-07:52Z, 08:23-08:52Z) and every merge
       # group waited out the reset here. Read on the Jovie Bot installation's
       # own bucket (used 397/5,000 that hour), read-only scopes, as
-      # ci-merge-group-supersede already does. A failed mint or any failed
+      # ci-merge-group-gates supersede steps already do. A failed mint or any failed
       # app-token attempt falls back to GITHUB_TOKEN, so admission stays
       # fail-closed and never gets weaker than before.
       - name: Generate Jovie Bot admission read token
@@ -754,17 +828,6 @@ jobs:
             echo 'source_head_sha='
             echo 'current_queue_state=LEGACY_EXACT_REF_BOOTSTRAP'
           } >> "$GITHUB_OUTPUT"
-
-  # A rebuilt group gets a new queue ref for the same PR, but CI keys
-  # merge_group concurrency by head SHA, so a superseded run kept every lane
-  # busy: 2,312 of 3,468 group runs on 2026-10-03 were still running after
-  # their PR had a newer group (~11.5k wall-min). The newest group's run
-  # cancels its predecessors once, at start: it lists this workflow's live
-  # merge_group runs with the Jovie Bot token (its own quota; the repo
-  # GITHUB_TOKEN budget is the binding one), keeps only older runs of the same
-  # PR on a different queue SHA, and cancels each one whose queue ref git no
-  # longer lists. Only the cancel itself spends GITHUB_TOKEN quota (the App
-  # has actions:read). Any failed read logs and exits 0; it gates nothing.
       - name: Clear sparse checkout for the next job on this workspace
         if: always() && runner.environment != 'github-hosted'
         shell: bash
@@ -774,92 +837,30 @@ jobs:
             git sparse-checkout disable 2>/dev/null || true
             rm -f .git/info/sparse-checkout
           fi
-
-  ci-merge-group-supersede:
-    name: Merge Group Supersede Older Runs
-    if: ${{ github.event_name == 'merge_group' }}
-    # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
-    # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
-    runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
-    timeout-minutes: 3
-    permissions:
-      actions: write
-    steps:
-      - name: Generate Jovie Bot read token
-        id: app-token
-        continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - name: Check out merge-group head for lockfile and security gates
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
-          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
-          permission-actions: read
-          permission-contents: read
-
-      - name: Cancel older runs of the same queued PR
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Verify workflow references
+        run: node scripts/verify-workflow-references.mjs
+      - name: Verify artifact lineage comparison semantics
+        run: node scripts/lineage-comparison-guard.mjs
+      - name: Compare workspace manifest and lockfile specifiers
+        run: node scripts/lockfile-specifier-preflight.mjs
+      - name: Report-only security gate
         env:
-          READ_TOKEN: ${{ steps.app-token.outputs.token }}
-          CANCEL_TOKEN: ${{ github.token }}
-          QUEUE_REF: ${{ github.ref }}
-          HEAD_SHA: ${{ github.sha }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          WORKFLOW_REF: ${{ github.workflow_ref }}
-          GIT_SERVER: ${{ github.server_url }}
-        run: |
-          set -uo pipefail
-          if [[ ! "$QUEUE_REF" =~ ^refs/heads/gh-readonly-queue/main/pr-([1-9][0-9]*)-[0-9a-f]{40}$ ]]; then
-            echo "::notice::$QUEUE_REF is not a main queue ref; nothing to supersede."
-            exit 0
-          fi
-          pr="${BASH_REMATCH[1]}"
-          if [[ -z "${READ_TOKEN:-}" ]]; then
-            echo "::warning::No Jovie Bot read token; skipping supersession."
-            exit 0
-          fi
-          workflow="${WORKFLOW_REF%%@*}"
-          workflow="${workflow##*/}"
-          # One read: this workflow's newest 100 merge_group runs (~2h of
-          # groups, beyond the 60-min queue check timeout), unfinished only.
-          if ! page="$(GH_TOKEN="$READ_TOKEN" gh api \
-            "repos/$REPOSITORY/actions/workflows/$workflow/runs?event=merge_group&per_page=100")"; then
-            echo "::warning::Could not list merge_group runs; skipping supersession."
-            exit 0
-          fi
-          if ! older="$(jq -r --argjson own "$RUN_ID" --arg sha "$HEAD_SHA" \
-            --arg branch "^gh-readonly-queue/main/pr-${pr}-[0-9a-f]{40}$" '
-              .workflow_runs[]
-              | select(.status != "completed" and .id < $own and .head_sha != $sha)
-              | select((.head_branch // "") | test($branch))
-              | "\(.id) \(.head_branch)"' <<<"$page")"; then
-            echo "::warning::Unreadable run listing; skipping supersession."
-            exit 0
-          fi
-          if [[ -z "$older" ]]; then
-            echo "::notice::No older run for PR #$pr to supersede."
-            exit 0
-          fi
-          # A ref git still lists is a live group: never cancel its run.
-          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$READ_TOKEN" | base64 | tr -d '\n')"
-          if ! live="$(GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0="http.$GIT_SERVER/.extraheader" \
-            GIT_CONFIG_VALUE_0="$auth" \
-            GIT_TERMINAL_PROMPT=0 \
-            git ls-remote "$GIT_SERVER/$REPOSITORY" \
-              "refs/heads/gh-readonly-queue/main/pr-${pr}-*")"; then
-            echo "::warning::Could not list queue refs for PR #$pr; skipping supersession."
-            exit 0
-          fi
-          live="$(awk '{print $2}' <<<"$live")"
-          while read -r id branch; do
-            if grep -qxF "refs/heads/$branch" <<<"$live"; then
-              echo "::notice::Run $id keeps running: $branch is still a live queue ref."
-              continue
-            fi
-            echo "::notice::Cancelling run $id ($branch), superseded by $QUEUE_REF."
-            GH_TOKEN="$CANCEL_TOKEN" gh api -X POST \
-              "repos/$REPOSITORY/actions/runs/$id/cancel" >/dev/null \
-              || echo "::warning::Cancel request for run $id failed."
-          done <<<"$older"
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          SECURITY_GATE_ENABLED: ${{ vars.SECURITY_GATE_ENABLED }}
+        run: node scripts/security/security-gate.mjs
 
   ci-risk-classifier:
     # Dependency-free so fork PRs classify without waiting on a trusted job or
@@ -1697,7 +1698,7 @@ jobs:
     name: ci-fast (typecheck)
     # JOV-4477: dedicated jobs keep structural Docker/Python action setup out of
     # the typecheck path while preserving parallel hosted fan-out.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1705,14 +1706,14 @@ jobs:
     timeout-minutes: 25
     if: >-
       !cancelled() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     steps:
@@ -1728,7 +1729,7 @@ jobs:
         if: github.event_name == 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-gates.outputs.source_head_sha }}
         run: node scripts/lib/merge-group-typecheck-lint-reuse.mjs
       - uses: ./.github/actions/setup-node-pnpm
         if: >-
@@ -1844,19 +1845,19 @@ jobs:
 
   ci-fast-remaining:
     name: ci-fast (remaining)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-remaining-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace, ci-fast-remaining-shards]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     if: &ci-fast-fanin-gate >-
       always() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     steps:
@@ -1879,7 +1880,7 @@ jobs:
     # remaining group, where their path-gated lane can actually run.
     # JOV-5454: live Storybook certification needs Chromium plus bounded
     # build/serve budget inside the structural lane.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -1887,14 +1888,14 @@ jobs:
     timeout-minutes: 40
     if: &ci-fast-gate >-
       !cancelled() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     strategy:
@@ -2061,7 +2062,7 @@ jobs:
         if: ${{ success() && github.event_name == 'merge_group' && matrix.shard == 2 }}
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-gates.outputs.source_head_sha }}
         run: node scripts/lib/merge-group-typecheck-lint-reuse.mjs
       # Source-PR Storybook proofs stay path-scoped and reuse the existing
       # dependency/Chromium setup below. The merge-group matrix still runs the
@@ -2275,7 +2276,7 @@ jobs:
     # Secret-free browser proof for public-profile visual, accessibility, and
     # runtime behavior. The aggregate makes this required on PR and merge-group
     # heads whenever the bounded profile surface selector matches.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2283,14 +2284,14 @@ jobs:
     timeout-minutes: 15
     if: >-
       !cancelled() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     steps:
@@ -2407,7 +2408,7 @@ jobs:
   ci-profile-viewport-sweep:
     name: ci-fast (profile viewport sweep)
     # tests/e2e/profile/viewport-sweep.spec.ts; ci-fast fails closed on it.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2415,10 +2416,10 @@ jobs:
     timeout-minutes: 35
     if: >-
       !cancelled() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (github.event_name != 'merge_group' || (needs.ci-merge-group-workspace.result == 'success' &&
-      needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true'))
+      needs.ci-merge-group-gates.result == 'success' && needs.ci-merge-group-gates.outputs.admitted == 'true'))
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
     steps:
@@ -2515,7 +2516,7 @@ jobs:
     needs:
       [
         ci-path-changes,
-        ci-merge-group-admission,
+        ci-merge-group-gates,
         ci-fast-typecheck,
         ci-fast-remaining,
         ci-profile-admission-browser,
@@ -2530,8 +2531,8 @@ jobs:
       (
         github.event_name != 'merge_group' ||
         (
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     runs-on: ubuntu-latest
@@ -2556,7 +2557,7 @@ jobs:
 
   ci-promptfoo-evals:
     name: Promptfoo Evals (deterministic)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     # Model-free semantic gate: path-selected only on the exact combined head
     # and direct-main fallback. Manual dispatch may run it exhaustively.
     runs-on: ubuntu-latest
@@ -2568,8 +2569,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -2603,7 +2604,7 @@ jobs:
 
   ci-golden-eval-set:
     name: Golden Eval Set (deterministic)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     # Model-free semantic gate with the same combined-head/fallback contract.
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2614,8 +2615,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -2645,7 +2646,7 @@ jobs:
   ci-fast-structural-python:
     name: ci-fast (structural python)
     # Pytest shards + invariants/control suites off remaining's CPU-bound pool.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -2690,7 +2691,7 @@ jobs:
     # Web product lane + every @jovie/web Vitest run (~200s of the ~445s
     # CPU-bound structural sum) off remaining's pool. Chromium serves the
     # tests/unit/ci Playwright contracts; no Python/Elixir command runs here.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2755,7 +2756,7 @@ jobs:
 
   ci-fast-structural-lanes:
     name: ci-fast (structural lanes)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-structural-lanes-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace, ci-fast-structural-lanes-shards]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2815,7 +2816,7 @@ jobs:
     name: ci-fast (structural lanes shard ${{ matrix.group }})
     # Wave 2: each group runs one pytest shard (a|b|c|d); the required fan-in
     # combines all four maps before enforcing every whole-suite coverage floor.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -3254,7 +3255,7 @@ jobs:
   # split stays fail-closed.
   ci-build-layout:
     name: Build + Layout (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3262,8 +3263,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -3435,7 +3436,7 @@ jobs:
 
   ci-build-ovie:
     name: Ovie Build (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3443,8 +3444,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -3551,7 +3552,7 @@ jobs:
 
   ci-typecheck-ovie:
     name: Ovie Typecheck (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3559,8 +3560,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -3598,7 +3599,7 @@ jobs:
 
   ci-storybook-surfaces:
     name: Storybook Surface Matrix (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3606,8 +3607,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -3815,7 +3816,7 @@ jobs:
   # ci-apple-post-queue.
   ci-ios:
     name: iOS Fast Unit + Coverage (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-apple-post-queue]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-apple-post-queue]
     if: >-
       always() &&
       !cancelled() &&
@@ -3825,8 +3826,8 @@ jobs:
           (
             github.event_name != 'merge_group' ||
             (
-              needs.ci-merge-group-admission.result == 'success' &&
-              needs.ci-merge-group-admission.outputs.admitted == 'true'
+              needs.ci-merge-group-gates.result == 'success' &&
+              needs.ci-merge-group-gates.outputs.admitted == 'true'
             )
           ) &&
           needs.ci-path-changes.outputs.run_ios == 'true' &&
@@ -3849,7 +3850,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/ios-ci.yml
     with:
-      concurrency-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-admission.outputs.pr_number) || '' }}
+      concurrency-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-gates.outputs.pr_number) || '' }}
       mac-first: true
 
   # Mac product evidence stays on the synthetic combined head or direct-main
@@ -3858,7 +3859,7 @@ jobs:
   # recovers the deferred Mac lane via ci-apple-post-queue.
   ci-macos:
     name: Mac Build + Test (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-apple-post-queue]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-apple-post-queue]
     if: >-
       always() &&
       !cancelled() &&
@@ -3868,8 +3869,8 @@ jobs:
           (
             github.event_name != 'merge_group' ||
             (
-              needs.ci-merge-group-admission.result == 'success' &&
-              needs.ci-merge-group-admission.outputs.admitted == 'true'
+              needs.ci-merge-group-gates.result == 'success' &&
+              needs.ci-merge-group-gates.outputs.admitted == 'true'
             )
           ) &&
           needs.ci-path-changes.outputs.run_macos == 'true' &&
@@ -3889,8 +3890,8 @@ jobs:
     concurrency:
       # A regenerated merge-group head supersedes the prior Mac flight for the
       # same PR. Direct-main and manual runs keep exact, non-canceling groups.
-      group: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' && format('ci-macos-pr-{0}', needs.ci-merge-group-admission.outputs.pr_number) || format('ci-macos-{0}-{1}', github.run_id, github.run_attempt) }}
-      cancel-in-progress: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' }}
+      group: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' && format('ci-macos-pr-{0}', needs.ci-merge-group-gates.outputs.pr_number) || format('ci-macos-{0}-{1}', github.run_id, github.run_attempt) }}
+      cancel-in-progress: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' }}
     # actions: write lets mac-lane-route.yml start and cancel the Mac child run.
     permissions:
       actions: write
@@ -3899,12 +3900,12 @@ jobs:
     with:
       mac-first: true
       native: ${{ (needs.ci-apple-post-queue.outputs.run_macos_native || needs.ci-path-changes.outputs.run_macos_native) != 'false' }}
-      supersede-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-admission.outputs.pr_number) || '' }}
+      supersede-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-gates.outputs.pr_number) || '' }}
 
   ci-cross-product-integration:
     name: Cross-Product Integration (combined)
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-storybook-surfaces, ci-ios, ci-macos]
+      [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-storybook-surfaces, ci-ios, ci-macos]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3913,8 +3914,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -3962,12 +3963,12 @@ jobs:
     # conclusion → main-queue-provenance → Main Release Ready fallback
     # (ci-storybook-surfaces must not use continue-on-error).
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
+      [ci-path-changes, ci-merge-group-gates, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
-      (github.event_name != 'merge_group' || needs.ci-merge-group-admission.result == 'success') &&
-      (github.event_name != 'merge_group' || needs.ci-merge-group-admission.outputs.admitted == 'true') &&
+      (github.event_name != 'merge_group' || needs.ci-merge-group-gates.result == 'success') &&
+      (github.event_name != 'merge_group' || needs.ci-merge-group-gates.outputs.admitted == 'true') &&
       (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -5451,7 +5452,7 @@ jobs:
 
   ci-blog-content:
     name: Blog Content Qualification
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -5461,8 +5462,8 @@ jobs:
         (
           github.event_name == 'merge_group' &&
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     runs-on: ubuntu-latest
@@ -5546,7 +5547,7 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-gates, ci-merge-group-workspace]
     if: >-
       always() &&
       !cancelled() &&
@@ -5555,8 +5556,8 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       ) &&
       (
@@ -7253,7 +7254,7 @@ jobs:
     needs:
       [
         ci-path-changes,
-        ci-merge-group-admission,
+        ci-merge-group-gates,
         ci-risk-classifier,
         ci-fast,
         ci-blog-content,
@@ -7288,13 +7289,13 @@ jobs:
         run: |
           set -euo pipefail
           PATH_RESULT="${{ needs.ci-path-changes.result }}"
-          ADMISSION_RESULT="${{ needs.ci-merge-group-admission.result }}"
-          ADMISSION_ADMITTED="${{ needs.ci-merge-group-admission.outputs.admitted }}"
-          ADMISSION_OBSOLETE="${{ needs.ci-merge-group-admission.outputs.obsolete }}"
-          ADMISSION_PR="${{ needs.ci-merge-group-admission.outputs.pr_number }}"
-          ADMISSION_SYNTHETIC_HEAD="${{ needs.ci-merge-group-admission.outputs.synthetic_head_sha }}"
-          ADMISSION_QUEUE_STATE="${{ needs.ci-merge-group-admission.outputs.current_queue_state }}"
-          ADMISSION_REPLACEMENT_HEAD="${{ needs.ci-merge-group-admission.outputs.replacement_combined_head }}"
+          ADMISSION_RESULT="${{ needs.ci-merge-group-gates.result }}"
+          ADMISSION_ADMITTED="${{ needs.ci-merge-group-gates.outputs.admitted }}"
+          ADMISSION_OBSOLETE="${{ needs.ci-merge-group-gates.outputs.obsolete }}"
+          ADMISSION_PR="${{ needs.ci-merge-group-gates.outputs.pr_number }}"
+          ADMISSION_SYNTHETIC_HEAD="${{ needs.ci-merge-group-gates.outputs.synthetic_head_sha }}"
+          ADMISSION_QUEUE_STATE="${{ needs.ci-merge-group-gates.outputs.current_queue_state }}"
+          ADMISSION_REPLACEMENT_HEAD="${{ needs.ci-merge-group-gates.outputs.replacement_combined_head }}"
           RISK_RESULT="${{ needs.ci-risk-classifier.result }}"
           FAST_RESULT="${{ needs.ci-fast.result }}"
           BLOG_RESULT="${{ needs.ci-blog-content.result }}"
@@ -8125,28 +8126,6 @@ jobs:
           retention-days: 3
 
   # Homepage smoke is a blocking probe of the immutable production deployment.
-
-  security-gate:
-    name: security-gate
-    # Source PRs run this script from source-validation.yml. ci.yml has no
-    # pull_request trigger; the same-repo clause is here for that event.
-    if: >-
-      github.event_name == 'merge_group' ||
-      (github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Report-only security gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          SECURITY_GATE_ENABLED: ${{ vars.SECURITY_GATE_ENABLED }}
-        run: node scripts/security/security-gate.mjs
 
   main-release-ready:
     name: Main Release Ready
