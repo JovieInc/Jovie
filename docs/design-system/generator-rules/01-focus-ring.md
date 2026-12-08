@@ -1,7 +1,7 @@
 # 01 — Focus ring
 
-**CI:** `undefined-custom-properties` · `no-raw-focus-ring-suppression` · `input-focus-cascade`  
-**Linear:** [JOV-16984](https://linear.app/jovie/issue/JOV-16984) (Summer code)  
+**CI:** `undefined-custom-properties` · `no-raw-focus-ring-suppression` · `input-focus-cascade`
+**Linear:** [JOV-16984](https://linear.app/jovie/issue/JOV-16984) (Summer code)
 **Primitive:** `focus-ring-themed`, `focus-visible:ring-focus`, `CompositeField` wrapper
 
 ## Do this

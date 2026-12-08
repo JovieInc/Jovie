@@ -1,6 +1,6 @@
 # 05 — Real links, not `router.push` for navigation
 
-**CI:** `shell-ia` (JOV-INV-047) · `ovie-ia-registry`  
+**CI:** `shell-ia` (JOV-INV-047) · `ovie-ia-registry`
 **Primitive:** `next/link` `Link` · registered shell navigation sources
 
 ## Do this

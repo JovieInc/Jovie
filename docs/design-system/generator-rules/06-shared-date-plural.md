@@ -1,6 +1,6 @@
 # 06 — Shared date formatting and pluralization
 
-**CI:** `format-relative-date` · `RelativeTimeCell` · `opportunity-inbox-time`  
+**CI:** `format-relative-date` · `RelativeTimeCell` · `opportunity-inbox-time`
 **Primitive:** `@/lib/format-relative-date` · `formatRelativeCompact` · `Intl.RelativeTimeFormat` wrappers
 
 ## Do this

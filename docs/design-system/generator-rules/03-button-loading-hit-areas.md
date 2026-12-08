@@ -1,6 +1,6 @@
 # 03 — Button loading and hit areas
 
-**CI:** `touch-target-ratchet` · `@jovie/ui` `Button` loading contract  
+**CI:** `touch-target-ratchet` · `@jovie/ui` `Button` loading contract
 **Primitive:** `@jovie/ui` `Button` (`isLoading`, `stateLabels`) · 44px hit container
 
 ## Do this

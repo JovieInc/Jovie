@@ -1,6 +1,6 @@
 # 09 — Two-item accordions
 
-**CI:** `layout-stability-policy` · `mounted-home-faq-system-b-style-guard`  
+**CI:** `layout-stability-policy` · `mounted-home-faq-system-b-style-guard`
 **Primitive:** `ClientFaqAccordion` · bounded disclosure (`hidden={!isOpen}`)
 
 ## Do this

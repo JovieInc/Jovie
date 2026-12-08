@@ -1,6 +1,6 @@
 # 11 — Retire `text-3xs`
 
-**CI:** `text-3xs-retire-ratchet` (shrink-only)  
+**CI:** `text-3xs-retire-ratchet` (shrink-only)
 **Primitive:** `text-xs` / caption tokens from the type scale
 
 ## Do this
