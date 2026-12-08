@@ -1,9 +1,7 @@
-'use client';
-
 // @coverage-via apps/web/tests/unit/components/organisms/AppShellFrame.test.tsx
 
 import type { ReactNode } from 'react';
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import { AppShellFrameDedupe } from '@/components/organisms/AppShellFrameDedupe';
 import { DesktopTitlebarSlot } from '@/components/organisms/DesktopTitlebarSlot';
 import { AppShellRightRail } from '@/components/shell/AppShellRightRail';
@@ -13,7 +11,6 @@ import {
   SHELL_RAIL_FRAME_GAP,
   SHELL_RAIL_MAIN_PLANE,
 } from '@/components/shell/rail-motion';
-import { useHoldToRevealShortcuts } from '@/hooks/useHoldToRevealShortcuts';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import styles from './AppShellFrame.module.css';
@@ -81,16 +78,8 @@ export const AppShellFrame = memo(function AppShellFrame({
   placeholder = false,
   flushContent = false,
 }: Readonly<AppShellFrameProps>) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const revealShortcuts = useHoldToRevealShortcuts(
-    frameRef,
-    !placeholder && sidebar != null
-  );
-
   return (
     <div
-      ref={frameRef}
-      data-sidebar-shortcuts={revealShortcuts ? 'revealed' : undefined}
       data-app-shell-frame={placeholder ? undefined : 'true'}
       data-app-shell-workspace={brandVariant === 'ov' ? 'ov' : undefined}
       data-app-shell-placeholder={placeholder ? 'true' : undefined}
@@ -106,7 +95,9 @@ export const AppShellFrame = memo(function AppShellFrame({
         containerClassName
       )}
     >
-      {placeholder ? null : <AppShellFrameDedupe />}
+      {placeholder ? null : (
+        <AppShellFrameDedupe revealSidebarShortcuts={sidebar != null} />
+      )}
       <DesktopTitlebarSlot />
       <div
         data-app-shell-body='true'

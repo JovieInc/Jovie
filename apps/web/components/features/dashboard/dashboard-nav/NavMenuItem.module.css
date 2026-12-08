@@ -1,4 +1,0 @@
-/* Keep the visual hint out of the link's visible-text accessibility check. */
-.shortcutLabel::before {
-  content: attr(data-shortcut-label);
-}

@@ -32,7 +32,6 @@ import type { KeyboardShortcut } from '@/lib/keyboard-shortcuts';
 import { navigationInputMethodFromClick } from '@/lib/tracking/navigation-telemetry';
 import type { NavigationInputMethod } from '@/lib/tracking/navigation-telemetry-contract';
 import { cn } from '@/lib/utils';
-import styles from './NavMenuItem.module.css';
 import type { NavItem } from './types';
 
 interface NavMenuItemProps {
@@ -373,10 +372,7 @@ export function NavMenuItem({
             <span
               aria-hidden='true'
               data-shortcut-label={shortcutLabel}
-              className={cn(
-                styles.shortcutLabel,
-                'pointer-events-none col-start-1 row-start-1 justify-self-end whitespace-nowrap text-2xs text-tertiary-token opacity-0 transition-opacity duration-(--duration-sidebar-shortcut-reveal) [[data-sidebar-shortcuts=revealed]_&]:opacity-100'
-              )}
+              className='pointer-events-none col-start-1 row-start-1 justify-self-end whitespace-nowrap text-2xs text-tertiary-token opacity-0 transition-opacity duration-(--duration-sidebar-shortcut-reveal) [[data-sidebar-shortcuts=revealed]_&]:opacity-100'
             />
           ) : null}
         </span>

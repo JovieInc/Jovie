@@ -4744,3 +4744,8 @@ html:not(.dark) .smart-link-powered-by {
 .profile-cover-accent-line {
   top: 0;
 }
+
+/* Generated text keeps visual shortcut hints out of the link's DOM label. */
+[data-app-shell-frame] [data-shortcut-label]::before {
+  content: attr(data-shortcut-label);
+}
