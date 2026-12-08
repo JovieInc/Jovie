@@ -42,9 +42,15 @@ export const PRODUCER_INPUTS = new Set([
 ]);
 // These support directories contain imported Storybook/runtime code and assets.
 const RUNTIME_SUPPORT_INPUT = /^apps\/web\/(?:tests\/fixtures|lib\/docs)\//;
+// The conservative graph follows the real library and onboarding action
+// modules as well as their Storybook mocks. Their shared upload helpers are
+// value imports, even though the mocks cut those paths in the browser.
+const SHARED_UPLOAD_SUPPORT =
+  /^apps\/web\/app\/api\/images\/upload\/lib\/(?:blob-upload|constants)\.ts$/;
 /** Mirrors the workflow's render-only eligibility, preserving its older matrix. */
 export function isRenderInput(path) {
   if (ROOT_INPUT.test(path) || PRODUCER_INPUTS.has(path)) return true;
+  if (SHARED_UPLOAD_SUPPORT.test(path)) return true;
   return (
     /^(?:apps\/web|packages|patches)\//.test(path) &&
     !/^apps\/web\/app\/(?:api|actions)\//.test(path) &&
