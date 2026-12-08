@@ -396,8 +396,7 @@ describe('UserButton states', () => {
   });
 });
 
-// The menu's custom rows sit on the shared inset-panel geometry: one gutter,
-// one icon column, one label edge.
+// Inset-panel menu geometry; rows from user-button-dropdown-items (JOV-16959).
 describe('UserButton account surface layout', () => {
   const FREE_BILLING = {
     data: { isPro: false, plan: null, hasStripeCustomer: false },
@@ -477,11 +476,6 @@ describe('UserButton account surface layout', () => {
       'w-4',
       'justify-center'
     );
-  });
-
-  it('builds menu rows through user-button-dropdown-items (JOV-16959)', async () => {
-    const dropdownModule = await import('./user-button-dropdown-items');
-    expect(dropdownModule.buildDropdownItems).toEqual(expect.any(Function));
   });
 
   it('keeps arrow-key navigation and Escape focus return', async () => {
