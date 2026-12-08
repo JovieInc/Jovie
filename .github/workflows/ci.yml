@@ -41,6 +41,10 @@ concurrency:
   # CI owns only source/combined-head deduplication. Production serialization
   # lives exclusively in production-controller.yml's repo-wide FIFO lease.
   # Main push runs use unique keys so every SHA can produce exact evidence.
+  # merge_group workflow keys stay per synthetic head (GitHub cannot key the
+  # whole workflow on queue PR in expressions). Supersession uses
+  # ci-merge-group-supersede plus PR-keyed job concurrency on heavy shards
+  # (ci-unit-tests) and ci-merge-group-live-ref gating (JOV-17037).
   group: >-
     ${{ github.workflow }}-${{
       (github.event_name == 'pull_request')
@@ -871,6 +875,40 @@ jobs:
               "repos/$REPOSITORY/actions/runs/$id/cancel" >/dev/null \
               || echo "::warning::Cancel request for run $id failed."
           done <<<"$older"
+
+  # Cheap ls-remote gate: heavy matrix jobs need this before scheduling so a
+  # superseded merge group does not burn shard minutes (JOV-17037).
+  ci-merge-group-live-ref:
+    name: Merge Group Live Ref
+    if: ${{ github.event_name == 'merge_group' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      live: ${{ steps.guard.outputs.live || 'false' }}
+      pr_number: ${{ steps.guard.outputs.pr_number || '' }}
+      reason: ${{ steps.guard.outputs.reason || '' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted live-ref helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/lib/merge-group-live-ref-guard.mjs
+            scripts/lib/merge-group-admission.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      # github-token-budget: 0 calls/run - git ls-remote auth only (no REST)
+      - name: Verify this queue ref is still live
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/merge-group-live-ref-guard.mjs
 
   ci-risk-classifier:
     # Dependency-free so fork PRs classify without waiting on a trusted job or
@@ -1708,7 +1746,7 @@ jobs:
     name: ci-fast (typecheck)
     # JOV-4477: dedicated jobs keep structural Docker/Python action setup out of
     # the typecheck path while preserving parallel hosted fan-out.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1723,7 +1761,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     steps:
@@ -1855,7 +1895,7 @@ jobs:
 
   ci-fast-remaining:
     name: ci-fast (remaining)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-remaining-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace, ci-fast-remaining-shards]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     if: &ci-fast-fanin-gate >-
@@ -1867,7 +1907,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     steps:
@@ -1890,7 +1932,7 @@ jobs:
     # remaining group, where their path-gated lane can actually run.
     # JOV-5454: live Storybook certification needs Chromium plus bounded
     # build/serve budget inside the structural lane.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -1905,7 +1947,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     strategy:
@@ -2286,7 +2330,7 @@ jobs:
     # Secret-free browser proof for public-profile visual, accessibility, and
     # runtime behavior. The aggregate makes this required on PR and merge-group
     # heads whenever the bounded profile surface selector matches.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2301,7 +2345,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     steps:
@@ -2418,7 +2464,7 @@ jobs:
   ci-profile-viewport-sweep:
     name: ci-fast (profile viewport sweep)
     # tests/e2e/profile/viewport-sweep.spec.ts; ci-fast fails closed on it.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2429,7 +2475,8 @@ jobs:
       needs.ci-lockfile-preflight.result == 'success' &&
       needs.ci-path-changes.result == 'success' &&
       (github.event_name != 'merge_group' || (needs.ci-merge-group-workspace.result == 'success' &&
-      needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true'))
+      needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+      needs.ci-merge-group-live-ref.result == 'success' && needs.ci-merge-group-live-ref.outputs.live == 'true'))
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
     steps:
@@ -2527,6 +2574,7 @@ jobs:
       [
         ci-path-changes,
         ci-merge-group-admission,
+        ci-merge-group-live-ref,
         ci-fast-typecheck,
         ci-fast-remaining,
         ci-profile-admission-browser,
@@ -2542,7 +2590,9 @@ jobs:
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     runs-on: ubuntu-latest
@@ -2567,7 +2617,7 @@ jobs:
 
   ci-promptfoo-evals:
     name: Promptfoo Evals (deterministic)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     # Model-free semantic gate: path-selected only on the exact combined head
     # and direct-main fallback. Manual dispatch may run it exhaustively.
     runs-on: ubuntu-latest
@@ -2580,7 +2630,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -2614,7 +2666,7 @@ jobs:
 
   ci-golden-eval-set:
     name: Golden Eval Set (deterministic)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     # Model-free semantic gate with the same combined-head/fallback contract.
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2626,7 +2678,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -2656,7 +2710,7 @@ jobs:
   ci-fast-structural-python:
     name: ci-fast (structural python)
     # Pytest shards + invariants/control suites off remaining's CPU-bound pool.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -2701,7 +2755,7 @@ jobs:
     # Web product lane + every @jovie/web Vitest run (~200s of the ~445s
     # CPU-bound structural sum) off remaining's pool. Chromium serves the
     # tests/unit/ci Playwright contracts; no Python/Elixir command runs here.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -2826,7 +2880,7 @@ jobs:
     name: ci-fast (structural lanes shard ${{ matrix.group }})
     # Wave 2: each group runs one pytest shard (a|b|c|d); the required fan-in
     # combines all four maps before enforcing every whole-suite coverage floor.
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -3265,7 +3319,7 @@ jobs:
   # split stays fail-closed.
   ci-build-layout:
     name: Build + Layout (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3274,7 +3328,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -3446,7 +3502,7 @@ jobs:
 
   ci-build-ovie:
     name: Ovie Build (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3455,7 +3511,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -3562,7 +3620,7 @@ jobs:
 
   ci-typecheck-ovie:
     name: Ovie Typecheck (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3571,7 +3629,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -3609,7 +3669,7 @@ jobs:
 
   ci-storybook-surfaces:
     name: Storybook Surface Matrix (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3618,7 +3678,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -3826,7 +3888,7 @@ jobs:
   # ci-apple-post-queue.
   ci-ios:
     name: iOS Fast Unit + Coverage (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-apple-post-queue]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-apple-post-queue]
     if: >-
       always() &&
       !cancelled() &&
@@ -3837,7 +3899,9 @@ jobs:
             github.event_name != 'merge_group' ||
             (
               needs.ci-merge-group-admission.result == 'success' &&
-              needs.ci-merge-group-admission.outputs.admitted == 'true'
+              needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+              needs.ci-merge-group-live-ref.result == 'success' &&
+              needs.ci-merge-group-live-ref.outputs.live == 'true'
             )
           ) &&
           needs.ci-path-changes.outputs.run_ios == 'true' &&
@@ -3869,7 +3933,7 @@ jobs:
   # recovers the deferred Mac lane via ci-apple-post-queue.
   ci-macos:
     name: Mac Build + Test (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-apple-post-queue]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-apple-post-queue]
     if: >-
       always() &&
       !cancelled() &&
@@ -3880,7 +3944,9 @@ jobs:
             github.event_name != 'merge_group' ||
             (
               needs.ci-merge-group-admission.result == 'success' &&
-              needs.ci-merge-group-admission.outputs.admitted == 'true'
+              needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+              needs.ci-merge-group-live-ref.result == 'success' &&
+              needs.ci-merge-group-live-ref.outputs.live == 'true'
             )
           ) &&
           needs.ci-path-changes.outputs.run_macos == 'true' &&
@@ -3915,7 +3981,7 @@ jobs:
   ci-cross-product-integration:
     name: Cross-Product Integration (combined)
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-storybook-surfaces, ci-ios, ci-macos]
+      [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-storybook-surfaces, ci-ios, ci-macos]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3925,7 +3991,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -5436,7 +5504,7 @@ jobs:
 
   ci-blog-content:
     name: Blog Content Qualification
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -5447,7 +5515,9 @@ jobs:
           github.event_name == 'merge_group' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     runs-on: ubuntu-latest
@@ -5531,7 +5601,7 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace]
     if: >-
       always() &&
       !cancelled() &&
@@ -5541,7 +5611,9 @@ jobs:
         (
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-admission.outputs.admitted == 'true' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       ) &&
       (
@@ -5565,6 +5637,9 @@ jobs:
       actions: read
       contents: read
     timeout-minutes: 40
+    concurrency:
+      group: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-live-ref.outputs.pr_number != '' && format('ci-heavy-pr-{0}', needs.ci-merge-group-live-ref.outputs.pr_number) || format('ci-heavy-run-{0}', github.run_id) }}
+      cancel-in-progress: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-live-ref.outputs.pr_number != '' }}
     strategy:
       # The first failing shard is sufficient to reject an exact combined head.
       # Main and ordinary manual runs stay exhaustive for post-merge diagnosis.
@@ -5810,7 +5885,7 @@ jobs:
 
   ci-exact-head-coverage-shard:
     name: Exact-head Coverage shard ${{ matrix.shard }}/4
-    needs: [ci-path-changes, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-live-ref, ci-merge-group-workspace]
     # V8 coverage for the planned related tests is CPU-bound on one 4-vCPU
     # runner (merge_group run 36260335136: 331 files, 313s step). Four
     # `vitest --shard` runners each take a disjoint quarter of the same
@@ -5826,7 +5901,9 @@ jobs:
         github.event_name == 'pull_request' ||
         (
           github.event_name == 'merge_group' &&
-          needs.ci-merge-group-workspace.result == 'success'
+          needs.ci-merge-group-workspace.result == 'success' &&
+          needs.ci-merge-group-live-ref.result == 'success' &&
+          needs.ci-merge-group-live-ref.outputs.live == 'true'
         )
       )
     runs-on: ubuntu-latest
@@ -7238,6 +7315,7 @@ jobs:
       [
         ci-path-changes,
         ci-merge-group-admission,
+        ci-merge-group-live-ref,
         ci-risk-classifier,
         ci-fast,
         ci-blog-content,
@@ -7359,6 +7437,18 @@ jobs:
             echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They do not block staging; a red Storybook still holds production (production-controller) and production-controller lighthouse-ci owns Lighthouse."
             echo "Only risk-selected database changes provision expiring Neon; preview/A11y evidence remains explicit opt-in or post-merge."
           } >> "$GITHUB_STEP_SUMMARY"
+
+          LIVE_REF_RESULT="${{ needs.ci-merge-group-live-ref.result }}"
+          LIVE_REF_LIVE="${{ needs.ci-merge-group-live-ref.outputs.live }}"
+          LIVE_REF_REASON="${{ needs.ci-merge-group-live-ref.outputs.reason }}"
+          if [[ "$LIVE_REF_RESULT" != "success" ]]; then
+            echo "::error::Merge Group Live Ref did not pass on the merge-group combined head (result: $LIVE_REF_RESULT)"
+            exit 1
+          fi
+          if [[ "$LIVE_REF_LIVE" == "false" ]]; then
+            echo "::notice::Superseded merge-group neutralized before heavy lanes: reason=${LIVE_REF_REASON:-unknown} pr=${ADMISSION_PR:-unknown} synthetic=${ADMISSION_SYNTHETIC_HEAD:-unknown}"
+            exit 0
+          fi
 
           if [[ "$ADMISSION_RESULT" == "success" && "$ADMISSION_ADMITTED" != "true" ]]; then
             if [[ "$ADMISSION_ADMITTED" == "false" && "$ADMISSION_OBSOLETE" == "true" ]]; then

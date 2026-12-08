@@ -59,6 +59,11 @@ const LEDGER = {
     kind: 'on-rebuild',
     greenGroupCalls: 0,
   },
+  'ci-merge-group-live-ref/Verify this queue ref is still live': {
+    // scripts/lib/merge-group-live-ref-guard.mjs owns this git-auth spend.
+    kind: 'owned',
+    greenGroupCalls: 0,
+  },
   'ci-secret-scan/Run secret scan': {
     kind: 'on-download-failure',
     greenGroupCalls: 0,
