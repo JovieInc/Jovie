@@ -1,5 +1,7 @@
 # apps/desktop (Electron)
 
+Crash reporting (`crashReporter` + Sentry minidump ingest) starts first in `src/main.ts` before the app is ready.
+
 This app is maintenance-only. Mac app work defaults to SwiftUI in `apps/macos` (see `.claude/rules/macos.md`).
 
 - Fix bugs and keep it secure here, but don't add new surfaces, windows, or menu-bar items.
