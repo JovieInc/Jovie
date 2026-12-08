@@ -124,7 +124,7 @@ function OperatorNavGroup({
           className={cn(
             OPERATOR_NAV_GROUP_LABEL,
             SHELL_RAIL_LABEL,
-            'flex w-full items-center gap-1 text-left hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
+            'press flex w-full items-center gap-1 text-left hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
           )}
           aria-expanded={open}
           aria-controls={groupId}
