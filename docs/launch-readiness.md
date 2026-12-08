@@ -35,7 +35,13 @@ See the [company truth](../canon/TRUTH.md#how-we-operate) for the governing rule
 
 Required contexts on `main`: `PR Ready`, `Migration Guard`, `Fork PR Gate`, `PR Size Guard`, `Company guards`. `PR Ready` on a pull request is a light aggregate (path changes, risk classifier, `ci-fast`, exact-head coverage, secret scan, Golden Path Lock, visual compare). `PR Ready` on a merge group adds unit tests, build and layout, Lighthouse for launch-gate paths, and database certification. Before this work, no browser journey was in either aggregate.
 
-### Before (main at 2026-10-24)
+### Historical audit (October 2026)
+
+The tables below record the October audit and proposed changes. Use the
+[production policy above](#when-the-golden-path-gates-production) for current
+release decisions.
+
+#### Before (main at 2026-10-24)
 
 | Step | Merge | Release | Drift alert |
 | --- | --- | --- | --- |
@@ -46,7 +52,7 @@ Required contexts on `main`: `PR Ready`, `Migration Guard`, `Fork PR Gate`, `PR 
 | 5 Fan subscribe | Not covered | Not covered | Not covered on a schedule |
 | 6 Artist sees follower in dashboard | Not covered | Not covered | Not covered |
 
-### After this work (state at 2026-10-25 02:30Z)
+#### After this work (state at 2026-10-25 02:30Z)
 
 | Step | Merge | Release | Drift alert |
 | --- | --- | --- | --- |
@@ -65,7 +71,9 @@ Steps 5 and 6 are the open gaps. The blocking journey ends at checkout; it does 
 
 ## The bar
 
-The path is launch-ready when all of these hold.
+The path is launch-ready when all of these hold. These criteria describe the
+launch bar. During pre-MVP releases, the complete journey follows the
+[report-only production policy](#when-the-golden-path-gates-production).
 
 1. **Every step has a blocking check at merge and at release.** Each of the six steps above has at least one check in the merge-group `PR Ready` and one in the release path, and the controller promotes or rolls back on its result. A check that is dispatch-only, `continue-on-error`, path-selected away, or warn-only does not count.
 2. **Every blocking check has a deliberate-red proof.** A recorded run (or test) in which the regression is injected and the gate fails. The proof is linked from the PR that introduced the gate.
