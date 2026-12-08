@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { GET as redirectLegacyLink } from '@/app/drop/[token]/route';
 import LibrarySharePage, { generateMetadata } from '@/app/launch/[token]/page';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import { hasLibraryShareDropAccess } from '@/lib/library-share/access';
@@ -142,14 +143,16 @@ describe('web-171 library share drop source contract', () => {
   });
 
   it('permanently redirects previously shared links to the launch route', async () => {
-    const nextConfigModule = await import('../../../next.config.js');
-    const nextConfig = nextConfigModule.default ?? nextConfigModule;
+    const token = 'aBc123_-';
+    const response = await redirectLegacyLink(
+      new Request(`https://jov.ie/drop/${token}?utm_source=share`),
+      { params: Promise.resolve({ token }) }
+    );
 
-    expect(await nextConfig.redirects()).toContainEqual({
-      source: '/drop/:token',
-      destination: '/launch/:token',
-      permanent: true,
-    });
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe(
+      `https://jov.ie/launch/${token}?utm_source=share`
+    );
   });
 
   it('keeps token lookup and passphrase access in the server route', () => {

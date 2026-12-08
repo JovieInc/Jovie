@@ -49,6 +49,7 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'developers',
   'device-bezels',
   'download',
+  'drop',
   'electron-runtime-init.js',
   'email-signature',
   'engineering',
