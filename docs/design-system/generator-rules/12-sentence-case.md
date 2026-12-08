@@ -1,6 +1,6 @@
 # 12 — Sentence case (copy authority)
 
-**CI:** `no-uppercase-ratchet` (ASR-022)  
+**CI:** `no-uppercase-ratchet` (ASR-022)
 **Primitive:** `DESIGN.md` Text Casing · `docs/writing/SURFACE_COVERAGE.md`
 
 ## Do this

@@ -1,6 +1,6 @@
 # 07 — Count consistency
 
-**CI:** `canonical-nav-metric-ratchet` · `shrink-only-count-ratchet`  
+**CI:** `canonical-nav-metric-ratchet` · `shrink-only-count-ratchet`
 **Primitive:** `ContentMetricRow` / `MeasuredValue` · tabular-nums on counts
 
 ## Do this

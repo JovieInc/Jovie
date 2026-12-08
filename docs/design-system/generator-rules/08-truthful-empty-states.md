@@ -1,6 +1,6 @@
 # 08 — Truthful empty states
 
-**CI:** `component-family-ratchet` (empty) · `app-screen-registry`  
+**CI:** `component-family-ratchet` (empty) · `app-screen-registry`
 **Primitive:** `@jovie/ui` / `component.empty-state` · `EmptyState` molecule
 
 ## Do this

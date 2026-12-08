@@ -1,6 +1,6 @@
 # 04 — No inserted content (unexpected layout shift)
 
-**CI:** `layout-stability-policy` · component certificate `layout-stability`  
+**CI:** `layout-stability-policy` · component certificate `layout-stability`
 **Primitive:** reserved geometry, skeletons, overlays — see `DESIGN.md` Layout Shift Prevention
 
 ## Do this

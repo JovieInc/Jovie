@@ -1,6 +1,6 @@
 # 15 — No keyboard shortcuts in tooltips
 
-**CI:** `design:tooltip-copy:check` · `TooltipShortcut` tests  
+**CI:** `design:tooltip-copy:check` · `TooltipShortcut` tests
 **Primitive:** `packages/copy/tooltip-copy-audit` · command palette for chords
 
 ## Do this
