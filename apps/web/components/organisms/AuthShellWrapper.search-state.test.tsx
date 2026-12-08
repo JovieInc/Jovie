@@ -13,12 +13,12 @@ import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardData
 import { APP_ROUTES } from '@/constants/routes';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
 import { useKeyboardShortcuts } from '@/contexts/KeyboardShortcutsContext';
-import { AuthShellWrapper } from './AuthShellWrapper';
 import {
   closeSearchDialog,
   openSearchDialog,
   searchStateDashboard,
-} from './AuthShellWrapper.search-state.test-support';
+} from '@/tests/unit/organisms/AuthShellWrapper.search-state.test-support';
+import { AuthShellWrapper } from './AuthShellWrapper';
 import { OPEN_COMMAND_PALETTE_EVENT } from './command-palette-events';
 
 const {
