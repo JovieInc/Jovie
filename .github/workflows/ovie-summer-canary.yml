@@ -23,9 +23,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   canary:
     name: Summer fast chat canary
-    if: ${{ vars.E2E_PROD_SUMMER_CANARY == 'true' }}
+    needs: prod-pause
+    if: ${{ vars.E2E_PROD_SUMMER_CANARY == 'true' && needs.prod-pause.outputs.skip_prod_http != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

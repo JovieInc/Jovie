@@ -27,6 +27,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  prod-pause:
+    if: ${{ github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   guard:
     name: Reject Summer deployment pins
     runs-on: ubuntu-latest
@@ -69,9 +77,14 @@ jobs:
 
   check:
     name: Check production Summer identity
-    needs: guard
+    needs: [prod-pause, guard]
     # A red pin guard must not hide an identity regression on the schedule.
-    if: ${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    if: >-
+      ${{ always() &&
+      needs.guard.outputs.identity == 'true' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      (needs.prod-pause.result == 'skipped' || needs.prod-pause.outputs.skip_prod_http != 'true') }}
     permissions:
       contents: read
       id-token: write
