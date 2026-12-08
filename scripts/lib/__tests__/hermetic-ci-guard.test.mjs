@@ -36,6 +36,7 @@ describe('hermetic-ci-guard', () => {
     ])
       expect(networkIn(call), call).toBeGreaterThan(0);
     expect(networkIn("vi.mock('stripe'); new Stripe(key)")).toBe(0);
+    expect(networkIn("vi.mock('unrelated'); new Stripe(key)")).toBe(1);
   });
   it('network: flags a live host, passes loopback, reserved names and a replaced transport', () => {
     expect(networkIn("await fetch('https://api.github.com/zen');")).toBe(1);

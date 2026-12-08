@@ -62,18 +62,29 @@ const PY_NETWORK_CONTROL =
   /\bpatch(?:\.object)?\(|\bmonkeypatch\b|\bresponses\.|\brespx\b|\brequests_mock\b|\bhttpretty\b|\bvcr\b/u;
 
 const SDK_CALL =
-  /\bnew\s+(?:Stripe|OpenAI|Anthropic|Resend|Redis|Sentry|Statsig|Neon|GoogleGenerativeAI)\s*\(|\b(?:Redis\.fromEnv|createClient|createOpenAI|createAnthropic|createGateway)\s*\(/gu;
+  /\bnew\s+(?:Stripe|OpenAI|Anthropic|Resend|Redis|Sentry|Statsig|Neon|GoogleGenerativeAI)\s*\(|\b(?:Redis\.fromEnv|createOpenAI|createAnthropic|createGateway)\s*\(/gu;
 
 /** Literal calls, SDK constructors and provider hosts without a mock transport. */
 export function networkIn(text, lang = 'js') {
   const code = stripComments(text, lang);
   const control = lang === 'py' ? PY_NETWORK_CONTROL : JS_NETWORK_CONTROL;
-  if (control.test(code)) return 0;
-  let sites = count(code, lang === 'py' ? PY_LIVE_CALL : JS_LIVE_CALL);
-  if (lang !== 'py') sites += countDraws(code, SDK_CALL, lang);
+  const controlled = control.test(code);
+  let sites = controlled
+    ? 0
+    : count(code, lang === 'py' ? PY_LIVE_CALL : JS_LIVE_CALL);
+  if (lang !== 'py') {
+    // An unrelated module mock does not replace an SDK's transport.
+    const sdkCode = code.replace(
+      /\b(?:vi|jest)\.mock\(\s*['"](?!stripe['"]|openai['"]|@anthropic-ai\/sdk['"]|resend['"]|@upstash\/redis['"]|(?:node:)?(?:https?|net|tls)['"]|[^'"]*\/stripe\/client['"])[^'"]+['"]/gu,
+      'mockOther('
+    );
+    if (!JS_NETWORK_CONTROL.test(sdkCode))
+      sites += countDraws(code, SDK_CALL, lang);
+  }
   // Host constants catch variable URLs; do not count a literal call twice.
   for (const host of providerHosts) {
     if (
+      !controlled &&
       lang !== 'py' &&
       /\b(?:fetch|axios\.\w+|https?\.(?:get|request))\(\s*[a-zA-Z_$]/u.test(
         code
