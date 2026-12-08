@@ -107,7 +107,7 @@ export const LibraryCatalogStatusCell = memo(function LibraryCatalogStatusCell({
   readonly asset: LibraryReleaseAsset;
 }) {
   return (
-    <span className='flex h-6 items-center'>
+    <span className='flex h-8 items-center justify-center'>
       <LibraryStatusGlyph asset={asset} />
     </span>
   );

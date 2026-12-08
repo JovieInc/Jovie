@@ -47,3 +47,15 @@ gates only** — they route agents; they do not land those product changes.
 Green CI on the head you ship, user-visible behavior matches the done-check,
 and design debt is recorded (drift ledger, bindings, or a follow-up issue) —
 not “waited for Pen first.”
+
+## Work surface (`/app/library`) ratchets
+
+Broader shell crawl invariants live in the DSC-22 lane; these Vitest source
+contracts lock the 2026-12-07 Work popover/list/footer fixes without waiting
+on Pen:
+
+| Invariant | Ratchet |
+| --- | --- |
+| Footer account menu opens above the dock trigger with start alignment and collision-aware max height | `USER_ACCOUNT_MENU_FOOTER_PLACEMENT` + `work-surface-ui-ratchet.test.ts` |
+| Dense list rows: artwork and status glyph share the 32px row column | `work-surface-ui-ratchet.test.ts` |
+| Footer status copy pluralizes the total noun (`21 of 28 Items`) | `library-status-bar.test.ts`, `formatLibraryStatusLabel` |
