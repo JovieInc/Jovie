@@ -32,6 +32,7 @@ import {
   WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
+import { pinLegacyFirstAttemptBase } from './source-validation-pinned-base.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 import {
   assertReferencePackStep,
@@ -377,7 +378,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition),
+        kept.map(normalizeWebPartition).map(pinLegacyFirstAttemptBase),
         `${id}: ${name}`
       );
     }

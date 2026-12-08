@@ -8,6 +8,7 @@ import {
   PREPARE_MERGED,
 } from './source-validation-migration-constants.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** One immutable live base is an owned migration; require its full resolver
  * and every binding before comparing the old job objects below.
  * @param {Workflow} workflow
@@ -193,4 +194,31 @@ test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
     }
   }
   delete workflow.jobs['source-base'];
+}
+
+// Migrate only the old advisory command in the base workflow. Preserve all
+// other step fields, including its lane, head check, and advisory status.
+/** @param {Step} step */
+export function pinLegacyFirstAttemptBase(step) {
+  if (step.name !== 'Agent first-attempt invariants (advisory)') return step;
+  const legacy = [
+    'git fetch --no-tags origin "${{ github.base_ref }}"',
+    'base="$(git rev-parse \'origin/${{ github.base_ref }}^{commit}\')"',
+    'GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt',
+  ].join('\n');
+  if (!step.run?.includes(legacy)) return step;
+  return {
+    ...step,
+    env: {
+      ...step.env,
+      GITHUB_BASE_SHA: '${{ github.event.pull_request.base.sha }}',
+    },
+    run: step.run.replace(
+      legacy,
+      [
+        '# Reuse the event base pinned above so later control proofs see the same ref.',
+        'GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt',
+      ].join('\n')
+    ),
+  };
 }
