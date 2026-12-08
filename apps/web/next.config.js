@@ -77,9 +77,8 @@ const nextConfig = {
   outputFileTracingRoot: isVercelPreview
     ? undefined
     : path.join(__dirname, '../../'),
-  // Request-time readers build data paths dynamically, so NFT cannot infer
-  // their files. List only the data they read; the broad directory entries
-  // are small content, chat-topic and chat-skill catalogs.
+  // Include only runtime files that NFT cannot infer, such as chat catalogs
+  // and the encoder binary used by attachment confirmation.
   // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
   outputFileTracingIncludes: {
     '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
@@ -99,6 +98,7 @@ const nextConfig = {
     ],
     '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
+    '/api/chat/files/confirm': ['node_modules/ffmpeg-static/ffmpeg*'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],
     '/api/admin/outbound/readiness': [
@@ -753,7 +753,7 @@ const nextConfig = {
   // restores the original require path so Vercel's tracer includes the correct
   // linux-x64 or linux-arm64 binary in the serverless function bundle.
   // See JOV-2322.
-  serverExternalPackages: ['@statsig/statsig-node-core'],
+  serverExternalPackages: ['@statsig/statsig-node-core', 'ffmpeg-static'],
   experimental: {
     // GitHub-hosted ubuntu-latest/24.04 runners are 4 vCPU / 16 GB RAM — cap
     // at 4 (was 2, which halved build parallelism; revert to 2 if OOM recurs).

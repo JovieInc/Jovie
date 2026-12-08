@@ -341,6 +341,7 @@
     "dotenv": "^18.0.9",
     "drizzle-orm": "0.45.4",
     "exceljs": "4.4.0",
+    "ffmpeg-static": "5.3.0",
     "flags": "^4.4.0",
     "heic2any": "^0.0.4",
     "import-in-the-middle": "3.6.0",
