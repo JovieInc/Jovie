@@ -279,7 +279,7 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat', '/app/contacts'],
+      routes: ['/app/chat', '/app/contacts', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
