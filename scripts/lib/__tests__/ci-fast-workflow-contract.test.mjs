@@ -1810,7 +1810,7 @@ describe('ci-fast bounded parallel workflow', () => {
         const [selector] = selectors;
         expect(block).toContain(`name: ${jobName}`);
         expect(block).toMatch(
-          /needs: \[ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace\]/
+          /needs: \[ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace\]/
         );
         expect(block).not.toContain('always()');
         // Aliased gate jobs share remaining's anchored condition verbatim.
@@ -2245,7 +2245,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(preflight).not.toMatch(/\bpnpm (?:exec|install|run)\b/);
     for (const { jobId, nextJobId } of HOSTED_GROUP_JOBS) {
       expect(jobBlock(jobId, nextJobId)).toMatch(
-        /needs: \[ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace\]/
+        /needs: \[ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace\]/
       );
     }
   });
@@ -2755,14 +2755,14 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).not.toContain('ci-fast-typecheck');
 
     expect(aggregate).toMatch(
-      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-merge-group-live-ref,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
     );
     expect(aggregate).toMatch(/^  ci-fast:\n    name: ci-fast$/m);
     expect(aggregate).toMatch(/if: >-\s+always\(\)/);
     expect(aggregate).toMatch(/needs\.ci-path-changes\.result == 'success'/);
     expect(aggregate).toMatch(/github\.event_name != 'merge_group'/);
     expect(aggregate).toMatch(
-      /needs\.ci-merge-group-admission\.result == 'success'/
+      /needs\.ci-merge-group-admission\.result == 'success'[\s\S]*needs\.ci-merge-group-live-ref\.outputs\.live == 'true'/
     );
     expect(aggregate).toMatch(
       /TYPECHECK_RESULT: \$\{\{ needs\.ci-fast-typecheck\.result \}\}/
