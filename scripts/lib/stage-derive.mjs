@@ -29,8 +29,13 @@ export function laneFor(pr) {
     : (pr?.author ?? 'other');
 }
 // `shaMergedAt` wins over the head-commit time: a merge-group commit exists
-// before the PR is merged.
-export function releaseGenerations(controllers, shaMergedAt = new Map()) {
+// before the PR is merged. Generations whose commit time is unknown are skipped
+// instead of poisoning the sort order with NaN.
+export function releaseGenerations(
+  controllers,
+  shaMergedAt = new Map(),
+  commitTimes = new Map()
+) {
   const generations = [];
   for (const run of controllers?.production ?? []) {
     const jobs = run.jobs ?? [];
@@ -39,9 +44,15 @@ export function releaseGenerations(controllers, shaMergedAt = new Map()) {
     const promote = ok(n => n.endsWith('Promote to Production'));
     const verified = ok(n => n === 'Production Verified');
     if (!promote && !verified) continue;
+    const headCommitAt =
+      shaMergedAt.get(run.headSha) ??
+      commitTimes.get(run.headSha) ??
+      run.headCommitAt ??
+      null;
+    if (!Number.isFinite(ms(headCommitAt))) continue;
     generations.push({
       sha: run.headSha,
-      headCommitAt: shaMergedAt.get(run.headSha) ?? run.headCommitAt,
+      headCommitAt,
       promoteStartedAt: promote?.startedAt ?? null,
       deployedAt: promote?.completedAt ?? null,
       verifiedAt: verified?.completedAt ?? null,
@@ -51,8 +62,16 @@ export function releaseGenerations(controllers, shaMergedAt = new Map()) {
   return generations.sort((a, b) => ms(a.headCommitAt) - ms(b.headCommitAt));
 }
 function firstGeneration(generations, mergedAt, field) {
+  const mergedMs = ms(mergedAt);
+  if (!Number.isFinite(mergedMs)) return null;
   const candidates = generations
-    .filter(g => g[field] && ms(g.headCommitAt) >= ms(mergedAt))
+    .filter(
+      g =>
+        g[field] &&
+        Number.isFinite(ms(g.headCommitAt)) &&
+        ms(g.headCommitAt) >= mergedMs &&
+        ms(g[field]) >= mergedMs
+    )
     .sort((a, b) => ms(a[field]) - ms(b[field]));
   return candidates[0] ?? null;
 }
@@ -80,9 +99,58 @@ export function deriveShippingEvents(
   { prs, linearIssues = {}, generations = [], feed = new Map() },
   manifest
 ) {
+  const mergedPrs = (prs ?? [])
+    .filter(pr => pr?.mergedAt)
+    .map(pr => ({
+      pr,
+      linearId: linearIdFor(pr),
+      deployed: firstGeneration(generations, pr.mergedAt, 'deployedAt'),
+      verified: firstGeneration(generations, pr.mergedAt, 'verifiedAt'),
+    }));
+
+  // Multi-PR / umbrella issue guard (JOV-16429): only the first merged PR on an
+  // issue carries its original intake dwell, and only the latest verified PR
+  // before a Linear `completed` transition carries `verified -> closed` lag.
+  const firstPrByIssue = new Map();
+  const closingByPr = new Map();
+  const prsByIssue = new Map();
+  for (const row of mergedPrs) {
+    if (!row.linearId) continue;
+    const list = prsByIssue.get(row.linearId) ?? [];
+    list.push(row);
+    prsByIssue.set(row.linearId, list);
+  }
+  for (const [linearId, rows] of prsByIssue) {
+    const sortedByMerge = [...rows].sort(
+      (a, b) => ms(a.pr.mergedAt) - ms(b.pr.mergedAt)
+    );
+    firstPrByIssue.set(linearId, sortedByMerge[0].pr.number);
+    const issue = linearIssues[linearId];
+    if (!issue) continue;
+    const completions = (issue.history ?? [])
+      .filter(h => h.toType === 'completed' && Number.isFinite(ms(h.at)))
+      .map(h => h.at)
+      .sort((a, b) => ms(a) - ms(b));
+    let prevCompletionMs = -Infinity;
+    for (const doneAt of completions) {
+      const doneMs = ms(doneAt);
+      const candidates = rows
+        .filter(
+          r =>
+            r.verified?.verifiedAt &&
+            ms(r.verified.verifiedAt) > prevCompletionMs &&
+            ms(r.verified.verifiedAt) <= doneMs
+        )
+        .sort((a, b) => ms(b.verified.verifiedAt) - ms(a.verified.verifiedAt));
+      if (candidates[0] && !closingByPr.has(candidates[0].pr.number)) {
+        closingByPr.set(candidates[0].pr.number, doneAt);
+      }
+      prevCompletionMs = doneMs;
+    }
+  }
+
   const events = [];
-  for (const pr of prs ?? []) {
-    if (!pr?.mergedAt) continue;
+  for (const { pr, linearId, deployed, verified } of mergedPrs) {
     const entityId = `${pr.repository}#${pr.number}`;
     const prUrl = `https://github.com/${pr.repository}/pull/${pr.number}`;
     // Truncation drops the newest events, so ready/queued would be invented.
@@ -102,31 +170,18 @@ export function deriveShippingEvents(
       stamp('queued', latest(before('added_to_merge_queue')), prUrl),
       stamp('merged', pr.mergedAt, prUrl),
     ];
-    const deployed = firstGeneration(generations, pr.mergedAt, 'deployedAt');
     if (deployed)
       stamps.push(stamp('deployed', deployed.deployedAt, deployed.runUrl));
-    const verified = firstGeneration(generations, pr.mergedAt, 'verifiedAt');
     if (verified)
       stamps.push(stamp('verified', verified.verifiedAt, verified.runUrl));
-    const linearId = linearIdFor(pr);
     const issue = linearId ? linearIssues[linearId] : null;
-    // closed: the Linear issue reached Done after production verification, so
-    // verified -> closed measures closure lag and a verified-but-open issue
-    // shows as an open verified stage.
-    if (issue && verified?.verifiedAt) {
-      const doneAt = earliest(
-        (issue.history ?? [])
-          .filter(
-            h => h.toType === 'completed' && ms(h.at) >= ms(verified.verifiedAt)
-          )
-          .map(h => h.at)
+    const doneAt = closingByPr.get(pr.number) ?? null;
+    if (issue && verified?.verifiedAt && doneAt) {
+      stamps.push(
+        stamp('closed', doneAt, `https://linear.app/jovie/issue/${linearId}`)
       );
-      if (doneAt)
-        stamps.push(
-          stamp('closed', doneAt, `https://linear.app/jovie/issue/${linearId}`)
-        );
     }
-    if (issue?.createdAt) {
+    if (issue?.createdAt && firstPrByIssue.get(linearId) === pr.number) {
       const url = `https://linear.app/jovie/issue/${linearId}`;
       const toType = type =>
         earliest(
@@ -306,7 +361,12 @@ export function deriveStageEvents(raw, manifest) {
       .filter(pr => pr?.mergeCommitSha && pr.mergedAt)
       .map(pr => [pr.mergeCommitSha, pr.mergedAt])
   );
-  const generations = releaseGenerations(raw?.controllers, shaMergedAt);
+  const commitTimes = new Map(Object.entries(raw?.controllerCommitTimes ?? {}));
+  const generations = releaseGenerations(
+    raw?.controllers,
+    shaMergedAt,
+    commitTimes
+  );
   const derived = new Set([
     'shipping',
     'remediation',
