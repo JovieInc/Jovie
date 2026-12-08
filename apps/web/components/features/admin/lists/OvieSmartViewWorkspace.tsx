@@ -109,7 +109,7 @@ export function OvieSmartViewWorkspace({
         emptyState={
           <TableEmptyState
             icon={<ListFilter className='h-5 w-5' aria-hidden='true' />}
-            heading='No creators match your search'
+            heading='No Creators Match Your Search'
           />
         }
       />

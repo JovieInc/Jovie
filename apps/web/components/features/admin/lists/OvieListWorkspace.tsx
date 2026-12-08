@@ -282,7 +282,7 @@ export function OvieListWorkspace({ listId }: { readonly listId: string }) {
                 emptyState={
                   <TableEmptyState
                     icon={<Users className='h-5 w-5' aria-hidden='true' />}
-                    heading='No creators match your search'
+                    heading='No Creators Match Your Search'
                   />
                 }
               />
