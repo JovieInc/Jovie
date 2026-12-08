@@ -7,9 +7,11 @@ import test from 'node:test';
 import {
   keyMatches,
   pathKeys,
+  pathSelectsWebSourceReadGuard,
   selectSourceReadTests,
   sourceReadRunnerArgs,
   sourceReadTests,
+  WEB_SOURCE_READ_GUARD_INPUTS,
 } from '../web-source-read-tests.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -192,6 +194,59 @@ test('selects only disk-reading tests whose keys name a changed path', () => {
 
 // Guards that ejected merge groups after a green PR CI (7 days to 10-12),
 // with the path the culprit PR changed.
+test('guard inputs are a superset of every merge-group ejection path we recovered', () => {
+  for (const changed of [
+    'apps/web/app/app/(shell)/admin/inbox/page.tsx',
+    'apps/web/tests/e2e/storybook-new-surface.spec.ts',
+    'apps/web/styles/tailwind-foundation.css',
+    'apps/web/components/organisms/NewPanel.tsx',
+    'README.md',
+    'package.json',
+    '.github/workflows/ci.yml',
+    'scripts/ci-fast-lanes.mjs',
+    'packages/ui/src/button.tsx',
+    'canon/invariants.jsonl',
+    'docs/marketing/guide.md',
+    'AGENTS.md',
+  ]) {
+    assert.ok(
+      WEB_SOURCE_READ_GUARD_INPUTS.test(changed),
+      `prefilter must admit ${changed}`
+    );
+    assert.ok(
+      pathSelectsWebSourceReadGuard(changed),
+      `helper must admit ${changed}`
+    );
+  }
+  for (const outside of [
+    'apps/ios/Jovie/App.swift',
+    'apps/macos/Jovie/App.swift',
+    '.github/MERGE_QUEUE.md',
+    'LICENSE',
+    '.agents/skills/gstack/README.md',
+  ]) {
+    assert.ok(
+      !WEB_SOURCE_READ_GUARD_INPUTS.test(outside),
+      `prefilter may skip ${outside}`
+    );
+  }
+});
+
+test('when every changed path is outside selection roots, the CLI skips the catalog walk', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      join(ROOT, 'scripts/lib/web-source-read-tests.mjs'),
+      '--list',
+      'apps/ios/Jovie/App.swift',
+    ],
+    { cwd: ROOT, encoding: 'utf8' }
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /diff outside selection roots/);
+  assert.doesNotMatch(result.stdout, /^tests\//m);
+});
+
 test('selects the guards that escaped PR CI for the paths that broke them', () => {
   const tests = sourceReadTests(ROOT);
   for (const [guard, changed] of [

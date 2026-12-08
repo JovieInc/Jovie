@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BookLandingPage, formatBookMetaLine } from './BookLandingPage';
 import { DEMO_BOOK_LANDING } from './demo-book';
@@ -66,6 +67,21 @@ describe('BookLandingPage', () => {
       expect(glyph.getAttribute('class') ?? '').not.toContain(
         'text-muted-foreground'
       );
+  });
+
+  it('opens the menu and share drawer on demand', async () => {
+    const user = userEvent.setup();
+    render(<BookLandingPage {...DEMO_BOOK_LANDING} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /menu/i }));
+    const menu = await screen.findByRole('dialog', { name: 'Menu' });
+    within(menu).getByRole('button', { name: 'Share' }).focus();
+    await user.keyboard('{Enter}');
+    const share = await screen.findByRole('dialog', { name: 'Share' });
+    expect(
+      await within(share).findByRole('button', { name: 'Copy Link' })
+    ).toBeInTheDocument();
   });
 
   it('formats the meta line from what is known', () => {

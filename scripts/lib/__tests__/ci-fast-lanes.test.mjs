@@ -48,6 +48,7 @@ import {
   VALIDATION_LIFECYCLE_COVERAGE_COMMAND,
   webCiContractTestsCommand,
 } from '../../ci-fast-lanes.mjs';
+import { WEB_SOURCE_READ_GUARD_INPUTS } from '../web-source-read-tests.mjs';
 
 it('selects capacity behavior and coverage on collector, fixture and registry changes', () => {
   for (const file of [
@@ -2364,7 +2365,9 @@ describe('source-read guard selection', () => {
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
-      'web-source-read-tests',
+      ...(WEB_SOURCE_READ_GUARD_INPUTS.test(path)
+        ? ['web-source-read-tests']
+        : []),
       'script-contracts',
       ...(/^(?:apps\/web\/components\/|packages\/ui\/)/u.test(path)
         ? ['ui-story-coverage-allowlist']

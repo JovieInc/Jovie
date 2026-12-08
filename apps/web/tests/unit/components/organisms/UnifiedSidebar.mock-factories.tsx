@@ -29,6 +29,7 @@ export function nextLinkMock() {
 export function nextNavigationMock() {
   return {
     usePathname: () => unifiedPathnameMock(),
+    useSearchParams: () => new URLSearchParams(),
     useParams: () => ({}),
     useRouter: () => ({
       push: vi.fn(),
@@ -80,6 +81,7 @@ export function headerSearchSurfaceMock() {
 }
 
 export async function userButtonMock() {
+  const { BrandLogo } = await import('@/components/atoms/BrandLogo');
   return {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
@@ -87,12 +89,14 @@ export async function userButtonMock() {
       readonly canSwitchWorkspaces?: boolean;
     }) => {
       userButtonPropsMock(props);
-      return props.footerStatus ? (
+      return props.footerStatus || props.showUserInfo ? (
         <button
           type='button'
           data-testid='user-button'
-          aria-label='Open user menu'
-        />
+          aria-label='Tim White account'
+        >
+          <BrandLogo size='control' aria-hidden />
+        </button>
       ) : (
         <div data-testid='user-button' />
       );
@@ -150,14 +154,6 @@ export async function sidebarDockBridgeMock() {
                 : undefined
             }
           />
-          {!props.penRail && (
-            <UserButton
-              showUserInfo
-              footerStatus={{}}
-              canSwitchWorkspaces={props.canSwitchWorkspaces}
-              profileHref={props.profileHref}
-            />
-          )}
         </>
       );
     },

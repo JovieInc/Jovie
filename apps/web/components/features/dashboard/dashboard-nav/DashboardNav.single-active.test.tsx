@@ -129,16 +129,17 @@ describe('DashboardNav selection', () => {
     expectAtMostOneSelected(`${APP_ROUTES.DASHBOARD} -> Audience pending`);
   });
 
-  it('drops the Home row when the header bell owns the inbox', () => {
+  it('keeps the Home nav row and hides the sidebar bell when the header owns inbox', () => {
     setRoute(APP_ROUTES.DASHBOARD);
     renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
-    expect(
-      screen.queryByRole('link', { name: 'Home' })
-    ).not.toBeInTheDocument();
+    expect(document.querySelector('[data-inbox-attention]')).toBeNull();
+    expect(screen.getByRole('link', { name: /^Home$/ })).toHaveAttribute(
+      'href',
+      APP_ROUTES.DASHBOARD
+    );
     expect(
       document.querySelector('[data-navigation-item-id="home"]')
-    ).toBeNull();
-    // New Chat still reaches the app from the rail.
-    expect(screen.getByRole('link', { name: 'New Chat' })).toBeVisible();
+    ).toBeInstanceOf(HTMLElement);
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 });
