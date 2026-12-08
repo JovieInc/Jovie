@@ -86,6 +86,21 @@ describe('app render fixture routing', () => {
     });
   });
 
+  it('captures the Growth Board and populated leaderboard for the Growth change', () => {
+    const growth = 'apps/web/app/app/(shell)/admin/growth';
+    const plan = routeChangedFiles([
+      `${growth}/page.tsx`,
+      `${growth}/OfferLeaderboard.tsx`,
+      `${growth}/OfferLeaderboard.stories.tsx`,
+    ]);
+
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=admin-growth-board--desktop&viewMode=story',
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Costs page, ledger and reader changes to the same alert story', () => {
     const costsFiles = [
       'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
