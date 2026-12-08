@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: () => (
-    <TooltipShortcut label='Open command palette' shortcut='⌘K' defaultOpen>
+    <TooltipShortcut label='Open command palette' defaultOpen>
       <Button variant='ghost'>Command</Button>
     </TooltipShortcut>
   ),
@@ -33,7 +33,7 @@ export const RichExplanation: Story = {
   ),
 };
 
-export const PartialWithoutShortcut: Story = {
+export const IconTrigger: Story = {
   render: () => (
     <TooltipShortcut label='Bold' defaultOpen>
       <Button variant='ghost' size='icon' aria-label='Bold'>
@@ -41,21 +41,12 @@ export const PartialWithoutShortcut: Story = {
       </Button>
     </TooltipShortcut>
   ),
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Optional shortcut omitted: the tooltip shows the label alone and renders no empty keycap.',
-      },
-    },
-  },
 };
 
 export const LongContent: Story = {
   render: () => (
     <TooltipShortcut
       label='Share the public profile link with your fans, collaborators and label team'
-      shortcut='⌘⇧S'
       contentVariant='rich'
       defaultOpen
       side='bottom'
@@ -63,14 +54,6 @@ export const LongContent: Story = {
       <Button variant='secondary'>Share</Button>
     </TooltipShortcut>
   ),
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'A long label with a shortcut in the rich contract wraps within the tooltip width while the keycap keeps its size.',
-      },
-    },
-  },
 };
 
 export const Rtl: Story = {
@@ -78,7 +61,6 @@ export const Rtl: Story = {
     <div dir='rtl'>
       <TooltipShortcut
         label='مشاركة رابط الملف الشخصي العام مع المعجبين'
-        shortcut='⌘⇧S'
         contentVariant='rich'
         defaultOpen
         side='bottom'
@@ -89,12 +71,4 @@ export const Rtl: Story = {
       </TooltipShortcut>
     </div>
   ),
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Right-to-left label with a shortcut: the Arabic text wraps in the rich contract and the keycap stays attached at the end.',
-      },
-    },
-  },
 };

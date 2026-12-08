@@ -41,7 +41,7 @@ describe('ActionBar', () => {
     const onClick = vi.fn();
     render(
       bar(
-        <ActionBarItem tooltipLabel='Display options' shortcut='V'>
+        <ActionBarItem tooltipLabel='Display options'>
           <ActionBarButton
             label='Display'
             icon={<Settings2 aria-hidden='true' />}
@@ -69,9 +69,9 @@ describe('ActionBar', () => {
 
   it.each([
     [
-      'with shortcuts',
+      'with tooltip',
       bar(
-        <ActionBarItem tooltipLabel='Display options' shortcut='V'>
+        <ActionBarItem tooltipLabel='Display options'>
           <ActionBarButton
             label='Display'
             icon={<Settings2 aria-hidden='true' />}

@@ -77,7 +77,7 @@ describe('tooltip copy scanner', () => {
       `<SimpleTooltip content='${long}'><b /></SimpleTooltip>`,
       `<SimpleTooltip content={\`${long}\`}><b /></SimpleTooltip>`,
       `<Tooltip label={on ? 'Hide' : '${long}'}><b /></Tooltip>`,
-      `<TooltipShortcut label='${long}' shortcut='⌘B'><b /></TooltipShortcut>`,
+      `<TooltipShortcut label='${long}'><b /></TooltipShortcut>`,
       `<Tooltip><TooltipContent>${long}</TooltipContent></Tooltip>`,
       `<IconButton tooltip='${long}' />`,
       `<StatusGlyph tooltipLabel='${long}' />`,

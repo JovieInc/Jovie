@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Kbd,
   TooltipContent,
   TooltipProvider,
   Tooltip as TooltipRoot,
@@ -24,13 +23,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ShortcutHint } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 
 export interface TooltipProps {
   readonly children: ReactNode;
   readonly label: string;
-  readonly shortcut?: ShortcutHint;
   readonly side?: 'top' | 'bottom' | 'right' | 'left';
   readonly align?: 'start' | 'center' | 'end';
   readonly disabled?: boolean;
@@ -114,7 +111,6 @@ function getTriggerChild({
 export function Tooltip({
   children,
   label,
-  shortcut,
   side = 'bottom',
   align = 'center',
   disabled = false,
@@ -204,11 +200,6 @@ export function Tooltip({
           sideOffset={sideOffset}
         >
           <span className='min-w-0 break-words'>{label}</span>
-          {shortcut ? (
-            <Kbd variant='tooltip' className='shrink-0'>
-              {shortcut.keys}
-            </Kbd>
-          ) : null}
         </TooltipContent>
       </TooltipRoot>
     </TooltipProvider>

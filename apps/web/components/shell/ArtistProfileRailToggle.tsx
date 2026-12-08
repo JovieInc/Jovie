@@ -5,8 +5,6 @@
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
-import { RIGHT_RAIL_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useRightRailKeyboardShortcut';
-
 /**
  * Shell header control for opening/closing the artist profile right rail on
  * home + chat routes. Uses preview-panel state so the rail stays mounted and
@@ -39,7 +37,6 @@ export function ArtistProfileRailToggle({
       }
       closedLabel={`Show ${primaryName} profile`}
       onToggle={toggle}
-      shortcut={RIGHT_RAIL_KEYBOARD_SHORTCUT_BARE}
       dataTestId='artist-profile-rail-toggle'
       iconTestId='artist-profile-rail-icon'
     />

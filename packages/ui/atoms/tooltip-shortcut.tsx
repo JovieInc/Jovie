@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 
-import { Kbd } from './kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 export interface TooltipShortcutProps {
@@ -10,10 +9,6 @@ export interface TooltipShortcutProps {
    * The label text to display in the tooltip
    */
   readonly label: string;
-  /**
-   * Optional keyboard shortcut to display (e.g., "⌘S", "⌘/Ctrl B")
-   */
-  readonly shortcut?: string;
   /**
    * Which side of the trigger to show the tooltip
    * @default 'top'
@@ -32,20 +27,15 @@ export interface TooltipShortcutProps {
   readonly children: React.ReactElement;
 }
 
-/**
- * A tooltip wrapper that displays a label with an optional keyboard shortcut.
- * Uses the centralized Kbd component with tooltip variant for consistent styling.
- */
+/** Tooltip wrapper that shows a compact label only (no shortcut keycaps). */
 export function TooltipShortcut({
   label,
-  shortcut,
   side = 'top',
   contentVariant = 'compact',
   defaultOpen,
   children,
 }: TooltipShortcutProps) {
   const visibleLabel = label.trim() || 'More information';
-  const visibleShortcut = shortcut?.trim();
 
   return (
     <Tooltip defaultOpen={defaultOpen}>
@@ -57,11 +47,6 @@ export function TooltipShortcut({
         >
           {visibleLabel}
         </span>
-        {visibleShortcut && (
-          <Kbd variant='tooltip' className='shrink-0'>
-            {visibleShortcut}
-          </Kbd>
-        )}
       </TooltipContent>
     </Tooltip>
   );

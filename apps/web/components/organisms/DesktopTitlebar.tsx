@@ -8,7 +8,6 @@ import type { CSSProperties } from 'react';
 import { useContext, useEffect } from 'react';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { SidebarContext } from '@/components/organisms/sidebar/context';
-import { SIDEBAR_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useSidebarKeyboardShortcut';
 import {
   type DesktopBuildIdentity,
   observeDesktopFullScreen,
@@ -214,7 +213,6 @@ export function DesktopTitlebar() {
               }
               closedLabel='Expand sidebar'
               onToggle={toggleSidebar}
-              shortcut={SIDEBAR_KEYBOARD_SHORTCUT_BARE}
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />

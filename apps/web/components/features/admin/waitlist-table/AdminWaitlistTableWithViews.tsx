@@ -28,7 +28,6 @@ import {
   waitlistCSVColumns,
 } from '@/lib/admin/csv-configs/waitlist';
 import type { WaitlistEntryRow } from '@/lib/admin/types';
-import { GLYPH_SHIFT } from '@/lib/keyboard-shortcuts';
 import {
   QueryErrorBoundary,
   useAdminWaitlistInfiniteQuery,
@@ -347,7 +346,6 @@ export function AdminWaitlistTableWithViews(props: WaitlistTableProps) {
                           active={viewMode !== 'list' || groupingEnabled}
                           iconOnly
                           tooltipLabel='Display'
-                          tooltipShortcut={`${GLYPH_SHIFT}V`}
                         />
                       }
                       viewMode={viewMode}

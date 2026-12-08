@@ -71,7 +71,6 @@ export const LongContentArtistName: Story = {
     open: false,
     openLabel: `Hide ${LONG_ARTIST_NAME} profile`,
     closedLabel: `Show ${LONG_ARTIST_NAME} profile`,
-    shortcut: ']',
   },
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', {
@@ -92,7 +91,6 @@ export const RtlArabicArtistName: Story = {
     open: false,
     openLabel: 'إخفاء ملف عمرو دياب الشخصي',
     closedLabel: 'إظهار ملف عمرو دياب الشخصي',
-    shortcut: ']',
   },
   render: args => (
     <div dir='rtl'>
