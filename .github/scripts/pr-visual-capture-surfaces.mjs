@@ -289,6 +289,10 @@ const EXACT_CAPTURE_ROUTES = [
     new Set(['apps/web/lib/utils/date-formatting.ts']),
     [CHAT_TOOL_RESULT_CAPTURE_ROUTE, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   ],
+  [
+    new Set(['apps/web/lib/design-studio/registry.tsx']),
+    '/demo/showcase/music-ai-command',
+  ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -299,12 +303,8 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
       'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
       'apps/web/app/l/[code]/page.tsx',
-      // Flag-off claim paints 404; when on it shares release-landing chrome.
-      // Gated 404 proof stays in jovie-link-404-visual.spec.ts.
       'apps/web/app/l/[code]/claim/page.tsx',
-      // JOV-16580: the claim list the claim page renders. Its Storybook
-      // story is the per-state visual proof; this route proves the shared
-      // free-link chrome around it.
+      // Storybook covers the claim list states; this route covers the shared chrome.
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',

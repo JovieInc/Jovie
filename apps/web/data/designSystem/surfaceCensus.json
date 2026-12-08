@@ -747,7 +747,6 @@
       "apps/web/app/exp/component-checker/page.tsx",
       "apps/web/app/exp/dev-overlay/page.tsx",
       "apps/web/app/exp/library-v1/page.tsx",
-      "apps/web/app/exp/page-builder/page.tsx",
       "apps/web/app/exp/right-rail-shotgun/page.tsx",
       "apps/web/app/exp/shell-v1/page.tsx",
       "apps/web/app/sandbox/page.tsx",

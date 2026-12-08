@@ -7588,14 +7588,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/exp/page-builder/page.tsx",
-      "kind": "page",
-      "route": "/exp/page-builder",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/exp/right-rail-shotgun/page.tsx",
       "kind": "page",
       "route": "/exp/right-rail-shotgun",
