@@ -10,6 +10,7 @@ import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-a
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -473,26 +474,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
-  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
-  // server-side identity/grant store. Nothing renders them until the releases
-  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
-  'apps/web/lib/db/schema/work-access.ts',
-  'apps/web/lib/works/collaboration-policy.ts',
-  'apps/web/lib/works/shared-works.server.ts',
-  'apps/web/lib/works/work-identity.server.ts',
-  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
-  'apps/web/lib/claim/claim-verification.server.ts',
-  // Pure claim/payment/proof records; their transition tests prove behavior.
-  'apps/web/lib/claim/claim-verification.ts',
-  'apps/web/lib/claim/reach-hold.ts',
-  'apps/web/lib/claim/reach-recheck-queue.server.ts',
-  'apps/web/lib/claim/reach-recheck.server.ts',
-  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
-  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
-  'apps/web/lib/ingestion/processor.ts',
-  'apps/web/lib/ingestion/scheduler.ts',
-  'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...PIPELINE_BACKEND_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);
