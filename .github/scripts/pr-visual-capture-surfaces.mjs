@@ -132,7 +132,7 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
   'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
+  'apps/web/lib/entitlements/action-result.ts',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',

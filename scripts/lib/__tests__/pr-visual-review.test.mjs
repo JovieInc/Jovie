@@ -68,6 +68,17 @@ describe('bounded PR visual review contract', () => {
     ).toEqual(['/app/chat']);
   });
 
+  it('routes Tasks entitlement action results to the Tasks capture', () => {
+    expect(
+      routeChangedFiles(['apps/web/lib/entitlements/action-result.ts'])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/app/tasks'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('captures the onboarding handler without sending server chat files to /app/chat', () => {
     expect(
       routeChangedFiles([
