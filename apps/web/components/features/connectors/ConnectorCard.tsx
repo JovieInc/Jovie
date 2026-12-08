@@ -125,10 +125,15 @@ export function ConnectorCard({
   // Disconnect when an account already exists so revocation stays reachable.
   const showPrimaryAction = available || isConnected;
   const normalizedError = errorMessage?.trim();
+  const unavailableDetail =
+    unavailableReason?.trim() ||
+    (status === 'unavailable'
+      ? 'Connection is unavailable. Try again later.'
+      : undefined);
   const detailLine =
     actionError ||
     (!available || status === 'unavailable'
-      ? (unavailableReason ?? 'Connection is unavailable. Try again later.')
+      ? unavailableDetail
       : isConnected
         ? accountLabel?.trim()
         : needsAttention
@@ -209,15 +214,19 @@ export function ConnectorCard({
           {(!isConnected || !available || actionError) && accountLabel && (
             <p className='text-xs text-tertiary'>{accountLabel}</p>
           )}
-          <p
-            className={cn(
-              'min-h-4 text-xs',
-              needsAttention || !available ? 'text-error-text' : 'text-tertiary'
-            )}
-            data-testid={`connector-detail-${provider}`}
-          >
-            {detailLine ?? <span aria-hidden='true'>&nbsp;</span>}
-          </p>
+          {detailLine ? (
+            <p
+              className={cn(
+                'text-xs',
+                needsAttention || !available
+                  ? 'text-error-text'
+                  : 'text-tertiary'
+              )}
+              data-testid={`connector-detail-${provider}`}
+            >
+              {detailLine}
+            </p>
+          ) : null}
           {(isConnected || accountLabel) && (
             <details className='text-xs text-tertiary'>
               <summary
