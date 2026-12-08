@@ -1,6 +1,7 @@
 'use client';
 
 import { ShieldCheck } from 'lucide-react';
+import { useEffect } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { SettingsToggleRow } from '@/components/molecules/settings/SettingsToggleRow';
@@ -42,8 +43,15 @@ export function SettingsNotificationsSection({
     showErrorToast: false,
   });
 
+  useEffect(() => {
+    if (globalThis.window?.location.hash !== '#notifications') return;
+    const panel = document.getElementById('settings-notifications');
+    panel?.scrollIntoView({ block: 'start' });
+  }, []);
+
   return (
     <SettingsPanel
+      id='settings-notifications'
       title='Verification'
       description='Choose how email confirmation works before fan notifications begin.'
       bodyClassName='px-4 py-4 sm:px-5'

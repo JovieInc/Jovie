@@ -3,6 +3,7 @@ import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { cn } from '@/lib/utils';
 
 export interface SettingsPanelProps {
+  readonly id?: string;
   readonly title?: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
@@ -21,6 +22,7 @@ export interface SettingsPanelProps {
 }
 
 export function SettingsPanel({
+  id,
   title,
   description,
   actions,
@@ -36,7 +38,7 @@ export function SettingsPanel({
   const hasHeader = Boolean(title || description || actions);
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div id={id} className={cn('space-y-2', className)}>
       {hasHeader ? (
         <div
           className={cn(
