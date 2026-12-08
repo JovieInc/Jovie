@@ -149,29 +149,29 @@
       "owner": "tim",
       "kind": "capped-spend",
       "cap": {
-        "amountUsd": 100,
+        "amountUsd": 250,
         "period": "billing-cycle",
         "enforcement": "provider-hard-pause",
-        "periodKey": "2026-10-15..2026-11-14",
-        "resetDate": "2026-11-14",
-        "onHit": "pauses production deployments of every project on the team (503 DEPLOYMENT_PAUSED); not an overage"
+        "periodKey": "2026-11-14..2026-12-14",
+        "resetDate": "2026-12-14",
+        "onHit": "pauses production deployments of every project on the team (503 DEPLOYMENT_PAUSED); some usage can continue accruing"
       },
       "snapshot": {
-        "observedAt": "2026-10-30T00:00:00Z",
-        "spentUsd": 20.11,
-        "window": "2026-10-15..2026-10-29 on-demand per Vercel",
-        "source": "coordinator readback of Vercel Spend Management; scripts/spend-guard.mjs estimates 21.17 with calibration 0.587"
+        "observedAt": "2026-12-07T05:11:00Z",
+        "spentUsd": 246.94,
+        "window": "2026-11-14 00:00 PT through the read on 2026-12-06 21:11 PT (on-demand budget meter)",
+        "source": "Vercel CLI budget inspection recorded on JOV-16900: https://linear.app/jovie/issue/JOV-16900/contain-jovie-edge-traffic-without-challenging-checkout-or-our-own#comment-3e23bcda-7dfd-4276-8e9d-9c87681f6e98"
       },
       "burnPerDayUsd": {
-        "value": 3.24,
-        "source": "spend-guard trailing 7 complete days, usage excl. Pro seat",
-        "observedAt": "2026-10-30T00:00:00Z"
+        "value": 12.7,
+        "source": "JOV-17077 estimate for closed PT days 2026-11-25 through 2026-12-06",
+        "observedAt": "2026-12-08T06:49:05Z"
       },
       "readPath": {
-        "method": "node scripts/spend-guard.mjs (vercel usage, vercel budgets --format json)",
+        "method": "vercel billing budgets inspect --scope jovie",
         "live": null
       },
-      "notes": "Budget raised $20 -> $100 on 2026-10-29 (Tim-approved) with pause on. Webhook target: https://summer.jov.ie/summer/v1/events/vercel (Summer signal, 50/75/100). Hourly forecast and anomaly layer: .github/workflows/spend-guard.yml. Per-project ignored-build policy: ops/registry/vercel-projects.json."
+      "notes": "Auto-pause was enabled and the webhook pointed to Summer at the recorded read. The $100/month target is advisory while $250 remains the emergency cap. Tim owns the cutover at a billing reset, after three consecutive closed PT days at or below $2.50/day and confirmation of an alert receiver that survives a team pause. Spend Guard recovery, drift detection, and daily pace reporting are tracked in JOV-17081."
     },
     {
       "id": "vercel-on-demand-builds",
