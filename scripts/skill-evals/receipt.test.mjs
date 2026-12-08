@@ -21,7 +21,7 @@ test('Tuesday delivery checks the last executed receipt age', () => {
   );
   assert.equal(
     isDue({ ...prior, ranAt: '2026-12-02T03:00:00Z' }, tuesday),
-    true
+    false
   );
   assert.equal(
     isDue({ ...prior, ranAt: '2026-12-06T03:00:00Z' }, tuesday),
@@ -132,7 +132,7 @@ test('a scheduled skip preserves the prior receipt and manual dispatch runs', t 
         encoding: 'utf8',
         env: {
           ...process.env,
-          GITHUB_EVENT_NAME: event,
+          FORCE_EVAL: String(event === 'workflow_dispatch'),
           GITHUB_OUTPUT: output,
           WEEKDAY: '',
         },

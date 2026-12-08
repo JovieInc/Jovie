@@ -17,6 +17,7 @@ import {
   buildControlCoverageCommands as buildControlCoverageCommandList,
   CI_CONTROL_AUTOMATION_VERIFY_TEST,
   CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS,
   controlCoverageReportsDirectory,
 } from './lib/control-coverage-commands.mjs';
 import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
@@ -555,8 +556,6 @@ const MERGE_GROUP_ADMISSION_LANE = new Set([
 const MERGE_GROUP_ADMISSION_WEB_TESTS = [
   'apps/web/tests/unit/ci/deploy-workflow.test.ts',
 ];
-// Run 32547855063 spent 3180.55s on V8 before this static contract failed.
-// Keep ownership drift in the cheap structural selector.
 // Control-plane tuples: [test file, coverage include (null disables coverage), thresholds].
 const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ...['', '-arrival'].map(suffix => [
@@ -591,6 +590,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   ['.github/scripts/production-continuity-workflow.test.mjs', null, []],
+  ...CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS,
   ['.github/scripts/production-drift.test.mjs', null, []],
   [
     [

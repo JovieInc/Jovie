@@ -83,6 +83,10 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
   no border or ring (`min-w-0 flex-1` so query text is not clipped in tight
   toolbars). Guard:
   `apps/web/tests/unit/design-system/app-search-field-composite-contract.test.ts`.
+- **Filter dropdown search (`FilterSearchInput`).** Submenu filter search uses
+  `CompositeField` + `HostDrawnInput` (`surface='field'`, `shape='md'`) — not a
+  raw `<input>` with both `focus-visible:border-*` and `focus-visible:ring-*`.
+  Guard: `apps/web/tests/unit/design-system/filter-search-input-composite-contract.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.

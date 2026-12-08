@@ -68,6 +68,21 @@ describe('SidebarChatAction', () => {
     expect(screen.queryByRole('dialog', { name: 'Recent Chats' })).toBeNull();
   });
 
+  it('keeps pending navigation distinct from the current page', () => {
+    render(
+      <SidebarChatAction
+        current={false}
+        pending
+        recentChats={null}
+        onActivate={vi.fn()}
+      />
+    );
+    const chat = screen.getByRole('link', { name: 'Chat' });
+    expect(chat).toHaveAttribute('aria-busy', 'true');
+    expect(chat).toHaveAttribute('data-navigation-pending', 'true');
+    expect(chat).not.toHaveAttribute('aria-current');
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(
       <SidebarChatAction

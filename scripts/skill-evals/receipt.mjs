@@ -3,18 +3,10 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { planRuns, RECEIPT_SCHEMA } from './live.mjs';
 
-const MAX_AGE_MS = 6 * 24 * 60 * 60 * 1000;
+import { shouldRun } from './schedule.mjs';
 
-export function isDue(prior, now) {
-  const age = now - Date.parse(prior?.ranAt);
-  return !(
-    prior?.schema === RECEIPT_SCHEMA &&
-    prior.status === 'executed' &&
-    Number.isSafeInteger(prior.tasks) &&
-    prior.tasks > 0 &&
-    age >= 0 &&
-    age < MAX_AGE_MS
-  );
+export function isDue(previous, now) {
+  return shouldRun({ previous, now });
 }
 
 export function runOutcome(decision, receipts, plannedTasks, now) {
@@ -62,13 +54,14 @@ function main(args) {
   const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
   if (command === 'due') {
     const due = isDue(readReceipt(path), now);
-    const weekday = process.env.WEEKDAY;
+    const { WEEKDAY: weekday, FORCE_EVAL } = process.env;
+    const matchesOverride = weekday && shouldRun({ now, weekday });
     const decision =
-      process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+      FORCE_EVAL === 'true' || matchesOverride
         ? 'run'
         : !due
           ? 'skipped-not-due'
-          : weekday && Number(weekday) !== (now.getUTCDay() || 7)
+          : weekday
             ? 'skipped-overdue'
             : 'run';
     appendFileSync(GITHUB_OUTPUT, `decision=${decision}\n`);

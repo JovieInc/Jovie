@@ -23,13 +23,21 @@ concurrency:
   queue: max
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   synthetic-test:
     name: Production Synthetic Tests
+    needs: prod-pause
     outputs:
       test_status: ${{ steps.test-results.outputs.test_status }}
       flaky_tests: ${{ steps.test-results.outputs.flaky_tests }}
       recovery_identity: ${{ steps.scheduled-deep-proof.outputs.recovery_identity }}
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *' }}
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -94,6 +102,7 @@ jobs:
         run: pnpm --filter=@jovie/web run seo:ratchet:live
 
       - name: Run Layer A Auth UI Canary (JOV-2446)
+        id: auth-ui
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           BASE_URL: https://jov.ie
@@ -104,9 +113,11 @@ jobs:
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/synthetic-auth-ui-results.json
         run: |
           doppler run --preserve-env -- node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/synthetic-auth-ui.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/synthetic-auth-ui
-        continue-on-error: true
 
+      # Run each remaining canary after auth UI starts, even when a prior spec fails.
       - name: Run Golden Path Health + Performance
+        id: golden-path
+        if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           BASE_URL: https://jov.ie
@@ -117,10 +128,10 @@ jobs:
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/synthetic-golden-path-results.json
         run: |
           doppler run --preserve-env -- node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/synthetic-golden-path.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/synthetic-golden-path
-        continue-on-error: true
 
       - name: Run Onboarding Robot Full Synthetic (JOV-2681)
         id: onboarding-robot
+        if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         run: |
           # JOV-7656 owns the real robot. While JOV-8809 is open this step
           # skips with synthetic-robot-auth-unavailable. A skip that lacks
@@ -135,12 +146,15 @@ jobs:
           echo "robot_status=not_implemented" >> "$GITHUB_OUTPUT"
 
       - name: Run Legacy OTP Signup Canary (gated, JOV-2446 cutover)
+        id: legacy-otp
         # Skip this step entirely once Layer A is proven green and the Clerk
         # dashboard has flipped to SSO-only — set repo variable
         # `E2E_PROD_LEGACY_CANARY=0` to disable. Default is to run during the
         # cutover window so monitoring does not go dark between merge and
         # dashboard flip.
-        if: ${{ vars.E2E_PROD_LEGACY_CANARY != '0' }}
+        if: >-
+          ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') &&
+          vars.E2E_PROD_LEGACY_CANARY != '0' && steps.synthetic-secrets.outputs.otp_available == 'true' }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           BASE_URL: https://jov.ie
@@ -150,18 +164,11 @@ jobs:
           E2E_ENVIRONMENT: production
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/synthetic-legacy-otp-results.json
         run: |
-          if [ "${E2E_PROD_OTP_AVAILABLE}" != "true" ]; then
-            echo "::warning title=Tim-only OTP secrets absent::${OTP_SKIP_REASON}"
-            {
-              echo "### Legacy OTP signup canary"
-              echo "${OTP_SKIP_REASON}"
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           doppler run --preserve-env -- node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/synthetic-legacy-otp.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/synthetic-legacy-otp
-        continue-on-error: true
 
       - name: Run Production Waitlist Canary
+        id: waitlist
+        if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           BASE_URL: https://jov.ie
           PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
@@ -176,9 +183,10 @@ jobs:
             echo "::warning title=Tim-only OTP secrets absent::${OTP_SKIP_REASON} Preflight still runs."
           fi
           env -u DOPPLER_TOKEN -u DATABASE_URL node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/synthetic-production-waitlist.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/synthetic-production-waitlist
-        continue-on-error: true
 
       - name: Run Public Profile Smoke Test (JOV-1653)
+        id: public-profile
+        if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           BASE_URL: https://jov.ie
@@ -189,9 +197,10 @@ jobs:
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/public-profile-smoke-results.json
         run: |
           doppler run --preserve-env -- node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/public-profile-smoke.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/public-profile-smoke
-        continue-on-error: true
 
       - name: Run Start Chat Fail-Open Guard (desktop + Instagram webview)
+        id: start-chat
+        if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           BASE_URL: https://jov.ie
           PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
@@ -201,6 +210,27 @@ jobs:
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/synthetic-start-chat-results.json
         run: |
           env -u DOPPLER_TOKEN -u DATABASE_URL node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm --filter=@jovie/web exec playwright test tests/e2e/synthetic-start-chat.spec.ts --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/synthetic-start-chat
+
+      - name: Summarize synthetic spec outcomes
+        if: ${{ !cancelled() }}
+        env:
+          AUTH_UI_OUTCOME: ${{ steps.auth-ui.outcome }}
+          GOLDEN_PATH_OUTCOME: ${{ steps.golden-path.outcome }}
+          LEGACY_OTP_OUTCOME: ${{ steps.legacy-otp.outcome }}
+          WAITLIST_OUTCOME: ${{ steps.waitlist.outcome }}
+          PUBLIC_PROFILE_OUTCOME: ${{ steps.public-profile.outcome }}
+          START_CHAT_OUTCOME: ${{ steps.start-chat.outcome }}
+        run: |
+          {
+            echo '### Synthetic spec outcomes'
+            echo
+            printf -- '- `synthetic-auth-ui.spec.ts`: %s\n' "$AUTH_UI_OUTCOME"
+            printf -- '- `synthetic-golden-path.spec.ts`: %s\n' "$GOLDEN_PATH_OUTCOME"
+            printf -- '- `synthetic-legacy-otp.spec.ts`: %s\n' "$LEGACY_OTP_OUTCOME"
+            printf -- '- `synthetic-production-waitlist.spec.ts`: %s\n' "$WAITLIST_OUTCOME"
+            printf -- '- `public-profile-smoke.spec.ts`: %s\n' "$PUBLIC_PROFILE_OUTCOME"
+            printf -- '- `synthetic-start-chat.spec.ts`: %s\n' "$START_CHAT_OUTCOME"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm synthetic identity policy
         if: always()
@@ -307,14 +337,14 @@ jobs:
       - name: File or resolve the synthetic Linear issue
         if: >-
           always() &&
-          (steps.test-results.outputs.test_status != 'passed' ||
+          (failure() || steps.test-results.outputs.test_status != 'passed' ||
           steps.test-results.outputs.flaky_tests != '0' ||
           github.run_attempt != 1)
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
           FAILED_TESTS: ${{ steps.test-results.outputs.failed_tests }}
-          TEST_STATUS: ${{ steps.test-results.outputs.test_status }}
+          TEST_STATUS: ${{ job.status == 'failure' && 'failed' || steps.test-results.outputs.test_status }}
           FLAKY_TESTS: ${{ steps.test-results.outputs.flaky_tests }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -398,7 +428,8 @@ jobs:
 
   web-ai-health:
     name: Web AI Health (Daily)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -421,7 +452,6 @@ jobs:
 
       - name: Run production Web AI health probe
         id: health
-        continue-on-error: true
         run: |
           set +e
           if [ -z "${CRON_SECRET:-}" ]; then
@@ -531,7 +561,8 @@ jobs:
   # closed (hid the 09-24 quota outage for 3 days). Probe the limiter store.
   limiter-store-health:
     name: Limiter Store Health
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -584,7 +615,8 @@ jobs:
 
   billing-health-public:
     name: Billing health public probe
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -609,7 +641,8 @@ jobs:
 
   billing-sync-stale:
     name: Billing sync stale probe
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -646,7 +679,8 @@ jobs:
     # Music and the catalog cycle. Red keys land in Todo for Symphony; the
     # next day's run is the verification that resolves them.
     name: Dogfood account truth
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -689,7 +723,8 @@ jobs:
     # repair issue per stalled intent lands in Todo; the next day's run is the
     # verification that resolves it.
     name: Chat outcome judge
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -751,7 +786,7 @@ jobs:
   # two consecutive scheduled deep passes (JOV-16027).
   report-outcome:
     name: Report outcome
-    needs: [synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
+    needs: [prod-pause, synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -773,9 +808,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Skip reporting while prod deploy pause holds
+        if: ${{ needs.prod-pause.outputs.skip_prod_http == 'true' }}
+        run: echo "Prod deploy pause skip; no scheduled synthetic HTTP evidence this run."
+
       - name: Resolve the verified synthetic recovery
         id: scheduled-deep-recovery
         if: >-
+          needs.prod-pause.outputs.skip_prod_http != 'true' &&
           github.event_name == 'schedule' &&
           github.event.schedule == '17 */6 * * *' &&
           needs.synthetic-test.result == 'success'
