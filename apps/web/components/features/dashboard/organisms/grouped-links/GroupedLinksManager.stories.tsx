@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { GroupedLinksManager } from './GroupedLinksManager';
 
@@ -63,7 +64,7 @@ const RtlShell: Decorator = function RtlShell(Story) {
 const meta = {
   title: 'Features/Dashboard/GroupedLinks/GroupedLinksManager',
   component: GroupedLinksManager,
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', nextjs: { appDirectory: true } },
   decorators: [ManagerShell],
   args: { initialLinks: links, creatorName: 'Mina Vale' },
 } satisfies Meta<typeof GroupedLinksManager>;
@@ -71,14 +72,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const checkVoiceInput: NonNullable<Story['play']> = async ({ canvas }) => {
+  await expect(
+    canvas.getByRole('button', { name: 'Start voice input' })
+  ).toBeEnabled();
+};
+
 /** Default: a few links with the input pinned at the bottom. */
-export const Default: Story = {};
+export const Default: Story = { play: checkVoiceInput };
 
 /** Empty: no links yet, so the input sits above the first-link prompt. */
-export const EmptyNoLinks: Story = { args: { initialLinks: [] } };
+export const EmptyNoLinks: Story = {
+  args: { initialLinks: [] },
+  play: checkVoiceInput,
+};
 
 /** Partial: the profile sidebar is open, so only the centred input shows. */
-export const PartialSidebarOpen: Story = { args: { sidebarOpen: true } };
+export const PartialSidebarOpen: Story = {
+  args: { sidebarOpen: true },
+  play: checkVoiceInput,
+};
 
 /** Long content: eight links, one with a very long URL. */
 export const LongContentManyLinks: Story = {
