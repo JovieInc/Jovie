@@ -10,6 +10,14 @@
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/43786968068/job/133036679060 records the measured dynamic build. apps/web/app/[username]/tip/thank-you/page.test.tsx verifies distinct request headers and pending-to-confirmed rechecks with a mocked verifier; real-payment production certification remains unclaimed.",
       "expiresOn": "2026-12-16"
     },
+    "/launch/[token]": {
+      "owner": "@itstimwhite",
+      "reason": "The existing dynamic share page moved from the legacy URL to the launch URL. Each request still checks the current token and passphrase access before rendering.",
+      "issue": "JOV-16754",
+      "removalCondition": "Remove this first-admission entry once the protected snapshot contains the launch URL's dynamic baseline.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48074852510/job/147507004442 measured the new URL as dynamic. The protected snapshot already records the legacy share page as dynamic.",
+      "expiresOn": "2026-12-31"
+    },
     "/product": {
       "owner": "@itstimwhite",
       "reason": "Main already prerenders /product at 87581 bytes against a recorded 83454 (45 bytes under the limit); this change adds about 500 bytes through one extra CSS chunk reference, with no views content on the page.",

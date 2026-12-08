@@ -439,3 +439,29 @@ describe('story capture for pages and fan-facing templates', () => {
     ]);
   });
 });
+
+it('routes launch-link source changes to the rendered creator, unlocked, locked and missing states', () => {
+  const routing = routeChangedFiles([
+    'apps/web/app/api/library/share-drops/route.ts',
+    'apps/web/app/drop/[token]/not-found.tsx',
+    'apps/web/app/drop/[token]/page.tsx',
+    'apps/web/app/drop/[token]/route.ts',
+    'apps/web/app/launch/[token]/not-found.tsx',
+    'apps/web/app/launch/[token]/page.tsx',
+    'apps/web/components/features/library-share/LibraryLaunchNotFound.stories.tsx',
+    'apps/web/components/features/library-share/LibrarySharePassphraseGate.stories.tsx',
+    'apps/web/components/features/library-share/LibrarySharePassphraseGate.tsx',
+    'apps/web/lib/library-share/constants.ts',
+    'apps/web/lib/library-share/token.ts',
+  ]);
+
+  expect(routing.missingCoverage).toBeUndefined();
+  expect(routing.routes).toEqual(
+    expect.arrayContaining([
+      story('library-librarysharedropcreator--link-ready'),
+      story('public-routes-librarysharedrop--web-171-unlocked-drop'),
+      story('library-librarysharepassphrasegate--locked'),
+      story('public-routes-librarylaunchnotfound--missing-link'),
+    ])
+  );
+});
