@@ -523,13 +523,13 @@ describe('artifact stage sources', () => {
       ? rows.map(r => JSON.stringify(r)).join('\n')
       : '[]';
 
-  it('reads every artifact in the window, dedupes repeats and skips expired ones', () => {
+  it('reads every artifact in the window, dedupes repeats and skips expired ones', async () => {
     const files = {
       11: [runRow(1, 30), runRow(1, 29, 'finished')].join('\n'),
       12: [runRow(1, 30), runRow(1, 29, 'finished'), runRow(2, 5)].join('\n'),
     };
     const read = [];
-    const feed = collectArtifactFeed({
+    const feed = await collectArtifactFeed({
       gh: listing([
         { id: 2, created_at: ago(4), expired: false, run: 12 },
         { id: 1, created_at: ago(28), expired: false, run: 11 },

@@ -1494,6 +1494,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/shipping-slo-history.test.mjs',
   'scripts/lib/__tests__/shipping-slo-dora.test.mjs',
   'scripts/lib/__tests__/shipping-slo-queue-removal.test.mjs',
+  'scripts/lib/__tests__/stage-artifact-reader.test.mjs',
   'scripts/lib/__tests__/stage-collect-linear.test.mjs',
   'scripts/lib/__tests__/stage-derive.test.mjs',
   'scripts/lib/__tests__/stage-events.test.mjs',

@@ -1005,6 +1005,7 @@
   "sources": {
     "baked-ui-render-events": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "shots:bake-ui writes stage-events.ndjson and stage-timings.json to each local output bundle"
     },
@@ -1015,6 +1016,7 @@
     },
     "local-review-events": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "scripts/hooks/warden-local-review.mjs; local stage-events.ndjson and canonical stage-timings-latest.json under XDG_STATE_HOME/jovie-warden"
     },
@@ -1025,6 +1027,7 @@
     },
     "pen-review-ledger": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "design-system; ~/.local/state/jovie-pen-review/ledger.jsonl and local stage-timings-latest.json"
     },
@@ -1037,6 +1040,7 @@
     },
     "preflight-stages.jsonl": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "scripts/lib/preflight-timing.mjs (~/.local/state/jovie-lanes/preflight-stages.jsonl)"
     },
@@ -1047,6 +1051,7 @@
     },
     "chat-comparison-receipts": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "JOV-8719"
     },
@@ -1115,11 +1120,12 @@
     "signal-watch-feed": {
       "kind": "events",
       "url": null,
-      "artifact": "stage-events.ndjson next to the watcher state (rolling 28 d, written by scripts/signals/signal_watch.py)",
+      "note": "stage-events.ndjson next to the watcher state (rolling 28 d, written by scripts/signals/signal_watch.py)",
       "owner": "signals; published through the lanes status feed once the Gem tick is live"
     },
     "design-loop-ledger": {
       "kind": "events",
+      "scope": "local",
       "url": null,
       "owner": "scripts/design/design-loop-ledger.mjs (docs/metrics/design-loop-ledger.ndjson)"
     },
