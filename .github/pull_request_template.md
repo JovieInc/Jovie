@@ -10,6 +10,8 @@ Refs JOV-
 
 ## Verification
 
+- [ ] New live external host or secret in a test? Added a `config/test-network-allowlist.json` row with owner and cap (or n/a).
+
 <!--
 Customer changelog decision (required by Source Validation; see docs/CHANGELOG_PUBLICATION.md).
 Keep the internal default below, or replace it with a customer outcome block when the change is user-visible.

@@ -379,3 +379,11 @@ before creating or dispatching another task.
 **Mistake:** Marketing components paste user-facing sentences into JSX, so headlines drift away from the copy module.
 
 **Rule:** User-facing JSX text and `aria-label`, `alt`, `title`, and `placeholder` literals in homepage, marketing, and site components are a warn ratchet. New strings fail, and a smaller set tightens the baseline. The live homepage H1 stays `Be found. Be understood.` and is rendered from `HOMEPAGE_IDENTITY_COPY.hero.headline`.
+
+## External test boundaries
+
+### External tests start with mocked transports (JOV-17064)
+
+**Mistake:** Testing guidance required real MusicFetch enrichment in integration/E2E coverage, contradicting the hermetic CI contract and inviting paid calls in PR lanes.
+
+**Rule:** Write PR/merge-queue tests with injected transports or provider client stubs and recorded fixtures. Put real calls in explicit T2 live contracts; review each new live host or secret against the test-network allowlist (config/test-network-allowlist.json, lands with JOV-17063) with an owner and cap. Load `.claude/rules/mocking.md` before writing the test. This scoped rule is prevention guidance; sibling network and secret guards supply runtime enforcement.

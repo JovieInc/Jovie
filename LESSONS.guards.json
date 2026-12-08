@@ -781,6 +781,18 @@
           "reason": "Existing enforced residual policy refuses unverifiable-as-pass."
         }
       ]
+    },
+    {
+      "fingerprint": "External tests start with mocked transports (JOV-17064)",
+      "lessonSha256": "6644c26bc02fb05b013a8b80d23dff38c5a63b2b3903214b65fabdb5e1ce9557",
+      "guards": [
+        {
+          "kind": "scoped-rule",
+          "path": ".claude/rules/mocking.md",
+          "anchor": "# Mock external calls by default",
+          "reason": "Directs test authors to mocked transport seams and owned, capped live-contract allowlist rows; policy linkage only, runtime guards land in sibling lanes."
+        }
+      ]
     }
   ]
 }

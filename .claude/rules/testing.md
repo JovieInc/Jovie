@@ -79,8 +79,8 @@ Fixture-artist selection for the claim surface is read-only and idempotent per r
 ## General E2E Rules (Required)
 
 - Every E2E test must include meaningful assertions on behavior/outcomes (not just render/no-crash checks).
-- Music fetch must remain real in integration/E2E coverage: if slow, increase timeout; do not mock the enrichment fetch.
-- Stripe flows must run in Stripe test mode and use test card `4242 4242 4242 4242`.
+- Music enrichment uses recorded fixtures in PR/merge-queue integration and E2E tests; real calls belong in explicit T2 live contracts. Follow [mocking](mocking.md).
+- Stripe flows use test mode only, asserted by the Stripe test-key check (lands with JOV-17061); PR/merge-queue lanes use stripe-mock or a transport stub. Card flows use test card `4242 4242 4242 4242`.
 - Do not assert on CSS values, spacing/padding, or brittle copy text.
 - Prefer stable `data-testid` selectors over fragile structural selectors.
 
