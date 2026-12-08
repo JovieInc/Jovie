@@ -1997,6 +1997,11 @@ jobs:
       - name: Check desktop bundle budget before merge
         if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
         run: pnpm --filter @jovie/desktop run test:bundle-size
+      - name: Verify Jovie iOS App Store submission guards
+        if: ${{ matrix.shard == 2 }}
+        run: |
+          node .github/scripts/check-app-store-submit-hold.mjs
+          node --test .github/scripts/check-app-store-submit-hold.test.mjs
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
