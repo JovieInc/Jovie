@@ -1,6 +1,9 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // Retired flag endpoints return authenticated JSON responses.
+  'apps/web/app/api/admin/feature-flags/route.ts',
+  'apps/web/app/api/admin/feature-flags/rollback/route.ts',
   // Linear transport authenticates and enqueues events without emitting markup.
   'apps/web/app/api/webhooks/linear/provider-timing.ts',
   'apps/web/app/api/webhooks/linear/route.ts',

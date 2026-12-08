@@ -10,6 +10,9 @@ const {
   legacyProfileAliasRedirects,
 } = require('./lib/routing/legacy-profile-alias-redirects');
 const {
+  legacyReleaseRedirects,
+} = require('./lib/routing/legacy-release-redirects');
+const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
 const isVercelPreview = process.env.VERCEL_ENV === 'preview';
@@ -77,9 +80,8 @@ const nextConfig = {
   outputFileTracingRoot: isVercelPreview
     ? undefined
     : path.join(__dirname, '../../'),
-  // Request-time readers build data paths dynamically, so NFT cannot infer
-  // their files. List only the data they read; the broad directory entries
-  // are small content, chat-topic and chat-skill catalogs.
+  // Include only runtime files that NFT cannot infer, such as chat catalogs
+  // and the encoder binary used by attachment confirmation.
   // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
   outputFileTracingIncludes: {
     '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
@@ -99,6 +101,7 @@ const nextConfig = {
     ],
     '/.well-known/agent-skills/**': ['runtime-data/skills/jovie/SKILL.md'],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
+    '/api/chat/files/confirm': ['runtime-data/chat-ffmpeg/*'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],
     '/api/ovie/certifications/**': ['runtime-data/docs/certification/**/*'],
     '/api/admin/outbound/readiness': [
@@ -432,10 +435,7 @@ const nextConfig = {
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
-      {
-        source: '/app/releases',
-        destination: '/app/library?view=releases',
-      },
+      ...legacyReleaseRedirects,
       // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
       // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
       // aliases are intentionally omitted here. App Router pages handle their
