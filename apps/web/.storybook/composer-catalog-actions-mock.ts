@@ -1,5 +1,7 @@
 // Storybook has no Next.js server-action transport. Keep the real picker and
 // query hooks, with deterministic empty catalog responses at that boundary.
+import { fn } from 'storybook/test';
+
 export async function loadReleaseMatrix() {
   return [];
 }
@@ -35,9 +37,14 @@ type TourDateReviewActions =
 const unavailableReviewMutation: TourDateReviewActions['confirmEvent'] =
   async () => ({ ok: false, reason: 'unauthorized' });
 
-export const confirmEvent: TourDateReviewActions['confirmEvent'] =
-  unavailableReviewMutation;
-export const rejectEvent: TourDateReviewActions['rejectEvent'] =
-  unavailableReviewMutation;
-export const undoRejectEvent: TourDateReviewActions['undoRejectEvent'] =
-  unavailableReviewMutation;
+// Recovery stories opt in to presentation-only results; other stories retain
+// the unavailable default. The real query hook and consumer stay mounted.
+export const confirmEvent = fn<TourDateReviewActions['confirmEvent']>(
+  unavailableReviewMutation
+);
+export const rejectEvent = fn<TourDateReviewActions['rejectEvent']>(
+  unavailableReviewMutation
+);
+export const undoRejectEvent = fn<TourDateReviewActions['undoRejectEvent']>(
+  unavailableReviewMutation
+);
