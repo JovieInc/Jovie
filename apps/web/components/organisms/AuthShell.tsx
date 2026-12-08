@@ -133,11 +133,7 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
-          searchSurface={
-            section === 'ov' || section === 'admin' ? null : (
-              <HeaderSearchFieldLazy />
-            )
-          }
+          searchSurface={section === 'admin' ? null : <HeaderSearchFieldLazy />}
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.

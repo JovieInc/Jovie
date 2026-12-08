@@ -26,7 +26,7 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
-import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -361,7 +361,7 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = storyCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file);
     if (story) {
       routes.add(story);
       continue;
