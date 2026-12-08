@@ -126,22 +126,6 @@ export const APP_SCREEN_CANVAS_EXCEPTIONS: Readonly<
       enclosingFunction: 'ReleaseTaskPageSkeleton',
     }
   ),
-  // Thin delegate to the canonical ReleaseTasksRoute body.
-  'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx':
-    screenOwned(
-      {
-        source:
-          'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
-        component: 'PageShell',
-        enclosingFunction: 'ReleaseTaskPage',
-      },
-      {
-        source:
-          'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
-        component: 'PageShell',
-        enclosingFunction: 'ReleaseTaskPageSkeleton',
-      }
-    ),
   'apps/web/app/app/(shell)/insights/page.tsx': screenOwned({
     source: 'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
     component: 'PageShell',
