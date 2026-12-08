@@ -65,9 +65,10 @@ export function countSource(file, text) {
           prop =>
             ts.isJsxAttribute(prop) && prop.name.getText(source) === 'className'
         );
-        const classes = className?.initializer
-          ? classTokens(className.initializer)
-          : '';
+        const classes =
+          className && ts.isJsxAttribute(className) && className.initializer
+            ? classTokens(className.initializer)
+            : '';
         const chipTag = /(?:Badge|Pill|Chip)(?:Stack|Group)?$/u.test(tag);
         const chipClasses =
           /^(?:span|div)$/u.test(tag) &&

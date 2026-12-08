@@ -10,7 +10,7 @@
   "apps/web/components/features/admin/contacts-table/AdminContactsTable.tsx": 4,
   "apps/web/components/features/admin/feedback-table/AdminFeedbackTable.tsx": 4,
   "apps/web/components/features/admin/leads/LeadTable.tsx": 6,
-  "apps/web/components/features/admin/waitlist-table/utils/column-renderers.tsx": 4,
+  "apps/web/components/features/admin/waitlist-table/utils/column-renderers.tsx": 2,
   "apps/web/components/features/dashboard/audience/table/molecules/AudienceTableHeader.tsx": 1,
   "apps/web/components/features/dashboard/organisms/contacts-table/columns.tsx": 1,
   "apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceTable.tsx": 1,
