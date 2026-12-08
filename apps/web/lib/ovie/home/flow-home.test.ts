@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type DeliveryFlow,
   type DeliverySummary,
@@ -56,6 +56,14 @@ function withLanes(lanes: Partial<DeliverySummary['lanes']>): DeliverySummary {
 }
 
 describe('buildStageStrip', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T12:00:00.000Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('lists end-to-end spans, then flow p95s and regressions', () => {
     const strip = buildStageStrip(
       withLanes({ stageSummary: SUMMARY, flow: FLOW })
