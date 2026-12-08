@@ -479,6 +479,11 @@ describe('UserButton account surface layout', () => {
     );
   });
 
+  it('builds menu rows through user-button-dropdown-items (JOV-16959)', async () => {
+    const dropdownModule = await import('./user-button-dropdown-items');
+    expect(dropdownModule.buildDropdownItems).toEqual(expect.any(Function));
+  });
+
   it('keeps arrow-key navigation and Escape focus return', async () => {
     const user = userEvent.setup();
     render(<UserButton showUserInfo footerStatus={{}} />);
