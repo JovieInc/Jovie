@@ -89,11 +89,11 @@ function wrapWithClickTracking(
 export function getFollowUpSubject(data: FollowUpTemplateData): string {
   switch (data.followUpNumber) {
     case 1:
-      return `Did you see the profile I made for you?`;
+      return `A reminder to claim your ${APP_NAME} profile`;
     case 2:
-      return `Curious what you think`;
+      return `Your ${APP_NAME} profile is still available`;
     case 3:
-      return `Last note on this`;
+      return `Final reminder to claim your ${APP_NAME} profile`;
   }
 }
 
@@ -117,40 +117,33 @@ export function getFollowUpText(data: FollowUpTemplateData): string {
   const messages = {
     1: `${salutation}
 
-Just bumping this in case you missed it.
-
-Saw you're on Linktree, so I made you a ${APP_NAME} profile.
+You can still claim the free ${APP_NAME} profile we created for you.
 
 Claim it here: ${claimUrl}
 
-If you try it, let me know what you think. If you claim it and message me, I'll get it verified.
+If you try it, reply to let us know what you think.
 
-Cheers,
-Tim${unsubscribeSection}${getEmailPostalFooterText()}`,
+The ${APP_NAME} team${unsubscribeSection}${getEmailPostalFooterText()}`,
 
     2: `${salutation}
 
-Would still love your take on this.
+Your ${APP_NAME} profile is still available to claim.
 
 Claim it here: ${claimUrl}
 
-Even if you don't end up using it, a quick reply on what turned you off would be super helpful.
+If you decide to pass, you're welcome to reply with feedback.
 
-Cheers,
-Tim${unsubscribeSection}${getEmailPostalFooterText()}`,
+The ${APP_NAME} team${unsubscribeSection}${getEmailPostalFooterText()}`,
 
     3: `${salutation}
 
-Last note on this.
+This is the final reminder to claim your ${APP_NAME} profile.
 
 Claim it here: ${claimUrl}
 
-If you want the profile, grab it here. If you claim it and message me, I'll get it verified.
+If you need help claiming your profile, reply to this email.
 
-This is the last email I'll send about it.
-
-Cheers,
-Tim${unsubscribeSection}${getEmailPostalFooterText()}`,
+The ${APP_NAME} team${unsubscribeSection}${getEmailPostalFooterText()}`,
   };
 
   return messages[followUpNumber];
@@ -242,6 +235,7 @@ export function getFollowUpHtml(data: FollowUpTemplateData): string {
           <tr>
             <td style="padding: 24px 40px;">
               ${content}
+              <p style="text-align: center;">The ${APP_NAME} team</p>
             </td>
           </tr>
 
@@ -281,7 +275,7 @@ function getFollowUpContent(
           ${heading}
         </h1>
         <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          Just bumping this in case you missed it. Saw you're on Linktree, so I made you a ${APP_NAME} profile.
+          You can still claim the free ${APP_NAME} profile we created for you.
         </p>
         <div style="text-align: center; margin-bottom: 24px;">
           <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
@@ -289,7 +283,7 @@ function getFollowUpContent(
           </a>
         </div>
         <p style="margin: 0; font-size: 14px; color: #666; text-align: center;">
-          If you try it, let me know what you think. If you claim it and message me, I'll get it verified.
+          If you try it, reply to let us know what you think.
         </p>`;
 
     case 2:
@@ -298,7 +292,7 @@ function getFollowUpContent(
           ${heading}
         </h1>
         <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          Would still love your take on this.
+          Your ${APP_NAME} profile is still available to claim.
         </p>
         <div style="text-align: center; margin-bottom: 24px;">
           <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
@@ -306,7 +300,7 @@ function getFollowUpContent(
           </a>
         </div>
         <p style="margin: 0; font-size: 14px; color: #666; text-align: center;">
-          Even if you don't end up using it, a quick reply on what turned you off would be super helpful.
+          If you decide to pass, you're welcome to reply with feedback.
         </p>`;
 
     case 3:
@@ -315,7 +309,7 @@ function getFollowUpContent(
           ${heading}
         </h1>
         <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          Last note on this.
+          This is the final reminder to claim your ${APP_NAME} profile.
         </p>
         <div style="text-align: center; margin-bottom: 24px;">
           <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
@@ -323,7 +317,7 @@ function getFollowUpContent(
           </a>
         </div>
         <p style="margin: 0; font-size: 14px; color: #999; text-align: center;">
-          If you want the profile, grab it here. If you claim it and message me, I'll get it verified. This is the last email I'll send about it.
+          If you need help claiming your profile, reply to this email.
         </p>`;
   }
 }
