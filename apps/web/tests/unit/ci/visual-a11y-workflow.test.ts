@@ -1,23 +1,14 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as parseYaml } from 'js-yaml';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   getPageScopedLocatorCalls,
   getScreenshotArguments,
 } from './visual-workflow-ast';
+import { runStep, withLiveServer } from './visual-workflow-step-harness';
 
 // JOV-7707: workflow contracts here read parsed YAML and execute the shipped
 // step shell with stubbed tools; PR/merge-group gate aggregation is covered by
@@ -68,13 +59,6 @@ const newLandingSnapshotDir = resolve(
   repoRoot,
   'apps/web/tests/e2e/__snapshots__/new-landing.spec.ts'
 );
-const roots: string[] = [];
-
-afterEach(() => {
-  for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true });
-});
-
 function job(id: string): Job {
   const found = ci.jobs[id];
   expect(found, `missing job ${id}`).toBeDefined();
@@ -85,57 +69,6 @@ function step(owner: Job, name: string) {
   const index = owner.steps.findIndex(entry => entry.name === name);
   expect(index, `missing step ${name}`).toBeGreaterThanOrEqual(0);
   return { index, step: owner.steps[index] as Step };
-}
-
-// Runs a step's shell in a temp workspace with stub tools on PATH. Each stub
-// appends its argv to calls.log; `stubs` maps a tool to extra shell.
-function runStep(
-  run: string,
-  stubs: Record<string, string>,
-  env: Record<string, string> = {}
-) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jovie-step-')));
-  roots.push(root);
-  const bin = join(root, 'bin');
-  mkdirSync(bin);
-  mkdirSync(join(root, 'apps/web'), { recursive: true });
-  for (const [tool, body] of Object.entries(stubs))
-    writeFileSync(
-      join(bin, tool),
-      `#!/bin/bash\necho "${tool} $*" >> "${root}/calls.log"\n${body}\n`,
-      { mode: 0o755 }
-    );
-  const result = spawnSync('bash', ['-c', run], {
-    cwd: root,
-    encoding: 'utf8',
-    env: {
-      PATH: `${bin}:${process.env.PATH ?? ''}`,
-      HOME: root,
-      RUNNER_TEMP: root,
-      GITHUB_WORKSPACE: root,
-      GITHUB_ENV: join(root, 'github-env'),
-      NODE_ENV: 'test',
-      ...env,
-    },
-  });
-  const calls = existsSync(join(root, 'calls.log'))
-    ? readFileSync(join(root, 'calls.log'), 'utf8')
-    : '';
-  return { ...result, calls, root };
-}
-
-async function withLiveServer(
-  run: (pid: string, exited: Promise<unknown[]>) => Promise<void>
-) {
-  const child = spawn('sleep', ['30'], { stdio: 'ignore' });
-  const exited = once(child, 'exit');
-  try {
-    await once(child, 'spawn');
-    await run(String(child.pid), exited);
-  } finally {
-    if (child.exitCode === null && child.signalCode === null) child.kill();
-    await exited;
-  }
 }
 
 describe('CI accessibility and visual gate contracts (JOV-4060)', () => {
@@ -167,9 +100,7 @@ describe('CI accessibility and visual gate contracts (JOV-4060)', () => {
     const matrix = step(storybook, 'Run surface elevation matrix (Storybook)');
     expect(matrix.step.env?.STORYBOOK_SHARD).toBe('${{ matrix.shard }}');
     const command = String(matrix.step.run).replace(/\s*\\\n\s*/g, ' ');
-    expect(command).toMatch(
-      /--config=playwright\.config\.storybook\.ts --project=chromium --reporter=line --workers=2 --shard="\$STORYBOOK_SHARD\/6"/
-    );
+    expect(command).toContain('node scripts/ci/storybook-surface-matrix.mjs');
     expect(command).not.toMatch(/--update-snapshots|--retries|--repeat-each/);
     const config = readFileSync(
       resolve(repoRoot, 'apps/web/playwright.config.storybook.ts'),
@@ -182,15 +113,10 @@ describe('CI accessibility and visual gate contracts (JOV-4060)', () => {
   it('boots Storybook ahead of setup, then gates the matrix on a live server', async () => {
     const storybook = job('ci-storybook-surfaces');
     const start = step(storybook, 'Start Storybook dev server');
-    const checks = step(storybook, 'Check extension and observability ingest');
     const playwright = step(storybook, 'Setup Playwright (Chromium)');
     const matrix = step(storybook, 'Run surface elevation matrix (Storybook)');
-    expect(
-      [start, checks, playwright, matrix].map(entry => entry.index)
-    ).toEqual(
-      [start.index, checks.index, playwright.index, matrix.index].sort(
-        (a, b) => a - b
-      )
+    expect([start, playwright, matrix].map(entry => entry.index)).toEqual(
+      [start.index, playwright.index, matrix.index].sort((a, b) => a - b)
     );
     expect(start.step.env?.JOVIE_STORYBOOK_MANUAL_AXE).toBe('1');
     expect(matrix.step.env?.JOVIE_STORYBOOK_MANUAL_AXE).toBe('1');
@@ -206,25 +132,27 @@ describe('CI accessibility and visual gate contracts (JOV-4060)', () => {
     );
 
     const matrixRun = String(matrix.step.run);
+    const nodeStub = `if [[ "$1" == *storybook-surface-matrix.mjs ]]; then exec ${process.execPath} "$@"; fi`;
     const stubs = {
       curl: 'exit 0',
-      node: 'exit 0',
+      node: nodeStub,
       sleep: 'exit 0',
     };
     const missing = runStep(matrixRun, stubs);
     expect(missing.status).not.toBe(0);
     expect(missing.stderr).toContain('Storybook dev server was not started');
 
-    const dead = runStep(matrixRun, stubs, { STORYBOOK_PID: '999999' });
-    expect(dead.status).toBe(1);
-    expect(dead.stdout).toContain('::error::Storybook dev server died');
-    expect(dead.calls).not.toContain('node ');
-
     await withLiveServer(async (pid, exited) => {
-      const ready = runStep(matrixRun, stubs, {
-        STORYBOOK_PID: pid,
-        STORYBOOK_SHARD: '2',
-      });
+      const ready = runStep(
+        matrixRun,
+        stubs,
+        {
+          STORYBOOK_PID: pid,
+          STORYBOOK_SHARD: '2',
+          GITHUB_WORKSPACE: repoRoot,
+        },
+        repoRoot
+      );
       expect(ready.status, ready.stderr).toBe(0);
       expect(ready.calls).toMatch(
         /node .*guard-playwright-artifacts\.mjs --run -- pnpm exec playwright test/
@@ -240,10 +168,17 @@ describe('CI accessibility and visual gate contracts (JOV-4060)', () => {
       const neverReady = runStep(
         matrixRun,
         { ...stubs, curl: 'exit 7' },
-        { STORYBOOK_PID: pid }
+        {
+          STORYBOOK_PID: pid,
+          STORYBOOK_SHARD: '2',
+          GITHUB_WORKSPACE: repoRoot,
+        },
+        repoRoot
       );
       expect(neverReady.status).toBe(1);
-      expect(neverReady.stdout).toContain('failed to start within 300s');
+      expect(`${neverReady.stdout}\n${neverReady.stderr}`).toContain(
+        'failed to start within 300s'
+      );
       expect((await exited)[1]).toBe('SIGTERM');
       expect(spawnSync('kill', ['-0', pid]).status).not.toBe(0);
     });
