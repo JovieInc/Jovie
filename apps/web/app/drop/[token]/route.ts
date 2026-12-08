@@ -2,7 +2,7 @@ import { LIBRARY_SHARE_DROP_ROUTE_PREFIX } from '@/lib/library-share/constants';
 
 export async function GET(
   request: Request,
-  { params }: RouteContext<'/drop/[token]'>
+  { params }: { readonly params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
   const destination = new URL(request.url);
