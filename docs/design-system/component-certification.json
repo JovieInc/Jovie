@@ -2744,6 +2744,11 @@
       "offline": "These are the placeholders shown while the session or the plan is still loading, and the trigger avatar. They take no connectivity input and fetch nothing; an offline account button stays on the same placeholder, which the Loading stories show.",
       "permission-denied": "The placeholders and the avatar carry no action and no account, role or plan check, so nothing in them can be denied. The detector matched the billing identifier in BillingLoadingRow."
     },
+    "apps/web/components/organisms/user-button/user-button-dropdown-items.tsx": {
+      "empty": "buildDropdownItems always emits the same fixed menu sections (profile header, settings, usage, help, billing, sign out); workspace rows are optional inserts, not an emptyable collection. CreatorShell and PartialWithoutAvatar stories show sparse header lines.",
+      "error": "This module draws no request failures: billing loading uses BillingLoadingRow inside UsageMenuItem, and iOS or desktop install rows are omitted when access is false. UserButton and UsageMenuItem own error toasts and modals.",
+      "offline": "The builder never fetches; offline billing or usage reads are owned by UsageMenuItem and useUserButton, which keep the same menu skeleton while data is stale."
+    },
     "apps/web/components/shell/ActionPill.tsx": {
       "error": "ActionPill is a pure presentational button with no request of its own; the detector matched type?: 'button' | 'submit'. Any submit outcome belongs to the caller's form.",
       "offline": "It never fetches; the detector matched the 'submit' button type. Offline handling belongs to whatever the caller's onClick or form does."
