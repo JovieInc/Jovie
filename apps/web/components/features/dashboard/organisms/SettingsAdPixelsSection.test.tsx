@@ -13,6 +13,32 @@ vi.mock('@/features/dashboard/molecules/SettingsToggleRow', () => ({
   SettingsToggleRow: ({ title }: { readonly title: string }) => <p>{title}</p>,
 }));
 
+vi.mock('./useSettingsAdPixelsAccess', async () => {
+  const actual = await vi.importActual<
+    typeof import('./useSettingsAdPixelsAccess')
+  >('./useSettingsAdPixelsAccess');
+  return {
+    ...actual,
+    useSettingsAdPixelsAccess: () => ({
+      canAccess: true,
+      pixelsQueryEnabled: true,
+      isPlanLoading: false,
+      isPlanError: false,
+      refetchBilling: vi.fn(),
+    }),
+  };
+});
+
+vi.mock('@/lib/queries', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/queries')>();
+  return {
+    ...actual,
+    useBillingStatusQuery: () => ({
+      refetch: vi.fn(),
+    }),
+  };
+});
+
 const settings: PixelSettingsData = {
   pixels: {
     facebookPixelId: '1234567890123456',
