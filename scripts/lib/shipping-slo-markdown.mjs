@@ -53,6 +53,32 @@ export function markdownSummary(report) {
   lines.push(
     `**Observed manual queue jumps:** ${jumps?.manual_queue_jumps_per_hour ?? 'n/a'} in the last hour · ${jumps?.peakHourlyCount24h ?? 'n/a'} peak hourly count in the last 24h (target 0)`
   );
+  const pickup =
+    report.metrics.summerPickupShare ?? report.gistSlo?.summerPickupShare;
+  if (pickup) {
+    const share =
+      pickup.share === null || pickup.share === undefined
+        ? 'n/a'
+        : `${(pickup.share * 100).toFixed(1)}%`;
+    const denom =
+      pickup.provenShippedCount === null ||
+      pickup.provenShippedCount === undefined
+        ? 'n/a'
+        : pickup.provenShippedCount;
+    const numer =
+      pickup.humanFreeCount === null || pickup.humanFreeCount === undefined
+        ? 'n/a'
+        : pickup.humanFreeCount;
+    lines.push(
+      `**Summer human-free pickup share:** ${share} (human-free ${numer}/${denom} proven shipped) · scoreboard ${pickup.scoreboard?.status ?? pickup.status ?? 'n/a'}${pickup.scoreboard?.reprioritizeTeam || pickup.reprioritizeTeam ? ' · reprioritize' : ''}${pickup.scoreboard?.action === 'fix_measurement' || pickup.action === 'fix_measurement' ? ' · fix measurement first' : ''}`
+    );
+  }
+  const scoreboard = report.gistSlo?.scoreboard;
+  if (scoreboard?.overallStatus && scoreboard.overallStatus !== 'green') {
+    lines.push(
+      `**Shipping SLO scoreboard:** ${scoreboard.overallStatus}${scoreboard.reprioritizeTeam ? ' · reprioritize team' : ''}${scoreboard.fixMeasurementFirst ? ' · fix measurement before reprioritizing' : ''}`
+    );
+  }
   const cr = report.metrics.ciRounds;
   if (cr?.prs)
     lines.push(
@@ -152,3 +178,5 @@ export function stageMarkdown(timings) {
     );
   return lines;
 }
+
+export { wireSummerPickupIntoShippingSlo } from './summer-pickup-share.mjs';
