@@ -20,9 +20,17 @@ describe('ProgressAggregateGlyph', () => {
     expect(queryByText('40/33')).toBeNull();
   });
 
-  it('renders an empty arc for zero total without throwing', () => {
-    render(<ProgressAggregateGlyph completed={0} total={0} />);
-    expect(screen.getByRole('img', { name: '0 of 0 complete' })).toBeTruthy();
+  it('renders an empty arc when total is zero', () => {
+    const { container } = render(
+      <ProgressAggregateGlyph completed={0} total={0} />
+    );
+    expect(
+      screen.getByRole('img', { name: '0 of 0 complete' })
+    ).toBeInTheDocument();
+    const arc = container.querySelector(
+      'circle[stroke-linecap="round"]'
+    ) as SVGCircleElement | null;
+    expect(arc?.getAttribute('stroke-dasharray')?.startsWith('0 ')).toBe(true);
   });
 });
 

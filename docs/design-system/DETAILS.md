@@ -933,6 +933,29 @@ shift.
 
 ## Component Patterns
 
+### Task progress status symbols
+
+Founder-locked 2026-12-08. Canonical primitives: `@jovie/ui`
+`packages/ui/atoms/status-glyph.tsx` (`StatusGlyph`) and
+`packages/ui/atoms/progress-aggregate-glyph.tsx` (`ProgressAggregateGlyph`).
+Never render task progress with raw Lucide circles, hex colors, or route-local
+SVG. Red and green stay reserved for failure and success glyphs globally.
+
+| State | Geometry | Semantic tone (Tailwind utility) |
+| --- | --- | --- |
+| Queued / todo / backlog | Muted empty ring | `text-tertiary-token` |
+| In progress | Warning ring + quarter pie wedge | `text-warning` → `--color-warning` |
+| In review / waiting | Success ring + half pie fill | `text-success` → `--color-success` |
+| Done / completed | Filled circle + check cutout | `text-success` |
+| Canceled / skipped | Muted ring + `×` | `text-tertiary-token` |
+| Live agent work | Muted ring + 2×4 dot matrix | `text-secondary-token` (`StatusGlyph` `working`) |
+| Parent rollup (`14/33`) | Radial arc ring + tabular fraction | `text-tertiary-token` ring, `text-secondary-token` fraction |
+
+Task rows map `TaskStatus` + `TaskAgentStatus` through
+`resolveTaskStatusGlyphState` in
+`apps/web/components/features/dashboard/tasks/task-presentation.ts`.
+Parent rollups read `metadata.childProgress.{completed,total}` when present.
+
 ### Buttons
 
 | Variant | Visual | Use case |

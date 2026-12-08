@@ -71,9 +71,9 @@ export const QUALITY_BAR_REFERENCES = deepFreeze({
 export const ATOM_MOLECULE_INVENTORY_RATCHET = deepFreeze([
   {
     root: 'packages/ui/atoms',
-    total: 47,
+    total: 48,
     sourceSetSha256:
-      '3c25bbfb24758c68b03aeea45c60ce01ac1514bbda8d76fc976b4df0112e150f',
+      '94e7ed08671552287477d04406155231ebfa2e3c24bca696321aac593ee39a7f',
   },
   {
     root: 'apps/web/components/**/atoms',

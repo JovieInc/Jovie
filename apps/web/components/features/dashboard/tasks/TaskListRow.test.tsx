@@ -90,7 +90,7 @@ describe('TaskListRow', () => {
   it('renders the canonical in-progress status glyph in the row leading slot', () => {
     render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
     expect(
-      screen.getByRole('img', { name: 'In progress' })
+      screen.getByRole('img', { name: 'In Progress' })
     ).toBeInTheDocument();
   });
 });
