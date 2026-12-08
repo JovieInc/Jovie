@@ -13,6 +13,11 @@ parallel design system or review standard.
 
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 
+**JOV-16948 generator rules:** before new UI primitives, read
+[`docs/design-system/generator-rules/index.md`](../../docs/design-system/generator-rules/index.md)
+(sixteen build-from-start patterns; shard entry
+[`docs/agents/design-system.md`](../../docs/agents/design-system.md)).
+
 ## Entity identity
 
 Follow [the founder-locked entity identity contract](../../docs/design-system/entity-identity.md): circular people, square uncropped releases, calendar events. Reuse shared media/fallback/verification owners; choose supported density and layout variants. Provider connection is not Jovie verification. The executable invariant projects from `canon/invariants.jsonl`, and the current [consumer audit](../../docs/design-system/entity-identity.md) names the owners.

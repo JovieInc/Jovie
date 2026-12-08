@@ -1216,6 +1216,8 @@ DESIGN_LOOP_CONTRACT = [
     "  missing or incomplete, write it yourself first from docs/design/design-brief-template.md",
     "  (marketing) or docs/design/app-ui-brief-template.md (app UI) and canon, put it in the PR",
     "  body, and keep going in this run: nobody else will write it. Then",
+    "  read docs/agents/design-system.md and docs/design-system/generator-rules/index.md",
+    "  (JOV-16948 audit + component governance) before adding primitives or variants. Then",
     "  build the real thing with canonical tokens and components only. Before the PR,",
     "  iterate privately until every applicable gate is green on your final diff:",
     "  `pnpm design:conformance:gate` (includes the frontend-skill machine checks),",

@@ -52,7 +52,7 @@ reads when needed.
 | Auth/Better Auth | [auth](.claude/rules/auth.md) |
 | Security, billing, entitlements | [security](.claude/rules/security.md) |
 | External APIs | [external-apis](.claude/rules/external-apis.md) |
-| UI/design | [DESIGN](DESIGN.md), [ui](.claude/rules/ui.md) |
+| UI/design | [design shard](docs/agents/design-system.md) |
 | Marketing pages (fully static) | [marketing guide](docs/marketing/AGENT_GUIDE.md) |
 | Writing/copy | [writing contract](docs/writing/SURFACE_COVERAGE.md) |
 | Strategy (pricing, tiers, delegation) | [private strategy canon](canon/strategy/README.md) |

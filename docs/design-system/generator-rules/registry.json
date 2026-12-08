@@ -1,0 +1,163 @@
+{
+  "schema": "jovie.design-system-generator-rules/v1",
+  "parentIssue": "JOV-16948",
+  "inheritanceIssue": "JOV-16986",
+  "rules": [
+    {
+      "id": "01",
+      "slug": "focus-ring",
+      "title": "Focus ring",
+      "generatorFile": "docs/design-system/generator-rules/01-focus-ring.md",
+      "linearIssue": "JOV-16984",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/undefined-custom-properties.test.ts",
+        "file:apps/web/eslint-rules/__tests__/no-raw-focus-ring-suppression.test.ts",
+        "file:apps/web/tests/unit/design-system/input-focus-cascade.test.ts"
+      ]
+    },
+    {
+      "id": "02",
+      "slug": "focus-return",
+      "title": "Focus return after dismiss",
+      "generatorFile": "docs/design-system/generator-rules/02-focus-return.md",
+      "enforcingChecks": [
+        "file:apps/web/lib/a11y/modal-focus-boundary.test.tsx"
+      ]
+    },
+    {
+      "id": "03",
+      "slug": "button-loading-hit-areas",
+      "title": "Button loading states and hit areas",
+      "generatorFile": "docs/design-system/generator-rules/03-button-loading-hit-areas.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/touch-target-ratchet.test.ts",
+        "file:packages/ui/atoms/button.test.tsx"
+      ]
+    },
+    {
+      "id": "04",
+      "slug": "no-inserted-content",
+      "title": "No inserted content (layout shift)",
+      "generatorFile": "docs/design-system/generator-rules/04-no-inserted-content.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/layout-stability-policy.test.ts"
+      ]
+    },
+    {
+      "id": "05",
+      "slug": "links-not-router-push",
+      "title": "Real links, not router.push navigation",
+      "generatorFile": "docs/design-system/generator-rules/05-links-not-router-push.md",
+      "enforcingChecks": [
+        "file:scripts/invariants/shell-ia.test.mjs",
+        "file:apps/web/tests/unit/design-system/ovie-ia-registry.test.ts"
+      ]
+    },
+    {
+      "id": "06",
+      "slug": "shared-date-plural",
+      "title": "Shared date formatting and pluralization",
+      "generatorFile": "docs/design-system/generator-rules/06-shared-date-plural.md",
+      "enforcingChecks": [
+        "file:apps/web/lib/format-relative-date.test.ts",
+        "file:apps/web/components/organisms/table/cells/RelativeTimeCell.test.tsx",
+        "file:apps/web/lib/connectors/opportunity-inbox-time.test.ts"
+      ]
+    },
+    {
+      "id": "07",
+      "slug": "count-consistency",
+      "title": "Count consistency across surfaces",
+      "generatorFile": "docs/design-system/generator-rules/07-count-consistency.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/canonical-nav-metric-ratchet.test.ts",
+        "file:apps/web/tests/unit/design-system/shrink-only-count-ratchet.test.ts"
+      ]
+    },
+    {
+      "id": "08",
+      "slug": "truthful-empty-states",
+      "title": "Truthful empty states",
+      "generatorFile": "docs/design-system/generator-rules/08-truthful-empty-states.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/component-family-ratchet.test.ts",
+        "file:apps/web/tests/unit/design-system/app-screen-registry.test.ts"
+      ]
+    },
+    {
+      "id": "09",
+      "slug": "two-item-accordions",
+      "title": "Two-item accordion pattern",
+      "generatorFile": "docs/design-system/generator-rules/09-two-item-accordions.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/layout-stability-policy.test.ts",
+        "file:apps/web/tests/unit/home/mounted-home-faq-system-b-style-guard.test.ts"
+      ]
+    },
+    {
+      "id": "10",
+      "slug": "all-state-contrast",
+      "title": "All-state contrast",
+      "generatorFile": "docs/design-system/generator-rules/10-all-state-contrast.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/computed-contrast.test.ts",
+        "file:apps/web/tests/unit/design-system/noir-ion-workspace-states.test.tsx"
+      ]
+    },
+    {
+      "id": "11",
+      "slug": "retire-text-3xs",
+      "title": "Retire text-3xs",
+      "generatorFile": "docs/design-system/generator-rules/11-retire-text-3xs.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/text-3xs-retire-ratchet.test.ts"
+      ]
+    },
+    {
+      "id": "12",
+      "slug": "sentence-case",
+      "title": "Sentence case copy authority",
+      "generatorFile": "docs/design-system/generator-rules/12-sentence-case.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/no-uppercase-ratchet.test.ts"
+      ]
+    },
+    {
+      "id": "13",
+      "slug": "ellipsis",
+      "title": "Typographic ellipsis",
+      "generatorFile": "docs/design-system/generator-rules/13-ellipsis.md",
+      "enforcingChecks": ["file:apps/web/scripts/lint-ui-feel.test.mjs"]
+    },
+    {
+      "id": "14",
+      "slug": "no-native-title-tooltips",
+      "title": "No native title tooltips",
+      "generatorFile": "docs/design-system/generator-rules/14-no-native-title-tooltips.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/native-title-tooltip-ratchet.test.ts"
+      ]
+    },
+    {
+      "id": "15",
+      "slug": "no-tooltip-shortcuts",
+      "title": "No keyboard shortcuts in tooltips",
+      "generatorFile": "docs/design-system/generator-rules/15-no-tooltip-shortcuts.md",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/tooltip-copy.test.ts",
+        "file:packages/ui/atoms/tooltip-shortcut.test.tsx"
+      ]
+    },
+    {
+      "id": "16",
+      "slug": "component-governance",
+      "title": "Component governance",
+      "generatorFile": "docs/design-system/generator-rules/16-component-governance.md",
+      "linearIssue": "JOV-16948",
+      "enforcingChecks": [
+        "file:apps/web/tests/unit/design-system/component-governance-ratchet.test.ts",
+        "file:apps/web/tests/unit/design-system/component-family-ratchet.test.ts"
+      ]
+    }
+  ]
+}
