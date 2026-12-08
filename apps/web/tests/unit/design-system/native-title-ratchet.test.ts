@@ -1,11 +1,44 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   BASELINE_PATH,
+  collectMatches,
   countMatches,
 } from '../../../scripts/lint-native-title.mjs';
 
+const webRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+
 describe('native title= ratchet (JOV-17017)', () => {
+  it('collectMatches returns structured title= rows in product TSX', () => {
+    const matches = collectMatches();
+    expect(countMatches()).toBe(matches.length);
+    for (const row of matches.slice(0, 5)) {
+      expect(row.file).toMatch(/\.tsx$/);
+      expect(row.line).toBeGreaterThan(0);
+      expect(row.snippet).toContain('title=');
+    }
+  });
+
+  it('lint CLI passes shrink-only guard', () => {
+    const out = execFileSync('node', ['scripts/lint-native-title.mjs'], {
+      cwd: webRoot,
+      encoding: 'utf8',
+    });
+    expect(out).toMatch(/native-title guard ok/);
+  });
+
+  it('lint CLI --list prints a summary line', () => {
+    const out = execFileSync(
+      'node',
+      ['scripts/lint-native-title.mjs', '--list'],
+      { cwd: webRoot, encoding: 'utf8' }
+    );
+    expect(out).toMatch(/native-title: \d+ occurrence/);
+  });
+
   it('title= attribute count does not exceed baseline', () => {
     const current = countMatches();
 
