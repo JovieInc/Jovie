@@ -9,7 +9,12 @@ import {
   type HomeLoopStripItem,
 } from '@/lib/home-loop/contract';
 import type { DeliverySummary } from '@/lib/ovie/shipping-state/contract';
-import { stageLabel } from './shipping-home';
+import {
+  flowSloTrustworthy,
+  MEASUREMENT_UNTRUSTWORTHY_COVERAGE,
+  stageSummaryTrustworthy,
+} from './slo-measurement-trust';
+import { stageLabel } from './stage-label';
 
 export interface OvieStageStrip {
   readonly items: readonly HomeLoopStripItem[];
@@ -19,6 +24,11 @@ export interface OvieStageStrip {
 export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
   const summary = delivery.lanes.stageSummary ?? null;
   const flow = delivery.lanes.flow ?? null;
+  const stageTrusted = stageSummaryTrustworthy(
+    summary?.at,
+    summary?.collectionStatus ?? undefined
+  );
+  const flowTrusted = flowSloTrustworthy(flow?.at);
   const items: HomeLoopStripItem[] = [];
 
   for (const span of summary?.endToEnd7d ?? []) {
@@ -27,7 +37,7 @@ export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
       id: `span:${span.pipeline}`,
       label: stageLabel(span.pipeline),
       value: `${formatDurationSeconds(span.p50)} / ${formatDurationSeconds(span.p95)}`,
-      tone: span.regressed ? 'bad' : 'neutral',
+      tone: span.regressed && stageTrusted ? 'bad' : 'neutral',
     });
   }
   if (items.length === 0) {
@@ -37,9 +47,10 @@ export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
         id: `stage:${stage.stage}`,
         label: `${stageLabel(stage.stage)} P95`,
         value: formatDurationSeconds(stage.p95),
-        tone: summary?.regressions.includes(`${stage.stage}.p95`)
-          ? 'bad'
-          : 'neutral',
+        tone:
+          stageTrusted && summary?.regressions.includes(`${stage.stage}.p95`)
+            ? 'bad'
+            : 'neutral',
       });
     }
   }
@@ -50,7 +61,10 @@ export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
       id: 'flow:queue-wait',
       label: 'Queue Wait P95',
       value: formatDurationSeconds(flow.queueWaitP95Seconds),
-      tone: regressed.has('merge_queue.wait.p95') ? 'bad' : 'neutral',
+      tone:
+        flowTrusted && regressed.has('merge_queue.wait.p95')
+          ? 'bad'
+          : 'neutral',
     });
   if (flow?.productionLagP95Seconds != null)
     items.push({
@@ -58,13 +72,14 @@ export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
       label: 'Prod Lag P95',
       value: formatDurationSeconds(flow.productionLagP95Seconds),
       // A regressed merged-to-verified SLO outranks the one-day warn.
-      tone: regressed.has('production_lag.merged_to_verified.p95')
-        ? 'bad'
-        : flow.productionLagP95Seconds > 86_400
-          ? 'warn'
-          : 'neutral',
+      tone:
+        flowTrusted && regressed.has('production_lag.merged_to_verified.p95')
+          ? 'bad'
+          : flow.productionLagP95Seconds > 86_400
+            ? 'warn'
+            : 'neutral',
     });
-  if (regressed.size > 0)
+  if (flowTrusted && regressed.size > 0)
     items.push({
       id: 'flow:regressions',
       label: 'SLO Regressions',
@@ -72,13 +87,32 @@ export function buildStageStrip(delivery: DeliverySummary): OvieStageStrip {
       tone: 'bad',
     });
 
+  if (summary && !stageTrusted) {
+    return {
+      items,
+      coverage: MEASUREMENT_UNTRUSTWORTHY_COVERAGE,
+    };
+  }
+
+  const coverageLive =
+    summary &&
+    summary.liveWithData !== null &&
+    summary.liveWithData !== undefined &&
+    summary.liveTotal !== null &&
+    summary.liveTotal !== undefined
+      ? `${summary.liveWithData} of ${summary.liveTotal} live stages measured`
+      : null;
+
   return {
     items,
     coverage:
-      summary && summary.stagesWithData !== null && summary.stagesTotal !== null
+      coverageLive ??
+      (summary &&
+      summary.stagesWithData !== null &&
+      summary.stagesTotal !== null
         ? `${summary.stagesWithData} of ${summary.stagesTotal} stages measured`
         : summary
           ? null
-          : 'Stage events not published yet',
+          : 'Stage events not published yet'),
   };
 }

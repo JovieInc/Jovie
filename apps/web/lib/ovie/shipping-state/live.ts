@@ -868,10 +868,22 @@ export function parseStageSummary(value: unknown): StageSummary | null {
     .slice(0, 10);
   const count = (raw: unknown) =>
     Number.isSafeInteger(raw) && Number(raw) >= 0 ? Number(raw) : null;
+  const collection = isRecord(value.collection) ? value.collection : {};
+  const collectionStatusRaw = collection.status;
+  const collectionStatus =
+    collectionStatusRaw === 'complete' ||
+    collectionStatusRaw === 'partial' ||
+    collectionStatusRaw === 'failed' ||
+    collectionStatusRaw === 'core-only'
+      ? collectionStatusRaw
+      : null;
   return {
     at,
     stagesTotal: count(coverage.stagesTotal),
     stagesWithData: count(coverage.stagesWithData),
+    liveTotal: count(coverage.liveTotal),
+    liveWithData: count(coverage.liveWithData),
+    collectionStatus,
     regressions,
     slowestP95,
     endToEnd7d: parseEndToEnd(value.endToEnd7d, regressions),
