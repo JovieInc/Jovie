@@ -55,7 +55,7 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 
 ```
 ┌ rail (sidebar) ──┐┌ canvas ─────────────────────────────────────┐
-│ O · bell · search││ header: breadcrumb (page name) · actions    │
+│ O · bell         ││ header: title (left) · search (center) · actions │
 │ New chat         ││ toolbar: sub-nav (start) · ≤1 primary (end) │
 │ primary nav (≤4) ││                                             │
 │ threads          ││ content (one surface, shell-owned canvas)   │
@@ -69,6 +69,12 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 - **Header.** `DashboardHeader` owns the page name. Content never repeats it
   (`.claude/rules/ui.md`, no duplicate titles). The breadcrumb name must equal
   the active rail label (owner: #22986 / #23183).
+- **Top-bar search (`search-centered-top`).** The one shell search control lives
+  in `DashboardHeader`, horizontally dead center of the header row on every Jovie
+  and Ovie route (including Tasks). It never sits left-aligned in the header or
+  duplicates in the sidebar pen header. Owner: `DashboardHeader` +
+  `AuthShell` `searchSurface`; guard:
+  `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.

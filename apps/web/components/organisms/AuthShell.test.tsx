@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -74,7 +74,11 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
     return (
       <header>
         {sidebarTrigger}
-        {searchSurface}
+        {searchSurface ? (
+          <button type='button' data-testid='header-search-field'>
+            Search
+          </button>
+        ) : null}
         <nav aria-label='Breadcrumb'>
           {breadcrumbs.map(crumb => (
             <span key={crumb.label}>{crumb.label}</span>
@@ -149,13 +153,20 @@ function Shell({
 }
 
 describe('AuthShell', () => {
-  it('puts the one search field in the top bar for customer sections only', async () => {
+  it('puts the one search field in the shared top bar for customer and Ovie shells', async () => {
     const { unmount } = render(<Shell />);
     expect(
       await screen.findByTestId('header-search-field')
     ).toBeInTheDocument();
     unmount();
+    cleanup();
     render(<Shell section='ov' />);
+    expect(
+      await screen.findByTestId('header-search-field')
+    ).toBeInTheDocument();
+    unmount();
+    cleanup();
+    render(<Shell section='admin' />);
     expect(screen.queryByTestId('header-search-field')).toBeNull();
   });
 
