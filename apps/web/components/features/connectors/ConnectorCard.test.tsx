@@ -150,6 +150,24 @@ describe('ConnectorCard certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('omits row detail when setup-unavailable has no per-row reason', async () => {
+    const { container } = render(
+      <ConnectorCard
+        provider='gmail'
+        status='not_connected'
+        available={false}
+        onConnect={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('status', { name: 'Gmail status: Not connected' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('connector-detail-gmail')
+    ).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
   it('hides Connect when setup is unavailable and keeps Disconnect for existing accounts', async () => {
     const onDisconnect = vi.fn();
     const { rerender } = render(
