@@ -293,6 +293,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
+  // Cmd+K and slash command registry: labels and hrefs only; palette UIs capture separately.
+  'apps/web/lib/commands/registry.ts',
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',

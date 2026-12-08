@@ -312,7 +312,7 @@ export function buildCommands(
     nav(
       'go-audience',
       'Audience',
-      'Open your audience — visitors, subscribers, and contacts.',
+      'Open your audience: visitors, subscribers, and contacts.',
       'Users',
       APP_ROUTES.CONTACTS_AUDIENCE,
       undefined,
