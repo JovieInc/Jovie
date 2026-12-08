@@ -40,6 +40,7 @@ import { useAuthRouteConfig } from '@/hooks/useAuthRouteConfig';
 import { useDashboardShortcuts } from '@/hooks/useDashboardShortcuts';
 import { useGlobalShortcutActions } from '@/hooks/useGlobalShortcutActions';
 import { useSidebarPreferencePersist } from '@/hooks/useSidebarPreferencePersist';
+import { useAppShellPrimaryFocus } from '@/lib/app-shell/useAppShellPrimaryFocus';
 import { OPERATOR_SEQUENCE_SHORTCUTS } from '@/lib/ovie/operator-commands';
 import type { AppShellMode } from '@/types/app-shell';
 import { AuthShell } from './AuthShell';
@@ -106,6 +107,7 @@ function AuthShellWrapperInner({
 }>) {
   const config = useAuthRouteConfig(mode);
   const pathname = usePathname();
+  useAppShellPrimaryFocus({ enabled: !framePlaceholder });
   const headerActions = useHeaderActions();
   const [pendingShellRoute, setPendingShellRoute] =
     useState<PendingShellRoute>(null);

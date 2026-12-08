@@ -153,6 +153,20 @@ describe('DashboardHeader', () => {
     ).toBe(true);
   });
 
+  it('centers inline search in the header row (search-centered-top)', () => {
+    render(
+      <DashboardHeader
+        breadcrumbs={[{ label: 'Tasks' }]}
+        searchSurface={<button type='button'>Search</button>}
+      />
+    );
+
+    expect(screen.getByTestId('dashboard-header-search-slot')).toHaveAttribute(
+      'data-search-centered-top',
+      'true'
+    );
+  });
+
   it('keeps the title/breadcrumb slot first, ahead of the rail toggle and action', () => {
     render(
       <DashboardHeader

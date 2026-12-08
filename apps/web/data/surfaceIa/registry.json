@@ -14,6 +14,21 @@
     ],
     "audiencePrimaryDoor": "/app/contacts?tab=audience"
   },
+  "primaryFocus": {
+    "_comment": "After navigation, AuthShell focuses primaryFocusTarget when policy allows (JOV-16975). Resolver: lib/app-shell/primary-focus-registry.ts.",
+    "targets": {
+      "chat-composer-input": {
+        "owner": "apps/web/components/jovie/chat-composer-copy.ts"
+      }
+    },
+    "routes": [
+      {
+        "path": "/app/chat",
+        "primaryFocusTarget": "chat-composer-input",
+        "match": "prefix"
+      }
+    ]
+  },
   "northStar": {
     "source": "https://linear.app/jovie/issue/JOV-9748",
     "statement": "The main content area is a living canvas. Chrome recedes; one motion grammar (circle, composer, voice) carries presence.",
