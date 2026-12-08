@@ -20,6 +20,33 @@ test('captures public pricing when either feature copy source changes', () => {
   }
 });
 
+test('public metadata cache paths preserve the release OG capture route', () => {
+  const cacheFiles = [
+    'apps/web/app/api/featured-creators/route.ts',
+    'apps/web/app/api/revalidate/featured-creators/route.ts',
+    'apps/web/app/api/share/story/blog/route.tsx',
+    'apps/web/app/api/share/story/playlist/route.tsx',
+    'apps/web/app/api/share/story/release/route.tsx',
+    'apps/web/app/sitemap.ts',
+    'apps/web/lib/cache/index.ts',
+    'apps/web/lib/cache/tags.ts',
+    'apps/web/lib/featured-creators.ts',
+  ];
+  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
+  const originalRoute = routeChangedFiles([releaseImage]);
+  assert.equal(originalRoute.shouldReview, true);
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, releaseImage]),
+    originalRoute
+  );
+
+  const unknown = 'apps/web/app/api/share/story/new-image/route.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
   const homepage = 'apps/web/data/homepageEditorialCopy.ts';
@@ -370,5 +397,20 @@ test('Customer Voice transport uses functional checks and preserves capture for 
   const ui = 'apps/web/lib/customer-voice/InboxPreview.tsx';
   assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
     { file: ui, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('homepage artboard revisions are non-rendering and neighboring UI still fails closed', () => {
+  const contract = 'apps/web/lib/artboards/homepage-hero.ts';
+  const preview = 'apps/web/lib/artboards/HomepageHeroPreview.tsx';
+
+  assert.deepEqual(routeChangedFiles([contract]), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  assert.deepEqual(routeChangedFiles([contract, preview]).missingCoverage, [
+    { file: preview, reason: 'unsupported-surface' },
   ]);
 });

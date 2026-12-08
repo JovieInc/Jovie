@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
 
 const stories = [
   [
@@ -74,6 +75,14 @@ const stories = [
     'dashboard-organisms-liquidglassmenu-states--long-content-labels',
   ],
   [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.stories.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
     'dashboard/organisms/SettingsTouringSection.tsx',
     'dashboard-organisms-settingstouringsection-states--partial',
   ],
@@ -139,9 +148,16 @@ const stories = [
     'features-onboarding-message-recovery-row--retry-after-wait',
   ],
 ];
-// Route pages and fan-facing templates outside components/features, keyed by
-// repo path; their stories live in apps/web/.storybook/stories.
+// Stories outside components/features, keyed by repository path.
 const pageStories = [
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.stories.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
   [
     'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
     'internal-chatuiplayground--catalog',
@@ -175,18 +191,8 @@ storyRoutes.set(
   storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
-const richTextEditorRoute =
-  '/iframe.html?id=organisms-richtexteditor--document&viewMode=story';
-for (const file of [
-  'components/organisms/RichTextEditor.module.css',
-  'components/organisms/RichTextEditor.stories.tsx',
-  'components/organisms/RichTextEditor.tsx',
-  'lib/rich-text/document.ts',
-  'lib/rich-text/editor-commands.ts',
-  'lib/rich-text/extensions.ts',
-]) {
-  storyRoutes.set(`apps/web/${file}`, richTextEditorRoute);
-}
+for (const [file, route] of interactionStoryRoutes)
+  storyRoutes.set(file, route);
 
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';

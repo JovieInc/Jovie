@@ -5,7 +5,6 @@
  * Each hosted job checks out and installs once, invokes one value from
  * LANE_GROUPS, and publishes an isolated lane artifact; the aggregate
  * `ci-fast` job also requires the dedicated profile browser admission job.
- *
  * Fail-fast: the first failed lane skips the expensive structural lane so
  * biome/typecheck red does not pay for structural Playwright. Cheap lanes
  * always run so one CI cycle reports every cheap failure instead of hiding
@@ -550,11 +549,11 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
-    id: 'marketing-rounded-media', // ASR-009 rounded media, ASR-049 no grid lines
+    id: 'marketing-rounded-media', // ASR-009 rounded media, ASR-049 no grid lines, ASR-059 declarations
     command:
       'node --test scripts/invariants/art-direction/rounded.test.mjs scripts/invariants/art-direction/no-grid-lines.test.mjs scripts/design/pen-marketing-lint.test.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/marketing/design-rules-guards.test.ts tests/unit/marketing/editorial-imagery-doc.test.ts',
     inputs:
-      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/(?:marketing|homepage|features\/(?:home|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/components\/site\/|apps\/web\/tests\/unit\/marketing\/art-direction\/rounded|scripts\/invariants\/art-direction\/(?:rounded|no-grid-lines)|apps\/web\/tests\/unit\/marketing\/(?:design-rules|editorial-imagery-doc|per-item-accent|cinematic-aspect|brand-casing)|apps\/web\/data\/[^/]*Copy\.ts$|docs\/marketing\/ART_DIRECTION_BIBLE\.md$|scripts\/design\/pen-marketing-lint)/u,
+      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/(?:marketing|homepage|features\/(?:home|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/components\/site\/|apps\/web\/tests\/unit\/marketing\/art-direction\/rounded|scripts\/invariants\/art-direction\/(?:rounded|no-grid-lines)|apps\/web\/tests\/unit\/marketing\/(?:design-rules|editorial-imagery-doc|per-item-accent|cinematic-aspect|brand-casing)|apps\/web\/data\/(?:[^/]*Copy|marketing\/routeManifest(?:Types)?)\.ts$|docs\/marketing\/ART_DIRECTION_BIBLE\.md$|scripts\/design\/pen-marketing-lint)/u,
     prOnly: true,
   }),
   Object.freeze({
@@ -1005,6 +1004,7 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
   ...STRUCTURAL_PYTEST_PARTS,
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
+  'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs',
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
   // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
@@ -1015,10 +1015,12 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   '.github/scripts/lighthouse-build-baseline.test.mjs',
   'scripts/dogfood-truth-intake.test.mjs', // JOV-7140 dogfood loop intake.
   'scripts/chat-outcome-intake.test.mjs', // Daily chat outcome judge intake.
+  'scripts/canon-merged-sources.test.mjs',
   'scripts/desktop-stamp-evidence.test.mjs scripts/desktop-stamp-ownership.test.mjs',
   'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
+  'scripts/design/pen-eval-ledger.test.mjs',
   'scripts/design/pen-draft-publish.test.mjs scripts/design/ref-boards.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
   'scripts/design/pen-draft-picture.test.mjs scripts/design/pen-draft-lint.test.mjs',
@@ -1032,11 +1034,11 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
   'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
-  'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-ios-auth.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs',
+  'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-ios-auth.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-account.test.mjs',
   'scripts/lib/__tests__/spend-guard.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
   'scripts/lib/__tests__/wins-measure.test.mjs',
-  'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
+  'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-merge-event.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
   'scripts/pr-open.test.mjs scripts/pr-open-priority.test.mjs',
   'scripts/pr-open-win.test.mjs scripts/pr-body-lint.test.mjs',
   'scripts/done-check.test.mjs',
@@ -1152,7 +1154,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/node-runtime-bump.test.mjs',
   'scripts/invariants/art-direction/hero-scroll.test.mjs',
   'scripts/invariants/art-direction/press-state.test.mjs',
-  'scripts/idea-radar/idea-radar.test.mjs',
+  'scripts/idea-radar/idea-radar.test.mjs scripts/idea-radar/upstream-source-observation.test.mjs',
   'scripts/apple-change-ingest/apple-change-ingest.test.mjs',
   'scripts/invariants/art-direction/images.test.mjs',
   'scripts/invariants/art-direction/imagery-provenance.test.mjs',

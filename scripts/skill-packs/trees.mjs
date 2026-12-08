@@ -5,9 +5,11 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -16,11 +18,26 @@ import { dirname, join, relative, sep } from 'node:path';
 import { spawnSync } from '../lib/child-process.mjs';
 
 export const SHA = /^[a-f0-9]{40}$/;
+export const SOURCE = /^[a-zA-Z0-9][a-zA-Z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+
+function upstreamUrl(source) {
+  if (!SOURCE.test(source)) throw new Error('invalid GitHub source');
+  return `https://github.com/${source}.git`;
+}
 
 function git(args, options = {}) {
-  const result = spawnSync('git', args, { encoding: 'buffer', ...options });
+  const result = spawnSync('git', args, {
+    encoding: null,
+    timeout: 60_000,
+    maxBuffer: 8 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    ...options,
+  });
   if (result.status !== 0) {
-    const stderr = result.stderr ? result.stderr.toString().trim() : '';
+    const stderr =
+      result.stderr?.toString().trim().slice(0, 1000) ||
+      result.error?.message ||
+      'unknown git error';
     throw new Error(`git ${args.join(' ')} failed: ${stderr}`);
   }
   return result.stdout;
@@ -28,7 +45,7 @@ function git(args, options = {}) {
 
 /** Newest default-branch commit of a public GitHub repo, via git ls-remote. */
 export function resolveUpstreamHead(source) {
-  const out = git(['ls-remote', `https://github.com/${source}.git`, 'HEAD'], {
+  const out = git(['ls-remote', upstreamUrl(source), 'HEAD'], {
     timeout: 60_000,
   }).toString();
   const sha = out.split(/\s+/)[0];
@@ -43,7 +60,7 @@ export function resolveUpstreamHead(source) {
  * track this instead of HEAD.
  */
 export function resolveUpstreamTag(source, pattern) {
-  const out = git(['ls-remote', '--tags', `https://github.com/${source}.git`], {
+  const out = git(['ls-remote', '--tags', upstreamUrl(source)], {
     timeout: 60_000,
   }).toString();
   return newestTag(out, pattern, source);
@@ -113,32 +130,104 @@ export function scopeTree(tree, scope) {
  * One shallow fetch per commit into a scratch repo; nothing is checked out.
  */
 export function readUpstreamTrees(source, shas, path, scratch, paths = {}) {
-  const repo = join(scratch, source.replace('/', '__'));
-  if (!existsSync(repo)) {
-    mkdirSync(repo, { recursive: true });
-    git(['init', '-q', repo]);
-  }
   const trees = {};
   for (const sha of new Set(shas)) {
-    git(
-      [
-        '-C',
-        repo,
-        'fetch',
-        '-q',
-        '--depth',
-        '1',
-        `https://github.com/${source}.git`,
-        sha,
-      ],
-      {
-        timeout: 300_000,
-      }
-    );
+    const repo = fetchUpstreamCommit(source, sha, scratch);
     trees[sha] = readGitTree(repo, sha, paths[sha] ?? path);
     trees[sha].candidates = () => skillDirsIn(repo, sha);
   }
   return trees;
+}
+
+/** Reuse each commit within a run; fetch trees, lazily reading only needed blobs. */
+function fetchUpstreamCommit(source, sha, scratch) {
+  const url = upstreamUrl(source);
+  if (!SHA.test(sha)) throw new Error(`${source}: invalid commit ref`);
+  const repo = join(scratch, source.replace('/', '__'));
+  if (!existsSync(repo)) {
+    mkdirSync(repo, { recursive: true });
+    git(['init', '-q', repo]);
+    git(['-C', repo, 'remote', 'add', 'origin', url]);
+  }
+  const have = spawnSync(
+    'git',
+    ['-C', repo, 'cat-file', '-e', `${sha}^{commit}`],
+    {
+      timeout: 10_000,
+      env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' },
+    }
+  );
+  if (have.status !== 0) {
+    git([
+      '-C',
+      repo,
+      'fetch',
+      '-q',
+      '--depth=1',
+      '--filter=blob:none',
+      '--no-tags',
+      '--no-auto-maintenance',
+      'origin',
+      sha,
+    ]);
+  }
+  return repo;
+}
+
+/** Discover skill directories and their complete tree hashes without reading blobs. */
+export function readSkillCatalog(source, sha, root, scratch) {
+  const repo = fetchUpstreamCommit(source, sha, scratch);
+  const listing = git([
+    '-C',
+    repo,
+    'ls-tree',
+    '-r',
+    '-t',
+    '-z',
+    sha,
+    '--',
+    root,
+  ]);
+  return parseSkillCatalog(listing.toString(), root);
+}
+
+export function parseSkillCatalog(listing, root) {
+  const directories = new Map();
+  const skills = [];
+  for (const row of listing.split('\0').filter(Boolean)) {
+    const tab = row.indexOf('\t');
+    const [mode, type, hash] = row.slice(0, tab).split(' ');
+    const path = row.slice(tab + 1);
+    if (tab < 0 || !SHA.test(hash)) throw new Error('invalid git tree listing');
+    if (path !== root && !path.startsWith(`${root}/`)) continue;
+    if (type === 'tree') directories.set(path, hash);
+    if (path.endsWith('/SKILL.md')) {
+      if (type !== 'blob' || !['100644', '100755'].includes(mode))
+        throw new Error(`${path}: SKILL.md must be a regular file`);
+      skills.push(path.slice(0, -'/SKILL.md'.length));
+    }
+  }
+  return new Map(
+    outermostSkillRoots(skills).map(path => {
+      const tree = directories.get(path);
+      if (!tree) throw new Error(`${path}: missing skill directory tree`);
+      return [path, tree];
+    })
+  );
+}
+
+/** Nested SKILL.md copies belong to their parent skill's complete tree hash. */
+export function outermostSkillRoots(paths) {
+  const unique = [...new Set(paths)];
+  return unique
+    .sort()
+    .filter(
+      path =>
+        !unique.some(
+          parent =>
+            parent !== path && (parent === '' || path.startsWith(`${parent}/`))
+        )
+    );
 }
 
 /** Every directory holding a SKILL.md at `sha`, for a moved-path hint. */
@@ -162,8 +251,14 @@ function readGitTree(repo, sha, path) {
     '--',
     ...(path ? [path] : []),
   ]).toString();
+  const rows = listing.split('\0').filter(Boolean);
+  const objects = rows
+    .map(row => row.slice(0, row.indexOf('\t')).split(' '))
+    .filter(([, type]) => type === 'blob')
+    .map(([, , object]) => object);
+  prefetchBlobs(repo, objects);
   const files = new Map();
-  for (const line of listing.split('\0').filter(Boolean)) {
+  for (const line of rows) {
     const [meta, name] = line.split('\t');
     const [mode, type, object] = meta.split(' ');
     if (type !== 'blob') continue; // submodules are not vendored
@@ -173,6 +268,40 @@ function readGitTree(repo, sha, path) {
     files.set(rel, { mode, data });
   }
   return files;
+}
+
+// Partial clones otherwise lazily fetch once per cat-file. Ask for only the
+// missing blobs in bounded batches, so a reference pack needs a few fetches.
+function prefetchBlobs(repo, objects) {
+  if (!objects.length) return;
+  const listing = git(['-C', repo, 'cat-file', '--batch-check'], {
+    input: `${[...new Set(objects)].join('\n')}\n`,
+    env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' },
+  }).toString();
+  const missing = listing
+    .split('\n')
+    .filter(line => line.endsWith(' missing'))
+    .map(line => line.split(' ')[0]);
+  if (missing.some(object => !SHA.test(object)))
+    throw new Error('invalid missing blob ref');
+  for (let i = 0; i < missing.length; i += 256) {
+    git(
+      [
+        '-C',
+        repo,
+        'fetch',
+        '-q',
+        '--no-tags',
+        '--no-auto-maintenance',
+        '--no-write-fetch-head',
+        'origin',
+        '--stdin',
+      ],
+      {
+        input: `${missing.slice(i, i + 256).join('\n')}\n`,
+      }
+    );
+  }
 }
 
 /** Our vendored copy: rel -> {mode, data}. */
@@ -202,6 +331,64 @@ export const same = (a, b) =>
 
 export function isBinary(buffer) {
   return buffer.subarray(0, 8000).includes(0);
+}
+
+function safePathParts(path) {
+  if (typeof path !== 'string' || /[\\\x00-\x1f:]/.test(path))
+    throw new Error(`unsafe filesystem path: ${path}`);
+  const parts = path.split('/');
+  if (parts.some(part => ['', '.', '..', '.git'].includes(part.toLowerCase())))
+    throw new Error(`unsafe filesystem path: ${path}`);
+  return parts;
+}
+
+/** Validate every resolver and planned target before the first pack mutation. */
+export function prepareTreeWrites(root, localPaths, after) {
+  const repository = realpathSync(root);
+  const declared = new Set(
+    localPaths.map(path => join(repository, ...safePathParts(path)))
+  );
+  const destinations = new Set();
+  for (const path of localPaths) {
+    const parts = safePathParts(path);
+    let absolute = repository;
+    for (const [index, part] of parts.entries()) {
+      absolute = join(absolute, part);
+      const stat = lstatSync(absolute);
+      // Existing resolver aliases may point only at another declared pack root.
+      if (index === parts.length - 1 && stat.isSymbolicLink()) {
+        if (!declared.has(realpathSync(absolute)))
+          throw new Error(`${path}: unsafe resolver alias`);
+      } else if (!stat.isDirectory()) {
+        throw new Error(`${absolute}: not a directory`);
+      }
+    }
+    destinations.add(realpathSync(absolute));
+  }
+  const writes = [];
+  for (const absolute of destinations) {
+    const before = readLocalTree(absolute);
+    for (const path of new Set([...before.keys(), ...after.keys()])) {
+      const parts = safePathParts(path);
+      const file = after.get(path);
+      if (file && !['100644', '100755'].includes(file.mode))
+        throw new Error(`${path}: not a regular file`);
+      let target = absolute;
+      for (const [index, part] of parts.entries()) {
+        target = join(target, part);
+        const leaf = index === parts.length - 1;
+        if (!leaf && after.has(parts.slice(0, index + 1).join('/')))
+          throw new Error(`${target}: not a directory in planned tree`);
+        const stat = lstatSync(target, { throwIfNoEntry: false });
+        if (stat && (leaf ? !stat.isFile() : !stat.isDirectory()))
+          throw new Error(
+            `${target}: not a ${leaf ? 'regular file' : 'directory'}`
+          );
+      }
+    }
+    writes.push({ absolute, before });
+  }
+  return writes;
 }
 
 export function writeTree(dir, before, after) {

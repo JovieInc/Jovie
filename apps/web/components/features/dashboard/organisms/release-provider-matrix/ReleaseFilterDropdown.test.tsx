@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { ReleaseFilterCounts } from './hooks/useReleaseFilterCounts';
@@ -42,6 +43,38 @@ function renderDropdown(filters: ReleaseFilters, onChange = vi.fn()) {
 }
 
 describe('ReleaseFilterDropdown', () => {
+  it('returns focus to the filter trigger when each active pill is removed', async () => {
+    const user = userEvent.setup();
+    function InteractiveFilters() {
+      const [filters, setFilters] = useState<ReleaseFilters>({
+        releaseTypes: ['album'],
+        popularity: ['low'],
+        labels: ['Republic'],
+      });
+      return (
+        <TooltipProvider>
+          <ReleaseFilterDropdown
+            filters={filters}
+            onFiltersChange={setFilters}
+            counts={counts}
+          />
+        </TooltipProvider>
+      );
+    }
+    render(<InteractiveFilters />);
+    for (const group of ['Release Type', 'Popularity', 'Label']) {
+      const clear = screen.getByRole('button', {
+        name: `Clear ${group} filter`,
+      });
+      clear.focus();
+      await user.keyboard('{Enter}');
+      expect(clear).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /^Filter Releases/ })
+      ).toHaveFocus();
+    }
+  });
+
   it('keeps the closed trigger axe-clean', async () => {
     const { container } = renderDropdown(emptyFilters);
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);

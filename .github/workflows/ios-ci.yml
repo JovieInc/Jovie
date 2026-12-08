@@ -207,9 +207,11 @@ jobs:
       # simulator/TestFlight regression where both configs still run.
       - name: Test native Mac development boundary
         timeout-minutes: 5
+        env:
+          FULL_REGRESSION: ${{ inputs.full-regression && 'true' || 'false' }}
         run: |
           mkdir -p artifacts/macos-native-tests
-          if [[ "${{ inputs.full-regression }}" == "true" ]]; then
+          if [[ "$FULL_REGRESSION" == "true" ]]; then
             mac_configurations=(Debug Release)
           else
             mac_configurations=(Debug)

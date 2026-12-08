@@ -77,6 +77,13 @@ presence. Every surface (app, Ovie, public, marketing) uses one shell and IA:
 [`docs/design-system/shell-ia.md`](../docs/design-system/shell-ia.md), enforced by
 `JOV-INV-047`.
 
+**No floating chat widgets.** Across Jovie and Ovie, at every breakpoint, do not
+put chat behind a floating support launcher or render its composer or
+transcript in a detached corner pop-up. Use workspace Chat for conversations,
+a docked composer for persistent input, or in-place Living UI for an action
+that belongs to the current surface. Compact voice controls remain part of
+the shell, not a launcher for a floating chat window.
+
 ---
 
 ## Anti-Goals

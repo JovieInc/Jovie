@@ -6,6 +6,48 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures tour-date recovery through the real Inbox consumer story', () => {
+    for (const file of [
+      'components/features/opportunity-inbox/OpportunityInboxTourDateSections.tsx',
+      'components/features/opportunity-inbox/useInboxTourDateUndo.ts',
+      'components/features/opportunity-inbox/OpportunityInboxPageClient.undo.stories.tsx',
+      'lib/queries/useTourDateReviewMutations.ts',
+    ]) {
+      const routing = routeChangedFiles([`apps/web/${file}`]);
+      expect(routing.routes).toEqual([
+        '/iframe.html?id=dashboard-opportunity-inbox-tour-date-recovery--keyboard-undo&viewMode=story',
+      ]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
+  it.each([
+    [
+      'components/features/dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown',
+      'dashboard-releases-releasefilterdropdown--keyboard-focus',
+    ],
+    [
+      'components/molecules/filters/TableFilterDropdown',
+      'molecules-filters-tablefilterdropdown--keyboard-focus',
+    ],
+  ])('captures the actual filter owner and story for %s', (file, story) => {
+    for (const suffix of ['.tsx', '.stories.tsx']) {
+      const routing = routeChangedFiles([`apps/web/${file}${suffix}`]);
+      expect(routing.routes).toEqual([
+        `/iframe.html?id=${story}&viewMode=story`,
+      ]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  });
+
+  it('keeps unrelated release-provider surfaces fail-closed', () => {
+    const file =
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/UnmappedReleasePanel.tsx';
+    expect(routeChangedFiles([file]).missingCoverage).toEqual([
+      { file, reason: 'unsupported-surface' },
+    ]);
+  });
+
   it('captures the Ovie bottleneck banner transitions when its refresh changes', () => {
     expect(
       routeChangedFiles(['apps/web/lib/queries/usePipelineBottleneckQuery.ts'])

@@ -109,6 +109,34 @@ describe('UnifiedSidebar header', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the Settings navigation separate from the shared editorial dock', () => {
+    electronRuntimeMock.isElectronRuntime = false;
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.SETTINGS,
+      section: 'settings',
+    });
+
+    const dock = screen
+      .getByTestId('sidebar-whats-new')
+      .closest('[data-sidebar-dock]');
+    expect(dock).toBeInTheDocument();
+    expect(dock).not.toContainElement(
+      screen.getByRole('link', { name: 'Back to App' })
+    );
+  });
+
+  it('keeps the operator inbox and its badge out of the customer sidebar', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+    });
+
+    expect(
+      screen.queryByRole('navigation', { name: 'OV Navigation' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ open cases?$/)).not.toBeInTheDocument();
+  });
+
   it('uses the in-sidebar collapse control as the web dashboard toggle', () => {
     electronRuntimeMock.isElectronRuntime = false;
 

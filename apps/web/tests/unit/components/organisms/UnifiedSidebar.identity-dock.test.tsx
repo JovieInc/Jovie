@@ -115,7 +115,7 @@ describe('UnifiedSidebar identity and dock', () => {
     );
   });
 
-  it('keeps one account control in the Settings footer with no editorial card', async () => {
+  it("keeps one account control and the shared What's New card in the Settings footer", async () => {
     const { container } = renderUnifiedSidebar({
       pathname: APP_ROUTES.SETTINGS,
       section: 'settings',
@@ -125,7 +125,9 @@ describe('UnifiedSidebar identity and dock', () => {
     });
 
     expect(screen.queryByTestId('sidebar-user-panel')).not.toBeInTheDocument();
-    expect(container.querySelector('[data-sidebar-dock]')).toBeNull();
+    expect(container.querySelector('[data-sidebar-dock]')).toContainElement(
+      screen.getByTestId('sidebar-whats-new')
+    );
     expect(screen.getByTestId('sidebar-o-presence')).toContainElement(
       screen.getByTestId('user-button')
     );

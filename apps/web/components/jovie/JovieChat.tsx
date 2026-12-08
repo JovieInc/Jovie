@@ -229,6 +229,8 @@ export function JovieChat({
     [setChatError]
   );
 
+  const focusInput = useCallback(() => inputRef.current?.focus(), [inputRef]);
+
   const {
     pendingFiles,
     isDragOver,
@@ -236,6 +238,7 @@ export function JovieChat({
     hasReadyFiles,
     addFiles,
     removeFile,
+    retryFile,
     toFileUIParts,
     dropZoneRef,
     accept: fileAccept,
@@ -251,11 +254,6 @@ export function JovieChat({
   const [manifestCollapsed, setManifestCollapsed] = useState(false);
   const collapseManifest = useCallback(() => setManifestCollapsed(true), []);
   const expandManifest = useCallback(() => setManifestCollapsed(false), []);
-  const showManifest =
-    pendingFiles.length > 0 &&
-    (isUploading ||
-      aggregate.done < aggregate.total ||
-      manifestCollapsed === false);
   const showChips = !isUploading && hasReadyFiles;
 
   const openFilePicker = useCallback(() => {
@@ -795,7 +793,6 @@ export function JovieChat({
       // layer, so the usage banner yields to it.
       suppressUsageAlert={showHomeCanvas}
       isRateLimited={isRateLimited}
-      showManifest={showManifest}
       manifestCollapsed={manifestCollapsed}
       showChips={showChips}
       pendingFiles={pendingFiles}
@@ -803,6 +800,8 @@ export function JovieChat({
       isUploading={isUploading}
       isPro={isProUser}
       onRemoveFile={removeFile}
+      onRetryFile={retryFile}
+      onEmptyFileFocus={focusInput}
       onCollapseManifest={collapseManifest}
       onExpandManifest={expandManifest}
     />

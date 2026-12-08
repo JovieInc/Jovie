@@ -15,6 +15,33 @@ export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
   'operator',
 ] as const;
 
+export { isOvieInboxAccessDenied } from '@/lib/queries/ovie-inbox';
+
+/** Read-only observers share one operator snapshot without acquiring a decision handler. */
+export function useOvieInboxSnapshot(includeOperatorAsks: boolean) {
+  return useQuery(
+    includeOperatorAsks
+      ? {
+          ...ovieInboxQueryOptions,
+          queryKey: OVIE_OPERATOR_INBOX_QUERY_KEY,
+          queryFn: async ({ signal }: { signal: AbortSignal }) => {
+            const [summer, operatorAsks] = await Promise.all([
+              fetchOvieInbox(signal),
+              import('@/lib/ovie/read-operator-asks').then(module =>
+                module.readOperatorAsks(signal)
+              ),
+            ]);
+            return {
+              cases: [...operatorAsks.cases, ...summer.cases],
+              issues: [...summer.issues, ...operatorAsks.issues],
+            };
+          },
+          refetchOnWindowFocus: 'always' as const,
+        }
+      : ovieInboxQueryOptions
+  );
+}
+
 export interface OvieInboxReceipt {
   readonly item: OvieInboxCase;
   readonly decision: 'approve' | 'reject';
@@ -56,7 +83,7 @@ async function returnedInbox(response: Response): Promise<Inbox | null> {
  * recorded elsewhere and the refetched inbox is the truth.
  *
  * Both views refresh on decisions, focus and explicit Refresh. The operator
- * queue rechecks sources on every mount and focus (JOV-16598).
+ * queue rechecks stale snapshots on mount and sources on focus (JOV-16598).
  */
 export function useOvieInboxDecisions({
   includeOperatorAsks = false,
@@ -72,37 +99,36 @@ export function useOvieInboxDecisions({
   const submittingRef = useRef(false);
   const [receipt, setReceipt] = useState<OvieInboxReceipt | null>(null);
   const [failure, setFailure] = useState<OvieInboxFailure | null>(null);
-  const query = useQuery(
-    includeOperatorAsks
-      ? {
-          ...ovieInboxQueryOptions,
-          queryKey: OVIE_OPERATOR_INBOX_QUERY_KEY,
-          queryFn: async ({ signal }: { signal: AbortSignal }) => {
-            const [summer, operatorAsks] = await Promise.all([
-              fetchOvieInbox(signal),
-              import('@/lib/ovie/read-operator-asks').then(module =>
-                module.readOperatorAsks(signal)
-              ),
-            ]);
-            return {
-              cases: [...operatorAsks.cases, ...summer.cases],
-              issues: [...summer.issues, ...operatorAsks.issues],
-            };
-          },
-          refetchOnWindowFocus: 'always' as const,
-          refetchOnMount: 'always' as const,
-        }
-      : ovieInboxQueryOptions
-  );
+  const query = useOvieInboxSnapshot(includeOperatorAsks);
 
   /**
    * After a recorded decision: take the queue the server returned, or read
-   * it again. The operator view also merges Linear and design asks, so it always reads.
+   * it again. A Summer receipt replaces only the Summer slice of the combined
+   * snapshot; a decision in another source needs a complete read.
    */
-  async function refreshFrom(response: Response) {
-    const inbox = includeOperatorAsks ? null : await returnedInbox(response);
-    if (inbox) queryClient.setQueryData<Inbox>(queryKey, inbox);
-    else await query.refetch();
+  async function refreshFrom(response: Response, item: OvieInboxCase) {
+    const inbox = await returnedInbox(response);
+    if (!inbox || (includeOperatorAsks && item.source.system !== 'summer')) {
+      await query.refetch();
+      return;
+    }
+    if (!includeOperatorAsks) {
+      queryClient.setQueryData<Inbox>(queryKey, inbox);
+      return;
+    }
+    queryClient.setQueryData<Inbox>(queryKey, current =>
+      current
+        ? {
+            cases: [
+              ...current.cases.filter(
+                entry => entry.source.system !== 'summer'
+              ),
+              ...inbox.cases,
+            ],
+            issues: [...new Set([...current.issues, ...inbox.issues])],
+          }
+        : undefined
+    );
   }
 
   /** Form decision (notes, modify): waits for the server, then refetches. */
@@ -143,7 +169,7 @@ export function useOvieInboxDecisions({
             }
           : current
       );
-      await refreshFrom(response);
+      await refreshFrom(response, item);
       return true;
     } catch (caught) {
       setError(
@@ -215,7 +241,7 @@ export function useOvieInboxDecisions({
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
-      void (recorded ? refreshFrom(recorded) : query.refetch());
+      void (recorded ? refreshFrom(recorded, target) : query.refetch());
     }
   }
 

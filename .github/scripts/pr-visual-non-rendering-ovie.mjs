@@ -34,6 +34,7 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/approvals/queue.ts',
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
+  'apps/web/lib/ovie/operator-inbox-preview.ts',
   // JOV-16727: design candidate ingest, private image route, founder access
   // policy and card contract return data or PNG bytes; no markup. The card
   // they file captures through the DecisionCard design candidate story.
@@ -52,6 +53,10 @@ export const OVIE_DATA_FILES = [
   // transport return data. The Fleet Room UI is routed independently.
   'apps/web/lib/ovie/fleet-room.server.ts',
   'apps/web/lib/ovie/linear-coordination-live.ts',
+  // Backend paths for machine-only Summer runtime attestations.
+  'apps/web/lib/ovie/summer-eve-pin-check.ts',
+  'apps/web/lib/ovie/summer-production-identity.ts',
+  'apps/web/lib/ovie/summer-production-pin.ts',
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',

@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "7df2fdeef629bff55276a3a0679911fee94c15c6bca68bb88b2b5fa182918aae"
+    "bodySha256": "9605aa195a54a7b0d7ba13f83df86d3ec3d5688270f949ff22380830a7fb917d"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -125,7 +125,7 @@
       "scripts/lanes/**",
       "docs/PR_FLOW.md"
     ],
-    "bodySha256": "28377aac48191ef98d4e8a32ef4071cb5c3abb3baebd9ec0d5891f3c0d5843f5"
+    "bodySha256": "59edcd010d553fdfbb2935592e0c0d4bf25e23da0752b38e24063b0295b74a9d"
   },
   {
     "file": ".claude/rules/macos.md",
@@ -153,7 +153,7 @@
   {
     "file": ".claude/rules/pen.md",
     "paths": ["**/*.pen", "scripts/agent/pen*", "docs/design-system/**"],
-    "bodySha256": "68338448f639ab63bfaa0702f7183fe614a268b2ae45f687f1d6a799bfab6e40"
+    "bodySha256": "e807368a6caafa2949d2175acfd390d456c87a23a47a3bf6ec9a243b29ee8006"
   },
   {
     "file": ".claude/rules/pr-stacking.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "93a630db0745f305e7ac3eaf019aaa0ef5a8fbaa2ec1055432d10d2a5bb1e386"
+    "bodySha256": "d5398232d74f86dfa59ee3fc47a74cc6785f7bd6989ca7a0b26c539b78a549b3"
   }
 ]

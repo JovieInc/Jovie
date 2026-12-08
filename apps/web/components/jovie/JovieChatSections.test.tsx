@@ -221,7 +221,6 @@ function renderComposerSurface({
     showThreadView: false,
     suppressUsageAlert,
     isRateLimited: false,
-    showManifest: false,
     manifestCollapsed: false,
     showChips: false,
     pendingFiles: [],
@@ -347,6 +346,7 @@ describe('draft-connected composer sections', () => {
 describe('ChatComposerSurface one-chrome-layer wiring', () => {
   it('renders the single usage banner slot by default', () => {
     renderComposerSurface();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('usage-alert-probe')).toBeInTheDocument();
     expect(

@@ -4,12 +4,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { assertAuthCapture } from './pr-visual-auth-capture.mjs';
+import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
   BILLING_SUCCESS_CAPTURE_ROUTE,
   installBillingSuccessCapture,
 } from './pr-visual-capture-billing-success.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
+import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -71,11 +73,8 @@ const exactHead = (() => {
       const event = JSON.parse(readFileSync(eventPath, 'utf8'));
       const pullRequestHead = event?.pull_request?.head?.sha;
       if (isExactSha(pullRequestHead)) return pullRequestHead;
-    } catch {
-      // Fall through to the runner SHA when the event payload is unavailable.
-    }
+    } catch {}
   }
-
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
 })();
 const viewports = {
@@ -207,6 +206,7 @@ try {
       });
       tracingStarted = true;
       page = await context.newPage();
+      await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {
@@ -439,6 +439,7 @@ await writeShellGeometry({
   viewports,
   captures,
 });
+if (!enforceShellGeometryRatchet(outDir)) process.exitCode = 1;
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

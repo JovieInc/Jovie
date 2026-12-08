@@ -90,6 +90,10 @@ vi.mock('@/hooks/useDashboardShortcuts', () => ({
   useDashboardShortcuts: vi.fn(),
 }));
 
+vi.mock('@/lib/app-shell/useAppShellPrimaryFocus', () => ({
+  useAppShellPrimaryFocus: vi.fn(),
+}));
+
 vi.mock('@/components/organisms/keyboard-shortcuts-sheet', () => ({
   KeyboardShortcutsSheet: () => null,
 }));

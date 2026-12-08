@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ReleaseFilterDropdown } from './ReleaseFilterDropdown';
 
@@ -51,3 +52,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const KeyboardFocus: Story = {
+  render: function KeyboardFocus(args) {
+    const [filters, setFilters] = useState(args.filters);
+    return (
+      <ReleaseFilterDropdown
+        {...args}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
+    );
+  },
+};

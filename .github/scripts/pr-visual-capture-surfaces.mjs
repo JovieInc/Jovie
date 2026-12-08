@@ -26,7 +26,7 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
-import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -110,8 +110,7 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
-// Exact shipped components and their state dependencies; unknown neighbors
-// remain unsupported. These producers certify presentation, not execution.
+// Exact owners of each captured presentation.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
@@ -120,6 +119,7 @@ const DASHBOARDS_CAPTURE_FILES = new Set([
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx',
@@ -131,6 +131,8 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
+  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
@@ -138,8 +140,6 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
 ]);
-// JOV-16085: signed-in Links workspace — Capture changed UI must route these
-// to /app/links instead of unsupported-surface.
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
@@ -229,7 +229,10 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   [
-    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set(['apps/web/lib/featureFlags.ts']),
+    ['/artist-profiles', '/solutions/artists'],
+  ],
+  [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
@@ -358,7 +361,7 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = storyCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file);
     if (story) {
       routes.add(story);
       continue;

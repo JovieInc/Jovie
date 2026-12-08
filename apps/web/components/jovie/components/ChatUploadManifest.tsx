@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ProgressBar } from '@jovie/ui';
+import { Button, IconButton, ProgressBar } from '@jovie/ui';
 import {
   AlertCircle,
   Check,
@@ -8,9 +8,12 @@ import {
   Copy,
   Loader2,
   Lock,
+  RotateCcw,
+  X,
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useRef } from 'react';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
@@ -68,7 +71,15 @@ function statusText(f: PendingFile): string {
   }
 }
 
-function FileManifestRow({ file }: { readonly file: PendingFile }) {
+function FileManifestRow({
+  file,
+  onRemove,
+  onRetry,
+}: {
+  readonly file: PendingFile;
+  readonly onRemove: (id: string, button: HTMLButtonElement) => void;
+  readonly onRetry?: (id: string) => void;
+}) {
   return (
     <motion.div
       layout
@@ -101,6 +112,30 @@ function FileManifestRow({ file }: { readonly file: PendingFile }) {
         </p>
       </div>
       <FileRowTrailingIcon file={file} />
+      {file.status === 'failed' && file.confirmationRetry && onRetry ? (
+        <IconButton
+          aria-label={`Retry ${file.name}`}
+          size='sm'
+          variant='ghost'
+          onClick={event => {
+            event.currentTarget.parentElement
+              ?.querySelector<HTMLButtonElement>('[data-remove-file]')
+              ?.focus();
+            onRetry(file.id);
+          }}
+        >
+          <RotateCcw className='h-3.5 w-3.5' />
+        </IconButton>
+      ) : null}
+      <IconButton
+        aria-label={`Remove ${file.name}`}
+        data-remove-file={file.id}
+        size='sm'
+        variant='ghost'
+        onClick={event => onRemove(file.id, event.currentTarget)}
+      >
+        <X className='h-3.5 w-3.5' />
+      </IconButton>
     </motion.div>
   );
 }
@@ -153,6 +188,8 @@ interface ChatUploadManifestProps {
   };
   readonly isUploading: boolean;
   readonly onRemove: (id: string) => void;
+  readonly onRetry?: (id: string) => void;
+  readonly onEmptyFocus?: () => void;
   readonly onCollapse?: () => void;
   /** When true, show the collapsed variant (just a summary bar + thumbnails). */
   readonly collapsed?: boolean;
@@ -167,13 +204,31 @@ export function ChatUploadManifest({
   aggregate,
   isUploading,
   onRemove,
+  onRetry,
+  onEmptyFocus,
   collapsed = false,
   onExpand,
   onCollapse,
 }: ChatUploadManifestProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const remove = (id: string, button: HTMLButtonElement) => {
+    const buttons = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[data-remove-file]'
+      ) ?? []
+    ).filter(candidate =>
+      files.some(file => file.id === candidate.dataset.removeFile)
+    );
+    const index = buttons.indexOf(button);
+    const next = buttons[index + 1] ?? buttons[index - 1];
+    if (next) next.focus();
+    else onEmptyFocus?.();
+    onRemove(id);
+  };
   const visibleFiles = files.filter(f => f.status !== 'duplicate');
   const duplicateCount = files.filter(f => f.status === 'duplicate').length;
   const hasDuplicates = duplicateCount > 0;
+  const hasFailed = files.some(file => file.status === 'failed');
   const progressLabel = aggregateProgressLabel(aggregate.done, aggregate.total);
   const aggregateProgress = clampUploadProgress(aggregate.overallPct);
   const aggregateProgressText = formatUploadProgress(aggregate.overallPct);
@@ -236,6 +291,8 @@ export function ChatUploadManifest({
         <span className='flex h-6 w-6 items-center justify-center'>
           {isUploading ? (
             <Loader2 className='h-3.5 w-3.5 animate-spin text-secondary-token' />
+          ) : hasFailed ? (
+            <AlertCircle className='h-3.5 w-3.5 text-error' />
           ) : (
             <Check className='h-3.5 w-3.5 text-success' />
           )}
@@ -244,7 +301,9 @@ export function ChatUploadManifest({
           <p className='text-xs font-medium text-primary-token'>
             {isUploading
               ? `Uploading ${aggregate.total} files`
-              : `Upload complete`}
+              : hasFailed
+                ? 'Upload needs attention'
+                : `Upload complete`}
           </p>
           <p className='text-xs text-tertiary-token'>
             {aggregate.done} done · {aggregate.speed} · {aggregate.eta}
@@ -277,10 +336,15 @@ export function ChatUploadManifest({
       />
 
       {/* File list */}
-      <div className='system-b-chat-upload-manifest-list'>
+      <div ref={listRef} className='system-b-chat-upload-manifest-list'>
         <AnimatePresence mode='popLayout'>
           {visibleFiles.map(f => (
-            <FileManifestRow key={f.id} file={f} />
+            <FileManifestRow
+              key={f.id}
+              file={f}
+              onRemove={remove}
+              onRetry={onRetry}
+            />
           ))}
         </AnimatePresence>
         {/* Duplicate summary */}
