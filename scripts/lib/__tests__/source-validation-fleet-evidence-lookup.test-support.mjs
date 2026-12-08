@@ -26,6 +26,10 @@ export function normalizeFleetEvidenceLookupFailure(actual, baseline) {
   assert.ok(step && base, name);
   const guarded = String(step.run).match(GUARDED_FAILED_LOOKUP)?.[0];
   assert.ok(guarded, 'the failed lookup must not be invented as an empty list');
+  // Fixtures compare the current tree with a clone of itself; the guarded block
+  // is then on both sides and there is nothing to normalize back to base.
+  if (String(base.run).includes('# A failed lookup is not an empty answer'))
+    return actual;
   const rebuilt = String(step.run).replace(guarded, `\n${BASE_FAILED_LOOKUP}`);
   assert.equal(
     rebuilt,
