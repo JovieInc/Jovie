@@ -32,7 +32,7 @@ describe('hermetic-ci-guard', () => {
       'new Anthropic()',
       'new Resend(key)',
       'Redis.fromEnv()',
-      "const url = 'https://api.github.com'; fetch(url)",
+      "const url = 'https://api.openai.com'; fetch(url)",
     ])
       expect(networkIn(call), call).toBeGreaterThan(0);
     expect(networkIn("vi.mock('stripe'); new Stripe(key)")).toBe(0);

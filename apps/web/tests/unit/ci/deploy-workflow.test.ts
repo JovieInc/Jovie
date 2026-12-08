@@ -3988,7 +3988,11 @@ describe('ci-fast critical deploy contract', () => {
       "import baseConfig from './vitest.config.fast.mts';"
     );
     expect(contractConfig).toContain("environment: 'node',");
-    expect(contractConfig).toContain('setupFiles: [],');
+    expect(contractConfig).toContain(
+      "setupFiles: ['../../scripts/lib/test-network-setup.mjs'],"
+    );
+    expect(contractConfig).not.toContain('./tests/setup.ts');
+    expect(contractConfig).not.toContain('./tests/setup-optimized.ts');
     expect(contractConfig).toContain(
       "include: ['tests/unit/ci/**/*.test.ts'],"
     );
