@@ -48,6 +48,22 @@ test('the dev toolbar removal routes to captures with no missing coverage', () =
   );
 });
 
+test('captures the profile brief and public chrome for a profile brief move', () => {
+  const files = [
+    'apps/web/app/(marketing)/ai/page.tsx',
+    'apps/web/app/(marketing)/profile-personalization/page.tsx',
+    'apps/web/lib/content-records/site-chrome.ts',
+    'apps/web/lib/seo/page-certification.ts',
+  ];
+
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: true,
+    routes: ['/', '/profile-personalization'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+});
+
 test('other app pages still report missing coverage', () => {
   assert.deepEqual(
     routeChangedFiles(['apps/web/app/some-new-page/page.tsx']).missingCoverage,
