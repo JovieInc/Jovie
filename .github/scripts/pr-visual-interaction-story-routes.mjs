@@ -78,7 +78,7 @@ export const interactionStoryRoutes = [
     ],
     [
       'dashboard/organisms/dashboard-activity-feed/DashboardActivityFeed',
-      'features-dashboard-dashboardactivityfeed--recentactivity',
+      'features-dashboard-dashboardactivityfeed--recent-activity',
     ],
     [
       'dashboard/organisms/jovie-work-feed/JovieWorkFeed',
