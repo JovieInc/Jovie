@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// api-budget: github-app-core 1/hr - manual merge_group billing evidence reads
 /**
  * JOV-17039: print billed-minute and short-job counts for one merge_group CI run.
  * Usage: node scripts/merge-group-billing-report.mjs <run_id>
