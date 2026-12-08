@@ -115,6 +115,14 @@ gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
 passes, run `pnpm design:shell-ia:update` to remove its entry. The command
 rejects growth.
 
+Mobile web gives vertical scrolling and horizontally scrollable regions
+priority over shell navigation. Controls that own a horizontal drag declare
+`data-shell-swipe-exclude` on their gesture region. The narrow canvas does not
+resize when a pane opens. The authenticated shell fixture shows the
+[main canvas](../screenshots/jov-16664/mobile-main.png),
+[open sidebar](../screenshots/jov-16664/mobile-sidebar.png), and
+[open right rail](../screenshots/jov-16664/mobile-right-rail.png).
+
 ## Media deck and playback
 
 Tim White, 2026-12-05 (voice): media is a big part of Jovie, so it looks
