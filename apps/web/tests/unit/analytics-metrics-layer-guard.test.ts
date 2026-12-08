@@ -93,7 +93,10 @@ describe('canonical metrics layer guard', () => {
 
   it('reserves the daily profile view writer for the audience visit route', () => {
     const appRoot = join(WEB_ROOT, 'app');
-    const routeImports = readdirSync(appRoot, { recursive: true })
+    const routeImports = readdirSync(appRoot, {
+      encoding: 'utf8',
+      recursive: true,
+    })
       .filter(file => file.endsWith('/route.ts') || file.endsWith('/page.tsx'))
       .filter(file => {
         const source = readFileSync(join(appRoot, file), 'utf8');
@@ -159,15 +162,15 @@ describe('canonical metrics layer guard', () => {
         writeFileSync(join(webRoot, file), 'const raw = click_events;\n');
       }
 
+      const expectedEntries: (readonly [string, ViolationMap[string]])[] = [
+        ['app/nested/legacy-rate.ts', { tables: 0, rates: 1 }],
+        ['app/nested/regular-rate.ts', { tables: 0, rates: 1 }],
+        ...tokenFixtures.map(
+          ([file]) => [`components/${file}`, { tables: 1, rates: 0 }] as const
+        ),
+      ];
       const expected = Object.fromEntries(
-        [
-          ['app/nested/legacy-rate.ts', { tables: 0, rates: 1 }],
-          ['app/nested/regular-rate.ts', { tables: 0, rates: 1 }],
-          ...tokenFixtures.map(([file]) => [
-            `components/${file}`,
-            { tables: 1, rates: 0 },
-          ]),
-        ].sort(([a], [b]) => a.localeCompare(b))
+        expectedEntries.sort(([a], [b]) => a.localeCompare(b))
       );
       const realRipgrep = countMetricsLayerViolations(webRoot);
       expect(realRipgrep).toEqual(expected);
