@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -89,6 +90,18 @@ describe('canonical metrics layer guard', () => {
 
     expect(failures, failures.join('\n')).toEqual([]);
   }, 30_000);
+
+  it('reserves the daily profile view writer for the audience visit route', () => {
+    const appRoot = join(WEB_ROOT, 'app');
+    const routeImports = readdirSync(appRoot, { recursive: true })
+      .filter(file => file.endsWith('/route.ts') || file.endsWith('/page.tsx'))
+      .filter(file => {
+        const source = readFileSync(join(appRoot, file), 'utf8');
+        return /['"][^'"]*\/analytics\/daily-profile-views['"]/.test(source);
+      });
+
+    expect(routeImports).toEqual(['api/audience/visit/route.ts']);
+  });
 
   it('walks source directories without treating test files as violations', () => {
     const webRoot = mkdtempSync(join(tmpdir(), 'metrics-layer-guard-'));
