@@ -74,7 +74,7 @@ describe('OpportunityInboxTourDateSections certificate', () => {
 
     await user.click(screen.getByText('Rejected Tour Dates (2)'));
     await user.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
-    expect(onUndoReject).toHaveBeenCalledWith('section-cert-1');
+    expect(onUndoReject).toHaveBeenCalledWith('section-cert-1', false);
     await expectNoA11yViolations(container);
 
     rerender(
