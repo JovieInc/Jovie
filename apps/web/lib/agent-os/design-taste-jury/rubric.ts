@@ -18,7 +18,7 @@ export const DESIGN_TASTE_JURY_RUBRIC = {
   'stagger-animation': {
     name: 'Stagger and animation quality',
     description:
-      'Check stagger order and rhythm, duration and easing, interruptibility, and reduced-motion behavior using temporal evidence. Motion should explain state, keep controls usable throughout, and preserve unrelated layout; fail the motion criterion for visible jitter or motion that pulls attention away from the focal point. Flag distracting cascades, abrupt jumps, sluggish feedback, or motion that delays interaction.',
+      'Check stagger order and rhythm, duration and easing, interruptibility, and reduced-motion behavior using temporal evidence. Motion should explain state, keep controls usable throughout, and preserve unrelated layout; flag distracting cascades, abrupt jumps, sluggish feedback, or motion that delays interaction.',
   },
 } as const satisfies Record<
   DesignTasteJuryCriterion,
