@@ -1,4 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hostAllowed, reservedHost } from '../test-network-policy.mjs';
 
@@ -8,6 +18,55 @@ const policy = JSON.parse(
 );
 
 describe('test network allowlist schema', () => {
+  it('reinstalls per file without isolation and fails even when a test swallows the error', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'network-deny-'));
+    try {
+      symlinkSync(
+        fileURLToPath(new URL('node_modules', root)),
+        join(directory, 'node_modules'),
+        'dir'
+      );
+      writeFileSync(
+        join(directory, 'transport.mjs'),
+        "globalThis.fetch = async () => new Response('fixture');\n"
+      );
+      for (const file of ['a', 'b'])
+        writeFileSync(
+          join(directory, `${file}.test.mjs`),
+          `import {it} from 'vitest'; it('swallows a blocked attempt', async () => { await fetch('https://api.stripe.com').catch(() => {}); });`
+        );
+      const setup = fileURLToPath(
+        new URL('scripts/lib/test-network-setup.mjs', root)
+      );
+      writeFileSync(
+        join(directory, 'vitest.config.mjs'),
+        `export default { test: { environment: 'node', setupFiles: [${JSON.stringify(join(directory, 'transport.mjs'))}, ${JSON.stringify(setup)}], sequence: {setupFiles: 'list'} } };`
+      );
+      const result = spawnSync(
+        process.execPath,
+        [
+          fileURLToPath(
+            new URL('vitest.mjs', import.meta.resolve('vitest/package.json'))
+          ),
+          'run',
+          '--root',
+          directory,
+          '--config',
+          join(directory, 'vitest.config.mjs'),
+          '--no-isolate',
+          '--maxWorkers=1',
+        ],
+        { encoding: 'utf8', timeout: 30_000, maxBuffer: 1 << 20 }
+      );
+      const output = `${result.stdout}\n${result.stderr}`;
+      expect(result.status, output).toBe(1);
+      expect(output).toContain('a.test.mjs: blocked host api.stripe.com');
+      expect(output).toContain('b.test.mjs: blocked host api.stripe.com');
+      expect(output).toContain('2 failed');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
   it('covers every registered provider with a complete, unique row', () => {
     expect(policy.schema).toBe('jovie.test-network-allowlist/v1');
     const registry = JSON.parse(
@@ -63,8 +122,11 @@ describe('test network allowlist schema', () => {
   });
   it('loads deny setup in minimal configs and the shared standard setups', () => {
     for (const file of [
-      'apps/web/tests/setup.ts',
-      'apps/web/tests/setup-optimized.ts',
+      'apps/web/vitest.config.fast.mts',
+      'apps/web/vitest.config.ci.mts',
+      'apps/web/vitest.config.mjs',
+      'apps/web/vitest.config.golden-eval.mts',
+      'apps/web/lib/eval/adversarial/vitest.config.real-eval.mts',
       'apps/web/vitest.config.minimal.mts',
       'apps/web/vitest.config.api-perf.mts',
       'apps/web/vitest.config.ci-contracts.mts',

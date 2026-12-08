@@ -15,7 +15,10 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: [
+      path.resolve(__dirname, '../../scripts/lib/test-network-setup.mjs'),
+      './tests/setup.ts',
+    ],
     exclude: [
       '**/*.live.test.ts',
       'tests/e2e/**',

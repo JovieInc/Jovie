@@ -26,7 +26,10 @@ export default defineConfig({
     },
   },
   test: {
-    setupFiles: [path.resolve(realRoot, 'tests/setup-optimized.ts')],
+    setupFiles: [
+      path.resolve(__dirname, '../../scripts/lib/test-network-setup.mjs'),
+      path.resolve(realRoot, 'tests/setup-optimized.ts'),
+    ],
     environment: 'jsdom',
     env: {
       URL_ENCRYPTION_KEY: 'test-encryption-key-32-chars!!',

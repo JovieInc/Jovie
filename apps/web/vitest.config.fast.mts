@@ -194,7 +194,10 @@ export default defineConfig({
   },
   test: {
     // Use optimized setup file (resolved to real path for Windows compatibility)
-    setupFiles: [path.resolve(realRoot, 'tests/setup-optimized.ts')],
+    setupFiles: [
+      path.resolve(__dirname, '../../scripts/lib/test-network-setup.mjs'),
+      path.resolve(realRoot, 'tests/setup-optimized.ts'),
+    ],
 
     // Optimized environment settings
     environment: 'jsdom',
