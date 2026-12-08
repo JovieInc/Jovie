@@ -31,6 +31,7 @@ export type ShellSidebarPrimarySlotId =
   (typeof SHELL_SIDEBAR_PRIMARY_SLOT_IDS)[number];
 
 export const SHELL_SIDEBAR_FOLLOW_UP_SECTION_KEY = 'follow-up' as const;
+/** Legacy pen-rail chat row id — chat merges into Home for shell ship (JOV-16959). */
 export const SHELL_SIDEBAR_COMMAND_ITEM_ID = 'chat' as const;
 
 export type ShellSidebarWorkspace = Extract<AppShellMode, 'customer' | 'ov'>;
@@ -202,6 +203,21 @@ export function resolveShellSidebarFollowUpNavigation(
  * Desktop sidebar place order (Home, Work, Audience, Profile). Same permutation
  * for every workspace.
  */
+/** Tim 2026-12-07 ship order: Home, workspace follow-up (Inbox/Tasks), data rows. */
+export function resolveShellSidebarShipRailItems(
+  workspace: ShellSidebarWorkspace
+): readonly NavItem[] {
+  const canonical = resolveShellSidebarCanonicalNavigation(workspace);
+  const followUp = resolveShellSidebarFollowUpNavigation(workspace);
+  const home = canonical.find(item => item.id === 'home');
+  const dataRows = canonical.filter(item => item.id !== 'home');
+  if (!home) return canonical;
+  const follow = followUp[0];
+  return follow
+    ? ([home, follow, ...dataRows] as const)
+    : ([home, ...dataRows] as const);
+}
+
 export function resolveShellSidebarCanonicalNavigation(
   workspace: ShellSidebarWorkspace
 ): readonly NavItem[] {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resolveShellSidebarCanonicalNavigation,
   resolveShellSidebarFollowUpNavigation,
+  resolveShellSidebarShipRailItems,
   SHELL_SIDEBAR_PRIMARY_SLOT_IDS,
   shellSidebarIaStructure,
   shellSidebarIaStructureFingerprint,
@@ -33,6 +34,15 @@ describe('shell sidebar IA (JOV-16959)', () => {
     expect(
       resolveShellSidebarCanonicalNavigation('ov').map(item => item.id)
     ).toEqual([...SHELL_SIDEBAR_PRIMARY_SLOT_IDS]);
+  });
+
+  it('orders ship rail rows Home then follow-up then data slots', () => {
+    expect(
+      resolveShellSidebarShipRailItems('customer').map(item => item.id)
+    ).toEqual(['home', 'tasks', 'library', 'audience', 'presence']);
+    expect(resolveShellSidebarShipRailItems('ov').map(item => item.id)).toEqual(
+      ['home', 'inbox', 'library', 'audience', 'presence']
+    );
   });
 
   it('resolves workspace-specific follow-up rows without sharing hrefs', () => {

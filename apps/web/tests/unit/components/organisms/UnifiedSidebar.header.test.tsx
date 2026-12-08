@@ -284,15 +284,15 @@ describe('UnifiedSidebar header', () => {
         logos[0].parentElement?.closest('[inert], [aria-hidden="true"]')
       ).toBeNull();
       expect(
-        screen.getByRole('button', { name: /Switch Workspace:/ })
-      ).toBeInTheDocument();
+        screen.queryByRole('button', { name: /Switch Workspace:/ })
+      ).not.toBeInTheDocument();
       expect(
         screen.getAllByRole('button', { name: 'Expand sidebar' })
       ).toHaveLength(1);
     }
   );
 
-  it('turns the logo into a workspace selector for admins', () => {
+  it('shows the brand wordmark for admins without a header workspace switcher', () => {
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
       section: 'dashboard',
@@ -300,11 +300,12 @@ describe('UnifiedSidebar header', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: /Switch Workspace:/ })
-    ).toHaveTextContent('Jovie');
+      screen.queryByRole('button', { name: /Switch Workspace:/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Jovie')).toBeInTheDocument();
   });
 
-  it('does not expose the workspace selector to non-admins', () => {
+  it('does not expose a header workspace switcher to non-admins', () => {
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
       section: 'dashboard',
@@ -322,7 +323,7 @@ describe('UnifiedSidebar header', () => {
     ).toBeEnabled();
   });
 
-  it('shows OV as the active admin workspace without changing header height', () => {
+  it('shows the OV wordmark for admins without a header workspace switcher', () => {
     const { container } = renderUnifiedSidebar({
       pathname: APP_ROUTES.OV,
       section: 'ov',
@@ -330,9 +331,10 @@ describe('UnifiedSidebar header', () => {
       variant: 'ov',
     });
 
-    const trigger = screen.getByRole('button', { name: /Switch Workspace:/ });
-    expect(trigger).toHaveTextContent('OV');
-    expect(trigger).toHaveClass('h-7');
+    expect(
+      screen.queryByRole('button', { name: /Switch Workspace:/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('OV')).toBeInTheDocument();
     expect(container.querySelector('[data-brand-variant="ov"]')).not.toBeNull();
   });
 

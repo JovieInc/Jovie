@@ -1,9 +1,6 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
@@ -25,12 +22,7 @@ import {
 } from '@/components/shell/SidebarThreadsSection';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
-import {
-  resolveShellSidebarCanonicalNavigation,
-  resolveShellSidebarFollowUpNavigation,
-  shellSidebarChatNavItem,
-} from '@/lib/app-shell/sidebar-ia';
-import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { resolveShellSidebarShipRailItems } from '@/lib/app-shell/sidebar-ia';
 import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -51,25 +43,16 @@ import { InboxAttentionLink } from './InboxAttentionLink';
 import { NavMenuItem } from './NavMenuItem';
 import { NavSectionLabel } from './NavSectionLabel';
 import {
-  getRailNavigation,
   isNavigationItemHighlighted,
   isShellSidebarNavItemActive,
 } from './navigation-state';
 import {
   buildDashboardNavSections,
   homeAttentionLabel,
-  newChatRowItem,
   normalizeTrailingSlash,
 } from './shell-nav-helpers';
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
-
-// Only the Pen rail renders this popover, so other shells never ship it.
-const SidebarChatAction = dynamic(() =>
-  import('./SidebarChatAction').then(mod => ({
-    default: mod.SidebarChatAction,
-  }))
-);
 
 export function DashboardNav({
   children: searchSurface,
@@ -79,25 +62,9 @@ export function DashboardNav({
   operatorLists = null,
 }: DashboardNavProps) {
   const { selectedProfile, inboxNavigation } = useDashboardData();
-  const canonicalNavigation = useMemo(
-    () => resolveShellSidebarCanonicalNavigation(workspace),
+  const shipRailItems = useMemo(
+    () => resolveShellSidebarShipRailItems(workspace),
     [workspace]
-  );
-  const followUpNavigation = useMemo(
-    () => resolveShellSidebarFollowUpNavigation(workspace),
-    [workspace]
-  );
-  const chatNavItem = useMemo(
-    () => shellSidebarChatNavItem(workspace),
-    [workspace]
-  );
-  const sidebarNavigation = useMemo(
-    () =>
-      getRailNavigation(
-        canonicalNavigation,
-        workspace === 'customer' && headerOwnsInbox && !penRail
-      ),
-    [canonicalNavigation, headerOwnsInbox, penRail, workspace]
   );
   const { isMobile, openMobile, state: sidebarState } = useSidebar();
   const pathname = usePathname();
@@ -178,9 +145,7 @@ export function DashboardNav({
   useEffect(() => {
     if (isDemo || isMobile) return;
     trackNavigationImpressions(
-      isInSettings
-        ? ['settings']
-        : ['inbox', 'chat', ...sidebarNavigation.map(item => item.id)],
+      isInSettings ? ['settings'] : shipRailItems.map(item => item.id),
       pathname,
       telemetryContext
     );
@@ -189,15 +154,14 @@ export function DashboardNav({
     isInSettings,
     isMobile,
     pathname,
-    sidebarNavigation,
+    shipRailItems,
     telemetryContext,
   ]);
 
   const artistSettingsLabel = 'Artist';
 
   const navSections = buildDashboardNavSections({
-    sidebarNavigation,
-    followUpNavigation,
+    shipRailItems,
     isInSettings,
     isDemo,
   });
@@ -289,7 +253,6 @@ export function DashboardNav({
     }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
-    if (event.button === 0 && item.id === chatNavItem.id) requestNewChat();
     if (event.button === 0 && currentNavigationHref !== item.href) {
       beginPendingNavigation(item.id);
     }
@@ -303,12 +266,12 @@ export function DashboardNav({
   };
 
   const renderNavItem = (item: NavItem, _index: number) => {
-    const chatRoot = chatNavItem.href;
-    const isNewThreadItem = item.id === 'chat' && item.href === chatRoot;
-    const isActive = isNewThreadItem
-      ? normalizeTrailingSlash(pathname) === chatRoot &&
-        searchParams.get('panel') !== 'profile'
-      : isShellSidebarNavItemActive(workspace, item, pathname, searchParams);
+    const isActive = isShellSidebarNavItemActive(
+      workspace,
+      item,
+      pathname,
+      searchParams
+    );
     const shortcut = NAV_SHORTCUTS[item.id];
 
     // The demo fixture only implements Work content; other roots stay disabled.
@@ -346,7 +309,6 @@ export function DashboardNav({
           demoUnavailable
             ? undefined
             : inputMethod => {
-                if (isNewThreadItem) requestNewChat();
                 startNavigationTelemetry({
                   itemId: isInSettings ? 'settings' : item.id,
                   sourcePathname: currentNavigationHref,
@@ -362,35 +324,6 @@ export function DashboardNav({
       />
     );
   };
-
-  const newChatAction = (
-    <Link
-      href={chatNavItem.href}
-      onClick={event => handleCommandClick(event, chatNavItem)}
-      aria-busy={pendingNavigation?.itemId === chatNavItem.id || undefined}
-      aria-current={
-        normalizeTrailingSlash(pathname) === chatNavItem.href &&
-        searchParams.get('panel') !== 'profile'
-          ? 'page'
-          : undefined
-      }
-      prefetch={false}
-      aria-label='New Chat'
-      data-navigation-item-id={chatNavItem.id}
-      data-navigation-pending={
-        pendingNavigation?.itemId === chatNavItem.id || undefined
-      }
-      className={cn(
-        'relative flex size-6 shrink-0 items-center justify-center rounded-md text-sidebar-muted transition duration-subtle ease-subtle hover:bg-sidebar-accent hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring after:absolute after:-inset-2.5 after:lg:hidden',
-        pendingNavigation?.itemId === chatNavItem.id && 'opacity-70'
-      )}
-    >
-      <Plus className='size-3.5' aria-hidden='true' />
-    </Link>
-  );
-
-  // Header owns bell and search: New Chat takes a labelled row (shell-ia.md).
-  const newChatOwnsRow = headerOwnsInbox && !searchSurface;
 
   const commandSlot = (
     <div
@@ -440,7 +373,6 @@ export function DashboardNav({
           />
         )}
       </RailStagedContent>
-      {newChatAction}
     </div>
   );
 
@@ -509,27 +441,9 @@ export function DashboardNav({
             <SidebarGroup
               className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
             >
-              {penRail ? (
-                <SidebarChatAction
-                  current={
-                    normalizeTrailingSlash(pathname) === chatNavItem.href &&
-                    searchParams.get('panel') !== 'profile'
-                  }
-                  recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
-                  onActivate={event => handleCommandClick(event, chatNavItem)}
-                />
-              ) : newChatOwnsRow ? (
-                // Keep creation on the shared navigation row and icon column.
-                <div
-                  data-nav-section='create'
-                  className='[&_a]:after:-inset-y-2'
-                >
-                  {renderSection([newChatRowItem(workspace)])}
-                </div>
-              ) : (
-                commandSlot
-              )}
+              {!penRail && (!headerOwnsInbox || (isDemo && searchSurface))
+                ? commandSlot
+                : null}
               <SidebarGroupContent
                 className={penRail ? 'pt-2' : 'pb-2 pt-5 lg:pt-px'}
               >

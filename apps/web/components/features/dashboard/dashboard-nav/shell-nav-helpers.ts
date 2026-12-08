@@ -1,5 +1,3 @@
-import { Plus } from 'lucide-react';
-import { shellSidebarChatNavItem } from '@/lib/app-shell/sidebar-ia';
 import { withTasksCount } from '@/lib/app-shell/withTasksCount';
 import { formatInboxPendingWorkLabel } from '@/lib/inbox/navigation-availability';
 import type { NavItem } from './types';
@@ -28,35 +26,20 @@ export function homeAttentionLabel(
   return 'Home — notifications';
 }
 
-export function newChatRowItem(workspace: 'customer' | 'ov'): NavItem {
-  const base = shellSidebarChatNavItem(workspace);
-  return {
-    ...base,
-    icon: Plus,
-    iconName: 'Plus',
-    tone: undefined,
-  };
-}
-
 export function buildDashboardNavSections(input: {
-  readonly sidebarNavigation: readonly NavItem[];
-  readonly followUpNavigation: readonly NavItem[];
+  readonly shipRailItems: readonly NavItem[];
   readonly isInSettings: boolean;
   readonly isDemo: boolean;
 }): readonly DashboardNavSection[] {
+  if (input.isInSettings) {
+    return [];
+  }
   return [
     {
-      key: 'primary',
-      items: [...input.sidebarNavigation],
+      key: 'shell',
+      items: input.shipRailItems.map(item =>
+        item.id === 'tasks' ? withTasksCount(item) : item
+      ),
     },
-    ...(input.isInSettings || input.isDemo
-      ? []
-      : [
-          {
-            key: 'follow-up',
-            label: 'Follow-up',
-            items: input.followUpNavigation.map(withTasksCount),
-          },
-        ]),
   ];
 }

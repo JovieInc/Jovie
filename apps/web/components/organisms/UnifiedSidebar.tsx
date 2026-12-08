@@ -7,7 +7,6 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { WorkspaceSelector } from '@/components/molecules/WorkspaceSelector';
 import {
   Sidebar,
   SidebarContent,
@@ -34,7 +33,6 @@ import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext'
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
-import { APP_SHELL_WORKSPACES } from '@/lib/app-shell/workspaces';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
@@ -137,14 +135,6 @@ function SidebarHeaderNav({
                   {selectedProfile?.displayName ?? 'Demo'}
                 </span>
               </div>
-            );
-          }
-          if (canSwitchWorkspaces) {
-            return (
-              <WorkspaceSelector
-                currentWorkspaceId={variant === 'ov' ? 'ov' : 'customer'}
-                workspaces={APP_SHELL_WORKSPACES}
-              />
             );
           }
           if (hasMultipleIdentities && !isOperatorSection) {
