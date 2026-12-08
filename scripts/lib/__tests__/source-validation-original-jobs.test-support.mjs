@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
@@ -32,7 +33,6 @@ import {
   WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
-import { pinLegacyFirstAttemptBase } from './source-validation-pinned-base.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 import {
   assertReferencePackStep,
@@ -378,7 +378,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition).map(pinLegacyFirstAttemptBase),
+        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

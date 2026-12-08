@@ -21,7 +21,7 @@ test('Tuesday delivery checks the last executed receipt age', () => {
   );
   assert.equal(
     isDue({ ...prior, ranAt: '2026-12-02T03:00:00Z' }, tuesday),
-    false
+    true
   );
   assert.equal(
     isDue({ ...prior, ranAt: '2026-12-06T03:00:00Z' }, tuesday),
@@ -66,7 +66,7 @@ test('the workflow verifier exits red when a due eval was skipped', t => {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const { decision, expected, status } of [
     { decision: 'run', expected: 'not-run', status: 1 },
-    { decision: 'skipped-overdue', expected: 'not-run', status: 1 },
+    { decision: 'skipped-overdue', expected: 'skipped-overdue', status: 1 },
     { decision: 'skipped-not-due', expected: 'skipped-not-due', status: 0 },
   ]) {
     const outcome = join(dir, 'outcome.json');
@@ -85,6 +85,7 @@ test('the workflow verifier exits red when a due eval was skipped', t => {
         env: {
           ...process.env,
           DECISION: decision,
+          EVAL_STEP_OUTCOME: 'skipped',
           GITHUB_OUTPUT: output,
           GITHUB_STEP_SUMMARY: join(dir, 'summary'),
         },
@@ -92,7 +93,10 @@ test('the workflow verifier exits red when a due eval was skipped', t => {
     );
     assert.equal(child.status, status, child.stderr);
     assert.equal(JSON.parse(readFileSync(outcome, 'utf8')).status, expected);
-    assert.equal(readFileSync(output, 'utf8'), 'remediation_qualified=false\n');
+    assert.equal(
+      readFileSync(output, 'utf8'),
+      `outcome=${expected}\nremediation_qualified=false\n`
+    );
   }
 });
 

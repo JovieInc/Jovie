@@ -83,6 +83,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/dsp-coverage/distributor-stores.json',
   'apps/web/app/api/link/[id]/route.ts',
   'apps/web/app/api/profile/pac-event/route.ts',
+  // JOV-17052: click ingestion returns JSON and writes analytics only.
+  'apps/web/app/api/track/route.ts',
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
