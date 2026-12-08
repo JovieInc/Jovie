@@ -1,5 +1,6 @@
 import Observation
 import Photos
+import PhotosUI
 import SwiftUI
 import UIKit
 
