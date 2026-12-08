@@ -81,7 +81,7 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect('HOMEPAGE_START_CTA' in CODE_FLAGS).toBe(false);
   });
 
-  it('sends the hero, header and close into /start with the claim-profile intent', async () => {
+  it('keeps Pen cukwe name search in the hero and /start on the claim close', async () => {
     const { copy, anchor, claim } = await load();
     const { HOME_MARKETING_HEADER_CTA } = await import(
       '@/data/marketing/headerCta'
@@ -98,8 +98,8 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
       label: claim.label,
       href: claim.href,
     });
-    // Stranger certification still reaches /start from the close section.
-    expect(signupEntries(container.innerHTML)).toEqual([claim.href]);
+    // GET form action is the stranger /start entry (not an href on the hero).
+    expect(signupEntries(container.innerHTML)).toEqual([]);
 
     expect(screen.queryByText(copy.hero.note)).not.toBeInTheDocument();
     expect(

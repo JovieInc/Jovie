@@ -65,8 +65,8 @@ describe('HomepageSpecSections', () => {
     );
     const claim = getClaimProfileIntent();
     expect(
-      screen.getAllByRole('link', { name: claim.label }).length
-    ).toBeGreaterThan(0);
+      screen.getByRole('button', { name: claim.label })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Spec close headline.')).toBeNull();
     expect(
       screen.getByRole('heading', {
@@ -81,8 +81,16 @@ describe('HomepageSpecSections', () => {
     try {
       const spec = slottedSpec();
       render(<HomepageSpecSections sections={spec.sections} />);
-      expect(screen.getByRole('link', { name: 'Ask In' })).toBeTruthy();
+      expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+        'Find me'
+      );
+      expect(screen.queryByRole('link', { name: 'Ask In' })).toBeNull();
       expect(screen.getByText('Spec close headline.')).toBeTruthy();
+      expect(
+        screen.getByRole('button', {
+          name: HOMEPAGE_EDITORIAL_COPY.invite.action,
+        })
+      ).toBeTruthy();
     } finally {
       vi.unstubAllEnvs();
     }
