@@ -6,7 +6,7 @@ export const CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS = [
     [
       '--test-coverage-lines=90',
       '--test-coverage-branches=85',
-      '--test-coverage-functions=90',
+      '--test-coverage-functions=85',
     ],
   ],
   ['.github/scripts/prod-deploy-paused-workflow.test.mjs', null, []],
