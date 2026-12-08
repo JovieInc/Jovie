@@ -193,6 +193,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Don't build complicated systems we own when there's no moat; use a maintained library or Linear.**
   - "do not build complicated systems that we own ourselves when theres no maot." — 2026-11-11, canon/FLEET.md EVENT
   - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **Never use legacy Codex cloud environments. Run Codex cloud work in the published environment.**
+  - "dont use legacy." — 2026-11-11, canon/FLEET.md:170
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
 - **No status dumps to Tim: what's needed first, then second, then and only then why.**
   - "then and only then" — 2026-11-28, founder chat (project memory)
 
