@@ -245,7 +245,7 @@ Synthetic monitoring is available via manual dispatch in GitHub Actions.
 
 ### Schedule
 
-JOV-16969 pauses both schedules and the scheduled heartbeat check while production is paused. When production resumes, restore the cron triggers and their entries in the schedule inventory and scheduler registry, mark the synthetic automation registry entry live, and regenerate the workflow topology.
+JOV-16969 pauses both schedules and the scheduled heartbeat check while production is paused. When production resumes, restore the cron triggers and their entries in the trigger registry, schedule inventory, and scheduler registry, mark the synthetic automation registry entry live, and regenerate the workflow topology.
 
 - Deep browser synthetics: `17 */6 * * *` UTC
 - Web AI health: `47 7 * * *` UTC (five model turns/day)
