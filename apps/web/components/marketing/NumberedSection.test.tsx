@@ -30,6 +30,29 @@ describe('NumberedSection', () => {
     expect(screen.getByText('Release plan preview')).toBeInTheDocument();
   });
 
+  it('renders one sub-item inline without accordion buttons', () => {
+    render(
+      <NumberedSection
+        sectionNumber='1.0'
+        sectionTitle='Intake'
+        heading='Start with the release.'
+        description='Capture context.'
+        subItems={[
+          {
+            number: '1.1',
+            title: 'Profile',
+            description: 'Confirm the public profile surface.',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(
+      screen.getByText('Confirm the public profile surface.')
+    ).toBeInTheDocument();
+  });
+
   it('keeps the adjacent Storybook receipt bound to the production component', () => {
     expect(storyMeta.component).toBe(NumberedSection);
     expect(Default.args?.sectionNumber).toBe('1.0');
