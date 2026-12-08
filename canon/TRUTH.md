@@ -117,6 +117,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "reshoot, don't grade" — 2026-12-05, founder call (project memory)
   - "don't block creative, but obviously you can't ship" — 2026-12-05, founder call (project memory)
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Keep motion smooth and subtle across Jovie.**
+  - "smooth suble always" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
 
 ## How we never look
 
