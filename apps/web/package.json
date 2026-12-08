@@ -90,6 +90,8 @@
     "promptfoo": "promptfoo",
     "stryker": "stryker",
     "parity:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-parity-eval.ts",
+    "eval:replay:fast": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts",
+    "eval:corpus:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts --check-only",
     "benchmark:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-benchmark.ts",
     "test:evals:deterministic": "node scripts/eval-lanes.mjs deterministic",
     "test:evals:live": "node scripts/eval-lanes.mjs live",

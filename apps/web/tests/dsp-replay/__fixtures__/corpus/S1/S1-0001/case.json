@@ -1,0 +1,20 @@
+{
+  "id": "S1-0001",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607839"
+  },
+  "expect": {
+    "status": "resolved",
+    "entity": {
+      "isrc": "USRC17607839",
+      "title": "Signal Fire",
+      "artist": "The Artist"
+    },
+    "links_acceptable": ["spotify", "apple_music", "deezer"],
+    "links_min": 3
+  },
+  "tags": ["isrc", "happy-path"],
+  "notes": "Baseline ISRC resolve with all three catalogues answering."
+}

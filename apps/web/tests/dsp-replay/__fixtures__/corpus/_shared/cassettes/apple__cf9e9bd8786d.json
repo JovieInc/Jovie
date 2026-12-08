@@ -1,0 +1,38 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:apple:sha256:cf9e9bd8786df59ad59c82be0101fdba95e02ba627d6134d370883f7f2d7e3fd",
+  "request": {
+    "method": "GET",
+    "url": "https://itunes.apple.com/lookup?isrc=USRC17607839&country=us&entity=song"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "resultCount": 1,
+      "results": [
+        {
+          "wrapperType": "track",
+          "kind": "song",
+          "trackId": 1440857781,
+          "collectionId": 1440857700,
+          "trackName": "Signal Fire",
+          "artistName": "The Artist",
+          "trackViewUrl": "https://music.apple.com/us/album/signal-fire/1440857700?i=1440857781",
+          "previewUrl": "https://audio.example.invalid/preview.m4a",
+          "isrc": "USRC17607839"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "apple",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}
