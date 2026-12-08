@@ -6,6 +6,8 @@ import { parseLinearAsk } from '@/lib/ovie/linear-ask';
 import { prepareOperatorInboxBody } from '@/lib/ovie/linear-inbox-body';
 import { PEN_DRAFT_JOV16823_BODY } from '@/lib/ovie/linear-inbox-body.fixtures';
 import { OvieInbox } from './OvieInbox';
+import { OvieInboxBody } from './OvieInboxBody';
+import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 
 vi.mock('next/image', () => ({
   default: (props: { alt?: string; src: string }) => (
@@ -68,6 +70,20 @@ async function mount(caseItem: OvieInboxCase) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('OvieInbox markdown images (JOV-16947)', () => {
+  it('renders owned image components only for proxy paths', () => {
+    const { rerender, container } = render(
+      <OvieInboxMarkdownImage
+        src='/api/admin/hud/linear-upload/asset/proof.png'
+        alt='proof'
+      />
+    );
+    expect(container.querySelector('img')).not.toBeNull();
+    rerender(
+      <OvieInboxMarkdownImage src='https://evil.example/x.png' alt='nope' />
+    );
+    expect(container.querySelector('img')).toBeNull();
+    render(<OvieInboxBody body='Plain **markdown** body.' />);
+  });
   it('renders pen-draft bodies with a proxy img and no raw upload URL text', async () => {
     await mount(penDraftCase());
     const body = await screen.findByTestId('ovie-inbox-body');
