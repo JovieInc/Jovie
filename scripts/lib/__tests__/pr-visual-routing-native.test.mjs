@@ -264,3 +264,23 @@ test('Flash Gateway attribution uses functional proofs while adjacent UI still r
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('push-device enrollment is non-rendering while adjacent native views still require evidence', () => {
+  const files = [
+    'apps/ios/Jovie/Core/APIClient.swift',
+    'apps/web/app/api/mobile/v1/push-devices/route.ts',
+    'apps/web/lib/db/schema/ios-push-devices.ts',
+    'apps/web/lib/notifications/ios-push-devices.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
+    { file: view, reason: 'unsupported-surface' },
+  ]);
+});

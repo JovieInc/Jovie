@@ -1,5 +1,5 @@
 {
-  "id": "d2e8b037-34b7-43e5-98bb-8dede8aefa89",
+  "id": "76ea7422-c2ad-4b48-9198-cf7b2ef270b3",
   "prevId": "3aa70185-6db7-4713-b02d-8d0adfec011b",
   "version": "7",
   "dialect": "postgresql",
@@ -8112,12 +8112,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "attachments": {
-          "name": "attachments",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "tool_calls": {
           "name": "tool_calls",
@@ -22590,6 +22584,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "approval_public_key": {
+          "name": "approval_public_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "encrypted_token": {
           "name": "encrypted_token",
