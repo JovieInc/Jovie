@@ -23,21 +23,9 @@ it.each([
   }
 );
 
-it.each([
-  [
-    'pull_request',
-    [
-      'web-source-read-tests',
-      'script-contracts',
-      'merged-with-base-invariants',
-      'gate-weakening-detector',
-    ],
-  ],
-  ['merge_group', []],
-  ['push', []],
-])(
+it.each(['pull_request', 'merge_group', 'push'])(
   'runs ci-schedule-inventory and automation-registry on %s when a workflow changes',
-  (event, pr) => {
+  event => {
     const workflow = '.github/workflows/upstash-quota-headroom.yml';
     const workflowGuards = [
       'ci-schedule-inventory',
@@ -45,13 +33,20 @@ it.each([
       'anti-slop',
       'external-api-guard',
     ];
-    const withSourceRead =
-      event === 'pull_request' && WEB_SOURCE_READ_GUARD_INPUTS.test(workflow)
-        ? ['web-source-read-tests', ...workflowGuards]
-        : workflowGuards;
+    const prOnlyGuards =
+      event === 'pull_request'
+        ? [
+            ...(WEB_SOURCE_READ_GUARD_INPUTS.test(workflow)
+              ? ['web-source-read-tests']
+              : []),
+            'script-contracts',
+            'merged-with-base-invariants',
+            'gate-weakening-detector',
+          ]
+        : [];
     expect(selected(event, [workflow])).toEqual([
-      ...withSourceRead,
-      ...pr.filter(id => id !== 'web-source-read-tests'),
+      ...workflowGuards,
+      ...prOnlyGuards,
     ]);
   }
 );
