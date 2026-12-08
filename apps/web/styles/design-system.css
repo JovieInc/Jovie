@@ -3648,6 +3648,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      --speed-slowTransition: .35s */
   --duration-instant: 50ms;
   --duration-fast: 100ms;
+  --duration-sidebar-shortcut-reveal: 120ms;
   /* Linear: quickTransition */
   --duration-normal: 160ms;
   /* Sidebar/nav transition: 0.16s cubic-bezier */
@@ -3737,6 +3738,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     --motion-field-fps: 0;
     --duration-instant: 0ms;
     --duration-fast: 0ms;
+    --duration-sidebar-shortcut-reveal: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;

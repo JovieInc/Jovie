@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { Music, SquarePen } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { getSidebarNavRowClassName } from '@/components/shell/SidebarNavItem';
+import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
 import { chatNavItem } from './config';
 import { NavMenuItem } from './NavMenuItem';
 
@@ -19,6 +20,30 @@ function readWebSource(sourcePath: string): string {
 }
 
 describe('NavMenuItem', () => {
+  it('keeps shortcut metadata on the link and puts the visual label in its badge slot', () => {
+    render(
+      <NavMenuItem
+        item={{
+          id: 'library',
+          name: 'Library',
+          href: '/app/library',
+          icon: Music,
+          badge: <time>27d</time>,
+        }}
+        shortcut={NAV_SHORTCUTS.library}
+        isActive={false}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: /^Library\s*27d$/ });
+    const keys = link.getAttribute('aria-keyshortcuts');
+    expect(keys).toMatch(/^G [A-Z]$/);
+    const label = link.querySelector('[data-shortcut-label]');
+    expect(label).toHaveAttribute('data-shortcut-label', keys);
+    expect(label).toHaveAttribute('aria-hidden', 'true');
+    expect(label?.parentElement).toContainElement(screen.getByText('27d'));
+  });
+
   it('keeps a long primary label in its assigned grid track with a right-edge fade', () => {
     const name =
       'A deliberately long primary destination that must fade instead of overflowing';
