@@ -17,6 +17,7 @@
     "/app/admin/outbound": 839,
     "/app/contacts": 838,
     "/app/admin/inbox": 837,
+    "/app/admin/design-review": 840,
     "/app/dashboard/releases/[releaseId]/downloads": 834,
     "/app/admin/shipping": 831,
     "/app/admin/people": 828,

@@ -148,6 +148,19 @@ describe('rendered visual evidence', () => {
     expect(routing.missingCoverage).toBeUndefined();
   });
 
+  it('routes the design review inbox workbench and page to its catalog story', () => {
+    const files = [
+      'app/app/(shell)/admin/design-review/page.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.stories.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.tsx',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-designreviewinbox-designreviewinboxworkbench--catalog&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Operator Inbox and its data sources to the seven-case story', () => {
     const files = [
       'app/app/(shell)/admin/inbox/page.tsx',

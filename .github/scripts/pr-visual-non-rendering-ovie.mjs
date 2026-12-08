@@ -35,6 +35,15 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/operator-inbox-preview.ts',
+  // JOV-16981: design review inbox JSON, feedback store, and dispatch return
+  // data; the workbench story owns painted pixels.
+  'apps/web/app/api/ovie/design-review/route.ts',
+  'apps/web/lib/ovie/design-review-inbox/catalog.ts',
+  'apps/web/lib/ovie/design-review-inbox/contract.ts',
+  'apps/web/lib/ovie/design-review-inbox/dispatch-feedback.server.ts',
+  'apps/web/lib/ovie/design-review-inbox/feedback-store.server.ts',
+  'apps/web/lib/ovie/design-review-inbox/format-feedback.ts',
+  'apps/web/lib/ovie/design-review-inbox/validate-feedback.ts',
   // JOV-16727: design candidate ingest, private image route, founder access
   // policy and card contract return data or PNG bytes; no markup. The card
   // they file captures through the DecisionCard design candidate story.
