@@ -222,6 +222,7 @@ test('an opt-out label in the event payload passes an over-cap diff', () => {
         },
       })
     );
+    /** @type {Record<string, string | undefined>} */
     const env = {
       ...process.env,
       JOVIE_PR_SIZE_GH: '0',
