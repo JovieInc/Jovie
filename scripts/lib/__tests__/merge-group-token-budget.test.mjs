@@ -51,10 +51,10 @@ const LEDGER = {
     kind: 'off',
     greenGroupCalls: 0,
   },
-  'ci-merge-group-admission/Require live queue membership and external admission checks':
+  'ci-merge-group-gates/Require live queue membership and external admission checks':
     // scripts/lib/merge-group-admission.mjs (machinery) owns this budget.
     { kind: 'owned', greenGroupCalls: 0 },
-  'ci-merge-group-supersede/Cancel older runs of the same queued PR': {
+  'ci-merge-group-gates/Cancel older runs of the same queued PR': {
     // Lists runs with the Jovie Bot token; one cancel per superseded run.
     kind: 'on-rebuild',
     greenGroupCalls: 0,
@@ -137,7 +137,7 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
-  'security-gate/Report-only security gate': {
+  'ci-merge-group-gates/Report-only security gate': {
     kind: 'skipped-in-merge-group',
     greenGroupCalls: 0,
   },
