@@ -533,7 +533,7 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='max-h-96 min-h-0 overflow-y-auto overscroll-contain pb-2 pt-1.5 sm:max-h-105'
+        className='max-h-96 min-h-0 overflow-y-auto overscroll-contain pb-2 pt-1.5'
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
