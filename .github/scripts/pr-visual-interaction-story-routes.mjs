@@ -47,6 +47,20 @@ export const interactionStoryRoutes = [
     'components/features/opportunity-inbox/OpportunityInboxPageClient.undo.stories.tsx',
     'lib/queries/useTourDateReviewMutations.ts',
   ].map(file => [`apps/web/${file}`, undoRoute]),
+  ...['.tsx', '.stories.tsx', '.states.stories.tsx'].map(extension => [
+    `apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceAlertsCell${extension}`,
+    '/iframe.html?id=dashboard-organisms-dashboardaudiencetable-cells-audiencealertscell-states--long-content-all-channels&viewMode=story',
+  ]),
+  ...[
+    ['AudienceTypeBadge', 'audiencetypebadge--spotify'],
+    ['AudienceTouringBadge', 'audiencetouringbadge--default'],
+    ['AudienceUserCell', 'audienceusercell--bot'],
+  ].flatMap(([component, story]) =>
+    ['.tsx', '.stories.tsx'].map(extension => [
+      `apps/web/components/organisms/table/atoms/${component}${extension}`,
+      `/iframe.html?id=organisms-table-atoms-${story}&viewMode=story`,
+    ])
+  ),
   [
     'apps/web/components/features/admin/SpotifyAccountIdentity.tsx',
     '/iframe.html?id=features-admin-spotifyaccountidentity--display-name&viewMode=story',

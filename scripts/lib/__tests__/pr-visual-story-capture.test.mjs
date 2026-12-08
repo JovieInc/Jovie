@@ -273,6 +273,31 @@ describe('rendered visual evidence', () => {
     }
   });
 
+  it.each([
+    [
+      'features/dashboard/organisms/dashboard-audience-table/cells/AudienceAlertsCell.tsx',
+      'dashboard-organisms-dashboardaudiencetable-cells-audiencealertscell-states--long-content-all-channels',
+    ],
+    [
+      'organisms/table/atoms/AudienceTypeBadge.tsx',
+      'organisms-table-atoms-audiencetypebadge--spotify',
+    ],
+    [
+      'organisms/table/atoms/AudienceTouringBadge.tsx',
+      'organisms-table-atoms-audiencetouringbadge--default',
+    ],
+    [
+      'organisms/table/atoms/AudienceUserCell.tsx',
+      'organisms-table-atoms-audienceusercell--bot',
+    ],
+  ])('routes %s to its rendered chip story', (file, storyId) => {
+    const routing = routeChangedFiles([`apps/web/components/${file}`]);
+    expect(routing.routes).toEqual([
+      `/iframe.html?id=${storyId}&viewMode=story`,
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('routes money, release clicks and loading charts to their responsive fixture', () => {
     const route =
       '/iframe.html?id=ui-charts-consumers--chart-states&viewMode=story';

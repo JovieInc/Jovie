@@ -96,6 +96,7 @@
       "scripts/invariants/native-spacing-scale.baseline.json",
       "scripts/invariants/shell-ia.baseline.json",
       "scripts/invariants/shell-geometry.baseline.json",
+      "scripts/invariants/table-chip-ratchet.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
       "scripts/shared-ui-visual-arbitrary.baseline.json"
     ]
