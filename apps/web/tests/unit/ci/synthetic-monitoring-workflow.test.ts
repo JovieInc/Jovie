@@ -70,7 +70,6 @@ describe('synthetic monitoring workflow parser', () => {
       );
       const command = step
         .split('        run: |\n')[1]!
-        .split('\n        continue-on-error:')[0]!
         .split('\n')
         .map(line => line.replace(/^ {10}/, ''))
         .join('\n');
@@ -121,6 +120,55 @@ describe('synthetic monitoring workflow parser', () => {
       }
     }
   );
+
+  it('lets a red spec fail the job and names it in the summary', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const specSteps = workflow
+      .split(/^      - /m)
+      .filter(step => step.includes('exec playwright test tests/e2e/'));
+
+    expect(specSteps).toHaveLength(6);
+    for (const step of specSteps) {
+      expect(step).not.toContain('continue-on-error:');
+    }
+
+    const summaryStep = getStepBlock(
+      workflow,
+      'Summarize synthetic spec outcomes'
+    );
+    expect(summaryStep).toContain('!cancelled()');
+    expect(summaryStep).toContain(
+      'WAITLIST_OUTCOME: ${{ steps.waitlist.outcome }}'
+    );
+
+    const scratch = mkdtempSync(join(tmpdir(), 'jovie-synthetic-summary-'));
+    try {
+      const summary = join(scratch, 'summary.md');
+      const result = spawnSync(
+        'bash',
+        ['-e', '-c', summaryStep.split('        run: |\n')[1]!],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_STEP_SUMMARY: summary,
+            AUTH_UI_OUTCOME: 'success',
+            GOLDEN_PATH_OUTCOME: 'success',
+            LEGACY_OTP_OUTCOME: 'skipped',
+            WAITLIST_OUTCOME: 'failure',
+            PUBLIC_PROFILE_OUTCOME: 'success',
+            START_CHAT_OUTCOME: 'success',
+          },
+        }
+      );
+      expect(result.status, result.stderr).toBe(0);
+      expect(readFileSync(summary, 'utf8')).toContain(
+        '- `synthetic-production-waitlist.spec.ts`: failure'
+      );
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
 
   it('uses the shared parser module instead of inline skip-as-failure logic', () => {
     const workflow = readFileSync(workflowPath, 'utf8');

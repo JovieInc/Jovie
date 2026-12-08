@@ -13,6 +13,7 @@ function readReceipts(file) {
     !receipts.every(
       receipt =>
         receipt?.schema === RECEIPT_SCHEMA &&
+        (receipt.status === undefined || receipt.status === 'executed') &&
         Array.isArray(receipt.results) &&
         receipt.results.length > 0 &&
         Number.isFinite(Date.parse(receipt.ranAt))
@@ -90,7 +91,7 @@ if (
     receiptsFile: join(
       RUNNER_TEMP,
       RUN_TODAY === 'false'
-        ? 'skill-eval-prior.json'
+        ? 'skill-evals/previous.json'
         : 'skill-evals/receipts.json'
     ),
   });

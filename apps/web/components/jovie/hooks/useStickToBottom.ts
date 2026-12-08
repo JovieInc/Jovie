@@ -85,7 +85,9 @@ function createStuckStore(): StuckStore {
   };
 }
 
-export interface StickToBottomController {
+export interface StickToBottomController<
+  ScrollElement extends HTMLElement = HTMLDivElement,
+> {
   /** Manually set stuck state (e.g., when clicking scroll-to-bottom button) */
   setStuckToBottom: (stuck: boolean) => void;
   /** Notifies subscribers without rendering the controller's caller. */
@@ -99,7 +101,7 @@ export interface StickToBottomController {
   /** Ref to attach to the virtualizer's total-size inner container */
   totalSizeRef: React.RefCallback<HTMLDivElement>;
   /** Ref to attach to the scroll container */
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
+  scrollContainerRef: React.RefObject<ScrollElement | null>;
   /** Ref to attach to a 1px sentinel at the bottom of the transcript */
   bottomSentinelRef: React.RefCallback<HTMLDivElement>;
 }
@@ -117,11 +119,11 @@ interface UseStickToBottomReturn extends StickToBottomController {
  * Scroll-to-bottom only fires when the sentinel is already in view; appending
  * a new message while the user is scrolled away does NOT force them back down.
  */
-export function useStickToBottomController(
-  messageCount?: number
-): StickToBottomController {
+export function useStickToBottomController<
+  ScrollElement extends HTMLElement = HTMLDivElement,
+>(messageCount?: number): StickToBottomController<ScrollElement> {
   const [store] = useState(createStuckStore);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<ScrollElement>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const intersectionObserverRef = useRef<IntersectionObserver | null>(null);
   const sentinelNodeRef = useRef<HTMLDivElement | null>(null);

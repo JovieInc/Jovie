@@ -30,7 +30,7 @@ function runOutcome(
     mkdirSync(join(temp, 'skill-evals'));
     const file =
       runToday === 'false'
-        ? 'skill-eval-prior.json'
+        ? 'skill-evals/previous.json'
         : 'skill-evals/receipts.json';
     writeFileSync(join(temp, file), JSON.stringify(receipt));
   }
