@@ -1,5 +1,9 @@
 import { createElement } from 'react';
-import type { Components, StreamdownProps } from 'streamdown';
+import {
+  type Components,
+  defaultRehypePlugins,
+  type StreamdownProps,
+} from 'streamdown';
 
 import { cn } from '@/lib/utils';
 
@@ -31,6 +35,10 @@ const baseStreamdownConfig: Omit<
   'children' | 'mode' | 'isAnimating' | 'className'
 > = {
   skipHtml: true,
+  // rehype-raw converts raw HTML to elements before skipHtml sees it.
+  rehypePlugins: Object.entries(defaultRehypePlugins)
+    .filter(([name]) => name !== 'raw')
+    .map(([, plugin]) => plugin),
   urlTransform,
   allowedElements: [
     'a',

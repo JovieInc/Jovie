@@ -39,12 +39,20 @@
       "tables": ["discogReleases", "discogTracks", "discogRecordings"]
     },
     {
+      "id": "recording.tags",
+      "entity": "recording",
+      "module": "apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts",
+      "exports": ["saveTrackTag"],
+      "tables": ["discogRecordings"]
+    },
+    {
       "id": "release.metadata",
       "entity": "release",
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
         "updateOwnedReleaseMetadata",
-        "updateOwnedReleaseGeneratedPitches"
+        "updateOwnedReleaseGeneratedPitches",
+        "mergeOwnedArtworkMetadata"
       ],
       "tables": ["discogReleases"]
     },

@@ -63,6 +63,7 @@ export const CANONICAL_ARTIST_SITE_CHECKS = [
   'identity_catalog',
   'profile_hierarchy',
   'profile_modes',
+  'profile/nav-survives-refresh',
   'release_smart_link',
   'deferred_surfaces',
   'waitlist_admission',
@@ -96,6 +97,7 @@ const CHECK_SPEC = `
 identity_catalog identity Tim White identity and supported catalog stay truthful.
 profile_hierarchy experience Artist identity, current music, and Listen lead.
 profile_modes experience Home, Music, Events, and About remain one coherent site.
+profile/nav-survives-refresh experience Home is current on first paint and after refresh on compact and wide profiles.
 release_smart_link experience Release destinations retain an explicit artist return path.
 deferred_surfaces experience Tips, broad AI, deep intelligence, and operator controls stay hidden.
 waitlist_admission state_transitions Only explicitly admitted artists cross the waitlist gate.

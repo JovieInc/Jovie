@@ -20,6 +20,8 @@ export async function loadReleaseTaskRouteRelease({
   const [release] = await db
     .select({
       title: discogReleases.title,
+      artworkUrl: discogReleases.artworkUrl,
+      metadata: discogReleases.metadata,
       releaseDate: discogReleases.releaseDate,
     })
     .from(discogReleases)

@@ -235,8 +235,6 @@ type OnboardingToolRendererArgs = {
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
   readonly socialStepDone: boolean;
-  /** Handle the conversation settled on; the sign-up card claims this one. */
-  readonly claimHandle: string | null;
 };
 
 type OnboardingToolRenderer = (
@@ -345,11 +343,7 @@ const renderProposeSocialLink: OnboardingToolRenderer = ({
   );
 };
 
-const renderProposeNextStep: OnboardingToolRenderer = ({
-  part,
-  key,
-  claimHandle,
-}) => {
+const renderProposeNextStep: OnboardingToolRenderer = ({ part, key }) => {
   if (!isNextStepPayload(part.output)) {
     return null;
   }
@@ -358,7 +352,7 @@ const renderProposeNextStep: OnboardingToolRenderer = ({
     <div key={key} className='w-full max-w-110'>
       <ChatProposeNextStepCard
         payload={part.output}
-        claimHandle={claimHandle}
+        claimHandle={part.output.claimHandle}
       />
     </div>
   );
@@ -400,7 +394,6 @@ function renderOnboardingTools({
   selectedArtistId,
   handleStepDone,
   socialStepDone,
-  claimHandle,
 }: {
   readonly messageId: string;
   readonly toolParts: readonly ToolPart[];
@@ -414,7 +407,6 @@ function renderOnboardingTools({
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
   readonly socialStepDone: boolean;
-  readonly claimHandle: string | null;
 }) {
   const genericParts: ToolPart[] = [];
   const cards: ReactNode[] = [];
@@ -445,7 +437,6 @@ function renderOnboardingTools({
         selectedArtistId,
         handleStepDone,
         socialStepDone,
-        claimHandle,
       });
       if (card) {
         cards.push(card);
@@ -522,15 +513,6 @@ function OnboardingMessageList({
       WIDGET_COMPLETION_ACTIONS.SOCIAL_ATTACHED
     ) ||
     hasWidgetEvent(displayMessages, ONBOARDING_WIDGET_EVENTS.SOCIAL_ATTACHED);
-  // The sign-up card must claim the handle the chat settled on, not the
-  // homepage `?handle=` the visitor later changed (golden-path cert
-  // 2026-10-31 pm: card said "Claim @gpwo879d" after @unmarkedpave locked).
-  const claimHandle = deriveProfileBuilderState({
-    handleDraft: null,
-    messages: displayMessages,
-    selectedArtist: null,
-  }).handle;
-
   // A generic per-message placeholder cannot match both a wrapped user
   // bubble and the thinking dots. Reveal the first transcript as one unit,
   // including its speaker rows, while the surrounding composer stays mounted.
@@ -583,7 +565,6 @@ function OnboardingMessageList({
                     selectedArtistId,
                     handleStepDone,
                     socialStepDone,
-                    claimHandle,
                   })
                 : null}
             </div>

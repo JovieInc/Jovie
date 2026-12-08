@@ -258,7 +258,7 @@ test('recordCase adds a failure case once and refuses secrets', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test('Tuesday delivery runs when the last executed eval is older than six days', () => {
+test('Tuesday delivery runs when the last executed eval is at least six days old', () => {
   const now = new Date('2026-12-08T00:14:00Z');
   const executed = ranAt => ({
     schema: RECEIPT_SCHEMA,
@@ -278,10 +278,18 @@ test('Tuesday delivery runs when the last executed eval is older than six days',
   assert.equal(shouldRun({ now, previous: recent }), false);
   assert.equal(shouldRun({ now, previous: [old, skip] }), true);
   assert.equal(shouldRun({ now, previous: [old, recent] }), false);
+  assert.equal(
+    shouldRun({ now, previous: [recent, { ...recent, verdict: 'error' }] }),
+    true
+  );
   assert.equal(shouldRun({ now, previous: skip }), true);
   assert.equal(shouldRun({ now }), true);
   assert.equal(
     shouldRun({ now, previous: executed('2026-12-02T00:14:00Z') }),
+    true
+  );
+  assert.equal(
+    shouldRun({ now, previous: executed('2026-12-02T00:14:01Z') }),
     false
   );
   assert.equal(

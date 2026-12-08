@@ -10,15 +10,9 @@
     "packages/ui"
   ],
   "localStackingMax": 30,
-  "totalFindings": 70,
+  "totalFindings": 68,
   "files": {
     "apps/web/app/exp/component-checker/ComponentCheckerClient.tsx": {
-      "z-50": 1
-    },
-    "apps/web/app/exp/page-builder/page-builder.css": {
-      "z-index:120": 1
-    },
-    "apps/web/app/exp/page-builder/PageBuilderClient.tsx": {
       "z-50": 1
     },
     "apps/web/app/exp/shell-v1/ShellV1ExperimentClient.tsx": {

@@ -217,6 +217,7 @@ export function DecisionCard({
       aria-label={view.decision}
       aria-busy={status.kind === 'submitting'}
       data-testid='decision-card'
+      data-shell-swipe-exclude=''
       data-status={status.kind}
       className='flex touch-pan-y select-none flex-col gap-3'
       style={

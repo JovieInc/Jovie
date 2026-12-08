@@ -29,7 +29,7 @@
   "freshnessMarkers": [
     {
       "id": "scoped-rules-count",
-      "files": ["AGENTS.md"],
+      "files": ["docs/agents/project-context.md"],
       "computer": "scoped-rules-count"
     },
     {

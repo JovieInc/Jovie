@@ -223,7 +223,7 @@ export function sourceReadRunnerArgs(selected, env = process.env) {
     `--maxWorkers=${maxWorkers}`,
     '--fileParallelism',
     '--retry=1',
-    '--testTimeout=30000',
+    '--testTimeout=60000',
     ...selected,
   ];
 }

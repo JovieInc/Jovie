@@ -112,6 +112,7 @@ export function validateArtworkForCanvas(artworkUrl: string): {
  * generation will be triggered when a provider is configured.
  */
 export async function startCanvasGeneration(
+  jobId: string,
   creatorProfileId: string,
   input: CanvasGenerationInput
 ): Promise<CanvasGenerationJob> {
@@ -121,7 +122,6 @@ export async function startCanvasGeneration(
     throw new Error(validation.error);
   }
 
-  const jobId = crypto.randomUUID();
   const now = new Date().toISOString();
 
   const job: CanvasGenerationJob = {

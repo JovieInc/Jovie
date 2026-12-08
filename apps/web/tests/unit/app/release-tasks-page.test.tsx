@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
-  mockCanAccessTasksWorkspace,
   mockDbSelect,
   mockDbRows,
   mockGetCurrentUserEntitlements,
@@ -12,7 +11,6 @@ const {
   mockNotFound,
   mockRedirect,
 } = vi.hoisted(() => ({
-  mockCanAccessTasksWorkspace: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbRows: { rows: [] as Array<Record<string, unknown>> },
   mockGetCurrentUserEntitlements: vi.fn(),
@@ -56,13 +54,14 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
 }));
 
-vi.mock('@/lib/entitlements/tasks-gate', () => ({
-  canAccessTasksWorkspace: mockCanAccessTasksWorkspace,
-}));
-
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: mockLoadAppShellRouteContext,
 }));
+
+vi.mock(
+  '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action',
+  () => ({ saveArtworkFaceReview: vi.fn() })
+);
 
 vi.mock('@/components/features/dashboard/release-tasks', () => ({
   ReleaseTaskPage: ({
@@ -94,7 +93,6 @@ vi.mock(
   })
 );
 
-import LegacyReleaseTasksPage from '@/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page';
 import CanonicalReleaseTasksPage from '@/app/app/(shell)/releases/[releaseId]/tasks/page';
 
 function setupReleaseQueryRows(rows: Array<Record<string, unknown>>) {
@@ -117,6 +115,7 @@ async function renderResolvedTasksContent() {
     tasksContentElement.props
   );
   render(resolvedElement);
+  return resolvedElement.props.artworkFaceReview;
 }
 
 describe('release tasks page', () => {
@@ -136,14 +135,13 @@ describe('release tasks page', () => {
     setupReleaseQueryRows([
       {
         title: 'My Release',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
         releaseDate: new Date('2025-06-01T00:00:00.000Z'),
       },
     ]);
   });
 
   it('renders the upgrade interstitial for locked users', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(false);
-
     await renderResolvedTasksContent();
 
     expect(mockLoadAppShellRouteContext).toHaveBeenCalledWith({
@@ -166,15 +164,19 @@ describe('release tasks page', () => {
       canAccessMetadataSubmissionAgent: false,
     });
 
-    await renderResolvedTasksContent();
+    const artworkFaceReview = await renderResolvedTasksContent();
 
     expect(screen.getByTestId('release-task-page')).toHaveTextContent(
       'release_1:My Release'
     );
-  });
-
-  it('keeps the legacy dashboard route aliased to the canonical release route', () => {
-    expect(LegacyReleaseTasksPage).toBe(CanonicalReleaseTasksPage);
+    expect(artworkFaceReview).toMatchObject({
+      props: {
+        releaseId: 'release_1',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
+        savedReview: null,
+        saveReview: expect.any(Function),
+      },
+    });
   });
 
   it('keeps release task shell/profile loading on the shared route context', () => {
