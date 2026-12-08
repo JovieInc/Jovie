@@ -13,6 +13,7 @@
 // shows the product, not a person's capture.
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import {
   HomepageInviteClose,
   HomepageStoryHero,
@@ -22,7 +23,6 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({

@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import {
   HOMEPAGE_CERTIFIED_CONTEXT,
   HOMEPAGE_CERTIFIED_EVENTS,
 } from '@/data/homepageCertifiedOptimization';
 import { page, track } from '@/lib/analytics';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import { HomepageEditorialHero } from './HomepageEditorialHero';
 
 const { mockPush, mockSearch, mockClear } = vi.hoisted(() => ({
