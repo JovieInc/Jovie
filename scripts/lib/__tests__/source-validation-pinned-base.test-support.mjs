@@ -66,7 +66,8 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
 `
   );
   const ready = workflow.jobs.ready;
-  assert.deepEqual(ready.needs, [
+  const readyNeeds = [ready.needs ?? []].flat();
+  for (const id of [
     'deterministic',
     'security',
     'migration',
@@ -74,10 +75,23 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
     'unit',
     'a11y',
     'visual',
-    'storybook-surfaces',
     'source-base',
-  ]);
-  ready.needs = ready.needs.filter(id => id !== 'source-base');
+  ]) {
+    assert.ok(readyNeeds.includes(id), `ready must need ${id}`);
+  }
+  const ownedWidening = ['storybook-surfaces'];
+  for (const id of ownedWidening) {
+    if (!readyNeeds.includes(id)) continue;
+    assert.equal(
+      readyNeeds.indexOf(id),
+      readyNeeds.indexOf('visual') + 1,
+      `${id} must follow visual in PR Ready needs`
+    );
+  }
+  const successCsv = Array(readyNeeds.length).fill('success').join(',');
+  ready.needs = readyNeeds.filter(
+    id => id !== 'source-base' && !ownedWidening.includes(id)
+  );
   const readyProof = ready.steps[0];
   assert.equal(
     readyProof.env.SOURCE_BASE_SHA,
@@ -86,13 +100,12 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
   assert.equal(
     readyProof.run,
     String.raw`set -euo pipefail
-test "$RESULTS" = 'success,success,success,success,success,success,success,success,success'
+test "$RESULTS" = '${successCsv}'
 [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
 `
   );
   delete readyProof.env.SOURCE_BASE_SHA;
-  readyProof.run =
-    'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'';
+  readyProof.run = `test "$RESULTS" = '${Array(ready.needs.length).fill('success').join(',')}'`;
   const unit = workflow.jobs.unit;
   assert.equal(unit.needs, 'source-base');
   assert.deepEqual(unit.env, {

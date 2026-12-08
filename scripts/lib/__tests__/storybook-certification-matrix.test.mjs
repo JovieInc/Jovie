@@ -37,16 +37,27 @@ function matrixFor(eventName) {
 }
 
 function runMatrixMember(shard, exitCode = 0) {
-  const root = mkdtempSync(join(tmpdir(), 'storybook-matrix-'));
-  const bin = join(root, 'bin');
+  const temp = mkdtempSync(join(tmpdir(), 'storybook-matrix-'));
+  const bin = join(temp, 'bin');
   mkdirSync(bin);
-  mkdirSync(join(root, 'apps/web'), { recursive: true });
+  const realNode = process.execPath;
   writeFileSync(join(bin, 'curl'), '#!/bin/sh\nexit 0\n');
+  writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 0\n');
   writeFileSync(
     join(bin, 'node'),
-    '#!/bin/sh\nprintf "CALL:%s\\n" "$*"\nexit "$CHILD_EXIT"\n'
+    `#!/bin/sh
+case "$1" in
+  *storybook-surface-matrix.mjs)
+    export PATH="${bin}${delimiter}$PATH"
+    exec "${realNode}" "$@"
+    ;;
+esac
+printf "CALL:%s\\n" "$*"
+exit "$CHILD_EXIT"
+`
   );
   chmodSync(join(bin, 'curl'), 0o755);
+  chmodSync(join(bin, 'pnpm'), 0o755);
   chmodSync(join(bin, 'node'), 0o755);
   try {
     return spawnSync(
@@ -56,21 +67,21 @@ function runMatrixMember(shard, exitCode = 0) {
         `sleep 60 </dev/null >/dev/null 2>&1 &\nexport STORYBOOK_PID=$!\n${matrixStep.run}`,
       ],
       {
-        cwd: root,
+        cwd: repoRoot,
         encoding: 'utf8',
         timeout: 30_000,
         env: {
           ...process.env,
           PATH: `${bin}${delimiter}${process.env.PATH || ''}`,
-          RUNNER_TEMP: root,
-          GITHUB_WORKSPACE: root,
+          RUNNER_TEMP: temp,
+          GITHUB_WORKSPACE: repoRoot,
           STORYBOOK_SHARD: String(shard),
           CHILD_EXIT: String(exitCode),
         },
       }
     );
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(temp, { recursive: true, force: true });
   }
 }
 
