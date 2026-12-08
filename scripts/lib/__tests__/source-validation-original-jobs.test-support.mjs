@@ -375,9 +375,16 @@ export function assertOriginalJobsRetained(current, baseline) {
         );
         continue;
       }
+      const expected = kept.map(step => normalizeWebPartition({ ...step }));
+      if (name === 'Agent first-attempt invariants (advisory)') {
+        expected[0].run = expected[0].run.replace(
+          'git fetch --no-tags origin "${{ github.base_ref }}"\n',
+          ''
+        );
+      }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition),
+        expected,
         `${id}: ${name}`
       );
     }

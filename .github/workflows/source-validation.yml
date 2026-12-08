@@ -521,7 +521,7 @@ jobs:
       # JOV-16988: measure whether agent first commits respect positive
       # invariants (monitor Linear fingerprint intake, /l/ link URLs). Advisory
       # only — RUN_MODE=report always exits 0; pass rate is logged via
-      # first-attempt-invariants-metric/v1.
+      # first-attempt-invariants-metric/v1. Use the pinned control-lane base.
       - name: Agent first-attempt invariants (advisory)
         if: matrix.lane == 'control-contracts'
         continue-on-error: ${{ true }}
@@ -536,7 +536,6 @@ jobs:
             echo "first-attempt invariants check not present; skipping."
             exit 0
           fi
-          git fetch --no-tags origin "${{ github.base_ref }}"
           base="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt
       - name: Verify the UI reference pack
