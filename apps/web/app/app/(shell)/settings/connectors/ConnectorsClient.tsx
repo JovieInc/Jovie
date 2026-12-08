@@ -184,6 +184,30 @@ export function ConnectorsClient({
     return [];
   });
 
+  const setupUnavailableNoticeVisible = setupUnavailableLabels.length > 0;
+
+  const resolveUnavailableReason = (
+    provider: ConnectorProviderId,
+    connector: ConnectorState
+  ): string | undefined => {
+    const definition = getConnectorDefinition(provider);
+    if (
+      setupUnavailableNoticeVisible &&
+      connector.reasonCode === 'deployment_setup'
+    ) {
+      if (definition.accountScope === 'identity' && !creatorProfileId) {
+        return 'Select an identity to connect this account.';
+      }
+      return undefined;
+    }
+    return (
+      connector.unavailableReason ??
+      (definition.accountScope === 'identity' && !creatorProfileId
+        ? 'Select an identity to connect this account.'
+        : undefined)
+    );
+  };
+
   return (
     <SettingsSection
       id='connectors'
@@ -238,12 +262,10 @@ export function ConnectorsClient({
                   (definition.accountScope !== 'identity' ||
                     Boolean(creatorProfileId))
                 }
-                unavailableReason={
-                  connector.unavailableReason ??
-                  (definition.accountScope === 'identity' && !creatorProfileId
-                    ? 'Select an identity to connect this account.'
-                    : undefined)
-                }
+                unavailableReason={resolveUnavailableReason(
+                  definition.id,
+                  connector
+                )}
                 lastSyncAt={connector.lastSyncAt}
                 pending={pendingBundle === definition.oauthBundle}
                 actionDisabled={
