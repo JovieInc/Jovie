@@ -2820,7 +2820,7 @@ jobs:
 
   ci-fast-structural-lanes:
     name: ci-fast (structural lanes)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-structural-lanes-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-live-ref, ci-merge-group-workspace, ci-fast-structural-lanes-shards]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
