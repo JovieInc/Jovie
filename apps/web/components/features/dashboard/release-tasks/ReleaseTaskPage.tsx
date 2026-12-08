@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { PageShell } from '@/components/organisms/PageShell';
 import {
@@ -22,6 +22,7 @@ interface ReleaseTaskPageProps {
   readonly releaseId: string;
   readonly releaseTitle: string;
   readonly releaseDate?: Date | string | null;
+  readonly artworkFaceReview?: ReactNode;
   readonly showMetadataAgentPanel?: boolean;
 }
 
@@ -73,6 +74,7 @@ export function ReleaseTaskPage({
   releaseId,
   releaseTitle,
   releaseDate,
+  artworkFaceReview,
   showMetadataAgentPanel = false,
 }: ReleaseTaskPageProps) {
   const { data: tasks } = useReleaseTasksQuery(releaseId);
@@ -121,19 +123,22 @@ export function ReleaseTaskPage({
             </h2>
             <ContentSurfaceCard
               surface='nested'
-              className='p-1 shadow-app-control'
               data-testid='release-task-up-next-card'
             >
-              {upNextTasks.map(task => (
-                <ReleaseTaskRow
-                  key={task.id}
-                  task={task}
-                  onToggle={handleToggle}
-                />
-              ))}
+              <div className='p-1'>
+                {upNextTasks.map(task => (
+                  <ReleaseTaskRow
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggle}
+                  />
+                ))}
+              </div>
             </ContentSurfaceCard>
           </section>
         )}
+
+        {artworkFaceReview}
 
         <div className='min-w-0'>
           <ReleaseTaskChecklist
@@ -170,11 +175,12 @@ export function ReleaseTaskPageSkeleton() {
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-3 sm:px-4 lg:px-5'>
         <ContentSurfaceCard
           surface='nested'
-          className='p-3 shadow-app-control'
           data-testid='release-task-skeleton-summary-card'
         >
-          <div className='mb-2 h-3 w-24 rounded bg-surface-2' />
-          <div className='h-1 w-full rounded-full bg-surface-2' />
+          <div className='p-3'>
+            <div className='mb-2 h-3 w-24 rounded bg-surface-2' />
+            <div className='h-1 w-full rounded-full bg-surface-2' />
+          </div>
         </ContentSurfaceCard>
 
         <div className='space-y-3'>
