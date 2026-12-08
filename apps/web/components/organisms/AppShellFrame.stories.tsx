@@ -1,14 +1,17 @@
 import '../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Music } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import SettingsLayout from '@/app/app/(shell)/settings/layout';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
+import { NavMenuItem } from '@/components/features/dashboard/dashboard-nav/NavMenuItem';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
 import { SettingsSection } from '@/components/features/dashboard/organisms/SettingsSection';
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { useRailPreview } from '@/components/shell/useRailPreview';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
+import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
 import { AppShellContentPanel } from './AppShellContentPanel';
 import { AppShellFrame } from './AppShellFrame';
 import { Sidebar, SidebarProvider } from './sidebar';
@@ -30,6 +33,37 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const SidebarShortcutReveal: Story = {
+  args: {
+    containerClassName: 'h-dvh',
+    sidebar: (
+      <ul className='w-60 list-none p-3'>
+        <NavMenuItem
+          item={{
+            id: 'library',
+            name: 'Library',
+            href: '/app/library',
+            icon: Music,
+            badge: <time className='text-2xs'>27d</time>,
+          }}
+          shortcut={NAV_SHORTCUTS.library}
+          isActive={false}
+        />
+        <NavMenuItem
+          item={{
+            id: 'history',
+            name: 'History',
+            href: '/app/history',
+            icon: Music,
+            badge: <time className='text-2xs'>9d</time>,
+          }}
+          isActive={false}
+        />
+      </ul>
+    ),
+  },
+};
 
 export const ChatAmbientGradient: Story = {
   args: { chatAmbientGradient: true, containerClassName: 'h-dvh' },
