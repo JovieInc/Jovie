@@ -691,6 +691,37 @@
         }
       ]
     },
+    "summer-pickup": {
+      "entityId": "owner/repo#pr (canonical PR identity; multiple WorkOrder episodes for one PR collapse to one PR)",
+      "description": "Summer human-free pickup path for one proven shipped PR (JOV-16952). Requires admitted receipt, current-epoch worker ACK (or explicit adoption receipt), exact repo/PR/head/mergeSha->prodSha lineage, retained human-gate facts, and real production-served time (never Blob uploadedAt). Partial or stale feed stays unknown (measurement_gap/stale), never 0 or false red.",
+      "endToEnd": [["admitted", "served"]],
+      "stages": [
+        {
+          "id": "admitted",
+          "meaning": "WorkOrder admitted by Summer without human intervention",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "worker-accepted",
+          "meaning": "current-epoch worker acceptance receipt (or explicit adopted-PR receipt)",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "served",
+          "meaning": "terminal: exact mergeSha->prodSha production verification with retained human-gate facts (completed = human-free, abandoned = human-gated, failed = unproven/failed)",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        }
+      ]
+    },
     "linear-mirror": {
       "entityId": "Linear team key whose local lanes mirror was refreshed",
       "description": "Freshness of the lanes Linear mirror: the oldest change in a sync pass until the mirror held it. Target p95 under 5 minutes; Urgent and recently updated issues sync first.",

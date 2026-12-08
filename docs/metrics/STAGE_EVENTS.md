@@ -13,7 +13,7 @@ One row per entity per stage. Stage dwell time is `exitedAt - enteredAt`.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schema` | `"jovie-stage-event/v1"` | Contract version. Breaking changes bump it. |
-| `entityType` | manifest key | `shipping`, `remediation`, `remediation-repair`, `remediation-writer`, `release`, `release-replay`, `ios-release`, `revenue-funnel`, `summer-turn`, `linear-intake`, `detector-issue`, `automation-run`, `incident`, `board-task`, `design-loop` |
+| `entityType` | manifest key | `shipping`, `remediation`, `remediation-repair`, `remediation-writer`, `release`, `release-replay`, `ios-release`, `revenue-funnel`, `summer-turn`, `summer-pickup`, `linear-intake`, `detector-issue`, `automation-run`, `incident`, `board-task`, `design-loop` |
 | `entityId` | string | Stable id; the format is declared per entity in the manifest. |
 | `stage` | manifest stage id | Must be registered for the entity type. Unregistered stages are rejected. |
 | `enteredAt` | ISO-8601 | When the entity entered the stage. |
@@ -162,6 +162,23 @@ failed, pre-fix; fixed in summer-config #270).
 
 `entityId` = `<conversation>:<turn>`, both hashed by summer-config. `outcome` on the terminal row: `completed`,
 `failed` or `abandoned`. Backfill from the existing receipt blobs.
+
+### Summer human-free pickup (`summer-pickup`, summer-config, JOV-16952)
+
+Entity `summer-pickup` measures whether a **proven shipped PR** in the shared
+7d cohort was picked up without a human Tim decision after admission. Rows emit
+on the same `summer-stage-feed` NDJSON URL. Multiple WorkOrder episodes for one
+PR collapse to a single canonical `owner/repo#pr` identity (never 2/1).
+
+| Stage | Meaning |
+| --- | --- |
+| `admitted` | WorkOrder admitted without human intervention (receipt required) |
+| `worker-accepted` | current-epoch worker ACK or explicit adoption receipt |
+| `served` | terminal: exact `mergeSha`→`prodSha` production proof; `abandoned` = human-gated |
+
+Partial or stale feed coverage must surface as `measurement_gap` / `stale` in
+`jovie-summer-pickup-share/v1` (share stays `null`, scoreboard does not
+reprioritize). Never use Blob `uploadedAt` as served proof.
 
 ### Detector issue loop (`detector-issue`, summer-config)
 

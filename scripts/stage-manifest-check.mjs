@@ -46,6 +46,14 @@ export function checkStageManifest({ repoRoot, manifest = null }) {
   for (const [file, reason] of Object.entries(exempt))
     if (typeof reason !== 'string' || reason.trim().length < 10)
       errors.push(`producers.exempt.${file}: give a reason`);
+  const pickupStages = new Set(
+    (doc.entities?.['summer-pickup']?.stages ?? []).map(s => s?.id)
+  );
+  for (const required of ['admitted', 'worker-accepted', 'served'])
+    if (!pickupStages.has(required))
+      errors.push(
+        `summer-pickup: missing required stage "${required}" (JOV-16952)`
+      );
   return errors;
 }
 
