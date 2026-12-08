@@ -11,6 +11,22 @@ export function normalizeSectionLinks(text) {
   return text.replace(/\]\([^)]*\)/g, '](link)').trim();
 }
 
+const SKIP_LINK_PREFIX = /^(?:https?:|mailto:|tel:|#|\.\.\/)/u;
+
+/** Markdown under docs/agents/ is read beside shards; links need ../../ to resolve. */
+export function relativizeShardMarkdownLinks(shardRelativePath, body) {
+  if (!shardRelativePath.startsWith('docs/agents/')) return body;
+  return body.replace(/\]\(([^)]+)\)/g, (_full, raw) => {
+    const trimmed = raw.trim();
+    const hashIdx = trimmed.indexOf('#');
+    const pathPart = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
+    const hash = hashIdx >= 0 ? trimmed.slice(hashIdx) : '';
+    if (!pathPart || SKIP_LINK_PREFIX.test(pathPart)) return `](${raw})`;
+    const normalized = pathPart.replace(/^\.\//u, '');
+    return `](../../${normalized}${hash})`;
+  });
+}
+
 /** @param {string} text */
 export function splitTopLevelSections(text) {
   const parts = text.split(/(?=^## )/m);
