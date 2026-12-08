@@ -125,6 +125,64 @@ describe('parseJsonBody', () => {
     );
   });
 
+  it('rejects form-encoded bodies with 415 without reporting to Sentry', async () => {
+    const request = new Request('https://example.com/api/links', {
+      method: 'POST',
+      body: 'url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2Fabc',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+      },
+    });
+
+    const result = await parseJsonBody(request, { route: 'POST /api/links' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(415);
+      const payload = await result.response.json();
+      expect(payload.error).toBe('Unsupported Media Type');
+    }
+    expect(captureError).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      '[POST /api/links] Unsupported request content type',
+      expect.objectContaining({
+        contentType: 'application/x-www-form-urlencoded; charset=utf-8',
+      })
+    );
+  });
+
+  it('rejects multipart bodies with 415', async () => {
+    const form = new FormData();
+    form.append('url', 'https://example.com');
+    const request = new Request('https://example.com/api', {
+      method: 'POST',
+      body: form,
+    });
+
+    const result = await parseJsonBody(request, { route: 'POST /test' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(415);
+    }
+    expect(captureError).not.toHaveBeenCalled();
+  });
+
+  it('still parses JSON sent as text/plain (sendBeacon)', async () => {
+    const request = new Request('https://example.com/api', {
+      method: 'POST',
+      body: JSON.stringify({ event: 'view' }),
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    });
+
+    const result = await parseJsonBody<{ event: string }>(request, {
+      route: 'POST /beacon',
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.data).toEqual({ event: 'view' });
+  });
+
   it('returns fallback when empty body is allowed', async () => {
     const request = new Request('https://example.com/api', {
       method: 'POST',

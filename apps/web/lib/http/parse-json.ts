@@ -21,6 +21,24 @@ interface ParseJsonOptions<T> {
 /** Default max body size: 1MB */
 const DEFAULT_MAX_BODY_SIZE = 1024 * 1024; // 1MB
 
+/**
+ * HTML form encodings that can never carry a JSON document. Clients that send
+ * these (e.g. `curl -d url=...`) are misusing the API; reject them up front
+ * with 415 instead of letting JSON.parse fail and reporting a server error.
+ * Other types (notably `text/plain`, used by `navigator.sendBeacon`) are still
+ * parsed as JSON.
+ */
+const FORM_CONTENT_TYPES = [
+  'application/x-www-form-urlencoded',
+  'multipart/form-data',
+] as const;
+
+function isFormContentType(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const mediaType = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+  return (FORM_CONTENT_TYPES as readonly string[]).includes(mediaType);
+}
+
 type ParsedJsonSuccess<T> = {
   ok: true;
   data: T;
@@ -116,6 +134,28 @@ export async function parseJsonBody<T = unknown>(
       response: NextResponse.json(
         { error: 'Request body too large' },
         { status: 413, headers: options.headers }
+      ),
+    };
+  }
+
+  // Form-encoded bodies are a client error, not a server fault: reject with
+  // 415 and a warning (no body excerpt) rather than a captured parse failure.
+  const requestContentType = request.headers.get('content-type');
+  if (isFormContentType(requestContentType)) {
+    logger.warn(`[${options.route}] Unsupported request content type`, {
+      route: options.route,
+      requestUrl: request.url,
+      contentType: requestContentType,
+      ...options.logContext,
+    });
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: 'Unsupported Media Type',
+          details: 'Send the request body as application/json',
+        },
+        { status: 415, headers: options.headers }
       ),
     };
   }
