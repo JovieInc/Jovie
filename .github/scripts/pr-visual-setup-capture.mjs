@@ -31,8 +31,9 @@ export async function prepareSetupCapture(page, { timeout = 30_000 } = {}) {
   const visible = locator => locator.filter({ visible: true }).first();
   const canvas = visible(page.getByTestId('setup-shell-canvas'));
   await canvas.waitFor({ state: 'visible', timeout });
+  // Quiet EmptyState uses a paragraph, not a heading role.
   await visible(
-    canvas.getByRole('heading', { name: 'Set up your profile', exact: true })
+    canvas.getByText('Set up your profile', { exact: true })
   ).waitFor({ state: 'visible', timeout });
   return {
     state: 'setup-shell-placeholder',
