@@ -9,6 +9,7 @@ struct LibraryCollectionGroupingMenu: View {
         Text("Script").tag(false)
         Text("Recording day").tag(true)
       }
+      .pickerStyle(.inline)
     } label: {
       Image(systemName: "line.3.horizontal.decrease.circle")
         .foregroundStyle(JovieColor.textPrimary)
