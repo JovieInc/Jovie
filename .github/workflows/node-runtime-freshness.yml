@@ -306,7 +306,8 @@ jobs:
     # Monday with/without ablation: each skill with live tasks runs once with
     # its SKILL.md and once without, and any skill that shows no lift fails
     # this job so report-outcome opens a repair issue. The called workflow
-    # caps runs at 24 and skips on every other day of the week.
+    # caps runs at 24 and requires a recent receipt for an off-day skip.
+    # Overdue skips fail this job. A not-due skip cannot prove repair.
     name: Prove skills earn their place
     uses: ./.github/workflows/skill-evals-live.yml
     with:

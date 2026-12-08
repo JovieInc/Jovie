@@ -1,4 +1,8 @@
 name: Skill evals (live)
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Off-day calls use the read-only Actions API to verify a recent main-branch task receipt before allowing a green skip.
+# removal-trigger: Remove the receipt lookup when the caller invokes the live evaluator only when due and owns missed-run detection.
 
 # With/without (ablation) evals for every skill that has tasks in
 # scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
@@ -37,12 +41,20 @@ on:
         description: Run only on this ISO weekday (1 is Monday); empty runs every time
         type: string
         default: ''
+    outputs:
+      outcome:
+        description: Whether the live eval executed, was not due, or missed its run
+        value: ${{ jobs.evals.outputs.outcome }}
+      remediation_qualified:
+        description: Whether this run can prove recovery of the live eval
+        value: ${{ jobs.evals.outputs.remediation_qualified }}
     secrets:
       GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
         required: true
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: skill-evals-live
@@ -54,47 +66,80 @@ jobs:
     runs-on: ubuntu-24.04
     # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
     timeout-minutes: 60
+    outputs:
+      outcome: ${{ steps.outcome.outputs.outcome }}
+      remediation_qualified: ${{ steps.outcome.outputs.remediation_qualified }}
     steps:
-      - name: Skip off the eval day
+      - name: Check the eval day
         id: day
         env:
           WEEKDAY: ${{ inputs.weekday }}
         run: |
           if [ -n "$WEEKDAY" ] && [ "$(date -u +%u)" != "$WEEKDAY" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Not the eval day (ISO weekday $WEEKDAY), so nothing runs."
+            echo "Off the configured eval day (ISO weekday $WEEKDAY), so a recent receipt is required."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.day.outputs.run == 'true' }}
         with:
           persist-credentials: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ steps.day.outputs.run == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ steps.day.outputs.run == 'true' }}
         with:
           node-version-file: '.nvmrc'
 
+      # github-token-budget: 2 calls/run - list + binary zip (api-client file stdout)
+      - name: Restore the latest main-branch eval receipt
+        if: ${{ steps.day.outputs.run == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          id="$(node packages/api-client/cli.ts gh --priority poll -- api \
+            "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=skill-evals-live&per_page=100" \
+            --jq "([.artifacts[] | select(.expired == false
+              and .workflow_run.head_branch == \"main\"
+              and .workflow_run.head_repository_id == ${REPOSITORY_ID})]
+              | max_by(.created_at) | .id) // empty")"
+          if [ -z "$id" ]; then exit 0; fi
+          node packages/api-client/cli.ts gh --priority poll -- api \
+            "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$RUNNER_TEMP/skill-eval-prior.zip"
+          unzip -p "$RUNNER_TEMP/skill-eval-prior.zip" receipts.json > "$RUNNER_TEMP/skill-eval-prior.json"
+
       - name: Run skill evals
+        id: eval
         if: ${{ steps.day.outputs.run == 'true' }}
         env:
           WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           MAX_RUNS: ${{ inputs.max_runs || '24' }}
           SKILL_EVAL_MODEL: ${{ vars.SKILL_EVAL_MODEL }}
-        run: >-
-          node scripts/skill-evals/live.mjs --all --max-runs "$MAX_RUNS"
-          --out "$RUNNER_TEMP/skill-evals/receipts.json"
+        run: |
+          if [[ -z "${WORKERS_AI_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error title=Skill eval token missing::Configure GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN for the live skill eval."
+            exit 1
+          fi
+          node scripts/skill-evals/live.mjs --all --max-runs "$MAX_RUNS" \
+            --out "$RUNNER_TEMP/skill-evals/receipts.json"
+
+      - name: Report live eval outcome
+        id: outcome
+        if: ${{ !cancelled() }}
+        env:
+          RUN_TODAY: ${{ steps.day.outputs.run }}
+          EVAL_STEP_OUTCOME: ${{ steps.eval.outcome }}
+        run: node scripts/skill-evals/live-outcome.mjs
 
       - name: Upload receipts
-        if: ${{ always() && steps.day.outputs.run == 'true' }}
+        if: ${{ !cancelled() && steps.outcome.outputs.outcome == 'executed' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: skill-evals-live
           path: ${{ runner.temp }}/skill-evals/receipts.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
