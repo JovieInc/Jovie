@@ -145,6 +145,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
     ]);
@@ -167,6 +168,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
     ]);
     expect(actions.find(action => action.id === 'open-primary')?.label).toBe(
@@ -228,6 +230,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
     ]);
@@ -277,6 +280,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
       'archive',
@@ -434,27 +438,18 @@ describe('library entity actions', () => {
     expect(onApprovalStatusChange).toHaveBeenCalledWith(asset, 'approved');
   });
 
-  it('groups share links, tracked links, and release identifiers under Copy', () => {
+  it('groups the share link and release identifiers under Copy', () => {
     const copy = buildActions(buildAsset()).find(
       action => action.id === 'copy'
     );
 
     expect(copy?.children?.map(action => action.id)).toEqual([
       'copy-share-link',
-      'copy-tracked-link',
       'copy-title',
       'copy-artist',
       'copy-isrc',
       'copy-upc',
     ]);
-    expect(
-      copy?.children?.find(action => action.id === 'copy-tracked-link')
-    ).toMatchObject({
-      label: 'Tracked Link',
-      children: expect.arrayContaining([
-        expect.objectContaining({ id: 'utm-share-instagram-story' }),
-      ]),
-    });
   });
 
   it('does not invent identifier copy actions when metadata is absent', () => {

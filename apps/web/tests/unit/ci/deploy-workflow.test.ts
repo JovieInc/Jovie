@@ -44,7 +44,7 @@ function isTrustedGateToolingCheckout(step: CheckoutStep): boolean {
   return (
     step.with?.ref === '${{ job.workflow_sha }}' &&
     step.with?.repository === '${{ job.workflow_repository }}' &&
-    step.with?.path === 'promotion-gate-tooling' &&
+    /^(promotion|staging)-gate-tooling$/.test(step.with?.path ?? '') &&
     step.with?.['persist-credentials'] === false
   );
 }

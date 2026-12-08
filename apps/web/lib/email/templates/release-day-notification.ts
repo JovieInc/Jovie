@@ -65,7 +65,7 @@ export function getReleaseDayNotificationSubject(
   if (data.campaignName) {
     return `${data.artistName}: ${data.campaignName}`;
   }
-  return `${data.artistName} just dropped new music`;
+  return `${data.artistName} just launched new music`;
 }
 
 /**
@@ -94,7 +94,7 @@ export function getReleaseDayNotificationText(
   const campaignLine = data.campaignName
     ? `Part of: ${data.campaignName}\n\n`
     : '';
-  return `${greeting}${artistName} just dropped new music
+  return `${greeting}${artistName} just launched new music
 
 "${releaseTitle}" is out now.
 ${campaignLine}Listen here:
@@ -160,7 +160,7 @@ export function getReleaseDayNotificationHtml(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${safeArtistName} just dropped new music</title>
+  <title>${safeArtistName} just launched new music</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
   <table role="presentation" style="width: 100%; border-collapse: collapse;">
@@ -186,7 +186,7 @@ export function getReleaseDayNotificationHtml(
             <td style="padding: 16px 32px 24px;">
               ${safeSubscriberName ? `<p style="margin: 0 0 4px; font-size: 15px; color: #666; text-align: center;">Hey ${safeSubscriberName},</p>` : ''}
               <h1 style="margin: 0 0 8px; font-size: 20px; font-weight: 600; color: #000; text-align: center;">
-                ${safeArtistName} just dropped new music
+                ${safeArtistName} just launched new music
               </h1>
               <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5; color: #333; text-align: center;">
                 "<strong>${safeReleaseTitle}</strong>" is out now.

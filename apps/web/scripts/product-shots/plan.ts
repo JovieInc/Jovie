@@ -168,6 +168,21 @@ export function isShotStale(
   });
 }
 
+/**
+ * Ids of shots whose sources or spec changed since they were rendered. This is
+ * a repair signal read after merge (scripts/product-shots/report-stale.ts),
+ * never a merge gate: a stale image is re-rendered, it does not block a PR.
+ */
+export function staleShotIds(
+  repoRoot: string,
+  shots: readonly ProductShotSpec[],
+  manifest: Readonly<Record<string, ShotManifestEntry | undefined>>
+): string[] {
+  return shots
+    .filter(spec => isShotStale(repoRoot, spec, manifest))
+    .map(spec => spec.id);
+}
+
 /** Shots to render for these args; unknown `--only` ids fail loudly. */
 export function selectShots(
   repoRoot: string,

@@ -12,6 +12,41 @@
     "minAbsoluteSeconds": 60
   },
   "entities": {
+    "baked-ui-render": {
+      "entityId": "UUID of one local render attempt",
+      "description": "Offline product photography for real Jovie UI.",
+      "endToEnd": [["capture", "bundle-ready"]],
+      "stages": [
+        {
+          "id": "capture",
+          "meaning": "Capture the founder demo chat at native DPR",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "render",
+          "meaning": "Render the Blender studio scene on CPU",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "encode",
+          "meaning": "Encode the still and optional video",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        },
+        {
+          "id": "bundle-ready",
+          "meaning": "Terminal: media and capture provenance are ready",
+          "producer": "apps/web/scripts/marketing-media/baked-ui/render.ts",
+          "status": "pushed",
+          "source": "baked-ui-render-events"
+        }
+      ]
+    },
     "local-review": {
       "entityId": "local review invocation UUID; exact input digest is recorded on its observation",
       "description": "Local advisory routing and Warden process timings; reviewCompleted requires complete structured proof. Process exit alone never proves a clean review. Skips/reuses/unavailable are not completed model reviews. Local snapshot uses the canonical aggregator.",
@@ -103,6 +138,25 @@
           "producer": "scripts/typecheck-native-qualification.mjs",
           "status": "pushed",
           "source": "native-typecheck-qualification-receipts"
+        }
+      ]
+    },
+    "merge-group-proof-shadow": {
+      "entityId": "GitHub Actions run ID and attempt",
+      "stages": [
+        {
+          "id": "lookup",
+          "meaning": "advisory lookup of prior successful merge-group typecheck evidence",
+          "producer": "merge-group-proof-shadow.yml",
+          "status": "pushed",
+          "source": "merge-group-proof-shadow"
+        },
+        {
+          "id": "recorded",
+          "meaning": "terminal: the collector records a shadow observation",
+          "producer": "merge-group-proof-shadow.yml",
+          "status": "pushed",
+          "source": "merge-group-proof-shadow"
         }
       ]
     },
@@ -923,9 +977,42 @@
         }
       ],
       "endToEnd": [["launch", "finished"]]
+    },
+    "approval-queue": {
+      "entityId": "approval_queue_items.id (UUID); one open item per jovie.approval/v1 dedupeKey",
+      "description": "Durable Ovie approval queue (JOV-16598). An item opens when a producer (Summer on day one) reports a pending ask and closes on a decision, a newer revision or the source dropping it. Opened/closed events persist in approval_queue_events; no jovie-stage-event/v1 export is wired, so no live timings are claimed. Event path: ovie.queue.action -> coalesced refill; backstop: every Inbox read (focus, Refresh) runs the same refill, forced.",
+      "endToEnd": [["opened", "closed"]],
+      "stages": [
+        {
+          "id": "opened",
+          "meaning": "approval.item.opened: an ask is waiting for the founder",
+          "producer": "apps/web/lib/approvals/queue.ts",
+          "status": "spec",
+          "source": "approval-queue-events",
+          "owner": "JOV-16598"
+        },
+        {
+          "id": "closed",
+          "meaning": "approval.item.closed: decided, superseded or expired",
+          "producer": "apps/web/lib/approvals/queue.ts",
+          "status": "spec",
+          "source": "approval-queue-events",
+          "owner": "JOV-16598"
+        }
+      ]
     }
   },
   "sources": {
+    "baked-ui-render-events": {
+      "kind": "events",
+      "url": null,
+      "owner": "shots:bake-ui writes stage-events.ndjson and stage-timings.json to each local output bundle"
+    },
+    "approval-queue-events": {
+      "kind": "events",
+      "url": null,
+      "owner": "apps/web/lib/approvals/queue-store.server.ts (approval_queue_events table); stage-event export not wired (JOV-16598)"
+    },
     "local-review-events": {
       "kind": "events",
       "url": null,
@@ -988,6 +1075,10 @@
       "kind": "events",
       "url": null,
       "owner": "LogYourBody release loop"
+    },
+    "merge-group-proof-shadow": {
+      "kind": "events",
+      "artifact": "merge-group-proof-shadow/stage-events.ndjson"
     },
     "automation-liveness-receipts": {
       "kind": "events",
@@ -1076,6 +1167,7 @@
       "vs-linktree-claims.yml": "weekly claim re-measure of public pages, not a delivery stage",
       "production-controller-health.yml": "controller liveness monitor; measures the controller, not a stage",
       "postdeploy-probes.yml": "manual re-run of production probes; production-controller.yml owns the stage",
+      "prod-deploy-paused-skip.yml": "reusable workflow_call pause gate; parent monitors own delivery stages",
       "desktop-release.yml": "desktop app release; gap tracked in the stage gap audit",
       "jovie-agent-release.yml": "agent package release; gap tracked in the stage gap audit",
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",

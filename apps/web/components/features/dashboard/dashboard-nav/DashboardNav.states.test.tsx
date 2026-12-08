@@ -76,7 +76,7 @@ describe('DashboardNav states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
     expect(screen.getByText('No chats yet')).toBeInTheDocument();
     expect(nav().querySelector('[data-sidebar-history-header]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'New Chat' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -140,49 +140,32 @@ describe('DashboardNav states', () => {
   });
 });
 
-describe('Chat is the sole history surface on chat routes', () => {
+describe('Chat routes with header-owned history', () => {
   afterEach(() => {
     resetDashboardNavTestMocks();
   });
 
   it.each([APP_ROUTES.CHAT, `${APP_ROUTES.CHAT}/existing-thread`])(
-    'leaves the sidebar Chat link as navigation rather than a second chooser at %s',
-    async path => {
+    'keeps direct Chat access without a second history disclosure at %s',
+    path => {
       mockUsePathname.mockReturnValue(path);
       renderDashboardNav({
         renderFn: render,
         headerOwnsInbox: true,
         penRail: true,
       });
-      const chat = await screen.findByRole('link', { name: 'Chat' });
-      expect(chat).toHaveAttribute('href', APP_ROUTES.CHAT);
-      expect(chat).not.toHaveAttribute('aria-expanded');
-      expect(chat).not.toHaveAccessibleDescription();
-      fireEvent.pointerOver(chat, { pointerType: 'mouse' });
-      fireEvent.keyDown(chat, { key: 'ArrowRight' });
+      const chatLink = screen.getByRole('link', { name: 'Chat' });
+      expect(chatLink).not.toHaveAttribute('aria-expanded');
+      expect(chatLink.getAttribute('aria-current')).toBe(
+        path === APP_ROUTES.CHAT ? 'page' : null
+      );
       expect(screen.queryByRole('dialog', { name: 'Recent Chats' })).toBeNull();
     }
   );
 
   it('omits the alternate rail history on Chat', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
-    renderDashboardNav({ renderFn: render });
+    renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
     expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
-  });
-
-  it('keeps the Pen rail history reachable off Chat and restores focus', async () => {
-    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
-    renderDashboardNav({
-      renderFn: render,
-      headerOwnsInbox: true,
-      penRail: true,
-    });
-    const chat = await screen.findByRole('link', { name: 'Chat' });
-    chat.focus();
-    fireEvent.keyDown(chat, { key: 'ArrowRight' });
-    const history = await screen.findByRole('dialog', { name: 'Recent Chats' });
-    expect(chat).toHaveAttribute('aria-controls', history.id);
-    fireEvent.keyDown(history, { key: 'Escape' });
-    expect(chat).toHaveFocus();
   });
 });

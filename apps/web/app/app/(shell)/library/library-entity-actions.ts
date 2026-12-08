@@ -1,6 +1,7 @@
 import { defaultCopyText, defaultOpenUrl } from './library-browser-actions';
 import { buildLibraryAskJovieDraft } from './library-chat-context';
 import { buildPrivatePromotionAction } from './library-promotion-action';
+import { buildShareAction } from './library-share-action';
 
 export { buildLibraryAskJovieDraft } from './library-chat-context';
 
@@ -15,7 +16,6 @@ import {
   EyeOff,
   FileCheck2,
   ImageIcon,
-  Link2,
   type LucideIcon,
   Pause,
   PlayCircle,
@@ -24,17 +24,12 @@ import {
   Video,
 } from 'lucide-react';
 import { createElement, isValidElement, type ReactNode } from 'react';
-import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import {
   formatLibraryApprovalStatus,
   LIBRARY_APPROVAL_STATUSES,
   type LibraryApprovalStatus,
 } from '@/lib/library/approval-status';
-import {
-  buildUTMContext,
-  getUTMShareActionMenuItems,
-} from '@/lib/utm/share-menu-items';
 import type { LibraryReleaseAsset } from './library-data';
 import { isLibraryTakeAsset } from './library-take-assets';
 
@@ -46,6 +41,7 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'open-artwork',
   'open-primary',
   'copy',
+  'share',
   'ask-jovie',
   'draft-promotion',
   'archive',
@@ -57,7 +53,7 @@ export type LibraryEntityActionId =
   | `approval-status:${LibraryApprovalStatus}`
   | `profile-visibility:${LibraryEntityProfileVisibility}`
   | 'copy-share-link'
-  | 'copy-tracked-link'
+  | `share:${string}`
   | 'copy-title'
   | 'copy-artist'
   | 'copy-upc'
@@ -108,7 +104,8 @@ export interface BuildLibraryEntityActionsOptions {
   ) => Promise<void>;
   readonly onAskJovie?: (draft: string, profileId: string) => void;
   readonly openUrl?: (url: string) => void;
-  readonly copyText?: (value: string) => void | Promise<void>;
+  /** `label` names what was copied, for the confirmation toast. */
+  readonly copyText?: (value: string, label?: string) => void | Promise<void>;
 }
 
 function buildLifecycleAction({
@@ -227,21 +224,6 @@ function buildApprovalActions({
   };
 }
 
-function tableActionToLibraryEntityAction(
-  action: TableActionMenuItem
-): LibraryEntityAction {
-  return {
-    id: action.id as LibraryEntityActionId,
-    label: action.label,
-    icon: action.icon ?? Link2,
-    authority: 'none',
-    disabled: Boolean(action.disabled),
-    destructive: action.variant === 'destructive',
-    onExecute: action.onClick,
-    children: action.children?.map(tableActionToLibraryEntityAction),
-  };
-}
-
 function buildCopyAction({
   asset,
   copyText,
@@ -261,25 +243,6 @@ function buildCopyAction({
       destructive: false,
       onExecute: () => copyText(shareUrl),
     });
-
-    const trackedLinkMenu = getUTMShareActionMenuItems({
-      smartLinkUrl: shareUrl,
-      context: buildUTMContext({
-        smartLinkUrl: shareUrl,
-        releaseSlug: asset.share?.shareSlug ?? asset.id,
-        releaseTitle: asset.title,
-        artistName: asset.artist,
-        releaseDate: asset.releaseDate ?? undefined,
-      }),
-    }).at(0);
-
-    if (trackedLinkMenu) {
-      children.push({
-        ...tableActionToLibraryEntityAction(trackedLinkMenu),
-        id: 'copy-tracked-link',
-        label: 'Tracked Link',
-      });
-    }
   }
 
   children.push({
@@ -425,6 +388,8 @@ export function buildLibraryEntityActions({
   }
 
   actions.push(openPrimary, buildCopyAction({ asset, copyText }));
+  const shareAction = buildShareAction({ asset, copyText });
+  if (shareAction) actions.push(shareAction);
 
   actions.push({
     id: 'ask-jovie',

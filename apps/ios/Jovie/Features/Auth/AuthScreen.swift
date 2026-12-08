@@ -1,11 +1,10 @@
-import AuthenticationServices
 import SwiftUI
 
 struct AuthScreen: View {
   let isMock: Bool
   let isSignInUnavailable: Bool
   let errorMessage: String?
-  @ObservedObject var authCoordinator: MobileAuthCoordinator
+  let authCoordinator: MobileAuthCoordinator
   @State private var hasAppeared = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -74,64 +73,6 @@ struct AuthScreen: View {
   private func startBrowserAuth() {
     authCoordinator.startBrowserAuth(isMock: isMock)
   }
-}
-
-func mobileAuthFailureMessage(for error: Error) -> String {
-  if isAuthSessionCancellation(error) {
-    return MobileAuthCopy.cancellation
-  }
-
-  if case let MobileAuthCoordinatorError.providerError(providerError) = error {
-    return providerError.userMessage
-  }
-
-  return MobileAuthCopy.failure
-}
-
-func isAuthSessionCancellation(_ error: Error) -> Bool {
-  if error is CancellationError {
-    return true
-  }
-
-  if let error = error as? ASWebAuthenticationSessionError {
-    return error.code == .canceledLogin
-  }
-
-  return false
-}
-
-/// Stable machine reason for `auth_failed` breadcrumbs. Never user content.
-func mobileAuthFailureReason(for error: Error) -> String {
-  if let coordinatorError = error as? MobileAuthCoordinatorError {
-    switch coordinatorError {
-    case .invalidAuthURL:
-      return "invalid_auth_url"
-    case .sessionStartFailed:
-      return "session_start_failed"
-    case .missingCallbackURL:
-      return "missing_callback_url"
-    case .providerError:
-      return "provider_error"
-    case .randomGenerationFailed:
-      return "random_generation_failed"
-    }
-  }
-
-  if isAuthSessionPresentationContextInvalid(error) {
-    return "presentation_context_invalid"
-  }
-
-  return "browser_auth_failed"
-}
-
-func isAuthSessionPresentationContextInvalid(_ error: Error) -> Bool {
-  if let error = error as? ASWebAuthenticationSessionError {
-    return error.code == .presentationContextInvalid
-  }
-
-  let nsError = error as NSError
-  return nsError.domain == ASWebAuthenticationSessionErrorDomain
-    && nsError.code == ASWebAuthenticationSessionError.Code.presentationContextInvalid.rawValue
 }
 
 private struct BrowserAuthActions: View {
@@ -219,9 +160,6 @@ func mobileAuthButtonTitle(
   return hasRecoveryMessage ? "Sign In Again" : "Continue to Jovie"
 }
 
-func canStartMobileAuth(isMock: Bool, isOpening: Bool) -> Bool {
-  !isMock && !isOpening
-}
 
 func mobileAuthButtonIsDisabled(isDisabled: Bool, isOpening: Bool) -> Bool {
   isDisabled || isOpening

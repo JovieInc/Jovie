@@ -128,7 +128,9 @@ describe('DashboardHeader', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    const action = screen.getByRole('button', { name: 'Help' });
+    expect(action).toBeInTheDocument();
+    expect(action.closest('[data-shell-primary-action]')).toBeInTheDocument();
   });
 
   it('places a route-owned primary action to the right of the right-rail toggle (header IA, 2026-09-25)', () => {
@@ -149,6 +151,20 @@ describe('DashboardHeader', () => {
           Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true);
+  });
+
+  it('centers inline search in the header row (search-centered-top)', () => {
+    render(
+      <DashboardHeader
+        breadcrumbs={[{ label: 'Tasks' }]}
+        searchSurface={<button type='button'>Search</button>}
+      />
+    );
+
+    expect(screen.getByTestId('dashboard-header-search-slot')).toHaveAttribute(
+      'data-search-centered-top',
+      'true'
+    );
   });
 
   it('keeps the title/breadcrumb slot first, ahead of the rail toggle and action', () => {

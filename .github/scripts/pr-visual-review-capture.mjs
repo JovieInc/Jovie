@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { assertAuthCapture } from './pr-visual-auth-capture.mjs';
+import { installAccountCapture } from './pr-visual-capture-account.mjs';
+import {
+  assertBillingSuccessCapture,
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+  installBillingSuccessCapture,
+} from './pr-visual-capture-billing-success.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
+import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -15,6 +23,7 @@ import {
   installOnboardingCapture,
   ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
 } from './pr-visual-capture-onboarding.mjs';
+import { assertSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
@@ -39,6 +48,10 @@ import {
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
 import {
+  measureShellGeometry,
+  writeShellGeometry,
+} from './pr-visual-shell-geometry.mjs';
+import {
   assertCapturedStory,
   captureStoryId,
   startCaptureStorybook,
@@ -60,11 +73,8 @@ const exactHead = (() => {
       const event = JSON.parse(readFileSync(eventPath, 'utf8'));
       const pullRequestHead = event?.pull_request?.head?.sha;
       if (isExactSha(pullRequestHead)) return pullRequestHead;
-    } catch {
-      // Fall through to the runner SHA when the event payload is unavailable.
-    }
+    } catch {}
   }
-
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
 })();
 const viewports = {
@@ -196,6 +206,7 @@ try {
       });
       tracingStarted = true;
       page = await context.newPage();
+      await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {
@@ -225,8 +236,11 @@ try {
           });
       });
       const expected = new URL(route, storyId ? storybook.origin : baseUrl);
+      const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;
+      if (isBillingSuccess) await installBillingSuccessCapture(page, expected);
       const url = expected.toString();
       const requiresFixtureAuth =
+        isBillingSuccess ||
         route.startsWith('/app/') ||
         route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
       if (requiresFixtureAuth) {
@@ -264,6 +278,13 @@ try {
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
+      if (isBillingSuccess) {
+        await assertBillingSuccessCapture(page, CAPTURE_TIMEOUT_MS);
+        observed.requiredState = 'billing-confirmed-chat-return';
+        actions.push('assert-confirmed-billing-chat-return');
+        result.assertion.expectedOutcome =
+          'A confirmed billing receipt renders the return link to the saved conversation.';
+      }
       if (storyId) {
         await assertCapturedStory(page, storyId, CAPTURE_TIMEOUT_MS);
         if (page.url() !== url)
@@ -310,7 +331,9 @@ try {
         result.assertion.expectedOutcome =
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
+      await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
+      await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
         actions.push('await-populated-contacts-and-select-detail');
@@ -366,6 +389,9 @@ try {
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
         );
+      if (route.startsWith('/app/')) {
+        result.shellGeometry = await measureShellGeometry(page);
+      }
       actions.push('capture-screenshot');
       await page.screenshot({ path: outputPath, fullPage: true });
       result.status = 'captured';
@@ -406,6 +432,14 @@ try {
   storybook?.stop();
   await browser.close();
 }
+await writeShellGeometry({
+  outDir,
+  exactHead,
+  browserVersion,
+  viewports,
+  captures,
+});
+if (!enforceShellGeometryRatchet(outDir)) process.exitCode = 1;
 const summary = summarizeScriptedCaptures(captures);
 const evidenceManifest = {
   schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,

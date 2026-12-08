@@ -3,10 +3,9 @@ import { resolve } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
-// Founder rule (2026-11-28): "the golden path being green should be a blocker
-// to a deployment." Production only promotes a SHA that has a staging receipt,
-// and the receipt exists only when the Golden Path walk passed on staging
-// serving that exact SHA, or an audited repair bypass applied.
+// Founder clarification (2026-12-06): the unfinished pre-MVP complete journey
+// cannot freeze releases. Admission retains the truthful qualification state
+// and requires independent surface/identity proof on the exact deployment.
 
 type Step = {
   name?: string;
@@ -63,7 +62,29 @@ describe('Golden Path staging gate wiring', () => {
       WALK_EXPECTED_SHA: '${{ inputs.expected_sha }}',
       STRIPE_SECRET_KEY: '${{ secrets.STRIPE_SECRET_KEY }}',
       STRIPE_WEBHOOK_SECRET: '${{ secrets.STRIPE_WEBHOOK_SECRET }}',
+      STAGING_DOPPLER_TOKEN: '${{ secrets.DOPPLER_TOKEN_STG }}',
+      PROD_CERT_DEPLOYMENT_ID: '${{ needs.deploy-staging.outputs.deploy_id }}',
     });
+  });
+
+  it('reads the sign-in code from the isolated staging DB, never prod (JOV-16647)', () => {
+    const script = read('.github/scripts/run-staging-golden-path-walk.sh');
+    const checkout = script.slice(script.indexOf('if wants claim-checkout;'));
+    const wrapper = checkout.indexOf(
+      'node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" --'
+    );
+    expect(wrapper).toBeGreaterThan(0);
+    expect(wrapper).toBeLessThan(checkout.indexOf('playwright test'));
+    expect(checkout).toContain(
+      'STAGING_DOPPLER_TOKEN="${STAGING_DOPPLER_TOKEN:-}"'
+    );
+    expect(checkout).toContain(
+      'PROD_CERT_DEPLOYMENT_ID="${PROD_CERT_DEPLOYMENT_ID:-}"'
+    );
+    expect(checkout).toContain('STAGING_CANARY_KEEP_RESET_BEARER=1');
+    expect(
+      checkout.slice(0, checkout.indexOf('run_playwright_step claim-checkout'))
+    ).toContain('unavailable claim-checkout staging-test-custody-missing');
   });
 
   it('guards the anonymous shell without requiring a credential receipt or auth setup', () => {
@@ -94,7 +115,7 @@ describe('Golden Path staging gate wiring', () => {
   });
 
   it('decides in a gate that is red only when blocked and records every outcome', () => {
-    expect(gate.needs).toEqual(['staging-golden-path-walk']);
+    expect(gate.needs).toEqual(['staging-golden-path-walk', 'deploy-staging']);
     expect(gate.if).toContain(
       "needs.staging-golden-path-walk.result == 'failure'"
     );
@@ -108,10 +129,11 @@ describe('Golden Path staging gate wiring', () => {
     );
   });
 
-  it('writes the staging receipt only for a passing or bypassed gate', () => {
+  it('writes the staging receipt only for an allowed admission verdict', () => {
     for (const condition of [
       "needs.staging-golden-path-gate.result == 'success'",
       "needs.staging-golden-path-gate.outputs.decision == 'pass'",
+      "needs.staging-golden-path-gate.outputs.decision == 'uncommissioned'",
       "needs.staging-golden-path-gate.outputs.decision == 'bypass'",
     ])
       expect(receipt.if).toContain(condition);
@@ -128,6 +150,7 @@ describe('Golden Path staging gate wiring', () => {
   it('keeps production-controller from authorizing a receipt without a Golden Path verdict', () => {
     expect(controller).toContain('.goldenPath.sha == $sha');
     expect(controller).toContain('.goldenPath.decision == "pass"');
+    expect(controller).toContain('.goldenPath.decision == "uncommissioned"');
     expect(controller).toContain('.goldenPath.decision == "bypass"');
   });
 

@@ -13,6 +13,7 @@ vi.mock('@/lib/ovie/mcp/founder-work', () => ({
 import { LINEAR_ISSUE_FIXTURE } from '@/lib/ovie/linear-issue-snapshot.fixture';
 import {
   getLinearIssueSnapshot,
+  isLinearIssueSnapshotRefreshCandidate,
   LINEAR_ISSUE_SNAPSHOT_KEY,
   LINEAR_ISSUE_SNAPSHOT_SCHEMA,
   type LinearIssueSnapshotDeps,
@@ -135,6 +136,21 @@ describe('linear issue snapshot', () => {
 
   it('ignores non-Issue and non-JOV webhook payloads', async () => {
     const { after } = await import('next/server');
+    expect(isLinearIssueSnapshotRefreshCandidate({ type: 'Comment' })).toBe(
+      false
+    );
+    expect(
+      isLinearIssueSnapshotRefreshCandidate({
+        type: 'Issue',
+        data: { team: { key: 'OTH' } },
+      })
+    ).toBe(false);
+    expect(
+      isLinearIssueSnapshotRefreshCandidate({
+        type: 'Issue',
+        data: { team: { key: 'JOV' } },
+      })
+    ).toBe(true);
     scheduleLinearIssueSnapshotRefresh({ type: 'Comment' });
     scheduleLinearIssueSnapshotRefresh({
       type: 'Issue',

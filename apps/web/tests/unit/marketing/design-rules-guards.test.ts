@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import {
   LOCKED_HOMEPAGE_H1,
   repoRootFromModule,
@@ -187,6 +188,21 @@ describe('homepage-h1-canonical', () => {
       'utf8'
     );
     expect(source).toContain(`headline: '${LOCKED_HOMEPAGE_H1}',`);
+  });
+});
+
+describe('ASR-059 marketing visual language declarations', () => {
+  it('declares a valid visual language on every registered route', () => {
+    const languages = new Set(['precision', 'cinematic', 'mixed']);
+    const invalidRoutes = MARKETING_ROUTE_MANIFEST.filter(
+      entry => !languages.has(entry.visualLanguage)
+    ).map(entry => entry.glob);
+    expect(invalidRoutes).toEqual([]);
+  });
+
+  it('declares precision for the homepage', () => {
+    const homepage = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/');
+    expect(homepage?.visualLanguage).toBe('precision');
   });
 });
 

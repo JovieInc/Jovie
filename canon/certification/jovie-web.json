@@ -10,34 +10,39 @@
         "id": "homepage",
         "kind": "entry",
         "surface": "web",
-        "oracle": "A first-time visitor understands what Jovie does for them and sees what the paid plan adds over Free; one working next step."
+        "oracle": "A first-time visitor understands what Jovie does for them and sees what the paid plan adds over Free; one working next step.",
+        "oraclePattern": "(?=.*\\bSearch your name\\b)(?=.*\\bFind me\\b)"
       },
       {
         "id": "claim",
         "kind": "signup",
         "surface": "web",
-        "oracle": "The canary signs up with email OTP and is signed in as itself; no waitlist wall, invite error or blank Restoring screen."
+        "oracle": "The canary signs up with email OTP and is signed in as itself; no waitlist wall, invite error or blank Restoring screen.",
+        "oraclePattern": "\\bSend sign-in code\\b"
       },
       {
         "id": "artist",
         "kind": "onboarding",
         "surface": "web",
-        "oracle": "Onboarding finds the canary's stand-in artist and shows that artist's real releases, not a placeholder; the handle chosen is the handle kept."
+        "oracle": "Onboarding finds the canary's stand-in artist and shows that artist's real releases, not a placeholder; the handle chosen is the handle kept.",
+        "oraclePattern": "(?=.*\\bEdit Proposed Handle\\b)(?=.*\\bSend message\\b)"
       },
       {
         "id": "profile-live",
         "kind": "first-value",
         "surface": "web",
-        "oracle": "The canary's public profile is live with real releases and smart links that resolve; AI replies answer the question asked (no quota wall or error body)."
+        "oracle": "The canary's public profile is live with real releases and smart links that resolve; AI replies answer the question asked (no quota wall or error body).",
+        "oraclePattern": "(?=.*\\bUnmarked Cars\\b)(?=.*\\b(?:Listen|Share)\\b)"
       },
       {
         "id": "checkout",
         "kind": "paid-conversion",
         "surface": "web",
-        "oracle": "Upgrade shows the live Artist Presence price and trial, Stripe test-mode checkout completes, and the paid capabilities unlock for the canary."
+        "oracle": "Upgrade shows the live Artist Presence price and trial, Stripe test-mode checkout completes, and the paid capabilities unlock for the canary.",
+        "oraclePattern": "(?=.*\\bArtist Presence\\b)(?=.*(?:\\$12|\\b12\\b(?:\\s*/\\s*mo|\\s*per month)))"
       }
     ],
-    "flows": { "web": "scripts/golden-path-walk/flow-new-user.mjs" },
+    "flows": { "web": "canon/certification/flows/jovie-web.mjs" },
     "accounts": {
       "policy": "canary-only",
       "source": "prodcert canary identities (apps/web/lib/synthetic/prodcert-identities.ts); OTP read for that address only",

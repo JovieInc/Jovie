@@ -92,8 +92,10 @@ describe('ShellReleaseRow audio affordance', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the smart link without prefetching or selecting the row', async () => {
+  it('opens a focused smart link and keeps row keyboard activation separate', async () => {
+    const user = userEvent.setup();
     const onSelect = vi.fn();
+    const onOpenLink = vi.fn((event: MouseEvent) => event.preventDefault());
     render(
       <ShellReleaseRow
         release={fakeRelease({ id: 'r1', title: 'Lost in the Light' })}
@@ -107,8 +109,24 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(link).toHaveAttribute('href', '/lost-in-the-light');
     expect(link).toHaveAttribute('data-prefetch', 'false');
     expect(link).toHaveAttribute('target', '_blank');
-    await userEvent.click(link);
+    link.addEventListener('click', onOpenLink);
+
+    const ambientKeyDown = vi.fn();
+    window.addEventListener('keydown', ambientKeyDown);
+    try {
+      link.focus();
+      await user.keyboard('{Enter}');
+      expect(ambientKeyDown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', ambientKeyDown);
+    }
+    await user.click(link);
+    expect(onOpenLink).toHaveBeenCalledTimes(2);
     expect(onSelect).not.toHaveBeenCalled();
+
+    screen.getByRole('listitem', { name: 'Lost in the Light' }).focus();
+    await user.keyboard('{Enter} ');
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it('uses shared row state tokens for selected releases', () => {
@@ -160,14 +178,14 @@ describe('ShellReleaseRow audio affordance', () => {
     });
 
     expect(row?.className).toContain('system-b-table-row-shell');
-    expect(row?.className).toContain('h-11');
+    expect(row?.className).toContain('system-b-table-row-height');
     expect(slot).toHaveClass('system-b-table-contextual-action');
     expect(slot.className).not.toContain('group-hover/row');
     expect(trigger.className).not.toContain('group-hover/row');
     expect(trigger.className).not.toContain('focus-visible:opacity-100');
   });
 
-  it('uses the shell typography tokens for the release title and subtitle', () => {
+  it('aligns the release title and subtitle in one truncating row', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -180,16 +198,16 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // text-overflow needs a block box: the ellipsis lives on the inner span,
-    // never on the inline-flex link, and the artist line gives way first.
+    // The title truncates inside its link and secondary text shrinks first.
     const title = screen.getByText('Lost in the Light');
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
-    expect(title.parentElement).toHaveClass('font-caption', 'leading-[1.2]');
-    expect(screen.getByText('Bahamas · Single')).toHaveClass(
-      'text-2xs',
-      'min-w-0'
-    );
+    const titleLink = title.parentElement;
+    const subtitle = screen.getByText('Bahamas · Single');
+    expect(titleLink).toHaveClass('font-caption', 'leading-none');
+    expect(subtitle).toHaveClass('truncate', 'leading-none', 'shrink-9999');
+    expect(subtitle.parentElement).toBe(titleLink?.parentElement);
+    expect(subtitle.parentElement).toHaveClass('flex', 'items-center');
   });
 
   it('keeps the title target at the 24px WCAG 2.5.8 floor in the dense row', () => {
@@ -205,7 +223,7 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The h-11 row renders the title as the EntityHoverLink button;
+    // The 44px row renders the title as the EntityHoverLink button;
     // axe target-size (WCAG 2.2 AA, not allowlistable) measures its box.
     expect(screen.getByText('Lost in the Light').parentElement).toHaveClass(
       'min-h-6'
@@ -491,7 +509,7 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
     const idleRow = idle.container.querySelector('[data-shell-release-row]');
-    expect(idleRow?.className).toContain('h-11');
+    expect(idleRow?.className).toContain('system-b-table-row-height');
     idle.unmount();
 
     const syncing = render(
@@ -508,7 +526,7 @@ describe('ShellReleaseRow enrichment', () => {
     // Same fixed row height token in both states — the sync chrome lives
     // inside the existing single-line subtitle and an absolutely-positioned
     // pulse, so adding it cannot reflow the row.
-    expect(syncingRow?.className).toContain('h-11');
+    expect(syncingRow?.className).toContain('system-b-table-row-height');
   });
 });
 

@@ -1,13 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getMediaCanvasTransportSnapshot,
   mediaCanvasTransport,
   resetAudioChromeSnapshot,
 } from '@/components/organisms/audio-chrome-state';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { type MediaCanvasItem, MediaCanvasViewer } from './MediaCanvasViewer';
 
 const pausePlaybackForInterruption = vi.fn();
@@ -34,11 +42,17 @@ const items: readonly MediaCanvasItem[] = [
   { kind: 'image', src: '/c.png', alt: 'Last capture' },
 ];
 
-function Harness({ start }: { readonly start: number | null }) {
+function Harness({
+  start,
+  gallery = items,
+}: {
+  readonly start: number | null;
+  readonly gallery?: readonly MediaCanvasItem[];
+}) {
   const [index, setIndex] = useState<number | null>(start);
   return (
     <MediaCanvasViewer
-      items={items}
+      items={gallery}
       index={index}
       onIndexChange={setIndex}
       onClose={() => setIndex(null)}
@@ -47,27 +61,7 @@ function Harness({ start }: { readonly start: number | null }) {
 }
 
 describe('MediaCanvasViewer', () => {
-  // jsdom lacks the native dialog API; restore it so mocks don't leak.
-  const originalShowModal = HTMLDialogElement.prototype.showModal;
-  const originalClose = HTMLDialogElement.prototype.close;
-
-  beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = vi.fn(function (
-      this: HTMLDialogElement
-    ) {
-      this.setAttribute('open', '');
-    });
-    HTMLDialogElement.prototype.close = vi.fn(function (
-      this: HTMLDialogElement
-    ) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    });
-  });
-
   afterEach(() => {
-    HTMLDialogElement.prototype.showModal = originalShowModal;
-    HTMLDialogElement.prototype.close = originalClose;
     resetAudioChromeSnapshot();
     pausePlaybackForInterruption.mockClear();
     resumePlaybackAfterInterruption.mockClear();
@@ -76,7 +70,7 @@ describe('MediaCanvasViewer', () => {
   it('steps with arrow keys, clamps at both ends, and closes', () => {
     render(<Harness start={0} />);
     const dialog = screen.getByTestId('media-canvas-viewer');
-    expect(dialog).toHaveAttribute('open');
+    expect(dialog).toHaveAttribute('role', 'dialog');
     expect(dialog).toHaveAccessibleName('First capture (1 of 3)');
 
     fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
@@ -100,15 +94,101 @@ describe('MediaCanvasViewer', () => {
     expect(dialog).toHaveAccessibleName('First capture (1 of 3)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Viewer' }));
-    expect(dialog).not.toHaveAttribute('open');
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
+  });
+
+  it('closes on Escape', () => {
+    render(<Harness start={0} />);
+    fireEvent.keyDown(screen.getByTestId('media-canvas-viewer'), {
+      key: 'Escape',
+    });
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
+  });
+
+  it('reveals the current thumbnail and displays the actual gallery count', () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const gallery = Array.from(
+      { length: 17 },
+      (_, index): MediaCanvasItem => ({
+        kind: 'image',
+        src: `/artwork-${index + 1}.png`,
+        alt: `Artwork ${index + 1}`,
+      })
+    );
+
+    try {
+      render(<Harness gallery={gallery} start={14} />);
+      const currentThumb = () =>
+        within(
+          screen.getByRole('region', { name: 'Media Thumbnails' })
+        ).getByRole('button', { current: true });
+      expect(screen.getByText('15 / 17')).toBeVisible();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 1' }));
+      expect(screen.getByText('1 / 17')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 17' }));
+      expect(screen.getByText('17 / 17')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('fits artwork initially and resets 100% when stepping to another image', async () => {
+    render(<Harness gallery={[items[0], items[2]]} start={0} />);
+
+    const fit = screen.getByRole('button', { name: 'Fit' });
+    const actual = screen.getByRole('button', { name: '100%' });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading artwork');
+    expect(fit).toHaveAttribute('aria-pressed', 'true');
+    expect(actual).toBeDisabled();
+
+    const artwork = screen.getByRole('img', { name: 'First capture' });
+    fireEvent.load(artwork);
+    await waitFor(() => expect(actual).toBeEnabled());
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(actual);
+    expect(actual).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(screen.getByRole('region', { name: 'Artwork at 100%' })).getByRole(
+        'img'
+      )
+    ).toBe(artwork);
+
+    fireEvent.keyDown(actual, { key: 'ArrowRight' });
+    expect(screen.getByRole('img', { name: 'Last capture' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('hides the thumbnail strip for a single asset', () => {
+    render(<Harness gallery={[items[0]]} start={0} />);
+    expect(
+      screen.queryByRole('region', { name: 'Media Thumbnails' })
+    ).toBeNull();
+    expect(screen.getByText('1 / 1')).toBeVisible();
   });
 
   it('stays closed without an index', () => {
     render(<Harness start={null} />);
-    expect(screen.getByTestId('media-canvas-viewer')).not.toHaveAttribute(
-      'open'
-    );
-    expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
+    expect(getMediaCanvasTransportSnapshot()).toBeNull();
+  });
+
+  it('has no axe violations on a photo or a video', async () => {
+    const { rerender } = render(<Harness start={0} />);
+    await expectNoA11yViolations(document.body);
+    rerender(<Harness start={1} />);
+    await expectNoA11yViolations(document.body);
   });
 
   it('registers a dock transport while open and unregisters on close', () => {
@@ -187,6 +267,41 @@ describe('MediaCanvasViewer', () => {
       play.mockRestore();
       pause.mockRestore();
     }
+  });
+});
+
+describe('MediaCanvasViewer undecodable media', () => {
+  afterEach(() => {
+    resetAudioChromeSnapshot();
+  });
+
+  it('replaces a video the browser cannot decode with a message and the original', () => {
+    render(<Harness start={1} />);
+    const dialog = screen.getByTestId('media-canvas-viewer');
+    fireEvent.error(dialog.querySelector('video') as HTMLVideoElement);
+
+    expect(dialog.querySelector('video')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This video can’t play in this browser.'
+    );
+    expect(
+      screen.getByRole('link', { name: 'Download original' })
+    ).toHaveAttribute('href', '/b.mp4');
+
+    // Other items still render normally.
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    expect(screen.getByRole('img', { name: 'Last capture' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says so when an image fails to load', async () => {
+    render(<Harness start={0} />);
+    const dialog = screen.getByTestId('media-canvas-viewer');
+    fireEvent.error(within(dialog).getByRole('img', { name: 'First capture' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This image can’t be shown here.'
+    );
+    await expectNoA11yViolations(document.body);
   });
 });
 

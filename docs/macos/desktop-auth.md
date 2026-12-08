@@ -161,6 +161,22 @@ its own profile, and the shell contract test checks the bundle IDs match. When
 the signing certificate is renewed, regenerate both profiles against the new
 certificate before the old one expires, or signed builds stop launching.
 
+### Staging signing preflight (JOV-6748)
+
+Before dogfooding an isolated **JovieMac.Development** staging build on a Mac,
+run the read-only repo checker (no secrets; uses `codesign`, `security`, and
+`system_profiler` locally):
+
+```bash
+python3 scripts/macos/signing_preflight.py /path/to/JovieMac.app
+```
+
+Optional env: `JOVIE_MAC_BUNDLE_ID`, `JOVIE_MAC_TEAM_ID`, `JOVIE_MAC_ENVIRONMENT`,
+and `JOVIE_MAC_EXPECTED_SIGNER_SHA256` (hex digest of the Developer ID cert) to
+pin the signing identity. Create or refresh the single-device provisioning
+profile in Apple Developer before building; see the script module docstring for
+the portal checklist.
+
 ### Password managers (1Password, iCloud Keychain)
 
 Passkeys saved in 1Password or iCloud Keychain do not work inside the Mac app.

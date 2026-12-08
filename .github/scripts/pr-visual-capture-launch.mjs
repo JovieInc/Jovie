@@ -12,6 +12,7 @@ import {
 } from './pr-visual-capture-onboarding.mjs';
 import {
   ACCOUNT_CAPTURE_ROUTE,
+  DEMO_RELEASES_CAPTURE_ROUTE,
   RECORDING_HOST_CAPTURE_ROUTE,
   RECORDING_TAKES_CAPTURE_ROUTE,
   RECORDING_TASK_CAPTURE_ROUTE,
@@ -23,29 +24,22 @@ import {
 } from './pr-visual-capture-task-states.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
+const DEMO_RELEASE_TITLE = "I'm Not Alone Remixes";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Real app route, populated read-only provider presentation fixture. */
 async function prepareAccount(page, timeout) {
-  const summary = page.locator('summary').filter({ hasText: /^API Keys$/ });
-  await visible(summary).click({ timeout });
-  const card = visible(page.locator('details[open]').filter({ has: summary }));
-  await card
-    .getByLabel('Key name', { exact: true })
+  const account = visible(page.getByTestId('account-settings-section'));
+  const identity = visible(account.getByTestId('account-identity-summary'));
+  await identity.waitFor({ state: 'visible', timeout });
+  await identity
+    .getByTestId('account-identity-email')
+    .filter({ hasText: /^[^\s@]+@[^\s@]+$/ })
     .waitFor({ state: 'visible', timeout });
-  const row = card.getByRole('listitem').filter({
-    has: page.getByText('Release planning agent', { exact: true }),
-  });
-  await row.waitFor({ state: 'visible', timeout });
-  await row
-    .getByRole('button', { name: 'Revoke Release planning agent', exact: true })
+  await account
+    .getByTestId('session-row')
+    .first()
     .waitFor({ state: 'visible', timeout });
-  await card.scrollIntoViewIfNeeded();
-  return {
-    state: 'account-api-keys-loaded',
-    selectedKey: 'Release planning agent',
-    presentationOnly: true,
-  };
+  return { state: 'account-signed-in', presentationOnly: true };
 }
 
 /** Select the real task row and require the prepared action in its editor. */
@@ -117,6 +111,18 @@ export async function prepareLaunchCapture(
   route,
   { timeout = 30_000 } = {}
 ) {
+  if (route === DEMO_RELEASES_CAPTURE_ROUTE) {
+    const rowTitle = page
+      .getByTestId('shell-releases-view')
+      .locator('[data-shell-release-row]')
+      .getByText(DEMO_RELEASE_TITLE, { exact: true });
+    await visible(rowTitle).waitFor({ state: 'visible', timeout });
+    return {
+      state: 'releases-populated',
+      releaseTitle: DEMO_RELEASE_TITLE,
+      presentationOnly: true,
+    };
+  }
   if (route === ACCOUNT_CAPTURE_ROUTE) return prepareAccount(page, timeout);
   if (route === TASKS_CAPTURE_ROUTE || route === RECORDING_HOST_CAPTURE_ROUTE)
     return prepareTaskStateCapture(page, route, timeout);
@@ -132,10 +138,15 @@ export async function prepareLaunchCapture(
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === DEMO_RELEASES_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'releases-populated' &&
+      observed.releaseTitle === DEMO_RELEASE_TITLE &&
+      observed.presentationOnly === true
+    );
   if (route === ACCOUNT_CAPTURE_ROUTE)
     return (
-      observed?.state === 'account-api-keys-loaded' &&
-      observed.selectedKey === 'Release planning agent' &&
+      observed?.state === 'account-signed-in' &&
       observed.presentationOnly === true
     );
   if (route === RECORDING_TASK_CAPTURE_ROUTE)

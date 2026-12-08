@@ -98,6 +98,8 @@ function renderManifest(
       }
       isUploading={props.isUploading ?? true}
       onRemove={props.onRemove ?? vi.fn()}
+      onRetry={props.onRetry}
+      onEmptyFocus={props.onEmptyFocus}
       lockedCount={props.lockedCount}
       isPro={props.isPro}
       collapsed={props.collapsed}
@@ -108,6 +110,75 @@ function renderManifest(
 }
 
 describe('ChatUploadManifest', () => {
+  it('removes the named file from the keyboard and moves focus to the next row', async () => {
+    const onRemove = vi.fn();
+    renderManifest({ onRemove });
+    const remove = screen.getByRole('button', {
+      name: 'Remove festival-master.wav',
+    });
+    remove.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onRemove).toHaveBeenCalledWith('uploading-file');
+    expect(
+      screen.getByRole('button', { name: 'Remove cover-art.png' })
+    ).toHaveFocus();
+  });
+
+  it('offers retry only for eligible verification failures and returns to remove focus', async () => {
+    const onRetry = vi.fn();
+    renderManifest({
+      files: [
+        {
+          ...readyFile,
+          status: 'failed',
+          confirmationRetry: {
+            blobPathname: 'chat/art.png',
+            fileName: 'art.png',
+            fileMimeType: 'image/png',
+          },
+        },
+      ],
+      onRetry,
+      isUploading: false,
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Retry cover-art.png' })
+    );
+    expect(onRetry).toHaveBeenCalledWith('ready-file');
+    expect(
+      screen.getByRole('button', { name: 'Remove cover-art.png' })
+    ).toHaveFocus();
+    expect(screen.getByText('Upload needs attention')).toBeInTheDocument();
+  });
+
+  it('ignores exiting rows when choosing the next focus target', async () => {
+    const onEmptyFocus = vi.fn();
+    const { container } = renderManifest({ files: [readyFile], onEmptyFocus });
+    // AnimatePresence retains a removed row during its exit animation.
+    const exiting = document.createElement('button');
+    exiting.dataset.removeFile = 'already-removed';
+    container
+      .querySelector('.system-b-chat-upload-manifest-list')
+      ?.append(exiting);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove cover-art.png' })
+    );
+    expect(onEmptyFocus).toHaveBeenCalledOnce();
+    expect(exiting).not.toHaveFocus();
+  });
+
+  it('restores composer focus when the last row is removed', async () => {
+    const onEmptyFocus = vi.fn();
+    renderManifest({ files: [readyFile], onEmptyFocus });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove cover-art.png' })
+    );
+    expect(onEmptyFocus).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByRole('button', { name: /Retry/ })
+    ).not.toBeInTheDocument();
+  });
+
   it('renders canonical semantic progress for aggregate and per-file upload state', () => {
     renderManifest();
 

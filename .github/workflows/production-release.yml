@@ -51,7 +51,7 @@ on:
         description: Terminal state of the staging generation.
         value: ${{ jobs.staging-deployment-receipt.outputs.staging_refresh_outcome }}
       staging_gate_decision:
-        description: Golden Path staging gate verdict for this SHA (pass, bypass, superseded, blocked).
+        description: Golden Path staging admission for this SHA (pass, uncommissioned, bypass, superseded, blocked).
         value: ${{ jobs.staging-golden-path-gate.outputs.decision }}
       staging_deployment_id:
         description: Exact immutable staging deployment ID.
@@ -1012,6 +1012,8 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/golden-path-commissioning.mjs
+            .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
             packages/api-client/package.json
             packages/api-client/cache.ts
@@ -1719,6 +1721,8 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/golden-path-commissioning.mjs
+            .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
             packages/api-client/package.json
             packages/api-client/cache.ts
@@ -1833,9 +1837,10 @@ jobs:
           path: apps/web/.next/cache
           key: ${{ steps.production-next-cache-restore.outputs.cache-primary-key }}
 
-  # Golden Path gate (founder rule, 2026-11-28): production promotion of a SHA
-  # is blocked unless the Golden Path walk passed on staging.jov.ie serving
-  # exactly that SHA. No flag, no shadow mode.
+  # Golden Path qualification (founder decision, 2026-12-06): the unfinished
+  # pre-MVP E2E flow reports failures until its production guarantee is explicitly
+  # commissioned. The gate below remains the admission authority; health,
+  # deployment identity and all independent correctness gates remain blocking.
   staging-golden-path-walk:
     name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
@@ -1853,6 +1858,10 @@ jobs:
       state: ${{ steps.record.outputs.state }}
       failing_step: ${{ steps.record.outputs.failing_step }}
       observed_sha: ${{ steps.record.outputs.observed_sha }}
+      observed_deployment_id: ${{ steps.record.outputs.observed_deployment_id }}
+      expected_sha: ${{ steps.record.outputs.expected_sha }}
+      completed_steps: ${{ steps.record.outputs.completed_steps }}
+      unavailable_reason: ${{ steps.record.outputs.unavailable_reason }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1863,46 +1872,88 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
       - name: Derive the canary passage key
+        id: passage
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         run: |
           set -euo pipefail
-          doppler run --project jovie-web --config prd \
+          if doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET --no-fallback -- \
-            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs; then
+            echo "custody=ready" >> "$GITHUB_OUTPUT"
+          else
+            echo "custody=unavailable" >> "$GITHUB_OUTPUT"
+            echo "::warning::Canary passage fixture unavailable; the safe-surface probe still runs and qualification reports unavailable."
+          fi
       - name: Walk homepage, signup and paid Stripe TEST checkout on staging
         id: walk
         env:
           WALK_STEPS: surface,signup-shell,claim-checkout
+          WALK_PASSAGE_CUSTODY: ${{ steps.passage.outputs.custody }}
           WALK_EXPECTED_SHA: ${{ inputs.expected_sha }}
           WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/golden-path-cert-steps.jsonl
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          # staging.jov.ie runs on the isolated stg DB: its OTP is read there,
+          # bound to this exact deployment (JOV-16647).
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh"
+        run: |
+          # Preserve the real failed walk in its receipt. Admission is decided
+          # by the policy gate, so an uncommissioned journey cannot make the
+          # reusable staging workflow fail before that gate can decide.
+          walk_exit=0
+          bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh" || walk_exit=$?
+          echo "exit_code=$walk_exit" >> "$GITHUB_OUTPUT"
+          if [ "$walk_exit" -ne 0 ]; then
+            echo "::warning::Golden Path walk failed (exit $walk_exit); the recorded failure is evaluated by the staging admission gate."
+          fi
       - name: Record walk outcome
         id: record
         if: ${{ always() }}
         env:
           WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
+          WALK_EXIT_CODE: ${{ steps.walk.outputs.exit_code }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
         run: |
           set -euo pipefail
           # No result file means the walk job broke before it could report;
           # the gate treats that as a failed walk.
-          if [ -s "$WALK_RESULT_FILE" ] && jq -e '.schema == "jovie.golden-path-walk/v1"' "$WALK_RESULT_FILE" >/dev/null; then
+          if [ -s "$WALK_RESULT_FILE" ] && jq -e --arg sha "$EXPECTED_SHA" --arg code "$WALK_EXIT_CODE" --arg deployment "$EXPECTED_DEPLOYMENT_ID" '
+            .schema == "jovie.golden-path-walk/v1" and .expectedSha == $sha and
+            .observedDeploymentId == $deployment and ($deployment | test("^dpl_[A-Za-z0-9]+$")) and
+            (.failingStep | IN("", "surface", "signup-shell", "claim-checkout", "artifact-security", "stripe-custody", "runtime-binding")) and
+            ((.unavailableReason // "") | type == "string" and (. == "" or test("^[a-z][a-z0-9-]+$"))) and
+            (.observedSha | type == "string" and (. == "" or test("^[0-9a-f]{40}$"))) and
+            (.steps | type == "array" and all(.[]; IN("surface", "signup-shell", "claim-checkout"))) and
+            ((.state == "passed" and $code == "0" and .observedSha == $sha and .failingStep == "" and .steps == ["surface", "signup-shell", "claim-checkout"]) or
+             (.state == "failed" and $code == "1" and (.failingStep | IN("surface", "signup-shell", "claim-checkout", "artifact-security", "stripe-custody", "runtime-binding"))) or
+             (.state == "unavailable" and $code == "0" and .observedSha == $sha and (.steps | index("surface") != null) and (.failingStep | IN("signup-shell", "claim-checkout")) and (.unavailableReason | type == "string" and test("^[a-z][a-z0-9-]+$"))) or
+             (.state == "superseded" and $code == "0" and .observedSha != $sha and (.observedSha | test("^[0-9a-f]{40}$"))))
+          ' "$WALK_RESULT_FILE" >/dev/null; then
             {
               echo "state=$(jq -r '.state' "$WALK_RESULT_FILE")"
               echo "failing_step=$(jq -r '.failingStep' "$WALK_RESULT_FILE")"
               echo "observed_sha=$(jq -r '.observedSha' "$WALK_RESULT_FILE")"
+              echo "observed_deployment_id=$(jq -r '.observedDeploymentId' "$WALK_RESULT_FILE")"
+              echo "expected_sha=$(jq -r '.expectedSha' "$WALK_RESULT_FILE")"
+              echo "completed_steps=$(jq -c '.steps' "$WALK_RESULT_FILE")"
+              echo "unavailable_reason=$(jq -r '.unavailableReason // ""' "$WALK_RESULT_FILE")"
             } >> "$GITHUB_OUTPUT"
           else
             {
               echo "state=failed"
               echo "failing_step=walk-job-infrastructure"
               echo "observed_sha="
+              echo "observed_deployment_id="
+              echo "expected_sha="
+              echo "completed_steps=[]"
+              echo "unavailable_reason="
             } >> "$GITHUB_OUTPUT"
           fi
       - name: Upload walk result
@@ -1914,11 +1965,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # Decides pass | superseded | bypass | blocked, keeps the one deduped Linear
+  # Decides pass | uncommissioned | superseded | bypass | blocked; keeps the Linear
   # repair issue honest, and records the audit trail. Red only when blocked.
   staging-golden-path-gate:
     name: Golden Path staging gate
-    needs: [staging-golden-path-walk]
+    needs: [staging-golden-path-walk, deploy-staging]
     if: ${{ always() && inputs.release_mode == 'staging' && (needs.staging-golden-path-walk.result == 'success' || needs.staging-golden-path-walk.result == 'failure') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -1929,12 +1980,30 @@ jobs:
       reason: ${{ steps.gate.outputs.reason }}
       failing_step: ${{ steps.gate.outputs.failing_step }}
       repair_issue: ${{ steps.gate.outputs.repair_issue }}
+      qualification_state: ${{ steps.gate.outputs.qualification_state }}
+      walk_state: ${{ steps.gate.outputs.walk_state }}
+      surface: ${{ steps.gate.outputs.surface }}
+      walk_reason: ${{ steps.gate.outputs.walk_reason }}
+      observed_deployment_id: ${{ steps.gate.outputs.observed_deployment_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.expected_sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-node-pnpm
+      - name: Check out trusted staging admission policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: staging-gate-tooling
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/ci-harness/golden-path-commissioning.json
+            scripts/golden-path-staging-gate.mjs
+            scripts/lib
+            packages/api-client
       - name: Decide the Golden Path gate
         id: gate
         env:
@@ -1942,12 +2011,17 @@ jobs:
           WALK_STATE: ${{ needs.staging-golden-path-walk.outputs.state }}
           WALK_FAILING_STEP: ${{ needs.staging-golden-path-walk.outputs.failing_step }}
           WALK_OBSERVED_SHA: ${{ needs.staging-golden-path-walk.outputs.observed_sha }}
+          WALK_OBSERVED_DEPLOYMENT_ID: ${{ needs.staging-golden-path-walk.outputs.observed_deployment_id }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
+          WALK_EXPECTED_SHA: ${{ needs.staging-golden-path-walk.outputs.expected_sha }}
+          WALK_COMPLETED_STEPS: ${{ needs.staging-golden-path-walk.outputs.completed_steps }}
+          WALK_UNAVAILABLE_REASON: ${{ needs.staging-golden-path-walk.outputs.unavailable_reason }}
           WALK_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GATE_OUT_DIR: ${{ runner.temp }}/golden-path-gate
-        run: node scripts/golden-path-staging-gate.mjs
+        run: node staging-gate-tooling/scripts/golden-path-staging-gate.mjs
       - name: Upload gate decision and bypass audit
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1960,9 +2034,9 @@ jobs:
   staging-deployment-receipt:
     name: Preserve exact staging deployment receipt
     needs: [deploy-staging, alias-staging, staging-golden-path-gate]
-    # No receipt unless the Golden Path walk passed on this exact SHA, or a
-    # valid audited repair bypass applied (scripts/lib/golden-path-staging-gate.mjs).
-    if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' && needs.staging-golden-path-gate.result == 'success' && (needs.staging-golden-path-gate.outputs.decision == 'pass' || needs.staging-golden-path-gate.outputs.decision == 'bypass') }}
+    # Preserve admission separately from qualification: an uncommissioned
+    # journey stays red in the receipt while independent runtime proof still runs.
+    if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' && needs.staging-golden-path-gate.result == 'success' && (needs.staging-golden-path-gate.outputs.decision == 'pass' || needs.staging-golden-path-gate.outputs.decision == 'uncommissioned' || needs.staging-golden-path-gate.outputs.decision == 'bypass') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -2188,14 +2262,19 @@ jobs:
           GOLDEN_PATH_DECISION: ${{ needs.staging-golden-path-gate.outputs.decision }}
           GOLDEN_PATH_FAILING_STEP: ${{ needs.staging-golden-path-gate.outputs.failing_step }}
           GOLDEN_PATH_REPAIR_ISSUE: ${{ needs.staging-golden-path-gate.outputs.repair_issue }}
+          GOLDEN_PATH_QUALIFICATION_STATE: ${{ needs.staging-golden-path-gate.outputs.qualification_state }}
+          GOLDEN_PATH_WALK_STATE: ${{ needs.staging-golden-path-gate.outputs.walk_state }}
+          GOLDEN_PATH_SURFACE: ${{ needs.staging-golden-path-gate.outputs.surface }}
+          GOLDEN_PATH_WALK_REASON: ${{ needs.staging-golden-path-gate.outputs.walk_reason }}
+          GOLDEN_PATH_DEPLOYMENT_ID: ${{ needs.staging-golden-path-gate.outputs.observed_deployment_id }}
           GOLDEN_PATH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
         run: |
           set -euo pipefail
           current_main="$(bash "$GITHUB_WORKSPACE/.github/scripts/resolve-main-sha.sh" "$GITHUB_REPOSITORY")"
           [[ "$current_main" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          [[ "${GOLDEN_PATH_DECISION:-}" == pass || "${GOLDEN_PATH_DECISION:-}" == bypass ]] || {
-            echo "::error::No staging receipt without a passing Golden Path gate (decision: ${GOLDEN_PATH_DECISION:-none})."
+          [[ "${GOLDEN_PATH_DECISION:-}" == pass || "${GOLDEN_PATH_DECISION:-}" == uncommissioned || "${GOLDEN_PATH_DECISION:-}" == bypass ]] || {
+            echo "::error::No staging receipt without an allowed Golden Path admission (decision: ${GOLDEN_PATH_DECISION:-none})."
             exit 1
           }
           latency_seconds=$(( $(date -u +%s) - $(date -u -d "$SOURCE_CI_COMPLETED_AT" +%s) ))
@@ -2219,6 +2298,11 @@ jobs:
             --argjson latencySeconds "$latency_seconds" \
             --arg observedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg goldenDecision "${GOLDEN_PATH_DECISION:-}" \
+            --arg goldenQualificationState "${GOLDEN_PATH_QUALIFICATION_STATE:-}" \
+            --arg goldenWalkState "${GOLDEN_PATH_WALK_STATE:-}" \
+            --arg goldenSurface "${GOLDEN_PATH_SURFACE:-}" \
+            --arg goldenDeploymentId "${GOLDEN_PATH_DEPLOYMENT_ID:-}" \
+            --arg goldenWalkReason "${GOLDEN_PATH_WALK_REASON:-}" \
             --arg goldenFailingStep "${GOLDEN_PATH_FAILING_STEP:-}" \
             --arg goldenRepairIssue "${GOLDEN_PATH_REPAIR_ISSUE:-}" \
             --arg goldenRunUrl "${GOLDEN_PATH_RUN_URL:-}" \
@@ -2245,6 +2329,12 @@ jobs:
               goldenPath: {
                 sha: $sha,
                 decision: $goldenDecision,
+                qualification: "golden-path-end-to-end",
+                qualificationState: $goldenQualificationState,
+                walkState: $goldenWalkState,
+                surface: $goldenSurface,
+                deploymentId: $goldenDeploymentId,
+                unavailableReason: $goldenWalkReason,
                 failingStep: $goldenFailingStep,
                 repairIssue: $goldenRepairIssue,
                 runUrl: $goldenRunUrl

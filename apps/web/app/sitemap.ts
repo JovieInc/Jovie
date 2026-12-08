@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/nextjs';
 import { and, eq } from 'drizzle-orm';
 import { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
+import { connection } from 'next/server';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAlternativeSlugs } from '@/content/alternatives';
@@ -13,6 +15,7 @@ import {
   isBlogPostIndexable,
   slugifyCategory,
 } from '@/lib/blog/getBlogPosts';
+import { CACHE_TAGS, CACHE_TTL } from '@/lib/cache/tags';
 import { getChangelogReleases } from '@/lib/changelog-source';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -39,18 +42,14 @@ import {
   toContentRevisionDate,
 } from '@/lib/seo/sitemap-publication';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const dynamic = 'auto';
+export const revalidate = 3600;
 
 type SitemapCatalog = {
   profiles: Array<{
     username: string;
     updatedAt: Date | null;
     avatarUrl: string | null;
-    isClaimed: boolean | null;
-    displayName: string | null;
-    settings: unknown;
-    ownerEmail: string | null;
   }>;
   releases: Array<{
     username: string;
@@ -79,132 +78,142 @@ const EMPTY_CATALOG: SitemapCatalog = {
   playlists: [],
 };
 
-const getSitemapCatalog = async (): Promise<SitemapCatalog> => {
+async function querySitemapCatalog(): Promise<SitemapCatalog> {
   if (!env.DATABASE_URL) {
-    return EMPTY_CATALOG;
+    throw new Error('Sitemap catalog database is unavailable');
   }
 
-  try {
-    const [profiles, releases, tracks, playlists] = await Promise.all([
-      db
-        .select({
-          username: creatorProfiles.username,
-          updatedAt: creatorProfiles.updatedAt,
-          avatarUrl: creatorProfiles.avatarUrl,
-          isClaimed: creatorProfiles.isClaimed,
-          displayName: creatorProfiles.displayName,
-          settings: creatorProfiles.settings,
-          ownerEmail: users.email,
-        })
-        .from(creatorProfiles)
-        .leftJoin(users, eq(users.id, creatorProfiles.userId))
-        .where(eq(creatorProfiles.isPublic, true)),
+  const [profiles, releases, tracks, playlists] = await Promise.all([
+    db
+      .select({
+        username: creatorProfiles.username,
+        updatedAt: creatorProfiles.updatedAt,
+        avatarUrl: creatorProfiles.avatarUrl,
+        isClaimed: creatorProfiles.isClaimed,
+        displayName: creatorProfiles.displayName,
+        settings: creatorProfiles.settings,
+        ownerEmail: users.email,
+      })
+      .from(creatorProfiles)
+      .leftJoin(users, eq(users.id, creatorProfiles.userId))
+      .where(eq(creatorProfiles.isPublic, true)),
 
-      db
-        .select({
-          username: creatorProfiles.usernameNormalized,
-          slug: discogReleases.slug,
-          updatedAt: discogReleases.updatedAt,
-          artworkUrl: discogReleases.artworkUrl,
-        })
-        .from(discogReleases)
-        .innerJoin(
-          creatorProfiles,
-          eq(discogReleases.creatorProfileId, creatorProfiles.id)
+    db
+      .select({
+        username: creatorProfiles.usernameNormalized,
+        slug: discogReleases.slug,
+        updatedAt: discogReleases.updatedAt,
+        artworkUrl: discogReleases.artworkUrl,
+      })
+      .from(discogReleases)
+      .innerJoin(
+        creatorProfiles,
+        eq(discogReleases.creatorProfileId, creatorProfiles.id)
+      )
+      .where(
+        and(
+          eq(creatorProfiles.isPublic, true),
+          publicReleaseEligibilitySqlPredicate()
         )
-        .where(
-          and(
-            eq(creatorProfiles.isPublic, true),
-            publicReleaseEligibilitySqlPredicate()
-          )
-        ),
+      ),
 
-      db
-        .select({
-          username: creatorProfiles.usernameNormalized,
-          recordingId: discogRecordings.id,
-          // The track route resolves the release-scoped track slug.
-          slug: discogReleaseTracks.slug,
-          releaseSlug: discogReleases.slug,
-          updatedAt: discogRecordings.updatedAt,
-        })
-        .from(discogRecordings)
-        .innerJoin(
-          discogReleaseTracks,
-          eq(discogReleaseTracks.recordingId, discogRecordings.id)
+    db
+      .select({
+        username: creatorProfiles.usernameNormalized,
+        recordingId: discogRecordings.id,
+        // The track route resolves the release-scoped track slug.
+        slug: discogReleaseTracks.slug,
+        releaseSlug: discogReleases.slug,
+        updatedAt: discogRecordings.updatedAt,
+      })
+      .from(discogRecordings)
+      .innerJoin(
+        discogReleaseTracks,
+        eq(discogReleaseTracks.recordingId, discogRecordings.id)
+      )
+      .innerJoin(
+        discogReleases,
+        eq(discogReleaseTracks.releaseId, discogReleases.id)
+      )
+      .innerJoin(
+        creatorProfiles,
+        eq(discogRecordings.creatorProfileId, creatorProfiles.id)
+      )
+      // Keep the same earliest-release choice used by the track page when
+      // a recording appears on multiple eligible releases.
+      .orderBy(discogReleases.releaseDate)
+      .where(
+        and(
+          eq(creatorProfiles.isPublic, true),
+          publicReleaseEligibilitySqlPredicate()
         )
-        .innerJoin(
-          discogReleases,
-          eq(discogReleaseTracks.releaseId, discogReleases.id)
-        )
-        .innerJoin(
-          creatorProfiles,
-          eq(discogRecordings.creatorProfileId, creatorProfiles.id)
-        )
-        // Keep the same earliest-release choice used by the track page when
-        // a recording appears on multiple eligible releases.
-        .orderBy(discogReleases.releaseDate)
-        .where(
-          and(
-            eq(creatorProfiles.isPublic, true),
-            publicReleaseEligibilitySqlPredicate()
-          )
-        ),
+      ),
 
-      db
-        .select({
-          slug: joviePlaylists.slug,
-          updatedAt: joviePlaylists.updatedAt,
-          coverImageUrl: joviePlaylists.coverImageUrl,
-        })
-        .from(joviePlaylists)
-        .where(eq(joviePlaylists.status, 'published'))
-        .catch(
-          () =>
-            [] as {
-              slug: string;
-              updatedAt: Date | null;
-              coverImageUrl: string | null;
-            }[]
-        ),
-    ]);
+    db
+      .select({
+        slug: joviePlaylists.slug,
+        updatedAt: joviePlaylists.updatedAt,
+        coverImageUrl: joviePlaylists.coverImageUrl,
+      })
+      .from(joviePlaylists)
+      .where(eq(joviePlaylists.status, 'published')),
+  ]);
 
-    const usernamesWithPublicRelease = new Set(
-      releases.map(release => release.username.trim().toLowerCase())
-    );
-    const discoverableProfiles = filterPublicDiscoveryIdentities(
-      profiles.map(profile => ({
-        ...profile,
-        handle: profile.username,
-        isPublic: true,
-        hasPublicRelease: usernamesWithPublicRelease.has(
-          profile.username.trim().toLowerCase()
-        ),
-      }))
-    );
-    const eligibleUsernames = new Set(
-      discoverableProfiles.map(profile => profile.username.trim().toLowerCase())
-    );
+  const usernamesWithPublicRelease = new Set(
+    releases.map(release => release.username.trim().toLowerCase())
+  );
+  const discoverableProfiles = filterPublicDiscoveryIdentities(
+    profiles.map(profile => ({
+      ...profile,
+      handle: profile.username,
+      isPublic: true,
+      hasPublicRelease: usernamesWithPublicRelease.has(
+        profile.username.trim().toLowerCase()
+      ),
+    }))
+  );
+  const eligibleUsernames = new Set(
+    discoverableProfiles.map(profile => profile.username.trim().toLowerCase())
+  );
 
-    return {
-      profiles: discoverableProfiles.filter(
+  return {
+    profiles: discoverableProfiles
+      .filter(
         profile =>
           profile.isClaimed === true ||
           !isUnclaimedStructuredCreditProfile(profile.settings)
-      ),
-      releases: releases.filter(release =>
-        eligibleUsernames.has(release.username.trim().toLowerCase())
-      ),
-      tracks: tracks.filter(track =>
-        eligibleUsernames.has(track.username.trim().toLowerCase())
-      ),
-      playlists,
-    };
+      )
+      .map(({ username, updatedAt, avatarUrl }) => ({
+        username,
+        updatedAt,
+        avatarUrl,
+      })),
+    releases: releases.filter(release =>
+      eligibleUsernames.has(release.username.trim().toLowerCase())
+    ),
+    tracks: tracks.filter(track =>
+      eligibleUsernames.has(track.username.trim().toLowerCase())
+    ),
+    playlists,
+  };
+}
+
+const readSitemapCatalog = unstable_cache(
+  querySitemapCatalog,
+  [CACHE_TAGS.SITEMAP_CATALOG],
+  { tags: [CACHE_TAGS.SITEMAP_CATALOG], revalidate: CACHE_TTL.LONG }
+);
+
+async function getSitemapCatalog(): Promise<SitemapCatalog> {
+  try {
+    return await readSitemapCatalog();
   } catch (error) {
-    Sentry.captureException(error);
+    if (env.DATABASE_URL) Sentry.captureException(error);
+    // Keep the editorial-only response out of the full route cache as well.
+    await connection();
     return EMPTY_CATALOG;
   }
-};
+}
 
 function absoluteUrl(path: string): string {
   return path === '/' ? BASE_URL : `${BASE_URL}${path}`;

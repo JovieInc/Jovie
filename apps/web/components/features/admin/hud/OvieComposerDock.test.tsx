@@ -1,10 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OvieComposerDock } from './OvieComposerDock';
+import { OvieInbox } from './OvieInbox';
+import { OVIE_OPERATOR_INBOX_QUERY_KEY } from './useOvieInboxDecisions';
+
+vi.mock(
+  '@/components/features/opportunity-inbox/FounderReviewRecorder',
+  () => ({ FounderReviewRecorder: () => null })
+);
 
 function makeCase(id: string, evidence: string[] = []): OvieInboxCase {
   return {
@@ -37,6 +44,10 @@ const json = (body: unknown, status = 200) =>
 function mount(cases: OvieInboxCase[], decision: () => Response) {
   let pending = [...cases];
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/admin/hud/tim-actions')
+      return json({ observation: 'empty' });
+    if (url === '/api/admin/design-lab/proposals')
+      return json({ proposals: [] });
     if (init?.method === 'POST') {
       const response = decision();
       if (response.ok) pending = pending.slice(1);
@@ -59,6 +70,24 @@ function mount(cases: OvieInboxCase[], decision: () => Response) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('OvieComposerDock', () => {
+  it('previews buyer checks but leaves their decision and note field in Inbox', async () => {
+    const buyer = {
+      ...makeCase('buyer'),
+      buyerScreenshot: {
+        href: '/api/admin/hud/visual-qa/run/home/after',
+        label: 'Homepage',
+      },
+    };
+    mount([buyer, makeCase('ordinary')], () => json({ ok: true }));
+    expect(
+      await screen.findByRole('link', { name: 'Review in Inbox' })
+    ).toHaveAttribute('href', '/app/ov/inbox?case=summer%3Abuyer');
+    expect(screen.queryByTestId('ovie-composer-dock-approve')).toBeNull();
+    expect(screen.getByTestId('ovie-composer-dock-count')).toHaveTextContent(
+      '1 of 2'
+    );
+  });
+
   it('shows the top ask with Approve and Reject and a count', async () => {
     mount([makeCase('one'), makeCase('two')], () => json({ ok: true }));
     expect(await screen.findByText('Decision one')).toBeInTheDocument();
@@ -132,6 +161,20 @@ describe('OvieComposerDock', () => {
     );
   });
 
+  it('shows the refilled queue the decision returns without reading again', async () => {
+    const fetcher = mount([makeCase('one'), makeCase('two')], () =>
+      json({ ok: true, inbox: { cases: [makeCase('three')], issues: [] } })
+    );
+    await userEvent.click(
+      await screen.findByTestId('ovie-composer-dock-approve')
+    );
+    expect(await screen.findByText('Decision three')).toBeInTheDocument();
+    const reads = fetcher.mock.calls.filter(
+      ([url, init]) => url === '/api/ovie/inbox' && !init?.method
+    );
+    expect(reads).toHaveLength(1);
+  });
+
   it('restores the ask with Retry when the decision fails', async () => {
     mount([makeCase('one'), makeCase('two')], () => json({}, 500));
     await userEvent.click(
@@ -145,4 +188,81 @@ describe('OvieComposerDock', () => {
       'Retry'
     );
   });
+});
+
+it('uses the same Linear-only queue as Inbox and browses without remounting the composer', async () => {
+  const user = userEvent.setup();
+  const first = { id: 'one', title: 'Review the launch checklist' };
+  const second = { id: 'two', title: 'Confirm the handoff' };
+  let issues = [first, second];
+  const fetcher = vi.fn(async (...[url]: [string, RequestInit?]) => {
+    if (url === '/api/admin/hud/tim-actions') {
+      return json({
+        observation: 'ok',
+        issues: issues.map(({ id, title }, index) => ({
+          id,
+          title,
+          identifier: `JOV-${index + 1}`,
+          description: 'Read only replay',
+          priority: index + 1,
+          createdAt: '2026-10-02T00:00:00Z',
+          url: 'https://example.com/ask',
+          stateType: 'backlog',
+        })),
+      });
+    }
+    if (url === '/api/admin/design-lab/proposals')
+      return json({ proposals: [] });
+    return json({ cases: [], issues: [] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <OvieComposerDock />
+      <input aria-label='Composer' />
+      <OvieInbox showQueue />
+    </QueryClientProvider>
+  );
+
+  expect(
+    await screen.findByTestId('ovie-composer-dock-title')
+  ).toHaveTextContent(first.title);
+  expect(
+    within(screen.getByTestId('ovie-inbox')).getByRole('status')
+  ).toHaveTextContent('2 open cases');
+  const next = screen.getByRole('button', { name: 'Next Inbox Case' });
+  await user.click(next);
+  expect(screen.getByTestId('ovie-composer-dock-title')).toHaveTextContent(
+    second.title
+  );
+  await user.keyboard('{ArrowLeft}');
+  expect(screen.getByTestId('ovie-composer-dock-title')).toHaveTextContent(
+    first.title
+  );
+  await user.keyboard('{ArrowRight}');
+  const composer = screen.getByRole('textbox', { name: 'Composer' });
+  await user.type(composer, 'Keep this draft');
+  issues = [{ id: 'inserted', title: 'New queue entry' }, first, second];
+  await act(async () => {
+    await client.refetchQueries({ queryKey: OVIE_OPERATOR_INBOX_QUERY_KEY });
+  });
+  expect(screen.getByTestId('ovie-composer-dock-title')).toHaveTextContent(
+    second.title
+  );
+  await waitFor(() => {
+    expect(
+      within(screen.getByTestId('ovie-inbox')).getByRole('status')
+    ).toHaveTextContent('3 open cases');
+  });
+  expect(composer).toHaveValue('Keep this draft');
+  expect(composer).toHaveFocus();
+  expect(
+    fetcher.mock.calls.filter(([url]) => url === '/api/ovie/inbox')
+  ).toHaveLength(2);
+  expect(
+    fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')
+  ).toHaveLength(0);
 });

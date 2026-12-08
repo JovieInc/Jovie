@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -18,6 +18,11 @@ import {
   getExactPublishedMarketingPaths,
   sitemapPathname,
 } from '@/lib/seo/sitemap-publication';
+
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: async () => {},
+}));
 
 const PAGE_LOADERS: Record<string, () => Promise<{ metadata?: unknown }>> = {
   '/card': () => import('@/app/(marketing)/card/page'),

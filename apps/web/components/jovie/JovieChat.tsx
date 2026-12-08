@@ -4,8 +4,9 @@
 // JovieChat.styling.test.tsx component render suite.
 // @coverage-via apps/web/tests/unit/chat/JovieChat.styling.test.tsx
 
-import { Button } from '@jovie/ui';
+import { Button, Input } from '@jovie/ui';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -60,11 +61,23 @@ import {
   ChatThreadMessages,
 } from './JovieChatSections';
 import type { JovieChatProps } from './types';
-import { findLastAssistantIndex, isWeeklyPlanLimitError } from './utils';
+import {
+  findLastAssistantIndex,
+  isWeeklyPlanLimitError,
+  quoteDocumentSelection,
+} from './utils';
 
 const VIRTUALIZATION_THRESHOLD =
   CHAT_TRANSCRIPT_WINDOW.virtualizeAfterMessageCount;
 const CHAT_PICKER_THREAD_CLEARANCE = 'min(620px, calc(100vh - 8rem))';
+
+const ChatDocumentFocus = dynamic(
+  () =>
+    import('./components/ChatDocumentFocus').then(
+      module => module.ChatDocumentFocus
+    ),
+  { ssr: false }
+);
 
 export function JovieChat({
   profileId,
@@ -82,6 +95,7 @@ export function JovieChat({
   homeCanvasMode = 'empty-state',
   ambientOwnedByShell = false,
   composerDock,
+  enableDocumentFocus = false,
 }: JovieChatProps) {
   // TanStack Virtual returns fresh rows from a stable `virtualizer` object. React
   // Compiler caches reads keyed on that object; compiled, ChatThreadMessages froze
@@ -92,6 +106,10 @@ export function JovieChat({
   const initialSkillApplied = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
+  const [focusScope, setFocusScope] = useState<string>();
+  const documentScope = JSON.stringify([profileId, conversationId]);
+  const documentFocus = focusScope === documentScope;
+  const documentTriggerRef = useRef<HTMLButtonElement>(null);
   const [composerPickerOpen, setComposerPickerOpen] = useState(false);
   /**
    * Pinned opportunity card for empty-thread → card-open mode
@@ -146,7 +164,7 @@ export function JovieChat({
     totalSizeRef,
     scrollContainerRef,
     bottomSentinelRef,
-  } = useStickToBottomController(messages.length);
+  } = useStickToBottomController<HTMLElement>(messages.length);
   const isStuckToBottomRef = useRef(true);
   useEffect(() => {
     isStuckToBottomRef.current = getStuckToBottom();
@@ -211,6 +229,8 @@ export function JovieChat({
     [setChatError]
   );
 
+  const focusInput = useCallback(() => inputRef.current?.focus(), [inputRef]);
+
   const {
     pendingFiles,
     isDragOver,
@@ -218,6 +238,7 @@ export function JovieChat({
     hasReadyFiles,
     addFiles,
     removeFile,
+    retryFile,
     toFileUIParts,
     dropZoneRef,
     accept: fileAccept,
@@ -233,11 +254,6 @@ export function JovieChat({
   const [manifestCollapsed, setManifestCollapsed] = useState(false);
   const collapseManifest = useCallback(() => setManifestCollapsed(true), []);
   const expandManifest = useCallback(() => setManifestCollapsed(false), []);
-  const showManifest =
-    pendingFiles.length > 0 &&
-    (isUploading ||
-      aggregate.done < aggregate.total ||
-      manifestCollapsed === false);
   const showChips = !isUploading && hasReadyFiles;
 
   const openFilePicker = useCallback(() => {
@@ -777,7 +793,6 @@ export function JovieChat({
       // layer, so the usage banner yields to it.
       suppressUsageAlert={showHomeCanvas}
       isRateLimited={isRateLimited}
-      showManifest={showManifest}
       manifestCollapsed={manifestCollapsed}
       showChips={showChips}
       pendingFiles={pendingFiles}
@@ -785,6 +800,8 @@ export function JovieChat({
       isUploading={isUploading}
       isPro={isProUser}
       onRemoveFile={removeFile}
+      onRetryFile={retryFile}
+      onEmptyFileFocus={focusInput}
       onCollapseManifest={collapseManifest}
       onExpandManifest={expandManifest}
     />
@@ -849,43 +866,46 @@ export function JovieChat({
         {profileId ? <ChatProvidersRegistrar profileId={profileId} /> : null}
 
         {/* Hidden file input for composer attachments */}
-        <input
-          ref={fileInputRef}
-          type='file'
-          accept={fileAccept}
-          onChange={handleFileChange}
-          multiple
-          className='hidden'
-          tabIndex={-1}
-        />
-        <input
-          ref={audioFileInputRef}
-          type='file'
-          accept={AUDIO_FILE_ACCEPT}
-          onChange={handleFileChange}
-          className='hidden'
-          tabIndex={-1}
-          data-testid='chat-audio-file-input'
-        />
+        <div hidden>
+          <Input
+            ref={fileInputRef}
+            type='file'
+            accept={fileAccept}
+            onChange={handleFileChange}
+            multiple
+            className='hidden'
+            tabIndex={-1}
+          />
+          <Input
+            ref={audioFileInputRef}
+            type='file'
+            accept={AUDIO_FILE_ACCEPT}
+            onChange={handleFileChange}
+            className='hidden'
+            tabIndex={-1}
+            data-testid='chat-audio-file-input'
+          />
+        </div>
 
-        {/* Persistent scroll viewport (flex-1) + morphing upper content.
-            Empty chat docks the composer; the feature-intro card sits above
-            it. Thread state owns the message viewport and the persistent
-            bottom dock. The drop overlay is clipped to this workspace so it
-            cannot cover the header, composer, sidebar, or entity rail. */}
+        {/* Clip the file drop overlay to the chat workspace. */}
         <div
           ref={dropZoneRef}
           className='relative flex flex-1 flex-col overflow-hidden'
           data-testid='chat-workspace'
           data-chat-drag-over={isDragOver ? 'true' : undefined}
         >
-          <div
+          <section
             ref={scrollContainerRef}
+            inert={documentFocus}
+            aria-label={
+              showThreadView ? 'Conversation messages' : 'Chat workspace'
+            }
+            tabIndex={showThreadView && !documentFocus ? 0 : undefined}
             data-testid='chat-message-scroll'
             className={cn(
               'absolute inset-0 overflow-y-auto',
               showThreadView
-                ? 'px-4 py-5 sm:px-5'
+                ? 'px-4 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5'
                 : CHAT_EMPTY_VIEWPORT_CLASSNAME,
               showBottomComposer &&
                 CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME
@@ -968,6 +988,25 @@ export function JovieChat({
                     </Button>
                   </div>
                 ) : null}
+                {enableDocumentFocus ? (
+                  <div
+                    className={cn(
+                      CHAT_CONTENT_SHELL_CLASSNAME,
+                      'sticky top-0 z-4 mb-3 pointer-events-none'
+                    )}
+                  >
+                    <Button
+                      ref={documentTriggerRef}
+                      className='pointer-events-auto'
+                      type='button'
+                      size='sm'
+                      variant='ghost'
+                      onClick={() => setFocusScope(documentScope)}
+                    >
+                      Open Document
+                    </Button>
+                  </div>
+                ) : null}
                 {pinnedOpportunity ? (
                   <ChatPinnedOpportunityHeader
                     card={pinnedOpportunity}
@@ -1006,19 +1045,36 @@ export function JovieChat({
                 />
               </>
             )}
-          </div>
+          </section>
 
+          {enableDocumentFocus &&
+          showBottomComposer &&
+          focusScope !== undefined ? (
+            <ChatDocumentFocus
+              key={documentScope}
+              open={documentFocus}
+              profileId={profileId}
+              onExit={() => {
+                setFocusScope('');
+                requestAnimationFrame(() =>
+                  documentTriggerRef.current?.focus()
+                );
+              }}
+              onAsk={(title, text) => {
+                setInput(
+                  quoteDocumentSelection(title, text, draft.getSnapshot())
+                );
+                inputRef.current?.focus();
+              }}
+            />
+          ) : null}
           <ChatDropZoneOverlay
             isDragOver={isDragOver}
             pendingFiles={pendingFiles}
           />
 
-          {/*
-            Thread composer dock. Empty chat keeps the same composer surface centered
-            in the scroll viewport; active threads float it over the transcript with
-            a scroll-behind fade so the last message never hard-stops at the input.
-          */}
-          {showThreadView ? (
+          {/* Active threads float the composer over the transcript. */}
+          {showThreadView && !documentFocus ? (
             <ChatThreadNavigationRail
               messages={messages}
               scopeKey={JSON.stringify([

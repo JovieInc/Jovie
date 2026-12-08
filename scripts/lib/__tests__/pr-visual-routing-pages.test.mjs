@@ -4,7 +4,106 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
-// and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
+// and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
+
+test('captures public pricing when either feature copy source changes', () => {
+  for (const file of [
+    'apps/web/lib/billing/public-pricing-features.ts',
+    'apps/web/lib/entitlements/registry.ts',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/pricing'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
+test('public metadata cache paths preserve the release OG capture route', () => {
+  const cacheFiles = [
+    'apps/web/app/api/featured-creators/route.ts',
+    'apps/web/app/api/revalidate/featured-creators/route.ts',
+    'apps/web/app/api/share/story/blog/route.tsx',
+    'apps/web/app/api/share/story/playlist/route.tsx',
+    'apps/web/app/api/share/story/release/route.tsx',
+    'apps/web/app/sitemap.ts',
+    'apps/web/lib/cache/index.ts',
+    'apps/web/lib/cache/tags.ts',
+    'apps/web/lib/featured-creators.ts',
+  ];
+  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
+  const originalRoute = routeChangedFiles([releaseImage]);
+  assert.equal(originalRoute.shouldReview, true);
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, releaseImage]),
+    originalRoute
+  );
+
+  const unknown = 'apps/web/app/api/share/story/new-image/route.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...cacheFiles, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
+test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
+  const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
+  const homepage = 'apps/web/data/homepageEditorialCopy.ts';
+  const routing = routeChangedFiles([homepage, fixture]);
+  assert.deepEqual(routing, routeChangedFiles([homepage]));
+  assert.deepEqual(routing.routes, ['/']);
+  assert.equal(routing.missingCoverage, undefined);
+
+  const neighbor = 'apps/web/lib/dsp-coverage/presentation.ts';
+  assert.deepEqual(
+    routeChangedFiles([homepage, fixture, neighbor]).missingCoverage,
+    [{ file: neighbor, reason: 'unsupported-surface' }]
+  );
+});
+
+test('document comment anchor logic has no rendered surface and leaves neighboring UI unsupported', () => {
+  const files = [
+    'apps/web/lib/creator-documents/comment-anchor.ts',
+    'apps/web/lib/creator-documents/comment-anchor.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const renderedPage =
+    'apps/web/components/features/library/library-catalog-columns.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...files, renderedPage]),
+    routeChangedFiles([renderedPage])
+  );
+
+  const neighbor = 'apps/web/lib/creator-documents/CommentThread.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the standalone /you seed adapter does not require rendered evidence', () => {
+  const files = [
+    'apps/web/lib/synthetic/you-proof-db-store.ts',
+    'apps/web/lib/synthetic/you-proof.test.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/synthetic/ProofPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
 
 test('public agent discovery captures the rendered API guides only', () => {
   const machineOnly = [
@@ -215,6 +314,7 @@ test('released smartlink components capture the reserved release fixture', () =>
     'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
     'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
     'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+    'apps/web/lib/growth/loop-links.ts',
   ];
   for (const input of [...files.map(file => [file]), files]) {
     assert.deepEqual(routeChangedFiles(input), {
@@ -224,6 +324,25 @@ test('released smartlink components capture the reserved release fixture', () =>
       review_status: 'advisory',
     });
   }
+});
+
+test('claim footer changes capture the public profile and smart link fixtures', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/molecules/FooterBranding.tsx',
+      'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/lib/growth/loop-links.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: [
+        '/demo/showcase/public-profile',
+        '/jovie-screen-fixture/screen-cert-release',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
 });
 
 test('background catalog reads require the loaded authenticated chat capture', () => {
@@ -248,4 +367,50 @@ test('background catalog reads require the loaded authenticated chat capture', (
       file
     );
   }
+});
+
+test('audio matching and ISRC parsing are non-rendering and neighboring UI still fails closed', () => {
+  const files = [
+    'apps/web/lib/audio/match-audio-upload.ts',
+    'apps/web/lib/smart-link-mvp/parse-input.ts',
+    'apps/web/lib/youtube-library/isrc.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('Customer Voice transport uses functional checks and preserves capture for nearby UI', () => {
+  const backend = [
+    'apps/web/lib/customer-voice/capture.server.ts',
+    'apps/web/lib/customer-voice/signature.ts',
+  ];
+  assert.equal(routeChangedFiles(backend).shouldReview, false);
+  const ui = 'apps/web/lib/customer-voice/InboxPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
+    { file: ui, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('homepage artboard revisions are non-rendering and neighboring UI still fails closed', () => {
+  const contract = 'apps/web/lib/artboards/homepage-hero.ts';
+  const preview = 'apps/web/lib/artboards/HomepageHeroPreview.tsx';
+
+  assert.deepEqual(routeChangedFiles([contract]), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  assert.deepEqual(routeChangedFiles([contract, preview]).missingCoverage, [
+    { file: preview, reason: 'unsupported-surface' },
+  ]);
 });

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  chatMessagesContainAttachments,
+  chatModelsAcceptFileInput,
+  describeAttachmentsForTextOnlyModel,
   downloadChatAttachments,
   isChatUploadUrl,
   validateChatMessageParts,
@@ -60,6 +63,23 @@ describe('chat upload URL policy', () => {
 });
 
 describe('chat message part validation', () => {
+  it('detects current and historical file or image attachment representations', () => {
+    expect(
+      chatMessagesContainAttachments([
+        { parts: [{ type: 'file' }] },
+        { parts: [{ type: 'text', text: 'later text-only turn' }] },
+      ])
+    ).toBe(true);
+    expect(
+      chatMessagesContainAttachments([{ parts: [{ type: 'image' }] }])
+    ).toBe(true);
+    expect(
+      chatMessagesContainAttachments([
+        { parts: [{ type: 'text', text: 'ordinary request' }] },
+      ])
+    ).toBe(false);
+  });
+
   it.each(UPLOADABLE_FILE_CONTENT_TYPES)(
     'preserves the upload policy MIME %s',
     mediaType => {
@@ -186,5 +206,63 @@ describe('SDK attachment download guard', () => {
     await expect(downloadChatAttachments([download])).rejects.toThrow(
       'Unsupported chat attachment'
     );
+  });
+});
+
+describe('describeAttachmentsForTextOnlyModel', () => {
+  const upload =
+    'https://store.public.blob.vercel-storage.com/jovie/files/chat/u/a.mp4';
+
+  it('swaps user file parts for notes and leaves text and other roles alone', () => {
+    const out = describeAttachmentsForTextOnlyModel([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'hi' },
+          {
+            type: 'file',
+            mediaType: 'video/mp4',
+            filename: 'a.mp4',
+            data: { type: 'url', url: upload },
+          } as never,
+        ],
+      },
+      { role: 'assistant', content: 'ok' },
+    ]);
+    expect(out[0]).toEqual({
+      role: 'user',
+      content: [
+        { type: 'text', text: 'hi' },
+        {
+          type: 'text',
+          text: `Attachment note: the user attached a video "a.mp4" (video/mp4) at ${upload}. You cannot view its contents; respond to what the user says about it.`,
+        },
+      ],
+    });
+    expect(out[1]).toEqual({ role: 'assistant', content: 'ok' });
+  });
+
+  it('never copies an inline data URL into the note', () => {
+    const [message] = describeAttachmentsForTextOnlyModel([
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'file',
+            mediaType: 'image/png',
+            data: 'data:image/png;base64,iVBORw0KGgo=',
+          },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(message)).not.toContain('base64');
+    expect(JSON.stringify(message)).toContain('attached an image (image/png)');
+  });
+
+  it('treats today’s allowlisted chat models as text-only', () => {
+    expect(
+      chatModelsAcceptFileInput(['zai/glm-5.3', 'zai/glm-5.3-flash'])
+    ).toBe(false);
+    expect(chatModelsAcceptFileInput([])).toBe(false);
   });
 });

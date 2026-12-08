@@ -1,7 +1,7 @@
 name: Node Runtime Freshness
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. On Mondays it also calls skill-evals-live.yml, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
+# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. It also calls skill-evals-live.yml when the last executed receipt is stale, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
 # removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself. Remove the skill-evals job when skill ablation runs only on PRs that change a SKILL.md, or when a weekly run has shown every skill earning its place for eight weeks running.
 # clock-class: upstream-advisory
 on:
@@ -143,7 +143,7 @@ jobs:
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
-      - name: Open the pin PR once
+      - name: Open or repair the pin PR
         if: steps.bump.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -154,22 +154,47 @@ jobs:
           set -euo pipefail
           branch="automation/node-${TO}"
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          # Any PR ever opened from this branch (open, merged or closed on purpose)
-          # already carries this upgrade. A branch with no PR is a run that pushed
-          # and then failed to open one, so this run opens it.
-          prs=$(node packages/api-client/cli.ts gh --priority repair -- api \
-            "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=all&per_page=1" --jq 'length')
-          if [ "$prs" != "0" ]; then
-            echo "A PR from ${branch} already carries this upgrade."
-            exit 0
+          # Preserve intentionally closed PRs. A conflicted, single-commit bot
+          # PR can be regenerated from main without losing human commits or its review history.
+          pr=$(node packages/api-client/cli.ts gh --priority repair -- api \
+            "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=all&per_page=1" --jq '.[0].number // empty')
+          repair_head=""
+          if [ -n "$pr" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              exit 0
+            fi
+            repair_head=$(node packages/api-client/cli.ts gh --priority repair -- api \
+              "repos/${GITHUB_REPOSITORY}/pulls/${pr}" \
+              --jq 'select(.state == "open" and .base.ref == "main" and .user.login == "jovie-bot[bot]" and .mergeable_state == "dirty" and .commits == 1) | .head.sha')
+            if [ -z "$repair_head" ]; then
+              echo "PR #${pr} already carries this upgrade."
+              exit 0
+            fi
+            # Verify the exact head is the generated commit and still belongs
+            # to the automation branch before replacing it.
+            git fetch --no-tags "$remote" "refs/heads/${branch}"
+            if [ "$(git rev-parse FETCH_HEAD)" != "$repair_head" ]; then
+              echo "PR #${pr} changed during repair discovery."
+              exit 1
+            fi
+            if [ "$(git show -s --format=%s "$repair_head")" != "build(node): move production Node to ${TO}" ] ||
+               ! git show -s --format=%b "$repair_head" | grep -Eq '^Generated by node-runtime-freshness\.yml \(https://github\.com/JovieInc/Jovie/actions/runs/[0-9]+\)\.$'; then
+              echo "::error::PR #${pr} has a head the updater cannot safely regenerate."
+              exit 1
+            fi
           fi
-          if ! git ls-remote --exit-code "$remote" "refs/heads/${branch}" >/dev/null; then
+          if [ -n "$repair_head" ] || ! git ls-remote --exit-code "$remote" "refs/heads/${branch}" >/dev/null; then
             git config user.name "jovie-bot[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git remote set-url origin "$remote"
             git switch -c "$branch"
             git commit -am "build(node): move production Node to ${TO}" \
               -m "Generated by node-runtime-freshness.yml (${RUN_URL})."
+            if [ -n "$repair_head" ]; then
+              git push --force-with-lease="refs/heads/${branch}:${repair_head}" origin "$branch"
+              echo "Regenerated conflicted PR #${pr} from main."
+              exit 0
+            fi
             git push -u origin "$branch"
           fi
           FROM="$FROM" TO="$TO" RUN_URL="$RUN_URL" \
@@ -180,12 +205,14 @@ jobs:
             --body-file "$RUNNER_TEMP/body.md"
 
   skill-packs:
-    # Third-party skill packs stay on upstream's newest commit. Clean merges
+    # Discover official catalogs and refresh admitted skills/reference packs.
+    # Reuse this registered clock and repair owner; no independent watcher.
+    # Third-party skill packs stay on their tracked upstream refs. Clean merges
     # land as one bot PR through the normal required checks; a conflict, a
     # risky upstream addition, a moved path or a lapsed hold fails this job so
     # report-outcome opens a repair issue. Upstream is read with plain git, not
     # the REST API, so it spends no GITHUB_TOKEN budget.
-    name: Move skill packs to upstream latest
+    name: Discover and refresh upstream skill packs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -245,7 +272,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git remote set-url origin "$remote"
             git switch -c "$branch"
-            git add -A -- .agents/skills .claude/skills skills-lock.json scripts/skill-packs/packs.json scripts/skill-governance-guard.mjs
+            git add -A -- .agents/skills .claude/skills skills-lock.json scripts/skill-packs/packs.json scripts/skill-governance-guard.mjs docs/vendor/vercel docs/vendor/vercel-labs
             git commit -m "build(skills): move ${PACKS} to upstream latest" \
               -m "Generated by node-runtime-freshness.yml (${RUN_URL})."
             git push -u origin "$branch"
@@ -261,7 +288,7 @@ jobs:
           node packages/api-client/cli.ts gh --priority repair -- pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "build(skills): move ${PACKS} to upstream latest" \
             --body-file "$RUNNER_TEMP/body.md"
-      - name: Fail when a pack needs a person or a repair agent
+      - name: Fail when a pack or catalog needs machine review
         if: steps.packs.outputs.attention == 'true'
         run: |
           node -e '
@@ -269,18 +296,19 @@ jobs:
             for (const p of r.packs.filter(p => !["fresh", "held", "bumpable", "bumped"].includes(p.status))) {
               console.log(`::error title=skill pack ${p.name}::${p.status}${p.detail ? `: ${p.detail}` : ""}${p.conflicts ? ` (${p.conflicts.length} conflicting files)` : ""}${p.risks ? ` (${p.risks.length} risky upstream additions)` : ""}. Fix: hand-merge the copy, then node scripts/skill-packs/freshness.mjs --resolved ${p.name}`);
             }
+            for (const c of (r.catalogs ?? []).filter(c => c.status !== "fresh")) {
+              console.log(`::error title=upstream catalog review::Review the skill-pack-freshness artifact for ${c.source ?? "invalid catalog"}. Classify new, removed or changed skills in scripts/skill-packs/catalogs.json; keep unknown capabilities unactivated. Existing report-outcome owns repair.`);
+            }
           ' "$RUNNER_TEMP/skill-pack-freshness.json"
           exit 1
 
   skill-evals:
-    # Monday with/without ablation: each skill with live tasks runs once with
+    # Weekly with/without ablation: each skill with live tasks runs once with
     # its SKILL.md and once without, and any skill that shows no lift fails
     # this job so report-outcome opens a repair issue. The called workflow
-    # caps runs at 24 and skips on every other day of the week.
+    # caps runs at 24 and checks the last executed receipt for staleness.
     name: Prove skills earn their place
     uses: ./.github/workflows/skill-evals-live.yml
-    with:
-      weekday: '1'
     secrets:
       GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
 

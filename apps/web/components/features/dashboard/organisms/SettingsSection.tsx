@@ -60,8 +60,8 @@ export function SettingsSection({
           </div>
         </div>
       ) : (
-        <div className='flex min-h-8 items-center justify-between gap-3 px-(--app-shell-content-padding-x) pt-(--app-shell-content-padding-y)'>
-          <h1 className='min-w-0 truncate text-xl font-medium text-primary-token'>
+        <div className='flex h-(--app-shell-header-height) items-center justify-between gap-3 px-(--app-shell-content-padding-x)'>
+          <h1 className='min-w-0 truncate font-semibold text-primary-token text-base leading-tight tracking-tight sm:text-xs sm:leading-normal'>
             {title}
           </h1>
           {headerAction ? (

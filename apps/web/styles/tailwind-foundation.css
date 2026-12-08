@@ -135,6 +135,8 @@
   --z-index-sheet: 65;
   --z-index-modal: 70;
   --z-index-popover: 80;
+  /* The focused skip link clears the fixed site header (100). */
+  --z-index-skip-link: 110;
   --z-index-tooltip: 150;
   /* Shadow tokens — register design-system.css shadows as Tailwind utilities */
   --shadow-sm: var(--shadow-sm);
@@ -210,6 +212,17 @@
    cannot be sampled mid-blend. */
 @utility transition-card-chrome {
   transition-property: border-color, box-shadow;
+}
+
+/* Muted-until-hover marks: desaturation, fade and chip fill ease together
+   (packages/ui/lib/muted-until-hover.ts). */
+@utility transition-muted-mark {
+  transition-property: background-color, filter, opacity;
+}
+
+/* Inline label that slides out of a collapsed max-width track. */
+@utility transition-inline-reveal {
+  transition-property: max-width, opacity, padding-inline;
 }
 
 /* Canonical allocation transition shared by sidebar, inspector, and drawers. */

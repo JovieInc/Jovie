@@ -1,0 +1,61 @@
+import XCTest
+
+final class PRVisualUITests: XCTestCase {
+  override func setUpWithError() throws {
+    try super.setUpWithError()
+    let environment = ProcessInfo.processInfo.environment
+    try XCTSkipUnless((environment["JOVIE_IOS_PR_VISUAL"] ?? environment["TEST_RUNNER_JOVIE_IOS_PR_VISUAL"]) == "1")
+    continueAfterFailure = false
+  }
+
+  func testLibraryPhotos() {
+    let app = launch("-ui-testing-library", extraArguments: ["-ui-testing-photo-fixture"])
+    let switcher = app.buttons["library-home-photos"]
+    XCTAssertTrue(switcher.waitForExistence(timeout: 8))
+    switcher.tap()
+
+    let card = app.descendants(matching: .any)["photo-swipe-card"].firstMatch
+    XCTAssertTrue(card.waitForExistence(timeout: 8))
+    XCTAssertTrue(app.staticTexts["1 of 2"].exists)
+    capture("pr-visual-library-photos", app: app)
+    card.swipeRight()
+    XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 4))
+    card.swipeLeft()
+
+    let summary = app.staticTexts["1 new photo added to your queue"]
+    XCTAssertTrue(summary.waitForExistence(timeout: 4))
+    let undo = app.buttons["photo-swipe-undo"]
+    XCTAssertTrue(undo.exists)
+    undo.tap()
+    XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 4))
+    card.swipeLeft()
+    XCTAssertTrue(summary.waitForExistence(timeout: 4))
+    capture("pr-visual-library-photos-complete", app: app)
+  }
+
+  func testShell() {
+    let app = launch("-ui-testing-chat")
+    let drawer = app.buttons["Open navigation drawer"]
+    XCTAssertTrue(drawer.waitForExistence(timeout: 8))
+    drawer.tap()
+
+    let home = app.buttons["shell-drawer-surface-shell-tab-chat"]
+    XCTAssertTrue(home.waitForExistence(timeout: 5))
+    XCTAssertTrue(home.isHittable)
+    capture("pr-visual-shell", app: app)
+  }
+
+  private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = [argument, "-ui-testing-allow-exit"] + extraArguments
+    app.launch()
+    return app
+  }
+
+  private func capture(_ name: String, app: XCUIApplication) {
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = "iOS \(name)"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+}

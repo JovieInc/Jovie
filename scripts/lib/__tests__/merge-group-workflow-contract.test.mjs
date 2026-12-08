@@ -54,6 +54,7 @@ import {
 } from './fixtures/merge-group-noop-paths.mjs';
 
 import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-history.mjs';
+import { registerForkPrGateSecurityTests } from './fork-pr-gate-contract.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -3181,6 +3182,8 @@ ${selectedGateScript}`,
     expect(POSTDEPLOY_PROBES_WORKFLOW).toContain('#alerts-production');
   });
 
+  registerForkPrGateSecurityTests();
+
   it('revalidates submitted and dismissed reviews for main-bound forks', () => {
     const controller = getJobBlock(FORK_GATE_WORKFLOW, 'fork-gate');
     const jobCondition = controller.match(
@@ -3373,7 +3376,7 @@ ${selectedGateScript}`,
     expect(sizeGuard).toContain("MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}");
     expect(sizeGuard).not.toContain('members were size-checked as source PRs');
     const sourceSizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'size');
-    expect(sourceSizeGuard).toContain("github.event_name == 'pull_request'");
+    expect(sourceSizeGuard).toContain('name: skill-pack-review-gate');
     expect(sourceSizeGuard).toContain('name: Check out exact PR head');
     expect(sourceSizeGuard).toContain(
       'ref: ${{ github.event.pull_request.head.sha }}'
@@ -3568,10 +3571,29 @@ ${selectedGateScript}`,
     expect(mergeGroupWorkflows).toEqual([
       'ci.yml',
       'company-guards.yml',
+      'merge-group-proof-shadow.yml',
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
     ]);
+    const shadowSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
+      'utf8'
+    );
+    const shadow =
+      /** @type {{permissions: Record<string, string>, jobs: Record<string, {permissions: Record<string, string>}>}} */ (
+        load(shadowSource)
+      );
+    expect(shadow.permissions).toEqual({ actions: 'read', contents: 'read' });
+    expect(Object.keys(shadow.jobs)).toEqual(['merge-group-proof-shadow']);
+    expect(shadow.jobs['merge-group-proof-shadow'].permissions).toEqual(
+      shadow.permissions
+    );
+    expect(shadowSource).toContain(
+      'ref: ${{ github.event.merge_group.base_sha }}'
+    );
+    expect(shadowSource).toContain('persist-credentials: false');
+    expect(shadowSource).not.toMatch(/secrets\.[A-Z0-9_]+|secrets:\s*inherit/);
     const privateGuardSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/private-data-guard.yml'),
       'utf8'
@@ -3584,7 +3606,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@a26a5e2b62ec427b4d1bf465662adac0627b5102'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/

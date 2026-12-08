@@ -25,9 +25,12 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
   );
 });
 
-test('cohort promotion evidence emits no markup and leaves onboarding capture intact', () => {
-  const gate = 'apps/web/lib/onboarding/promotion-gate.ts';
-  assert.deepEqual(routeChangedFiles([gate]), {
+test('promotion evidence and script aggregation emit no markup and leaves onboarding capture intact', () => {
+  const serverInputs = [
+    'apps/web/lib/onboarding/promotion-gate.ts',
+    'apps/web/lib/onboarding/script-aggregation.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(serverInputs), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -38,12 +41,13 @@ test('cohort promotion evidence emits no markup and leaves onboarding capture in
     'apps/web/components/features/onboarding/OnboardingShell.tsx';
   const capture = routeChangedFiles([rendered]);
   assert.equal(capture.shouldReview, true);
-  assert.deepEqual(routeChangedFiles([gate, rendered]), capture);
+  assert.deepEqual(routeChangedFiles([...serverInputs, rendered]), capture);
 
   const unknown = 'apps/web/lib/onboarding/unknown-presentation.ts';
-  assert.deepEqual(routeChangedFiles([gate, unknown]).missingCoverage, [
-    { file: unknown, reason: 'unsupported-surface' },
-  ]);
+  assert.deepEqual(
+    routeChangedFiles([...serverInputs, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
 });
 
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
@@ -68,11 +72,41 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
   }
 });
 
+test('captures the waitlist outcome for signup receipt changes', () => {
+  for (const file of [
+    'apps/web/lib/auth/provision.ts',
+    'apps/web/lib/auth/waitlist-access.ts',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, ['/renders/onboarding/waitlist-reserved']);
+    assert.equal(result.missingCoverage, undefined);
+  }
+});
+
 test('captures the native completion route for Mac sign-in changes', () => {
   const result = routeChangedFiles([
     'apps/web/app/(auth)/auth/native-complete/page.tsx',
   ]);
   assert.deepEqual(result.routes, ['/auth/native-complete']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('captures the Swift Mac handback while keeping the exchange API non-rendering', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/(auth)/auth/macos/complete/page.tsx',
+    'apps/web/app/(auth)/auth/native-return/page.tsx',
+    'apps/web/app/api/auth/native/exchange/route.ts',
+    'apps/web/lib/auth/routing-state.server.ts',
+  ]);
+  assert.deepEqual(result.routes, [
+    '/auth/macos/complete',
+    '/auth/native-return',
+  ]);
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/app/(auth)/auth/native-return/page.tsx'])
+      .routes,
+    ['/auth/native-return']
+  );
   assert.equal(result.missingCoverage, undefined);
 });
 
@@ -132,8 +166,10 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     'apps/web/lib/screen-cert/app-render-surfaces.ts',
   ])
     assert.deepEqual(routeChangedFiles([file]).routes, [
+      '/renders/surfaces/chat-tool-result',
       '/renders/surfaces/home-survey',
       '/renders/surfaces/library-catalog',
+      '/renders/surfaces/library-documents',
       '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',
       '/renders/surfaces/presence-connections',

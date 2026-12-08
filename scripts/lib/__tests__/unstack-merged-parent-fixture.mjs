@@ -1,6 +1,5 @@
 import {
   chmodSync,
-  cpSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -97,7 +96,7 @@ function getPolicyArchive() {
  * child (PR 11): P2 -> C1           (stacked on parent)
  * grandchild (PR 12): C1 -> G1      (stacked on child)
  *
- * Non-policy topologies are built once and copied per test. Policy/comment
+ * Non-policy topologies are built once and cloned per test. Policy/comment
  * overrides embed absolute marker paths, so those stay per-test builds.
  */
 function buildSeedInto(
@@ -211,7 +210,8 @@ function materializeRemote(opts) {
   if (seed) {
     const remote = join(dir, 'remote.git');
     const work = join(dir, 'work');
-    cpSync(seed.remote, remote, { recursive: true });
+    // Transport cloning preserves every ref without traversing a live object store.
+    git(dir, 'clone', '-q', '--mirror', '--no-local', seed.remote, remote);
     git(dir, 'clone', '-q', remote, work);
     return {
       dir,

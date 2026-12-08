@@ -25,6 +25,8 @@ import {
   resolveWorkersAiAuth,
 } from '../invariants/clef-screenshot-evaluator.mjs';
 
+import { readInterfaceRules } from './interface-rules.mjs';
+
 // api-budget: cloudflare-api 120/hr - Pen review panel (up to 5 personas plus Clef confirms per round, sweep-bounded)
 export const JUDGE_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 /**
@@ -48,6 +50,11 @@ export const PERSONAS = Object.freeze({
     'You manage the catalog and estate of a heritage (legacy) artist. You care about accuracy of credits, control over who speaks for the artist, privacy of contacts, and never looking like spam or a fan account.',
 });
 
+const interfaceRules = readInterfaceRules()
+  .filter(({ status }) => status !== 'skipped')
+  .map(({ id, rule }) => `- ${id}: ${rule}`)
+  .join('\n');
+
 export function personaPrompt(persona, brief, inventory) {
   const who = PERSONAS[persona]?.(brief);
   if (!who) throw new Error(`unknown persona: ${persona}`);
@@ -60,6 +67,9 @@ export function personaPrompt(persona, brief, inventory) {
       ? `Settled product decisions (made by the founder after research; never report these as problems, judge only how well the screen executes them): ${brief.decisions.join(' ')}`
       : '',
     `This frame deliberately shows one state of the product, named in its title ("${brief.surface}"), such as an empty state, an import in progress or a review queue. The state itself is the design, not a defect: judge how well the screen handles that state. The left sidebar and its cards are the shared app shell; ignore them unless they break this screen.`,
+    persona === 'premium-critic'
+      ? `Jovie interface rules (apply only if visible in this frame; implementation details need source evidence):\n${interfaceRules}`
+      : '',
     'Name the single most important problem that stops this screen from achieving its mission for you. Only report something you can point to in the image.',
     'Reply with JSON only: {"material": true|false, "issue": "<one sentence>", "element": "<which element>", "fix": "<one concrete change>"}.',
     'material=true only if a real user would be confused, misled, blocked, or lose trust, or it visibly breaks the premium bar. Nitpicks are material=false.',
@@ -106,6 +116,7 @@ export async function callVision({
   auth,
   prompt,
   png,
+  references = /** @type {Buffer[]} */ ([]),
   model = JUDGE_MODEL,
   timeoutMs = 45_000,
   fetchImpl = fetch,
@@ -128,12 +139,12 @@ export async function callVision({
           role: 'user',
           content: [
             { type: 'text', text: prompt },
-            {
+            ...[png, ...references].map(image => ({
               type: 'image_url',
               image_url: {
-                url: `data:image/png;base64,${png.toString('base64')}`,
+                url: `data:image/png;base64,${image.toString('base64')}`,
               },
-            },
+            })),
           ],
         },
       ],

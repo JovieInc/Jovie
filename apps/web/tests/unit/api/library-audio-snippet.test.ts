@@ -122,6 +122,7 @@ describe('library audio snippet API', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           releaseId: '00000000-0000-4000-8000-000000000001',
+          previewUrl: 'https://cdn.example.com/preview.mp3',
           startMs: 12_000,
           endMs: 42_000,
         }),
@@ -132,6 +133,11 @@ describe('library audio snippet API', () => {
     expect(response.status).toBe(200);
     expect(body.snippet).toEqual(
       expect.objectContaining({ startMs: 12_000, endMs: 42_000 })
+    );
+    expect(hoisted.resolvePrimaryRecordingForReleaseMock).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      'profile_123',
+      'https://cdn.example.com/preview.mp3'
     );
     expect(hoisted.updateSetMock).toHaveBeenCalledWith(
       expect.objectContaining({

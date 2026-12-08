@@ -1,3 +1,4 @@
+import { PlainButton } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 import {
   BillingLoadingRow,
-  renderFooterAccountTrigger,
+  getFooterAccountTriggerProps,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
@@ -95,21 +96,27 @@ it('holds a single bare brand slot while the footer account loads', () => {
   const placeholder = screen.getByTestId('user-button-loading');
   expect(placeholder).toHaveAttribute('aria-busy', 'true');
   expect(
-    container.querySelectorAll('[data-brand-mark-size="24"]')
+    container.querySelectorAll('[data-brand-mark-size="16"]')
   ).toHaveLength(1);
 });
 
 it('takes keyboard focus as one footer account button named by its status', async () => {
   render(
-    renderFooterAccountTrigger({
-      displayName: 'Tim',
-      userInitials: 'T',
-      footerStatus: { label: 'Saving' },
-      dockStatus: undefined,
-    })
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim',
+        footerStatus: { label: 'Saving' },
+        dockStatus: undefined,
+      })}
+    />
   );
   await userEvent.tab();
-  const trigger = screen.getByRole('button', { name: 'Saving · Tim account' });
+  const trigger = screen.getByRole('button', {
+    name: 'Saving · Open user menu',
+  });
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute('data-communicating', 'true');
+  expect(trigger).not.toHaveTextContent('Tim');
+  expect(trigger.querySelector('[class*="chevron"]')).toBeNull();
+  expect(trigger.querySelector('[data-size="xs"]')).toBeInTheDocument();
 });

@@ -103,7 +103,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'sources-of-truth',
     name: 'sources-of-truth map',
     command: 'node scripts/sources-of-truth.mjs',
-    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md)|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
+    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md|PRODUCT\.md$|POSITIONING\.md$)|docs\/PRODUCT_CAPABILITIES\.md$|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
     covers: ['scripts/sources-of-truth.mjs'],
   },
   {
@@ -235,6 +235,11 @@ export const NOT_LOCAL = Object.freeze([
       'requires PR title/body and a trusted base commit range; the anti-slop source guard runs repository spelling and V8 regressions locally',
   },
   { match: 'product-lane-classifier', reason: 'classification, not a verdict' },
+  {
+    match: '$scan_dir/brand-scrub.py',
+    reason:
+      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+  },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {
     match: 'performance-factory',

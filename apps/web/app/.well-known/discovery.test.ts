@@ -21,7 +21,7 @@ describe('public agent-discovery responses', () => {
   ])(
     '%s is anonymous, cacheable JSON with CORS',
     async (_name, get, contentType) => {
-      const response = get();
+      const response = await get();
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toContain(contentType);
       expect(response.headers.get('access-control-allow-origin')).toBe('*');
@@ -34,9 +34,9 @@ describe('public agent-discovery responses', () => {
   );
 
   it('every indexed skill resolves to exactly the advertised UTF-8 digest', async () => {
-    const index = await getIndex().json();
+    const index = await (await getIndex()).json();
     expect(index.skills.length).toBeGreaterThan(0);
-    expect(generateStaticParams()).toEqual(
+    expect(await generateStaticParams()).toEqual(
       index.skills.map((skill: { name: string }) => ({ name: skill.name }))
     );
     for (const skill of index.skills) {

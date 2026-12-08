@@ -26,6 +26,11 @@ import {
   ShellListRowFrame,
   TableRowOverflowTrigger,
 } from '@/components/organisms/table';
+import {
+  alignment,
+  tableRowModeStyle,
+  typography,
+} from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
@@ -80,8 +85,7 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
 };
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
-  // dense h-8 row (axe target-size is enabled at WCAG 2.2 AA and cannot be
-  // allowlisted); items-center on the hover link keeps the glyphs centered.
+  // row. EntityHoverLink centers the title within its hit area.
   titleClassName:
     'truncate text-app font-caption text-primary-token leading-[1.2] min-h-6',
   subtitleClassName: 'truncate text-2xs text-tertiary-token leading-[1.3]',
@@ -255,7 +259,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
       data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -304,22 +308,8 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   );
 });
 
-// ── Main row component ─────────────────────────────────────────────────────────
-
-/**
- * Linear-style release row for the canonical production path. Replaces the legacy
- * provider-matrix cells with: artwork (+ agent pulse when syncing) + title
- * + type badge + artists (+ inline sync status) + status + drop date +
- * DSP avatar stack + smart link + more menu.
- *
- * The outer row is a `role="listitem"` inside the parent `role="list"`
- * (ShellReleasesView). It deliberately is NOT a `role="option"`: an
- * option's children must be presentational (axe nested-interactive), but
- * this row legitimately owns per-cell controls (play preview, title hover
- * link, smart link, actions menu). The row stays the click + keyboard
- * target; inner interactive elements stop propagation so they don't
- * double-fire selection — the standard pattern across shell-v1.
- */
+// The native list item keeps the preview, links, and overflow menu focusable.
+// Child controls stop propagation so they do not also open the release.
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
   isSelected,
@@ -369,13 +359,8 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   // QueryClientProvider, where intent prefetch must simply no-op.
   const queryClient = useContext(QueryClientContext);
 
-  /**
-   * Genuine row intent → warm the release's track list so opening the detail
-   * sidebar does not waterfall `useReleaseTracksQuery` behind the drawer
-   * mount. Scoped to releases with tracks; TanStack dedupes repeat intent
-   * while data is fresh, so sweeping rows cannot storm. Touch entry never
-   * fires intent — selection still works without it.
-   */
+  // Prefetch tracks for pointer intent so the drawer can open without a waterfall.
+  // TanStack deduplicates while data is fresh. Touch still selects without prefetching.
   const handleIntent = useCallback(() => {
     if (!queryClient || release.totalTracks <= 0) return;
     void prefetchReleaseTracks(queryClient, release.id);
@@ -399,10 +384,13 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   };
 
   function handleKeyDown(e: KeyboardEvent<HTMLLIElement>) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect();
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target !== e.currentTarget) {
+      e.stopPropagation();
+      return;
     }
+    e.preventDefault();
+    onSelect();
   }
 
   return (
@@ -424,43 +412,48 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
       chrome='shell'
-      density='standard'
       isSelected={isSelected}
       interactive
-      className='group/row flex h-11 items-center gap-3 overflow-hidden px-3'
+      style={tableRowModeStyle('list')}
+      className={cn(
+        'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
+        alignment.rowHeight,
+        alignment.cellPadding
+      )}
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
-      <div className='min-w-0 flex-1'>
-        <div className='flex min-w-0 items-center gap-1.5'>
-          <EntityHoverLink
-            entity={releaseEntity}
-            className={cn(
-              shellReleaseRowTypography.titleClassName,
-              'inline-flex min-w-0 hover:no-underline'
-            )}
-          >
-            <span className='min-w-0 truncate'>{release.title}</span>
-          </EntityHoverLink>
-          {syncLabel ? (
-            <span className='inline-flex shrink-0 items-center text-2xs text-accent-blue'>
-              <span aria-hidden='true' className='mr-1 text-quaternary-token'>
-                ·
-              </span>
-              <span className='whitespace-nowrap'>{syncLabel}</span>
-            </span>
-          ) : null}
-        </div>
-        <div
-          className={cn(shellReleaseRowTypography.subtitleClassName, 'min-w-0')}
+      <div className='flex min-w-0 flex-1 items-center gap-1.5'>
+        <EntityHoverLink
+          entity={releaseEntity}
+          className={cn(
+            typography.cellPrimary,
+            'truncate min-h-6 inline-flex min-w-0 leading-none hover:no-underline'
+          )}
+        >
+          <span className='min-w-0 truncate'>{release.title}</span>
+        </EntityHoverLink>
+        <span
+          className={cn(
+            typography.cellSecondary,
+            'truncate min-w-0 shrink-9999 leading-none'
+          )}
           data-testid='shell-release-subtitle'
         >
           {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
-        </div>
+        </span>
+        {syncLabel ? (
+          <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
+            <span aria-hidden='true' className='mr-1 text-quaternary-token'>
+              ·
+            </span>
+            <span className='whitespace-nowrap'>{syncLabel}</span>
+          </span>
+        ) : null}
       </div>
 
       {hiddenColumns?.has('status') ? null : (
-        <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
+        <div className='hidden w-24 shrink-0 items-center justify-start @lg:inline-flex'>
           <StatusBadge status={status} />
         </div>
       )}
@@ -473,7 +466,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       )}
 
       {hiddenColumns?.has('released') ? null : dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-end @3xl:inline-flex'>
+        <div className='hidden w-28 shrink-0 items-center justify-end @3xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (

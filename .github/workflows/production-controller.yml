@@ -394,6 +394,8 @@ jobs:
           sparse-checkout: |
             .github/scripts/gh-api-hold.sh
             .github/scripts/staging-identity-read.sh
+            scripts/lib/golden-path-commissioning.mjs
+            .github/ci-harness/golden-path-commissioning.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Hold installation reads through a rate-limit reset
@@ -825,7 +827,13 @@ jobs:
               mkdir -p "$staging_receipt_dir"
               gh api "repos/$REPOSITORY/actions/artifacts/$staging_artifact_id/zip" > "$staging_receipt_dir/receipt.zip"
               unzip -q "$staging_receipt_dir/receipt.zip" -d "$staging_receipt_dir"
-              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" '
+              # The receipt cannot declare its own exemption: read the trusted
+              # workflow revision's commissioning policy at this consumer too.
+              uncommissioned_allowed="$(node --input-type=module -e '
+                import { readCommissioningPolicy, qualificationIsUncommissioned } from "./.rate-limit-hold/scripts/lib/golden-path-commissioning.mjs";
+                process.stdout.write(JSON.stringify(qualificationIsUncommissioned(readCommissioningPolicy())));
+              ')"
+              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" --argjson uncommissionedAllowed "$uncommissioned_allowed" '
                 .schema == "jovie-staging-deployment/v1" and
                 .terminal == true and
                 (.state == "current" or .state == "superseded_after_mutation") and
@@ -839,6 +847,11 @@ jobs:
                 .routeSmoke == "passed" and
                 .goldenPath.sha == $sha and
                 (.goldenPath.decision == "pass" or
+                  ($uncommissionedAllowed and .goldenPath.decision == "uncommissioned" and
+                    .goldenPath.qualification == "golden-path-end-to-end" and .goldenPath.qualificationState == "uncommissioned" and
+                    (.goldenPath.walkState == "failed" or (.goldenPath.walkState == "unavailable" and (.goldenPath.unavailableReason | type == "string" and test("^[a-z][a-z0-9-]+$")))) and
+                    .goldenPath.surface == "passed" and .goldenPath.deploymentId == .deploymentId and
+                    (.goldenPath.failingStep | IN("signup-shell", "claim-checkout"))) or
                   (.goldenPath.decision == "bypass" and
                     (.goldenPath.repairIssue | type == "string" and test("^JOV-[1-9][0-9]*$"))))
               ' "$staging_receipt_dir/staging-deployment-receipt.json" >/dev/null || {
@@ -1743,6 +1756,8 @@ jobs:
     if: ${{ !cancelled() && needs.authorize-production.result == 'success' && needs.production-verified.result == 'success' && needs.production-verified.outputs.verified == 'true' && needs.authorize-production.outputs.run_web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      writing_judge: ${{ steps.publish.outputs.writing_judge }}
     permissions:
       contents: read
       actions: read
@@ -1771,9 +1786,19 @@ jobs:
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+      # The writing eval's judge (publish-daily-changelog.mjs) reaches AI
+      # Gateway on this pulled OIDC token. An empty token or a gateway error
+      # degrades to the writing rules alone and files its own remediation.
+      - name: Vercel OIDC token for the changelog writing judge
+        id: judge-oidc
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/vercel-oidc-token.mjs
       - name: Prepare the one customer-notes release PR
+        id: publish
         env:
           GH_TOKEN: ${{ steps.changelog-token.outputs.token }}
+          VERCEL_OIDC_TOKEN: ${{ steps.judge-oidc.outputs.token }}
           GH_API_HOLD_BUDGET_SECONDS: '480'
           JOVIE_AGENT_PROFILE: coder
           # Set repo variable CHANGELOG_CATCH_UP=1 for one run to fold a backlog into one post.
@@ -1788,26 +1813,32 @@ jobs:
             | jq '[.[][]? | select(.head.ref | startswith("release/daily-changelog-"))]'
           )"
           test "$(jq length <<<"$open_notes")" -le 1 || { echo '::error::Multiple customer-note writers'; exit 1; }
+          branch="release/daily-changelog-rolling"
+          pr=
+          previous_head=
           if [ "$(jq length <<<"$open_notes")" = 1 ]; then
+            jq -e --arg repo "$GITHUB_REPOSITORY" \
+              '.[0] | .head.repo.full_name == $repo and .user.login == "jovie-bot[bot]"' \
+              <<<"$open_notes" >/dev/null
             pr="$(jq -r '.[0].number' <<<"$open_notes")"
-            # A release PR that sat open for hours is stuck, not in flight. It used to
-            # block every later publication silently (#23057 froze the changelog
-            # 2026-10-25..29). Close it and regenerate: the publisher recollects
-            # from the last merged receipt, so nothing is lost.
-            age_hours="$(jq -r '((now - (.[0].created_at | fromdateiso8601)) / 3600) | floor' <<<"$open_notes")"
-            in_queue="$(node packages/api-client/cli.ts gh --priority default -- api graphql -f query="query(\$n:Int!){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequest(number:\$n){isInMergeQueue}}}" -F n="$pr" --jq .data.repository.pullRequest.isInMergeQueue)"
-            if [ "$in_queue" = true ] || [ "$age_hours" -lt 6 ]; then
-              echo "Existing release PR owns publication: #$pr (${age_hours}h old)"
+            branch="$(jq -r '.[0].head.ref' <<<"$open_notes")"
+            previous_head="$(jq -r '.[0].head.sha' <<<"$open_notes")"
+            # Give each new head time for CI. Never intentionally replace a queued head.
+            current="$(node packages/api-client/cli.ts gh --priority default -- api graphql \
+              -f query='query($n:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$n){state headRefOid isInMergeQueue commits(last:1){nodes{commit{committedDate}}}}}}' \
+              -F n="$pr" --jq .data.repository.pullRequest)"
+            if ! jq -e --arg head "$previous_head" \
+              '.state == "OPEN" and .headRefOid == $head and .isInMergeQueue == false
+               and (now - (.commits.nodes[0].commit.committedDate | fromdateiso8601)) >= 21600' \
+              <<<"$current" >/dev/null; then
+              echo "Existing release PR owns publication: #$pr"
               exit 0
             fi
-            echo "::warning title=Stale customer changelog PR::#$pr open ${age_hours}h; closing so publication continues"
-            node packages/api-client/cli.ts gh --priority default -- pr close "$pr" --delete-branch \
-              --comment "Closing: open ${age_hours}h without merging, which blocks later customer changelog publication. A fresh release PR is generated from the last merged receipt."
-          fi
-          branch="release/daily-changelog-$(date -u +%F)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            echo '::notice::Existing daily release branch requires reconciliation; no branch is overwritten'
-            exit 0
+          else
+            # A previous publication can leave its branch behind after merge
+            # or an interrupted create. Pin that ref before regenerating.
+            remote_ref="$(git ls-remote --heads origin "refs/heads/$branch")"
+            previous_head="${remote_ref%%$'\t'*}"
           fi
           git checkout -b "$branch"
           node scripts/publish-daily-changelog.mjs \
@@ -1820,8 +1851,9 @@ jobs:
           gh auth setup-git
           git add CHANGELOG.md
           git commit -m "docs(changelog): verified customer updates $(date -u +%F)"
-          git push origin "HEAD:$branch"
-          cat > "$RUNNER_TEMP/customer-changelog/pr.md" <<'EOF'
+          git push --force-with-lease="refs/heads/$branch:$previous_head" origin "HEAD:refs/heads/$branch"
+          if [ -z "$pr" ]; then
+            cat > "$RUNNER_TEMP/customer-changelog/pr.md" <<'EOF'
           ## Customer updates
           Publish at most three grouped customer outcomes from exact Production Verified, deployment ancestry and public customer-path readback. Approved source copy and runtime hashes are bound in the hidden daily receipt. No PR titles become release notes.
 
@@ -1829,10 +1861,11 @@ jobs:
 
           <!-- customer-changelog/v1 {"releaseWorthy":false} -->
           EOF
-          gh pr create --draft --base main --head "$branch" \
-            --title "docs(changelog): customer updates $(date -u +%F)" \
-            --body-file "$RUNNER_TEMP/customer-changelog/pr.md"
-          pr="$(node packages/api-client/cli.ts gh --priority default -- pr view "$branch" --json number --jq .number)"
+            gh pr create --draft --base main --head "$branch" \
+              --title "docs(changelog): customer updates" \
+              --body-file "$RUNNER_TEMP/customer-changelog/pr.md"
+            pr="$(node packages/api-client/cli.ts gh --priority default -- pr view "$branch" --json number --jq .number)"
+          fi
           python3 scripts/shipping_origin.py emit-automation \
             --pr "$pr" \
             --head-sha "$(git rev-parse HEAD)"
@@ -1854,7 +1887,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: customer-changelog-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/customer-changelog/plan.json
+          path: |
+            ${{ runner.temp }}/customer-changelog/plan.json
+            ${{ runner.temp }}/customer-changelog/writing-eval.json
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1882,6 +1917,20 @@ jobs:
           REMEDIATION_FINGERPRINT: production-monitor-customer-changelog
           REMEDIATION_SOURCE: production-controller.yml:customer-changelog
           REMEDIATION_CONCLUSION: ${{ needs.publish-customer-changelog.result }}
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/remediation-signal-intake.mjs
+      # The writing judge degrades rather than stopping publication; when it
+      # could not be reached this files a repair, and the next run that
+      # reaches it resolves the repair.
+      - name: File or resolve customer changelog writing judge remediation
+        if: ${{ needs.publish-customer-changelog.outputs.writing_judge != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REMEDIATION_FINGERPRINT: production-monitor-customer-changelog-writing-judge
+          REMEDIATION_SOURCE: production-controller.yml:customer-changelog-writing-judge
+          REMEDIATION_CONCLUSION: ${{ needs.publish-customer-changelog.outputs.writing_judge == 'ok' && 'success' || 'failure' }}
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/remediation-signal-intake.mjs
 

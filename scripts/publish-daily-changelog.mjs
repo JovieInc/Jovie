@@ -1,9 +1,21 @@
 #!/usr/bin/env node
 /** Exact Production Verified artifact → curated release PR. No email sends. */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  evaluateChangelogEntries,
+  gatewayJudgeTransport,
+  storyEntry,
+  storyEvidence,
+  writingPublicationDecision,
+} from './lib/changelog-writing-judge.mjs';
 import { publicationEditorialFindings } from './lib/customer-changelog-editorial.mjs';
 import { collectCustomerCandidates } from './lib/daily-changelog-collector.mjs';
 import { lintDailyDigestStories } from './lib/daily-changelog-copy-gate.mjs';
@@ -229,6 +241,42 @@ if (copyFindings.length > 0) {
   throw new Error(
     `Daily digest copy fails @jovie/copy (${copyFindings.length} blocking); reword the story copy at the source note.`
   );
+}
+// Writing eval (docs/CHANGELOG_PUBLICATION.md, "Writing eval"): each story
+// about to publish must pass the v2 writing rules and the model rubric. A rule
+// failure or a judge "revise" stops publication and the remediation job
+// reports it. An unreachable judge degrades: rule-clean stories publish and
+// `writing_judge=degraded` files its own repair. To clear a "revise", reword
+// the "text" of the source PR's customer-changelog/v1 marker.
+if (plan.status === 'publish' && plan.result?.stories?.length) {
+  const judged = await evaluateChangelogEntries(
+    plan.result.stories.map(story =>
+      storyEntry(story, storyEvidence(story, candidates))
+    ),
+    gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN)
+  );
+  writeFileSync(
+    resolve(output, 'writing-eval.json'),
+    `${JSON.stringify(judged, null, 2)}\n`
+  );
+  const { held, degraded } = writingPublicationDecision(judged);
+  for (const result of [...held, ...degraded])
+    console.error(
+      `[writing-eval] ${result.entry.id} ${result.status}: ${result.fixes.join(' | ')}`
+    );
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `writing_judge=${degraded.length ? 'degraded' : 'ok'}\n`
+    );
+  if (held.length)
+    throw new Error(
+      `Customer changelog writing eval held ${held.length} of ${judged.length} stories; reword the source marker text (see writing-eval.json).`
+    );
+  if (degraded.length)
+    console.log(
+      `::warning title=Changelog writing judge unreachable::${degraded.length} of ${judged.length} stories published on the writing rules alone; a repair is filed.`
+    );
 }
 writeFileSync(
   resolve(output, 'plan.json'),

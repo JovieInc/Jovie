@@ -1,4 +1,8 @@
 name: Skill evals (live)
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: The eval reads its last main-branch Actions receipt with a read-only token to carry cadence across isolated runners.
+# removal-trigger: Remove the receipt lookup when the live ablation runs only on PRs that change skill instructions.
 
 # With/without (ablation) evals for every skill that has tasks in
 # scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
@@ -6,7 +10,7 @@ name: Skill evals (live)
 # skill's instructions and without them. A skill that fails its
 # tasks or does no better than no skill fails the run, and the job log names
 # it. node-runtime-freshness.yml calls this on its existing upstream-advisory
-# clock, Mondays only, so it adds no timer, and a red weekly run opens that
+# clock when the last executed receipt is stale. A red run opens that
 # workflow's repair issue. Run it by hand from the Actions tab for a baseline.
 #
 # Spend: Cloudflare Startup Program credits through the relay
@@ -34,7 +38,7 @@ on:
   workflow_call:
     inputs:
       weekday:
-        description: Run only on this ISO weekday (1 is Monday); empty runs every time
+        description: Override the receipt cadence with this ISO weekday (1 is Monday)
         type: string
         default: ''
     secrets:
@@ -43,6 +47,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: skill-evals-live
@@ -55,33 +60,48 @@ jobs:
     # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
     timeout-minutes: 60
     steps:
-      - name: Skip off the eval day
-        id: day
-        env:
-          WEEKDAY: ${{ inputs.weekday }}
-        run: |
-          if [ -n "$WEEKDAY" ] && [ "$(date -u +%u)" != "$WEEKDAY" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Not the eval day (ISO weekday $WEEKDAY), so nothing runs."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.day.outputs.run == 'true' }}
         with:
           persist-credentials: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ steps.day.outputs.run == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ steps.day.outputs.run == 'true' }}
         with:
           node-version-file: '.nvmrc'
 
+      # github-token-budget: 2 calls/run - list prior executed receipts and download the newest one
+      - name: Decide whether the eval is due
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEKDAY: ${{ inputs.weekday }}
+          FORCE_EVAL: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, format('{0}/.github/workflows/skill-evals-live.yml@', github.repository)) }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/skill-evals"
+          mkdir -p "$dir"
+          if [[ "$FORCE_EVAL" != true && -z "$WEEKDAY" ]]; then
+            # Only executed artifacts from this repository's main branch
+            # advance the cadence. Skip receipts have a different name.
+            artifact=$(node packages/api-client/cli.ts gh --priority poll -- api \
+              "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=skill-evals-live&per_page=100" \
+              --jq '[.artifacts[] | select(.expired == false
+                and .workflow_run.head_branch == "main"
+                and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+                | max_by(.created_at) | .id // empty')
+            if [[ -n "$artifact" ]]; then
+              node packages/api-client/cli.ts gh --priority poll -- api \
+                "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact}/zip" > "$dir/previous.zip"
+              unzip -p "$dir/previous.zip" receipts.json > "$dir/previous.json"
+            fi
+          fi
+          node scripts/skill-evals/schedule.mjs "$dir/previous.json" "$dir/receipts.json" \
+            | tee -a "$GITHUB_OUTPUT"
+
       - name: Run skill evals
-        if: ${{ steps.day.outputs.run == 'true' }}
+        if: ${{ steps.due.outputs.run == 'true' }}
         env:
           WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           MAX_RUNS: ${{ inputs.max_runs || '24' }}
@@ -91,10 +111,10 @@ jobs:
           --out "$RUNNER_TEMP/skill-evals/receipts.json"
 
       - name: Upload receipts
-        if: ${{ always() && steps.day.outputs.run == 'true' }}
+        if: ${{ always() && steps.due.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: skill-evals-live
+          name: ${{ steps.due.outputs.run == 'true' && 'skill-evals-live' || 'skill-evals-live-skipped' }}
           path: ${{ runner.temp }}/skill-evals/receipts.json
           if-no-files-found: warn
           retention-days: 30

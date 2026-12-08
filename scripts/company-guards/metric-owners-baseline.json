@@ -160,9 +160,6 @@
     "scripts/lib/capacity-registry.mjs": {
       "metric:ai_gateway_burn": 2
     },
-    "scripts/lib/ci-capacity.mjs": {
-      "percentile-helper": 1
-    },
     "scripts/lib/ci-duration-ratchet.mjs": {
       "percentile-helper": 1
     },

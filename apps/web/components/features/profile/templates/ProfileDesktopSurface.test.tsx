@@ -7,6 +7,7 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
   HOMEPAGE_PROFILE_PREVIEW_RELEASES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
   DISCORD_PROFILE_LINK,
@@ -315,27 +316,16 @@ describe('ProfileDesktopSurface', () => {
   });
   it('renders the desktop shell and primary navigation', () => {
     const onModeSelect = vi.fn();
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onModeSelect={onModeSelect}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={vi.fn()}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-        isSubscribed={false}
-        contentPrefs={contentPrefs}
-        onTogglePref={vi.fn()}
-        onUnsubscribe={vi.fn()}
-      />
-    );
+    renderDesktopSurface({
+      photoDownloadSizes: [],
+      onModeSelect,
+      isSubscribed: false,
+      contentPrefs,
+      onTogglePref: vi.fn(),
+      onUnsubscribe: vi.fn(),
+      getPrimaryTabHref: tab =>
+        tab === 'profile' ? '/timwhite' : `/timwhite?mode=${tab}`,
+    });
 
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
     const navigation = screen.getByRole('navigation', {
@@ -346,23 +336,23 @@ describe('ProfileDesktopSurface', () => {
       'profile,listen,about'
     );
     expect(
-      within(navigation).getByRole('button', { name: 'Home' })
+      within(navigation).getByRole('link', { name: 'Home' })
     ).toBeInTheDocument();
     expect(
-      within(navigation).getByRole('button', { name: 'Music' })
-    ).toBeInTheDocument();
+      within(navigation).getByRole('link', { name: 'Music' })
+    ).toHaveAttribute('href', '/timwhite?mode=listen');
     // JOV-14241: hide Events in nav when there are no upcoming dates.
     expect(
-      within(navigation).queryByRole('button', { name: 'Events' })
+      within(navigation).queryByRole('link', { name: 'Events' })
     ).not.toBeInTheDocument();
     expect(
-      within(navigation).getByRole('button', { name: 'About' })
+      within(navigation).getByRole('link', { name: 'About' })
     ).toBeInTheDocument();
     expect(
-      within(navigation).queryByRole('button', { name: 'Shows' })
+      within(navigation).queryByRole('link', { name: 'Shows' })
     ).not.toBeInTheDocument();
     expect(
-      within(navigation).queryByRole('button', { name: 'Alerts' })
+      within(navigation).queryByRole('link', { name: 'Alerts' })
     ).not.toBeInTheDocument();
     expect(
       within(navigation).queryByRole('button', { name: 'Get updates' })
@@ -1091,7 +1081,7 @@ describe('ProfileDesktopSurface', () => {
       within(branding).getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
     // Follows the content instead of pinning to the fold, so short tabs
     // like About leave no empty band above it (viewport sweep).

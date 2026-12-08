@@ -52,6 +52,7 @@ export interface MessageLike {
 }
 
 export interface JovieChatProps {
+  readonly enableDocumentFocus?: boolean;
   /** Profile ID for server-side context fetching (preferred) */
   readonly profileId?: string;
   /** @deprecated Use profileId instead. Client-provided artist context for backward compatibility. */
@@ -301,6 +302,7 @@ export interface FileUIPart {
   readonly type: 'file';
   readonly mediaType: string;
   readonly url: string;
+  readonly filename?: string;
 }
 
 /** User-friendly labels for AI tool invocations shown during streaming. */

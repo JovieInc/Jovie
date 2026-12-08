@@ -17,30 +17,25 @@
 import { JOVIE_CARD_HERO_EVIDENCE } from '@/data/jovieCardCopy';
 import {
   getProductCapability,
-  type ProductCapabilityId,
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
 import { FEATURE_FLAGS } from '@/lib/flags/marketing-static';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
-import type { ProposedSectionId } from './designGaps';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
+import type {
+  RenderedSectionBinding,
+  RouteManifestEntry,
+} from './routeManifestTypes';
 import type { MarketingSectionId } from './sections';
 import { getMarketingSection } from './sections';
 
-export type RenderedSectionBinding =
-  | {
-      readonly kind: 'approved-section';
-      readonly sectionId: MarketingSectionId;
-      readonly componentPath: string;
-      readonly variantId?: string;
-      /** Stable identity for otherwise equal repeated production beats. */
-      readonly occurrenceId?: string;
-    }
-  | {
-      readonly kind: 'proposal';
-      readonly proposalId: ProposedSectionId;
-    };
+export type {
+  ProductEvidenceDeclaration,
+  ProductEvidenceKind,
+  RenderedSectionBinding,
+  RouteManifestEntry,
+} from './routeManifestTypes';
 
 const approvedBinding = (
   componentPath: string,
@@ -94,48 +89,6 @@ const productUpdatesCapture = approvedVariantBinding(
   'email-only',
   'product-updates'
 );
-
-/**
- * Product evidence kind (JOV-6917, invariant `product-page-shows-product`):
- * the canonical product UI a product route must render.
- * - `framed-screenshot`: a captured product frame (e.g. ProductScreenshotFrame
- *   or an approved screenshot-registry image in a device/frame treatment).
- * - `interactive-mockup`: the real interactive product primitive mounted on
- *   the page (claim form, smart-link dial, merch design carousel, paste form,
- *   demo visual, notification cards).
- * - `annotated-callout`: an annotated callout from the callout family.
- */
-export type ProductEvidenceKind =
-  | 'framed-screenshot'
-  | 'interactive-mockup'
-  | 'annotated-callout';
-
-interface ProductEvidenceLocation {
-  /**
-   * Source file that renders the evidence (the landing component or the
-   * evidence component itself). Must exist on disk.
-   */
-  readonly componentPath: string;
-  /**
-   * `data-testid` the rendered page must expose inside the hero section
-   * (desktop above-the-fold) or the first two top-level sections (mobile).
-   */
-  readonly testId: string;
-}
-
-/**
- * Planned descriptions are explicit announcement fallbacks, not product UI
- * proof. They are allowed only for a route's public interest-capture capability.
- * Live product routes must still show their actual product evidence.
- */
-export type ProductEvidenceDeclaration = ProductEvidenceLocation &
-  (
-    | { readonly kind: ProductEvidenceKind }
-    | {
-        readonly kind: 'planned-description';
-        readonly capabilityId: ProductCapabilityId;
-      }
-  );
 
 /**
  * Recipes whose routes are product pages: they exist to demonstrate a real
@@ -198,91 +151,6 @@ export function productEvidenceDeclarationIssue(
   return null;
 }
 
-/** A route entry — either bound to a recipe or exempt with a sanctioned reason. */
-export interface RouteManifestEntry {
-  /** Route glob relative to apps/web/app/ (e.g. '(marketing)/about/page.tsx', '(home)/page.tsx'). */
-  readonly glob: string;
-  /** Recipe this route implements — required unless `exempt`. */
-  readonly recipeId?: RecipeId;
-  /** Ordered production bindings. Repeated section ids are legal recipe beats. */
-  readonly renderedSections: readonly RenderedSectionBinding[];
-  /**
-   * Evidence that `renderedSections` matches the mounted source. `verified`
-   * certifies section bindings only — NOT design-invariant compliance. A
-   * verified route can still carry invariant debt; that lives in
-   * tests/unit/marketing/marketing-route-source-invariants.baseline.json
-   * (source) and tests/product-screenshots/route-dom-marketing-baseline.json
-   * (rendered DOM), both decrease-only.
-   */
-  readonly bindingEvidence: {
-    readonly status: 'verified' | 'unverified' | 'exempt';
-    readonly source: string;
-    readonly notes?: string;
-  };
-  /**
-   * Exemption — when present, the route is NOT a recipe-composable page.
-   * DX2 escape hatch: requires Linear ID + approvedBy + prUrl + optional expires.
-   * The exemption ratchet (decrease-only baseline JSON) applies to legacy/
-   * unapproved exemptions only; sanctioned exemptions with these fields are
-   * ratchet-exempt (the count of unsanctioned exemptions must not increase).
-   */
-  readonly exempt?: {
-    readonly reason: string;
-    readonly linearId: string; // JOV-XXXX — mandatory per no-orphan rule
-    readonly approvedBy: string;
-    readonly prUrl: string;
-    readonly expires?: string; // ISO date; optional
-  };
-  /** Per-route lifecycle — status of this binding, not the recipe. */
-  readonly status: 'active' | 'deprecated' | 'removed';
-  readonly specVersion: string; // MARKETING_SPEC_VERSION at binding time
-  /** Canonical URL the route serves (for cross-reference). */
-  readonly url: string;
-  /**
-   * Concrete public path used by the pre-migration render gate. Exact routes
-   * default to `url`; wildcard routes and intentional legacy redirects must
-   * declare a fixture explicitly so CI never tests an unresolved glob.
-   */
-  readonly healthCheck?: {
-    readonly path: string;
-    readonly expected: 'page' | 'redirect' | 'not-found';
-    readonly waitFor?: string;
-    /** Explicit fallback roots: census must verify identity and hidden state. */
-    readonly runtimeFallbacks?: readonly {
-      readonly selector: string;
-      readonly componentPath: string;
-      readonly hiddenWhen: 'scripting-enabled';
-    }[];
-    readonly allowedFinalPaths?: readonly string[];
-    /** Redirect destination is an app route outside this manifest (e.g. /start, the (dynamic)/ onboarding chat); fail-closed without it when no canonical manifest page exists. */
-    readonly destinationIsAppRoute?: boolean;
-    readonly allowsAuthShell?: boolean;
-    readonly requiresSharedChrome?: boolean;
-  };
-  /**
-   * Product evidence (JOV-6917): the canonical product-evidence component
-   * this route must render. Required on product routes
-   * (`isProductRouteEntry`); the product-evidence contract test renders the
-   * page and fails when the declared `testId` is absent from the hero or the
-   * first two top-level sections.
-   */
-  readonly productEvidence?: ProductEvidenceDeclaration;
-  /** noindex flag — true if the route is noindex today (e.g. /ai, /demo/video). */
-  readonly noindex?: boolean;
-  /** Alias-of — when this route is an alias of another (e.g. /artist-profile → /artist-profiles). */
-  readonly aliasOf?: string;
-  /**
-   * humanOptIn — required iff the route's resolved composition uses any
-   * `status: 'unproven'` variant or `requires-human-opt-in` section (DX2 escape
-   * hatch). The PR URL is the approval artifact (post-2026-07-06 autonomy
-   * doctrine — approval artifact = PR/Linear, not a pre-merge human).
-   */
-  readonly humanOptIn?: {
-    readonly prUrl: string;
-    readonly date: string; // ISO date
-  };
-}
-
 /**
  * The route manifest. Per JOV-5650 — every recursive page.tsx under
  * (marketing), (home), waitlist, and the guarded profile-admission route is
@@ -317,6 +185,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/',
       expected: 'page',
@@ -336,6 +205,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'deprecated',
     specVersion: '1.2.0',
     url: '/new',
+    visualLanguage: 'precision',
     aliasOf: '/',
     noindex: true,
     healthCheck: {
@@ -379,6 +249,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/pricing',
+    visualLanguage: 'precision',
   },
   {
     glob: '(marketing)/artist-profiles/page.tsx',
@@ -430,6 +301,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.1.0',
     url: '/artist-profiles',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'framed-screenshot',
       componentPath:
@@ -462,6 +334,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'deprecated',
     specVersion: '1.0.0',
     url: '/artist-profile',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/artist-profile',
       expected: 'redirect',
@@ -522,6 +395,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.6.0',
     url: '/solutions/*',
+    visualLanguage: 'mixed',
     healthCheck: {
       path: '/solutions/artists',
       expected: 'page',
@@ -583,6 +457,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/artist-notifications',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -637,6 +512,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/download',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'framed-screenshot',
       componentPath: 'apps/web/app/(marketing)/download/page.tsx',
@@ -685,6 +561,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/pay',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -710,6 +587,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/voice',
+    visualLanguage: 'precision',
     noindex: true,
     healthCheck: {
       path: '/voice',
@@ -752,6 +630,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/instant-merch',
+    visualLanguage: 'mixed',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -795,6 +674,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/youtube-thumbnails',
+    visualLanguage: 'mixed',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -832,6 +712,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath: 'apps/web/app/(marketing)/product/ProductLanding.tsx',
@@ -862,6 +743,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/link-analytics',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -893,6 +775,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/utm-links',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -924,6 +807,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/command-palette',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -956,6 +840,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/release-scheduling',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath: 'apps/web/components/molecules/DatePicker.tsx',
@@ -986,6 +871,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/dsp-links',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath: 'apps/web/components/molecules/inspector/DspQuietRow.tsx',
@@ -1016,6 +902,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/isrc',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -1047,6 +934,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/product/pre-save',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
@@ -1099,6 +987,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/card',
+    visualLanguage: 'precision',
     productEvidence: JOVIE_CARD_HERO_EVIDENCE,
     healthCheck: {
       path: '/card',
@@ -1136,6 +1025,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.4.0',
     url: '/smart-links',
+    visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath: 'apps/web/app/(marketing)/smart-links/SmartLinksDemo.tsx',
@@ -1212,6 +1102,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/launch',
+    visualLanguage: 'mixed',
   },
   {
     glob: '(marketing)/about/page.tsx',
@@ -1247,6 +1138,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/about',
+    visualLanguage: 'cinematic',
   },
   {
     glob: '(marketing)/values/page.tsx',
@@ -1272,6 +1164,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/values',
+    visualLanguage: 'cinematic',
   },
   {
     glob: '(marketing)/support/page.tsx',
@@ -1303,6 +1196,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/support',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/support',
       expected: 'page',
@@ -1328,6 +1222,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/developers',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/developers',
       expected: 'page',
@@ -1352,6 +1247,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/developers/agents',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/developers/agents',
       expected: 'page',
@@ -1376,6 +1272,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/proof/methodology',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/proof/methodology',
       expected: 'page',
@@ -1400,6 +1297,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/api-versioning',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/api-versioning',
       expected: 'page',
@@ -1440,6 +1338,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/cli',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/cli',
       expected: 'page',
@@ -1464,6 +1363,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/compare',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/compare',
       expected: 'page',
@@ -1488,6 +1388,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/alternatives',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/alternatives',
       expected: 'page',
@@ -1526,6 +1427,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/compare/*',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/compare/linktree',
       expected: 'page',
@@ -1569,6 +1471,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/alternatives/*',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/alternatives/linktree',
       expected: 'page',
@@ -1598,6 +1501,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/blog',
+    visualLanguage: 'cinematic',
   },
   {
     glob: '(marketing)/blog/category/[slug]/page.tsx',
@@ -1623,6 +1527,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/blog/category/*',
+    visualLanguage: 'cinematic',
     healthCheck: {
       path: '/blog/category/artist-management',
       expected: 'page',
@@ -1649,6 +1554,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/waitlist',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/waitlist',
       expected: 'redirect',
@@ -1681,6 +1587,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/waitlist/invite',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/waitlist/invite',
       expected: 'page',
@@ -1704,6 +1611,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/ai',
+    visualLanguage: 'precision',
     noindex: true,
   },
   {
@@ -1723,6 +1631,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/blog/*',
+    visualLanguage: 'cinematic',
     healthCheck: {
       path: '/blog/the-contact-problem',
       expected: 'page',
@@ -1745,6 +1654,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/blog/authors/*',
+    visualLanguage: 'cinematic',
     healthCheck: {
       path: '/blog/authors/tim',
       expected: 'page',
@@ -1767,6 +1677,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/integrations',
+    visualLanguage: 'precision',
   },
   {
     glob: '(marketing)/changelog/page.tsx',
@@ -1785,6 +1696,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/changelog',
+    visualLanguage: 'precision',
   },
   {
     glob: '(marketing)/changelog/[version]/page.tsx',
@@ -1805,6 +1717,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/changelog/*',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/changelog/26.8.1',
       expected: 'page',
@@ -1827,6 +1740,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/demo/video',
+    visualLanguage: 'mixed',
     noindex: true,
     ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
       ? {
@@ -1854,6 +1768,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/demovideo',
+    visualLanguage: 'mixed',
     noindex: true,
     ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
       ? {
@@ -1882,6 +1797,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/renders',
+    visualLanguage: 'precision',
   },
   {
     glob: '(marketing)/renders/[state]/page.tsx',
@@ -1900,6 +1816,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/renders/*',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/renders/catalog',
       expected: 'page',
@@ -1924,6 +1841,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/renders/profile-admission',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/renders/profile-admission',
       expected: 'page',
@@ -1946,6 +1864,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/engineering',
+    visualLanguage: 'precision',
   },
   {
     glob: '(marketing)/engineering/[slug]/page.tsx',
@@ -1966,6 +1885,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/engineering/*',
+    visualLanguage: 'precision',
     healthCheck: {
       path: '/engineering/verified-changelog',
       expected: 'not-found',
@@ -1987,6 +1907,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/engineering/preview',
+    visualLanguage: 'precision',
     // Production-blocked (lib/security/production-blocked-routes.ts): renders
     // only under explicit development, so it is never a certified public page.
     healthCheck: {
@@ -2014,6 +1935,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     status: 'active',
     specVersion: '1.0.0',
     url: '/engineering/preview/*',
+    visualLanguage: 'precision',
     // Production-blocked like the index above.
     healthCheck: {
       path: '/engineering/preview/verified-changelog',

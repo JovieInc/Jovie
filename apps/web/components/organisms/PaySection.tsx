@@ -1,7 +1,7 @@
 'use client';
 // @coverage-via apps/web/tests/unit/organisms/TipSection.test.tsx
 
-import { Button, HostDrawnInput } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AmountSelector } from '@/components/atoms/AmountSelector';
 import { toast } from '@/components/feedback';
@@ -216,7 +216,12 @@ export function PaySection({
             Choose an amount and a payment method
           </p>
           {customMode ? (
-            <div className='flex h-12 w-full items-center rounded-full border border-subtle bg-surface-2 px-4 text-primary-token focus-within:outline-none focus-within:ring-2 focus-within:ring-focus'>
+            <CompositeField
+              shape='pill'
+              size='md'
+              surface='field'
+              className='w-full'
+            >
               <HostDrawnInput
                 ref={customInputRef}
                 type='text'
@@ -227,7 +232,7 @@ export function PaySection({
                 className='min-w-0 w-full appearance-none text-center'
                 placeholder='Amount in dollars'
               />
-            </div>
+            </CompositeField>
           ) : (
             <fieldset
               className='m-0 grid grid-cols-3 gap-2 border-0 p-0'

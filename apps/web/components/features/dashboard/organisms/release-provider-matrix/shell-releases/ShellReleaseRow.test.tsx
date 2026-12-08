@@ -170,6 +170,14 @@ describe('ShellReleaseRow title priority', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
+    const smartLink = screen.getByRole('link', {
+      name: `Open smart link for ${release.title}`,
+    });
+    expect(smartLink).not.toHaveClass('opacity-0');
+    expect(smartLink).toHaveClass(
+      'pointer-fine:opacity-0',
+      'focus-visible:opacity-100'
+    );
     const metaColumns = [
       ...row.querySelectorAll<HTMLElement>('div.hidden.shrink-0'),
     ];
@@ -178,6 +186,7 @@ describe('ShellReleaseRow title priority', () => {
     ).toEqual(['@lg:', '@2xl:', '@3xl:']);
     for (const column of metaColumns) {
       expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
+      expect(column).toHaveClass('items-center');
     }
   });
 });
@@ -196,10 +205,11 @@ describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
-    // Tailwind spacing is 4px per step: h-11 is 44px, h-8 is 32px.
+    // The list mode owns the 44px row. The art retains its 32px slot.
     expect(SHELL_RELEASE_ROW_HEIGHT_PX).toBe(11 * 4);
     expect(SHELL_RELEASE_ART_SLOT_PX).toBe(8 * 4);
-    expect(row.className).toMatch(/(^|\s)h-11(\s|$)/);
+    expect(row).toHaveClass('system-b-table-row-height');
+    expect(row).toHaveStyle('--table-row-height: 44px');
     expect(row.className).not.toMatch(/(^|\s)h-8(\s|$)/);
 
     const slot = row.querySelector<HTMLElement>(

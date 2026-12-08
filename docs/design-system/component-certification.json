@@ -2264,7 +2264,8 @@
     },
     "apps/web/components/jovie/components/ChatAvatarUploadCard.tsx": {
       "empty": "ChatAvatarUploadCard is a single dropzone for one profile photo and owns no collection that could be empty. The detector matched the items-center layout classes on the dropzone and error rows.",
-      "offline": "Upload network failure is the Error face (ErrorUploadFailed story and the mutation onError path): useAvatarMutation paints the same retry chrome whether the browser is offline or the API rejects. There is no separate offline shell."
+      "offline": "A network error from the avatar mutation uses the same retry UI as other upload errors. The colocated interaction test exercises the network-error and retry path.",
+      "permission-denied": "The role attributes announce upload status and errors. This card does not render a separate permission-denied state. With no selected profile, the picker is disabled, as checked by the colocated test."
     },
     "apps/web/components/jovie/components/ChatDropZoneOverlay.tsx": {
       "permission-denied": "The drop overlay only mirrors an active file drag and has no gated action or permission input; upload limits are enforced by the attachment hook before files reach it, and the detector matched role='status' on the live region."
@@ -2596,6 +2597,11 @@
       "partial": "The link renders one label and one fixed sign-in route; variant and label are presentation choices with defaults, so there is no data to be partially present.",
       "long-content": "The label prop is typed as the two fixed strings 'Sign in' and 'Log in', so no caller can pass longer copy."
     },
+    "apps/web/components/organisms/OperatorMobileNavigation.tsx": {
+      "empty": "The OV bottom bar always renders four mirrored shell primaries plus More; destinations come from sidebar-ia and ADMIN_NAV_REGISTRY, not caller collections. OperatorMobileNavigation.test.tsx covers the primary row.",
+      "long-content": "Every label is fixed navigation copy from shell IA and the admin registry; no caller text grows. OperatorMobileNavigation.states.stories.tsx LongContent documents the expanded menu at mobile width.",
+      "rtl-overflow": "OperatorMobileNavigation.states.stories.tsx RtlOverflow renders the bar under dir=rtl; overflow is handled by the shared LiquidGlassMenu truncation rules."
+    },
     "apps/web/components/organisms/PendingShellContext.tsx": {
       "empty": "The context holds a single pending route ('releases' or null), not a collection; the null value is the NoopDefault story. The detector matched the word releases in the route type."
     },
@@ -2644,6 +2650,10 @@
     },
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
+    },
+    "apps/web/components/organisms/media-canvas/MediaCanvasViewer.tsx": {
+      "offline": "The viewer makes no requests of its own; it hands a URL to the browser's video or image element. A file that can't load while offline lands in the error state (ErrorUndecodable story, and the undecodable-media tests in MediaCanvasViewer.test.tsx), which says so and offers the original.",
+      "permission-denied": "Anyone who can see a media item can open it in the viewer; the viewer has no account, role or gated action. The detector matched role='alert' on the error message. A URL the browser is refused shows the error state."
     },
     "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
       "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",
@@ -2733,6 +2743,11 @@
     "apps/web/components/organisms/user-button/UserButtonLoading.tsx": {
       "offline": "These are the placeholders shown while the session or the plan is still loading, and the trigger avatar. They take no connectivity input and fetch nothing; an offline account button stays on the same placeholder, which the Loading stories show.",
       "permission-denied": "The placeholders and the avatar carry no action and no account, role or plan check, so nothing in them can be denied. The detector matched the billing identifier in BillingLoadingRow."
+    },
+    "apps/web/components/organisms/user-button/user-button-dropdown-items.tsx": {
+      "empty": "buildDropdownItems always emits the same fixed menu sections (profile header, settings, usage, help, billing, sign out); workspace rows are optional inserts, not an emptyable collection. CreatorShell and PartialWithoutAvatar stories show sparse header lines.",
+      "error": "This module draws no request failures: billing loading uses BillingLoadingRow inside UsageMenuItem, and iOS or desktop install rows are omitted when access is false. UserButton and UsageMenuItem own error toasts and modals.",
+      "offline": "The builder never fetches; offline billing or usage reads are owned by UsageMenuItem and useUserButton, which keep the same menu skeleton while data is stale."
     },
     "apps/web/components/shell/ActionPill.tsx": {
       "error": "ActionPill is a pure presentational button with no request of its own; the detector matched type?: 'button' | 'submit'. Any submit outcome belongs to the caller's form.",

@@ -1,4 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +21,7 @@ import {
   REGISTRY_PATH,
   scannable,
   scanText,
+  serializeBaseline,
   slack,
   tighten,
   violations,
@@ -66,6 +76,67 @@ describe('metric-owners-guard', () => {
     expect(err).toContain(
       'apps/web/lib/activation/admitted-activation.ts#activatedUserSql'
     );
+  });
+
+  it('rejects a baseline increase that would allow a second activation computation', () => {
+    const root = mkdtempSync(join(tmpdir(), 'metric-owners-ratchet-'));
+    const git = args => execFileSync('git', args, { cwd: root });
+    const write = (rel, content) => {
+      const path = join(root, rel);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, content);
+    };
+    try {
+      const owner = 'owner.mjs';
+      const activation = rules.registry.metrics.find(
+        metric => metric.id === 'activated_creators'
+      );
+      write(owner, '');
+      write(
+        REGISTRY_PATH,
+        JSON.stringify({
+          schema: rules.registry.schema,
+          percentile: { ...rules.registry.percentile, owner },
+          metrics: [{ ...activation, owner }],
+        })
+      );
+      const extra = 'activation-copy.ts';
+      const old = 'existing-copy.ts';
+      const rule = 'metric:activated_creators';
+      write(BASELINE_PATH, serializeBaseline({ [old]: { [rule]: 2 } }));
+      git(['init', '--quiet']);
+      git(['add', BASELINE_PATH, REGISTRY_PATH]);
+      git([
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        'commit',
+        '--quiet',
+        '-m',
+        'Base baseline',
+      ]);
+
+      const fixture = readRepo(`${FIXTURES}/second-activation.ts.txt`);
+      write(BASELINE_PATH, serializeBaseline({ [extra]: { [rule]: 1 } }));
+      const io = { root, files: [extra], read: () => fixture };
+      expect(run([], io).code).toBe(0);
+      const blocked = run(['--base-ref', 'HEAD'], io);
+      expect(blocked.code).toBe(1);
+      expect(blocked.err).toContain(`${extra} ${rule}: 1 found, 0 allowed`);
+
+      write(BASELINE_PATH, serializeBaseline({ [old]: { [rule]: 1 } }));
+      expect(run(['--base-ref', 'HEAD'], { ...io, files: [old] }).code).toBe(0);
+      expect(run(['--base-ref', 'missing-base'], io).code).toBe(2);
+      rmSync(join(root, REGISTRY_PATH));
+      const removed = run(['--base-ref', 'HEAD'], io);
+      expect(removed.code).toBe(2);
+      expect(removed.err).toContain('but missing from this checkout');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('lets the owner compute it and a consumer read the served value', () => {
@@ -150,7 +221,7 @@ describe('metric-owners-guard', () => {
     ).toEqual({ 'a.ts': { 'percentile-helper': 1 } });
   });
 
-  it('refuses to grow the baseline on --write-baseline unless --allow-grow', () => {
+  it('refuses to grow the baseline on --write-baseline even when a reset is requested', () => {
     const file = 'apps/web/lib/example/stats.ts';
     const twoHelpers =
       'function percentile(values, p) {}\nfunction quantile(values, q) {}\n';
@@ -165,10 +236,8 @@ describe('metric-owners-guard', () => {
     expect(refused.writes).toEqual([]);
 
     const grown = run(['--write-baseline', '--allow-grow'], io);
-    expect(grown.code).toBe(0);
-    expect(JSON.parse(grown.writes[0].text).entries).toEqual({
-      [file]: { 'percentile-helper': 2 },
-    });
+    expect(grown.code).toBe(1);
+    expect(grown.writes).toEqual([]);
 
     const shrunk = run(['--write-baseline'], { ...io, read: () => '' });
     expect(shrunk.code).toBe(0);

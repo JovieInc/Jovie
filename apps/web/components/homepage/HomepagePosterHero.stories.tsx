@@ -3,6 +3,7 @@ import { MarketingElectricSeam } from '@/components/marketing/MarketingElectricS
 import { HomepagePosterHero } from './HomepagePosterHero';
 
 /**
+ * @deprecated Certificate import path — use `MarketingPosterHero` in product code.
  * `HomepagePosterHero` re-exports `MarketingPosterHero` under the import
  * path `ArtistProfileHero` and the style-guard test assert on. Covered here
  * so the catch-all root's `homepage/` alias has its own story, separate

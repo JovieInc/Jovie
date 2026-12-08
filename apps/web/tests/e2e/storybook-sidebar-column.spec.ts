@@ -41,3 +41,60 @@ for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
     expect(column.mark).toBe(32);
   });
 }
+
+for (const [story, selectedWorkspace] of [
+  ['admin-dashboard', 'Jovie'],
+  ['admin-operator', 'OV'],
+] as const) {
+  test(`${selectedWorkspace} footer account states at 1440px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `/iframe.html?id=organisms-unifiedsidebar--${story}&viewMode=story`
+    );
+    const account = page.locator('[data-sidebar-footer-trigger]');
+    const avatar = account.locator('.sidebar-footer-mark');
+    const snapshot = async (state: string) => {
+      await testInfo.attach(`${story}-account-${state}.png`, {
+        body: await page.screenshot({ animations: 'disabled' }),
+        contentType: 'image/png',
+      });
+    };
+
+    await expect(account).toHaveAccessibleName(/Open user menu/);
+    await expect(account.locator('[class*="chevron"]')).toHaveCount(0);
+    await expect(avatar).toHaveCSS('width', '16px');
+    await expect(avatar).toHaveCSS('opacity', '0.38');
+    const rest = await account.boundingBox();
+    await snapshot('rest');
+
+    await account.hover();
+    await expect(avatar).toHaveCSS('opacity', '1');
+    expect(await account.boundingBox()).toEqual(rest);
+    await snapshot('hover');
+
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await account.focus();
+    await expect(account).toBeFocused();
+    await expect(avatar).toHaveCSS('opacity', '1');
+    await snapshot('focus-visible');
+
+    await account.press('Enter');
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await expect(avatar).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('menuitem', { name: 'Profile' })).toBeVisible();
+    await snapshot('open');
+
+    await page
+      .getByRole('menuitem', { name: 'Workspace', exact: true })
+      .press('ArrowRight');
+    await expect(
+      page.getByRole('menuitemradio', {
+        name: selectedWorkspace,
+        checked: true,
+      })
+    ).toBeVisible();
+  });
+}

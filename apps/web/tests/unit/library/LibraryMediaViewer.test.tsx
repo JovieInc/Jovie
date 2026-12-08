@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-assets';
 import { buildAsset } from './library-surface-fixtures';
 import { renderLibrary } from './library-surface-render';
@@ -110,40 +110,22 @@ function openInspector(title: string) {
 }
 
 describe('Work media viewer', () => {
-  const originalShowModal = HTMLDialogElement.prototype.showModal;
-  const originalClose = HTMLDialogElement.prototype.close;
-
   beforeEach(() => {
     window.localStorage.clear();
-    HTMLDialogElement.prototype.showModal = vi.fn(function (
-      this: HTMLDialogElement
-    ) {
-      this.setAttribute('open', '');
-    });
-    HTMLDialogElement.prototype.close = vi.fn(function (
-      this: HTMLDialogElement
-    ) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    });
   });
 
-  afterEach(() => {
-    HTMLDialogElement.prototype.showModal = originalShowModal;
-    HTMLDialogElement.prototype.close = originalClose;
-  });
-
-  it('opens the inspector artwork full-canvas and steps through visible media', () => {
+  it('opens the inspector artwork full-canvas and steps through visible media', async () => {
     if (!take) throw new Error('take fixture missing');
     renderLibrary([release, other, youtube, take]);
     const drawer = openInspector('Take Me Over');
 
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
+
+    const opener = drawer.getByRole('button', { name: 'Open artwork' });
+    opener.focus();
+    fireEvent.click(opener);
+
     const viewer = screen.getByTestId('media-canvas-viewer');
-    expect(viewer).not.toHaveAttribute('open');
-
-    fireEvent.click(drawer.getByRole('button', { name: 'Open artwork' }));
-
-    expect(viewer).toHaveAttribute('open');
     // Release artwork, its canvas video, the second release and the take;
     // the YouTube item has no direct file and is left out.
     expect(viewer).toHaveAccessibleName('Artwork for Take Me Over (1 of 4)');
@@ -156,17 +138,21 @@ describe('Work media viewer', () => {
     // Escape belongs to the viewer: it closes the canvas and leaves the
     // inspector open behind it.
     fireEvent.keyDown(viewer, { key: 'Escape' });
-    expect(viewer).not.toHaveAttribute('open');
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
     expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
       'aria-hidden',
       'false'
     );
 
-    fireEvent.click(drawer.getByRole('button', { name: 'Open artwork' }));
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    fireEvent.click(opener);
     fireEvent.click(
-      within(viewer).getByRole('button', { name: 'Close Viewer' })
+      within(screen.getByTestId('media-canvas-viewer')).getByRole('button', {
+        name: 'Close Viewer',
+      })
     );
-    expect(viewer).not.toHaveAttribute('open');
+    expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
     expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
       'aria-hidden',
       'false'
@@ -181,7 +167,7 @@ describe('Work media viewer', () => {
     fireEvent.click(drawer.getByRole('button', { name: 'Open video' }));
 
     const viewer = screen.getByTestId('media-canvas-viewer');
-    expect(viewer).toHaveAttribute('open');
+    expect(viewer).toHaveAttribute('role', 'dialog');
     expect(viewer).toHaveAccessibleName(
       'Canvas video for Take Me Over (2 of 3)'
     );

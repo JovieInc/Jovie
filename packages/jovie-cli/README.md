@@ -1,16 +1,22 @@
 # `@jovie/cli`
 
-Jovie for AI agents. One package is a CLI, an MCP server, and an agent skill.
-An agent can make a smart link for a song from an ISRC, UPC, or music URL,
-extract public creator data from a supported social URL or give a
-music artist a Jovie profile from Spotify, then hand the artist a claim link.
-No login or API key is required.
+Make a free smart link from an ISRC, UPC, or music URL. No account or API key
+is needed. You can also create a Jovie profile from a Spotify artist URL and
+look up public creator and artist data. The package includes the CLI, an MCP
+server, and an agent skill.
 
 ## Install
 
 Requires Node.js 24.22.3 or newer (tested on 24 and 26; Node 22.13+ also runs;
-behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Install the latest
-public release globally from npm:
+behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Make a smart link
+without installing the CLI globally:
+
+```sh
+npx -y @jovie/cli link <ISRC or music URL>
+```
+
+Replace the placeholder with an ISRC or a quoted music URL. To install the
+latest public release globally from npm:
 
 ```sh
 npm install --global @jovie/cli

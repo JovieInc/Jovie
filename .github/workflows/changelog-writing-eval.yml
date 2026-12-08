@@ -1,0 +1,74 @@
+name: Changelog Writing Eval
+
+# Calibrates the customer changelog writing eval (docs/CHANGELOG_PUBLICATION.md,
+# "Writing eval"): every planted bad entry must be caught and every good entry
+# must pass, with the judge reached through AI Gateway on a pulled Vercel OIDC
+# token (no gateway key). "published" scores what /changelog shows today.
+# Advisory by design: LLM checks are never required checks. The publisher job
+# in Production Controller is the gate on new entries.
+# api-budget: ai-gateway 30/hr - one run per eval change or dispatch, 29 judge calls per run (about $0.01)
+on:
+  # Only a change to the eval itself recalibrates on a PR; normal PRs never run it.
+  pull_request:
+    paths:
+      - scripts/lib/changelog-writing-judge.mjs
+      - scripts/lib/changelog-filter-rules.mjs
+      - scripts/lib/__tests__/fixtures/changelog-writing-corpus.json
+      - scripts/changelog-writing-eval.mjs
+      - scripts/vercel-oidc-token.mjs
+      - .github/workflows/changelog-writing-eval.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: calibrate (planted cases) or published (live entries)
+        required: false
+        default: calibrate
+        type: choice
+        options: [calibrate, published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-writing-eval-${{ github.ref }}-${{ inputs.mode || 'calibrate' }}
+  cancel-in-progress: true
+
+jobs:
+  changelog-writing-eval:
+    name: Changelog writing eval
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Vercel OIDC token for the judge
+        id: oidc
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/vercel-oidc-token.mjs
+      - name: Run the writing eval
+        env:
+          VERCEL_OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
+          EVAL_MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          node scripts/changelog-writing-eval.mjs "--${EVAL_MODE:-calibrate}" \
+            --json "$RUNNER_TEMP/changelog-writing-eval.json"
+      - name: Keep the scores
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: changelog-writing-eval-${{ inputs.mode || 'calibrate' }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/changelog-writing-eval.json
+          if-no-files-found: ignore
+          retention-days: 30

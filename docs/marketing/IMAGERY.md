@@ -20,7 +20,7 @@ doc-freshness: docs/marketing/IMAGERY.md
 | `apps/web/data/marketing/factory/mediaDecision.ts` (JOV-7250) | medium per section, sourcing order; product UI is captured, never generated |
 | `scripts/invariants/art-direction/` (`images`, `people`, `product-shots`, `surface-media`) | smoothness, hue and sidecar checks, approved people, shot freshness |
 | `docs/design-system/marketing-critic-rubric.json` | the red-case classes a critic flags (wallpaper-bg, no-focal-point, dead-space, mis-scaled-mockup, text-on-art-duplicate) |
-| Pen: `Jovie Design Studio — canonical.lib.pen` | feature bento (`I8TdQv`), share sheet (`YKKeE`), phone profile (`WyQJb`); Pen is where art direction happens, tokens stay in code |
+| Pen: `jovie-homepage-live.pen` (`jovie-canonical`) | Art direction on the canonical canvas; historical node ids may still appear in briefs; tokens stay in code |
 | Tim's memory rules `feedback_{no_music_cliche_imagery, approved_people_only, no_text_on_text, matte_subtle_color, linear_precision_luxury}` | the bans and the bar below |
 
 ## 1. Composition

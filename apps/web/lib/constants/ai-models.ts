@@ -93,6 +93,15 @@ export const CHAT_MODEL = 'zai/glm-5.3';
 export const CHAT_MODEL_LIGHT = 'zai/glm-5.3-flash';
 
 /**
+ * Chat models that accept file input (images, video, PDF) natively. Every
+ * allowlisted chat model is text-only today (gateway metadata: input
+ * modalities `text`), so chat attachments reach the model as text notes
+ * (`describeAttachmentsForTextOnlyModel`). Add a model here only once the
+ * gateway lists a non-text input modality for it.
+ */
+export const CHAT_MODELS_WITH_FILE_INPUT: readonly string[] = [];
+
+/**
  * Reasoning effort for the user-facing chat stream (latency sensitive). The
  * chat evals pass the same value so they score what artists actually get.
  */

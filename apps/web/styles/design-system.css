@@ -14,6 +14,15 @@
 @import "./linear-tokens.css";
 /* Generated from design/tokens.json (JOV #12009) — pnpm tokens:build */
 @import "./generated/design-tokens.css";
+
+/* ASR-041: apply metric colour to data marks only. */
+:root {
+  --metric-followers: var(--color-accent-blue-text);
+  --metric-streams: var(--color-success-text);
+  --metric-revenue: var(--color-accent-purple-text);
+  --metric-clicks: var(--color-accent-pink-text);
+  --metric-other: var(--color-accent-purple-text);
+}
 /* DESIGN AGENT: Carbon palette synced to shell-v1 */
 /* Tokens updated: bg-page #06070a, surface0 #0a0b0e, surface1 #101216, 
    surface2 #161a20, contentSurface #0a0c0f, border #171a20 */
@@ -22,6 +31,22 @@
    THEME INPUTS - The only 3 variables needed
    ============================================ */
 :root {
+  --gradient-accent-blue: radial-gradient(
+    circle,
+    var(--color-accent-blue),
+    transparent
+  );
+  --gradient-accent-purple: radial-gradient(
+    circle,
+    var(--color-accent-purple),
+    transparent
+  );
+  --gradient-accent-pink: radial-gradient(
+    circle,
+    var(--color-accent-pink),
+    transparent
+  );
+
   /* Public shell semantic aliases — preserve current public surface values while
      centralizing the contract used by marketing and legal layouts. */
   --public-shell-header-offset: var(--linear-header-height);
@@ -2799,10 +2824,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-mode-card-accent: var(--noir-ion-pulse);
 }
 
-.profile-mode-card[data-accent="orange"] {
-  --profile-mode-card-accent: var(--noir-ion-orange);
-}
-
 .profile-mode-card[data-accent-strength="art"] {
   --profile-mode-card-chroma: 0.38;
 }
@@ -3627,6 +3648,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      --speed-slowTransition: .35s */
   --duration-instant: 50ms;
   --duration-fast: 100ms;
+  --duration-sidebar-shortcut-reveal: 120ms;
   /* Linear: quickTransition */
   --duration-normal: 160ms;
   /* Sidebar/nav transition: 0.16s cubic-bezier */
@@ -3716,6 +3738,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     --motion-field-fps: 0;
     --duration-instant: 0ms;
     --duration-fast: 0ms;
+    --duration-sidebar-shortcut-reveal: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;
@@ -4253,8 +4276,8 @@ html:not(.dark) .smart-link-powered-by {
       0 0 0 2px var(--linear-bg-page),
       0 0 0 4px var(--color-border-focus);
     transition:
-      box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1),
-      border-color 150ms cubic-bezier(0.32, 0.72, 0, 1);
+      box-shadow var(--duration-subtle) var(--ease-drawer),
+      border-color var(--duration-subtle) var(--ease-drawer);
   }
 }
 
@@ -4720,4 +4743,9 @@ html:not(.dark) .smart-link-powered-by {
    and Get Updates row whenever the window was resized (Tim 2026-11-22). */
 .profile-cover-accent-line {
   top: 0;
+}
+
+/* Generated text keeps visual shortcut hints out of the link's DOM label. */
+[data-app-shell-frame] [data-shortcut-label]::before {
+  content: attr(data-shortcut-label);
 }

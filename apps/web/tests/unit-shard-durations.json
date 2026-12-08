@@ -201,7 +201,6 @@
     "components/organisms/user-button/UsageMenuItem.test.tsx": 1344,
     "components/organisms/user-button/UserButton.polish.test.tsx": 1434,
     "components/organisms/user-button/UserButton.test.tsx": 2252,
-    "components/shell/DspAvatarStack.test.tsx": 1511,
     "components/shell/SidebarBottomNowPlaying.test.tsx": 1001,
     "components/shell/SidebarDock.test.tsx": 1281,
     "components/shell/Tooltip.test.tsx": 1036,

@@ -184,7 +184,7 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   }: {
     desktopConversationReady?: boolean;
   }) => (
-    <div
+    <input
       data-testid='chat-input'
       data-desktop-conversation-ready={desktopConversationReady}
     />
@@ -349,7 +349,7 @@ describe('JovieChat styling regressions', () => {
     const view = renderWithQueryClient(<JovieChat profileId='profile-1' />);
     const retry = view.getByRole('button', { name: 'Retry Message' });
     expect(retry).toBeEnabled();
-    expect(view.getByTestId('chat-input')).toBeInTheDocument();
+    expect(view.getByRole('textbox')).toBeEnabled();
     await act(async () => {
       fireEvent.click(retry);
     });
@@ -935,4 +935,21 @@ describe('JovieChat styling regressions', () => {
     rerenderChat('two');
     expect(mockRailPanel.value.clearContexts).toHaveBeenCalledTimes(1);
   });
+});
+
+it('keeps the existing composer dock mounted through document focus', async () => {
+  const page = { documents: [], nextCursor: null };
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  fetch.mockImplementation(async () => Response.json(page));
+  try {
+    const view = renderWithQueryClient(<JovieChat enableDocumentFocus />);
+    const dock = view.getByTestId('chat-composer-dock');
+    fireEvent.click(view.getByRole('button', { name: /open document/i }));
+    await view.findByText('No documents yet.');
+    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
+    fireEvent.click(view.getByRole('button', { name: 'Exit' }));
+    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
+  } finally {
+    fetch.mockRestore();
+  }
 });

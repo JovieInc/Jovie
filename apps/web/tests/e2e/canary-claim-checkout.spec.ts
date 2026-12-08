@@ -10,8 +10,10 @@ import {
   canaryResetConfigured,
   resetClaimCanary,
 } from './helpers/canary-reset-client';
+import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
 import { requireCanaryCheckout } from './helpers/require-canary-checkout';
+import { restoreClaimCanary } from './helpers/restore-claim-canary';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -30,7 +32,7 @@ import {
 } from './utils/prod-cert-steps';
 import {
   prepareProductionAuthEmailForm,
-  waitForProductionDashboardContent,
+  waitForProductionOnboardingLanding,
 } from './utils/production-auth-interaction';
 import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 
@@ -192,6 +194,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       await resetClaimCanary({ request: page.request, origin, runTag: tag });
     }
 
+    let primaryError: unknown = NO_PRIMARY_ERROR;
     try {
       // Real production sign-in as the fixed claim-walk canary (fresh OTP).
       await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
@@ -220,7 +223,10 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       recordPlaywrightSensitiveValues([verificationCode]);
       await codeInput.fill(verificationCode);
       await authenticatedRedirect;
-      await waitForProductionDashboardContent(page);
+      // The scoped reset leaves this identity without a claimed profile.
+      // /app can paint useful fallback text before its streamed /start redirect
+      // completes; wait for the canonical landing before another navigation.
+      await waitForProductionOnboardingLanding(page, origin);
 
       // Restore the fixed TEST account before the synthetic control.
       await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
@@ -426,8 +432,8 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           await page.goto(APP_ROUTES.DASHBOARD, {
             waitUntil: 'domcontentloaded',
           });
-          await waitForProductionDashboardContent(page);
-          return 'paid canary lands on a working dashboard right after payment';
+          await waitForProductionOnboardingLanding(page, origin);
+          return 'paid canary reaches usable profile setup right after payment';
         }
       );
       await certStep(
@@ -463,36 +469,25 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         'synthetic-control-activation-continue-without-rescue',
         async () => {
           // The walk itself continues without founder intervention: the
-          // dashboard renders and the session stays valid.
+          // profile setup remains usable and the session stays valid.
           await page.goto(APP_ROUTES.DASHBOARD, {
             waitUntil: 'domcontentloaded',
           });
-          await waitForProductionDashboardContent(page);
+          await waitForProductionOnboardingLanding(page, origin);
           return 'canary continues past payment without manual rescue';
         }
       );
+    } catch (error) {
+      primaryError = error;
+      throw error;
     } finally {
-      // The canary returns to its exact pre-claim state: subscription
-      // canceled Stripe-side (with the persona orphan sweep so no
-      // provider-only subscription survives the local reset), test payment
-      // methods detached, then the canary-reset endpoint unclaims the
-      // reserved handle.
-      try {
-        await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
-      } finally {
-        try {
-          await detachCustomerPaymentMethods(
-            stripeClient,
-            PRODCERT_CLAIM_CANARY_EMAIL
-          );
-        } finally {
-          await resetClaimCanary({
-            request: page.request,
-            origin,
-            runTag: tag,
-          });
-        }
-      }
+      await restoreClaimCanary({
+        page,
+        stripeClient,
+        origin,
+        runTag: tag,
+        primaryError,
+      });
     }
   });
 });

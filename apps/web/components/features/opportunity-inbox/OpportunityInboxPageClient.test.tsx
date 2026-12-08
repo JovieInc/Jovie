@@ -1275,6 +1275,9 @@ describe('OpportunityInboxPageClient', () => {
     expect(
       screen.getByTestId('opportunity-inbox-tour-date-review')
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByTestId(`tour-date-row-${pendingTourDate.id}`)
+    ).toHaveLength(1);
   });
 });
 

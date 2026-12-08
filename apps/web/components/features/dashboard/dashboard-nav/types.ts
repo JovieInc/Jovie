@@ -38,4 +38,8 @@ export interface DashboardNavProps {
   readonly collapsed?: boolean;
   /** Shell-owned surface placed after the New Chat primary action. */
   readonly children?: ReactNode;
+  /** Shared sidebar IA workspace (JOV-16959). */
+  readonly workspace?: 'customer' | 'ov';
+  /** Ovie-only extension below primary navigation (Lists / Smart Views). */
+  readonly operatorLists?: ReactNode;
 }

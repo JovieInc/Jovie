@@ -23,6 +23,9 @@ describe('dashboard nav surface route', () => {
     'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
     'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
     'apps/web/lib/app-shell/withTasksCount.tsx',
+    'apps/web/lib/app-shell/focus-primary-target.ts',
+    'apps/web/lib/app-shell/primary-focus-registry.ts',
+    'apps/web/lib/app-shell/useAppShellPrimaryFocus.ts',
     'apps/web/components/features/dashboard/dashboard-nav/NavSectionLabel.stories.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/TasksNavCount.states.stories.tsx',
   ])('captures the loaded shell for %s', file => {
@@ -33,11 +36,53 @@ describe('dashboard nav surface route', () => {
 });
 
 describe('checkout success surface route', () => {
-  it('captures the billing success page for its state module', () => {
-    const result = routeChangedFiles([
-      'apps/web/app/billing/success/checkout-success-state.ts',
-    ]);
+  it.each([
+    'apps/web/app/billing/success/checkout-success-state.ts',
+    'apps/web/app/billing/success/page.tsx',
+    'apps/web/app/billing/success/use-checkout-confirmation.ts',
+    'apps/web/app/api/billing/checkout-session/route.ts',
+    'apps/web/lib/stripe/client.ts',
+  ])('captures the billing receipt for %s', file => {
+    const result = routeChangedFiles([file]);
     expect(result.routes).toContain('/billing/success');
     expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
+
+describe('Person facts visual routing', () => {
+  it('captures the demo fixture and recognizes the database schema as non-rendering', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/db/schema/creator-person-facts.ts',
+        'apps/web/components/features/demo/mock-dashboard-data.ts',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/demo/showcase/releases'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+});
+
+const catalogFiles = [
+  'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/spotify-import.ts',
+  'apps/web/lib/discography/spotify-release-identity.server.ts',
+];
+
+describe('discography visual routing', () => {
+  it('recognizes the provider catalog ingest files as non-rendering', () => {
+    expect(routeChangedFiles(catalogFiles)).toMatchObject({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+    });
+  });
+
+  it('still captures the homepage when a rendered route changes with ingest', () => {
+    expect(
+      routeChangedFiles([...catalogFiles, 'apps/web/app/(home)/page.tsx'])
+    ).toMatchObject({ shouldReview: true, routes: ['/'] });
   });
 });

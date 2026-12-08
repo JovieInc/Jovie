@@ -1,6 +1,7 @@
 'use client';
 
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { useHoldToRevealShortcuts } from '@/hooks/useHoldToRevealShortcuts';
 
 function isNonLayoutHidden(frame: HTMLElement): boolean {
   for (let node: HTMLElement | null = frame; node; node = node.parentElement) {
@@ -206,7 +207,25 @@ function subscribeFrameDedupe(): () => void {
   };
 }
 
-export function AppShellFrameDedupe() {
+export function AppShellFrameDedupe({
+  revealSidebarShortcuts = false,
+}: Readonly<{ revealSidebarShortcuts?: boolean }>) {
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const scopeRef = useRef<HTMLElement>(null);
+  const revealed = useHoldToRevealShortcuts(scopeRef, revealSidebarShortcuts);
+
+  useLayoutEffect(() => {
+    const frame = anchorRef.current?.closest<HTMLElement>(
+      '[data-app-shell-frame]'
+    );
+    scopeRef.current = frame ?? null;
+    if (!frame || !revealed) return;
+    frame.dataset.sidebarShortcuts = 'revealed';
+    return () => {
+      delete frame.dataset.sidebarShortcuts;
+    };
+  }, [revealed, revealSidebarShortcuts]);
+
   useLayoutEffect(() => {
     const unsubscribe = subscribeFrameDedupe();
     const frame = requestAnimationFrame(releaseHiddenDuplicateFrames);
@@ -215,5 +234,5 @@ export function AppShellFrameDedupe() {
       unsubscribe();
     };
   }, []);
-  return null;
+  return revealSidebarShortcuts ? <span hidden ref={anchorRef} /> : null;
 }

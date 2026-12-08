@@ -124,6 +124,19 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     ).toBeInTheDocument();
   });
 
+  it('links the confirmed buyer to the conversation supplied by the receipt', async () => {
+    const threadId = 'e2346d43-612a-4adc-8771-8bff98aa33c4';
+    setSearchParams('session_id=cs_test&return_to=https://evil.test');
+    mockValidatedSessionPlan('pro', true, { returnChatThreadId: threadId });
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+
+    const link = await screen.findByRole('link', {
+      name: 'Return to your conversation',
+    });
+    expect(link).toHaveAttribute('href', `/app/chat/${threadId}`);
+  });
+
   it('shows "Welcome to Max" when the checkout session validates max', async () => {
     setSearchParams('session_id=cs_test&plan_id=max');
     mockValidatedSessionPlan('max');

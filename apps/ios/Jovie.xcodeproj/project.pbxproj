@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A0DEC6000000000000000503 /* MobileBrowserAuthURLBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000502 /* MobileBrowserAuthURLBuilderTests.swift */; };
+		A0DEC6000000000000000501 /* MobileBrowserAuthURLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DEC6000000000000000500 /* MobileBrowserAuthURLBuilder.swift */; };
 		C5343C2723024E59D50EDAFF /* JovieKit in Frameworks */ = {isa = PBXBuildFile; productRef = B830FF153D4F8A274C482A3F /* JovieKit */; };
 		4A7DFF3478291D060F028FE6 /* JovieKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1ADF8E0F54BC659AC0718BB /* JovieKit */; };
 		A0F17E100000000000000004 /* VlogTeleprompterCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0F17E100000000000000003 /* VlogTeleprompterCore.swift */; };
@@ -123,6 +125,7 @@
 		A0J0V26350000000000000004 /* MobileAuthFinalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V26350000000000000003 /* MobileAuthFinalizationTests.swift */; };
 		A13F86A7D4F0C7F83D2BB000 /* ScreenBrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */; };
 		ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */; };
+		34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */; };
 		B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611EE527D20DC6F6872CBF33 /* JovieUITests.swift */; };
 		A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */; };
 		A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C045720000000000000001 /* DogfoodExplorationUITests.swift */; };
@@ -158,6 +161,10 @@
 		A07661000000000000000069 /* MobileWorkspaceMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07661000000000000000068 /* MobileWorkspaceMode.swift */; };
 		A0766100000000000000006B /* VoiceCaptureContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0766100000000000000006A /* VoiceCaptureContracts.swift */; };
 		A0766100000000000000006D /* NativeChatRepositoryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0766100000000000000006C /* NativeChatRepositoryFactory.swift */; };
+		A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */; };
+		A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */; };
+		A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000005 /* PhotoSwipeView.swift */; };
+		A0J0V3632P00000000000008 /* PhotoSwipeLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -178,6 +185,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A0DEC6000000000000000502 /* MobileBrowserAuthURLBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MobileBrowserAuthURLBuilderTests.swift; sourceTree = "<group>"; };
+		A0DEC6000000000000000500 /* MobileBrowserAuthURLBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MobileBrowserAuthURLBuilder.swift; sourceTree = "<group>"; };
 		A0F17E100000000000000003 /* VlogTeleprompterCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VlogTeleprompterCore.swift; sourceTree = "<group>"; };
 		A0F507500000000000000001 /* TeleprompterProposal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TeleprompterProposal.swift; sourceTree = "<group>"; };
 		A0F507500000000000000003 /* TeleprompterCaptureController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TeleprompterCaptureController.swift; sourceTree = "<group>"; };
@@ -218,6 +227,7 @@
 		A0E57D1A0000000000000002 /* JovieDistributionCapabilities.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = JovieDistributionCapabilities.entitlements; sourceTree = "<group>"; };
 		549B9163EF50F377CA1A4C5B /* JovieTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JovieTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5615484B29C6B6E26EE5E92B /* IntentNavigationStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentNavigationStoreTests.swift; sourceTree = "<group>"; };
+		F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PRVisualUITests.swift; sourceTree = "<group>"; };
 		611EE527D20DC6F6872CBF33 /* JovieUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieUITests.swift; sourceTree = "<group>"; };
 		A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryAccessibilityUITests.swift; sourceTree = "<group>"; };
 		A0C045720000000000000001 /* DogfoodExplorationUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DogfoodExplorationUITests.swift; sourceTree = "<group>"; };
@@ -332,6 +342,10 @@
 		A07661000000000000000068 /* MobileWorkspaceMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileWorkspaceMode.swift; sourceTree = "<group>"; };
 		A0766100000000000000006A /* VoiceCaptureContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCaptureContracts.swift; sourceTree = "<group>"; };
 		A0766100000000000000006C /* NativeChatRepositoryFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeChatRepositoryFactory.swift; sourceTree = "<group>"; };
+		A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeLedger.swift; sourceTree = "<group>"; };
+		A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoDeckRenderer.swift; sourceTree = "<group>"; };
+		A0J0V3632P00000000000005 /* PhotoSwipeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeView.swift; sourceTree = "<group>"; };
+		A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeLedgerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -390,6 +404,7 @@
 		30EAB5C3B34D5A32AE3A9403 /* JovieUITests */ = {
 			isa = PBXGroup;
 			children = (
+				F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */,
 				611EE527D20DC6F6872CBF33 /* JovieUITests.swift */,
 				A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */,
 				A0C045720000000000000001 /* DogfoodExplorationUITests.swift */,
@@ -435,6 +450,16 @@
 			path = Library;
 			sourceTree = "<group>";
 		};
+		A01662300000000000000001 /* Photos */ = {
+			isa = PBXGroup;
+			children = (
+				A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */,
+				A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */,
+				A0J0V3632P00000000000005 /* PhotoSwipeView.swift */,
+			);
+			path = Photos;
+			sourceTree = "<group>";
+		};
 		38A521B77CFB8C49A552F2BF /* Features */ = {
 			isa = PBXGroup;
 			children = (
@@ -446,6 +471,7 @@
 				A5A8CD9F74C3AE8AD7332D93 /* Dashboard */,
 				A0J0V3632I00000000000001 /* Inbox */,
 				A0J0V3632L00000000000001 /* Library */,
+				A01662300000000000000001 /* Photos */,
 				3BE73A70044C889546FD4A64 /* NeedsOnboarding */,
 				876FD84B7A3B40CAA0DDDBC8 /* Settings */,
 				D8C70D614390928784D627FC /* Splash */,
@@ -462,6 +488,7 @@
 				4C8753F36E077F69D925EE26 /* APIClientTests.swift */,
 				FE4CE0000000000000000004 /* APIClientSessionFenceTests.swift */,
 				A93DB506915B418D06E897A4 /* AppStateTests.swift */,
+				A0DEC6000000000000000502 /* MobileBrowserAuthURLBuilderTests.swift */,
 				A0671400A0671400A0671403 /* BiometricLockPolicyTests.swift */,
 				A0B10F000000000000000021 /* AuthScreenStyleGuardTests.swift */,
 				F1E2D3C4B5A697886756453E /* SettingsEscapeTrapGuardTests.swift */,
@@ -487,6 +514,7 @@
 				A0FV1384505 /* FirstValueLandingPolicyTests.swift */,
 				A0PI1385809 /* PostIdentityChatMeasurementTests.swift */,
 				A0J0V3632A0000000000000F /* AppShellTabBarTests.swift */,
+				A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */,
 				A0J0V58710000000000000001 /* PublicProfileBrowserMediaPolicyTests.swift */,
 				A0J0V36380000000000000008 /* AudienceHighlightsRepositoryTests.swift */,
 				A0J0V3638000000000000000A /* MobileAudienceHighlightsResponseTests.swift */,
@@ -717,6 +745,7 @@
 				00BCF42EFB99B5DAB4E0F400 /* JovieApp.swift */,
 				DD30F57584F71E958D8C0514 /* LaunchMode.swift */,
 				2EBA07D5CBE04B0BBF053706 /* MobileAuthReturn.swift */,
+				A0DEC6000000000000000500 /* MobileBrowserAuthURLBuilder.swift */,
 				969DB5F8041C9A004CDB5234 /* RootView.swift */,
 				A0J0WN39FEED0000000000AB1 /* WhatsNewFeed.swift */,
 				A0FV1384503 /* AppState+FirstValueLanding.swift */,
@@ -892,6 +921,7 @@
 				C2C8C16A08954501FB61E562 /* APIClientTests.swift in Sources */,
 				FE4CE0000000000000000003 /* APIClientSessionFenceTests.swift in Sources */,
 				EE4CBA88057592FAFCD7F926 /* AppStateTests.swift in Sources */,
+				A0DEC6000000000000000503 /* MobileBrowserAuthURLBuilderTests.swift in Sources */,
 				A07535C0A11E100000007002 /* ReleaseChannelTests.swift in Sources */,
 				A0671400A0671400A0671404 /* BiometricLockPolicyTests.swift in Sources */,
 				A0J0V2549000000000000000C /* ChatRepositoryTests.swift in Sources */,
@@ -916,6 +946,7 @@
 				A0FV1384506 /* FirstValueLandingPolicyTests.swift in Sources */,
 				A0PI1385810 /* PostIdentityChatMeasurementTests.swift in Sources */,
 				A0J0V3632A00000000000010 /* AppShellTabBarTests.swift in Sources */,
+				A0J0V3632P00000000000008 /* PhotoSwipeLedgerTests.swift in Sources */,
 				A0J0V58710000000000000002 /* PublicProfileBrowserMediaPolicyTests.swift in Sources */,
 				A0J0V36380000000000000009 /* AudienceHighlightsRepositoryTests.swift in Sources */,
 				A0J0V3638000000000000000B /* MobileAudienceHighlightsResponseTests.swift in Sources */,
@@ -939,6 +970,7 @@
 				89B2D98342D65781B5E80A72 /* JovieApp.swift in Sources */,
 				4CA1C477ECC6B7B40EA17787 /* LaunchMode.swift in Sources */,
 				61A81E78D0B448B6A68F45AD /* MobileAuthReturn.swift in Sources */,
+				A0DEC6000000000000000501 /* MobileBrowserAuthURLBuilder.swift in Sources */,
 				964DEFE0F4D4206832B6888E /* RootView.swift in Sources */,
 				A0J0WN39FEED0000000000AB2 /* WhatsNewFeed.swift in Sources */,
 				A0FV1384502 /* FirstValueLandingPolicy.swift in Sources */,
@@ -1008,6 +1040,9 @@
 				A0J0V3632A00000000000006 /* EntityContextSheet.swift in Sources */,
 				A0J0V3632A00000000000008 /* LibraryModels.swift in Sources */,
 				A0J0V3632A0000000000000A /* LibrarySurfaceView.swift in Sources */,
+				A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */,
+				A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */,
+				A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */,
 				A0J0V3632A0000000000000C /* CalendarSurfaceView.swift in Sources */,
 				A0J0V3632A0000000000000E /* InboxSurfaceView.swift in Sources */,
 				5F4F3551CC9F4C09A2520AEB /* AppShellView.swift in Sources */,
@@ -1040,6 +1075,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */,
 				B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */,
 				A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */,
 				A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */,

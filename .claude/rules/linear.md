@@ -6,6 +6,43 @@ paths: ["scripts/backlog-orchestrator/**", "scripts/lanes/**", "docs/PR_FLOW.md"
 
 How agents claim, transition, and finish Linear-tracked work without colliding with each other.
 
+## Task routing and blocked handoffs
+
+Jovie company work uses Linear for intake, ownership, delegation, status,
+artifacts, blockers, and follow-up. Reconcile the existing issue before
+creating or dispatching work. Keep one accountable owner and continue in
+that issue's thread through the [fleet bus](../../canon/FLEET.md#fleet-bus).
+
+Authentication, publishing, tool, or runtime failures do not change the
+task's classification, tracker, or owner. Record the non-secret blocker,
+prepared artifacts and exact source heads, remaining checks, and next
+accountable action on the existing Linear issue. Continue independent
+authorized work and use the existing company handoff path.
+
+Do not create a Roma task, duplicate, or execution relay for company work
+unless Tim explicitly requests that route for this work. Tool availability
+and a blocked company execution path are not routing authorization.
+
+Personal and mixed requests remain private under
+[PRIVATE_WORKFLOWS.md](../../scripts/backlog-orchestrator/PRIVATE_WORKFLOWS.md).
+Only an authorized company-only implementation slice enters Linear; private
+financial facts, credentials, and raw conversation context stay private.
+
+## Linear team creation
+
+Use the existing JOV, LYB, and SYM teams. For new product or repository
+categories, use `product:*` or `repo:*` labels on JOV. Keep existing issues on
+their teams.
+
+Before creating a team for a durable group of people, document its distinct
+workflow, cadence, or privacy need in a Linear issue. From the
+[shared registry checkout](https://github.com/JovieInc/ci/blob/main/guards/resources.mjs),
+run `node guards/resources.mjs can-create --kind linear-team` with `--name`,
+`--people-group-need` (`workflow`, `cadence`, or `privacy`), `--reason-issue`,
+and `--enroll-drift-guardrail` with the issue tracking enrollment. Stop if the
+check refuses the request or is unavailable. Confirm the team is enrolled in the
+[drift guardrail](https://linear.app/jovie/issue/JOV-13101) before writing to it.
+
 ## Issue Gating
 
 <!-- EVENT 2026-10-29: agent-ready retired -->

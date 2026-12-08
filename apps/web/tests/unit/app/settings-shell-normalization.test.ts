@@ -260,7 +260,6 @@ describe('settings shell normalization', () => {
     expect(sidebarSource).toContain(
       '<SettingsNavigation pathname={pathname} section={section} />'
     );
-    expect(sidebarSource).toContain("from './SettingsNavGroup'");
     // Keep Settings in the shared shell, with default SSR and a real import
     // boundary so operator routes do not eagerly ship Settings-only code.
     expect(sidebarSource).toMatch(

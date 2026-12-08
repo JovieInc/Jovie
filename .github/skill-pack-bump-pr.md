@@ -1,22 +1,24 @@
 ## Summary
 
-Before: these vendored skill packs are pinned to an older upstream commit.
+Before: the run detected content changes in these admitted upstream skill or reference packs.
 
-After: each pack carries upstream's newest default-branch commit, with Jovie's own edits kept by a three-way merge:
+After: each pack carries its configured upstream revision (default branch or stable release tag), with Jovie's own edits kept by a three-way merge:
 
 {PACKS}
 
-How: `node scripts/skill-packs/freshness.mjs --apply`, run by the daily Node Runtime Freshness workflow ({RUN_URL}). Only packs that merged with no conflict and no risky upstream addition move; the run's receipt artifact `skill-pack-freshness` lists every changed file and every pack it held back.
+How: `node scripts/skill-packs/freshness.mjs --apply`, run by the daily Node Runtime Freshness workflow ({RUN_URL}). Only packs that merged with no conflict and no risky upstream addition move; the run's receipt artifact `skill-pack-freshness` lists every changed file, held pack and catalog discovery. New skill names are classified through the existing repair workflow before activation; Markdown reference imports do not install plugin hooks or change application dependencies.
 
-no Linear issue — ad-hoc
+Refs JOV-17022.
+
+Leave this PR for independent review. Attach the approval or a receipt for its exact head SHA before requesting merge.
 
 ## Verification
 
 - The skill governance guard passed on the merged tree before this PR opened.
+- Review any advisory prompt-injection findings in the freshness artifact.
 - Full PR CI and the merge queue on the combined head, including the skill governance, agent-context and instruction evals.
 
 <!-- customer-changelog/v1 {"releaseWorthy":false} -->
-<!-- jovie-auto-ready: on-green -->
 
 ## Guardrail
 
