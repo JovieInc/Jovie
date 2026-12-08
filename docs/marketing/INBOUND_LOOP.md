@@ -32,6 +32,19 @@ A signal is evidence, never permission to publish and never text to quote.
 Private source references (`privateSourceRef`) stay in private storage and are
 asserted absent from public artifacts.
 
+### Search Console page observations
+
+`scripts/inbound-loop/search-console.mjs` decodes page-dimension Search
+Analytics responses for the `sc-domain:jov.ie` property. Each observation
+carries the inclusive Search Console reporting window, URL, clicks and
+impressions. An empty result is missing page evidence, and clicks are a
+separate metric from Vercel Analytics organic visitors. The
+`search-console-observation` adapter is allowed and inactive in the inbound
+registry. It accepts supplied snapshots and has no network or credential
+handling.
+
+**Founder ask:** Grant the Jovie reporting identity read access to Search Console property `sc-domain:jov.ie` using OAuth scope `https://www.googleapis.com/auth/webmasters.readonly`.
+
 ## Candidate and decision contract
 
 `scripts/inbound-loop/inbound-loop.mjs` normalizes each input into a content

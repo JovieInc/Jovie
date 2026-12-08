@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   assertNoPrivateLeakage,
@@ -13,7 +14,18 @@ import {
   selectQueue,
   validateRegistry,
 } from './inbound-loop.mjs';
+import {
+  decodeSearchConsolePages,
+  readSearchConsolePages,
+  SEARCH_CONSOLE_SOURCE,
+} from './search-console.mjs';
 
+const searchConsoleFixture = JSON.parse(
+  readFileSync(
+    new URL('./search-console.fixture.json', import.meta.url),
+    'utf8'
+  )
+);
 const registry = loadRegistry();
 
 const demandInput = {
@@ -319,5 +331,88 @@ test('legacy corpus fallback deduplicates only a complete matching audience, rea
   assert.equal(
     decide({ ...legacy, audience: 'Independent ARTISTS.' }).decision,
     'update-or-merge'
+  );
+});
+
+test('Search Console fixture decodes page counts and stays inactive by default', () => {
+  const snapshot = decodeSearchConsolePages(searchConsoleFixture);
+  assert.deepEqual(snapshot, [
+    {
+      sourceType: SEARCH_CONSOLE_SOURCE,
+      property: 'sc-domain:jov.ie',
+      url: 'https://jov.ie/alternatives/linkfire',
+      startDate: '2026-11-06',
+      endDate: '2026-12-05',
+      clicks: 2,
+      impressions: 18,
+    },
+    {
+      sourceType: SEARCH_CONSOLE_SOURCE,
+      property: 'sc-domain:jov.ie',
+      url: 'https://jov.ie/solutions/djs',
+      startDate: '2026-11-06',
+      endDate: '2026-12-05',
+      clicks: 0,
+      impressions: 5,
+    },
+  ]);
+  assert.ok(registry.adapters.demand.allowed.includes(SEARCH_CONSOLE_SOURCE));
+  assert.deepEqual(readSearchConsolePages(searchConsoleFixture), []);
+
+  const enabled = structuredClone(registry);
+  enabled.adapters.demand.active.push(SEARCH_CONSOLE_SOURCE);
+  assert.deepEqual(
+    readSearchConsolePages(searchConsoleFixture, enabled),
+    snapshot
+  );
+  enabled.adapters.demand.allowed = ['customer-question'];
+  assert.throws(
+    () => readSearchConsolePages(searchConsoleFixture, enabled),
+    /not authorized/
+  );
+});
+
+test('Search Console snapshots distinguish no rows from invalid evidence', () => {
+  const decodeResponse = response =>
+    decodeSearchConsolePages({
+      ...searchConsoleFixture,
+      response: { responseAggregationType: 'byPage', ...response },
+    });
+  const row = searchConsoleFixture.response.rows[0];
+  assert.deepEqual(decodeResponse({}), []);
+  assert.throws(
+    () => decodeResponse({ responseAggregationType: 'byProperty' }),
+    /response/
+  );
+  assert.throws(() => decodeResponse({ error: {} }), /response/);
+  assert.throws(() => decodeResponse({ rows: [row, row] }), /unique canonical/);
+  assert.throws(
+    () =>
+      decodeResponse({ rows: [{ ...row, keys: ['https://other.example/'] }] }),
+    /unique canonical/
+  );
+  assert.throws(
+    () => decodeResponse({ rows: [{ ...row, keys: [...row.keys, 'query'] }] }),
+    /unique canonical/
+  );
+  assert.throws(
+    () => decodeResponse({ rows: [{ ...row, clicks: 19 }] }),
+    /counts/
+  );
+  assert.throws(
+    () =>
+      decodeSearchConsolePages({
+        ...searchConsoleFixture,
+        property: 'sc-domain:other.example',
+      }),
+    /property/
+  );
+  assert.throws(
+    () =>
+      decodeSearchConsolePages({
+        ...searchConsoleFixture,
+        startDate: '2026-11-31',
+      }),
+    /date range/
   );
 });
