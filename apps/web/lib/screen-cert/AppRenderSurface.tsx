@@ -51,6 +51,11 @@ const SettingsConnectorsRenderFixture = dynamic(() =>
     mod => mod.SettingsConnectorsRenderFixture
   )
 );
+const SettingsAudienceRenderFixture = dynamic(() =>
+  import('./SettingsAudienceRenderFixture').then(
+    mod => mod.SettingsAudienceRenderFixture
+  )
+);
 
 export function AppRenderSurface({
   surfaceId,
@@ -68,5 +73,7 @@ export function AppRenderSurface({
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
   if (surfaceId === 'settings-connectors')
     return <SettingsConnectorsRenderFixture />;
+  if (surfaceId === 'settings-audience')
+    return <SettingsAudienceRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }

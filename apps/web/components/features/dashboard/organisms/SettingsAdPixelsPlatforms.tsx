@@ -86,7 +86,6 @@ function TestEventButton({
         size='sm'
         disabled={status === 'loading'}
         onClick={handleTest}
-        className='h-7 px-2.5 text-2xs'
       >
         {status === 'loading' ? 'Testing...' : 'Test'}
       </Button>
@@ -196,7 +195,6 @@ export function PlatformSection({
             value={pixelIdValue}
             onChange={e => onPixelIdChange(e.target.value)}
             placeholder={pixelIdPlaceholder}
-            className='text-app'
           />
         </div>
 
@@ -207,7 +205,7 @@ export function PlatformSection({
           >
             {tokenLabel}
           </label>
-          <div className='relative'>
+          <div className='flex items-center gap-2'>
             <Input
               type={showToken ? 'text' : 'password'}
               id={tokenName}
@@ -215,12 +213,12 @@ export function PlatformSection({
               value={tokenValue}
               onChange={e => onTokenChange(e.target.value)}
               placeholder={tokenPlaceholder}
-              className='pr-10 text-app'
+              className='min-w-0 flex-1'
             />
             <PlainButton
               type='button'
               onClick={() => setShowToken(!showToken)}
-              className='absolute inset-y-0 right-0 flex items-center pr-3 text-tertiary-token transition-colors hover:text-primary-token'
+              className='shrink-0 text-tertiary-token transition-colors hover:text-primary-token'
               aria-label={tokenVisibilityLabel}
               aria-pressed={showToken}
               aria-controls={tokenName}

@@ -160,7 +160,7 @@ describe('ConnectorCard certificate', () => {
       />
     );
     expect(
-      screen.getByRole('status', { name: 'Gmail status: Not connected' })
+      screen.getByRole('status', { name: 'Gmail status: Unavailable' })
     ).toBeInTheDocument();
     expect(
       screen.queryByTestId('connector-detail-gmail')

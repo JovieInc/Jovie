@@ -53,6 +53,10 @@ const SURFACES: Readonly<
     testId: 'settings-connectors-render-fixture',
     text: ['Connected accounts'],
   },
+  'settings-audience': {
+    testId: 'settings-audience-render-fixture',
+    text: ['Pixel tracking', 'Facebook Conversions API'],
+  },
 };
 
 test('every app render surface has visual evidence', () => {

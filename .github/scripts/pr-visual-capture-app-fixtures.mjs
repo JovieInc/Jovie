@@ -4,12 +4,17 @@ import {
   prepareHomeSurveyCapture,
 } from './pr-visual-capture-home-survey.mjs';
 import {
+  prepareSettingsAudience,
+  prepareSettingsConnectors,
+} from './pr-visual-capture-settings-fixtures.mjs';
+import {
   CHAT_TOOL_RESULT_CAPTURE_ROUTE,
   FOUNDER_FUNNEL_CAPTURE_ROUTE,
   HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
+  SETTINGS_AUDIENCE_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
@@ -310,38 +315,6 @@ async function preparePresenceConnections(page, timeout) {
   };
 }
 
-/**
- * Actual Integrations section: a usable YouTube Connect path plus a Spotify
- * deployment_setup row that must not offer Connect (JOV-7363).
- */
-async function prepareSettingsConnectors(page, timeout) {
-  const fixture = visible(
-    page.getByTestId('settings-connectors-render-fixture')
-  );
-  await fixture.waitFor({ state: 'visible', timeout });
-  await visible(
-    fixture.getByText('Connected accounts', { exact: true })
-  ).waitFor({
-    state: 'visible',
-    timeout,
-  });
-  await visible(fixture.getByTestId('connector-setup-notice')).waitFor({
-    state: 'visible',
-    timeout,
-  });
-  await visible(
-    fixture.getByRole('button', { name: 'Connect YouTube', exact: true })
-  ).waitFor({ state: 'visible', timeout });
-  if (await fixture.getByRole('button', { name: 'Connect Spotify' }).count())
-    throw new Error('Setup-unavailable Spotify still offered Connect');
-  if (await fixture.getByText(/coming soon/i).count())
-    throw new Error('Integrations rendered coming-soon dead-end copy');
-  return {
-    state: 'settings-connectors-setup-truth',
-    presentationOnly: true,
-  };
-}
-
 async function prepareLibraryDocumentsCapture(page, timeout) {
   const fixture = page.getByTestId('library-documents-render-fixture');
   const pinned = fixture.getByRole('button', {
@@ -420,6 +393,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return preparePresenceConnections(page, timeout);
   if (route === SETTINGS_CONNECTORS_CAPTURE_ROUTE)
     return prepareSettingsConnectors(page, timeout);
+  if (route === SETTINGS_AUDIENCE_CAPTURE_ROUTE)
+    return prepareSettingsAudience(page, timeout);
   return null;
 }
 
@@ -494,6 +469,11 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === SETTINGS_CONNECTORS_CAPTURE_ROUTE)
     return (
       observed?.state === 'settings-connectors-setup-truth' &&
+      observed.presentationOnly === true
+    );
+  if (route === SETTINGS_AUDIENCE_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'settings-audience-pixels-truth' &&
       observed.presentationOnly === true
     );
   return true;

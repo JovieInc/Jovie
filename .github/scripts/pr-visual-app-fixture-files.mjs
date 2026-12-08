@@ -1,3 +1,8 @@
+export const SETTINGS_AUDIENCE_CAPTURE_ROUTE =
+  '/renders/surfaces/settings-audience';
+export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
+  '/renders/surfaces/settings-connectors';
+
 // File sets for the app components the PR visual capture renders with
 // explicit fixture state through /renders/surfaces/[surface]
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
@@ -50,6 +55,16 @@ export const SETTINGS_CONNECTORS_CAPTURE_FILES = new Set([
   'apps/web/components/features/connectors/ConnectorCard.tsx',
   'apps/web/lib/connectors/registry.ts',
   'apps/web/lib/screen-cert/SettingsConnectorsRenderFixture.tsx',
+]);
+// Settings → Audience: pixel tracking section with plan gate and platforms.
+export const SETTINGS_AUDIENCE_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/organisms/SettingsAdPixelsPlatforms.stories.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsAdPixelsPlatforms.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsAdPixelsSection.stories.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsAdPixelsSection.tsx',
+  'apps/web/components/features/dashboard/organisms/useSettingsAdPixelsAccess.ts',
+  'apps/web/components/molecules/settings/SettingsPlanGateLabel.tsx',
+  'apps/web/lib/screen-cert/SettingsAudienceRenderFixture.tsx',
 ]);
 export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
