@@ -2,9 +2,11 @@
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
@@ -17,6 +19,7 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
+  ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
@@ -28,11 +31,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
-  // Canonical marketing assembler: page-spec schema + loader, no standalone paint.
-  'apps/web/lib/content-records/page-spec.ts',
-  'apps/web/lib/marketing/loadMarketingPageSpec.ts',
-  'apps/web/data/marketing/marketingAssembler.ts',
-  'apps/web/data/marketing/pageSpecSeeds.ts',
+  ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
   // Release policy, revision events, and rights planning return data without markup.
@@ -298,8 +297,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
-  // Cmd+K and slash command registry: labels and hrefs only; palette UIs capture separately.
-  'apps/web/lib/commands/registry.ts',
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
