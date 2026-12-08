@@ -41,6 +41,9 @@ describe('design-taste-jury rubric', () => {
     }
     expect(prompt).toContain('before/after');
     expect(prompt).toContain('criteria');
+    expect(prompt).toContain(
+      'fail the motion criterion for visible jitter or motion that pulls attention away from the focal point'
+    );
     expect(prompt).toContain('objective: false');
     expect(prompt).toContain(
       'Do not infer timing or smoothness from still screenshots'
