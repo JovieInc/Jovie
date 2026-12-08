@@ -78,10 +78,10 @@ const OPERATIONAL_PANEL_MARKERS = [
 ] as const;
 
 describe('JOV-4639 admin settings are owned by their workspace', () => {
-  it('keeps /settings/admin as a redirect-only pointer to Ops', () => {
+  it('keeps /settings/admin as a redirect-only pointer to Ovie Home', () => {
     const source = readFileSync(SETTINGS_ADMIN_PAGE, 'utf8');
 
-    expect(source).toContain('redirect(APP_ROUTES.ADMIN_OPS)');
+    expect(source).toContain('redirect(APP_ROUTES.ADMIN_NOW)');
     expect(source).toContain('routeContext.dashboardData.isAdmin');
     expect(source).not.toContain('WaitlistSettingsPanel');
     expect(source).not.toContain('CampaignSettingsPanel');
@@ -89,11 +89,12 @@ describe('JOV-4639 admin settings are owned by their workspace', () => {
     expect(source).not.toContain('SettingsToggleRow');
   });
 
-  it('renders the one HUD at the Ops URL', () => {
+  it('redirects the legacy Ops URL to Ovie Home', () => {
     const opsPage = readFileSync(OPS_PAGE, 'utf8');
 
-    expect(opsPage).toContain('return HudPage({ searchParams });');
-    expect(opsPage).not.toContain('OperationalControlPanel');
+    expect(opsPage).toContain('ADMIN_LEGACY_REDIRECT_MAP');
+    expect(opsPage).toContain('redirect(');
+    expect(opsPage).not.toContain('HudPage');
   });
 
   it('mounts campaign defaults in Growth advanced settings and waitlist defaults in People', () => {

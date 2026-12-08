@@ -1,5 +1,12 @@
 import type { Metadata } from 'next';
-import { OutboundWorkspace } from '@/components/features/admin/outbound/OutboundWorkspace';
+import { redirect } from 'next/navigation';
+import type { SearchParams } from 'nuqs/server';
+import {
+  ADMIN_LEGACY_REDIRECT_MAP,
+  buildAdminGrowthHref,
+  searchParamsFromRecord,
+} from '@/constants/admin-navigation';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 
@@ -7,17 +14,19 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Outbound',
-  description: 'Certify potential outbound artists and approve every message.',
+  description: 'Redirect to growth outreach.',
   robots: NOINDEX_ROBOTS,
 };
 
-/**
- * /app/ov/outbound — Tim reviews potential outbound artists, certifies their
- * facts, and approves each target and message revision. Nothing sends from
- * here; the send paths refuse anything not approved at the exact revision.
- */
-export default async function AdminOutboundPage() {
+export default async function AdminOutboundRedirectPage({
+  searchParams,
+}: Readonly<{
+  searchParams?: Promise<SearchParams>;
+}>) {
   await requireCurrentAdminPageAccess();
-
-  return <OutboundWorkspace />;
+  const params = searchParamsFromRecord(await searchParams);
+  const fallback = ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_OUTBOUND].href;
+  redirect(
+    params.size > 0 ? buildAdminGrowthHref('outreach', params) : fallback
+  );
 }

@@ -39,11 +39,11 @@ describe('feature flags shell normalization', () => {
     expect(source).not.toContain('getCurrentUserEntitlements');
   });
 
-  it('keeps the canonical operational feature-flags surface under admin', () => {
+  it('redirects the legacy admin features path to the feature registry', () => {
     const source = readFileSync(ADMIN_FEATURES_PAGE, 'utf8');
 
-    expect(source).toContain('AdminFeaturesTable');
-    expect(source).toContain("testId='admin-features-page'");
-    expect(source).toContain("title='Features'");
+    expect(source).toContain('ADMIN_LEGACY_REDIRECT_MAP');
+    expect(source).toContain('redirect(');
+    expect(source).not.toContain('AdminFeaturesTable');
   });
 });

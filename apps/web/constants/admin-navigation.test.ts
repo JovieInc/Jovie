@@ -22,6 +22,22 @@ describe('founder certification navigation', () => {
   });
 });
 
+describe('Ovie reductive redirects (JOV-16977)', () => {
+  it('folds duplicate operator surfaces into survivors', () => {
+    expect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_OPS].href).toBe(
+      APP_ROUTES.ADMIN_NOW
+    );
+    expect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_CHAT].href).toBe(
+      APP_ROUTES.ADMIN_NOW
+    );
+    expect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_FEATURES].href).toBe(
+      APP_ROUTES.ADMIN_FEATURE_REGISTRY
+    );
+    expect(ADMIN_NAV_REGISTRY.some(item => item.id === 'ops')).toBe(false);
+    expect(ADMIN_NAV_REGISTRY.some(item => item.id === 'outbound')).toBe(false);
+  });
+});
+
 describe('Ovie Inbox navigation', () => {
   it('folds the legacy Needs You workspace into Inbox', () => {
     expect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_NEEDS_YOU]).toEqual({
