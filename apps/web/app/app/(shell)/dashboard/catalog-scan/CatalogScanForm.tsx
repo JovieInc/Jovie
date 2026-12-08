@@ -20,19 +20,29 @@ function ProviderCatalog({
 }) {
   return (
     <section className='min-w-0'>
-      <h2 className='text-app font-medium text-primary-token'>{name}</h2>
+      <h2 className='text-balance text-app font-medium text-primary-token'>
+        {name}
+      </h2>
       {result.status === 'disconnected' && (
-        <p>No {name} artist is linked to this profile.</p>
+        <p className='text-pretty'>
+          No {name} artist is linked to this profile.
+        </p>
       )}
       {result.status === 'unavailable' && (
-        <p>{name} is unavailable. Try scanning again later.</p>
+        <p className='text-pretty'>
+          {name} is unavailable. Try scanning again later.
+        </p>
       )}
       {result.status === 'loaded' &&
         (result.releases.length === 0 ? (
-          <p>No releases found on {name}.</p>
+          <p className='text-pretty'>No releases found on {name}.</p>
         ) : (
           <>
-            {result.limited && <p>Showing up to the first 25 releases.</p>}
+            {result.limited && (
+              <p className='text-pretty'>
+                Showing up to the first 25 releases.
+              </p>
+            )}
             <ul className='mt-2 divide-y divide-subtle'>
               {result.releases.map(release => (
                 <li
@@ -89,9 +99,13 @@ export function CatalogScanForm({
           {pending && 'Scanning linked catalogs…'}
           {!pending && result?.status === 'scanned' && 'Catalog scan finished.'}
         </p>
-        {!canScan && <p>Select an artist profile to start a scan.</p>}
+        {!canScan && (
+          <p className='text-pretty'>
+            Select an artist profile to start a scan.
+          </p>
+        )}
         {result?.status === 'profile-changed' && (
-          <p role='alert'>
+          <p className='text-pretty' role='alert'>
             The active profile is unavailable or has changed. Refresh the page
             and try again.
           </p>
