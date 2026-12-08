@@ -104,8 +104,12 @@ test('every enroll, dequeue, and auto-merge copy matches the canonical set', () 
   assert.doesNotMatch(enrollScript, /CLEARED stale lane-fix-red/);
   assert.doesNotMatch(enrollScript, /name: 'lane-fix-red'/);
   const relaySource = readFileSync('scripts/lanes/pr_events.py', 'utf8');
+  const staleEnrollLabels = readFileSync(
+    'scripts/lanes/stale_enroll_labels.py',
+    'utf8'
+  );
   assert.match(relaySource, /LANE_FIX_RED = PREFIX \+ "red"/);
-  assert.match(relaySource, /labels\/\{LANE_FIX_RED\}/);
+  assert.match(staleEnrollLabels, /labels\/\{pe\.LANE_FIX_RED\}/);
   const relayWorkflow = readWorkflow('lane-fix-relay.yml');
   assert.equal(relayWorkflow.jobs.relay.permissions.issues, 'write');
   assert.equal(relayWorkflow.jobs.relay.permissions['pull-requests'], 'write');
