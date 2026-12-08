@@ -354,7 +354,6 @@ storyRoutes.set(
   'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
   '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
 );
-
 const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
 const documentsStory =
   '/iframe.html?id=app-library-release-document-attachment';
