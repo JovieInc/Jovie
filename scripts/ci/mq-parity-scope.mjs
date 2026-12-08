@@ -29,8 +29,15 @@ const REMAINING_INPUTS =
   /^(?:apps\/|packages\/|\.github\/|pnpm-lock\.yaml$|package\.json$|turbo\.json$|tsconfig|DESIGN\.md$|design\.tokens\.json$|biome\.json|\.nvmrc$|\.npmrc$|scripts\/(?:invariants\/|pen-review\/|design-|component-))/;
 
 /**
+ * Paths that select the Storybook Surface Matrix parity twin on the source PR.
+ * Aligns with merge_group ci-storybook-surfaces (run_web product lane + packages).
+ */
+const STORYBOOK_SURFACES_INPUTS =
+  /^(?:apps\/web\/|packages\/(?:ui|extension|observability-ingest|canary-otp|mesh-hub)\/|workers\/(?:prod-liveness|cron-hub)\/|pnpm-lock\.yaml$|package\.json$|turbo\.json$|\.nvmrc$|scripts\/ci\/storybook-surface-matrix\.mjs$)/;
+
+/**
  * @param {readonly string[]} files
- * @returns {{ typecheck: boolean, remaining: boolean }}
+ * @returns {{ typecheck: boolean, remaining: boolean, storybook_surfaces: boolean }}
  */
 export function selectMqParityScope(files) {
   return {
@@ -42,6 +49,10 @@ export function selectMqParityScope(files) {
     ),
     remaining: files.some(
       file => REMAINING_INPUTS.test(file) || MQ_PARITY_TOOLING.test(file)
+    ),
+    storybook_surfaces: files.some(
+      file =>
+        STORYBOOK_SURFACES_INPUTS.test(file) || MQ_PARITY_TOOLING.test(file)
     ),
   };
 }

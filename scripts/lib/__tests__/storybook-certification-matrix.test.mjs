@@ -12,6 +12,7 @@ import { delimiter, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { STORYBOOK_MATRIX_SPECS } from '../../ci/storybook-surface-matrix.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 /** @typedef {{name?: string, run?: string, 'continue-on-error'?: boolean, env?: Record<string, string>}} Step */
@@ -75,9 +76,10 @@ function runMatrixMember(shard, exitCode = 0) {
 
 describe('combined-head Storybook certification deduplication', () => {
   it('keeps exactly the pre-shard browser spec union', () => {
-    expect(
-      matrixStep.run.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-    ).toEqual([
+    expect(matrixStep.run).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
+    );
+    expect([...STORYBOOK_MATRIX_SPECS]).toEqual([
       'tests/e2e/storybook-agent-status.spec.ts',
       'tests/e2e/storybook-chat-composer-streaming.spec.ts',
       'tests/e2e/storybook-destructive-button.spec.ts',

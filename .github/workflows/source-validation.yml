@@ -1353,6 +1353,7 @@ jobs:
               printf '%s\n' \
                 "console.log('typecheck=false')" \
                 "console.log('remaining=false')" \
+                "console.log('storybook_surfaces=false')" \
                 >"$tool_root/scripts/ci/mq-parity-scope.mjs"
             fi
           fi
@@ -1805,10 +1806,83 @@ jobs:
       actions: read
       contents: read
     uses: ./.github/workflows/pr-visual-review.yml
+  storybook-surfaces:
+    name: Storybook Surface Matrix (PR parity)
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
+    timeout-minutes: 45
+    needs: [source-base]
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - &quota-client-storybook
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch head and base history only
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+      - name: Select Storybook surface parity scope
+        id: scope
+        env:
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/mq-parity-scope.mjs "$BASE_SHA" | tee "$RUNNER_TEMP/mq-parity-scope.txt"
+          grep -q '^storybook_surfaces=true$' "$RUNNER_TEMP/mq-parity-scope.txt" && selected=true || selected=false
+          echo "selected=$selected" >> "$GITHUB_OUTPUT"
+      - name: Record non-applicable Storybook surface parity
+        if: steps.scope.outputs.selected != 'true'
+        run: echo 'Storybook surface matrix not selected for this diff; non-applicable receipt recorded.'
+      - name: Setup Node.js and pnpm
+        if: steps.scope.outputs.selected == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Playwright (Chromium)
+        if: steps.scope.outputs.selected == 'true'
+        uses: ./.github/actions/setup-playwright
+      - name: Start Storybook dev server
+        if: steps.scope.outputs.selected == 'true'
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          nohup pnpm exec storybook dev -p 6006 --no-open \
+            > "$RUNNER_TEMP/storybook-dev.log" 2>&1 &
+          echo "STORYBOOK_PID=$!" >> "$GITHUB_ENV"
+        env:
+          CI: true
+          JOVIE_STORYBOOK_MANUAL_AXE: '1'
+      - name: Run Storybook surface matrix parity twin
+        if: steps.scope.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          trap 'kill "$STORYBOOK_PID" 2>/dev/null || true
+            echo "::group::Storybook dev server log"
+            cat "$RUNNER_TEMP/storybook-dev.log" 2>/dev/null || true
+            echo "::endgroup::"' EXIT
+          node scripts/ci/storybook-surface-matrix.mjs
+        env:
+          STORYBOOK_SHARD: pr-twin
+          STORYBOOK_BASE_URL: http://localhost:6006
+          CI: true
+          JOVIE_STORYBOOK_MANUAL_AXE: '1'
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true'
   ready:
     name: PR Ready
     if: ${{ always() }}
-    needs: [deterministic, security, migration, coverage, unit, a11y, visual, source-base]
+    needs: [deterministic, security, migration, coverage, unit, a11y, visual, storybook-surfaces, source-base]
     runs-on: ${{ fromJSON(vars.RUNNER_READY || '"ubuntu-latest"') }}
     permissions:
       contents: read
@@ -1820,7 +1894,7 @@ jobs:
           SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
-          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+          test "$RESULTS" = 'success,success,success,success,success,success,success,success,success'
           [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach

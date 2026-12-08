@@ -30,10 +30,12 @@ test('docs-only changes allocate no MQ parity work', () => {
   assert.deepEqual(selectMqParityScope(['docs/guide.md']), {
     typecheck: false,
     remaining: false,
+    storybook_surfaces: false,
   });
   assert.deepEqual(selectMqParityScope([]), {
     typecheck: false,
     remaining: false,
+    storybook_surfaces: false,
   });
 });
 
@@ -301,6 +303,21 @@ test('older PR heads skip the twin when base also lacks MQ parity tools', () => 
   }
 });
 
+test('web product sources select the Storybook surface parity twin', () => {
+  assert.equal(
+    selectMqParityScope(['apps/web/foo.tsx']).storybook_surfaces,
+    true
+  );
+  assert.equal(
+    selectMqParityScope(['packages/ui/button.tsx']).storybook_surfaces,
+    true
+  );
+  assert.equal(
+    selectMqParityScope(['docs/guide.md']).storybook_surfaces,
+    false
+  );
+});
+
 test('queue parity policy maps ci-fast typecheck and remaining shards to the source twin', () => {
   const policy = JSON.parse(
     readFileSync(
@@ -324,6 +341,25 @@ test('queue parity policy maps ci-fast typecheck and remaining shards to the sou
     policy.exemptions.some(e => e.job === 'ci.yml#ci-fast-remaining-shards'),
     false
   );
+  assert.deepEqual(policy.parity['ci.yml#ci-storybook-surfaces'], {
+    pr: 'source-validation.yml#storybook-surfaces',
+    command: 'node scripts/ci/storybook-surface-matrix.mjs',
+  });
+  assert.equal(
+    policy.exemptions.some(e => e.job === 'ci.yml#ci-storybook-surfaces'),
+    false
+  );
+  const root = resolve(import.meta.dirname, '../..');
+  const workflow = load(
+    readFileSync(join(root, '.github/workflows/source-validation.yml'), 'utf8')
+  );
+  const storybookJob = workflow.jobs['storybook-surfaces'];
+  assert.ok(storybookJob, 'storybook-surfaces job missing');
+  assert.match(
+    JSON.stringify(storybookJob.steps),
+    /storybook-surface-matrix\.mjs/
+  );
+  assert.ok(workflow.jobs.ready.needs.includes('storybook-surfaces'));
   const remainingFanIn = policy.exemptions.find(
     e => e.job === 'ci.yml#ci-fast-remaining'
   );

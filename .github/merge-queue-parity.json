@@ -41,6 +41,10 @@
     "ci.yml#ci-fast-remaining-shards": {
       "pr": "source-validation.yml#unit",
       "command": "node scripts/ci-fast-lanes.mjs"
+    },
+    "ci.yml#ci-storybook-surfaces": {
+      "pr": "source-validation.yml#storybook-surfaces",
+      "command": "node scripts/ci/storybook-surface-matrix.mjs"
     }
   },
   "exemptions": [
@@ -174,13 +178,6 @@
       "job": "ci.yml#ci-typecheck-ovie",
       "kind": "gap",
       "reason": "The Ovie typecheck runs only in the queue; no PR job runs the same command.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-storybook-surfaces",
-      "kind": "gap",
-      "reason": "The Storybook surface matrix and the extension, ingest, canary and mesh package checks run only in the queue.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },
