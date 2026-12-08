@@ -217,7 +217,7 @@ describe('CmdKPalette', () => {
     expect(results).toHaveClass('overflow-y-scroll');
   });
 
-  it('opens Contacts exactly once when its result is clicked', async () => {
+  it('opens Audience exactly once when its result is clicked', async () => {
     const onOpenChange = vi.fn();
     pushMock.mockClear();
     render(<MainPlaneHarness onOpenChange={onOpenChange} />);
@@ -226,10 +226,16 @@ describe('CmdKPalette', () => {
     });
     await userEvent.setup().click(
       screen.getByRole('option', {
-        name: segmentedAccessibleName('Contacts', 'Open your contacts.', '⌘1'),
+        name: segmentedAccessibleName(
+          'Audience',
+          'Open your audience — visitors, subscribers, and contacts.',
+          '⌘1'
+        ),
       })
     );
-    expect(pushMock).toHaveBeenCalledExactlyOnceWith(APP_ROUTES.CONTACTS);
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith(
+      APP_ROUTES.CONTACTS_AUDIENCE
+    );
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 

@@ -167,6 +167,8 @@ export interface NavCommand {
   };
   /** Optional shortcut hint rendered on the cmd+k row. */
   readonly shortcutLabel?: string;
+  /** Extra query tokens (e.g. retired labels) — never shown as the row label. */
+  readonly searchKeywords?: readonly string[];
 }
 
 export type Command = SkillCommand | NavCommand;
@@ -210,7 +212,8 @@ function nav(
   description: string,
   iconName: string,
   href: string,
-  keyboardShortcut?: NavCommand['keyboardShortcut']
+  keyboardShortcut?: NavCommand['keyboardShortcut'],
+  searchKeywords?: NavCommand['searchKeywords']
 ): NavCommand {
   return {
     kind: 'nav',
@@ -221,6 +224,7 @@ function nav(
     surfaces: CMDK_ONLY,
     href,
     ...(keyboardShortcut ? { keyboardShortcut } : {}),
+    ...(searchKeywords?.length ? { searchKeywords } : {}),
   };
 }
 
@@ -281,7 +285,7 @@ export function buildCommands(
       'Share feedback, report a bug, or request a feature.',
       'MessageSquare'
     ),
-    // Sidebar order first (Home, Identity, Work, Contacts, Audience), same icons.
+    // Primary rail order first (Home, Profile, Work, Audience), same icons.
     nav(
       'go-home',
       'Home',
@@ -306,18 +310,13 @@ export function buildCommands(
       { id: 'nav-releases', firstKey: 'g', secondKey: 'r' }
     ),
     nav(
-      'go-contacts',
-      'Contacts',
-      'Open your contacts.',
-      'Contact',
-      APP_ROUTES.CONTACTS
-    ),
-    nav(
       'go-audience',
       'Audience',
-      'People who visited, subscribed, or are in your contacts.',
+      'Open your audience — visitors, subscribers, and contacts.',
       'Users',
-      APP_ROUTES.CONTACTS_AUDIENCE
+      APP_ROUTES.CONTACTS_AUDIENCE,
+      undefined,
+      ['Contacts']
     ),
     nav(
       'go-profile',
