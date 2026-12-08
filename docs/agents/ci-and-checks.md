@@ -15,6 +15,6 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 
 ## Agent PR first-attempt invariants
 
-`scripts/agent-context/first-attempt-invariants.mjs` scans the first commit on `cursor/*` pull request branches against deterministic regexes for core invariants (pre-generation, every-layer fixes, task essentials). Run `pnpm agent-context:first-attempt`; output lands in `artifacts/metrics/first-attempt-invariants.json`. CI runs the same scan as an optional, non-blocking step on the risk classifier job (`|| true` on the step) so merge queue throughput is unaffected while metrics accrue.
+`scripts/agent-context/first-attempt-invariants.mjs` scans the first commit on `cursor/*` pull request branches against deterministic regexes for core invariants (pre-generation, every-layer fixes, task essentials). Run `pnpm agent-context:first-attempt`; it writes generated metrics JSON under `artifacts/metrics/` (not committed). CI runs the same scan as an optional, non-blocking step on the risk classifier job (`|| true` on the step) so merge queue throughput is unaffected while metrics accrue.
 
 Company canon: JovieInc/ci canon/COMPANY.md.
