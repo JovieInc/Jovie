@@ -29,6 +29,13 @@ export function checkEvalFixture(t) {
   mkdirSync(resolve(dir, 'canon'), { recursive: true });
   writeFileSync(resolve(dir, 'canon/OPERATING_SYSTEM.md'), '# OS\n');
   writeFileSync(resolve(dir, 'canon/FLEET.md'), '# Fleet\n');
+  mkdirSync(resolve(dir, '.claude/skills/vercel-ecosystem'), {
+    recursive: true,
+  });
+  writeFileSync(
+    resolve(dir, '.claude/skills/vercel-ecosystem/SKILL.md'),
+    '# Valid\n'
+  );
   writeFileSync(
     resolve(dir, 'CLAUDE.md'),
     readFileSync(resolve(root, 'AGENTS.md'))
