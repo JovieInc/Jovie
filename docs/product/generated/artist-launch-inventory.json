@@ -7547,6 +7547,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/drop/[token]/route.ts",
+      "kind": "handler",
+      "route": "/drop/[token]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/error/user-creation-failed/page.tsx",
       "kind": "page",
       "route": "/error/user-creation-failed",
