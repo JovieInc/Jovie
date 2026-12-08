@@ -19,6 +19,7 @@ export const WORK_IA_NAV_CAPTURE_FILES = [
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
   'apps/web/components/features/dashboard/dashboard-nav/shell-nav-helpers.ts',
   'apps/web/lib/app-shell/sidebar-ia.ts',
+  'apps/web/lib/app-shell/workspaces.ts',
   'apps/web/components/organisms/UnifiedSidebar.tsx',
   'apps/web/components/features/dashboard/dashboard-nav/config.ts',
   'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
