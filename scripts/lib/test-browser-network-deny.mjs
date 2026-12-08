@@ -2,7 +2,7 @@ import { hostAllowed, networkError } from './test-network-policy.mjs';
 
 /**
  * @typedef {{request: () => {url: () => string}, fallback: () => void | Promise<void>, abort: (reason: string) => void | Promise<void>}} DenyRoute
- * @typedef {{route: (pattern: string, handler: (route: DenyRoute) => Promise<void>) => Promise<void>}} DenyContext
+ * @typedef {{route: (pattern: string, handler: (route: DenyRoute) => Promise<void>) => Promise<unknown>}} DenyContext
  */
 /** @param {DenyContext} context @param {string} file @param {(error: Error) => void} [onBlocked] */
 export async function installBrowserNetworkDeny(
