@@ -34,7 +34,15 @@ test('pre-push-gate.sh is executable and documents escape hatch', () => {
   chmodSync(gateScript, 0o755);
 });
 
-test('pre-push-gate.sh skips when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
+test('pre-push-gate.sh skips slow checks when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
+  const source = readFileSync(gateScript, 'utf8');
+  const top = source.split('\nrun_lint() {', 1)[0];
+  const size = top.indexOf('node scripts/hooks/pr-size-local.mjs');
+  const company = top.indexOf('bash scripts/hooks/company-size-local.sh');
+  const skip = top.indexOf('if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]');
+  assert.ok(size >= 0 && company >= 0 && skip >= 0, top);
+  assert.ok(size < skip && company < skip, 'size checks must precede the skip');
+
   const result = runGate(['lint'], { JOVIE_SKIP_PRE_PUSH_GATE: '1' });
   const output = `${result.stdout}\n${result.stderr}`;
 
@@ -76,7 +84,6 @@ test('publication remains policy gated without running affected tests', () => {
   assert.match(publication, /scan-secrets\.sh publication origin\/main/);
   assert.match(publication, /policy-gate-liveness\.mjs/);
   assert.match(publication, /node scripts\/company-guards\/size\.mjs/);
-  // Dec 7: PR size and size-500 moved ahead of the escape hatch (checked below).
   assert.doesNotMatch(publication, /automation-verify|run_affected/);
   assert.match(publication, /bash scripts\/hooks\/biome-pre-push\.sh/);
   assert.doesNotMatch(publication, /typecheck|coverage|biome check \./);
@@ -86,7 +93,6 @@ test('affected pushes run the company size ratchet before heavier checks', () =>
   const source = readFileSync(gateScript, 'utf8');
   const affected = source.split('run_affected() {', 2)[1].split('\n}', 1)[0];
   assert.match(affected, /node scripts\/company-guards\/size\.mjs/);
-  // Dec 7: PR size and size-500 moved ahead of the escape hatch (checked below).
   assert.match(
     affected,
     /node scripts\/company-guards\/size\.mjs[\s\S]*run_lint/
@@ -489,14 +495,4 @@ fi
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test('PR Size Guard cap and size-500 run before the JOVIE_SKIP_PRE_PUSH_GATE escape hatch', () => {
-  const source = readFileSync(gateScript, 'utf8');
-  const top = source.split('\nrun_lint() {', 1)[0];
-  const size = top.indexOf('node scripts/hooks/pr-size-local.mjs');
-  const company = top.indexOf('bash scripts/hooks/company-size-local.sh');
-  const skip = top.indexOf('if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]');
-  assert.ok(size >= 0 && company >= 0 && skip >= 0, top);
-  assert.ok(size < skip && company < skip, 'size checks must precede the skip');
 });
