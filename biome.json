@@ -173,6 +173,7 @@
     },
     {
       "includes": [
+        "canon/growth-tactic-sources.json",
         "scripts/invariants/copy-leak/config.json",
         "scripts/invariants/copy-leak/positive-fixtures.json"
       ],
