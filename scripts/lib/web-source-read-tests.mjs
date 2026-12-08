@@ -32,6 +32,21 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = process.cwd();
 const WEB = 'apps/web/';
 
+/**
+ * Fast prefilter for Source Validation: skip the disk-read catalog walk when
+ * nothing in the diff can name a web unit test (native-only or unrelated
+ * prose). Superset of paths where {@link selectSourceReadTests} is non-empty;
+ * merge-group Unit Tests remain the backstop when web is in the affected set.
+ * (JOV-16231 / invariants-REPORT #1.)
+ */
+export const WEB_SOURCE_READ_GUARD_INPUTS =
+  /^(?:apps\/(?:web|console)\/|packages\/|scripts\/|\.github\/workflows\/|canon\/|ops\/|config\/|docs\/|(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.nvmrc|\.node-version|repository-docs\.json|README\.md|AGENTS\.md|DESIGN\.md|CHANGELOG\.md)$)/u;
+
+/** @param {string} file repo-relative changed path */
+export function pathSelectsWebSourceReadGuard(file) {
+  return WEB_SOURCE_READ_GUARD_INPUTS.test(file);
+}
+
 const FS_READ =
   /\bfrom\s+['"](?:node:)?fs(?:\/promises)?['"]|require\(\s*['"](?:node:)?fs['"]|\breaddirSync\b|\bglobSync\b|fast-glob/u;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
@@ -237,6 +252,16 @@ async function main(args) {
     const { listAllChangedFiles } = await import('../ci-fast-lanes.mjs');
     // An unreadable diff (null) fails closed onto every source-read test.
     changed = listAllChangedFiles(REPO_ROOT);
+  }
+  if (
+    changed !== null &&
+    changed.length > 0 &&
+    !changed.some(pathSelectsWebSourceReadGuard)
+  ) {
+    console.log(
+      '[web-source-read-tests] 0 disk-reading web test(s) (diff outside selection roots)'
+    );
+    return 0;
   }
   const tests =
     changed === null ? sourceReadTests() : selectSourceReadTests(changed);

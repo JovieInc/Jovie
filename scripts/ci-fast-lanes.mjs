@@ -617,21 +617,6 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
-    // Every disk-reading web unit test whose path literals name a changed
-    // file (scripts/lib/web-source-read-tests.mjs). Such tests ejected ~45
-    // merge groups in the 7 days to 2026-10-12 because the import-graph
-    // selection never picked them. Any path can be read, so any change
-    // selects the guard; the script narrows to the tests (p50 2, p90 15).
-    id: 'web-source-read-tests',
-    // Resolved beside this module: Source Validation loads guards from the
-    // trusted base archive, so heads older than the script still get it.
-    command: `node ${JSON.stringify(
-      fileURLToPath(new URL('./lib/web-source-read-tests.mjs', import.meta.url))
-    )}`,
-    inputs: /./u,
-    prOnly: true,
-  }),
-  Object.freeze({
     id: 'codex-bootstrap',
     command: CODEX_BOOTSTRAP_COVERAGE_COMMAND,
     inputs: /^(?:scripts\/codex-|\.codex\/|\.mcp\.json$)/u,
