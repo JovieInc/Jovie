@@ -22,6 +22,7 @@ describe('rendered visual evidence', () => {
 
     expect(result.missingCoverage).toBeUndefined();
     expect(result.routes).toEqual([
+      '/iframe.html?id=dashboard-release-tasks-releasefaceapprovals--release-workflow&viewMode=story',
       '/iframe.html?id=dashboard-release-tasks-releasetaskpage--artwork-face-review&viewMode=story',
     ]);
   });
