@@ -362,6 +362,8 @@ export function routeChangedFiles(files) {
     const story = resolveStoryCaptureRoute(file, changed);
     if (story) {
       routes.add(story);
+      if (FACE_APPROVALS_CAPTURE_FILES.has(file))
+        routes.add(FACE_APPROVALS_CAPTURE_ROUTE);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);

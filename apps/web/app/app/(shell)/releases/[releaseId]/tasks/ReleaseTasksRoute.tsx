@@ -10,7 +10,10 @@ import { ReleasePlanUpgradeInterstitial } from '@/components/features/dashboard/
 import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { emptyFaceApprovals } from '@/lib/releases/face-approvals';
+import { readArtworkFaceReview } from '@/lib/services/canvas/artwork-face-review';
+import { saveArtworkFaceReview } from './artwork-face-review-action';
 import { saveFaceApprovals } from './face-approval-actions';
+import { LazyArtworkFaceReview } from './LazyArtworkFaceReview';
 import {
   loadReleaseFaceApprovals,
   loadReleaseTaskRouteRelease,
@@ -85,6 +88,20 @@ async function ReleaseTasksContent({
             save={saveFaceApprovals.bind(null, releaseId)}
           />
         ) : undefined
+      }
+      artworkFaceReview={
+        release.artworkUrl ? (
+          <LazyArtworkFaceReview
+            key={release.artworkUrl}
+            releaseId={releaseId}
+            saveReview={saveArtworkFaceReview}
+            artworkUrl={release.artworkUrl}
+            savedReview={readArtworkFaceReview(
+              release.metadata,
+              release.artworkUrl
+            )}
+          />
+        ) : null
       }
       showMetadataAgentPanel={
         entitlements.isAdmin || entitlements.canAccessMetadataSubmissionAgent

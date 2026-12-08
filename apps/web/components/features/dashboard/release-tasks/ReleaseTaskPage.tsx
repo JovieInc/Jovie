@@ -23,6 +23,7 @@ interface ReleaseTaskPageProps {
   readonly releaseTitle: string;
   readonly releaseDate?: Date | string | null;
   readonly faceApprovals?: ReactNode;
+  readonly artworkFaceReview?: ReactNode;
   readonly showMetadataAgentPanel?: boolean;
 }
 
@@ -75,6 +76,7 @@ export function ReleaseTaskPage({
   releaseTitle,
   releaseDate,
   faceApprovals,
+  artworkFaceReview,
   showMetadataAgentPanel = false,
 }: ReleaseTaskPageProps) {
   const { data: tasks } = useReleaseTasksQuery(releaseId);
@@ -123,24 +125,24 @@ export function ReleaseTaskPage({
             <h2 className='px-1 text-xs font-medium text-secondary-token'>
               Up next
             </h2>
-            <div className='rounded-lg shadow-app-control'>
-              <ContentSurfaceCard
-                surface='nested'
-                data-testid='release-task-up-next-card'
-              >
-                <div className='p-1'>
-                  {upNextTasks.map(task => (
-                    <ReleaseTaskRow
-                      key={task.id}
-                      task={task}
-                      onToggle={handleToggle}
-                    />
-                  ))}
-                </div>
-              </ContentSurfaceCard>
-            </div>
+            <ContentSurfaceCard
+              surface='nested'
+              data-testid='release-task-up-next-card'
+            >
+              <div className='p-1'>
+                {upNextTasks.map(task => (
+                  <ReleaseTaskRow
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggle}
+                  />
+                ))}
+              </div>
+            </ContentSurfaceCard>
           </section>
         )}
+
+        {artworkFaceReview}
 
         <div className='min-w-0'>
           <ReleaseTaskChecklist
@@ -175,17 +177,15 @@ export function ReleaseTaskPageSkeleton() {
       }
     >
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-3 sm:px-4 lg:px-5'>
-        <div className='rounded-lg shadow-app-control'>
-          <ContentSurfaceCard
-            surface='nested'
-            data-testid='release-task-skeleton-summary-card'
-          >
-            <div className='p-3'>
-              <div className='mb-2 h-3 w-24 rounded bg-surface-2' />
-              <div className='h-1 w-full rounded-full bg-surface-2' />
-            </div>
-          </ContentSurfaceCard>
-        </div>
+        <ContentSurfaceCard
+          surface='nested'
+          data-testid='release-task-skeleton-summary-card'
+        >
+          <div className='p-3'>
+            <div className='mb-2 h-3 w-24 rounded bg-surface-2' />
+            <div className='h-1 w-full rounded-full bg-surface-2' />
+          </div>
+        </ContentSurfaceCard>
 
         <div className='space-y-3'>
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (

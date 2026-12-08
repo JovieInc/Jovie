@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
-  mockCanAccessTasksWorkspace,
   mockDbSelect,
   mockDbInsert,
   mockDbUpdate,
@@ -15,7 +14,6 @@ const {
   mockNotFound,
   mockRedirect,
 } = vi.hoisted(() => ({
-  mockCanAccessTasksWorkspace: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
   mockDbUpdate: vi.fn(),
@@ -49,13 +47,14 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
 }));
 
-vi.mock('@/lib/entitlements/tasks-gate', () => ({
-  canAccessTasksWorkspace: mockCanAccessTasksWorkspace,
-}));
-
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: mockLoadAppShellRouteContext,
 }));
+
+vi.mock(
+  '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action',
+  () => ({ saveArtworkFaceReview: vi.fn() })
+);
 
 vi.mock('@/components/features/dashboard/release-tasks', () => ({
   ReleaseTaskPage: ({
@@ -113,6 +112,7 @@ async function renderResolvedTasksContent() {
     tasksContentElement.props
   );
   render(resolvedElement);
+  return resolvedElement.props.artworkFaceReview;
 }
 
 describe('release tasks page', () => {
@@ -132,14 +132,13 @@ describe('release tasks page', () => {
     setupReleaseQueryRows([
       {
         title: 'My Release',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
         releaseDate: new Date('2025-06-01T00:00:00.000Z'),
       },
     ]);
   });
 
   it('renders the upgrade interstitial for locked users', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(false);
-
     await renderResolvedTasksContent();
 
     expect(mockLoadAppShellRouteContext).toHaveBeenCalledWith({
@@ -206,7 +205,9 @@ describe('release tasks page', () => {
   });
 
   it('rejects writes when the selected creator does not own the release', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(true);
+    mockGetCurrentUserEntitlements.mockResolvedValueOnce({
+      canAccessTasksWorkspace: true,
+    });
     setupReleaseQueryRows([]);
 
     const result = await saveFaceApprovals(
@@ -223,7 +224,9 @@ describe('release tasks page', () => {
   });
 
   it('stores a new roster for the release and returns its initial revision', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(true);
+    mockGetCurrentUserEntitlements.mockResolvedValueOnce({
+      canAccessTasksWorkspace: true,
+    });
     setupReleaseQueryRows([{ releaseType: 'music_video' }]);
     const values = vi.fn().mockReturnValue({
       onConflictDoNothing: () => ({ returning: async () => [{ revision: 1 }] }),
@@ -255,7 +258,9 @@ describe('release tasks page', () => {
   });
 
   it('rejects stale writes without overwriting the saved roster', async () => {
-    mockCanAccessTasksWorkspace.mockResolvedValueOnce(true);
+    mockGetCurrentUserEntitlements.mockResolvedValueOnce({
+      canAccessTasksWorkspace: true,
+    });
     setupReleaseQueryRows([{ releaseType: 'music_video' }]);
     mockDbUpdate.mockReturnValueOnce({
       set: () => ({ where: () => ({ returning: async () => [] }) }),
@@ -283,11 +288,19 @@ describe('release tasks page', () => {
       canAccessMetadataSubmissionAgent: false,
     });
 
-    await renderResolvedTasksContent();
+    const artworkFaceReview = await renderResolvedTasksContent();
 
     expect(screen.getByTestId('release-task-page')).toHaveTextContent(
       'release_1:My Release'
     );
+    expect(artworkFaceReview).toMatchObject({
+      props: {
+        releaseId: 'release_1',
+        artworkUrl: 'https://i.scdn.co/image/artwork',
+        savedReview: null,
+        saveReview: expect.any(Function),
+      },
+    });
   });
 
   it('keeps release task shell/profile loading on the shared route context', () => {

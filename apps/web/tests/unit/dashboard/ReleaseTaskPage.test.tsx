@@ -130,11 +130,15 @@ describe('ReleaseTaskPage', () => {
       'rounded-lg',
       'border',
       'border-(--app-shell-border)',
-      'bg-surface-0'
+      'bg-surface-0',
+      'shadow-none'
     );
     expect(screen.getByTestId('release-task-up-next-card')).not.toHaveClass(
       'bg-surface-1'
     );
+    expect(
+      screen.getByTestId('release-task-up-next-card').firstElementChild
+    ).toHaveClass('p-1');
   });
 
   it('keeps metadata agent and task toggles wired through the shell frame', () => {
@@ -243,10 +247,14 @@ describe('ReleaseTaskPage', () => {
       'rounded-lg',
       'border',
       'border-(--app-shell-border)',
-      'bg-surface-0'
+      'bg-surface-0',
+      'shadow-none'
     );
     expect(
       screen.getByTestId('release-task-skeleton-summary-card')
     ).not.toHaveClass('bg-surface-1');
+    expect(
+      screen.getByTestId('release-task-skeleton-summary-card').firstElementChild
+    ).toHaveClass('p-3');
   });
 });
