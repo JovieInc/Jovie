@@ -60,6 +60,22 @@ describe('LyricRow', () => {
     );
     expect(onStamp).toHaveBeenCalledOnce();
   });
+
+  it('renders read-only copy when display mode is not interactive', () => {
+    render(<LyricRow {...baseProps} interactive={false} />);
+    expect(
+      screen.getByText('You were humming a tune I forgot').tagName
+    ).not.toBe('BUTTON');
+  });
+
+  it('forwards lyric text edits in edit mode', () => {
+    const onChangeText = vi.fn();
+    render(<LyricRow {...baseProps} editing onChangeText={onChangeText} />);
+    fireEvent.change(screen.getByLabelText('Lyric line 3'), {
+      target: { value: 'New lyric' },
+    });
+    expect(onChangeText).toHaveBeenCalledWith('New lyric');
+  });
 });
 
 describe('JOV-5466 token retire', () => {
