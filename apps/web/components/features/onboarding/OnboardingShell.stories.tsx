@@ -56,7 +56,7 @@ export const Visitor: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(
       body.getByRole('menuitem', { name: 'Sign in' })
-    ).toHaveAttribute('href', '/signin');
+    ).toHaveAttribute('href', '/signin?redirect_url=%2Fstart');
     await userEvent.keyboard('{Escape}');
     await expect(
       canvas.getByRole('button', { name: 'Onboarding options' })

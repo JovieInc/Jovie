@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
@@ -375,16 +376,9 @@ export function assertOriginalJobsRetained(current, baseline) {
         );
         continue;
       }
-      const expected = kept.map(step => normalizeWebPartition({ ...step }));
-      if (name === 'Agent first-attempt invariants (advisory)') {
-        expected[0].run = expected[0].run.replace(
-          'git fetch --no-tags origin "${{ github.base_ref }}"\n',
-          ''
-        );
-      }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        expected,
+        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

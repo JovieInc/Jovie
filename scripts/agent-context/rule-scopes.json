@@ -7,7 +7,7 @@
   {
     "file": ".claude/rules/auth.md",
     "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "75c6e6ebb898dfa5265b39f4a57844cd1c0fd0452adf105262e244e008650936"
+    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
   },
   {
     "file": ".claude/rules/ci-branching.md",

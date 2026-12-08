@@ -16,6 +16,7 @@ import {
   saveRevision,
   setLock,
 } from './project.mts';
+import { planStoryboard, writeStoryboard } from './storyboard.mts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const usage = `Content OS P0 (repo-local; uses the authenticated Codex subscription CLI)
@@ -26,7 +27,8 @@ const usage = `Content OS P0 (repo-local; uses the authenticated Codex subscript
   pnpm jovie script lock <directory> <B-number>
   pnpm jovie script unlock <directory> <B-number>
   pnpm jovie script regenerate <directory> --feedback "<revision request>"
-Each change appends an immutable revision to <directory>/project.jsonl.
+  pnpm jovie script storyboard <directory> --approved-revision <number> --set <ref> --outfit <ref>
+Each script change appends an immutable revision to <directory>/project.jsonl.
 show renders the full cited package; --json includes inspectable lock state.`;
 
 export async function runContentCli(
@@ -47,12 +49,15 @@ export async function runContentCli(
       args: argv,
       allowPositionals: true,
       options: {
+        'approved-revision': { type: 'string' },
         feedback: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
         input: { type: 'string' },
         json: { type: 'boolean' },
         model: { type: 'string' },
         output: { type: 'string' },
+        outfit: { type: 'string' },
+        set: { type: 'string' },
       },
     });
     if (values.help || argv.length === 0) {
@@ -62,6 +67,48 @@ export async function runContentCli(
     if (positionals[0] !== 'script')
       throw new Error('Expected script command.');
     const action = positionals[1];
+    const {
+      'approved-revision': approvedRevision,
+      set: setRef,
+      outfit: outfitRef,
+    } = values;
+    if (action === 'storyboard') {
+      const directory = positionals[2];
+      if (
+        positionals.length !== 3 ||
+        !directory ||
+        !approvedRevision ||
+        !/^[1-9]\d*$/.test(approvedRevision) ||
+        !setRef ||
+        !outfitRef ||
+        values.input !== undefined ||
+        values.output !== undefined ||
+        values.model !== undefined ||
+        values.feedback !== undefined
+      ) {
+        throw new Error(
+          'Provide a project directory, --approved-revision, --set, and --outfit.'
+        );
+      }
+      const dir = resolve(directory);
+      const project = readHistory(dir).find(
+        revision => revision.revision === Number(approvedRevision)
+      );
+      if (!project) throw new Error('Approved script revision does not exist.');
+      const board = planStoryboard(project, { setRef, outfitRef });
+      const path = writeStoryboard(dir, board);
+      out(values.json ? JSON.stringify(board) : path);
+      return 0;
+    }
+    if (
+      approvedRevision !== undefined ||
+      setRef !== undefined ||
+      outfitRef !== undefined
+    ) {
+      throw new Error(
+        '--approved-revision, --set, and --outfit require storyboard.'
+      );
+    }
     const editing = ['lock', 'unlock', 'regenerate', 'show', 'export'].includes(
       action ?? ''
     );
