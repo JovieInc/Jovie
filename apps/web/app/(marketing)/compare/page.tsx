@@ -15,14 +15,14 @@ export const metadata: Metadata = {
   robots: NOINDEX_FOLLOW_ROBOTS,
   title: documentTitle('Compare'),
   description:
-    'See how Jovie compares with the tools musicians already use to share music.',
+    'See how Jovie compares with link-in-bio and release tools you already use.',
   alternates: {
     canonical: `${BASE_URL}${APP_ROUTES.COMPARE}`,
   },
   openGraph: {
     title: `Compare | ${APP_NAME}`,
     description:
-      'See how Jovie compares with the tools musicians already use to share music.',
+      'See how Jovie compares with link-in-bio and release tools you already use.',
     url: `${BASE_URL}${APP_ROUTES.COMPARE}`,
     type: 'website',
     images: [marketingOgImage('compare')],
@@ -55,16 +55,22 @@ export default function CompareIndexPage() {
     <>
       <script type='application/ld+json'>{BREADCRUMB_SCHEMA}</script>
 
-      <MarketingHero variant='left'>
-        <p className='text-sm font-medium text-tertiary-token'>Compare</p>
-        <h1 className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'>
-          Compare Jovie
-        </h1>
-        <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
-          Side-by-side comparisons of Jovie and the tools musicians already
-          know. Pick a product to see how features, fit, and pricing differ.
-        </p>
-      </MarketingHero>
+      <div className='marketing-hero-dock relative overflow-hidden'>
+        <div
+          aria-hidden='true'
+          className='marketing-route-hero__accent marketing-route-hero__accent--purple'
+        />
+        <MarketingHero variant='left' className='relative z-10'>
+          <p className='text-sm font-medium text-tertiary-token'>Compare</p>
+          <h1 className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'>
+            Compare Jovie
+          </h1>
+          <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
+            Side-by-side comparisons of Jovie and familiar products. Pick one to
+            see how features, fit, and pricing differ.
+          </p>
+        </MarketingHero>
+      </div>
 
       <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
         <section aria-labelledby='comparisons-heading'>
