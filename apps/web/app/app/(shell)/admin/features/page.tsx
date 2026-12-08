@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { FeatureFlagsRetirement } from '@/components/features/admin/FeatureFlagsRetirement';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 
@@ -13,10 +14,7 @@ export default async function AdminFeaturesPage() {
 
   return (
     <AdminPage title='Feature Flags Retired' testId='admin-features-page'>
-      <p className='text-pretty text-sm text-secondary-token'>
-        Feature flags are retired. Launch and core changes ship live or stay in
-        draft until an external user completes a golden task.
-      </p>
+      <FeatureFlagsRetirement />
     </AdminPage>
   );
 }
