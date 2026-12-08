@@ -38,6 +38,13 @@ export function loadConfig(url = CONFIG_URL) {
 }
 export function evaluateGateWeakening(files, config = loadConfig()) {
   const findings = [];
+  const productGuards = (files ?? []).find(
+    file => file.path === config.productSourceGuardPath
+  );
+  const productGuardContext = {
+    before: productGuards?.before ?? null,
+    after: productGuards?.after ?? null,
+  };
   for (const file of files ?? []) {
     if (!file?.path) continue;
     if ((config.jumpPolicyPin?.paths ?? []).includes(file.previousPath)) findings.push(finding('jump-policy-changed', file.path, `${file.previousPath} renamed out of the watched paths`));
@@ -47,7 +54,7 @@ export function evaluateGateWeakening(files, config = loadConfig()) {
       findings.push(...inspectSelf(file));
       continue;
     }
-    findings.push(...inspectGateFile(file, config));
+    findings.push(...inspectGateFile(file, config, productGuardContext));
   }
   return dedupe(findings);
 }
@@ -153,7 +160,7 @@ export function loadDiffFiles(cwd, baseRef) {
   }
   return files;
 }
-function inspectGateFile(file, config) {
+function inspectGateFile(file, config, productGuardContext = {}) {
   const findings = [];
   const add = (kind, detail) => findings.push(finding(kind, file.path, detail));
   const added = addedLines(file.before, file.after);
@@ -167,7 +174,9 @@ function inspectGateFile(file, config) {
     }
   }
   if (file.path === config.sourceGuardPath) {
-    const removed = removedNames(guardIds(file.before), guardIds(file.after));
+    const beforeIds = unionGuardIds(file.before, productGuardContext.before);
+    const afterIds = unionGuardIds(file.after, productGuardContext.after);
+    const removed = removedNames(beforeIds, afterIds);
     for (const name of removed) add('source-guard-removed', name);
     if (removed.includes(config.jumpPolicyPin?.guardId)) add('jump-policy-changed', `${config.jumpPolicyPin.guardId} guard removed`);
   }
@@ -394,6 +403,13 @@ function guardIds(text) {
       .slice(start, end)
       .matchAll(/id:\s*['"]([^'"]+)['"]/g),
   ].map(match => match[1]);
+}
+function productGuardIds(text) {
+  if (text == null) return [];
+  return [...textOf(text).matchAll(/id:\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
+}
+function unionGuardIds(ciFastLanesText, productGuardsText) {
+  return [...new Set([...guardIds(ciFastLanesText), ...productGuardIds(productGuardsText)])];
 }
 const quotedItems = text => [...textOf(text).matchAll(/^\s*-\s+['"]([^'"]+)['"]/gm)].map(match => match[1]);
 const removedNames = (before, after) => before.filter(name => !new Set(after).has(name));
