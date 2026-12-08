@@ -6428,14 +6428,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases/[releaseId]/tasks",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/actions.ts",
       "kind": "action",
       "export": "archiveLibraryRelease",
@@ -6677,14 +6669,6 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts",
       "kind": "action",
       "export": "listReleaseTaskCatalog",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases",
-      "methods": [],
       "surface": "deferred",
       "classification": "C"
     },
@@ -7591,14 +7575,6 @@
       "source": "apps/web/app/exp/library-v1/page.tsx",
       "kind": "page",
       "route": "/exp/library-v1",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/exp/page-builder/page.tsx",
-      "kind": "page",
-      "route": "/exp/page-builder",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

@@ -58,6 +58,9 @@ Design work is justified when evidence shows one of these is limiting throughput
 - Conversion-critical paths outrank decorative polish.
 - Polish is required when lack of polish blocks trust or activation.
 - Layout stability is part of correctness.
+- When reviewing an art-directed viewport, check that the final crop and
+  placement preserve the perspective established at capture. See the
+  [composed-frame rule](./TRUTH.md#how-we-look) for the full lensing requirement.
 - Taste matters, but customer behavior is stronger evidence.
 - For Jovie-owned intentionally art-directed or generated brand imagery, the
   camera must find the palette: controllable high-salience color is designed

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
+import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 import { QUERY_HYDRATION_STORIES } from './pr-visual-app-fixture-files.mjs';
 
 const stories = [
@@ -306,18 +307,7 @@ for (const file of [
   storyRoutes.set(file, chartConsumersRoute);
 }
 
-// The company Growth Board uses an operator-only route. Render its populated
-// read-only state at both capture viewports using the same table component.
-const growthBoardRoute =
-  '/iframe.html?id=admin-growth-board--desktop&viewMode=story';
-for (const file of [
-  'apps/web/app/app/(shell)/admin/growth/page.tsx',
-  'apps/web/components/features/admin/growth-board/GrowthBoard.tsx',
-  'apps/web/components/features/admin/growth-board/GrowthBoard.stories.tsx',
-  'apps/web/lib/growth/company-board.server.ts',
-]) {
-  storyRoutes.set(file, growthBoardRoute);
-}
+registerGrowthStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =
