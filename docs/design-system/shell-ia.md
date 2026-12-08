@@ -245,6 +245,26 @@ invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../
   the live admission lists, or stay labeled non-customer demos outside customer
   IA claims. Parallel `SETTINGS_SECTIONS` inventories are drift.
 
+## Primary focus after navigation (JOV-16975)
+
+After client-side shell navigation, `AuthShell` focuses each route's declared
+**primary-focus target** when policy allows:
+
+- Registry: `surfaceIa/registry.json` → `primaryFocus` (route → target id).
+- Resolver and hook: `lib/app-shell/primary-focus-registry.ts`,
+  `useAppShellPrimaryFocus`.
+- DOM: `data-primary-focus-target="<id>"` on the focusable control.
+- Never autofocus `data-destructive` controls.
+- Skip text fields on coarse pointer (no unasked mobile keyboard per HIG).
+- Focus uses `preventScroll` for reduced-motion-friendly behavior.
+
+| Route | `primaryFocusTarget` | Owner |
+|---|---|---|
+| `/app/chat` (prefix) | `chat-composer-input` | `chat-composer-copy` → `ChatInput` textarea |
+
+Reference: `G then T` → `/app/chat` → composer is `document.activeElement`
+(guardrail in `useAppShellPrimaryFocus.test.tsx`).
+
 ## Guardrails
 
 `JOV-INV-047` (`pnpm design:shell-ia:check`) enforces this page:
@@ -257,6 +277,8 @@ invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../
    with `pnpm design:shell-ia:update`.
 4. Ad-hoc sub-navigation (a plate-rail segment control in an app route) is
    ratcheted the same way.
+5. Primary-focus registry targets are present in their owner sources and stay
+   wired in `primary-focus-registry.ts`.
 
 It extends the layout guard (`scripts/layout-guard-pen-contracts.mjs`) import
 walker and sits beside the ui-feel ratchet and the art-direction invariants. It
