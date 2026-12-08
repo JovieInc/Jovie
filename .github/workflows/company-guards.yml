@@ -77,10 +77,25 @@ jobs:
       # was at 497 lines when a 488 -> 492 branch landed, so the queue tree
       # carried 501. The pinned guard is diff-scoped against the base per file
       # and cannot see the combination, so the repo-owned mirror checks the
-      # merged tree (base + head) here instead of after the next push to main.
+      # combined tree here instead of after the next push to main.
+      - name: Fetch tested merge tree
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          # A depth-1 head and a depth-1 base share no ancestor, so merge-tree
+          # cannot build the combination; GitHub's own tested merge commit is
+          # that combination.
+          if git fetch --no-tags --depth=1 origin \
+            "refs/pull/${{ github.event.pull_request.number }}/merge:refs/merges/tested"; then
+            echo "SIZE_MERGED_REF=refs/merges/tested" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=size-500 combined tree skipped::GitHub has no tested merge commit for this head (conflict); the pinned guard still checks each file against the base"
+          fi
       - name: Combined tree size budgets
-        if: env.SIZE_BASE_SHA != ''
-        run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --combined-only
+        # A merge-group head is already the merge of its entries, so it is its
+        # own combined tree; a pull_request uses the tested merge commit above.
+        if: env.SIZE_BASE_SHA != '' && (github.event_name == 'merge_group' || env.SIZE_MERGED_REF != '')
+        run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --merged-ref "${SIZE_MERGED_REF:-HEAD}" --combined-only
       # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
       - name: Run guards
         id: guards

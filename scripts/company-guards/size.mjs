@@ -76,10 +76,10 @@ export function baselineFile(root) {
 }
 
 /**
- * @param {{ cwd?: string, baseRef?: string }} [options]
- * @returns {{ fails: string[], combinedFails: string[], count: number }}
+ * @param {{ cwd?: string, baseRef?: string, mergedRef?: string }} [options]
+ * @returns {{ fails: string[], combinedFails: string[], combinedSkipped: string | null, count: number }}
  */
-export function run({ cwd = process.cwd(), baseRef } = {}) {
+export function run({ cwd = process.cwd(), baseRef, mergedRef } = {}) {
   const root = repoRoot(cwd);
   const files = execFileSync('git', ['ls-files'], {
     cwd: root,
@@ -103,6 +103,7 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
     : {};
   const fails = compare(current, baseline);
   let combinedFails = [];
+  let combinedSkipped = null;
   if (baseRef) {
     const git = args =>
       execFileSync('git', args, {
@@ -112,9 +113,23 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
       });
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
-    // A conflicting merge still writes its tree and exits 1; that tree is the
-    // combined content the queue would have to resolve, so measure it.
-    const tree = mergeTreeOid(git, baseRef);
+    // `mergedRef` names that combined commit when the caller already has one
+    // (GitHub's tested `refs/pull/<n>/merge`, or the merge-group head, which is
+    // itself the merge); otherwise this computes it. A conflicting merge still
+    // writes its tree and exits 1; that tree is the combined content the queue
+    // would have to resolve, so measure it.
+    const tree = mergedRef
+      ? git(['rev-parse', `${mergedRef}^{tree}`]).trim()
+      : mergeTreeOid(git, baseRef);
+    if (!tree) {
+      combinedSkipped = `cannot combine ${baseRef} with HEAD`;
+      return {
+        fails,
+        combinedFails,
+        combinedSkipped,
+        count: Object.keys(current).length,
+      };
+    }
     const changed = git([
       'diff',
       '--name-only',
@@ -134,6 +149,7 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
   return {
     fails,
     combinedFails,
+    combinedSkipped,
     count: Object.keys(current).length,
   };
 }
@@ -152,6 +168,15 @@ function mergeTreeOid(git, baseRef) {
       .split('\n')[0]
       .trim();
     if (/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(oid)) return oid;
+    // A depth-1 checkout has no common ancestor with the base, and a Git older
+    // than merge-tree's --write-tree has no output at all. Either way the
+    // caller reports the skip instead of failing a required job.
+    if (
+      /unrelated histories|unknown option|unknown switch/i.test(
+        String(error?.stderr ?? '')
+      )
+    )
+      return null;
     throw error;
   }
 }
@@ -183,6 +208,11 @@ function main() {
   // guard's job and this mirror's only unique signal is the merge of two
   // independently-compliant PRs (497 + 4 lines merged to 501 on 2026-12-08).
   const combinedOnly = process.argv.includes('--combined-only');
+  const mergedIndex = process.argv.indexOf('--merged-ref');
+  if (mergedIndex !== -1 && !process.argv[mergedIndex + 1]) {
+    console.error('size-500: --merged-ref requires a revision');
+    process.exit(2);
+  }
   if (combinedOnly && baseIndex === -1) {
     console.error('size-500: --combined-only requires --base-ref');
     process.exit(2);
@@ -191,6 +221,7 @@ function main() {
   try {
     result = run({
       baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
+      mergedRef: mergedIndex === -1 ? undefined : process.argv[mergedIndex + 1],
     });
   } catch (error) {
     // A checkout too old for `git merge-tree --write-tree` must not turn this
@@ -207,6 +238,12 @@ function main() {
       process.exit(0);
     }
     throw error;
+  }
+  if (combinedOnly && result.combinedSkipped) {
+    console.log(
+      `::warning title=size-500 combined tree skipped::${result.combinedSkipped}; the pinned guard still checks each file against the base`
+    );
+    process.exit(0);
   }
   const reported = combinedOnly ? result.combinedFails : result.fails;
   for (const fail of reported) console.error(`size-500: ${fail}`);
