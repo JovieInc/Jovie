@@ -7,14 +7,18 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardShellPrivacyBoundary } from '@/app/app/(shell)/DashboardShellPrivacyBoundary';
-import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { APP_ROUTES } from '@/constants/routes';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
 import { useKeyboardShortcuts } from '@/contexts/KeyboardShortcutsContext';
 import { AuthShellWrapper } from './AuthShellWrapper';
+import {
+  closeSearchDialog,
+  openSearchDialog,
+  searchStateDashboard,
+} from './AuthShellWrapper.search-state.test-support';
 import { OPEN_COMMAND_PALETTE_EVENT } from './command-palette-events';
 
 const {
@@ -196,31 +200,6 @@ function RouteDocument({ id = 'tasks' }: { id?: string }) {
     </section>
   );
 }
-const dashboard: DashboardData = {
-  user: { id: 'user-1' },
-  creatorProfiles: [],
-  selectedProfile: null,
-  needsOnboarding: false,
-  sidebarCollapsed: false,
-  hasSocialLinks: true,
-  hasMusicLinks: true,
-  isAdmin: true,
-  tippingStats: {
-    tipClicks: 0,
-    qrTipClicks: 0,
-    linkTipClicks: 0,
-    tipsSubmitted: 0,
-    totalReceivedCents: 0,
-    monthReceivedCents: 0,
-  },
-  profileCompletion: {
-    percentage: 0,
-    completedCount: 0,
-    totalCount: 0,
-    steps: [],
-    profileIsLive: false,
-  },
-};
 function Boundary({
   children,
   initiallyLocked = false,
@@ -232,7 +211,7 @@ function Boundary({
     <DashboardShellPrivacyBoundary
       mode='ov'
       userId='user-1'
-      dashboardData={dashboard}
+      dashboardData={searchStateDashboard}
       initiallyLocked={initiallyLocked}
       sidebarDefaultOpen
       previewPanelDefaultOpen
@@ -247,17 +226,6 @@ function Boundary({
     </DashboardShellPrivacyBoundary>
   );
 }
-async function openSearch() {
-  fireEvent.click(screen.getByRole('button', { name: 'Search Jovie' }));
-  await screen.findByRole('combobox', { name: 'Command Palette Search' });
-}
-function closeSearch() {
-  fireEvent.keyDown(
-    screen.getByRole('combobox', { name: 'Command Palette Search' }),
-    { key: 'Escape' }
-  );
-}
-
 function OpenShortcutHelp() {
   const { open } = useKeyboardShortcuts();
   return (
@@ -280,15 +248,11 @@ beforeEach(() => {
   routerPush.mockClear();
   privacyState.mockReset();
 });
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('Search dialog overlay', () => {
   it('routes operator G-keys from the mounted shell without exposing customer sequences', () => {
     route.pathname = APP_ROUTES.ADMIN_NOW;
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='ov'>
           <RouteDocument />
         </AuthShellWrapper>
@@ -305,7 +269,7 @@ describe('Search dialog overlay', () => {
 
   it('preserves customer G-key navigation from the mounted customer shell', () => {
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer'>
           <RouteDocument />
         </AuthShellWrapper>
@@ -318,7 +282,7 @@ describe('Search dialog overlay', () => {
 
   it('mounts shortcut help only on demand and can reopen it after closing', async () => {
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer'>
           <OpenShortcutHelp />
           <RouteDocument />
@@ -352,7 +316,7 @@ describe('Search dialog overlay', () => {
 
   it('preserves the ordinary Jovie route independently of the optional Ovie boundary', async () => {
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer'>
           <RouteDocument />
         </AuthShellWrapper>
@@ -362,9 +326,9 @@ describe('Search dialog overlay', () => {
       screen.getByRole('button', { name: 'Select synthetic task' })
     );
     const selectedDocument = screen.getByLabelText('Synthetic draft');
-    await openSearch();
+    await openSearchDialog();
     expect(selectedDocument).toBeVisible();
-    closeSearch();
+    closeSearchDialog();
     expect(screen.getByLabelText('Synthetic draft')).toBe(selectedDocument);
     expect(selectedDocument).toBeVisible();
     expect(routeEscape).not.toHaveBeenCalled();
@@ -390,7 +354,7 @@ describe('Search dialog overlay', () => {
     expect(draft).toBeVisible();
     expect(screen.getByTestId('shared-command-palette')).toBeVisible();
     expect(lifecycle).not.toHaveBeenCalledWith('cleanup', 'tasks');
-    closeSearch();
+    closeSearchDialog();
     await waitFor(() =>
       expect(screen.getByLabelText('Synthetic draft')).toHaveFocus()
     );
@@ -411,7 +375,7 @@ describe('Search dialog overlay', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Select synthetic task' })
     );
-    await openSearch();
+    await openSearchDialog();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByLabelText('Synthetic draft')).toBeVisible();
     expect(routeEscape).not.toHaveBeenCalled();
@@ -429,14 +393,14 @@ describe('Search dialog overlay', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Select synthetic task' })
     );
-    await openSearch();
+    await openSearchDialog();
     route.pathname = '/app/calendar';
     view.rerender(
       <Boundary>
         <RouteDocument key='calendar' id='calendar' />
       </Boundary>
     );
-    closeSearch();
+    closeSearchDialog();
     expect(
       screen.getByRole('region', { name: 'Route calendar' })
     ).toBeVisible();
@@ -456,7 +420,7 @@ describe('Search dialog overlay', () => {
       screen.getByRole('button', { name: 'Select synthetic task' })
     );
     const privateInput = screen.getByLabelText('Synthetic draft');
-    await openSearch();
+    await openSearchDialog();
     act(() => {
       window.dispatchEvent(
         new CustomEvent('ovie:privacy-lock-confirmed', {
@@ -478,7 +442,7 @@ describe('Search dialog overlay', () => {
   it('scopes the profile rail to chat so it never opens unsolicited (JOV-7150)', () => {
     routeConfig.isChatRoute = true;
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer' previewPanelDefaultOpen>
           <RouteDocument />
         </AuthShellWrapper>
@@ -490,7 +454,7 @@ describe('Search dialog overlay', () => {
 
   it('keeps the app-shell rail scope on ordinary routes', () => {
     render(
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer'>
           <RouteDocument />
         </AuthShellWrapper>
@@ -504,7 +468,7 @@ describe('Search dialog overlay', () => {
     routeConfig.section = 'settings';
     routeConfig.isProfileSettings = true;
     const shell = () => (
-      <DashboardDataProvider value={dashboard}>
+      <DashboardDataProvider value={searchStateDashboard}>
         <AuthShellWrapper mode='customer' previewPanelDefaultOpen>
           <RouteDocument />
         </AuthShellWrapper>
@@ -533,7 +497,7 @@ describe('Search dialog overlay', () => {
       routeConfig.section = 'settings';
       routeConfig.isProfileSettings = true;
       render(
-        <DashboardDataProvider value={dashboard}>
+        <DashboardDataProvider value={searchStateDashboard}>
           <AuthShellWrapper
             mode='customer'
             previewPanelDefaultOpen={previewPanelDefaultOpen}
@@ -546,6 +510,23 @@ describe('Search dialog overlay', () => {
       expect(railScope.defaultOpen).toBe(false);
     }
   );
+
+  it('keeps the route mounted while Search is open (no main-plane skeleton swap)', async () => {
+    render(
+      <DashboardDataProvider value={searchStateDashboard}>
+        <AuthShellWrapper mode='customer'>
+          <RouteDocument />
+        </AuthShellWrapper>
+      </DashboardDataProvider>
+    );
+    expect(screen.getByRole('region', { name: 'Route tasks' })).toBeVisible();
+    await openSearchDialog();
+    expect(
+      screen.getByRole('region', { name: 'Route tasks', hidden: true })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('shared-command-palette')).toBeVisible();
+    expect(screen.queryByTestId('cmdk-main-plane')).not.toBeInTheDocument();
+  });
 
   it('never mounts private content or Search when the actual C boundary starts locked', () => {
     render(
@@ -562,21 +543,5 @@ describe('Search dialog overlay', () => {
     expect(
       screen.queryByRole('region', { name: 'Route tasks', hidden: true })
     ).not.toBeInTheDocument();
-  });
-
-  it('does not replace the shell frame with a placeholder while Search is open', async () => {
-    render(
-      <DashboardDataProvider value={dashboard}>
-        <AuthShellWrapper mode='customer'>
-          <RouteDocument />
-        </AuthShellWrapper>
-      </DashboardDataProvider>
-    );
-    expect(screen.getByRole('region', { name: 'Route tasks' })).toBeVisible();
-    await openSearch();
-    expect(
-      screen.getByRole('region', { name: 'Route tasks', hidden: true })
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('shared-command-palette')).toBeVisible();
   });
 });

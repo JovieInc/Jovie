@@ -247,6 +247,18 @@ describe('AuthShellWrapper accessibility', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('does not reserve a cmdk main-plane swap surface in the shell tree (MDF-011)', () => {
+    const { container } = render(
+      <AuthShellWrapper>
+        <p data-testid='route-surface'>Library</p>
+      </AuthShellWrapper>
+    );
+    expect(screen.getByTestId('route-surface')).toBeVisible();
+    expect(
+      container.querySelector('[data-testid="cmdk-main-plane"]')
+    ).toBeNull();
+  });
+
   it('renders a locked workspace without the command palette or retained route', async () => {
     const { container } = render(
       <AuthShellWrapper isWorkspaceLocked>

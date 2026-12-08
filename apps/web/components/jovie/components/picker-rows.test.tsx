@@ -5,7 +5,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import type { NavCommand } from '@/lib/commands/registry';
 import type { PickerNavItem } from './picker-rows';
 
-import { NavArt, PickerRow, pickerItemKey } from './picker-rows';
+import { NavArt, PickerRow, pickerItemKey, RowBody } from './picker-rows';
 
 describe('picker-rows action items', () => {
   it('renders action copy and commits the shared palette row', () => {
@@ -122,5 +122,25 @@ describe('PickerRow PlainButton', () => {
     expect(
       screen.getByRole('option', { name: /Attach Files/ })
     ).toHaveAttribute('type', 'button');
+  });
+});
+
+describe('RowBody dense cmdk layout', () => {
+  it('stacks title and description on narrow widths', () => {
+    const item: PickerNavItem = {
+      kind: 'nav',
+      nav: {
+        kind: 'nav',
+        id: 'profile',
+        label: 'Profile',
+        description: 'Edit how you are represented.',
+        iconName: 'UserRound',
+        surfaces: ['cmdk'],
+        href: APP_ROUTES.SETTINGS_PROFILE,
+      },
+    };
+    const { container } = render(<RowBody item={item} variant='dense' />);
+    const body = container.firstElementChild;
+    expect(body).toHaveClass('flex-col', 'sm:flex-row');
   });
 });

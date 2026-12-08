@@ -298,8 +298,7 @@ describe('SharedCommandPalette (cmd+k surface)', () => {
     });
     expect(selected).toHaveClass('system-b-table-row-shell');
     expect(selected).toHaveClass('min-h-8');
-    expect(selected).toHaveClass('h-8');
-    expect(selected).toHaveClass('py-0');
+    expect(selected).toHaveClass('h-auto', 'sm:h-8', 'sm:py-0');
     expect(selected).toHaveClass('system-b-table-row-selected');
     expect(selected).not.toHaveClass('system-b-picker-row');
     expect(selected.querySelector('.system-b-picker-art')).toBeNull();
@@ -345,7 +344,7 @@ describe('SharedCommandPalette (cmd+k surface)', () => {
 
     for (const sectionId of ['nav', 'skills', 'releases']) {
       const section = screen
-        .getByTestId('cmdk-full-page')
+        .getByTestId('cmdk-dialog')
         .querySelector(`[data-palette-section="${sectionId}"]`);
       expect(section).not.toBeNull();
       expect(
@@ -390,19 +389,18 @@ describe('SharedCommandPalette (cmd+k surface)', () => {
     expect(screen.getByText('Catalog Release 7')).toBeVisible();
   });
 
-  it('opens as a full-viewport search surface (JOV-2982)', () => {
+  it('opens as a bounded centered palette dialog (MDF-011)', () => {
     render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
-    const shell = screen.getByTestId('cmdk-full-page');
-    expect(shell.className).toContain('h-dvh');
-    expect(shell.className).toContain('w-full');
-    expect(shell.className).toContain('max-w-none');
-    expect(shell.className).not.toContain('sm:max-w-140');
-    // Results region fills remaining height (not a fixed max-h card)
+    const shell = screen.getByTestId('cmdk-dialog');
+    expect(shell.className).toContain('max-w-2xl');
+    expect(shell.className).toContain('w-overlay-viewport');
+    expect(shell.className).not.toContain('h-dvh');
+    expect(screen.getByTestId('dialog-overlay')).toBeInTheDocument();
     const listbox = screen.getByRole('listbox', {
       name: 'Command Palette Results',
     });
-    expect(listbox.className).toContain('flex-1');
-    expect(listbox.className).not.toContain('max-h-105');
+    expect(listbox.className).toContain('max-h-96');
+    expect(listbox.className).not.toContain('flex-1');
   });
 
   it('wires the active Cmd-K option to the search combobox and resets safely for empty results', () => {

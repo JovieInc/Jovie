@@ -230,7 +230,7 @@ function CmdKPaletteRow({
       density='dense'
       isSelected={isActive}
       interactive
-      className='flex h-8 w-full items-center gap-2 overflow-hidden px-3 py-0 text-left'
+      className='flex h-auto min-h-8 w-full items-center gap-2 overflow-hidden px-3 py-1 text-left sm:h-8 sm:py-0'
     >
       <RowVisual item={item} variant='dense' />
       <RowBody item={item} variant='dense' />

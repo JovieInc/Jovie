@@ -98,7 +98,10 @@ function PaletteState() {
   const { isCommandPaletteOpen, commandPaletteHeader } = useHeaderActions();
   return (
     <>
-      <output aria-label='Command palette state'>
+      <output
+        aria-label='Command palette state'
+        data-testid='command-palette-state'
+      >
         {isCommandPaletteOpen ? 'open' : 'closed'}
       </output>
       <div>{commandPaletteHeader}</div>
@@ -124,8 +127,7 @@ function Palette({ isAdmin = false }: { readonly isAdmin?: boolean }) {
   );
 }
 
-const paletteState = () =>
-  screen.getByLabelText('Command palette state', { hidden: true });
+const paletteState = () => screen.getByTestId('command-palette-state');
 
 function conversation(id: string, title: string): ChatConversation {
   return {
