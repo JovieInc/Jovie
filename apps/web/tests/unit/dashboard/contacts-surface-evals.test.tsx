@@ -31,6 +31,7 @@ function readWeb(rel: string): string {
 describe('Contacts authenticated-surface evals', () => {
   it('resolves Contacts and Audience workspace tabs from the shipped page', () => {
     expect(resolveContactsWorkspaceTab('audience')).toBe('audience');
+    expect(resolveContactsWorkspaceTab('insights')).toBe('insights');
     expect(resolveContactsWorkspaceTab('contacts')).toBe('contacts');
     expect(resolveContactsWorkspaceTab(undefined)).toBe('contacts');
   });

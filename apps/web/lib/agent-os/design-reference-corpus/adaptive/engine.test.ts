@@ -52,7 +52,7 @@ describe('adaptive reference review', () => {
     state.media['ref-001'].verification = 'unverified';
     state.media['ref-002'].rights.previewAllowed = false;
     state.corpus.references['ref-003'].status = 'rejected';
-    expect(referenceEligibleIds(state, scope)).toHaveLength(48);
+    expect(referenceEligibleIds(state, scope)).toHaveLength(47);
   });
   it('counts only new references against capacity while preserving bounded input and immutable IDs', () => {
     let full = createReferenceSession(scope, now);

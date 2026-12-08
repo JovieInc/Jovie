@@ -100,6 +100,13 @@ export const APP_SCREEN_CANVAS_EXCEPTIONS: Readonly<
     component: 'PageShell',
     enclosingFunction: 'ChatsPageClient',
   }),
+  // Retired route still re-exports InsightsPanelView for demo/showcase canvas
+  // receipt; production insights tab renders AudienceInsightsView on contacts.
+  'apps/web/app/app/(shell)/insights/page.tsx': screenOwned({
+    source: 'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
+    component: 'PageShell',
+    enclosingFunction: 'InsightsPanelView',
+  }),
   'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx': screenOwned({
     source: 'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
     component: 'AppShellContentPanel',
@@ -142,11 +149,6 @@ export const APP_SCREEN_CANVAS_EXCEPTIONS: Readonly<
         enclosingFunction: 'ReleaseTaskPageSkeleton',
       }
     ),
-  'apps/web/app/app/(shell)/insights/page.tsx': screenOwned({
-    source: 'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
-    component: 'PageShell',
-    enclosingFunction: 'InsightsPanelView',
-  }),
   'apps/web/app/app/(shell)/youtube/page.tsx': screenOwned({
     source:
       'apps/web/components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx',
