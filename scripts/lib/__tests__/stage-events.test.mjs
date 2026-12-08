@@ -218,11 +218,13 @@ describe('stage timings', () => {
       p50: 1716,
       p95: 1716,
     });
-    expect(t.coverage).toEqual({
+    expect(t.coverage).toMatchObject({
       stagesTotal: Object.values(MANIFEST.entities).flatMap(e => e.stages)
         .length,
       stagesWithData: 4,
       events: 6,
+      liveTotal: 61,
+      liveWithData: 4,
     });
   });
 
