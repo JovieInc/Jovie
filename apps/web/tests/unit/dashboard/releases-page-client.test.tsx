@@ -74,7 +74,7 @@ vi.mock('@/app/app/(shell)/dashboard/releases/config', () => ({
   providerConfig: {},
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/releases/loading', () => ({
+vi.mock('@/app/app/(shell)/releases/loading', () => ({
   ReleaseTableSkeleton: () => (
     <div data-testid='release-skeleton'>Loading...</div>
   ),

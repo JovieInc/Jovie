@@ -39,7 +39,7 @@ vi.mock(
   })
 );
 
-vi.mock('@/app/app/(shell)/dashboard/releases/loading', () => ({
+vi.mock('@/app/app/(shell)/releases/loading', () => ({
   ReleaseTableSkeleton: () => <div data-testid='release-table-skeleton' />,
 }));
 
