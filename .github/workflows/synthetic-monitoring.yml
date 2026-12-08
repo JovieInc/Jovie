@@ -340,7 +340,7 @@ jobs:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
           FAILED_TESTS: ${{ steps.test-results.outputs.failed_tests }}
-          TEST_STATUS: ${{ failure() && 'failed' || steps.test-results.outputs.test_status }}
+          TEST_STATUS: ${{ job.status == 'failure' && 'failed' || steps.test-results.outputs.test_status }}
           FLAKY_TESTS: ${{ steps.test-results.outputs.flaky_tests }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GITHUB_TOKEN: ${{ github.token }}

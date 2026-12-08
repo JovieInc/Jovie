@@ -80,8 +80,8 @@ stack; independent → sibling PRs off `main`. Before each push run
 Use pinned Node and root `pnpm` / `pnpm turbo`. Use Doppler for secrets.
 Keep hooks and gates enabled. Install offline-first.
 
-Load skill entry and references. Regenerate edits to `.tmpl` sources.
-CLAUDE.md routes. Playwright is for repo web QA only.
+Read skill entry and refs. Edit and regenerate `.tmpl` sources.
+CLAUDE.md stays a router. Use Playwright only for repo web QA.
 Message via [Linear](canon/FLEET.md#fleet-bus).
 
 A workflow is green only when it asserts the product outcome; dispatch-only or continue-on-error jobs report neutral.
