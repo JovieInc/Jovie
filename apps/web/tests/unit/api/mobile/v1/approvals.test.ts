@@ -4,6 +4,7 @@ import { GET as GET_EVIDENCE } from '@/app/api/mobile/v1/approvals/[id]/evidence
 import { GET } from '@/app/api/mobile/v1/approvals/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
+import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 import {
   summerCardId,
@@ -17,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   authorizeFounder: vi.fn(),
   assertPrivacyUnlocked: vi.fn(),
   listOpen: vi.fn(),
-  refill: vi.fn(),
   getSummerCard: vi.fn(),
   readDesignCandidateImage: vi.fn(),
   captureError: vi.fn(),
@@ -30,8 +30,8 @@ vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
 vi.mock('@/lib/ovie/summer-founder-auth', () => ({
   authorizeFounderSummerUser: mocks.authorizeFounder,
 }));
-vi.mock('@/lib/approvals/queue.server', () => ({
-  approvalQueue: { refill: mocks.refill, listOpen: mocks.listOpen },
+vi.mock('@/lib/approvals/queue-store.server', () => ({
+  dbApprovalQueueStore: { listOpen: mocks.listOpen },
 }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   getSummerCard: mocks.getSummerCard,
@@ -94,7 +94,13 @@ describe('GET /api/mobile/v1/approvals', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.authorizeFounder.mockReturnValue('forbidden');
     mocks.listOpen.mockResolvedValue([]);
-    mocks.refill.mockResolvedValue({ failedSources: [] });
+    vi.spyOn(approvalQueue, 'refill').mockResolvedValue({
+      ran: true,
+      opened: 0,
+      closed: 0,
+      issues: [],
+      failedSources: [],
+    });
   });
 
   it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
@@ -113,7 +119,7 @@ describe('GET /api/mobile/v1/approvals', () => {
       'Bearer test-session'
     );
     expect(sessionRequest.headers.has('cookie')).toBe(false);
-    expect(mocks.refill).toHaveBeenCalledExactlyOnceWith(
+    expect(approvalQueue.refill).toHaveBeenCalledExactlyOnceWith(
       { workspace: 'customer', recipientUserId: 'creator-1' },
       { force: true }
     );
