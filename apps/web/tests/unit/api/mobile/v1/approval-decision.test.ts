@@ -1,7 +1,11 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/mobile/v1/approvals/[id]/decision/route';
-import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
+import {
+  APPROVAL_CONTRACT,
+  APPROVAL_RISKS,
+  isGuardedRisk,
+} from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 
@@ -257,8 +261,23 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     expect(mocks.sourceDecision).not.toHaveBeenCalled();
   });
 
+  it.each(APPROVAL_RISKS.filter(isGuardedRisk))(
+    'refuses a guarded %s approval with only a valid session',
+    async risk => {
+      mocks.find.mockResolvedValue({ ...queuedTaste, risk });
+
+      const response = await decide();
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: 'decision_not_supported',
+      });
+      expect(mocks.claim).not.toHaveBeenCalled();
+      expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    }
+  );
+
   it.each([
-    [403, { ...queuedTaste, risk: 'spend' }],
     [404, { ...queuedTaste, recipientUserId: 'another-user' }],
     [404, { ...queuedTaste, workspace: 'customer' }],
     [409, { ...queuedTaste, revision: 'b'.repeat(32) }],
