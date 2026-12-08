@@ -3,6 +3,7 @@ import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -17,6 +18,7 @@ export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
+  ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
@@ -28,8 +30,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/creator-documents.ts',
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
-  // JOV-16788: launch event mapping returns revision data without rendering.
+  // Release policy, revision events, and rights planning return data without markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
+  'apps/web/lib/release-rights/plan.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
   // markup. The voice-gateway unit suite verifies their behavior.
   'apps/web/lib/voice-gateway/navigation-request.ts',
@@ -41,6 +45,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // GitHub App installation permission helpers return token payloads, not UI.
+  'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -71,6 +77,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
+  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
@@ -81,6 +90,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/dsp-coverage/distributor-stores.json',
   'apps/web/app/api/link/[id]/route.ts',
   'apps/web/app/api/profile/pac-event/route.ts',
+  // JOV-17052: click ingestion returns JSON and writes analytics only.
+  'apps/web/app/api/track/route.ts',
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
@@ -280,14 +291,6 @@ export const NON_RENDERING_FILES = new Set([
   // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // Provider catalog import and release SQL writes (JOV-14403).
-  'apps/web/lib/discography/apple-music-catalog.ts',
-  'apps/web/lib/discography/apple-music-import.ts',
-  'apps/web/lib/discography/spotify-import.ts',
-  'apps/web/lib/discography/spotify-release-identity.server.ts',
-  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
-  'apps/web/lib/discography/provider-links.ts',
-  'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.

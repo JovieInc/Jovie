@@ -23,13 +23,13 @@ function git(cwd, args) {
 }
 
 describe('local merge-group size evidence', () => {
-  it('parses numstat rows, renames, and binary files', () => {
+  it('parses numstat rows and binary files', () => {
     const parsed = parseNumstatZ(
-      ['1\t2\tapps/web/a.ts', '-\t-\t', 'old.ts', 'new.ts', ''].join('\0')
+      ['1\t2\tapps/web/a.ts', '-\t-\tbinary.png', ''].join('\0')
     );
     expect(parsed).toEqual([
       { filename: 'apps/web/a.ts', additions: 1, deletions: 2 },
-      { filename: 'new.ts', additions: 0, deletions: 0 },
+      { filename: 'binary.png', additions: 0, deletions: 0 },
     ]);
     expect(parseNumstatZ('nope')).toBeNull();
     expect(

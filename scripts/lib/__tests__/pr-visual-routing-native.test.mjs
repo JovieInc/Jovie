@@ -25,6 +25,22 @@ test('iOS telemetry and its unit suites leave real native views subject to captu
   ]);
 });
 
+test('vlog recording-day changes require their native Work capture', () => {
+  for (const file of [
+    'apps/ios/Jovie/App/AppRouteManifest.swift',
+    'apps/ios/Jovie/Features/Library/LibraryCollectionControls.swift',
+  ]) {
+    const routing = routeChangedFiles([file]);
+    assert.deepEqual(
+      routing.nativeScreens,
+      ['ios-library-recording-day'],
+      file
+    );
+    assert.equal(routing.missingCoverage, undefined);
+    assert.deepEqual(routing.routes, []);
+  }
+});
+
 // Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
 const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/actions/fleet/dispatcher.ts',
@@ -227,7 +243,7 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
     'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
-    'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+    'apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift',
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
@@ -262,5 +278,25 @@ test('Flash Gateway attribution uses functional proofs while adjacent UI still r
   const neighbor = 'apps/web/lib/ai/unregistered-presentation.ts';
   assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('push-device enrollment is non-rendering while adjacent native views still require evidence', () => {
+  const files = [
+    'apps/ios/Jovie/Core/APIClient.swift',
+    'apps/web/app/api/mobile/v1/push-devices/route.ts',
+    'apps/web/lib/db/schema/ios-push-devices.ts',
+    'apps/web/lib/notifications/ios-push-devices.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
+    { file: view, reason: 'unsupported-surface' },
   ]);
 });

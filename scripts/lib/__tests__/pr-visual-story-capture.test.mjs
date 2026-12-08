@@ -6,6 +6,38 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the Library track-tag edit and preserves the audio trim journey', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/api/library/audio/snippet/route.ts',
+      'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts',
+      'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx',
+      'apps/web/components/organisms/release-sidebar/TrackDetailPanel.tsx',
+      'apps/web/components/shell/InlineEditRow.tsx',
+      'apps/web/lib/discography/release-track-loader.ts',
+      'apps/web/lib/discography/track-tags.ts',
+      'apps/web/lib/discography/types.ts',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story',
+      '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story',
+      '/renders/surfaces/library-work?capture=audio',
+    ]);
+  });
+
+  it('captures Ovie list query changes through the populated list workspace', () => {
+    const routing = routeChangedFiles([
+      'apps/web/lib/queries/useOvieListsQuery.ts',
+    ]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('captures tour-date recovery through the real Inbox consumer story', () => {
     for (const file of [
       'components/features/opportunity-inbox/OpportunityInboxTourDateSections.tsx',
@@ -20,6 +52,26 @@ describe('rendered visual evidence', () => {
       expect(routing.missingCoverage).toBeUndefined();
     }
   });
+
+  it.each([
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
+      'features-opportunityinbox-opportunityinboxtourdaterow--pending',
+    ],
+    [
+      'apps/web/lib/app-shell/mobile-swipe-target.ts',
+      'organisms-authshell--mobile-three-screen',
+    ],
+  ])(
+    'captures the owning story for mobile gesture source %s',
+    (file, story) => {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual([
+        '/iframe.html?id=' + story + '&viewMode=story',
+      ]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  );
 
   it.each([
     [
@@ -134,6 +186,19 @@ describe('rendered visual evidence', () => {
     const routing = routeChangedFiles([`apps/web/${file}`]);
     expect(routing.routes).toEqual([
       '/iframe.html?id=organisms-richtexteditor--document&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it('routes the design review inbox workbench and page to its catalog story', () => {
+    const files = [
+      'app/app/(shell)/admin/design-review/page.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.stories.tsx',
+      'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.tsx',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-designreviewinbox-designreviewinboxworkbench--catalog&viewMode=story',
     ]);
     expect(routing.missingCoverage).toBeUndefined();
   });

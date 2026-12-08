@@ -23,7 +23,7 @@ have been verified.
 
 ### Spend guard (added 2026-10-30)
 
-`spend-guard.yml` runs hourly with a read-only Vercel token and `scripts/spend-guard.mjs`:
+`spend-guard.yml` runs hourly with a Vercel token and `scripts/spend-guard.mjs`:
 it forecasts the cycle's spend from the trailing 7 complete days, alerts at 50/75/90 percent of
 the team budget or when the projected pause date is under 7 days away, flags per-project cost
 (or builds per hour) above 3x the 7-day baseline with the top resource named, and audits every
@@ -35,6 +35,28 @@ applied); budgets are never raised. `scripts/vercel-log-errors.mjs` polls `verce
 drain, no paid ingestion), clusters by signature, and files new or rising signatures and route
 spikes. `workers/prod-liveness` probes jov.ie and summer.jov.ie every minute from Cloudflare.
 Vercel's own budget webhook (`POST /summer/v1/events/vercel` on Summer) is the event-driven path.
+
+Hardening after the November pauses (2026-12-06):
+
+- Spend Guard reads spend and budget live each run with the existing token fallback and never
+  passes `--apply`. A missing billing read fails the job. The period end comes from
+  `cycleStartDay`. The hourly output shows prior closed Pacific day charges, projected
+  cycle-end spend, and when the trailing seven-day pace would cross the advisory $100 target.
+- The guard compares the live team budget against `vercel-team-usage.cap.amountUsd` in
+  `ops/registry/spend.json` and reports both values through the existing deduplicated
+  remediation. The registry snapshot and historical period dates are reference data.
+  A PR that changes a budget entry records the live value and the date it was read.
+- Per-service rate-of-change alerts on the team's daily charges: a `resource-spike` (yesterday
+  over 3x the prior 7-day mean, at least $0.50) and a `resource-creep` (last 7 days at least
+  1.5x the 7 before and $1/day more). The November CDN rise climbed $3 to $13/day without ever
+  tripling in a day; creep catches that shape.
+- Pre-merge: `scripts/cost-hotpath-guard.mjs` (external-api-guard lane) fails a PR that adds a
+  Blob `list()`/`head()`, a Blob `put()` without `cacheControlMaxAge`, an interval poll against
+  our API, a `force-dynamic`/`revalidate = 0` page, or a workflow step aimed at https://jov.ie.
+  Existing sites are grandfathered in `scripts/lib/cost-hotpath-guard.ratchet.json`, which only
+  shrinks (`--write`; `--report` lists them for the paydown job). Hard invariants: no Vercel cron
+  more often than every 30 minutes, total cron runs per day at or under the recorded ceiling, and
+  `images.minimumCacheTTL` of at least one day.
 
 ### Production-continuity policy
 

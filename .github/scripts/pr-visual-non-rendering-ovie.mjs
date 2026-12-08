@@ -1,6 +1,9 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  // Retired flag endpoints return authenticated JSON responses.
+  'apps/web/app/api/admin/feature-flags/route.ts',
+  'apps/web/app/api/admin/feature-flags/rollback/route.ts',
   // Linear transport authenticates and enqueues events without emitting markup.
   'apps/web/app/api/webhooks/linear/provider-timing.ts',
   'apps/web/app/api/webhooks/linear/route.ts',
@@ -14,6 +17,11 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
+  // JOV-16675: native API transport, push registration, and device persistence.
+  'apps/ios/Jovie/Core/APIClient.swift',
+  'apps/web/app/api/mobile/v1/push-devices/route.ts',
+  'apps/web/lib/db/schema/ios-push-devices.ts',
+  'apps/web/lib/notifications/ios-push-devices.ts',
   // JOV-16908: exact-revision native decision transport and source write.
   'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts',
   'apps/web/lib/mobile/approvals.ts',
@@ -35,6 +43,15 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/operator-inbox-preview.ts',
+  // JOV-16981: design review inbox JSON, feedback store, and dispatch return
+  // data; the workbench story owns painted pixels.
+  'apps/web/app/api/ovie/design-review/route.ts',
+  'apps/web/lib/ovie/design-review-inbox/catalog.ts',
+  'apps/web/lib/ovie/design-review-inbox/contract.ts',
+  'apps/web/lib/ovie/design-review-inbox/dispatch-feedback.server.ts',
+  'apps/web/lib/ovie/design-review-inbox/feedback-store.server.ts',
+  'apps/web/lib/ovie/design-review-inbox/format-feedback.ts',
+  'apps/web/lib/ovie/design-review-inbox/validate-feedback.ts',
   // JOV-16727: design candidate ingest, private image route, founder access
   // policy and card contract return data or PNG bytes; no markup. The card
   // they file captures through the DecisionCard design candidate story.

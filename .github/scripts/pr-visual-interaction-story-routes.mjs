@@ -5,7 +5,34 @@ const editorRoute =
 const undoRoute =
   '/iframe.html?id=dashboard-opportunity-inbox-tour-date-recovery--keyboard-undo&viewMode=story';
 
+const trackInspectorRoute =
+  '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story';
+const trackDetailRoute =
+  '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
+
 export const interactionStoryRoutes = [
+  [
+    'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
+    '/iframe.html?id=features-opportunityinbox-opportunityinboxtourdaterow--pending&viewMode=story',
+  ],
+  [
+    'apps/web/lib/app-shell/mobile-swipe-target.ts',
+    '/iframe.html?id=organisms-authshell--mobile-three-screen&viewMode=story',
+  ],
+  ...[
+    'components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+    'components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts',
+    'components/organisms/release-sidebar/TrackMetaSummary.tsx',
+    'components/organisms/release-sidebar/TrackSidebar.tsx',
+    'components/organisms/release-sidebar/track-provider-confidence.ts',
+    'components/organisms/release-sidebar/useTrackTagEditor.ts',
+    'components/shell/InlineEditRow.tsx',
+    'lib/discography/track-tags.ts',
+  ].map(file => [`apps/web/${file}`, trackInspectorRoute]),
+  ...[
+    'components/organisms/release-sidebar/TrackDetailPanel.tsx',
+    'components/organisms/release-sidebar/TrackDetailPanel.states.stories.tsx',
+  ].map(file => [`apps/web/${file}`, trackDetailRoute]),
   ...[
     'components/organisms/RichTextEditor.module.css',
     'components/organisms/RichTextEditor.stories.tsx',

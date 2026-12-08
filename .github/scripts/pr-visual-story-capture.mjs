@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 
 const stories = [
   [
@@ -203,10 +204,16 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
 }
 
+storyRoutes.set(
+  'apps/web/lib/queries/useOvieListsQuery.ts',
+  '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
+);
+
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+registerDesignReviewInboxStoryRoutes(storyRoutes);
+
 for (const file of [
-  // The inbox story renders the decision cards that launch Ovie chat Discuss links.
   'app/app/(shell)/admin/chat/OvChatClient.tsx',
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',

@@ -68,6 +68,8 @@ function expectedCheckoutStep(exactBase) {
     '            scripts/lib/pr-size-exclusions.mjs',
     '            scripts/lib/pr-size-guard-policy.mjs',
     '            scripts/lib/repo-hygiene-limits.mjs',
+    '            scripts/lib/skill-pack-review-gate.mjs',
+    '            scripts/skill-packs/packs.json',
     '          sparse-checkout-cone-mode: false',
   ].join('\n');
 }
@@ -94,6 +96,7 @@ function expectedNormalStep(otherBase) {
     '          GH_TOKEN: ${{ github.token }}',
     '          GROUP_BASE: ${{ github.event.merge_group.base_sha }}',
     '          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}',
+    '          SKILL_PACK_MANIFEST: scripts/skill-packs/packs.json',
     "          MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}",
     "          MAX_FILES: ${{ vars.PR_MAX_FILES || '40' }}",
     '          MERGE_GROUP_LOCAL_EVIDENCE: ${{ runner.temp }}/merge-group-local-evidence.json',

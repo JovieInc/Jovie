@@ -29,6 +29,7 @@ export function createNextConfigTestRequire(input: {
       case '@sentry/nextjs/config':
         return { withSentryConfig: identityConfig };
       case './lib/routing/legacy-profile-alias-redirects':
+      case './lib/routing/legacy-release-redirects':
         return repoRequire(resolve(configDirectory, specifier));
       case './scripts/write-build-deployed-at.cjs':
         return { writeBuildDeployedAt() {} };

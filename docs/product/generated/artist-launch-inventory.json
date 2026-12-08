@@ -4369,6 +4369,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/ovie/design-review/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-review",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/ovie/dogfooders/route.ts",
       "kind": "handler",
       "route": "/api/ovie/dogfooders",
@@ -5638,6 +5646,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/admin/design-review/page.tsx",
+      "kind": "page",
+      "route": "/app/admin/design-review",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/admin/feature-registry/page.tsx",
       "kind": "page",
       "route": "/app/admin/feature-registry",
@@ -6412,14 +6428,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases/[releaseId]/tasks",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/actions.ts",
       "kind": "action",
       "export": "archiveLibraryRelease",
@@ -6665,14 +6673,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "addReleaseTask",
@@ -6718,6 +6718,13 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "updateReleaseTask",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts",
+      "kind": "action",
+      "export": "saveTrackTag",
       "surface": "deferred",
       "classification": "C"
     },
