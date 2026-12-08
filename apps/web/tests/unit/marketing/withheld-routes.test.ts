@@ -38,7 +38,6 @@ const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   '/youtube-thumbnails': () =>
     import('@/app/(marketing)/youtube-thumbnails/page'),
   '/integrations': () => import('@/app/(marketing)/integrations/page'),
-  '/compare': () => import('@/app/(marketing)/compare/page'),
   '/alternatives': () => import('@/app/(marketing)/alternatives/page'),
   '/proof/methodology': () =>
     import('@/app/(marketing)/proof/methodology/page'),
@@ -67,7 +66,6 @@ describe('withheld marketing routes', () => {
         '/demo/video',
         APP_ROUTES.YOUTUBE_THUMBNAILS,
         APP_ROUTES.INTEGRATIONS,
-        APP_ROUTES.COMPARE,
         APP_ROUTES.ALTERNATIVES,
         APP_ROUTES.PROOF_METHODOLOGY,
       ].sort()
@@ -116,7 +114,7 @@ describe('withheld marketing routes', () => {
     }
   });
 
-  const LEAF_PUBLISHING_HUBS = new Set(['/compare', '/alternatives']);
+  const LEAF_PUBLISHING_HUBS = new Set(['/alternatives']);
 
   it.each([...withheld])('serves %s with noindex metadata', async route => {
     const load = PAGE_LOADERS[route];

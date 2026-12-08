@@ -22,6 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const CompareHub: Story = {
+  args: { recordKey: 'compare' },
   render: () => (
     <PageSpecSections sections={PAGE_SPEC_SEED_DEFAULTS.compare.sections} />
   ),

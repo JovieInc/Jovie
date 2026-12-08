@@ -6,8 +6,6 @@ import { marketingOgImage } from '@/data/marketingOgCards';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { loadMarketingPageSpec } from '@/lib/marketing/loadMarketingPageSpec';
 import { documentTitle } from '@/lib/seo/document-title';
-import { NOINDEX_FOLLOW_ROBOTS } from '@/lib/seo/noindex-metadata';
-
 export const revalidate = false;
 
 const RECORD_KEY = 'compare';
@@ -20,7 +18,6 @@ const BREADCRUMB_SCHEMA = buildBreadcrumbSchema([
 export async function generateMetadata(): Promise<Metadata> {
   const spec = await loadMarketingPageSpec(RECORD_KEY);
   return {
-    robots: NOINDEX_FOLLOW_ROBOTS,
     title: documentTitle(spec.meta.title),
     description: spec.meta.description,
     alternates: {

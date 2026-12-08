@@ -1348,26 +1348,23 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     glob: '(marketing)/compare/page.tsx',
     recipeId: 'comparison',
     renderedSections: [
-      {
-        kind: 'approved-section',
-        sectionId: 'hero',
-        componentPath:
-          'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
-      },
-      {
-        kind: 'approved-section',
-        sectionId: 'feature-grid',
-        componentPath:
-          'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
-        occurrenceId: 'comparisons',
-      },
-      {
-        kind: 'approved-section',
-        sectionId: 'cta',
-        componentPath:
-          'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
-        occurrenceId: 'close',
-      },
+      approvedVariantBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'hero',
+        'left-none'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'feature-grid',
+        undefined,
+        'comparisons'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'cta',
+        undefined,
+        'close'
+      ),
     ],
     bindingEvidence: {
       status: 'unverified',
