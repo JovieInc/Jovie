@@ -33,7 +33,7 @@ export const RichExplanation: Story = {
   ),
 };
 
-export const IconTrigger: Story = {
+export const PartialWithoutShortcut: Story = {
   render: () => (
     <TooltipShortcut label='Bold' defaultOpen>
       <Button variant='ghost' size='icon' aria-label='Bold'>
@@ -41,6 +41,14 @@ export const IconTrigger: Story = {
       </Button>
     </TooltipShortcut>
   ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Label-only tooltip with no shortcut keycap (canonical contract).',
+      },
+    },
+  },
 };
 
 export const LongContent: Story = {
