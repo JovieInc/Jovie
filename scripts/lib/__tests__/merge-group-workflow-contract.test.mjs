@@ -568,7 +568,7 @@ describe('merge_group workflow contract', () => {
     );
     expect(admission).toContain('timeout-minutes: 78');
     expect(admission).not.toContain('sleep "$wait_s"');
-    expect(admission).toContain('actions: read');
+    expect(admission).toContain('actions: write');
     expect(admission).toContain(
       "admitted: ${{ steps.admission.outputs.admitted || 'false' }}"
     );
@@ -606,10 +606,9 @@ describe('merge_group workflow contract', () => {
       "policy='scripts/lib/merge-group-admission.mjs'"
     );
     expect(admission).toContain('node "$policy"');
-    // JOV-8754: the only secret admission may touch is the Jovie Bot key for a
-    // read-only installation token (supersede steps inside ci-merge-group-gates),
-    // with GITHUB_TOKEN as the fail-closed fallback.
-    expect(admission.match(/secrets\.[A-Z_]+/g)).toEqual([
+    // JOV-8754 / JOV-17039: only the Jovie Bot key for read-only installation
+    // tokens (supersede + admission mints); GITHUB_TOKEN is the fail-closed fallback.
+    expect([...new Set(admission.match(/secrets\.[A-Z_]+/g))].sort()).toEqual([
       'secrets.JOVIE_BOT_PRIVATE_KEY',
     ]);
     expect(admission).toContain('continue-on-error: true');
@@ -3492,15 +3491,15 @@ ${selectedGateScript}`,
         getJobBlock(CI_WORKFLOW, job)
       );
       if (job === 'ci-merge-group-gates') {
-        // Tim-approved exception (2026-10-21, JOV-8754): admission alone may
-        // mint a READ-ONLY Jovie Bot token, because the repo GITHUB_TOKEN
-        // bucket runs dry hourly and stalls every merge group. It checks out
-        // only main's admission policy (no PR code). Exactly one secret, in
-        // exactly one step, with exactly these read scopes. Do not widen.
-        expect(block.match(/secrets\.[A-Z0-9_]+/g), job).toEqual([
-          'secrets.JOVIE_BOT_PRIVATE_KEY',
-        ]);
+        // Tim-approved exception (2026-10-21, JOV-8754; JOV-17039 fold): only the
+        // Jovie Bot key for READ-ONLY installation tokens (supersede + admission).
+        // No other secrets; lockfile/security steps reuse GITHUB_TOKEN only.
+        expect(
+          [...new Set(block.match(/secrets\.[A-Z0-9_]+/g) ?? [])].sort(),
+          job
+        ).toEqual(['secrets.JOVIE_BOT_PRIVATE_KEY']);
         expect(block, job).not.toMatch(/secrets:\s*inherit/);
+        expect(block, job).not.toContain('sparse-checkout:');
         const mint = block.slice(
           block.indexOf('- name: Generate Jovie Bot admission read token'),
           block.indexOf(
@@ -3514,18 +3513,6 @@ ${selectedGateScript}`,
           'permission-checks: read',
           'permission-contents: read',
           'permission-pull-requests: read',
-        ]);
-        expect(
-          block
-            .match(
-              /sparse-checkout: \|\n([\s\S]*?)\n\s+sparse-checkout-cone-mode/
-            )?.[1]
-            .trim()
-            .split(/\s+/),
-          job
-        ).toEqual([
-          'scripts/lib/merge-group-admission.mjs',
-          'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');
         continue;
