@@ -1077,7 +1077,7 @@ test('main is read for merge-confidence before enqueue and for base-branch holds
   assert.deepEqual(blocked.mainReads, []);
   assert.deepEqual(blocked.reads, [1]);
   const clean = await fixture({ roster: [candidate(1), candidate(2)] });
-  assert.deepEqual(clean.mainReads, ['heads/main', 'heads/main']);
+  assert.deepEqual(clean.mainReads, ['heads/main']);
   assert.equal(clean.mutations.length, 2);
   const held = await fixture({
     statuses: [
