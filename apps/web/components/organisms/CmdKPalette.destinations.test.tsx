@@ -165,7 +165,7 @@ describe('Cmd-K destination eligibility', () => {
       'Showing top five per group. Type to search all results.'
     );
     expect(hint).not.toHaveClass('invisible');
-    expect(list).toHaveClass('overflow-y-scroll');
+    expect(list).toHaveClass('overflow-y-auto');
 
     await user.type(input, 'contacts');
 
