@@ -66,8 +66,18 @@ export function countMatches() {
   return collectMatches().length;
 }
 
-function main() {
-  const args = new Set(process.argv.slice(2));
+/** @param {string[]} argv @param {{ baselinePath?: string, exit?: (code: number) => number | void }} [options] */
+export function runRatchetCli(argv, options = {}) {
+  const baselinePath = options.baselinePath ?? BASELINE_PATH;
+  const exit =
+    options.exit ??
+    /** @type {(code: number) => void} */ (
+      code => {
+        process.exit(code);
+      }
+    );
+
+  const args = new Set(argv);
   const matches = collectMatches();
   const count = matches.length;
 
@@ -80,7 +90,7 @@ function main() {
 
   if (args.has('--update')) {
     writeFileSync(
-      BASELINE_PATH,
+      baselinePath,
       `${JSON.stringify(
         {
           _comment:
@@ -92,18 +102,19 @@ function main() {
       )}\n`
     );
     console.log(`router-push-literal baseline updated (count=${count})`);
-    return;
+    return 0;
   }
 
-  if (args.has('--list')) return;
+  if (args.has('--list')) return 0;
 
-  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   if (count > baseline.count) {
     console.error(
       `router-push-literal regression: ${count} > baseline ${baseline.count}. ` +
         'Use APP_ROUTES or typed builders. `pnpm --filter web run lint:router-push-literal -- --list`'
     );
-    process.exit(1);
+    exit(1);
+    return 1;
   }
   if (count < baseline.count) {
     console.log(
@@ -111,8 +122,9 @@ function main() {
     );
   }
   console.log(`router-push-literal guard ok (${count}/${baseline.count})`);
+  return 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  runRatchetCli(process.argv.slice(2));
 }
