@@ -351,8 +351,8 @@ function externalPage({
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
     getByText: text => locator(`${path}/${String(text)}`),
     waitFor: async () => {
-      if (missingAgent && path.endsWith('/Agent'))
-        throw new Error('Agent label missing');
+      if (missingAgent && path.endsWith('/Jovie'))
+        throw new Error('Jovie assignee label missing');
     },
     isVisible: async () => !overflow,
     click: async () => actions.push(path),
@@ -370,7 +370,7 @@ test('external-assignee routing keeps the task and release renderers distinct', 
       'apps/web/components/features/dashboard/tasks/task-presentation.ts',
       'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
     ]).routes,
-    [externalRoute, releaseAssigneeRoute]
+    ['/app/tasks', externalRoute, releaseAssigneeRoute]
   );
   assert.deepEqual(
     routeChangedFiles([
@@ -392,11 +392,11 @@ test('external-assignee routing keeps the task and release renderers distinct', 
   );
 });
 
-test('actual All task consumers must show Agent and Not Started without a working claim', async () => {
+test('actual All task consumers must show Jovie and Not Started without a working claim', async () => {
   const fixture = externalPage();
   const observed = await prepareExternalCapture(fixture.page, externalRoute);
   assert.equal(observed.state, 'task-external-assignee');
-  assert.equal(observed.assignee, 'Agent');
+  assert.equal(observed.assignee, 'Jovie');
   assert.equal(observed.execution, 'not-started');
   assert.equal(fixture.actions.length, 1);
   assert.match(fixture.actions[0], /tab:/);
@@ -405,7 +405,7 @@ test('actual All task consumers must show Agent and Not Started without a workin
       externalPage({ missingAgent: true }).page,
       externalRoute
     ),
-    /Agent label missing/
+    /Jovie assignee label missing/
   );
   await assert.rejects(
     prepareExternalCapture(externalPage({ working: true }).page, externalRoute),
