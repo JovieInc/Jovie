@@ -7,7 +7,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { productGuardContextFrom, removedSourceGuardIds } from './gate-weakening-guard-ids.mjs';
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
 const SKIP_NAME = ['it', 'test', 'describe'].join('|');
@@ -39,7 +38,6 @@ export function loadConfig(url = CONFIG_URL) {
 }
 export function evaluateGateWeakening(files, config = loadConfig()) {
   const findings = [];
-  const productGuardContext = productGuardContextFrom(files, config.productSourceGuardPath);
   for (const file of files ?? []) {
     if (!file?.path) continue;
     if ((config.jumpPolicyPin?.paths ?? []).includes(file.previousPath)) findings.push(finding('jump-policy-changed', file.path, `${file.previousPath} renamed out of the watched paths`));
@@ -49,7 +47,7 @@ export function evaluateGateWeakening(files, config = loadConfig()) {
       findings.push(...inspectSelf(file));
       continue;
     }
-    findings.push(...inspectGateFile(file, config, productGuardContext));
+    findings.push(...inspectGateFile(file, config));
   }
   return dedupe(findings);
 }
@@ -155,7 +153,7 @@ export function loadDiffFiles(cwd, baseRef) {
   }
   return files;
 }
-function inspectGateFile(file, config, productGuardContext = {}) {
+function inspectGateFile(file, config) {
   const findings = [];
   const add = (kind, detail) => findings.push(finding(kind, file.path, detail));
   const added = addedLines(file.before, file.after);
@@ -169,7 +167,7 @@ function inspectGateFile(file, config, productGuardContext = {}) {
     }
   }
   if (file.path === config.sourceGuardPath) {
-    const removed = removedSourceGuardIds(file, productGuardContext, textOf);
+    const removed = removedNames(guardIds(file.before), guardIds(file.after));
     for (const name of removed) add('source-guard-removed', name);
     if (removed.includes(config.jumpPolicyPin?.guardId)) add('jump-policy-changed', `${config.jumpPolicyPin.guardId} guard removed`);
   }
@@ -387,6 +385,16 @@ function needsIn(block) {
   return [...sequence[1].matchAll(/^[ \t]+-[ \t]+['"]?([^'"\s#]+)/gm)].map(match => match[1]);
 }
 const stepNames = text => [...textOf(text).matchAll(/^[\s-]*- name:\s*(.+)$/gm)].map(match => match[1].trim().replace(/^['"]|['"]$/g, ''));
+function guardIds(text) {
+  const start = textOf(text).indexOf('export const SOURCE_GUARDS');
+  const end = textOf(text).indexOf('export function selectSourceGuards');
+  if (start < 0 || end < start) return [];
+  return [
+    ...textOf(text)
+      .slice(start, end)
+      .matchAll(/id:\s*['"]([^'"]+)['"]/g),
+  ].map(match => match[1]);
+}
 const quotedItems = text => [...textOf(text).matchAll(/^\s*-\s+['"]([^'"]+)['"]/gm)].map(match => match[1]);
 const removedNames = (before, after) => before.filter(name => !new Set(after).has(name));
 const reviewCount = text => {

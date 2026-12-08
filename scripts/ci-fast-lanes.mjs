@@ -119,6 +119,7 @@ import { scriptContractNodeArgs } from './lib/script-contract-node-args.mjs';
 import { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 import { testsAffectedBy } from './lib/test-file-dependencies.mjs';
 import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';
+import { WEB_SOURCE_READ_GUARD_INPUTS } from './lib/web-source-read-tests.mjs';
 
 export {
   extractDiagnosticLines,
@@ -615,6 +616,14 @@ export const SOURCE_GUARDS = Object.freeze([
     inputs:
       /^(?:apps\/web\/(?:app|lib|components)\/.+\.(?:ts|tsx|mts)$|apps\/web\/lib\/domain\/write-registry\.json$|scripts\/(?:lib\/)?domain-write-guard\.|scripts\/lib\/domain-write-guard\.ratchet\.gen\.json$)/u,
     prOnly: false,
+  }),
+  Object.freeze({
+    id: 'web-source-read-tests',
+    command: `node ${JSON.stringify(
+      fileURLToPath(new URL('./lib/web-source-read-tests.mjs', import.meta.url))
+    )}`,
+    inputs: WEB_SOURCE_READ_GUARD_INPUTS,
+    prOnly: true,
   }),
   Object.freeze({
     id: 'codex-bootstrap',

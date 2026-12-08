@@ -1,5 +1,4 @@
 import { fileURLToPath } from 'node:url';
-import { WEB_SOURCE_READ_GUARD_INPUTS } from './web-source-read-tests.mjs';
 
 const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
 
@@ -35,16 +34,5 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     inputs:
       /^(?:\.github\/ci-harness\/golden-path-commissioning\.json|scripts\/(?:golden-path-commissioning|lib\/golden-path-commissioning|lib\/product-source-guards|ci-fast-lanes)\.mjs)$/u,
     prOnly: false,
-  }),
-  Object.freeze({
-    // Disk-reading web unit tests (scripts/lib/web-source-read-tests.mjs).
-    // WEB_SOURCE_READ_GUARD_INPUTS skips native-only and unrelated prose
-    // PRs; merge-group Unit Tests remain the backstop (JOV-16231).
-    id: 'web-source-read-tests',
-    command: `node ${JSON.stringify(
-      fileURLToPath(new URL('./web-source-read-tests.mjs', import.meta.url))
-    )}`,
-    inputs: WEB_SOURCE_READ_GUARD_INPUTS,
-    prOnly: true,
   }),
 ]);
