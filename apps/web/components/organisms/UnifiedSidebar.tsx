@@ -7,10 +7,6 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import {
-  isOvieInboxAccessDenied,
-  useOvieInboxSnapshot,
-} from '@/components/features/admin/hud/useOvieInboxDecisions';
 import { WorkspaceSelector } from '@/components/molecules/WorkspaceSelector';
 import {
   Sidebar,
@@ -40,7 +36,6 @@ import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCom
 import { useProfileData } from '@/hooks/useProfileData';
 import { APP_SHELL_WORKSPACES } from '@/lib/app-shell/workspaces';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
-import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
 import { IdentitySwitcher } from './ProfileSwitcher';
