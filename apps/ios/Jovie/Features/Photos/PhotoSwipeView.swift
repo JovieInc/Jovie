@@ -340,6 +340,8 @@ struct PhotoSwipeView: View {
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { model.refreshAccess() }
     }
+    // Give the surface its own element so its identifier stays off the card and controls.
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("photo-swipe")
   }
 
