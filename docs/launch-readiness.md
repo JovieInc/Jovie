@@ -1,8 +1,24 @@
 # Launch readiness
 
-This is the bar for calling the artist golden path launch-ready. It has two parts: what a machine can check (all of it must be blocking and green) and what only Tim can judge (taste). Tim signs off on the bar; after that, CI and the Production Controller enforce it without a human.
+This page defines the launch-readiness bar for the artist Golden Path. The production release policy below applies while the complete flow is still being established.
 
 Last audited: 2026-10-24. Owner of the audit: the golden-path blocking stream (log: `fleet/golden-path-blocking.md`).
+
+## When the Golden Path gates production
+
+Pre-MVP, the complete end-to-end Golden Path is report-only while it has no
+accepted working production baseline. Record failed and unavailable runs and
+use them to drive repairs. Independently required correctness, auth, billing,
+security, migration, and runtime checks still block releases.
+
+The complete Golden Path starts blocking relevant production promotions once
+the first working end-to-end production flow is accepted and recorded in the
+[commissioning policy](../.github/ci-harness/golden-path-commissioning.json).
+Acceptance requires staging, combined journey, and production walk evidence
+for the same commit, plus the production deployment identity, verifier, and
+acceptance time. A single green CI run cannot commission the gate.
+
+See the [company truth](../canon/TRUTH.md#how-we-operate) for the governing rule.
 
 ## The golden path
 
