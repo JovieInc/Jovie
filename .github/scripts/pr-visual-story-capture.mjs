@@ -211,6 +211,11 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
 }
 
+storyRoutes.set(
+  'apps/web/lib/queries/useOvieListsQuery.ts',
+  '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
+);
+
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 for (const file of [

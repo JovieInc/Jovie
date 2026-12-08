@@ -81,9 +81,11 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       screen.queryByRole('button', { name: 'Search Sidebar' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Account' })).toContainElement(
-      screen.getByTestId('user-button')
-    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Open user menu' })
+        .closest('[data-sidebar="footer"]')
+    ).not.toBeNull();
     expect(userButtonPropsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ showUserInfo: true, profileHref: undefined })
     );
