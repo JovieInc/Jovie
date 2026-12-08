@@ -86,6 +86,12 @@ the same classifier/apply path. No new paid model turn is required for apply.
 - Auto-creating Cursor Projects for stall sweeps
 - Enabling `NOABANDON_ENABLED` (separate canary on `#26027`)
 
+## Cloud custody
+
+Summer reclaim runs on `ubuntu-24.04` only. The full Gem vs hosted matrix for
+shipping workflows is in
+[`docs/operations/SHIPPING_CLOUD_CUSTODY.md`](SHIPPING_CLOUD_CUSTODY.md).
+
 ## Related
 
 - Closure health stop-line: [`docs/PR_FLOW.md`](../PR_FLOW.md)
