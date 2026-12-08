@@ -43,7 +43,9 @@ describe('LyricRow', () => {
     expect(frame).toContainElement(screen.getByTitle(/Stamp this line/));
     expect(input).toHaveAttribute('data-host-drawn');
     expect(input.className).not.toContain('outline-none');
-    expect(screen.getByTitle(/Stamp this line/)).toBeInTheDocument();
+    const stamp = screen.getByTitle(/Stamp this line/);
+    expect(stamp).toBeInTheDocument();
+    expect(stamp.getAttribute('title')).not.toMatch(/enter/i);
     expect(screen.getByText('0:30')).toBeInTheDocument();
   });
 

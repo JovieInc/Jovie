@@ -19,6 +19,7 @@ vi.mock('next-themes', () => ({
   useTheme: () => themeState,
 }));
 
+// JOV-17016: theme tooltip omits in-tooltip shortcut keycaps.
 describe('ThemeToggle', () => {
   beforeEach(() => {
     themeState.theme = 'dark';

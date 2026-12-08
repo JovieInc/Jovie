@@ -45,6 +45,7 @@ function WithRail({ children }: { readonly children: ReactNode }) {
   );
 }
 
+// JOV-17016: profile rail toggle tooltip is label-only.
 describe('ArtistProfileRailToggle states', () => {
   beforeEach(() => {
     panel.isOpen = false;

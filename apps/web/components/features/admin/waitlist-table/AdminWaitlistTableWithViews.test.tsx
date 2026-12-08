@@ -53,6 +53,7 @@ const entries: WaitlistEntryRow[] = [
   } as WaitlistEntryRow,
 ];
 
+// JOV-17016: page-toolbar display tooltip has no shortcut suffix.
 describe('AdminWaitlistTableWithViews', () => {
   beforeEach(() => localStorage.clear());
   it('shows a healthy disposition when every integrity count is zero', () => {
