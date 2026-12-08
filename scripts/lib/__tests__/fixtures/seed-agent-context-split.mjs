@@ -10,6 +10,10 @@ export function seedAgentContextSplit(dir) {
     'canon/OPERATING_SYSTEM.md',
     'canon/FLEET.md',
     '.claude/skills/vercel-ecosystem/SKILL.md',
+    'docs/agents/design-system.md',
+    'docs/design-system/INVARIANTS_TO_CODE.md',
+    'docs/design-system/generator-rules/index.md',
+    '.claude/rules/ui.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), '# Valid\n');
