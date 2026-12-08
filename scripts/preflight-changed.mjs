@@ -73,6 +73,10 @@ import {
 export { baseRefCandidates, changedFiles, resolveBaseRef };
 
 import { dateChecks } from './lib/preflight-date-checks.mjs';
+import {
+  loadBodyForPreflight,
+  writeGithubPullRequestEvent,
+} from './lib/preflight-pr-body.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
 import { remoteHint } from './lib/remote-hint.mjs';
 
@@ -371,40 +375,6 @@ function ghClient(cwd, ghArgs) {
   );
 }
 
-function loadBody(args, cwd) {
-  if (args.bodyFile)
-    return {
-      body: readFileSync(args.bodyFile, 'utf8'),
-      title: args.title ?? '',
-      labels: [],
-    };
-  const envBody = process.env.JOVIE_PR_BODY_FILE;
-  if (envBody && existsSync(envBody))
-    return {
-      body: readFileSync(envBody, 'utf8'),
-      title: args.title ?? '',
-      labels: [],
-    };
-  const r = ghClient(cwd, [
-    'pr',
-    'view',
-    ...(args.pr ? [String(args.pr)] : []),
-    '--json',
-    'body,title,labels',
-  ]);
-  if (r.status !== 0) return null;
-  try {
-    const j = JSON.parse(r.stdout);
-    return {
-      body: j.body ?? '',
-      title: args.title ?? j.title ?? '',
-      labels: (j.labels ?? []).map(l => l.name),
-    };
-  } catch {
-    return null;
-  }
-}
-
 /** Run the shared Private Data Guard from the pinned JovieInc/ci workflow. */
 export async function privateDataCheck(cwd, env, mergeBase) {
   const { load: yamlLoad } = await import('js-yaml'); // lazy: missing deps reach checkPrerequisites
@@ -636,6 +606,9 @@ export async function main({
     )
   );
 
+  const bodyInfo = loadBodyForPreflight(args, cwd, ghClient);
+  writeGithubPullRequestEvent(childEnv, bodyInfo);
+
   /** @type {{id:string,name:string,run:()=>Promise<any>,phase:number}[]} */
   const checks = [];
   const add = (id, name, run, phase = 1) =>
@@ -735,9 +708,6 @@ export async function main({
         return todo.length ? { ...r, out: `${todo.join('\n')}\n${r.out}` } : r;
       }
     );
-
-  // Customer changelog marker, Fleet Rules and template: needs the body.
-  const bodyInfo = loadBody(args, cwd);
 
   // Migration Guard.
   if (migrationChanged) {
