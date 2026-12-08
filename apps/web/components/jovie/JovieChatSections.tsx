@@ -238,7 +238,10 @@ interface ChatThreadMessage {
 interface ChatThreadMessagesProps {
   readonly messages: readonly ChatThreadMessage[];
   readonly shouldVirtualizeMessages: boolean;
-  readonly virtualizer: Virtualizer<HTMLDivElement, Element>;
+  readonly virtualizer: Pick<
+    Virtualizer<HTMLElement, Element>,
+    'getVirtualItems' | 'measureElement'
+  >;
   readonly virtualizedMessageViewportHeight: number | string;
   readonly virtualizedMinHeight: number;
   readonly messageViewportPaddingBottom: string | undefined;
