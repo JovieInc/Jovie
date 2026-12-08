@@ -6,6 +6,7 @@ describe('server instrumentation guard', () => {
   const originalEnv = { ...process.env };
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     process.env = { ...originalEnv };
     vi.clearAllMocks();
     vi.resetModules();
@@ -13,7 +14,7 @@ describe('server instrumentation guard', () => {
 
   it('skips server observability in local E2E mode', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_PUBLIC_E2E_MODE = '1';
     delete process.env.JOVIE_ENABLE_LOCAL_SENTRY;
 
@@ -24,7 +25,7 @@ describe('server instrumentation guard', () => {
 
   it('keeps server observability enabled in production', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
 
@@ -35,7 +36,7 @@ describe('server instrumentation guard', () => {
 
   it('keeps server observability enabled in preview when E2E bypass is configured', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.VERCEL_ENV = 'preview';
     process.env.E2E_USE_TEST_AUTH_BYPASS = '1';
     delete process.env.JOVIE_ENABLE_LOCAL_SENTRY;
@@ -47,7 +48,7 @@ describe('server instrumentation guard', () => {
 
   it('keeps server observability enabled in production builds with auth bypass only', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.E2E_USE_TEST_AUTH_BYPASS = '1';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.VERCEL_ENV;
@@ -58,9 +59,26 @@ describe('server instrumentation guard', () => {
     expect(shouldSkipServerObservability()).toBe(false);
   });
 
+  it('captures unexpected throws even when they resemble a plan denial', async () => {
+    process.env.CI = 'false';
+    vi.stubEnv('NODE_ENV', 'production');
+    process.env.NEXT_RUNTIME = 'nodejs';
+    delete process.env.NEXT_PUBLIC_E2E_MODE;
+    delete process.env.E2E_USE_TEST_AUTH_BYPASS;
+
+    const Sentry = await import('@sentry/nextjs');
+    const { onRequestError } = await import('@/instrumentation');
+    const error = Object.assign(new Error('Tasks requires a Pro plan.'), {
+      name: 'TasksUpgradeRequiredError',
+      code: 'TASKS_WORKSPACE_LOCKED',
+    });
+    await onRequestError(error);
+    expect(Sentry.captureRequestError).toHaveBeenCalledWith(error);
+  });
+
   it('captures request errors in edge runtime', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'edge';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -76,7 +94,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture for the JOV-5228 UpstashError JSON bag', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -92,7 +110,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture for a thrown { clerkUserId, error: UpstashError } object (JOV-5185)', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -114,7 +132,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture for a thrown { error: UpstashError } object (JOV-5218)', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -133,7 +151,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture for the JOV-5184 quota command failure', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -152,7 +170,7 @@ describe('server instrumentation guard', () => {
 
   it('captures unrelated Upstash auth request errors', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -171,7 +189,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture when Next.js wraps the JOV-5209 bag on cause', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -190,7 +208,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture for a thrown quota UpstashError (JOV-5181)', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;
@@ -209,7 +227,7 @@ describe('server instrumentation guard', () => {
 
   it('skips request-error capture when Next.js wraps a quota UpstashError on cause (JOV-5181)', async () => {
     process.env.CI = 'false';
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     process.env.NEXT_RUNTIME = 'nodejs';
     delete process.env.NEXT_PUBLIC_E2E_MODE;
     delete process.env.E2E_USE_TEST_AUTH_BYPASS;

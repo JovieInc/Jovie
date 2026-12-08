@@ -12,7 +12,12 @@ import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { discogReleases } from '@/lib/db/schema/content';
 import { tasks } from '@/lib/db/schema/tasks';
-import { requireTasksWorkspaceAccess } from '@/lib/entitlements/tasks-gate';
+import type { EntitlementActionResult } from '@/lib/entitlements/action-result';
+import { logEntitlementDenial } from '@/lib/entitlements/demand-signal';
+import {
+  canAccessTasksWorkspace,
+  requireTasksWorkspaceAccess,
+} from '@/lib/entitlements/tasks-gate';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import {
@@ -278,7 +283,7 @@ export async function bulkUpdateTasks(
 
 export async function getTaskStats(
   options: { readonly newerThan?: string | null } = {}
-): Promise<TaskStats> {
+): Promise<EntitlementActionResult<TaskStats>> {
   const cutoff = options.newerThan ? new Date(options.newerThan) : null;
   const newerThan = cutoff && !Number.isNaN(cutoff.getTime()) ? cutoff : null;
 
@@ -303,7 +308,14 @@ export async function getTaskStats(
     };
   }
 
-  await requireTasksWorkspaceAccess();
+  if (!(await canAccessTasksWorkspace())) {
+    await logEntitlementDenial({
+      gate: 'canAccessTasksWorkspace',
+      source: 'server-action',
+      code: 'TASKS_WORKSPACE_LOCKED',
+    });
+    return { status: 'locked', code: 'TASKS_WORKSPACE_LOCKED' };
+  }
   const profileId = await requireProfileId();
 
   const rows = await db

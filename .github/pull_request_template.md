@@ -10,6 +10,8 @@ Refs JOV-
 
 ## Verification
 
+- [ ] What does a free user see? Entitlement-gated UI makes no paid-only query; expected denials return typed results.
+
 <!--
 Customer changelog decision (required by Source Validation; see docs/CHANGELOG_PUBLICATION.md).
 Keep the internal default below, or replace it with a customer outcome block when the change is user-visible.

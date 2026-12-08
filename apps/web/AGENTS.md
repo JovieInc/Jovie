@@ -14,3 +14,10 @@ Report only P0 or P1 bugs that would block a release, each with a repro on input
 the app accepts (route, payload or state), expected versus actual, and file and
 line. Skip style, refactors, nits and paths that validation already rejects.
 Full bar: [docs/REVIEW_BAR.md](../../docs/REVIEW_BAR.md).
+
+## Entitlement boundaries
+
+Entitlement checks in server actions return typed results; gate UI on entitlement
+before querying. Use `lib/entitlements/action-result.ts` for expected denials.
+Unexpected exceptions must remain visible to Sentry; do not classify denials by
+error name or message after the server-action serialization boundary.
