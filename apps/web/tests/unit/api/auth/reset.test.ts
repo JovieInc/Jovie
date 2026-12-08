@@ -63,6 +63,18 @@ describe('POST /api/auth/reset', () => {
     ).toBe(true);
   });
 
+  it('rejects off-site redirect_url so the sign-in bounce stays same-origin', async () => {
+    const res = await POST(
+      buildRequest(
+        'https://jov.ie/api/auth/reset?redirect_url=https%3A%2F%2Fevil.example%2Fsteal'
+      )
+    );
+    expect(res.status).toBe(303);
+    const location = res.headers.get('location') ?? '';
+    expect(location).toBe('https://jov.ie/signin?reset=1');
+    expect(location).not.toContain('evil.example');
+  });
+
   it('preserves a same-origin redirect_url through the sign-in bounce', async () => {
     const res = await POST(
       buildRequest(

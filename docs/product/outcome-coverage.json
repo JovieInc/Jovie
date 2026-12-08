@@ -35,8 +35,20 @@
       "core": false,
       "entryPoints": ["apps/web/app/api/auth/reset/route.ts#POST"],
       "chatTools": [],
-      "checks": [],
-      "gap": "Recovery path: no outcome check."
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/api/auth/reset.test.ts",
+          "test": "deletes Better Auth cookies on both host and parent scope for subdomain hosts",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/auth/reset/route.ts#POST"]
+        },
+        {
+          "file": "apps/web/tests/unit/api/auth/reset.test.ts",
+          "test": "rejects off-site redirect_url so the sign-in bounce stays same-origin",
+          "runs": "pr",
+          "covers": ["apps/web/app/api/auth/reset/route.ts#POST"]
+        }
+      ]
     },
     {
       "id": "onboarding",
@@ -115,8 +127,26 @@
         "apps/web/app/app/(shell)/dashboard/actions/switch-profile.ts#switchActiveProfile"
       ],
       "chatTools": [],
-      "checks": [],
-      "gap": "Multi-profile owners only."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/profile-switch-outcome.test.ts",
+          "test": "updates activeProfileId through the API route and server action",
+          "runs": "merge",
+          "covers": [
+            "apps/web/app/api/dashboard/profile/switch/route.ts#POST",
+            "apps/web/app/app/(shell)/dashboard/actions/switch-profile.ts#switchActiveProfile"
+          ]
+        },
+        {
+          "file": "apps/web/tests/integration/profile-switch-outcome.test.ts",
+          "test": "refuses another user profile and signed-out callers",
+          "runs": "merge",
+          "covers": [
+            "apps/web/app/api/dashboard/profile/switch/route.ts#POST",
+            "apps/web/app/app/(shell)/dashboard/actions/switch-profile.ts#switchActiveProfile"
+          ]
+        }
+      ]
     },
     {
       "id": "links",
@@ -162,8 +192,20 @@
       "core": false,
       "entryPoints": ["apps/web/app/api/account/email/route.ts#POST"],
       "chatTools": [],
-      "checks": [],
-      "gap": "No outcome check."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/account-email-outcome.test.ts",
+          "test": "persists a valid email on the signed-in user only",
+          "runs": "merge",
+          "covers": ["apps/web/app/api/account/email/route.ts#POST"]
+        },
+        {
+          "file": "apps/web/tests/integration/account-email-outcome.test.ts",
+          "test": "rejects invalid input and signed-out callers without changing email",
+          "runs": "merge",
+          "covers": ["apps/web/app/api/account/email/route.ts#POST"]
+        }
+      ]
     },
     {
       "id": "notification-preferences",
@@ -173,8 +215,24 @@
         "apps/web/app/api/notifications/preferences/route.ts#PATCH"
       ],
       "chatTools": [],
-      "checks": [],
-      "gap": "No outcome check."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/notification-preferences-outcome.test.ts",
+          "test": "opts out through PATCH and reads merch=false from the database",
+          "runs": "merge",
+          "covers": [
+            "apps/web/app/api/notifications/preferences/route.ts#PATCH"
+          ]
+        },
+        {
+          "file": "apps/web/tests/integration/notification-preferences-outcome.test.ts",
+          "test": "blocks scope escalation without a management token and allows it with one",
+          "runs": "merge",
+          "covers": [
+            "apps/web/app/api/notifications/preferences/route.ts#PATCH"
+          ]
+        }
+      ]
     },
     {
       "id": "account-delete",
@@ -395,8 +453,26 @@
       "core": false,
       "entryPoints": [],
       "chatTools": ["showAccountStatus", "showUsage", "openBillingPortal"],
-      "checks": [],
-      "gap": "Unit tests only."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/chat-account-outcome.test.ts",
+          "test": "showAccountStatus reflects persisted plan and billing without leaking secrets",
+          "runs": "merge",
+          "covers": ["showAccountStatus"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-account-outcome.test.ts",
+          "test": "showUsage returns weekly quota from the live limiter",
+          "runs": "merge",
+          "covers": ["showUsage"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-account-outcome.test.ts",
+          "test": "openBillingPortal falls back or opens Stripe from persisted customer id",
+          "runs": "merge",
+          "covers": ["openBillingPortal"]
+        }
+      ]
     },
     {
       "id": "chat-insights",
@@ -404,8 +480,26 @@
       "core": false,
       "entryPoints": [],
       "chatTools": ["showTopInsights", "showMerchSales", "showArtistPayouts"],
-      "checks": [],
-      "gap": "Read-only; schema tests only."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/chat-insights-outcome.test.ts",
+          "test": "showTopInsights counts only active, unexpired insights for this artist",
+          "runs": "merge",
+          "covers": ["showTopInsights"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-insights-outcome.test.ts",
+          "test": "showMerchSales aggregates gross revenue, purchases, and live cards",
+          "runs": "merge",
+          "covers": ["showMerchSales"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-insights-outcome.test.ts",
+          "test": "showArtistPayouts sums ledger buckets for the artist only",
+          "runs": "merge",
+          "covers": ["showArtistPayouts"]
+        }
+      ]
     },
     {
       "id": "chat-feedback",
@@ -413,8 +507,26 @@
       "core": false,
       "entryPoints": [],
       "chatTools": ["submitFeedback", "requestCapability", "useSkill"],
-      "checks": [],
-      "gap": "Unit tests only."
+      "checks": [
+        {
+          "file": "apps/web/tests/integration/chat-feedback-outcome.test.ts",
+          "test": "submitFeedback persists a chat-sourced row for the signed-in user",
+          "runs": "merge",
+          "covers": ["submitFeedback"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-feedback-outcome.test.ts",
+          "test": "requestCapability stores a standard capability request in feedbackItems",
+          "runs": "merge",
+          "covers": ["requestCapability"]
+        },
+        {
+          "file": "apps/web/tests/integration/chat-feedback-outcome.test.ts",
+          "test": "useSkill loads real steps for release-launch",
+          "runs": "merge",
+          "covers": ["useSkill"]
+        }
+      ]
     }
   ]
 }
