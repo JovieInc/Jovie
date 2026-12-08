@@ -13,9 +13,14 @@ parallel; Pen supports taste and parity when a locked frame exists.
    relevant, and the executable gates your diff will hit
    (`pnpm design:conformance:gate`, `pnpm design:frontend-skill-check`,
    `pnpm component-ship-gate` for touched components).
-3. Implement in code with tokens, shared components, and layout contracts —
+3. **Generator rules (JOV-16948 audit + governance):** before adding or
+   changing primitives, read
+   [generator-rules/index.md](./generator-rules/index.md). Each rule is one
+   positive build-from-start pattern, a don't-do, and the CI check that enforces
+   it (`generator-rules/registry.json` is the machine index).
+4. Implement in code with tokens, shared components, and layout contracts —
    no route-local invention.
-4. Prove with the real runner, Storybook or PR visual review artifacts, and
+5. Prove with the real runner, Storybook or PR visual review artifacts, and
    fix layout shift (empty/populated states) before you call UI done.
 
 ## Pen (optional reference)
@@ -39,8 +44,10 @@ Use Pen when Tim or an issue asks for art-direction reps, when syncing a
 The fifteen **design-system audit invariants** under parent
 [JOV-16948](https://linear.app/jovie/issue/JOV-16948) (focus, loading, links,
 empty states, typography, tooltips, and related product fixes) are owned by
-Summer’s throughput lane. This file and Pen-demotion PRs are **docs and agent
-gates only** — they route agents; they do not land those product changes.
+Summer's throughput lane. This file, generator-rules, and Pen-demotion docs are
+**docs and agent gates** — they route agents; they do not land those product
+changes alone. **JOV-16984** owns the focus-ring code fix; coordinate rule text
+with Summer PRs.
 
 ## Done means
 

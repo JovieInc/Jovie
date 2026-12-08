@@ -178,6 +178,7 @@
     "design:pen-bindings": "node scripts/design/pen-bindings.mjs validate",
     "design:pen-export": "node scripts/design/pen-export.mjs",
     "design:pen-refs": "node scripts/design/pen-refs.mjs",
+    "design:component-inventory:snapshot": "node scripts/design/component-inventory-snapshot.mjs",
     "design:pen-ship:check": "node scripts/design/pen-data-backed-ship.mjs check",
     "design:pen-ship:validate": "node scripts/design/pen-data-backed-ship.mjs validate",
     "design:pen-ship:pilot": "node scripts/design/pen-data-backed-ship.mjs pilot",
