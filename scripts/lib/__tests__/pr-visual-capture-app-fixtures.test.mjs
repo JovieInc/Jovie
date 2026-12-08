@@ -8,6 +8,8 @@ import {
   prepareLaunchCapture,
 } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
@@ -50,6 +52,19 @@ function pageFixture({
 }
 
 describe('app render fixture producers', () => {
+  it.each([
+    'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
+    'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.tsx',
+    'apps/web/lib/releases/face-review.server.ts',
+    'apps/web/lib/screen-cert/ReleaseFaceApprovalsRenderFixture.tsx',
+  ])('captures release face approvals for %s', file => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.routes).toEqual([
+      '/renders/surfaces/release-face-approvals',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('requires a visible seeded row to certify the Releases showcase', async () => {
     const route = '/demo/showcase/releases';
     const title = "I'm Not Alone Remixes";
