@@ -600,7 +600,7 @@ describe('OpportunityInboxPageClient', () => {
               title: 'Connect Spotify',
               body: 'Link your catalog so Jovie can spot releases.',
               actionLabel: 'Connect Spotify',
-              href: '/app/dashboard/releases?connect=spotify',
+              href: '/app/library?view=releases&connect=spotify',
             },
           ],
         }}
