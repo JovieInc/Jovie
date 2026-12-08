@@ -36,3 +36,5 @@ dogfooders, `early_access` cohort, then everyone.
 | Smart links + `/l/{code}` canaries | [smart-links](docs/agents/smart-links.md) |
 | Shared agent-context index | [agent-context README](docs/agent-context/README.md) |
 | Vercel ecosystem router | [.claude/skills/vercel-ecosystem/SKILL.md](.claude/skills/vercel-ecosystem/SKILL.md) |
+
+Company canon: JovieInc/ci canon/COMPANY.md.
