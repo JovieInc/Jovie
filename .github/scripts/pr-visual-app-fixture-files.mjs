@@ -36,6 +36,8 @@ export const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
 // The fixture composes the route's section, loaded row and reserved row.
+export const RELEASE_FACE_APPROVALS_CAPTURE_ROUTE =
+  '/renders/surfaces/release-face-approvals';
 export const RELEASE_FACE_APPROVALS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewForm.tsx',
   'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.stories.tsx',
@@ -66,3 +68,16 @@ export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);
+
+export const APP_FIXTURE_SHARED_ROUTES = [
+  '/renders/surfaces/chat-tool-result',
+  '/renders/surfaces/home-survey',
+  '/renders/surfaces/library-catalog',
+  '/renders/surfaces/library-documents',
+  '/renders/surfaces/library-work',
+  '/renders/surfaces/metadata-agent',
+  '/renders/surfaces/presence-connections',
+  '/renders/surfaces/referral-link',
+  RELEASE_FACE_APPROVALS_CAPTURE_ROUTE,
+  '/renders/surfaces/settings-connectors',
+];

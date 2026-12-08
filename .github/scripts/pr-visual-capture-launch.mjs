@@ -1,3 +1,4 @@
+import { RELEASE_FACE_APPROVALS_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';
 import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
@@ -106,6 +107,29 @@ async function prepareTakes(page, timeout) {
   };
 }
 
+async function prepareReleaseFaceApprovals(page, timeout) {
+  const fixture = visible(
+    page.getByTestId('release-face-approvals-render-fixture')
+  );
+  await fixture
+    .getByRole('heading', { name: 'Face Approvals' })
+    .waitFor({ timeout });
+  await fixture.locator('[data-artwork-state="image"]').waitFor({ timeout });
+  for (const [number, status] of Object.entries({
+    1: 'Approved',
+    2: 'Unapproved',
+  })) {
+    const row = fixture.getByRole('listitem').filter({
+      has: page.getByText(`Face ${number}`, { exact: true }),
+    });
+    await row.getByText(status, { exact: true }).waitFor({ timeout });
+  }
+  await fixture
+    .getByRole('button', { name: 'Save face status' })
+    .waitFor({ timeout });
+  return { state: 'release-face-approvals-recorded', presentationOnly: true };
+}
+
 export async function prepareLaunchCapture(
   page,
   route,
@@ -124,6 +148,8 @@ export async function prepareLaunchCapture(
     };
   }
   if (route === ACCOUNT_CAPTURE_ROUTE) return prepareAccount(page, timeout);
+  if (route === RELEASE_FACE_APPROVALS_CAPTURE_ROUTE)
+    return prepareReleaseFaceApprovals(page, timeout);
   if (route === TASKS_CAPTURE_ROUTE || route === RECORDING_HOST_CAPTURE_ROUTE)
     return prepareTaskStateCapture(page, route, timeout);
   if (route === RECORDING_TASK_CAPTURE_ROUTE)
@@ -138,6 +164,11 @@ export async function prepareLaunchCapture(
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === RELEASE_FACE_APPROVALS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'release-face-approvals-recorded' &&
+      observed.presentationOnly === true
+    );
   if (route === DEMO_RELEASES_CAPTURE_ROUTE)
     return (
       observed?.state === 'releases-populated' &&

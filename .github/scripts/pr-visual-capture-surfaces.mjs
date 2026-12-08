@@ -1,11 +1,13 @@
 import {
   APP_FIXTURE_SHARED_FILES,
+  APP_FIXTURE_SHARED_ROUTES,
   CHAT_TOOL_RESULT_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
   RELEASE_FACE_APPROVALS_CAPTURE_FILES,
+  RELEASE_FACE_APPROVALS_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
@@ -23,16 +25,11 @@ import {
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
-  PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
-import {
-  LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
-  LIBRARY_WORK_CAPTURE_ROUTE,
-  workCaptureRouting,
-} from './pr-visual-work-capture.mjs';
+import { workCaptureRouting } from './pr-visual-work-capture.mjs';
 import {
   DEMO_RELEASES_CAPTURE_FILES,
   RELEASE_TABLE_CAPTURE_FILES,
@@ -85,8 +82,6 @@ export const RECORDING_TAKES_CAPTURE_ROUTE =
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
-export const RELEASE_FACE_APPROVALS_CAPTURE_ROUTE =
-  '/renders/surfaces/release-face-approvals';
 export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
 export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
   '/renders/surfaces/settings-connectors';
@@ -434,16 +429,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
-      routes.add(CHAT_TOOL_RESULT_CAPTURE_ROUTE);
-      routes.add(HOME_SURVEY_CAPTURE_ROUTE);
-      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
-      routes.add(LIBRARY_DOCUMENTS_CAPTURE_ROUTE);
-      routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
-      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
-      routes.add(RELEASE_FACE_APPROVALS_CAPTURE_ROUTE);
-      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
-      routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
-      routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
+      for (const route of APP_FIXTURE_SHARED_ROUTES) routes.add(route);
       continue;
     }
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {

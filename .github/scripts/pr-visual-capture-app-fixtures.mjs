@@ -10,7 +10,6 @@ import {
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
-  RELEASE_FACE_APPROVALS_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
@@ -383,29 +382,6 @@ async function prepareChatToolResultCapture(page, timeout) {
   return { state: 'chat-tool-result', presentationOnly: true };
 }
 
-async function prepareReleaseFaceApprovals(page, timeout) {
-  const fixture = visible(
-    page.getByTestId('release-face-approvals-render-fixture')
-  );
-  await fixture
-    .getByRole('heading', { name: 'Face Approvals' })
-    .waitFor({ timeout });
-  await fixture.locator('[data-artwork-state="image"]').waitFor({ timeout });
-  for (const [number, status] of Object.entries({
-    1: 'Approved',
-    2: 'Unapproved',
-  })) {
-    const row = fixture.getByRole('listitem').filter({
-      has: page.getByText(`Face ${number}`, { exact: true }),
-    });
-    await row.getByText(status, { exact: true }).waitFor({ timeout });
-  }
-  await fixture
-    .getByRole('button', { name: 'Save face status' })
-    .waitFor({ timeout });
-  return { state: 'release-face-approvals-recorded', presentationOnly: true };
-}
-
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === CHAT_TOOL_RESULT_CAPTURE_ROUTE)
     return prepareChatToolResultCapture(page, timeout);
@@ -438,8 +414,6 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   }
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
-  if (route === RELEASE_FACE_APPROVALS_CAPTURE_ROUTE)
-    return prepareReleaseFaceApprovals(page, timeout);
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
     return prepareReferralLink(page, timeout);
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
@@ -498,11 +472,6 @@ export function hasAppFixtureCaptureState(route, observed) {
           : 'library-work-files-inspector') &&
       LIBRARY_WORK_TITLES.every(title => observed.rows?.includes(title)) &&
       observed.selectedWork === LIBRARY_WORK_SELECTED &&
-      observed.presentationOnly === true
-    );
-  if (route === RELEASE_FACE_APPROVALS_CAPTURE_ROUTE)
-    return (
-      observed?.state === 'release-face-approvals-recorded' &&
       observed.presentationOnly === true
     );
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
