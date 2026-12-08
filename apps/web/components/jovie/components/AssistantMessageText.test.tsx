@@ -29,6 +29,7 @@ describe('AssistantMessageText', () => {
 
     // Before the markdown chunk resolves the words are already on screen.
     expect(screen.getByText('Here is a plain assistant reply.')).toBeTruthy();
+    expect(screen.queryByTestId('chat-markdown')).toBeNull();
     expect(await screen.findByTestId('chat-markdown')).toHaveTextContent(
       'Here is a plain assistant reply.'
     );

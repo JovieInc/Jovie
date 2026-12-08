@@ -9,6 +9,7 @@ export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
   'apps/web/lib/chat/turns.ts',
   'apps/web/lib/db/schema/chat.ts',
   'apps/web/lib/queries/useChatMutations.ts',
+  'apps/web/components/jovie/components/AssistantMessageText.tsx',
   'apps/web/components/jovie/components/ChatOpsDataCard.stories.tsx',
   'apps/web/components/jovie/components/ChatOpsDataCard.tsx',
   'apps/web/components/jovie/tool-ui.stories.tsx',

@@ -91,6 +91,7 @@ import {
   TITLE_POLL_MAX_DURATION_MS,
   toError,
 } from './chat-controller-helpers';
+import { useChatMarkdownWarmup } from './useChatMarkdownWarmup';
 import { composeMessage, useChipTray } from './useChipTray';
 import { createComposerDraft, useComposerDraft } from './useComposerDraft';
 
@@ -249,6 +250,7 @@ export function useJovieChatController({
   pinnedOpportunity = null,
   chatMode,
 }: UseJovieChatOptions) {
+  useChatMarkdownWarmup();
   // The operator session is not a creator conversation or a customer cache key.
   const conversationId = chatMode === 'ov' ? null : requestedConversationId;
   const recoveryContext = useMemo(

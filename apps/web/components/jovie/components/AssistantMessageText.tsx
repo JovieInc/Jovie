@@ -7,6 +7,7 @@ import {
   parseTokens,
 } from '@/lib/chat/tokens';
 import { skillById } from '@/lib/commands/registry';
+import { loadChatMarkdown } from '../hooks/useChatMarkdownWarmup';
 import { EntityChipPopover } from './EntityChipPopover';
 import { EntityMentionSpan } from './EntityMentionSpan';
 import { useEntityResolution } from './EntityResolutionProvider';
@@ -17,8 +18,6 @@ import { useEntityResolution } from './EntityResolutionProvider';
  * once the main thread is idle after load, so the first assistant reply
  * normally finds it cached; until then the plain text shows in the same box.
  */
-const loadChatMarkdown = () =>
-  import('./ChatMarkdown').then(module => ({ default: module.ChatMarkdown }));
 const LazyChatMarkdown = lazy(loadChatMarkdown);
 const LazyAssistantMarkdoc = lazy(async () => {
   const { resolveChatMarkdoc } = await import('@/lib/chat/markdoc');
@@ -51,17 +50,6 @@ const LazyAssistantMarkdoc = lazy(async () => {
 
   return { default: AssistantMarkdoc };
 });
-
-if (typeof window !== 'undefined') {
-  const idle = (
-    window as Window & {
-      requestIdleCallback?: (callback: () => void) => number;
-    }
-  ).requestIdleCallback;
-  const warm = () => void loadChatMarkdown();
-  if (idle) idle(warm);
-  else window.setTimeout(warm, 2000);
-}
 
 const ChatMarkdown = memo(function ChatMarkdown(props: {
   readonly content: string;
