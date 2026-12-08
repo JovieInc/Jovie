@@ -73,8 +73,10 @@ interface Engine {
   parseLinkQuery(
     raw: string
   ):
-    | { kind: 'invalid' }
+    | { kind: 'invalid'; code: string }
     | { kind: 'artist'; source: string }
+    | { kind: 'album'; source: 'upc'; upc: string }
+    | { kind: 'album'; source: 'url'; url: string }
     | { kind: 'track'; source: 'text'; query: string }
     | { kind: 'track'; source: 'isrc'; isrc: string }
     | { kind: 'track'; source: 'url'; url: string };
@@ -280,7 +282,7 @@ it('runs every smart link eval case through the engine', async () => {
         scenario,
         parsed:
           parsed.kind === 'invalid'
-            ? { kind: 'invalid' }
+            ? { kind: 'invalid', code: parsed.code }
             : { kind: parsed.kind, source: parsed.source },
         ...outcome,
         ms: Math.round((performance.now() - started) * 100) / 100,

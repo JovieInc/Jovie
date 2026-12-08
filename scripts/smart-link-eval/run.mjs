@@ -150,6 +150,7 @@ function report(metrics, outage, failed, misses, mode) {
     `  input recognized   ${pct(metrics.inputRecognized)}`,
     `  correct identity   ${pct(metrics.identityAccuracy)}`,
     `  negatives rejected ${pct(metrics.negativesRejected)}`,
+    `  unsupported rejected ${pct(metrics.unsupportedRejected)}`,
     `  wrong artist       ${metrics.wrongArtist} (target 0)`,
     `  latency p50/p95    ${metrics.latencyMs.p50} ms / ${metrics.latencyMs.p95} ms`,
     '  provider      precision  recall   (tp/fp/fn)',

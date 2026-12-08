@@ -15,6 +15,14 @@ export const SKIPPED_PROVIDERS = Object.freeze({
     'Apple Music catalog verification needs a developer token; expectations are unverified',
 });
 
+/**
+ * DSP URL families the create path rejects on purpose: no catalog verifier
+ * exists for them, so a rejected input is the correct outcome, not a miss.
+ * If one of these gains a verifier, dropping it from this list is the marker
+ * that the eval must start scoring its identities again.
+ */
+export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze(['youtube', 'tidal']);
+
 const FAMILY = {
   spotify: 'spotify',
   apple_music: 'apple_music',
@@ -104,10 +112,24 @@ function hasLink(observation) {
   );
 }
 
-/** The failure reasons for one positive case in one scenario. */
-export function judgeCase(testCase, observation) {
+/**
+ * The verdict for one positive case in one scenario. A DSP family the create
+ * path cannot verify is correctly handled by rejecting the input, so its
+ * identities are not scored and an accepted input is the failure.
+ */
+export function judgeCase(testCase, observation, expectsRejection = false) {
   const failures = [];
   const identity = testCase.expected.identity;
+  if (expectsRejection) {
+    return observation?.parsed?.kind === 'invalid' &&
+      observation.parsed.code === 'UNSUPPORTED_INPUT'
+      ? { recognized: true, identity: false, failures }
+      : {
+          recognized: false,
+          identity: false,
+          failures: ['unsupported_family_accepted'],
+        };
+  }
   if (observation?.parsed?.kind !== 'track') {
     return { recognized: false, identity: false, failures: ['not_recognized'] };
   }
@@ -170,6 +192,10 @@ export function scoreRun(cases, observations, scenarios) {
   );
   const base = id => index.get(`base:${id}`);
   const positives = cases.filter(testCase => !testCase.negative);
+  const expectsRejection = testCase =>
+    UNSUPPORTED_INPUT_BUCKETS.includes(testCase.bucket) &&
+    /^https?:\/\//i.test(testCase.input);
+  const expectedRejections = positives.filter(expectsRejection);
   const negatives = cases.filter(testCase => testCase.negative);
   const failed = [];
   let recognized = 0;
@@ -181,7 +207,11 @@ export function scoreRun(cases, observations, scenarios) {
   const byBucket = {};
   for (const testCase of positives) {
     const observation = base(testCase.id);
-    const verdict = judgeCase(testCase, observation);
+    const verdict = judgeCase(
+      testCase,
+      observation,
+      expectsRejection(testCase)
+    );
     const bucket = (byBucket[testCase.bucket] ??= { cases: 0, identity: 0 });
     bucket.cases += 1;
     if (verdict.identity) bucket.identity += 1;
@@ -203,6 +233,12 @@ export function scoreRun(cases, observations, scenarios) {
     }
     if (verdict.failures.length > 0) {
       failed.push({ testCase, observation, failures: verdict.failures });
+    }
+  }
+  let unsupportedRejected = 0;
+  for (const testCase of expectedRejections) {
+    if (judgeCase(testCase, base(testCase.id), true).recognized) {
+      unsupportedRejected += 1;
     }
   }
   let negativesRejected = 0;
@@ -268,6 +304,10 @@ export function scoreRun(cases, observations, scenarios) {
       inputRecognized: ratio(recognized, positives.length),
       identityAccuracy: ratio(identityOk, positives.length),
       negativesRejected: ratio(negativesRejected, negatives.length),
+      unsupportedRejected: ratio(
+        unsupportedRejected,
+        expectedRejections.length
+      ),
       wrongArtist,
       providers,
       outage: Object.fromEntries(
@@ -307,6 +347,11 @@ export function compareToBaseline(metrics, baseline) {
     'negativesRejected',
     metrics.negativesRejected,
     baseline.negativesRejected
+  );
+  atLeast(
+    'unsupportedRejected',
+    metrics.unsupportedRejected,
+    baseline.unsupportedRejected
   );
   if (metrics.wrongArtist > (baseline.wrongArtist ?? 0)) {
     regressions.push(

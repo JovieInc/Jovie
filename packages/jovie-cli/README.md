@@ -34,8 +34,8 @@ automated install. A repository build is not proof that npm has the package.
 
 | Command | Request |
 | --- | --- |
-| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, YouTube/YouTube Music, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
-| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, track URLs/ISRCs, album URLs/UPCs, and artist/title searches |
+| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
+| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, Spotify/Apple Music/Deezer track and album URLs, ISRCs, UPCs, and artist/title searches |
 | `creator lookup <url-or-handle>` | `GET /api/agents/creator-lookup`; YouTube channel URL or `youtube:handle` for extraction; YouTube, Instagram, TikTok, or Linktree URL or `platform:handle` for existing Jovie profiles. See source limits below. |
 | `profile create <url>` | `POST /api/agents/profiles` with a Spotify artist URL |
 | `artist get <username>` | `GET /api/v1/{username}` |

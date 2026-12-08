@@ -22,7 +22,12 @@ export interface ResolutionCandidate {
 export type InHouseEntityKind = 'track' | 'album' | 'artist';
 
 export interface InHouseResolution {
-  readonly status: 'resolved' | 'no_match' | 'ambiguous' | 'upstream_error';
+  readonly status:
+    | 'resolved'
+    | 'no_match'
+    | 'ambiguous'
+    | 'unsupported'
+    | 'upstream_error';
   readonly kind: InHouseEntityKind;
   readonly title: string | null;
   readonly artist: string | null;

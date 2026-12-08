@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { z } from 'zod';
+import { catalogUrlTarget } from './catalog-url';
 import { type InHouseQuery, resolveInHouse } from './in-house';
 import { createDefaultInHouseSources } from './in-house-sources';
 import { projectPublicMusic } from './public-projection';
@@ -52,12 +53,28 @@ export function musicResolveQuery(
     : { kind, artist, title: value, territory: market };
 }
 
+/**
+ * A DSP URL family without a catalog verifier is unsupported input, not a
+ * retryable outage. Only track and album reads verify provider URLs directly;
+ * artist reads keep their own name and identifier ladder. A verifiable URL
+ * asked for the wrong kind still reaches the resolver, which answers no_match.
+ */
+export function isUnsupportedCatalogInput(
+  input: Pick<z.infer<typeof musicResolveSchema>, 'kind' | 'input'>
+): boolean {
+  if (input.kind === 'artist') return false;
+  if (!/^https?:\/\//i.test(input.input)) return false;
+  return catalogUrlTarget(input.input) === null;
+}
+
 export async function resolvePublicMusic(
   input: z.infer<typeof musicResolveSchema>,
   signal?: AbortSignal
 ): Promise<Record<string, unknown>> {
   const query = musicResolveQuery(input);
   if (!query) return { error: { code: 'INVALID_INPUT', retryable: false } };
+  if (isUnsupportedCatalogInput(input))
+    return { error: { code: 'UNSUPPORTED_INPUT', retryable: false } };
   if (signal?.aborted)
     return { error: { code: 'CANCELLED', retryable: false } };
   const result = await resolveInHouse(
@@ -66,6 +83,8 @@ export async function resolvePublicMusic(
   );
   if (signal?.aborted)
     return { error: { code: 'CANCELLED', retryable: false } };
+  if (result.status === 'unsupported')
+    return { error: { code: 'UNSUPPORTED_INPUT', retryable: false } };
   if (result.status === 'upstream_error')
     return { error: { code: 'UPSTREAM_FAILURE', retryable: true } };
   scheduleResolveParity(

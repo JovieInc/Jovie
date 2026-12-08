@@ -9,7 +9,6 @@ import {
   type ReportKind,
   type ResourceOptions,
   reportIssue,
-  resolveMusic,
 } from './client.js';
 import { invokeFleetAction } from './fleet-client.js';
 import { FLEET_COMMANDS } from './fleet-contract.generated.js';
@@ -24,6 +23,7 @@ import {
   startUpgrade,
 } from './golden-path.js';
 import { CliOutcome, createLink, formatLinkResult } from './link.js';
+import { resolveMusic } from './music.js';
 import { publishView } from './views-client.js';
 
 export interface CommandInput {
@@ -119,11 +119,11 @@ export const COMMANDS: readonly CommandSpec[] = [
     alias: 'link',
     tool: 'make_link',
     summary:
-      'Make one public Jovie smart link from an ISRC, a UPC, or a Spotify, Apple Music, YouTube, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Returns shortUrl and a claimUrl for the artist. Several matches return candidates: ask which one, then call again with its URL. No account or API key. Alias: link create <query>.',
+      'Make one public Jovie smart link from an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Returns shortUrl and a claimUrl for the artist. Several matches return candidates: ask which one, then call again with its URL. No account or API key. Alias: link create <query>.',
     arg: {
       name: 'query',
       description:
-        'ISRC, UPC, or music service URL (1-300 characters), e.g. https://open.spotify.com/track/<id>',
+        'ISRC, UPC, or Spotify, Apple Music, or Deezer URL (1-300 characters), e.g. https://open.spotify.com/track/<id>',
     },
     flags: [
       {
@@ -156,7 +156,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     arg: {
       name: 'input',
       description:
-        'Artist name/URL/MBID, track URL/ISRC, or album URL/UPC. Use --kind and --artist for track/album title searches.',
+        'Artist name/URL/MBID, Spotify, Apple Music, or Deezer track/album URL, ISRC, or UPC. Use --kind and --artist for track/album title searches.',
     },
     flags: [
       { name: 'kind', description: 'artist (default), track, or album' },

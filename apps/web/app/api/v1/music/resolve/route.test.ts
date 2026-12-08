@@ -107,6 +107,7 @@ describe('versioned public music resolve HTTP contract', () => {
 
   it.each([
     ['INVALID_INPUT', false, 400],
+    ['UNSUPPORTED_INPUT', false, 400],
     ['CANCELLED', false, 499],
     ['UPSTREAM_FAILURE', true, 502],
     ['UPSTREAM_TIMEOUT', true, 504],

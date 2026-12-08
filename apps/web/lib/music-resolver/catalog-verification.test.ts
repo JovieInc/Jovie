@@ -16,6 +16,7 @@ vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
   lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
 }));
 
+import { UnsupportedCatalogSourceError } from './catalog-url';
 import { resolveInHouse } from './in-house';
 import { createDefaultInHouseSources } from './in-house-sources';
 
@@ -349,16 +350,27 @@ describe('verified track and album URLs', () => {
   });
 
   it.each(['track', 'album'] as const)(
-    'does not certify an unsupported %s URL or follow a shortlink',
+    'labels an unimplemented %s provider as unsupported, not an outage',
     async kind => {
-      for (const url of [
-        'https://tidal.com/browse/track/42',
-        'https://deezer.page.link/abc',
-      ]) {
-        const result = await resolve(kind, url);
-        expect(result.status).not.toBe('resolved');
-        expect(result.links).toEqual([]);
-      }
+      const url = 'https://tidal.com/browse/track/42';
+      const sources = createDefaultInHouseSources();
+      await expect(
+        kind === 'track' ? sources.trackByUrl(url) : sources.albumByUrl(url)
+      ).rejects.toBeInstanceOf(UnsupportedCatalogSourceError);
+      expect(await resolve(kind, url)).toMatchObject({
+        status: 'unsupported',
+        links: [],
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['track', 'album'] as const)(
+    'reports an unrecognized %s shortlink as no match without a network call',
+    async kind => {
+      expect(await resolve(kind, 'https://deezer.page.link/abc')).toMatchObject(
+        { status: 'no_match', links: [] }
+      );
       expect(fetchMock).not.toHaveBeenCalled();
     }
   );
