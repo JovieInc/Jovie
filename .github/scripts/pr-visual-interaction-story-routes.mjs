@@ -71,4 +71,19 @@ export const interactionStoryRoutes = [
       '/iframe.html?id=admin-tables-waitlist--identity-links&viewMode=story',
     ]
   ),
+  ...[
+    'AdminWaitlistTableWithViews.tsx',
+    'AdminWaitlistTableWithViews.stories.tsx',
+    'AdminWaitlistTableWithViews.states.stories.tsx',
+  ].map(file => [
+    `apps/web/components/features/admin/waitlist-table/${file}`,
+    '/iframe.html?id=admin-tables-waitlistwithviews--integrity-and-selection&viewMode=story',
+  ]),
+  ...[
+    'DashboardHeaderActionButton.tsx',
+    'DashboardHeaderActionButton.stories.tsx',
+  ].map(file => [
+    `apps/web/components/features/dashboard/atoms/${file}`,
+    '/iframe.html?id=dashboard-atoms-dashboardheaderactionbutton--icon-only&viewMode=story',
+  ]),
 ];
