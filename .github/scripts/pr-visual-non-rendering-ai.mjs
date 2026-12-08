@@ -1,5 +1,7 @@
 // Explicit server-side AI paths. UI consumers retain their own capture routes.
 export const AI_BACKEND_FILES = [
+  // Runner configuration emits no UI; neighboring source still needs capture.
+  'apps/web/lib/eval/adversarial/vitest.config.real-eval.mts',
   // Cached model context and tool selection are server-only.
   'apps/web/lib/chat/cached-system-messages.ts',
   'apps/web/lib/chat/chat-tool-inventory.ts',
