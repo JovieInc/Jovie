@@ -44,6 +44,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - (paraphrase) favour asymmetric-upside bets when effort is similar; default to his creative vision for Jovie when no signal contradicts — 2026-12-05, founder call (project memory)
 - **Do the most complete thing, but ship it in the fastest slices first.**
   - "do the most complete thing but ship it in the fastest slices first" — 2026-11-22, founder chat (project memory)
+- **Feature decisions default to delivering the creator’s requested outcome with opinionated defaults and minimal configuration.**
+  - "Opinions: outcomes over knobs" — 2026-09-26, canon/PRODUCT.md (Opinions section)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
 - **Draft first: Jovie builds the thing and shows it ready to accept, in one rich-card system, rather than asking the creator to start from blank.**
   - (paraphrase) playlist = draft-first: build it, show carousel card, one rich-card system for chat suggestions — 2026-12-05, founder call (project memory)
   - detail: [docs/product/creative-workspace.md](../docs/product/creative-workspace.md)
