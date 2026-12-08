@@ -63,6 +63,33 @@ export function readOpenPr(cwd, run = spawnSync) {
   }
 }
 
+/**
+ * PR metadata from the Actions event payload. A `pull_request` checkout is a
+ * detached merge ref, so `gh pr view` cannot map it to a PR and the hook would
+ * count against main with no labels — exactly the case where an opt-out label
+ * decides the verdict. The payload carries the labels and base for that event.
+ */
+export function readEventPr(env = process.env) {
+  const path = env.GITHUB_EVENT_PATH;
+  if (!path) return null;
+  try {
+    const event = JSON.parse(readFileSync(path, 'utf8'));
+    const pr = event?.pull_request;
+    if (!pr || typeof pr !== 'object') return null;
+    return {
+      number: pr.number ?? 0,
+      base: pr.base?.ref ?? null,
+      labels: Array.isArray(pr.labels)
+        ? pr.labels.map(label => label?.name).filter(Boolean)
+        : [],
+      body: typeof pr.body === 'string' ? pr.body : '',
+      author: pr.user?.login ?? '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function loadPolicy(root) {
   // Prefer .github/ once the LATER workflow PR lands that file; until then the
   // hook reads scripts/lib so this PR does not touch .github/ (CODEOWNERS).
@@ -163,7 +190,7 @@ export function main({ cwd = process.cwd(), env = process.env } = {}) {
   const root = git(['rev-parse', '--show-toplevel'], cwd);
   if (!root) return 0;
   const branch = git(['branch', '--show-current'], root) ?? '';
-  const pr = readOpenPr(root);
+  const pr = readOpenPr(root) ?? readEventPr(env);
   const baseName = pr?.base ?? env.JOVIE_PR_BASE ?? 'main';
   const baseRef =
     git(

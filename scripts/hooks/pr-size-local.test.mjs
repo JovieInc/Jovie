@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseNumstatZ } from '../lib/pr-size-count.mjs';
-import { decide } from './pr-size-local.mjs';
+import { decide, readEventPr } from './pr-size-local.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -168,6 +168,74 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
     const killSwitch = run({ JOVIE_PR_SIZE_LOCAL: '0' });
     assert.equal(killSwitch.status, 1, killSwitch.stderr);
     assert.match(killSwitch.stderr, /no longer skips/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('event payload supplies the PR labels and base for a detached CI head', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-size-event-'));
+  try {
+    const path = join(dir, 'event.json');
+    writeFileSync(
+      path,
+      JSON.stringify({
+        pull_request: {
+          number: 12,
+          base: { ref: 'main' },
+          labels: [{ name: 'big-pr' }, { name: 'frontend' }],
+          body: 'body',
+          user: { login: 'itstimwhite' },
+        },
+      })
+    );
+    assert.deepEqual(readEventPr({ GITHUB_EVENT_PATH: path }), {
+      number: 12,
+      base: 'main',
+      labels: ['big-pr', 'frontend'],
+      body: 'body',
+      author: 'itstimwhite',
+    });
+    assert.equal(readEventPr({}), null);
+    writeFileSync(path, 'not json');
+    assert.equal(readEventPr({ GITHUB_EVENT_PATH: path }), null);
+    writeFileSync(path, JSON.stringify({ zen: 'no pull_request' }));
+    assert.equal(readEventPr({ GITHUB_EVENT_PATH: path }), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an opt-out label in the event payload passes an over-cap diff', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-size-event-pass-'));
+  try {
+    const event = join(dir, 'event.json');
+    writeFileSync(
+      event,
+      JSON.stringify({
+        pull_request: {
+          number: 12,
+          base: { ref: 'main' },
+          labels: [{ name: 'big-pr' }],
+          body: '',
+          user: { login: 'capy-ai[bot]' },
+        },
+      })
+    );
+    const env = {
+      ...process.env,
+      JOVIE_PR_SIZE_GH: '0',
+      GITHUB_EVENT_PATH: event,
+    };
+    delete env.JOVIE_PR_BASE;
+    delete env.JOVIE_PR_SIZE_LABEL;
+    const run = spawnSync(
+      process.execPath,
+      ['scripts/hooks/pr-size-local.mjs'],
+      { cwd: REPO, env, encoding: 'utf8' }
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /opt-out label present/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

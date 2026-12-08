@@ -10,6 +10,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
   checkCorpus,
@@ -19,7 +20,7 @@ import {
 import { runCorpus } from '@/tests/dsp-replay/runner';
 import type { Scorecard } from '@/tests/dsp-replay/scorecard';
 
-interface Options {
+export interface ReplayCliOptions {
   readonly corpusDir: string;
   readonly outDir: string;
   readonly seed?: string;
@@ -34,8 +35,10 @@ interface Options {
   readonly stratum?: string;
 }
 
-function parseArgs(argv: readonly string[]): Options {
-  const webRoot = resolve(import.meta.dirname, '..');
+export function parseReplayArgs(
+  argv: readonly string[],
+  webRoot: string = resolve(import.meta.dirname, '..')
+): ReplayCliOptions {
   let corpusDir = join(webRoot, 'tests/dsp-replay/__fixtures__/corpus');
   let outDir = join(webRoot, '.eval/replay');
   let seed: string | undefined;
@@ -114,8 +117,12 @@ function parseArgs(argv: readonly string[]): Options {
   };
 }
 
-async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
+/** Run one replay or corpus check; resolves with the process exit code. */
+export async function runReplayCli(
+  argv: readonly string[],
+  webRoot?: string
+): Promise<number> {
+  const options = parseReplayArgs(argv, webRoot);
   const loaded = await loadCorpus(options.corpusDir);
   const check = checkCorpus(loaded);
   const filtered = loaded.cases.filter(
@@ -140,16 +147,14 @@ async function main(): Promise<void> {
       },
     };
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-    process.exitCode = check.ok ? 0 : 1;
-    return;
+    return check.ok ? 0 : 1;
   }
 
   if (!check.ok) {
     process.stderr.write(
       `Corpus check failed:\n${check.problems.map(p => `  - ${p}`).join('\n')}\n`
     );
-    process.exitCode = 1;
-    return;
+    return 1;
   }
 
   const baseline = options.baselinePath
@@ -209,20 +214,30 @@ async function main(): Promise<void> {
         .map(miss => `  - ${miss.method} ${miss.url}`)
         .join('\n')}\n`
     );
-    process.exitCode = 1;
-    return;
+    return 1;
   }
   if (options.gate && run.scorecard.guardrailsTripped.length > 0) {
     process.stderr.write(
       `Guardrails tripped: ${run.scorecard.guardrailsTripped.join(', ')}\n`
     );
-    process.exitCode = 1;
+    return 1;
   }
+  return 0;
 }
 
-main().catch(error => {
-  process.stderr.write(
-    `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+if (
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  runReplayCli(process.argv.slice(2)).then(
+    code => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      process.stderr.write(
+        `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+      );
+      process.exitCode = 1;
+    }
   );
-  process.exitCode = 1;
-});
+}
