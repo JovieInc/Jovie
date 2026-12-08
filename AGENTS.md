@@ -46,7 +46,7 @@ Read scoped rules before edits; use `rg`, expand reads when needed.
 | Libraries | [docs first](docs/agent-context/LIBRARY_DOCS.md) |
 | Vercel/React | [skills](.claude/skills/vercel-ecosystem/SKILL.md) |
 | Environment/tooling | [environment](.claude/rules/environment.md) |
-| TS/React, boundaries, prior art | [code-style](.claude/rules/code-style.md) |
+| TS/React | [code-style](.claude/rules/code-style.md) |
 | DB/migrations | [db](.claude/rules/db.md) |
 | Auth/Better Auth | [auth](.claude/rules/auth.md) |
 | Security, billing, entitlements | [security](.claude/rules/security.md) |
@@ -55,16 +55,17 @@ Read scoped rules before edits; use `rg`, expand reads when needed.
 | Marketing (static) | [marketing guide](docs/marketing/AGENT_GUIDE.md) |
 | Writing/copy | [writing contract](docs/writing/SURFACE_COVERAGE.md) |
 | Strategy | [private strategy canon](canon/strategy/README.md) |
+| Test mocks | [mocking](.claude/rules/mocking.md) |
 | Tests/coverage | [testing](.claude/rules/testing.md) |
 | PR, CI, merge, deploy | [flow](docs/PR_FLOW.md), [queue](.github/MERGE_QUEUE.md), [protection](.github/BRANCH_PROTECTION.md), [release](.claude/rules/release.md) |
 | iOS/macOS | [ios](.claude/rules/ios.md) / [macos](.claude/rules/macos.md) |
 | Skills | [gstack](.claude/rules/gstack.md) |
-| New fact (price, limit, copy) | [source-of-truth](.claude/rules/source-of-truth.md): derive from `canon/sources-of-truth.json` |
+| Facts | [source-of-truth](.claude/rules/source-of-truth.md): `canon/sources-of-truth.json` |
 
 Other scoped rules: ci-branching, event-driven, infra, linear, motion,
 pr-stacking, swarm, anti-slop, rate-limits, investor-deck, hermetic-ci.
 Canon [index](canon/README.md); API [AI_AGENT_GUIDE](docs/AI_AGENT_GUIDE.md).
-<!-- doc-freshness:scoped-rules-count:27 -->
+<!-- doc-freshness:scoped-rules-count:28 -->
 
 ## Plan PR size before writing
 

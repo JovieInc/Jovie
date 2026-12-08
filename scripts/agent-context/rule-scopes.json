@@ -140,6 +140,21 @@
     "bodySha256": "fec7d52ac002d921e789889037e5cfe5fff23da9b70a44d45b028efe663fce5a"
   },
   {
+    "file": ".claude/rules/mocking.md",
+    "paths": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/tests/**",
+      "**/test_*.py",
+      "**/vitest.config.*",
+      "**/playwright.config.*",
+      ".github/workflows/**",
+      ".github/actions/**",
+      ".github/scripts/**"
+    ],
+    "bodySha256": "ec67b2d0ed4dada91016531e1d1c5dc0ec0dae5cb8c55bc04f603a7b8ca040d5"
+  },
+  {
     "file": ".claude/rules/motion.md",
     "paths": [
       "apps/web/**/*.tsx",
@@ -229,7 +244,7 @@
       "**/vitest.config.*",
       "**/playwright.config.*"
     ],
-    "bodySha256": "44e87934ad88433f125cae3c7666c7eece49b4043e2d459ebffb60a91e0c6383"
+    "bodySha256": "a01efcb1bf5f66649815a73ba83f56dcc7660e8e4070702459cb0d8eb7573d5b"
   },
   {
     "file": ".claude/rules/ui.md",
