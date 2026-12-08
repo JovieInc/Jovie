@@ -5,10 +5,16 @@ import {
   ReleaseTaskPage,
   ReleaseTaskPageSkeleton,
 } from '@/components/features/dashboard/release-tasks';
+import { ReleaseFaceApprovals } from '@/components/features/dashboard/release-tasks/ReleaseFaceApprovals';
 import { ReleasePlanUpgradeInterstitial } from '@/components/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
-import { loadReleaseTaskRouteRelease } from './release-tasks-data';
+import { emptyFaceApprovals } from '@/lib/releases/face-approvals';
+import { saveFaceApprovals } from './face-approval-actions';
+import {
+  loadReleaseFaceApprovals,
+  loadReleaseTaskRouteRelease,
+} from './release-tasks-data';
 
 interface ReleaseTasksRouteProps {
   readonly params: Promise<{ releaseId: string }>;
@@ -58,12 +64,28 @@ async function ReleaseTasksContent({
     return <ReleasePlanUpgradeInterstitial releaseTitle={release.title} />;
   }
 
+  const showFaceApprovals =
+    release.releaseType === 'music_video' && !release.deletedAt;
+  const roster = showFaceApprovals
+    ? await loadReleaseFaceApprovals(releaseId)
+    : undefined;
+
   return (
     <ReleaseTaskPage
       profileId={profileId}
       releaseId={releaseId}
       releaseTitle={release.title ?? 'Release'}
       releaseDate={release.releaseDate}
+      faceApprovals={
+        showFaceApprovals ? (
+          <ReleaseFaceApprovals
+            key={releaseId}
+            initialFaces={roster?.faces ?? emptyFaceApprovals}
+            initialRevision={roster?.revision ?? 0}
+            save={saveFaceApprovals.bind(null, releaseId)}
+          />
+        ) : undefined
+      }
       showMetadataAgentPanel={
         entitlements.isAdmin || entitlements.canAccessMetadataSubmissionAgent
       }

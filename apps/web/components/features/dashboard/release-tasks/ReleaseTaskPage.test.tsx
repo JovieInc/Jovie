@@ -115,6 +115,16 @@ describe('ReleaseTaskPage certificate', () => {
     });
   });
 
+  it('renders face approvals inside the release workspace', () => {
+    renderPage({ faceApprovals: <section aria-label='Face Approvals' /> });
+
+    expect(
+      within(screen.getByTestId('release-task-page')).getByRole('region', {
+        name: 'Face Approvals',
+      })
+    ).toBeVisible();
+  });
+
   it('lists the next tasks and toggles one through the real row checkbox', async () => {
     const user = userEvent.setup();
     const { container } = renderPage();
