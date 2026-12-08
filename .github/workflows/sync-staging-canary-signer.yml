@@ -39,7 +39,17 @@ jobs:
           sparse-checkout: |
             .nvmrc
             .github/actions/prime-node-toolcache
+            .github/actions/assert-stripe-test-key
           sparse-checkout-cone-mode: false
+
+      - name: Assert Stripe test key
+        uses: ./.github/actions/assert-stripe-test-key
+        with:
+          api-key-env: STRIPE_SECRET_KEY
+          webhook-secret-env: STRIPE_WEBHOOK_SECRET
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
 
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
@@ -67,11 +77,6 @@ jobs:
           case "$CANARY_SIGNER" in
             whsec_*) ;;
             *) echo "::error::canary signer is not a Stripe webhook signing secret"; exit 1 ;;
-          esac
-          # Test mode only: refuse to run next to a live Stripe key.
-          case "${STRIPE_SECRET_KEY:-}" in
-            sk_test_*|rk_test_*) ;;
-            *) echo "::error::Preview – jovie Stripe key is not test mode; refusing"; exit 1 ;;
           esac
 
           # Vercel CLI, pinned to the repo's version (package.json), reads the
