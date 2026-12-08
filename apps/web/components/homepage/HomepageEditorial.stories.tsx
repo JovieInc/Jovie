@@ -8,8 +8,8 @@ import {
 } from './HomepageEditorial';
 
 /**
- * The editorial homepage (Tim, 2026-11-03): the locked line, the jov.ie/you
- * profile, the releases workspace, then the claim-your-profile close.
+ * Editorial homepage: Pen `cukwe` / `bSK2m` centered search hero, profile and
+ * releases chapters, then the signup close.
  */
 const meta = {
   title: 'Marketing/HomepageEditorial',
@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Homepage chapters. The hero, header and close enter /start to claim a profile (the invitation form returns only while public signup is closed); product imagery comes from the screenshot registry.',
+          'Homepage chapters. Hero: centered headline, name search (`Find me`), workspace capture. Close enters /start while signup is open.',
       },
     },
   },
@@ -29,7 +29,17 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Hero: Story = {};
+/** Default — Pen cukwe centered-search hero at desktop width. */
+export const Hero: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Matches Pen frame `cukwe` (`bSK2m`): “Your catalog, always on.” + search + workspace proof.',
+      },
+    },
+  },
+};
 
 export const Profile: Story = {
   render: () => <HomepageProfileChapter />,

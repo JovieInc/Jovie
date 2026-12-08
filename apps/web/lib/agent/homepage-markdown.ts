@@ -7,6 +7,11 @@ import { isHomepageStartCtaEnabled } from '@/data/homepageStartCta';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { buildSiteLlmsGuidance } from '@/lib/agent/site-llms-guidance';
 
+/** Machine-readable homepage text uses audience framing (JOV-7638); the live hero keeps Pen copy. */
+function heroSubheadForMarkdown(subhead: string): string {
+  return subhead.replace(/\byour fans\b/i, 'your audience');
+}
+
 function toAbsolutePublicUrl(href: string): string {
   if (href.startsWith('https://') || href.startsWith('http://')) {
     return href;
@@ -48,7 +53,7 @@ export function buildHomepageMarkdown(): string {
 
   return `# ${hero.headline}
 
-${hero.subhead}
+${heroSubheadForMarkdown(hero.subhead)}
 
 ${COMPANY_IDENTITY.definition}
 
