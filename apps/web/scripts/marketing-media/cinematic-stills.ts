@@ -92,7 +92,7 @@ export async function generateCinematicStills({
   slot,
   outDir,
   adapter,
-  review = createArtEvaluatorGate({ judgeModel: 'anthropic/claude-opus-5.5' }),
+  review = createArtEvaluatorGate({ judgeModel: 'anthropic/opus' }),
 }: {
   slot: Slot;
   outDir: string;
