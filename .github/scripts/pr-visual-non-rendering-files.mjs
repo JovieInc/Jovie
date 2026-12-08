@@ -57,6 +57,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
+  // JOV-16675: native API transport, push registration, and device persistence.
+  'apps/ios/Jovie/Core/APIClient.swift',
+  'apps/web/app/api/mobile/v1/push-devices/route.ts',
+  'apps/web/lib/db/schema/ios-push-devices.ts',
+  'apps/web/lib/notifications/ios-push-devices.ts',
   // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
   // no markup. contract.test.ts proves it; inbox UIs capture separately.
   'apps/web/lib/approvals/contract.ts',
