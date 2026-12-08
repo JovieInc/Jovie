@@ -290,6 +290,9 @@ jobs:
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
             ));
+            const requiredStatusPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/pr-preparation-safety.mjs`
+            ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -440,7 +443,17 @@ jobs:
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
                       commits(last: 1) {
-                        nodes { commit { committedDate statusCheckRollup { state } } }
+                        nodes { commit { committedDate statusCheckRollup {
+                          state
+                          contexts(first: 100) {
+                            pageInfo { hasNextPage }
+                            nodes {
+                              __typename
+                              ... on CheckRun { name status conclusion }
+                              ... on StatusContext { context state }
+                            }
+                          }
+                        } } }
                       }
                       timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                         nodes { ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } } }
@@ -519,8 +532,11 @@ jobs:
               // (JOV-8788). Re-read it on the per-PR path only. A head that is
               // still BLOCKED is not enrolled; one GITHUB_TOKEN dispatch looks
               // again. Sweeps never sleep or dispatch for it.
-              const requiredChecksGreen = currentPr =>
-                currentPr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state === 'SUCCESS';
+              const requiredChecksGreen = currentPr => {
+                const contexts = currentPr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts;
+                if (!contexts?.pageInfo || contexts.pageInfo.hasNextPage) return false;
+                return requiredStatusPolicy.requiredChecksSettledGreen(contexts.nodes ?? []);
+              };
               const admissibleExceptState = currentPr => {
                 if (!currentPr || currentPr.state !== 'OPEN' || currentPr.baseRefName !== 'main') return false;
                 if (currentPr.isDraft || currentPr.isInMergeQueue || currentPr.isCrossRepository) return false;
