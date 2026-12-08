@@ -312,6 +312,10 @@ final class MacApprovalDecisionStateTests: XCTestCase {
       return original
     })
     XCTAssertTrue(state.isDeciding)
+    XCTAssertFalse(state.canMoveNext)
+    state.move(by: 1)
+    XCTAssertEqual(state.selected, approval)
+    state.select(next.id)
     XCTAssertEqual(state.selected, approval)
     XCTAssertEqual(state.pendingCount, 2)
     XCTAssertEqual(state.status, .current)
