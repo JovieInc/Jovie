@@ -1,7 +1,8 @@
+import { PlainButton } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import {
   BillingLoadingRow,
-  renderFooterAccountTrigger,
+  getFooterAccountTriggerProps,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
@@ -40,12 +41,15 @@ export const LoadingAvatarOnlyLight: Story = {
 export const LoadingBillingRow: Story = { render: () => <BillingLoadingRow /> };
 /** The trigger avatar with no image falls back to initials. */
 export const PartialFooterAvatar: Story = {
-  render: () =>
-    renderFooterAccountTrigger({
-      displayName: 'Tim White',
-      footerStatus: {},
-      dockStatus: undefined,
-    }),
+  render: () => (
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim White',
+        footerStatus: {},
+        dockStatus: undefined,
+      })}
+    />
+  ),
 };
 
 export const EmptyNoImage: Story = {

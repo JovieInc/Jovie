@@ -8,6 +8,7 @@ import {
   CommonDropdown,
   INSET_PANEL_SECTION_LABEL,
   INSET_PANEL_SEPARATOR,
+  PlainButton,
 } from '@jovie/ui';
 import {
   ArrowDownToLine,
@@ -67,8 +68,8 @@ import type { UserButtonProps } from './types';
 import { UsageMenuItem } from './UsageMenuItem';
 import {
   BillingLoadingRow,
-  renderFooterAccountTrigger,
-  renderNamedAccountTrigger,
+  getFooterAccountTriggerProps,
+  getNamedAccountTriggerProps,
   UserButtonLoadingPlaceholder,
 } from './UserButtonLoading';
 import { useUserButton } from './useUserButton';
@@ -126,11 +127,6 @@ interface BuildDropdownItemsParams {
 const USER_MENU_CONTENT_CLASS = 'w-80 max-w-[calc(100vw-1rem)]';
 const USER_MENU_SIDEBAR_CONTENT_CLASS =
   'w-(--radix-dropdown-menu-trigger-width) min-w-60 max-w-[calc(100vw-1rem)]';
-/**
- * JOV-7130: the shared `max-h-96` cap clipped Sign out below an inner scroll
- * once the menu grew (Lock Workspace, Hide money). Use all the room Radix
- * measures above the trigger so every core control stays visible.
- */
 export const USER_MENU_MAX_HEIGHT =
   'var(--radix-dropdown-menu-content-available-height)';
 
@@ -732,21 +728,25 @@ export function UserButton({
   const triggerElement =
     trigger ??
     (footerStatus ? (
-      renderFooterAccountTrigger({
-        userImageUrl,
-        displayName,
-        footerStatus,
-        dockStatus,
-      })
+      <PlainButton
+        {...getFooterAccountTriggerProps({
+          userImageUrl,
+          displayName,
+          footerStatus,
+          dockStatus,
+        })}
+      />
     ) : showUserInfo ? (
-      renderNamedAccountTrigger({
-        userImageUrl,
-        displayName,
-        userInitials,
-        calm,
-        dockStatus,
-        isMenuOpen,
-      })
+      <PlainButton
+        {...getNamedAccountTriggerProps({
+          userImageUrl,
+          displayName,
+          userInitials,
+          calm,
+          dockStatus,
+          isMenuOpen,
+        })}
+      />
     ) : (
       <Button
         variant='ghost'

@@ -1,3 +1,4 @@
+import { PlainButton } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 import {
   BillingLoadingRow,
-  renderFooterAccountTrigger,
+  getFooterAccountTriggerProps,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
@@ -101,11 +102,13 @@ it('holds a single bare brand slot while the footer account loads', () => {
 
 it('takes keyboard focus as one footer account button named by its status', async () => {
   render(
-    renderFooterAccountTrigger({
-      displayName: 'Tim',
-      footerStatus: { label: 'Saving' },
-      dockStatus: undefined,
-    })
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim',
+        footerStatus: { label: 'Saving' },
+        dockStatus: undefined,
+      })}
+    />
   );
   await userEvent.tab();
   const trigger = screen.getByRole('button', {

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  INSET_PANEL_ICON_COLUMN,
-  INSET_PANEL_ROW_LAYOUT,
-  PlainButton,
-} from '@jovie/ui';
+import { INSET_PANEL_ICON_COLUMN, INSET_PANEL_ROW_LAYOUT } from '@jovie/ui';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   SHELL_RAIL_ICON_BOX,
@@ -138,8 +134,7 @@ export function UserButtonTriggerAvatar({
   );
 }
 
-/** Returns the native button directly so CommonDropdown can attach its trigger props. */
-export function renderFooterAccountTrigger({
+export function getFooterAccountTriggerProps({
   displayName,
   userImageUrl,
   footerStatus,
@@ -150,26 +145,25 @@ export function renderFooterAccountTrigger({
   footerStatus: NonNullable<UserButtonProps['footerStatus']>;
   dockStatus: UserButtonProps['dockStatus'];
 }>) {
-  return (
-    <PlainButton
-      aria-label={[footerStatus.label, 'Open user menu', dockStatus?.label]
-        .filter(Boolean)
-        .join(' · ')}
-      data-sidebar-footer-trigger=''
-      data-communicating={Boolean(footerStatus.label) || undefined}
-      className='sidebar-footer-account'
-    >
+  return {
+    'aria-label': [footerStatus.label, 'Open user menu', dockStatus?.label]
+      .filter(Boolean)
+      .join(' · '),
+    'data-sidebar-footer-trigger': '',
+    'data-communicating': Boolean(footerStatus.label) || undefined,
+    className: 'sidebar-footer-account',
+    children: (
       <span className='sidebar-footer-identity' aria-hidden='true'>
         <span className='sidebar-footer-mark inline-flex'>
           <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
         </span>
         {dockStatus?.badges}
       </span>
-    </PlainButton>
-  );
+    ),
+  };
 }
 
-export function renderNamedAccountTrigger({
+export function getNamedAccountTriggerProps({
   userImageUrl,
   displayName,
   userInitials,
@@ -184,59 +178,59 @@ export function renderNamedAccountTrigger({
   dockStatus: UserButtonProps['dockStatus'];
   isMenuOpen: boolean;
 }>) {
-  return (
-    <PlainButton
-      type='button'
-      className={cn(
-        'relative group/user-button flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-        SHELL_RAIL_ICON_BOX,
-        // name only (no workspace subtitle line). The 44px touch target is
-        // an invisible hit container, not the visible row height (DS
-        // Foundation V1 touch-target rule) — enlarge before:, not h-8.
-        // nav icon column and the name starts on the nav label edge.
-        calm &&
-          'relative h-8 px-0 gap-2 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2'
-      )}
-    >
-      {dockStatus ? (
-        <span className='sr-only'>Open user menu · {dockStatus.label} </span>
-      ) : null}
-      {dockStatus?.badges}
-      <UserButtonTriggerAvatar
-        calm={calm}
-        src={userImageUrl}
-        name={displayName || userInitials}
-        alt={displayName || 'User avatar'}
-      />
-      <div
-        data-user-button-display-name
-        className={cn('min-w-0 flex-1', SHELL_RAIL_STAGE)}
-      >
-        <p
-          title={displayName}
-          className={cn(
-            'truncate text-sidebar-item-foreground',
-            calm
-              ? 'text-(length:--text-2xs) font-semibold'
-              : 'text-app font-normal'
-          )}
+  return {
+    className: cn(
+      'relative group/user-button flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+      SHELL_RAIL_ICON_BOX,
+      // name only (no workspace subtitle line). The 44px touch target is
+      // an invisible hit container, not the visible row height (DS
+      // Foundation V1 touch-target rule) — enlarge before:, not h-8.
+      // nav icon column and the name starts on the nav label edge.
+      calm &&
+        'relative h-8 px-0 gap-2 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2'
+    ),
+    children: (
+      <>
+        {dockStatus ? (
+          <span className='sr-only'>Open user menu · {dockStatus.label} </span>
+        ) : null}
+        {dockStatus?.badges}
+        <UserButtonTriggerAvatar
+          calm={calm}
+          src={userImageUrl}
+          name={displayName || userInitials}
+          alt={displayName || 'User avatar'}
+        />
+        <div
+          data-user-button-display-name
+          className={cn('min-w-0 flex-1', SHELL_RAIL_STAGE)}
         >
-          {displayName}
-        </p>
-      </div>
-      <Icon
-        name='ChevronRight'
-        data-user-button-chevron
-        data-state={isMenuOpen ? 'open' : 'closed'}
-        className={cn(
-          'size-3 text-sidebar-item-icon transition duration-subtle motion-reduce:transition-none',
-          SHELL_RAIL_STAGE,
-          isMenuOpen
-            ? '-rotate-90 opacity-100'
-            : 'opacity-0 group-hover/user-button:opacity-100 group-focus-visible/user-button:opacity-100'
-        )}
-        aria-hidden='true'
-      />
-    </PlainButton>
-  );
+          <p
+            title={displayName}
+            className={cn(
+              'truncate text-sidebar-item-foreground',
+              calm
+                ? 'text-(length:--text-2xs) font-semibold'
+                : 'text-app font-normal'
+            )}
+          >
+            {displayName}
+          </p>
+        </div>
+        <Icon
+          name='ChevronRight'
+          data-user-button-chevron
+          data-state={isMenuOpen ? 'open' : 'closed'}
+          className={cn(
+            'size-3 text-sidebar-item-icon transition duration-subtle motion-reduce:transition-none',
+            SHELL_RAIL_STAGE,
+            isMenuOpen
+              ? '-rotate-90 opacity-100'
+              : 'opacity-0 group-hover/user-button:opacity-100 group-focus-visible/user-button:opacity-100'
+          )}
+          aria-hidden='true'
+        />
+      </>
+    ),
+  };
 }
