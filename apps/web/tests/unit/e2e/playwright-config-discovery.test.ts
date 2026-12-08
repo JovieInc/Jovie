@@ -14,5 +14,6 @@ describe('Playwright test discovery', () => {
     const { default: config } = await import('../../../playwright.config');
 
     expect(config.testMatch).toBe('**/*.spec.ts');
+    expect(config.testIgnore).toContain('**/*.live.spec.ts');
   });
 });

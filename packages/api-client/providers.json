@@ -26,6 +26,20 @@
     "staleCredentialMs": 7200000
   },
   "providers": {
+    "spotify": {
+      "hosts": ["accounts.spotify.com", "api.spotify.com"],
+      "defaultResource": "requests",
+      "budgetHeaders": [],
+      "primaryText": ["rate limit"],
+      "secondaryText": []
+    },
+    "musicfetch": {
+      "hosts": ["api.musicfetch.io"],
+      "defaultResource": "requests",
+      "budgetHeaders": [],
+      "primaryText": ["rate limit"],
+      "secondaryText": []
+    },
     "github": {
       "hosts": ["api.github.com", "uploads.github.com"],
       "defaultResource": "core",

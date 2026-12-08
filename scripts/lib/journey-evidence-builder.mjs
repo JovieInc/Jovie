@@ -63,6 +63,7 @@ export function buildJourneyEvidence({
   stepOutcome,
   stripeMode,
   completedAt = new Date(),
+  providerFixtures = [],
 }) {
   const { tests, startedAt } = countJourneyTests(report);
   const conclusion =
@@ -86,7 +87,8 @@ export function buildJourneyEvidence({
     spec: JOURNEY_SPEC,
     stepOutcome,
     tests,
-    mocked: false,
+    mocked: false, // Describes auth/Stripe; auxiliary fixtures are listed separately.
+    providerFixtures,
     quarantinedExclusions: [],
   };
   return [

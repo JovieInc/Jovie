@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { buildJourneyEvidence } from '../journey-evidence-builder.mjs';
+import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
+import { commissioned } from './fixtures/golden-path-commissioning.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const job = /** @type {any} */ (
@@ -71,4 +74,92 @@ describe('fail-fast pre-promotion journey preflight', () => {
       'steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype'
     );
   });
+});
+
+const yaml = file =>
+  yamlLoad(readFileSync(resolve(root, '.github/workflows', file), 'utf8'));
+it('isolates capped provider contracts from per-push journey secrets', () => {
+  const golden = yaml('golden-path.yml');
+  expect(JSON.stringify(golden)).not.toMatch(
+    /secrets\.(?:SPOTIFY_CLIENT_ID|SPOTIFY_CLIENT_SECRET|MUSICFETCH_API_TOKEN)/
+  );
+  expect(golden.jobs['ci-golden-path'].env.JOURNEY_PROVIDER_FIXTURES).toBe(
+    'spotify,musicfetch'
+  );
+  const live = yaml('live-contract.yml');
+  expect(Object.keys(live.on).sort()).toEqual([
+    'repository_dispatch',
+    'workflow_dispatch',
+  ]);
+  expect(live.on.repository_dispatch.types).toEqual(['clock_live_contract']);
+  expect(live.permissions).toEqual({ contents: 'read' });
+  expect(live.jobs['live-contract'].environment).toBe('live-contract');
+  expect(
+    live.jobs['live-contract'].steps.some(
+      step => step.uses === './.github/actions/setup-node-pnpm'
+    )
+  ).toBe(true);
+  expect(
+    live.jobs['live-contract'].steps.find(
+      step => step.with?.name === 'live-contract-receipt'
+    ).if
+  ).toBe('always()');
+});
+
+it('preserves auth/billing promotion requirements with auxiliary music fixtures', () => {
+  const now = new Date('2026-12-07T12:00:00Z');
+  const range = {
+    schema: 'jovie.release-range-risk/v1',
+    candidateSha: 'a'.repeat(40),
+    affects: { auth: true },
+  };
+  const docs = buildJourneyEvidence({
+    report: {
+      suites: [
+        {
+          specs: [
+            {
+              file: 'golden-path.spec.ts',
+              tests: [
+                {
+                  status: 'expected',
+                  expectedStatus: 'passed',
+                  results: [{ status: 'passed' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    candidateSha: range.candidateSha,
+    runId: '99',
+    runUrl: 'https://example.test/run/99',
+    stepOutcome: 'success',
+    stripeMode: 'test',
+    completedAt: now,
+    providerFixtures: ['spotify', 'musicfetch'],
+  });
+  const gate = evidence =>
+    evaluatePromotion({ range, evidence, now, commissioning: commissioned })
+      .decision;
+  expect(docs.every(doc => doc.mocked === false)).toBe(true);
+  expect(
+    docs.every(doc => doc.providerFixtures.join(',') === 'spotify,musicfetch')
+  ).toBe(true);
+  expect(gate(docs)).toBe('pass');
+  expect(gate(docs.map(doc => ({ ...doc, mocked: true })))).toBe('blocked');
+  expect(
+    gate(
+      docs.map(doc => ({ ...doc, providers: [{ name: 'auth', mode: 'mock' }] }))
+    )
+  ).toBe('blocked');
+  expect(
+    gate(
+      docs.map(doc => ({
+        ...doc,
+        tests: { total: 1, passed: 0, failed: 0, skipped: 1 },
+      }))
+    )
+  ).toBe('blocked');
 });

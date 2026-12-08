@@ -928,6 +928,7 @@
   "tests/unit/e2e/production-signup-canary.test.ts",
   "tests/unit/e2e/profile-cta-fixture-preflight.test.ts",
   "tests/unit/e2e/profile-route-matrix.test.ts",
+  "tests/unit/e2e/provider-contract.test.ts",
   "tests/unit/e2e/public-profile-action-affordances.test.ts",
   "tests/unit/e2e/public-surface-notifications.test.ts",
   "tests/unit/e2e/public-surface-ready-selectors.test.ts",

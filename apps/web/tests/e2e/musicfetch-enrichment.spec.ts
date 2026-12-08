@@ -16,7 +16,6 @@
  *
  * Most tests skip gracefully when:
  *   - E2E_ONBOARDING_FULL is not set (skips golden-path-level tests)
- *   - MUSICFETCH_API_TOKEN is not set (skips live API tests)
  *   - Clerk credentials are not configured (skips authenticated tests)
  *
  * @tag @musicfetch @enrichment @green

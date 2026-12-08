@@ -1,0 +1,11 @@
+{
+  "albumId": "0GoldenPathAlbum0000001",
+  "trackId": "0GoldenPathTrack0000001",
+  "name": "Golden Path Fixture Release",
+  "release_date": "2026-01-01",
+  "isrc": "USAAA2600001",
+  "artists": [
+    { "id": "1ZlSI1juLMMN1HU8X7RViN", "name": "UNMARKED" },
+    { "id": "6TWG4bY1qzp0lJuxxFtl6F", "name": "Unmarked Cars" }
+  ]
+}

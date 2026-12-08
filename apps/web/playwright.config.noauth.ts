@@ -37,6 +37,7 @@ export default defineConfig({
   // Only collect Playwright specs. tests/e2e/utils contains node:test suites
   // (*.test.mjs) that named-import TypeScript sources and break discovery.
   testMatch: '**/*.spec.ts',
+  testIgnore: ['**/*.live.spec.ts'],
   fullyParallel: true,
   timeout: 120_000,
   expect: { timeout: 25_000 },

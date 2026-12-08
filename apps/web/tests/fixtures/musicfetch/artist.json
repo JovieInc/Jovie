@@ -1,0 +1,20 @@
+{
+  "result": {
+    "type": "artist",
+    "name": "UNMARKED",
+    "services": {
+      "spotify": {
+        "id": "1ZlSI1juLMMN1HU8X7RViN",
+        "link": "https://open.spotify.com/artist/1ZlSI1juLMMN1HU8X7RViN"
+      },
+      "appleMusic": {
+        "id": "170600001",
+        "link": "https://music.apple.com/us/artist/unmarked/170600001"
+      },
+      "deezer": {
+        "id": "170600001",
+        "link": "https://www.deezer.com/artist/170600001"
+      }
+    }
+  }
+}

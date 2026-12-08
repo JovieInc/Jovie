@@ -89,6 +89,8 @@ CLOCKS = (
     # push and were mostly cancelled or always red. One run a day is the same evidence.
     # Historical push runs stay visible in GitHub's recent page after the trigger moves
     # to repository_dispatch; ignore them so they neither refresh nor invalidate cadence.
+    Clock("liveContract", "live-contract.yml", "clock_live_contract", 86400,
+          "live-contract-clock.json", github_cron=False),
     Clock("nightlyTests", "nightly-tests.yml", "clock_nightly_tests", 86400,
           "nightly-tests-clock.json", github_cron=False,
           ignored_events=frozenset({"push"})),

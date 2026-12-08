@@ -132,7 +132,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   // Nightly and Storybook specs have dedicated servers/configs and must never
   // be discovered against the default Next.js app server.
-  testIgnore: ['**/nightly/**', '**/storybook-*.spec.ts'],
+  testIgnore: ['**/nightly/**', '**/storybook-*.spec.ts', '**/*.live.spec.ts'],
   fullyParallel: !shouldSerializeLocalBypassRuns,
   forbidOnly: isCI,
   retries: getRetries(),

@@ -321,7 +321,7 @@ class CadenceClocksTest(unittest.TestCase):
     def test_daily_evidence_clocks_preserve_manual_runs_and_deadman_receipts(self):
         registry = {row["id"]: row for row in map(json.loads,
             (ROOT / "canon/automation-registry.jsonl").read_text().splitlines()) if "id" in row}
-        daily = {"nightlyTests", "e2eFullMatrix", "testCoverageAudit"}
+        daily = {"liveContract", "nightlyTests", "e2eFullMatrix", "testCoverageAudit"}
         selected = [c for c in clock.CLOCKS if c.name in daily]
         self.assertEqual({c.name for c in selected}, daily)
         for c in selected:
@@ -343,7 +343,7 @@ class CadenceClocksTest(unittest.TestCase):
 
     def test_daily_evidence_dispatches_when_due_and_manual_run_refreshes_cadence(self):
         for c in clock.CLOCKS:
-            if c.name not in {"nightlyTests", "e2eFullMatrix", "testCoverageAudit"}:
+            if c.name not in {"liveContract", "nightlyTests", "e2eFullMatrix", "testCoverageAudit"}:
                 continue
             with self.subTest(workflow=c.workflow):
                 self.calls.clear()
@@ -383,7 +383,7 @@ class CadenceClocksTest(unittest.TestCase):
     def test_stale_workflows_are_dispatched_once_on_their_own_intervals(self):
         self.age = {"stale-branch-sweep.yml": 8 * 86400, "vs-linktree-claims.yml": 8 * 86400,
                     "postdeploy-probes.yml": 13 * 3600,
-                    "nightly-tests.yml": 25 * 3600, "e2e-full-matrix.yml": 25 * 3600,
+                    "live-contract.yml": 25 * 3600, "nightly-tests.yml": 25 * 3600, "e2e-full-matrix.yml": 25 * 3600,
                     "test-coverage-audit.yml": 25 * 3600}
         result = clock.tick(self.path, "gem", self.api, NOW)
         self.assertEqual(result["status"], "dispatch-requested")
