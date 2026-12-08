@@ -42,9 +42,13 @@ export const STATUS_GLYPH_STATES = [
 ] as const;
 
 export type StatusGlyphState = (typeof STATUS_GLYPH_STATES)[number];
+
+/** StatusGlyph state for queued / backlog / unstarted task rows. */
+export const STATUS_GLYPH_QUEUED: StatusGlyphState = 'todo';
+
 export type StatusGlyphSize = 'sm' | 'md';
 export type StatusGlyphFill =
-  | 'indeterminate'
+  | 'dots'
   | 'empty'
   | 'quarter'
   | 'half'
@@ -82,18 +86,18 @@ export const STATUS_GLYPH_STATE_SPECS: Record<
     dashed: true,
   },
   working: {
-    fill: 'indeterminate',
+    fill: 'dots',
     tone: 'text-secondary-token',
     label: 'Working',
   },
   todo: { fill: 'empty', tone: 'text-tertiary-token', label: 'To do' },
-  in_progress: { fill: 'half', tone: 'text-info', label: 'In progress' },
+  in_progress: { fill: 'quarter', tone: 'text-warning', label: 'In progress' },
   in_review: {
-    fill: 'three-quarter',
-    tone: 'text-accent',
+    fill: 'half',
+    tone: 'text-success',
     label: 'In review',
   },
-  done: { fill: 'check', tone: 'text-secondary-token', label: 'Done' },
+  done: { fill: 'check', tone: 'text-success', label: 'Done' },
   canceled: { fill: 'x', tone: 'text-tertiary-token', label: 'Canceled' },
   blocked: {
     fill: 'empty',
@@ -116,8 +120,20 @@ const CENTER = VIEW / 2;
 const RING_R = 6.25;
 const FILL_R = 4.75;
 const STROKE = 1.5;
-/** Dashed ring shared by the empty dashed states and the spinning working state. */
+/** Dashed ring shared by empty dashed states (queued / pending). */
 const DASHED_RING = '2.6 2';
+
+/** Dot-matrix grid for the live "working" indicator (2×4). */
+const WORKING_DOT_POSITIONS: ReadonlyArray<readonly [number, number]> = [
+  [6.35, 4.75],
+  [9.65, 4.75],
+  [6.35, 6.55],
+  [9.65, 6.55],
+  [6.35, 8.35],
+  [9.65, 8.35],
+  [6.35, 10.15],
+  [9.65, 10.15],
+];
 
 /** Pie-sector path for a fractional fill, sweeping clockwise from 12 o'clock. */
 function sectorPath(fraction: number): string {
@@ -131,9 +147,9 @@ function sectorPath(fraction: number): string {
 function GlyphMark({
   spec,
   size,
-  animate,
+  animateDots,
 }: {
-  readonly animate: boolean;
+  readonly animateDots: boolean;
   readonly spec: StatusGlyphStateSpec;
   readonly size: StatusGlyphSize;
 }) {
@@ -153,24 +169,26 @@ function GlyphMark({
       aria-hidden='true'
       focusable='false'
       viewBox={`0 0 ${VIEW} ${VIEW}`}
-      className={cn(
-        'shrink-0',
-        SIZE_CLASS[size],
-        spec.tone,
-        animate && 'motion-safe:animate-spin'
-      )}
+      className={cn('shrink-0', SIZE_CLASS[size], spec.tone)}
       data-fill={spec.fill}
     >
-      {spec.fill === 'indeterminate' ? (
-        <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={RING_R}
-          fill='none'
-          stroke='currentColor'
-          strokeWidth={STROKE}
-          strokeDasharray={DASHED_RING}
-        />
+      {spec.fill === 'dots' ? (
+        <>
+          {ring}
+          {WORKING_DOT_POSITIONS.map(([cx, cy], index) => (
+            <circle
+              key={`${cx}-${cy}`}
+              cx={cx}
+              cy={cy}
+              r={0.55}
+              fill='currentColor'
+              className={cn(animateDots && 'motion-safe:animate-pulse')}
+              style={
+                animateDots ? { animationDelay: `${index * 90}ms` } : undefined
+              }
+            />
+          ))}
+        </>
       ) : spec.fill === 'empty' ? (
         ring
       ) : spec.fill === 'full' ? (
@@ -263,6 +281,7 @@ export function StatusGlyph({
   const hidden =
     props['aria-hidden'] === true || props['aria-hidden'] === 'true';
   const inTabOrder = focusable && !hidden;
+  const animateDots = working && visible;
 
   return (
     <TooltipProvider>
@@ -282,7 +301,7 @@ export function StatusGlyph({
             {...props}
             tabIndex={inTabOrder ? 0 : props.tabIndex}
           >
-            <GlyphMark spec={spec} size={size} animate={working && visible} />
+            <GlyphMark spec={spec} size={size} animateDots={animateDots} />
             {label ? (
               <span className='text-2xs leading-none text-secondary-token'>
                 {label}

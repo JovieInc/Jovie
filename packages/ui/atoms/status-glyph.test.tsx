@@ -17,10 +17,10 @@ const EXPECTED_FILL: Record<StatusGlyphState, StatusGlyphFill> = {
   pending: 'empty',
   succeeded: 'check',
   unknown: 'empty',
-  working: 'indeterminate',
+  working: 'dots',
   todo: 'empty',
-  in_progress: 'half',
-  in_review: 'three-quarter',
+  in_progress: 'quarter',
+  in_review: 'half',
   done: 'check',
   canceled: 'x',
   blocked: 'empty',
@@ -73,9 +73,17 @@ describe('StatusGlyph', () => {
   });
 
   it('keeps red and green tones reserved for error and success', () => {
+    const successStates = new Set<StatusGlyphState>([
+      'error',
+      'success',
+      'failed',
+      'succeeded',
+      'done',
+      'in_review',
+    ]);
     for (const state of STATUS_GLYPH_STATES) {
       const tone = STATUS_GLYPH_STATE_SPECS[state].tone;
-      if (['error', 'success', 'failed', 'succeeded'].includes(state)) continue;
+      if (successStates.has(state)) continue;
       expect(tone).not.toContain('error');
       expect(tone).not.toContain('success');
     }
@@ -84,7 +92,7 @@ describe('StatusGlyph', () => {
   });
 });
 
-it('animates only a visible working ring and preserves the status owner on completion', async () => {
+it('pulses dot-matrix working marks only while visible and preserves the status owner on completion', async () => {
   const { act } = await import('@testing-library/react');
   const { vi } = await import('vitest');
   let visibility: IntersectionObserverCallback | undefined;
@@ -104,27 +112,27 @@ it('animates only a visible working ring and preserves the status owner on compl
       <StatusGlyph state='working' />
     );
     const owner = screen.getByRole('img');
-    const spinning = () =>
-      container.querySelector('.motion-safe\\:animate-spin');
-    expect(spinning()).toBeNull();
+    const pulsing = () =>
+      container.querySelector('.motion-safe\\:animate-pulse');
+    expect(pulsing()).toBeNull();
     act(() =>
       visibility?.(
         [{ isIntersecting: true } as IntersectionObserverEntry],
         {} as IntersectionObserver
       )
     );
-    expect(spinning()).not.toBeNull();
+    expect(pulsing()).not.toBeNull();
     act(() =>
       visibility?.(
         [{ isIntersecting: false } as IntersectionObserverEntry],
         {} as IntersectionObserver
       )
     );
-    expect(spinning()).toBeNull();
+    expect(pulsing()).toBeNull();
     rerender(<StatusGlyph state='succeeded' />);
     expect(screen.getByRole('img')).toBe(owner);
     expect(container.querySelectorAll('[data-fill="check"]')).toHaveLength(1);
-    expect(spinning()).toBeNull();
+    expect(pulsing()).toBeNull();
     expect(disconnect).toHaveBeenCalledOnce();
     unmount();
   } finally {
@@ -159,10 +167,10 @@ describe('StatusGlyph state stories', () => {
 
     expect(
       screen.getByRole('img', { name: 'In progress' }).querySelector('svg')
-    ).toHaveAttribute('data-fill', 'half');
+    ).toHaveAttribute('data-fill', 'quarter');
     expect(
       screen.getByRole('img', { name: 'In review' }).querySelector('svg')
-    ).toHaveAttribute('data-fill', 'three-quarter');
+    ).toHaveAttribute('data-fill', 'half');
   });
 
   it('keeps the glyph fixed beside a long visible label', () => {

@@ -3,6 +3,7 @@ import {
   type OperationObservation,
   resolveOperationStatus,
 } from '../lib/utils';
+import { ProgressAggregateGlyph } from './progress-aggregate-glyph';
 import { STATUS_GLYPH_STATES, StatusGlyph } from './status-glyph';
 
 const meta: Meta<typeof StatusGlyph> = {
@@ -100,6 +101,24 @@ export const OperationsReducedMotion: Story = {
   parameters: { chromatic: { prefersReducedMotion: 'reduce' } },
 };
 
+export const TaskProgressGrammar: Story = {
+  render: () => (
+    <div className='flex flex-col gap-3'>
+      <div className='flex items-center gap-3'>
+        <StatusGlyph state='todo' tooltipLabel='Queued' />
+        <StatusGlyph state='in_progress' tooltipLabel='In progress' />
+        <StatusGlyph state='in_review' tooltipLabel='In review' />
+        <StatusGlyph state='success' tooltipLabel='Done' />
+        <StatusGlyph state='cancelled' tooltipLabel='Canceled' />
+      </div>
+      <div className='flex items-center gap-3'>
+        <ProgressAggregateGlyph completed={14} total={33} />
+        <StatusGlyph state='working' label='Working' />
+      </div>
+    </div>
+  ),
+};
+
 export const Loading: Story = {
   render: () => (
     <div className='flex items-center gap-4'>
@@ -111,7 +130,7 @@ export const Loading: Story = {
     docs: {
       description: {
         story:
-          'In-flight states: working spins its dashed ring while on screen (static under reduced motion); pending holds a dashed empty ring.',
+          'In-flight states: working shows a dot-matrix inside a muted ring with staggered pulse while on screen; pending holds a dashed empty ring.',
       },
     },
   },
