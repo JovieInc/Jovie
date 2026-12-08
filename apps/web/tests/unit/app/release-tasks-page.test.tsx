@@ -94,7 +94,6 @@ vi.mock(
   })
 );
 
-import LegacyReleaseTasksPage from '@/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page';
 import CanonicalReleaseTasksPage from '@/app/app/(shell)/releases/[releaseId]/tasks/page';
 
 function setupReleaseQueryRows(rows: Array<Record<string, unknown>>) {
@@ -171,10 +170,6 @@ describe('release tasks page', () => {
     expect(screen.getByTestId('release-task-page')).toHaveTextContent(
       'release_1:My Release'
     );
-  });
-
-  it('keeps the legacy dashboard route aliased to the canonical release route', () => {
-    expect(LegacyReleaseTasksPage).toBe(CanonicalReleaseTasksPage);
   });
 
   it('keeps release task shell/profile loading on the shared route context', () => {

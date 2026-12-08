@@ -436,6 +436,14 @@ const nextConfig = {
         source: '/app/releases',
         destination: '/app/library?view=releases',
       },
+      {
+        source: '/app/dashboard/releases',
+        destination: '/app/library?view=releases',
+      },
+      {
+        source: '/app/dashboard/releases/:releaseId/tasks',
+        destination: '/app/releases/:releaseId/tasks',
+      },
       // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
       // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
       // aliases are intentionally omitted here. App Router pages handle their

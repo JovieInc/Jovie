@@ -139,7 +139,7 @@ test('release state banners capture the signed-in releases page', () => {
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
   const expected = {
     shouldReview: true,
-    routes: ['/app/dashboard/releases'],
+    routes: ['/app/library?view=releases'],
     reason: 'ui-change',
     review_status: 'advisory',
   };

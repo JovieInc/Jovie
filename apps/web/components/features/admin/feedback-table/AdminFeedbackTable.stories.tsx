@@ -20,7 +20,7 @@ const items = [
       email: 'ari@example.com',
       clerkId: 'clerk_1',
     },
-    context: { pathname: APP_ROUTES.DASHBOARD_RELEASES },
+    context: { pathname: APP_ROUTES.LIBRARY },
   },
   {
     id: 'fb_2',
@@ -37,7 +37,7 @@ const items = [
       email: 'mira@example.com',
       clerkId: 'clerk_2',
     },
-    context: { pathname: APP_ROUTES.DASHBOARD_RELEASES },
+    context: { pathname: APP_ROUTES.LIBRARY },
   },
   {
     id: 'fb_3',
