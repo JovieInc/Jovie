@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, PlainButton } from '@jovie/ui';
+import { Badge } from '@jovie/ui';
 import { ShoppingBag, Ticket, TrendingUp } from 'lucide-react';
 import type { RefObject } from 'react';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
@@ -93,12 +93,12 @@ export function renderPrimarySocialCell(entry: WaitlistEntryRow) {
   const username = extractUsername(entry.primarySocialUrlNormalized);
 
   return (
-    <PlainButton
+    <a
+      href={entry.primarySocialUrlNormalized}
+      target='_blank'
+      rel='noopener noreferrer'
       className='inline-flex max-w-full min-w-0 items-center gap-1.5 rounded text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
       aria-label={`${platformLabel}: @${username}`}
-      onClick={() =>
-        globalThis.open(entry.primarySocialUrlNormalized, '_blank')
-      }
     >
       <SocialIcon
         platform={entry.primarySocialPlatform?.toLowerCase() ?? ''}
@@ -106,7 +106,7 @@ export function renderPrimarySocialCell(entry: WaitlistEntryRow) {
         aria-hidden
       />
       <span className='truncate'>@{username}</span>
-    </PlainButton>
+    </a>
   );
 }
 

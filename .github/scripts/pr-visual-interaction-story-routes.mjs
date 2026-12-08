@@ -28,4 +28,14 @@ export const interactionStoryRoutes = [
     'components/features/opportunity-inbox/OpportunityInboxPageClient.undo.stories.tsx',
     'lib/queries/useTourDateReviewMutations.ts',
   ].map(file => [`apps/web/${file}`, undoRoute]),
+  [
+    'apps/web/components/features/admin/SpotifyAccountIdentity.tsx',
+    '/iframe.html?id=features-admin-spotifyaccountidentity--display-name&viewMode=story',
+  ],
+  ...['AdminWaitlistTableUnified.tsx', 'utils/column-renderers.tsx'].map(
+    file => [
+      `apps/web/components/features/admin/waitlist-table/${file}`,
+      '/iframe.html?id=admin-tables-waitlist--identity-links&viewMode=story',
+    ]
+  ),
 ];

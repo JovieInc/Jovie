@@ -46,6 +46,20 @@ export const Default: Story = {
   },
 };
 
+export const IdentityLinks: Story = {
+  ...Default,
+  play: async ({ canvas }) => {
+    const socialLink = await canvas.findByRole('link', {
+      name: 'Instagram: @ari',
+    });
+    const spotifyLink = await canvas.findByRole('link', {
+      name: 'Spotify: Ari Lane',
+    });
+    socialLink.scrollIntoView({ block: 'nearest', inline: 'start' });
+    spotifyLink.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  },
+};
+
 export const Empty: Story = {
   args: {
     entries: [],
