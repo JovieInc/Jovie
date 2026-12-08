@@ -64,7 +64,7 @@ async function slopScan(page) {
             testId:
               input.getAttribute('data-app-search-field') ??
               input.getAttribute('aria-label') ??
-              input.placeholder,
+              (input instanceof HTMLInputElement ? input.placeholder : ''),
           },
         });
       }
@@ -77,7 +77,9 @@ async function slopScan(page) {
         if (/focus-visible:ring-/.test(cls) && /border/.test(cls)) {
           hits.push({
             kind: 'raw-input-border-plus-ring',
-            detail: input.getAttribute('aria-label') ?? input.placeholder,
+            detail:
+              input.getAttribute('aria-label') ??
+              (input instanceof HTMLInputElement ? input.placeholder : ''),
           });
         }
       });
@@ -148,6 +150,10 @@ async function crawlViewport(browser, label, viewport, authBootstrap) {
       slop: [],
       ok: false,
       authBootstrap,
+      status: 0,
+      finalUrl: '',
+      screenshot: '',
+      error: undefined,
     };
     try {
       const resp = await page.goto(`${BASE}${route.path}`, {
