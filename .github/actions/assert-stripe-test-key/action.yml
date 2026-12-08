@@ -1,0 +1,47 @@
+name: Assert Stripe test key
+description: Refuse non-test Stripe API keys and malformed webhook signers without logging values.
+inputs:
+  api-key-env:
+    description: Name of the environment variable containing the Stripe API key.
+    required: true
+  webhook-secret-env:
+    description: Name of the optional environment variable containing the webhook signer (whsec_ does not prove mode).
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        API_KEY_ENV: ${{ inputs.api-key-env }}
+        WEBHOOK_SECRET_ENV: ${{ inputs.webhook-secret-env }}
+      run: |
+        set +x
+        set -euo pipefail
+        for kind in api webhook; do
+          name="$API_KEY_ENV"
+          if [ "$kind" = webhook ]; then
+            name="$WEBHOOK_SECRET_ENV"
+            [ -n "$name" ] || continue
+          fi
+          if [[ ! "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+            echo '::error::FAIL invalid environment variable name'
+            exit 1
+          fi
+          value="${!name:-}"
+          if [ -n "$value" ]; then
+            masked="${value//'%'/'%25'}"
+            masked="${masked//$'\r'/'%0D'}"
+            masked="${masked//$'\n'/'%0A'}"
+            printf '::add-mask::%s\n' "$masked"
+          fi
+          case "$kind:$value" in
+            api:sk_test_?*|api:rk_test_?*|webhook:whsec_?*) ;;
+            *) echo "::error::FAIL $name"; exit 1 ;;
+          esac
+          if [[ "$value" =~ [[:space:]] ]]; then
+            echo "::error::FAIL $name"
+            exit 1
+          fi
+          echo "PASS $name"
+        done

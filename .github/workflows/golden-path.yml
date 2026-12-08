@@ -82,6 +82,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Assert Stripe test key
+        uses: ./.github/actions/assert-stripe-test-key
+        with:
+          api-key-env: STRIPE_SECRET_KEY
+          webhook-secret-env: STRIPE_WEBHOOK_SECRET
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+
       - uses: ./.github/actions/setup-node-pnpm
 
       - name: Create ephemeral Neon database branch (with retry)
