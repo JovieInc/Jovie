@@ -670,7 +670,9 @@ export async function main({
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      narrow ? narrow.command : guard.command
+      narrow ? narrow.command : guard.command,
+      1,
+      narrow?.timeoutMs
     );
   }
 
