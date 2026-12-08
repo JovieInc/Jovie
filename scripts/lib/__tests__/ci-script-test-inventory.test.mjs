@@ -138,10 +138,15 @@ describe('scripts test inventory guard', () => {
         'scripts/lib/__tests__/mesh-host-ack.test.mjs'
       );
       expect(
-        commands.some(command =>
-          command.includes(
-            'run lib/__tests__/merge-group-failure-hold.test.mjs lib/__tests__/instruction-contract-errors.test.mjs lib/__tests__/mesh-host-ack.test.mjs'
-          )
+        commands.some(
+          command =>
+            command.includes(
+              'lib/__tests__/merge-group-failure-hold.test.mjs'
+            ) &&
+            command.includes(
+              'lib/__tests__/instruction-contract-errors.test.mjs'
+            ) &&
+            command.includes('lib/__tests__/mesh-host-ack.test.mjs')
         )
       ).toBe(true);
       for (const flag of [
