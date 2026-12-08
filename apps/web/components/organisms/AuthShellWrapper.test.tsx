@@ -38,6 +38,9 @@ vi.mock('@/hooks/useAuthRouteConfig', () => ({
 vi.mock('@/hooks/useGlobalShortcutActions', () => ({
   useGlobalShortcutActions: vi.fn(),
 }));
+vi.mock('@/lib/app-shell/useAppShellPrimaryFocus', () => ({
+  useAppShellPrimaryFocus: vi.fn(),
+}));
 vi.mock('@/hooks/RightRailKeyboardHandler', () => ({
   RightRailKeyboardHandler: () => null,
 }));
