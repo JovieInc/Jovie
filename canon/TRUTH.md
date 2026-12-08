@@ -22,6 +22,8 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Jovie is an always-on marketing department for creators: done-for-you content, not tools to fiddle with.**
   - (paraphrase) turn an artist's existing catalog into always-on growth loops, an AI go-to-market department for creators, with done-for-you content rather than tools to fiddle with — 2026-11-28, founder chat (project memory)
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Jovie turns an artist's existing catalog into always-on growth loops.**
+  - (paraphrase) turn an artist's existing catalog into always-on growth loops — 2026-11-28, founder chat (project memory)
 - **The consumer promise is outcome-first: Jovie has your back. AI is the mechanism, never the headline.**
   - "Jovie has your back." — 2026-08-17, canon/POSITIONING.md (founder-locked)
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
