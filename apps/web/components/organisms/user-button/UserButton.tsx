@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DashboardDataContext } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { SHELL_RAIL_STAGE } from '@/components/shell/rail-motion';
 import { Tooltip } from '@/components/shell/Tooltip';
 import { APP_ROUTES } from '@/constants/routes';
 import { useKeyboardShortcutsSafe } from '@/contexts/KeyboardShortcutsContext';
@@ -18,15 +17,14 @@ import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import { useFeedbackMutation } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { isMoneyHidden } from '@/lib/workspace-lock/workspace-lock';
-import { Icon } from '../../atoms/Icon';
 import { Avatar } from '../../molecules/Avatar/Avatar';
 import { useDesktopUpdateContext } from '../desktop-update/DesktopUpdateProvider';
 import { ACCOUNT_MENU_ROW_CLASS } from './account-menu-row';
 import type { UserButtonProps } from './types';
 import {
   getFooterAccountTriggerProps,
+  getNamedAccountTriggerProps,
   UserButtonLoadingPlaceholder,
-  UserButtonTriggerAvatar,
 } from './UserButtonLoading';
 import {
   buildDropdownItems,
@@ -270,57 +268,15 @@ export function UserButton({
     ) : showUserInfo ? (
       <PlainButton
         type='button'
-        className={cn(
-          'relative group/user-button flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-7 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0',
-          // name only (no workspace subtitle line). The 44px touch target is
-          // an invisible hit container, not the visible row height (DS
-          // Foundation V1 touch-target rule) — enlarge before:, not h-8.
-          // nav icon column and the name starts on the nav label edge.
-          calm &&
-            'relative h-8 px-0 gap-2 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[""]'
-        )}
-      >
-        {dockStatus ? (
-          <span className='sr-only'>Open user menu · {dockStatus.label} </span>
-        ) : null}
-        {dockStatus?.badges}
-        <UserButtonTriggerAvatar
-          calm={calm}
-          src={userImageUrl}
-          name={displayName || userInitials}
-          alt={displayName || 'User avatar'}
-        />
-        <div
-          data-user-button-display-name
-          className={cn('min-w-0 flex-1', SHELL_RAIL_STAGE)}
-        >
-          <p
-            title={displayName}
-            className={cn(
-              'truncate text-sidebar-item-foreground',
-              calm
-                ? 'text-(length:--text-2xs) font-semibold'
-                : 'text-app font-normal'
-            )}
-          >
-            {displayName}
-          </p>
-        </div>
-        <Icon
-          name='ChevronRight'
-          data-user-button-chevron
-          data-state={isMenuOpen ? 'open' : 'closed'}
-          className={cn(
-            'size-3 text-sidebar-item-icon transition duration-subtle motion-reduce:transition-none group-data-[collapsible=icon]:hidden',
-            // Open state: the chevron stays visible and turns to point up,
-            // the way the menu opens from the sidebar footer.
-            isMenuOpen
-              ? '-rotate-90 opacity-100'
-              : 'opacity-0 group-hover/user-button:opacity-100 group-focus-visible/user-button:opacity-100'
-          )}
-          aria-hidden='true'
-        />
-      </PlainButton>
+        {...getNamedAccountTriggerProps({
+          userImageUrl,
+          displayName,
+          userInitials,
+          calm,
+          dockStatus,
+          isMenuOpen,
+        })}
+      />
     ) : (
       <Button
         variant='ghost'

@@ -74,8 +74,8 @@ describe('UnifiedSidebar operator navigation', () => {
     ).not.toBeInTheDocument();
     expect(
       screen
-        .getByRole('button', { name: 'Open user menu' })
-        .closest('[data-sidebar="footer"]')
+        .getByRole('button', { name: 'Tim White account' })
+        .closest('[data-sidebar="user-panel"]')
     ).not.toBeNull();
     expect(userButtonPropsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ showUserInfo: true, profileHref: undefined })
