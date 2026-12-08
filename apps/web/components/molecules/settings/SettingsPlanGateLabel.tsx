@@ -41,6 +41,13 @@ export function SettingsPlanGateLabel({
     ? `${featureContext} is available on ${planName}`
     : `Available on ${planName}`;
 
+  const planLabel = (
+    <span className='inline-flex gap-1.5'>
+      <Lock className='h-3.5 w-3.5 shrink-0 self-center' aria-hidden='true' />
+      <span className='self-center'>{planName}</span>
+    </span>
+  );
+
   const trigger = (
     <TooltipTrigger asChild>
       <Button
@@ -52,15 +59,9 @@ export function SettingsPlanGateLabel({
         onClick={handleUpgradeClick}
       >
         {planName === PRO_PLAN_DISPLAY_NAME ? (
-          <>
-            <Lock className='h-3.5 w-3.5' aria-hidden='true' />
-            {planName}
-          </>
+          planLabel
         ) : (
-          <Link href={APP_ROUTES.PRICING}>
-            <Lock className='h-3.5 w-3.5' aria-hidden='true' />
-            {planName}
-          </Link>
+          <Link href={APP_ROUTES.PRICING}>{planLabel}</Link>
         )}
       </Button>
     </TooltipTrigger>
