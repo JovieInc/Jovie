@@ -1,0 +1,26 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:apple:sha256:8297a03986d8c93fd3ec078dd8422259dacb962314f5c66f0c138fa53a29380a",
+  "request": {
+    "method": "GET",
+    "url": "https://itunes.apple.com/lookup?isrc=ZZABC0000000&country=us&entity=song"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "resultCount": 0,
+      "results": []
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "apple",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

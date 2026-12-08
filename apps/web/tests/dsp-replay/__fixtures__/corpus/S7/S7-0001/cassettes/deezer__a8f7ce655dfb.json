@@ -1,0 +1,29 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:deezer:sha256:a8f7ce655dfb4e1e2b7616f4152ec7a1c1f0e926937f498054d8edc64929c8e7",
+  "request": {
+    "method": "GET",
+    "url": "https://api.deezer.com/track/isrc:ZZABC0000000"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "error": {
+        "type": "DataException",
+        "code": 800,
+        "message": "no data"
+      }
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "deezer",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

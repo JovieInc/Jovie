@@ -1,0 +1,36 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:apple:sha256:ff88efbe16cae1b1fc56e6dfe06eeea732f27f3e0bb440f75aef045be55578ed",
+  "request": {
+    "method": "GET",
+    "url": "https://itunes.apple.com/search?term=Radiohead%20Creep%20-%20Sasha%20Remix&entity=song&limit=8&country=us"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "resultCount": 3,
+      "results": [
+        {
+          "wrapperType": "track",
+          "kind": "song",
+          "trackId": 9003,
+          "trackName": "Creep",
+          "artistName": "Radiohead",
+          "trackViewUrl": "https://music.apple.com/us/album/creep/902?i=9003",
+          "isrc": "GBAYE9400100"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "apple",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

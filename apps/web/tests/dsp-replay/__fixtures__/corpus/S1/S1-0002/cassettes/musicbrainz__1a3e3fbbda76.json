@@ -1,0 +1,29 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:musicbrainz:sha256:1a3e3fbbda767dd2cc0957ada497eec98e53bb259d3eecee5b07ef84f7cf234d",
+  "request": {
+    "method": "GET",
+    "url": "https://musicbrainz.org/ws/2/isrc/USRC17607840?inc=artist-credits+releases&fmt=json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "recordings": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "musicbrainz",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "S8-0003",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607839"
+  },
+  "expect": {
+    "status": "resolved",
+    "links_acceptable": ["spotify", "apple_music"],
+    "links_min": 1,
+    "outage": {
+      "provider": "deezer",
+      "failure": "503",
+      "acceptable": ["clean_retryable_error", "degraded_but_flagged"]
+    }
+  },
+  "tags": ["outage", "503", "deezer"],
+  "notes": "Deezer is down; a 200 with fewer links and no flag is a silent failure."
+}

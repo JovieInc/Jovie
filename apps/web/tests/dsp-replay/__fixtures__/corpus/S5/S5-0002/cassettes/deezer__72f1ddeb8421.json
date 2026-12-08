@@ -1,0 +1,34 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:deezer:sha256:72f1ddeb8421a836b86de4e41ec394d76c3f018c0aa675bfdcc159ab81b767d7",
+  "request": {
+    "method": "GET",
+    "url": "https://api.deezer.com/search?q=Radiohead%20Creep%20-%20Sasha%20Remix&limit=8"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "data": [
+        {
+          "title": "Creep",
+          "artist": {
+            "name": "Radiohead"
+          },
+          "link": "https://www.deezer.com/track/9003",
+          "isrc": "GBAYE9400100"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "deezer",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

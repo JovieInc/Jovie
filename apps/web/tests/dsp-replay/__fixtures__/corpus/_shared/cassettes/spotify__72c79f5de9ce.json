@@ -1,0 +1,28 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:spotify:sha256:72c79f5de9ce65e75351ab7d8fd91c665856ff8aded43cb1f5178532e5c4b588",
+  "request": {
+    "method": "POST",
+    "url": "https://accounts.spotify.com/api/token",
+    "body": "grant_type=client_credentials"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "access_token": "BQ-synthetic-replay-token",
+      "token_type": "Bearer",
+      "expires_in": 3600
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "spotify",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

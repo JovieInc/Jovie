@@ -1,0 +1,19 @@
+{
+  "id": "S3-0002",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "https://music.apple.com/us/album/signal-fire/123?i=456"
+  },
+  "expect": {
+    "status": "resolved",
+    "entity": {
+      "isrc": "USRC17607839",
+      "title": "Signal Fire"
+    },
+    "links_acceptable": ["spotify", "apple_music", "deezer"],
+    "links_min": 3
+  },
+  "tags": ["apple-url", "track-selector"],
+  "notes": "Apple album URL with ?i= track selector."
+}
