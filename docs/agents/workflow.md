@@ -39,4 +39,3 @@ Before publication follow `docs/PR_FLOW.md`: coherent draft → rolling CI → r
 and required checks. Auth/payment edits use CI + Migration Guard, not an extra
 human merge gate. Sensitive surfaces: proxy, migrations, billing, entitlements,
 onboarding, canonical tokens, and generated files.
-
