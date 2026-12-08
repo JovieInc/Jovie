@@ -1,3 +1,4 @@
+import { assertCatalogScanCapture } from './pr-visual-catalog-scan-capture.mjs';
 // The 404 page has no fixture route: it is what an unknown path renders, with
 // HTTP 404. The retired editor falls through to the streaming public
 // not-found boundary, which can commit HTTP 200 before the miss resolves.
@@ -107,6 +108,7 @@ export async function assertCaptureSurface(page, route, pageText) {
     return;
   }
 
+  await assertCatalogScanCapture(page, route);
   const isDeveloperGuide = route === '/developers';
   if (
     !pageText ||
