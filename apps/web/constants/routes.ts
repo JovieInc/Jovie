@@ -70,6 +70,7 @@ export const APP_ROUTES = {
   PROFILES: '/app/profiles',
   /** Public-facing output generated for the active identity. */
   PRESENCE: '/app/presence',
+  CATALOG_SCAN: '/app/dashboard/catalog-scan',
 
   // Settings
   SETTINGS: '/app/settings',

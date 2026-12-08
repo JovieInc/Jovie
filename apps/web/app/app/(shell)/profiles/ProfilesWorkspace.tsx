@@ -1854,6 +1854,9 @@ function ProfilesWorkspaceContent({
           }
           end={
             <>
+              <Button asChild variant='ghost' size='sm'>
+                <Link href={APP_ROUTES.CATALOG_SCAN}>Catalog Scan</Link>
+              </Button>
               {identityReviewRows.length > 0 ? (
                 <Button
                   variant='ghost'
