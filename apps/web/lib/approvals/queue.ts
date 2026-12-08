@@ -108,7 +108,10 @@ export function createApprovalQueue(options: {
       facts: ask.facts,
       risk: ask.risk,
       screenshotUrl: ask.screenshotUrl,
-      deepLink: `/app/ov/inbox/${id}`,
+      deepLink:
+        identity.workspace === 'customer'
+          ? `/app/inbox/${id}`
+          : `/app/ov/inbox/${id}`,
       decisionDefault: ask.decisionDefault,
       state: 'open',
       createdAt: ask.createdAt,

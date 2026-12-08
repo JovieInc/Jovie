@@ -414,3 +414,26 @@ test('homepage artboard revisions are non-rendering and neighboring UI still fai
     { file: preview, reason: 'unsupported-surface' },
   ]);
 });
+
+const policyFiles = [
+  'apps/web/lib/render-rights/publish-policy.ts',
+  'apps/web/lib/render-rights/publish-policy.test.ts',
+];
+
+test('the render rights policy does not produce a visual surface', () => {
+  assert.deepEqual(routeChangedFiles(policyFiles), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('an unknown UI file beside the render rights policy still fails closed', () => {
+  const file = 'apps/web/lib/render-rights/ReleasePreview.tsx';
+  const routing = routeChangedFiles([...policyFiles, file]);
+  assert.equal(routing.shouldReview, true);
+  assert.deepEqual(routing.missingCoverage, [
+    { file, reason: 'unsupported-surface' },
+  ]);
+});

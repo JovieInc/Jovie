@@ -6,6 +6,14 @@ const undoRoute =
   '/iframe.html?id=dashboard-opportunity-inbox-tour-date-recovery--keyboard-undo&viewMode=story';
 
 export const interactionStoryRoutes = [
+  [
+    'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
+    '/iframe.html?id=features-opportunityinbox-opportunityinboxtourdaterow--pending&viewMode=story',
+  ],
+  [
+    'apps/web/lib/app-shell/mobile-swipe-target.ts',
+    '/iframe.html?id=organisms-authshell--mobile-three-screen&viewMode=story',
+  ],
   ...[
     'components/organisms/RichTextEditor.module.css',
     'components/organisms/RichTextEditor.stories.tsx',

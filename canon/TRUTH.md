@@ -8,7 +8,8 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 
 - This is the entry point. Every agent reads it before any other canon.
 - A doc that holds detail (DESIGN, POSITIONING, PRODUCT, FLEET, ENGINEERING, VOICE) links the line it expands and never restates it.
-- Ops `01-canon/` and the ci repo's company canon point here for what Jovie is, does and won't do, and keep only their own deltas.
+- [the Ops canon](https://github.com/JovieInc/Ops/tree/main/01-canon) and [the ci company canon](https://github.com/JovieInc/ci/blob/main/canon/COMPANY.md) should link to [this canonical URL](https://github.com/JovieInc/Jovie/blob/main/canon/TRUTH.md) for company truth and retain their repository-specific guidance.
+- The founder quotes from the Ops core values are preserved in the [source revision](https://github.com/JovieInc/Ops/blob/fe9b97f23d27841b985977af773b3d2ee0b44839/01-canon/05-core-values.md).
 - A change to a founder line needs Tim's newer words, dated. Signal can only add a floor to a never-section. CI enforces both.
 - The dream pass (`scripts/truth/dream.mjs`) re-reads this file whenever a frontier model launches and on a weekly bucket, and files what was said but never shipped.
 
@@ -27,6 +28,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **We exist to help creators get successful before they burn out.**
   - "We exist to help artists get successful before they burn out." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **Replace the suit, not the artist.**
+  - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
+  - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
 - **AI replaces the busywork around the artist, never the artist. Their taste stays the bottleneck.**
   - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
@@ -199,9 +203,8 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Default alive in life (financial freedom) comes first, and fast; once you're there, Jovie maximizes your value to the world while you stay in flow.**
   - "with a prerequisite being you have to be default alive first" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "how does Jovie let you stay in flow while maximizing your value to the world" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
-- **In the end Jovie works like an autonomous record label, entertainment and media company: talent hands over their persona and Jovie finds the paths to the most income and the most devoted following, Whether Jovie takes a share of income is undecided and being pressure-tested; no number is set. The ethos is YC for creators, not a literal accelerator.**
+- **In the end Jovie works like an autonomous record label, entertainment and media company: talent hands over their persona and Jovie finds the paths to the most income and the most devoted following. Whether Jovie takes a share of income is undecided. Pressure-test the proposal and consult the YC agent before setting any rate. The ethos is YC for creators, not a literal accelerator.**
   - "Jovie's almost like an autonomous like fucking record label, entertainment industry, and media company" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
-  - "give us 7% of everything you make and we'll make sure that everything you make you know has 100x the impact" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "i don't literally want to start an accelerator" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "there i s no current decion on income share. this should be pressure tested and id consult the yc ahent as well" — 2026-12-06, Tim on the timeline, Dec 5 8:19 PM PT
 - **Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.**

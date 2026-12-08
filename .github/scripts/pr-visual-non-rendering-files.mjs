@@ -28,6 +28,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/creator-documents.ts',
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
+  // JOV-16702: the publication policy returns rights decisions and emits no markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
   // JOV-16788: launch event mapping returns revision data without rendering.
   'apps/web/lib/release-planning/plan-events.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
@@ -73,6 +75,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
+  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
