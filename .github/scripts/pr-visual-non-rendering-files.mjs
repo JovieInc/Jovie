@@ -3,6 +3,7 @@ import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -17,9 +18,8 @@ export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
+  ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',
-  'apps/web/lib/discography/release-track-loader.ts',
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
@@ -289,14 +289,6 @@ export const NON_RENDERING_FILES = new Set([
   // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // Provider catalog import and release SQL writes (JOV-14403).
-  'apps/web/lib/discography/apple-music-catalog.ts',
-  'apps/web/lib/discography/apple-music-import.ts',
-  'apps/web/lib/discography/spotify-import.ts',
-  'apps/web/lib/discography/spotify-release-identity.server.ts',
-  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
-  'apps/web/lib/discography/provider-links.ts',
-  'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
