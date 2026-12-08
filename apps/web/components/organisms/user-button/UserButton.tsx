@@ -24,7 +24,7 @@ import { useDesktopUpdateContext } from '../desktop-update/DesktopUpdateProvider
 import { ACCOUNT_MENU_ROW_CLASS } from './account-menu-row';
 import type { UserButtonProps } from './types';
 import {
-  renderFooterAccountTrigger,
+  getFooterAccountTriggerProps,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
@@ -259,12 +259,14 @@ export function UserButton({
   const triggerElement =
     trigger ??
     (footerStatus ? (
-      renderFooterAccountTrigger({
-        displayName,
-        userInitials,
-        footerStatus,
-        dockStatus,
-      })
+      <PlainButton
+        {...getFooterAccountTriggerProps({
+          userImageUrl,
+          displayName,
+          footerStatus,
+          dockStatus,
+        })}
+      />
     ) : showUserInfo ? (
       <PlainButton
         type='button'
