@@ -3,7 +3,7 @@
  * JOV-17039: print billed-minute and short-job counts for one merge_group CI run.
  * Usage: node scripts/merge-group-billing-report.mjs <run_id>
  */
-import { spawnSync } from 'node:child_process';
+import { runGh } from '../packages/api-client/gh.ts';
 import { summarizeMergeGroupRunJobs } from './lib/merge-group-billing-sample.mjs';
 
 const runId = process.argv[2];
@@ -12,8 +12,7 @@ if (!runId) {
   process.exit(2);
 }
 
-const jobsJson = spawnSync(
-  'gh',
+const page = await runGh(
   [
     'api',
     `repos/JovieInc/Jovie/actions/runs/${runId}/jobs`,
@@ -21,14 +20,14 @@ const jobsJson = spawnSync(
     '-q',
     '.jobs[] | {id, name, conclusion, started_at, completed_at}',
   ],
-  { encoding: 'utf8' }
+  { priority: 'report' }
 );
-if (jobsJson.status !== 0) {
-  console.error(jobsJson.stderr || jobsJson.stdout);
-  process.exit(jobsJson.status ?? 1);
+if (page.code !== 0) {
+  console.error(page.stderr || page.stdout);
+  process.exit(page.code ?? 1);
 }
 
-const jobs = jobsJson.stdout
+const jobs = String(page.stdout)
   .trim()
   .split('\n')
   .filter(Boolean)
