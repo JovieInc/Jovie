@@ -7088,6 +7088,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx",
+      "kind": "page",
+      "route": "/app/releases/[releaseId]/faces",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx",
       "kind": "page",
       "route": "/app/releases/[releaseId]/tasks",

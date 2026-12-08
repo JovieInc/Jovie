@@ -52,6 +52,8 @@ export const NON_REFERENCE_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
+  // Release-specific workflow pending visual certification.
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
   'apps/web/app/app/(shell)/releases/page.tsx',
   'apps/web/app/app/(shell)/settings/admin/page.tsx',
   'apps/web/app/app/(shell)/settings/artist-profile/page.tsx',

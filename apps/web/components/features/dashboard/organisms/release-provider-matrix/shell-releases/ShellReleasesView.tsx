@@ -23,7 +23,6 @@ import type {
 } from '@/components/organisms/release-sidebar';
 import {
   type ContextMenuItemType,
-  convertContextMenuItems,
   TableContextMenu,
   useAmbientListSelection,
 } from '@/components/organisms/table';
@@ -72,6 +71,7 @@ import {
   RELEASE_DETAIL_PANEL_WIDTH,
   useReleaseRightPanelTableMeta,
 } from '../useReleaseRightPanelTableMeta';
+import { buildShellReleaseActionMenus } from './release-action-menus';
 import { releaseStatusToShell } from './release-adapters';
 import {
   type ShellReleaseColumn,
@@ -145,9 +145,8 @@ interface ReleasesListContentProps {
   readonly pills: readonly FilterPill[];
   readonly canCreateManualReleases: boolean;
   readonly isSyncing: boolean;
-  readonly actionMenusByReleaseId: Map<
-    string,
-    ReturnType<typeof convertContextMenuItems>
+  readonly actionMenusByReleaseId: ReturnType<
+    typeof buildShellReleaseActionMenus
   >;
   readonly contextMenuItemsByReleaseId: Map<string, ContextMenuItemType[]>;
   readonly isSmartLinkLocked: (id: string) => boolean;
@@ -662,14 +661,15 @@ export function ShellReleasesView({
     visibleReleases,
   ]);
 
-  const actionMenusByReleaseId = useMemo(() => {
-    return new Map(
-      [...contextMenuItemsByReleaseId].map(([releaseId, items]) => [
-        releaseId,
-        convertContextMenuItems(items),
-      ])
-    );
-  }, [contextMenuItemsByReleaseId]);
+  const actionMenusByReleaseId = useMemo(
+    () =>
+      buildShellReleaseActionMenus(
+        contextMenuItemsByReleaseId,
+        experienceMode === 'demo',
+        router.push
+      ),
+    [contextMenuItemsByReleaseId, experienceMode, router]
+  );
 
   // ── Spotify connect / import wiring ──
 

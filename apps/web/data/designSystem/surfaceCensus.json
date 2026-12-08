@@ -571,6 +571,7 @@
         "apps/web/app/app/(shell)/presence/page.tsx",
         "apps/web/app/app/(shell)/profile/page.tsx",
         "apps/web/app/app/(shell)/profiles/page.tsx",
+        "apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx",
         "apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx",
         "apps/web/app/app/(shell)/releases/page.tsx",
         "apps/web/app/app/(shell)/settings/account/page.tsx",
@@ -943,6 +944,13 @@
       "to": "migrating",
       "at": "2026-12-07T23:59:00Z",
       "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-08T12:56:00Z",
+      "evidence": "JOV-16751 route tests cover empty, populated, and missing-artwork states. Visual certification is pending."
     }
   ]
 }

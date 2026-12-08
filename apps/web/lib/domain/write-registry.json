@@ -56,6 +56,13 @@
       "tables": ["discogReleases"]
     },
     {
+      "id": "release.face-review",
+      "entity": "release",
+      "module": "apps/web/lib/releases/face-review.server.ts",
+      "exports": ["saveReleaseFaceReview"],
+      "tables": ["discogReleases"]
+    },
+    {
       "id": "profile.fields",
       "entity": "profile",
       "module": "apps/web/lib/services/profile/mutations.ts",

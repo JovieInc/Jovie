@@ -308,6 +308,7 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/presence/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
   'apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx',
   'apps/web/app/app/(shell)/releases/page.tsx',
   'apps/web/app/app/(shell)/settings/account/page.tsx',

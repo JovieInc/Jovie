@@ -86,6 +86,8 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Dynamic operator debug route reached from an agent run action',
   '/app/dashboard/releases/[releaseId]/tasks':
     'Dynamic workflow route reached from releases actions',
+  '/app/releases/[releaseId]/faces':
+    'Artwork face review reached from the release row action menu',
   '/app/releases/[releaseId]/tasks':
     'Canonical dynamic workflow route reached from release actions',
   '/app/dashboard/releases/[releaseId]/downloads':

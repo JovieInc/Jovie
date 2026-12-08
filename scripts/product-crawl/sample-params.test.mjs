@@ -234,6 +234,10 @@ test('links, ids and tags on loaded pages fill the artist and app routes', () =>
   assert.equal(t('/playlists/genre/[genre]'), '/playlists/genre/synthwave');
   assert.equal(t('/playlists/mood/[mood]'), '/playlists/mood/nocturnal');
   assert.equal(
+    t('/app/releases/[releaseId]/faces'),
+    '/app/releases/rel-1/faces'
+  );
+  assert.equal(
     t('/app/releases/[releaseId]/tasks'),
     '/app/releases/rel-1/tasks'
   );

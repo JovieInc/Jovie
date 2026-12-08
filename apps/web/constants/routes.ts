@@ -367,6 +367,10 @@ export function buildLyricsRoute(
   return `${route}?from=${encodeURIComponent(returnTo)}`;
 }
 
+export function buildReleaseFacesRoute(releaseId: string): string {
+  return `${APP_ROUTES.RELEASES}/${encodeURIComponent(releaseId)}/faces`;
+}
+
 export function buildReleaseTasksRoute(releaseId: string): string {
   return `${APP_ROUTES.RELEASES}/${encodeURIComponent(releaseId)}/tasks`;
 }
