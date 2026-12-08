@@ -254,8 +254,12 @@ one-shot `gh pr merge --auto --match-head-commit` request is not a queue receipt
 read `mergeQueueEntry` before claiming admission.
 
 Green Enroll appends entries through native admission. Keep the queue in FIFO
-order, including PRs labeled `compounding`. Green Enroll warns and saves a
-receipt when a newer entry from another actor is ahead of an older entry.
+order, including PRs labeled `compounding`. Before `enqueuePullRequest`, merge
+confidence (`scripts/lib/merge-enroll-confidence.mjs`) skips stale heads whose
+`baseRefOid` is behind current `main` and heads whose closed MQ parity twins
+(for example `Storybook Surface Matrix (PR parity)`) are not yet green on the
+source commit. Green Enroll warns and saves a receipt when a newer entry from
+another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
 Any positive count alarms. These counts cover jumps visible to Green Enroll

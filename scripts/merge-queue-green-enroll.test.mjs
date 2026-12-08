@@ -1066,7 +1066,7 @@ test('ejection re-enrollment admits bots within bounds and preserves human deque
   }
 });
 
-test('main is read only to resolve a held candidate, never on an ineligible wake', async () => {
+test('main is read for merge-confidence before enqueue and for base-branch holds, not on ineligible wakes', async () => {
   // 2026-10-11: ~47 enroll runs/h; most wakes land before the head is green.
   const blocked = await fixture({
     eventName: 'pull_request_target',
@@ -1077,7 +1077,7 @@ test('main is read only to resolve a held candidate, never on an ineligible wake
   assert.deepEqual(blocked.mainReads, []);
   assert.deepEqual(blocked.reads, [1]);
   const clean = await fixture({ roster: [candidate(1), candidate(2)] });
-  assert.deepEqual(clean.mainReads, []);
+  assert.deepEqual(clean.mainReads, ['heads/main', 'heads/main']);
   assert.equal(clean.mutations.length, 2);
   const held = await fixture({
     statuses: [
@@ -2334,6 +2334,14 @@ test('a person dequeuing a head withdraws its automatic infrastructure retry', a
   assert.deepEqual(bot.mutations, [{ id: 'PR_1', oid: sha }]);
 });
 
+test('main drift skips enqueue before merge-confidence clears', async () => {
+  const result = await fixture({
+    overrides: { 1: { baseRefOid: 'b'.repeat(40) } },
+    eventName: 'push',
+  });
+  assert.deepEqual(result.mutations, []);
+});
+
 test('every enroll decision on a ready PR leaves a receipt (pr, head, reason)', () => {
   const script = workflow.jobs.enroll.steps.find(
     step => step.name === 'Enqueue green PRs'
@@ -2346,6 +2354,8 @@ test('every enroll decision on a ready PR leaves a receipt (pr, head, reason)', 
     "receipt(pr, 'skip', `head-unchanged-since-removal:",
     "receipt(pr, 'enqueued',",
     "receipt(pr, 'skip', 'already-enqueued:position-preserved')",
+    "receipt(pr, 'skip', confidence.reason)",
+    "receipt(pr, 'skip', 'merge-confidence-unreadable')",
     "receipt(pr, 'error',",
   ])
     assert.ok(script.includes(decision), decision);

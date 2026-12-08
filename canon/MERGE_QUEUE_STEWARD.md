@@ -98,8 +98,11 @@ A new class needs, in one PR: the guard, a test that fails without it, and a row
 Check first whether `queue-drift-guards.json` already covers the signal;
 `scripts/lib/__tests__/queue-drift-guards.test.mjs` fails when a tracked baseline file is not
 listed there. Entries under `exactMatch` or `unreviewed` can still fail a combined head:
-migrate one when it shows up in a failed group. There is no pre-enroll drift precheck; combine
-safety comes from the baseline semantic, not from re-running guards before enrollment.
+migrate one when it shows up in a failed group. **Pre-enroll merge confidence** (Green Enroll via
+`scripts/lib/merge-enroll-confidence.mjs`) refuses automatic enqueue when `baseRefOid` lags current
+`main` or when a closed MQ parity twin (for example Storybook Surface Matrix PR parity) is still
+red or in-flight on the source head. Close remaining `kind: gap` exemptions with path-scoped PR
+twins in `.github/merge-queue-parity.json` so the twin can satisfy that gate.
 
 ## Automation
 

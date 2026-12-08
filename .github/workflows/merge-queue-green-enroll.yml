@@ -439,7 +439,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft baseRefName headRefOid mergeStateStatus
+                      id number state isDraft baseRefName baseRefOid headRefOid mergeStateStatus
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -945,6 +945,35 @@ jobs:
                     continue;
                   }
                   if (!await breakerReleaseStillCurrent(false)) continue;
+                }
+                const { evaluateMergeEnrollConfidence } = await import(pathToFileURL(
+                  `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-enroll-confidence.mjs`
+                ));
+                const currentMainForConfidence = await readMainSha();
+                let parityCheckRuns;
+                try {
+                  parityCheckRuns = await github.paginate(github.rest.checks.listForRef, {
+                    owner, repo, ref: pr.headRefOid, per_page: 100,
+                  });
+                } catch (error) {
+                  core.warning(`Merge-confidence check runs unreadable for #${pr.number}: ${error.message}`);
+                  receipt(pr, 'skip', 'merge-confidence-unreadable');
+                  continue;
+                }
+                const confidence = evaluateMergeEnrollConfidence({
+                  baseRefOid: pr.baseRefOid,
+                  currentMainSha: currentMainForConfidence,
+                  checkRuns: parityCheckRuns.map(run => ({
+                    name: run.name,
+                    status: run.status,
+                    conclusion: run.conclusion,
+                    completedAt: run.completed_at,
+                  })),
+                });
+                if (!confidence.ok) {
+                  core.info(`skip #${candidate.number}: ${confidence.reason}`);
+                  receipt(pr, 'skip', confidence.reason);
+                  continue;
                 }
                 // Append through native exact-head admission. Even an empty queue
                 // snapshot can race a build start, so automatic admission never jumps.
