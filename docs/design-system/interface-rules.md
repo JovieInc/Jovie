@@ -87,6 +87,7 @@ Sources
 | jovie-gradient         | new     | `lint:ui-feel` / `nonAccentGradient`                 | Use one blue, purple or pink accent at the center, fading to surface, black or transparent. Exclude extra stops, hue blends, meshes and noise.     |
 | jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
+| jovie-layout-skeleton  | new     | `lint:layout-skeleton` + layout-stability policy     | Reserve space for async content above painted siblings; match skeleton geometry to the final shell; Storybook FAQ CLS must stay at zero.           |
 
 ## Static enforcement
 

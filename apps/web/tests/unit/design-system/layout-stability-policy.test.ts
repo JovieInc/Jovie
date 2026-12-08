@@ -49,6 +49,30 @@ describe('layout stability policy', () => {
     expect(testingGuidelines).toMatch(/state ownership/i);
   });
 
+  it('anchors loading shells and Storybook CLS ownership', () => {
+    const contactsSkeleton = readFileSync(
+      join(
+        WEB_ROOT,
+        'components/features/dashboard/organisms/contacts-table/ContactsTableSkeleton.tsx'
+      ),
+      'utf8'
+    );
+    const settingsSkeleton = readFileSync(
+      join(WEB_ROOT, 'app/app/(shell)/settings/SettingsRouteSkeleton.tsx'),
+      'utf8'
+    );
+    const faqStoryCls = readFileSync(
+      join(WEB_ROOT, 'tests/e2e/storybook-marketing-faq.spec.ts'),
+      'utf8'
+    );
+
+    expect(contactsSkeleton).toContain("data-testid='contacts-table-loading'");
+    expect(contactsSkeleton).toContain('UnifiedTableSkeleton');
+    expect(settingsSkeleton).toContain("data-testid='settings-route-skeleton'");
+    expect(faqStoryCls).toMatch(/measureBufferedCls\(page/);
+    expect(faqStoryCls).toMatch(/toBe\(0\)/);
+  });
+
   it('keeps the canonical FAQ on a collapsed, bounded disclosure contract', () => {
     expect(faqSection).toContain(
       "data-layout-contract='bounded-local-disclosure'"
