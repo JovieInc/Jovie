@@ -64,8 +64,9 @@ test('ledger entries append as jsonl under ~/Library/Logs/Jovie', () => {
   expect(writes).toEqual([
     '{"kind":"quit","at":"2026-12-08T01:00:00.000Z","appEnv":"production","release":"1.0.0","source":"will-quit"}\n',
   ]);
-  expect(resolveDesktopCrashLedgerPath(() => '/Users/tim')).toBe(
-    '/Users/tim/Library/Logs/Jovie/crash-ledger.jsonl'
+  const fakeHome = join(ledgerRoot, 'home');
+  expect(resolveDesktopCrashLedgerPath(() => fakeHome)).toBe(
+    join(fakeHome, 'Library', 'Logs', 'Jovie', 'crash-ledger.jsonl')
   );
 });
 
