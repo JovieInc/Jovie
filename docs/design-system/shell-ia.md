@@ -76,6 +76,13 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
   duplicates in the sidebar pen header. Owner: `DashboardHeader` +
   `AuthShell` `searchSurface`; guard:
   `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
+  toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
+  `HostDrawnInput` only (never the standalone `Input` inside the frame). The
+  container owns the single radius-following focus ring; the inner control paints
+  no border or ring (`min-w-0 flex-1` so query text is not clipped in tight
+  toolbars). Guard:
+  `apps/web/tests/unit/design-system/app-search-field-composite-contract.test.ts`.
 - **Filter dropdown search (`FilterSearchInput`).** Submenu filter search uses
   `CompositeField` + `HostDrawnInput` (`surface='field'`, `shape='md'`) — not a
   raw `<input>` with both `focus-visible:border-*` and `focus-visible:ring-*`.

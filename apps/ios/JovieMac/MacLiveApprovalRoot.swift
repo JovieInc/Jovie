@@ -113,7 +113,7 @@ struct MacBrowserSignInControls: View {
         .buttonStyle(.borderedProminent)
         .disabled(isWaitingForBrowser)
 
-      Text(error ?? "Finish signing in in your browser.")
+      Text(error ?? "Complete sign-in in your browser, or cancel to try again.")
         .foregroundStyle(JovieColor.textSecondary)
         .multilineTextAlignment(.center)
         .lineLimit(2, reservesSpace: true)

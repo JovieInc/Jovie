@@ -43,7 +43,7 @@ the inner text control is `HostDrawnInput` (no standalone `Input`, no raw
 
 | Surface | Owner | Guard |
 |---|---|---|
-| Toolbar inline search | `AppSearchField` | `app-search-field-composite-contract.test.ts` (PR #28239) |
+| Toolbar inline search | `AppSearchField` | `app-search-field-composite-contract.test.ts` (shipped #28239) |
 | Filter submenu search | `FilterSearchInput` | `filter-search-input-composite-contract.test.ts` |
 | Header / command palette | `HeaderSearchSurface`, `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
 
