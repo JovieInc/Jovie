@@ -1,0 +1,10 @@
+{
+  "root": false,
+  "extends": ["../biome.json"],
+  "overrides": [
+    {
+      "includes": ["growth-tactic-sources.json"],
+      "json": { "formatter": { "expand": "never", "lineWidth": 320 } }
+    }
+  ]
+}
