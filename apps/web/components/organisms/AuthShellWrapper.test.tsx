@@ -18,6 +18,7 @@ const { routeConfig, captureError } = vi.hoisted(() => ({
   routeConfig: {
     section: 'dashboard',
     isDemoRoute: false,
+    isSetupShellRoute: false,
     breadcrumbs: [] as { label: string }[],
   },
   captureError: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('@/hooks/useAuthRouteConfig', () => ({
     isChatRoute: false,
     isDemoRoute: routeConfig.isDemoRoute,
     isProfileSettings: false,
+    isSetupShellRoute: routeConfig.isSetupShellRoute,
   }),
 }));
 vi.mock('@/hooks/useGlobalShortcutActions', () => ({
@@ -71,6 +73,7 @@ vi.mock('./AuthShell', () => ({
     onSidebarOpenChange,
     framePlaceholder,
     enableMobileSwipe,
+    hideHeaderSearch,
     children,
   }: {
     breadcrumbs: { label: string }[];
@@ -78,6 +81,7 @@ vi.mock('./AuthShell', () => ({
     onSidebarOpenChange?: (open: boolean) => void;
     framePlaceholder?: boolean;
     enableMobileSwipe?: boolean;
+    hideHeaderSearch?: boolean;
     children: ReactNode;
   }) => (
     <>
@@ -95,6 +99,7 @@ vi.mock('./AuthShell', () => ({
       <main
         data-frame-placeholder={String(framePlaceholder)}
         data-mobile-swipe={String(enableMobileSwipe)}
+        data-hide-header-search={String(Boolean(hideHeaderSearch))}
       >
         {children}
       </main>
@@ -144,6 +149,7 @@ beforeEach(() => {
   routeConfig.section = 'dashboard';
   routeConfig.breadcrumbs = [];
   routeConfig.isDemoRoute = false;
+  routeConfig.isSetupShellRoute = false;
   captureError.mockClear();
   vi.spyOn(appShellPrimaryFocus, 'useAppShellPrimaryFocus').mockImplementation(
     () => {}
@@ -170,6 +176,19 @@ describe('AuthShellWrapper accessibility', () => {
       );
     }
   );
+
+  it('passes hideHeaderSearch to AuthShell on setup routes', () => {
+    routeConfig.isSetupShellRoute = true;
+    render(
+      <AuthShellWrapper>
+        <p>Setup route content</p>
+      </AuthShellWrapper>
+    );
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-hide-header-search',
+      'true'
+    );
+  });
 
   it.each([true, false])(
     'forwards the streamed placeholder state (%s)',

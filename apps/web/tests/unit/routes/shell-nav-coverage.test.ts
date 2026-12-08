@@ -38,6 +38,8 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Contextual moments workspace reached from event and release links',
   '/app/tasks':
     'Contextual workflow reached from Home, chat, and entity actions',
+  [APP_ROUTES.SETUP]:
+    'Guided onboarding canvas inside AuthShell (DSC-1); reached after auth handoff, not a primary rail item',
   '/app/audience':
     'Retained customer workspace reachable by direct links and shortcuts after primary navigation consolidation',
   '/app/tour-dates':

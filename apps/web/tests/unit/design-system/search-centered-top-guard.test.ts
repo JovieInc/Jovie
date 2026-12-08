@@ -24,13 +24,15 @@ describe('search-centered-top shell invariant', () => {
     );
   });
 
-  it('mounts HeaderSearchField in AuthShell for customer and Ovie, not admin', () => {
+  it('mounts HeaderSearchField in AuthShell for customer and Ovie, not admin or setup mode', () => {
     const shell = read('apps/web/components/organisms/AuthShell.tsx');
-    expect(shell).toMatch(
-      /searchSurface=\{\s*section === 'admin' \? null : <HeaderSearchFieldLazy \/>/
-    );
+    expect(shell).toMatch(/hideHeaderSearch/);
+    expect(shell).toMatch(/HeaderSearchFieldLazy/);
     const searchSurfaceBlock = shell.match(/searchSurface=\{[\s\S]*?\}/)?.[0];
     expect(searchSurfaceBlock).toBeDefined();
+    expect(searchSurfaceBlock).toMatch(
+      /section === 'admin' \|\| hideHeaderSearch/
+    );
     expect(searchSurfaceBlock).not.toMatch(/section === 'ov'/);
   });
 });

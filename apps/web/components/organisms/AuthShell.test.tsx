@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { useSidebar } from '@/components/organisms/sidebar';
-import { APP_ROUTES } from '@/constants/routes';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
@@ -20,11 +19,6 @@ const mocks = vi.hoisted(() => ({
   audioAction: vi.fn(),
   framePlaceholder: false,
   isMobile: false,
-  pathname: '/app/releases',
-}));
-
-vi.mock('next/navigation', () => ({
-  usePathname: () => mocks.pathname,
 }));
 
 vi.mock('@/hooks/useBreakpoint', () => ({
@@ -328,16 +322,26 @@ describe('AuthShell', () => {
     expect(mocks.headerRenders).toBe(rendersAfterMount);
   });
 
-  it('omits header search on setup shell routes', () => {
-    mocks.pathname = APP_ROUTES.SETUP;
-    try {
-      render(<Shell />);
-      expect(
-        screen.queryByTestId('header-search-field')
-      ).not.toBeInTheDocument();
-    } finally {
-      mocks.pathname = '/app/releases';
-    }
+  it('omits header search when hideHeaderSearch is set', () => {
+    render(<Shell />);
+    expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <TooltipProvider>
+        <HeaderActionsProvider>
+          <AuthShell
+            section='dashboard'
+            breadcrumbs={[{ label: 'Set up' }]}
+            hideHeaderSearch
+            showMobileTabs
+          >
+            <p>Setup shell content</p>
+          </AuthShell>
+        </HeaderActionsProvider>
+      </TooltipProvider>
+    );
+    expect(screen.queryByTestId('header-search-field')).not.toBeInTheDocument();
   });
 
   it('renders the customer header, content and mobile tabs', async () => {

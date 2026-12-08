@@ -137,6 +137,11 @@ export const APP_SCREEN_CANVAS_EXCEPTIONS: Readonly<
     component: 'AppShellContentPanel',
     enclosingFunction: 'YouTubeChannelPilotPanel',
   }),
+  'apps/web/app/app/(shell)/setup/page.tsx': screenOwned({
+    source: 'apps/web/app/app/(shell)/setup/SetupShellCanvas.tsx',
+    component: 'PageShell',
+    enclosingFunction: 'SetupShellCanvas',
+  }),
 };
 
 /**

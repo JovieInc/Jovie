@@ -7236,6 +7236,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/setup/page.tsx",
+      "kind": "page",
+      "route": "/app/setup",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/tasks/page.tsx",
       "kind": "page",
       "route": "/app/tasks",

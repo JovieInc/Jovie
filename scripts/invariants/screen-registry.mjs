@@ -116,6 +116,7 @@ web.dashboard-contacts|web|dashboard-contacts|apps/web/app/app/(shell)/dashboard
 web.contacts|web|contacts|apps/web/app/app/(shell)/contacts/page.tsx,apps/web/app/api/dashboard/contacts/route.ts,apps/web/app/api/dashboard/contacts/_lib/screen-cert-fixture.ts,apps/web/lib/screen-cert/app-shell-fixture-gate.ts|desktop,mobile
 web.tasks|web|tasks|apps/web/app/app/(shell)/tasks/page.tsx,apps/web/app/app/(shell)/tasks/TasksRoute.tsx,apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts,apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts,apps/web/lib/screen-cert/app-shell-fixture-gate.ts|desktop,mobile
 web.presence|web|presence|apps/web/app/app/(shell)/presence/page.tsx|desktop,mobile
+web.setup|web|setup|apps/web/app/app/(shell)/setup/page.tsx,apps/web/app/app/(shell)/setup/SetupShellCanvas.tsx|desktop,mobile
 web.profiles|web|profiles|apps/web/app/app/(shell)/profiles/page.tsx|desktop,mobile
 web.library|web|library|apps/web/app/app/(shell)/library/page.tsx|desktop,mobile
 web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx,apps/web/app/app/(shell)/links/links-data.ts,apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts|desktop,mobile

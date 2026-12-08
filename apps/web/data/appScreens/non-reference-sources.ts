@@ -58,6 +58,7 @@ export const NON_REFERENCE_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
   'apps/web/app/app/(shell)/settings/page.tsx',
   'apps/web/app/app/(shell)/settings/payments/page.tsx',
+  'apps/web/app/app/(shell)/setup/page.tsx',
   'apps/web/app/app/(shell)/threads/page.tsx',
   'apps/web/app/app/(shell)/tipping/page.tsx',
   'apps/web/app/app/(shell)/tracks/page.tsx',
