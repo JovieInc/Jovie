@@ -57,7 +57,6 @@ import {
   failureSummaryLines,
   failureTestPaths,
 } from './lib/preflight-failure-summary.mjs';
-import { augmentGateWeakeningCommand } from './lib/preflight-gate-weakening.mjs';
 
 export { failureSummaryLines, failureTestPaths };
 
@@ -675,8 +674,6 @@ export async function main({
     );
   }
 
-  const bodyInfo = loadBody(args, cwd);
-
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href
@@ -690,15 +687,10 @@ export async function main({
     const narrow =
       !args.thorough && (NARROWED[guard.id] ?? NARROWED_LOCAL[guard.id]);
     if (narrow?.deferredToCi) deferred.push(narrow.deferredToCi);
-    const command = augmentGateWeakeningCommand(
-      guard.id,
-      narrow ? narrow.command : guard.command,
-      bodyInfo
-    );
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      command,
+      narrow ? narrow.command : guard.command,
       1,
       narrow?.timeoutMs
     );
@@ -765,6 +757,9 @@ export async function main({
         return todo.length ? { ...r, out: `${todo.join('\n')}\n${r.out}` } : r;
       }
     );
+
+  // Customer changelog marker, Fleet Rules and template: needs the body.
+  const bodyInfo = loadBody(args, cwd);
 
   // Migration Guard.
   if (migrationChanged) {
@@ -917,7 +912,7 @@ export async function main({
   }
 
   slot.release();
-  // PR body (bodyInfo loaded before source guards for gate-weakening override).
+  // PR body.
   let body = { errors: [], warnings: [], template: '' };
   if (bodyInfo) {
     const { evaluateFleetRules } = await import(

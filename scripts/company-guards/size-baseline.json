@@ -1156,7 +1156,7 @@
   "scripts/pr-fleet-rules.test.mjs": 1249,
   "scripts/pr-open.mjs": 898,
   "scripts/pr-open.test.mjs": 945,
-  "scripts/preflight-changed.mjs": 1020,
+  "scripts/preflight-changed.mjs": 1011,
   "scripts/preflight-changed.test.mjs": 1101,
   "scripts/preflight.mjs": 832,
   "scripts/preflight.test.mjs": 1411,
