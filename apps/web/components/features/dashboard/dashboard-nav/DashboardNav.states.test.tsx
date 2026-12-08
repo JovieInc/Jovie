@@ -154,7 +154,7 @@ describe('Chat routes with header-owned history', () => {
         headerOwnsInbox: true,
         penRail: true,
       });
-      const chatLink = screen.getByRole('link', { name: 'Chat', exact: true });
+      const chatLink = screen.getByRole('link', { name: 'Chat' });
       expect(chatLink).not.toHaveAttribute('aria-expanded');
       expect(chatLink.getAttribute('aria-current')).toBe(
         path === APP_ROUTES.CHAT ? 'page' : null

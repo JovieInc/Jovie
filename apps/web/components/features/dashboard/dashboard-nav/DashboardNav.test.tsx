@@ -313,9 +313,10 @@ it('keeps direct Chat access above the existing Pen rail destinations', () => {
     headerOwnsInbox: true,
     penRail: true,
   });
-  expect(
-    screen.getByRole('link', { name: 'Chat', exact: true })
-  ).toHaveAttribute('href', APP_ROUTES.CHAT);
+  expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute(
+    'href',
+    APP_ROUTES.CHAT
+  );
   expect(
     screen
       .getAllByRole('link')
