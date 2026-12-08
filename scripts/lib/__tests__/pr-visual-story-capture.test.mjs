@@ -6,6 +6,16 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures Ovie list query changes through the populated list workspace', () => {
+    const routing = routeChangedFiles([
+      'apps/web/lib/queries/useOvieListsQuery.ts',
+    ]);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('captures tour-date recovery through the real Inbox consumer story', () => {
     for (const file of [
       'components/features/opportunity-inbox/OpportunityInboxTourDateSections.tsx',

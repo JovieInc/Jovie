@@ -13,9 +13,9 @@ import {
   Share2,
   TabletSmartphone,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import {
   ActionDial,
   type ActionDialOption,
@@ -27,7 +27,6 @@ import {
   SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
-import { PublicShareActionList } from '@/features/share/PublicShareMenu';
 import type { BookFormat, BookStoreKey } from '@/lib/book-discovery/types';
 import { buildReleaseShareContext } from '@/lib/share/context';
 import { postJsonBeacon } from '@/lib/tracking/json-beacon';
@@ -72,6 +71,17 @@ export interface BookLandingPageProps {
   readonly initialMenuOpen?: boolean;
 }
 
+const ProfileDrawerShell = dynamic(() =>
+  import('@/features/profile/ProfileDrawerShell').then(
+    module => module.ProfileDrawerShell
+  )
+);
+const PublicShareActionList = dynamic(() =>
+  import('@/features/share/PublicShareMenu').then(
+    module => module.PublicShareActionList
+  )
+);
+
 const GLYPHS = {
   print: BookOpen,
   reader: TabletSmartphone,
@@ -113,7 +123,9 @@ export function BookLandingPage({
   initialMenuOpen = false,
 }: Readonly<BookLandingPageProps>) {
   const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
+  const [menuRequested, setMenuRequested] = useState(initialMenuOpen);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareRequested, setShareRequested] = useState(false);
   const firstKey = stores[0]?.key ?? null;
   const [selectedKey, setSelectedKey] = useState<BookStoreKey | null>(firstKey);
 
@@ -221,7 +233,10 @@ export function BookLandingPage({
       artworkUrl={book.coverUrl}
       artworkAlt={`${book.title} cover`}
       artworkShape='book'
-      onMenuOpen={() => setMenuOpen(true)}
+      onMenuOpen={() => {
+        setMenuRequested(true);
+        setMenuOpen(true);
+      }}
       returnHref={author.handle ? `/${author.handle}` : null}
       returnLabel={`Back to ${author.name}`}
       heroMeta={
@@ -287,38 +302,43 @@ export function BookLandingPage({
         </div>
       </div>
 
-      <ProfileDrawerShell
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        title='Menu'
-        dataTestId='book-landing-menu-drawer'
-      >
-        <div className='flex flex-col gap-0.5'>
-          <button
-            type='button'
-            className={cn(SMART_LINK_MENU_ITEM_CLASS, 'press')}
-            onClick={() => {
-              setMenuOpen(false);
-              setShareOpen(true);
-            }}
-          >
-            <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
-            Share
-          </button>
-        </div>
-      </ProfileDrawerShell>
+      {menuRequested ? (
+        <ProfileDrawerShell
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          title='Menu'
+          dataTestId='book-landing-menu-drawer'
+        >
+          <div className='flex flex-col gap-0.5'>
+            <button
+              type='button'
+              className={cn(SMART_LINK_MENU_ITEM_CLASS, 'press')}
+              onClick={() => {
+                setMenuOpen(false);
+                setShareRequested(true);
+                setShareOpen(true);
+              }}
+            >
+              <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
+              Share
+            </button>
+          </div>
+        </ProfileDrawerShell>
+      ) : null}
 
-      <ProfileDrawerShell
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        title='Share'
-        subtitle='Share this book'
-      >
-        <PublicShareActionList
-          context={shareContext}
-          onActionComplete={() => setShareOpen(false)}
-        />
-      </ProfileDrawerShell>
+      {shareRequested ? (
+        <ProfileDrawerShell
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          title='Share'
+          subtitle='Share this book'
+        >
+          <PublicShareActionList
+            context={shareContext}
+            onActionComplete={() => setShareOpen(false)}
+          />
+        </ProfileDrawerShell>
+      ) : null}
     </SmartLinkShell>
   );
 }

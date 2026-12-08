@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
@@ -76,5 +78,19 @@ describe('ArtistProfileHero', () => {
     expect(storyMeta.component).toBe(ArtistProfileHero);
     expect(storyMeta.args?.hero).toBe(ARTIST_PROFILE_COPY.hero);
     expect(storyMeta.args?.adaptive).toBe(ARTIST_PROFILE_COPY.adaptive);
+  });
+
+  it('composes MarketingPosterHero directly instead of the deprecated re-export', () => {
+    const source = readFileSync(
+      join(
+        process.cwd(),
+        'components/marketing/artist-profile/ArtistProfileHero.tsx'
+      ),
+      'utf8'
+    );
+    expect(source).toContain('MarketingPosterHero');
+    expect(source).not.toMatch(
+      /from\s+['"]@\/components\/homepage\/HomepagePosterHero['"]/
+    );
   });
 });

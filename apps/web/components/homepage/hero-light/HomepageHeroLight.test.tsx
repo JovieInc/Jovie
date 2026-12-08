@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_COPY } from '@/data/productCopy';
@@ -177,5 +179,16 @@ describe('HomepageHeroCanvas as mounted by /product', () => {
     expect(light.querySelector('canvas')).toBeNull();
     // No real person's face in the hero capture (Tim, 2026-10-26).
     expect(document.querySelector('.homepage-artist-hero__phone')).toBeNull();
+  });
+
+  it('documents that live / uses HomepageStoryHero instead', () => {
+    const source = readFileSync(
+      join(
+        process.cwd(),
+        'components/homepage/hero-light/HomepageHeroLight.tsx'
+      ),
+      'utf8'
+    );
+    expect(source.slice(0, 280)).toContain('@deprecated');
   });
 });

@@ -192,6 +192,7 @@ ios.dashboard|ios|ios-dashboard|apps/ios/Jovie/Features/Dashboard/DashboardView.
 ios.chat|ios|ios-chat|apps/ios/Jovie/Features/Chat/MobileChatView.swift|compact
 ios.settings|ios|ios-settings|apps/ios/Jovie/Features/Settings/SettingsView.swift|compact
 ios.library|ios|ios-library|apps/ios/Jovie/Features/Library/|compact
+ios.library-photos|ios|ios-library-photos|apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift|compact
 ios.teleprompter|ios|ios-teleprompter|apps/ios/Jovie/Features/Teleprompter/|compact
 ios.inbox|ios|ios-inbox|apps/ios/Jovie/Features/Inbox/|compact
 ios.calendar|ios|ios-calendar|apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift|compact

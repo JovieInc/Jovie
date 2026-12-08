@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
@@ -18,8 +18,9 @@ vi.mock('@/app/app/(shell)/chat/ChatPageClient', () => ({
   ChatPageClient: () => null,
 }));
 
-const CANONICAL_NAV = [
+const SHIP_RAIL_NAV = [
   ['Home', APP_ROUTES.DASHBOARD],
+  ['Tasks', APP_ROUTES.TASKS],
   ['Work', APP_ROUTES.LIBRARY],
   ['Audience', APP_ROUTES.CONTACTS_AUDIENCE],
   ['Profile', APP_ROUTES.PRESENCE],
@@ -44,7 +45,7 @@ function primaryLinks(container: HTMLElement) {
   expect(sections.length).toBeGreaterThan(0);
   return [
     ...container.querySelectorAll<HTMLAnchorElement>(
-      '[data-nav-section="primary"] a'
+      '[data-nav-section="shell"] a'
     ),
   ];
 }
@@ -72,9 +73,10 @@ describe('DashboardNav', () => {
     expect(source).not.toContain('readTasksSeenAt');
   });
 
-  it('renders the canonical navigation in exact order and no forbidden primary rows', () => {
+  it('renders the ship rail in exact order and no forbidden primary rows', () => {
     const { container, getByRole, queryByRole } = renderDashboardNav({
       renderFn: fastRender,
+      headerOwnsInbox: true,
     });
 
     expect(
@@ -82,12 +84,11 @@ describe('DashboardNav', () => {
         link.textContent?.trim(),
         link.getAttribute('href'),
       ])
-    ).toEqual(CANONICAL_NAV);
+    ).toEqual(SHIP_RAIL_NAV);
 
-    // Tasks sits under Follow-up, not in the primary places.
     expect(
-      container.querySelector('[data-nav-section="follow-up"] a')
-    ).toHaveAttribute('href', APP_ROUTES.TASKS);
+      container.querySelector('[data-nav-section-label="follow-up"]')
+    ).toBeNull();
 
     for (const label of FORBIDDEN_PRIMARY_LABELS) {
       expect(queryByRole('link', { name: label })).toBeNull();
@@ -102,35 +103,32 @@ describe('DashboardNav', () => {
     expect(queryByRole('link', { name: 'Settings' })).toBeNull();
   });
 
-  it('places search, Inbox, and New Chat together before navigation', () => {
+  it('places search and Inbox attention before navigation when the header does not own inbox', () => {
     const { getByRole } = renderDashboardNav({
       renderFn: fastRender,
       navChildren: <button type='button'>Search</button>,
     });
 
-    const inbox = document.querySelector('[data-navigation-item-id="home"]');
+    const inbox = document.querySelector('[data-inbox-attention]');
     expect(inbox).toBeInstanceOf(HTMLElement);
     if (!(inbox instanceof HTMLElement)) return;
-    // Rail bell is first home id; name is qualified so it ≠ nav row "Home".
     expect(inbox).toHaveAccessibleName('Home — notifications');
     const search = getByRole('button', { name: 'Search' });
-    const newChat = getByRole('link', { name: 'New Chat' });
 
     expect(
       search.compareDocumentPosition(inbox) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      search.compareDocumentPosition(newChat) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(search.closest('[data-sidebar-search-slot]')).toHaveClass(
       'h-9',
       'shrink-0'
     );
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
   it('shows Profile without any rollout override', () => {
     const { container, getByRole } = renderDashboardNav({
       renderFn: fastRender,
+      headerOwnsInbox: true,
     });
 
     expect(
@@ -138,7 +136,7 @@ describe('DashboardNav', () => {
         link.textContent?.trim(),
         link.getAttribute('href'),
       ])
-    ).toEqual(CANONICAL_NAV);
+    ).toEqual(SHIP_RAIL_NAV);
     expect(getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
@@ -146,7 +144,7 @@ describe('DashboardNav', () => {
   });
 
   it('keeps the Inbox attention center visible when it is settled empty', () => {
-    const { getByRole } = renderDashboardNav({
+    renderDashboardNav({
       renderFn: fastRender,
       overrides: {
         inboxNavigation: { state: 'empty', pendingCount: 0 },
@@ -156,7 +154,7 @@ describe('DashboardNav', () => {
     expect(
       document.querySelector('[data-navigation-item-id="home"]')
     ).toHaveAccessibleName('Home — all caught up');
-    expect(getByRole('link', { name: 'New Chat' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
   it('gives Home sole current-page ownership at the shell root', () => {
@@ -223,7 +221,7 @@ describe('DashboardNav', () => {
     });
 
     expect(
-      container.querySelector('[data-nav-section="primary"]')
+      container.querySelector('[data-nav-section="shell"]')
     ).not.toBeNull();
     expect(queryByRole('button', { name: 'Tim White' })).toBeNull();
     expect(
@@ -258,7 +256,7 @@ describe('DashboardNav', () => {
     });
 
     expect(
-      container.querySelector('[data-nav-section="primary"] [aria-expanded]')
+      container.querySelector('[data-nav-section="shell"] [aria-expanded]')
     ).toBeNull();
     expect(getByRole('button', { name: 'Chat History' })).toHaveAttribute(
       'aria-expanded',
@@ -268,9 +266,7 @@ describe('DashboardNav', () => {
       'href',
       APP_ROUTES.PRESENCE
     );
-    const artistSection = container.querySelector(
-      '[data-nav-section="primary"]'
-    );
+    const artistSection = container.querySelector('[data-nav-section="shell"]');
     expect(artistSection).not.toBeNull();
     expect(getByRole('link', { name: 'Audience' })).toHaveAttribute(
       'href',
@@ -285,9 +281,7 @@ describe('DashboardNav', () => {
       'aria-current',
       'page'
     );
-    expect(work.getByRole('link', { name: 'New Chat' })).not.toHaveAttribute(
-      'aria-current'
-    );
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     work.unmount();
 
     mockUsePathname.mockReturnValue(APP_ROUTES.CONTACTS);
@@ -308,14 +302,15 @@ describe('DashboardNav', () => {
     );
   });
 
-  it('uses New Chat consistently for the elevated nav action and page title', async () => {
+  it('keeps chat page title in the header without a sidebar New Chat row', async () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
     const { generateMetadata } = await import('@/app/app/(shell)/chat/page');
     const metadata = await generateMetadata();
     const title = String(metadata.title);
 
-    const { container, getAllByRole, getByRole } = renderDashboardNav({
+    const { getAllByRole } = renderDashboardNav({
       renderFn: fastRender,
+      headerOwnsInbox: true,
       children: (
         <DashboardHeader
           breadcrumbs={[{ label: title, href: APP_ROUTES.CHAT }]}
@@ -324,41 +319,8 @@ describe('DashboardNav', () => {
     });
 
     expect(title).toBe('New Chat');
-    expect(getByRole('link', { name: 'New Chat' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-    expect(container.querySelectorAll('a[aria-current="page"]')).toHaveLength(
-      1
-    );
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     expect(getAllByRole('heading', { name: title, level: 1 })).toHaveLength(1);
-  });
-
-  it('does not mark New Chat active on a chat thread', () => {
-    mockUsePathname.mockReturnValue(`${APP_ROUTES.CHAT}/thread-123`);
-    const { getByRole } = renderDashboardNav({ renderFn: fastRender });
-
-    expect(
-      getByRole('link', { name: 'New Chat' }).getAttribute('aria-current')
-    ).toBeNull();
-  });
-
-  it('keeps inactive New Chat distinct from a selected navigation row', () => {
-    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
-    const { getByRole } = renderDashboardNav({
-      renderFn: fastRender,
-    });
-
-    const work = getByRole('link', { name: 'Work' });
-    const chatLink = getByRole('link', { name: 'New Chat' });
-    expect(work).toHaveAttribute('aria-current', 'page');
-    expect(work).toHaveClass('bg-sidebar-accent-active');
-    expect(chatLink).toHaveClass('size-6', 'rounded-md', 'text-sidebar-muted');
-    expect(chatLink.parentElement).toHaveAttribute('data-sidebar-search-slot');
-    expect(chatLink).not.toHaveClass('bg-sidebar-accent-active');
-    expect(chatLink).not.toHaveClass('rounded-full');
-    expect(chatLink).not.toHaveClass('bg-foreground');
-    expect(chatLink).not.toHaveAttribute('aria-current');
   });
 
   it('maps real conversation metadata into unread and running thread rows', () => {
@@ -409,20 +371,15 @@ describe('DashboardNav', () => {
   });
 
   it('handles collapsed state without changing the canonical rows', () => {
-    const { container, getByRole } = renderDashboardNav({
+    const { container } = renderDashboardNav({
       renderFn: fastRender,
 
       sidebarProps: { defaultOpen: false },
       navChildren: <button type='button'>Search fixture</button>,
     });
 
-    expect(primaryLinks(container)).toHaveLength(4);
-    // JOV-8017: New Chat retains command ownership in the icon rail.
-    // The composed Storybook spec verifies its painted geometry through motion.
-    expect(getByRole('link', { name: 'New Chat' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.CHAT
-    );
+    expect(primaryLinks(container)).toHaveLength(SHIP_RAIL_NAV.length);
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     const secondary = container.querySelector(
       '[data-sidebar-search-divider]'
     )?.parentElement;

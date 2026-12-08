@@ -1086,7 +1086,7 @@ describe('UserButton billing actions', () => {
     );
     expect(trigger).toHaveClass('group/user-button');
     expect(trigger.querySelector('[data-user-button-chevron]')).toHaveClass(
-      'group-data-[collapsible=icon]:hidden',
+      'group-data-[collapsible=icon]:max-w-0',
       'opacity-0',
       'group-hover/user-button:opacity-100'
     );
