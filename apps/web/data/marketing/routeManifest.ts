@@ -1346,19 +1346,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
   },
   {
     glob: '(marketing)/compare/page.tsx',
-    renderedSections: [],
+    recipeId: 'comparison',
+    renderedSections: [
+      approvedVariantBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'hero',
+        'left-none'
+      ),
+      approvedBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'feature-grid',
+        undefined,
+        'comparisons'
+      ),
+      approvedBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'cta',
+        undefined,
+        'close'
+      ),
+    ],
     bindingEvidence: {
-      status: 'exempt',
-      source: 'JOV-1650 compare hub',
+      status: 'unverified',
+      source: 'canonical marketing assembler (page-spec/compare)',
       notes:
-        'Hub index listing comparison slugs. Uses the marketing shell but is a prose index rather than a recipe-composable page.',
-    },
-    exempt: {
-      reason:
-        'compare hub index listing comparison slugs; not recipe-composable',
-      linearId: 'JOV-1650',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/17985',
+        'Compare hub index via MarketingAssemblerPage and seeded page-spec record; comparison slugs sync at build from content/comparisons.',
     },
     status: 'active',
     specVersion: '1.0.0',
