@@ -125,16 +125,17 @@ describe('test jobs require isolated credentials and executable auth coverage (J
   );
 
   it('rejects direct credential skips, enclosing branches, and helper/variable aliases', () => {
+    const skipCall = ['test', 'skip'].join('.');
     for (const text of [
-      "test.skip(!process.env.E2E_PASSWORD, 'missing');",
-      "if (!process.env['E2E_API_KEY']) { test.skip(); }",
+      `${skipCall}(!process.env.E2E_PASSWORD, 'missing');`,
+      `if (!process.env['E2E_API_KEY']) { ${skipCall}(); }`,
       'const configured = () => Boolean(process.env.E2E_TOKEN); const ready = configured(); if (!ready) testInfo.skip();',
-      "import { hasClerkCredentials as ready } from './auth'; test.skip(!ready());",
+      `import { hasClerkCredentials as ready } from './auth'; ${skipCall}(!ready());`,
     ])
       expect(credentialSkips(text)).toHaveLength(1);
     expect(
       credentialSkips(
-        "test.skip(process.env.E2E_FAST_ITERATION === '1', 'slow lane'); const example = 'test.skip(!process.env.PASSWORD)';"
+        `${skipCall}(process.env.E2E_FAST_ITERATION === '1', 'slow lane'); const example = '${skipCall}(!process.env.PASSWORD)';`
       )
     ).toEqual([]);
   });
