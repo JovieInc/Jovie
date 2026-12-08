@@ -10,10 +10,6 @@
       "pr": "source-validation.yml#migration",
       "command": "online-index-migrate.ts --validate-only"
     },
-    "ci.yml#ci-lockfile-preflight": {
-      "pr": "source-validation.yml#deterministic",
-      "command": "node scripts/lockfile-specifier-preflight.mjs"
-    },
     "ci.yml#ci-risk-classifier": {
       "pr": "source-validation.yml#deterministic",
       "command": "pnpm ci:harness:check"
@@ -52,9 +48,9 @@
       "expiresOn": "2027-02-09"
     },
     {
-      "job": "ci.yml#ci-merge-group-admission",
+      "job": "ci.yml#ci-merge-group-gates",
       "kind": "combined-head",
-      "reason": "Decides whether this exact merge_group entry is still current in the queue; queue membership does not exist before admission.",
+      "reason": "On merge_group, one job runs supersede, live admission, lockfile preflight, and report-only security; queue membership and the combined-head checks have no PR twin.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },

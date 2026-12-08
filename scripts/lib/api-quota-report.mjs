@@ -10,7 +10,7 @@
 //     hourly headroom per bucket: min/median remaining, exhausted samples and
 //     the share of samples that were empty (the number Ovie shows).
 //   node scripts/lib/api-quota-report.mjs admission --runs 40
-//     prints Merge Group Admission job duration p50/p95/max over recent
+//     prints Merge Group Gates job duration p50/p95/max over recent
 //     merge_group CI runs (a quota stall shows up as minutes, not seconds).
 //
 // Read-only. Sampling is bounded (--max-samples) to stay cheap on the caller's
@@ -440,7 +440,7 @@ function admission(argv) {
     const jobs = ghJson(
       `repos/${REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`
     ).jobs;
-    const job = jobs.find(item => item.name === 'Merge Group Admission');
+    const job = jobs.find(item => item.name === 'Merge Group Gates');
     const value = jobSeconds(job);
     if (value !== null) seconds.push(value);
   }
