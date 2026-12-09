@@ -1008,7 +1008,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/pr-visual-people-capture.test.mjs scripts/invariants/marketing-critic/viewport-frame.test.mjs',
   'scripts/ios-certification-config.test.mjs',
   'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
-  'node --test scripts/resolve-main-sha.test.mjs scripts/lib/web-unit-shard-structural-ci-excludes.test.mjs scripts/lib/__tests__/web-unit-shard-structural-parity.test.mjs', // JOV-12497 + JOV-17129 shard peel parity
+  'scripts/resolve-main-sha.test.mjs scripts/lib/web-unit-shard-structural-ci-excludes.test.mjs scripts/lib/__tests__/web-unit-shard-structural-parity.test.mjs', // JOV-12497 + JOV-17129 shard peel parity
   '.github/scripts/lighthouse-build-baseline.test.mjs',
   'scripts/dogfood-truth-intake.test.mjs', // JOV-7140 dogfood loop intake.
   'scripts/chat-outcome-intake.test.mjs', // Daily chat outcome judge intake.

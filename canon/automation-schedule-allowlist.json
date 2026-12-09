@@ -6,6 +6,11 @@
       "file": ".github/workflows/summer-eve-pin.yml",
       "registryId": "github:jovie:summer-eve-pin",
       "justification": "JOV-17080 reduces the existing hourly identity check to daily. The external summer-config deployment does not emit an event to this repository."
+    },
+    {
+      "file": ".github/workflows/unit-shard-durations-refresh.yml",
+      "registryId": "github:jovie:unit-shard-durations-refresh",
+      "justification": "Merge-queue Unit Tests job logs are the only source for per-file shard timings; GitHub emits no webhook when those medians drift (JOV-17129)."
     }
   ]
 }
