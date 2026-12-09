@@ -65,11 +65,33 @@ of the **linked work issue** before routing the alert.
 The PR recovery steps above apply once there is an open PR. For the
 portfolio alert producer, see [Summer repository separation](SUMMER_REPOSITORY_SEPARATION.md).
 
+## Prod-blocking P0 shipping (token 403 handoff)
+
+Cloud agents and worker PATs often lack `issues:write` and cannot apply
+`lane-fix-conflict`, `compounding`, or `merge-queue-green-enroll.yml` with
+`compounding_jump=true`. **Do not** keep retrying `gh api` label edits from a
+403 token.
+
+1. Label the PR `prod-blocking` (human or Summer).
+2. From any token with **`actions:write`**, dispatch the hosted handoff (Jovie
+   Bot app token runs inside Actions):
+
+   ```bash
+   gh workflow run prod-blocking-shipping-handoff.yml -R JovieInc/Jovie \
+     --ref main -f pr_number=<PR>
+   ```
+
+3. Or let **Summer PR No-Stall** apply: `prod-blocking-restack` clears
+   `lane-fix-red`, adds `compounding`, merges `main` into the branch, and
+   dispatches jump enroll; on 403 it dispatches the same handoff workflow.
+4. **Automation:** `derived:jovie:prod-blocking-shipping-stall` files when a
+   prod-blocking PR stays CLEAN and unqueued for 30+ minutes.
+
 ## Executable path
 
 | Path | Role |
 | --- | --- |
-| `scripts/summer/pr-no-stall.mjs` | Classify open PRs; optional `--apply` (cap default 5): **admission-deadlock** empty-head bump, **ready-unenrolled** → `merge-queue-green-enroll.yml`, **draft-green-stale** → `auto-ready-agent-drafts.yml` with exact head SHA (all deterministic; no LLM). Failed actions exit non-zero. |
+| `scripts/summer/pr-no-stall.mjs` | Classify open PRs; optional `--apply` (cap default 5): **prod-blocking-restack** (release holds + jump enroll), **admission-deadlock** empty-head bump, **ready-unenrolled** → `merge-queue-green-enroll.yml`, **draft-green-stale** → `auto-ready-agent-drafts.yml` with exact head SHA (all deterministic; no LLM). Failed actions exit non-zero. |
 | `.github/workflows/summer-pr-no-stall.yml` | **Canonical custody** on `ubuntu-24.04` (no Gem): push-to-main backstop, **Source Validation** `workflow_run` on PR heads, and dispatch; applies when any reclaim class is present |
 | `.github/workflows/agent-harness-health-report.yml` | Report includes `cursor/` and sibling agent prefixes |
 | Merge Queue Green Enroll | Existing Summer enroll after hold release |

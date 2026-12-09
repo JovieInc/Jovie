@@ -6,6 +6,9 @@ import {
   remediationKey,
   upsertLinearIssueByTitleFingerprint,
 } from './linear-issue-intake.mjs';
+import { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
+
+export { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
 
 export const GREEN_MARKER = '<!-- remediation-green -->';
 /** Lanes claim only this label, so a red signal must carry it to get worked. */
@@ -403,29 +406,6 @@ export function gateSteadyGreen(decision, previous, enabled) {
   if (previous === 'red') return decision;
   return { action: 'skip', reason: 'steady_green' };
 }
-
-/**
- * One underlying condition, one incident. Monitors that observe the same
- * condition share the canonical fingerprint's Linear issue: the first red
- * files it, every later red from any member comments its own evidence on it.
- * Production not promoted / stale vs main is seen by four monitors; the
- * release gate owns the fix (JOV-7973).
- */
-export const INCIDENT_GROUPS = {
-  'production-not-promoted': {
-    canonical: 'production-monitor-vercel-deploy',
-    canonicalSource: 'production-release.yml',
-    // Green from these is direct proof the shared condition is gone
-    // (production verified current vs main), so it may resolve the incident.
-    resolvers: ['production-monitor-continuity'],
-    members: [
-      'production-monitor-vercel-deploy',
-      'production-monitor-continuity',
-      'production-monitor-controller-health',
-      'automation-liveness-derived-jovie-production-promotion',
-    ],
-  },
-};
 
 /** @param {string} fingerprint */
 export function incidentFor(fingerprint) {

@@ -233,10 +233,16 @@ export function listOpenPrs(ghJson, opts = {}) {
   // lane-fix-red heads are the deadlock candidates, so they read first, oldest first.
   const red = pr =>
     (pr.labels ?? []).some(l => (l?.name ?? l) === 'lane-fix-red');
+  const prodBlockingRed = pr =>
+    red(pr) &&
+    (pr.labels ?? []).some(
+      l => String(l?.name ?? l).toLowerCase() === 'prod-blocking'
+    );
   const candidates = prs
     .filter(pr => needsRollup(pr, opts))
     .sort(
       (a, b) =>
+        Number(prodBlockingRed(b)) - Number(prodBlockingRed(a)) ||
         Number(red(b)) - Number(red(a)) ||
         String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
     );
