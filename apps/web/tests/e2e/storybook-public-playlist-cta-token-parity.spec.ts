@@ -120,7 +120,19 @@ for (const theme of ['light', 'dark'] as const) {
     const before = await paintOf(page, ctaSelector);
 
     await cta.hover();
-    await page.waitForTimeout(350);
+    await page
+      .waitForFunction(
+        ([selector, previous]) => {
+          const el = document.querySelector(selector);
+          return (
+            el !== null &&
+            getComputedStyle(el).backgroundColor !== previous.toString()
+          );
+        },
+        [ctaSelector, before.backgroundColor] as const,
+        { timeout: 1_500 }
+      )
+      .catch(() => undefined);
     const after = await paintOf(page, ctaSelector);
 
     // The founder treatment is a colour transition, never an opacity fade on
