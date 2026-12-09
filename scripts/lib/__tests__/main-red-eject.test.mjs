@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { runGh } from '../../../packages/api-client/gh.ts';
 import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
-import { apply, plan } from '../../main-red-eject.mjs';
+import { apply, plan, stuckHead } from '../../main-red-eject.mjs';
 
 vi.mock('../../../packages/api-client/gh.ts', () => ({
   runGh: vi.fn(() => {
@@ -22,6 +22,7 @@ import {
   detectStuckHead,
   failureSignature,
   isRevertSubject,
+  marker,
   parsePrNumber,
   planJump,
   titles,
@@ -94,6 +95,65 @@ it('retries a reset Actions jobs stream and finishes the eject plan', async () =
         reason: 'failures-do-not-share-a-signature',
       });
       expect(jobAttempts).toBe(2);
+    }
+  );
+});
+
+it('uses only an observation for the current queue entry and source head', async () => {
+  const now = Date.parse('2026-12-09T07:02:37Z');
+  const head = {
+    id: 'current-entry',
+    position: 1,
+    state: 'UNMERGEABLE',
+    enqueuedAt: '2026-12-09T01:03:49Z',
+    pullRequest: {
+      number: 28434,
+      headRefOid: 'current-tip',
+      labels: { nodes: [] },
+    },
+  };
+  const old = '2026-12-09T01:04:00Z';
+  const comments = [
+    {},
+    { queueEntryId: 'previous-entry', headRefOid: 'current-tip' },
+    { queueEntryId: head.id, headRefOid: 'old-tip' },
+  ].map(fields => ({ body: marker({ ...fields, unmergeableSince: old }) }));
+  await vi.mocked(runGh).withImplementation(
+    async args => {
+      const payload = args.includes('graphql')
+        ? {
+            data: {
+              repository: { mergeQueue: { entries: { nodes: [head] } } },
+            },
+          }
+        : comments;
+      return {
+        code: 0,
+        stdout: JSON.stringify(payload),
+        stderr: '',
+        deferred: false,
+      };
+    },
+    async () => {
+      expect(await stuckHead({ now })).toMatchObject({
+        stuck: false,
+        observe: 28434,
+      });
+      comments.push({
+        body: marker({
+          queueEntryId: head.id,
+          headRefOid: head.pullRequest.headRefOid,
+          unmergeableSince: new Date(now).toISOString(),
+        }),
+      });
+      expect(await stuckHead({ now: now + 4 * 60_000 })).toMatchObject({
+        stuck: false,
+        dwellMin: 4,
+      });
+      expect(await stuckHead({ now: now + 6 * 60_000 })).toMatchObject({
+        stuck: true,
+        dwellMin: 6,
+      });
     }
   );
 });

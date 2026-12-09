@@ -54,6 +54,7 @@ export function ChangelogEmailSignup({
   initialEmail = '',
   copy = DEFAULT_COPY,
   marketingSection = false,
+  marketingStrip = false,
   deferSecurityCheck = false,
   align = 'center',
 }: {
@@ -61,6 +62,8 @@ export function ChangelogEmailSignup({
   readonly initialEmail?: string;
   readonly copy?: ChangelogEmailSignupCopy;
   readonly marketingSection?: boolean;
+  /** Footer strip: inline field + button only; heading is screen-reader-only. */
+  readonly marketingStrip?: boolean;
   /**
    * Load the Cloudflare check only after the visitor touches the form.
    * Footer signups sit on pages whose job is something else (pricing, claim
@@ -333,6 +336,7 @@ export function ChangelogEmailSignup({
   return (
     <section
       id={source === 'changelog_page' ? 'changelog-subscribe' : undefined}
+      data-axis={marketingStrip ? 'start' : undefined}
       data-testid={marketingSection ? 'marketing-section-capture' : undefined}
       data-marketing-owner={
         marketingSection
@@ -347,14 +351,20 @@ export function ChangelogEmailSignup({
       data-pen-source='qKrDn'
       data-visual-state={status}
       className={
-        align === 'start'
-          ? 'flex w-full max-w-md flex-col items-start gap-3 text-left'
-          : 'mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center'
+        marketingStrip
+          ? 'flex w-full max-w-lg flex-col items-stretch gap-2 text-left'
+          : align === 'start'
+            ? 'flex w-full max-w-md flex-col items-start gap-3 text-left'
+            : 'mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center'
       }
     >
       <h2
         id={`${formId}-heading`}
-        className='line-clamp-2 text-lg font-medium tracking-tight text-primary-token'
+        className={
+          marketingStrip
+            ? 'sr-only'
+            : 'line-clamp-2 text-lg font-medium tracking-tight text-primary-token'
+        }
       >
         {heading}
       </h2>

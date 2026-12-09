@@ -297,38 +297,40 @@ export function ArtistProfileReactivationVisual({
             </article>
           ))}
 
-          <div className='grid gap-3 pt-2 sm:grid-cols-3'>
-            {reactivation.outputs.map(output => {
-              const Icon = OUTPUT_ICONS[output.id];
-              const accent = OUTPUT_ACCENTS[output.id];
+          {reactivation.outputs.length > 0 ? (
+            <div className='grid gap-3 pt-2 sm:grid-cols-3'>
+              {reactivation.outputs.map(output => {
+                const Icon = OUTPUT_ICONS[output.id];
+                const accent = OUTPUT_ACCENTS[output.id];
 
-              return (
-                <article
-                  key={output.id}
-                  className='rounded-2xl bg-on-media/3 p-4'
-                >
-                  <div className='flex items-center justify-between gap-3'>
-                    <Icon
-                      className='h-4 w-4'
-                      style={{ color: accent }}
-                      strokeWidth={1.85}
-                    />
-                  </div>
-                  <p className='mt-3 text-[0.98rem] font-semibold leading-[1.35] tracking-[-0.03em] text-primary-token'>
-                    {output.title}
-                  </p>
-                  <div className='mt-4 space-y-1.5'>
-                    <p className='text-app leading-normal text-secondary-token'>
-                      {output.detail}
+                return (
+                  <article
+                    key={output.id}
+                    className='rounded-2xl bg-on-media/3 p-4'
+                  >
+                    <div className='flex items-center justify-between gap-3'>
+                      <Icon
+                        className='h-4 w-4'
+                        style={{ color: accent }}
+                        strokeWidth={1.85}
+                      />
+                    </div>
+                    <p className='mt-3 text-[0.98rem] font-semibold leading-[1.35] tracking-[-0.03em] text-primary-token'>
+                      {output.title}
                     </p>
-                    <p className='text-xs font-medium tracking-tight text-tertiary-token'>
-                      {output.destination}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    <div className='mt-4 space-y-1.5'>
+                      <p className='text-app leading-normal text-secondary-token'>
+                        {output.detail}
+                      </p>
+                      <p className='text-xs font-medium tracking-tight text-tertiary-token'>
+                        {output.destination}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
