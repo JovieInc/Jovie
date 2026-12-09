@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getPaidPlanAdditionNames } from '@/lib/billing/public-pricing-features';
 
 const {
   clearPlanIntentMock,
@@ -90,17 +91,6 @@ vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
   recordOnboardingUpgradeOfferDecision: recordOfferDecisionMock,
 }));
 
-vi.mock('@/lib/entitlements/registry', () => ({
-  getLimit: (_plan: string, key: string) =>
-    key === 'analyticsRetentionDays' ? 180 : null,
-  getEntitlements: () => ({
-    marketing: {
-      displayName: 'Artist Presence',
-      tagline: 'For serious artists',
-    },
-  }),
-}));
-
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
 const appRoot = resolve(__dirname, '../../..');
@@ -158,6 +148,7 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByText('Tim White')).toBeInTheDocument();
     expect(screen.getByText('@timwhite')).toBeInTheDocument();
     expect(screen.getByText('5,000 Spotify followers')).toBeInTheDocument();
+    expect(screen.queryByText(/where they're listening/i)).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
     ).toBeInTheDocument();
@@ -359,13 +350,12 @@ describe('OnboardingCheckoutClient', () => {
     );
 
     // Certified capabilities only (JOV-7794); monitoring is internal-only.
-    for (const highlight of [
-      'Release Emails',
-      '180-day Analytics',
-      'Verified Badge',
-    ]) {
-      expect(screen.getByText(highlight)).toBeInTheDocument();
-    }
+    const highlights = within(
+      screen.getByTestId('onboarding-checkout-offer-card')
+    ).getAllByRole('listitem');
+    expect(highlights.map(item => item.textContent)).toEqual(
+      getPaidPlanAdditionNames()
+    );
     expect(
       screen.queryByText('Continuous visibility monitoring')
     ).not.toBeInTheDocument();
@@ -377,27 +367,34 @@ describe('OnboardingCheckoutClient', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders a deliberate empty state instead of placeholder chrome', () => {
-    render(
-      <OnboardingCheckoutClient
-        {...defaultProps}
-        displayName=''
-        username=''
-        avatarUrl={null}
-        spotifyFollowers={null}
-      />
-    );
+  it.each([
+    { displayName: '', username: '' },
+    { displayName: '?', username: '@' },
+    { displayName: '   ', username: '  ' },
+  ])(
+    'renders a deliberate empty state instead of placeholder chrome ($displayName, $username)',
+    ({ displayName, username }) => {
+      render(
+        <OnboardingCheckoutClient
+          {...defaultProps}
+          displayName={displayName}
+          username={username}
+          avatarUrl={null}
+          spotifyFollowers={null}
+        />
+      );
 
-    // JOV-8068: no fake handle, placeholder glyph, or fabricated preview —
-    // and the subtitle must not claim a nonexistent profile is live.
-    expect(screen.queryByText('Your artist profile')).not.toBeInTheDocument();
-    expect(screen.queryByText(/^@/)).not.toBeInTheDocument();
-    expect(screen.queryByText('?')).not.toBeInTheDocument();
-    expect(screen.queryByText(/profile is live/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/adds on top of the free plan/i)
-    ).toBeInTheDocument();
-  });
+      // JOV-8068: no fake handle, placeholder glyph, or fabricated preview —
+      // and the subtitle must not claim a nonexistent profile is live.
+      expect(screen.queryByText('Your artist profile')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^@/)).not.toBeInTheDocument();
+      expect(screen.queryByText('?')).not.toBeInTheDocument();
+      expect(screen.queryByText(/profile is live/i)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/adds on top of the free plan/i)
+      ).toBeInTheDocument();
+    }
+  );
 
   it('records the offer as accepted server-side when upgrade starts', async () => {
     const user = userEvent.setup();
@@ -492,9 +489,8 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(screen.queryByText(/monitoring/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Email your verified subscribers when new music launches'
-      )
+      screen.getByText('Release emails to subscribers who opted in')
     ).toBeInTheDocument();
+    expect(screen.getByText(/paid sending unavailable/i)).toBeInTheDocument();
   });
 });

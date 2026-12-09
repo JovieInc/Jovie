@@ -139,9 +139,14 @@ const PRO_LIMITS: PlanEntitlements['limits'] = {
   profileMonitoringLimit: 25,
 };
 
+export const FAN_SEND_TERMS = ARTIST_VISIBILITY_OFFER.fanSends
+  .paidSendingEnabled
+  ? 'Fan sends separately metered'
+  : 'Fan sends separately metered; paid sending unavailable';
+
 const PRO_FEATURES: readonly string[] = [
   'All Free features +',
-  'Fan sends separately metered; paid sending unavailable',
+  FAN_SEND_TERMS,
   'Pre-save campaigns',
   'Pre-release & countdown pages',
   'Extended analytics (180 days)',

@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { BadgeCheck, BarChart3, Mail, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,8 +16,9 @@ import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel'
 import { track } from '@/lib/analytics';
 import { AUTH_SURFACE, FORM_LAYOUT } from '@/lib/auth/constants';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
+import { getPaidPlanAdditionNames } from '@/lib/billing/public-pricing-features';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { getEntitlements, getLimit } from '@/lib/entitlements/registry';
+import { FAN_SEND_TERMS, getEntitlements } from '@/lib/entitlements/registry';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import type { ClaimTimeFinding } from '@/lib/proof/claim-time-proof';
@@ -49,30 +49,15 @@ interface OnboardingCheckoutClientProps {
   readonly catalog?: OnboardingCatalogPreview | null;
 }
 
-const PRO_ANALYTICS_DAYS = getLimit('pro', 'analyticsRetentionDays');
-
-// Paid-only, entitlement-gated items. Tips are not plan-gated, so they are not
-// sold as an upgrade; verification is a reviewed request, not automatic.
-const OFFER_HIGHLIGHTS = [
-  {
-    icon: Mail,
-    label: 'Release Emails',
-    detail: 'Email your verified subscribers when new music launches',
-  },
-  {
-    icon: BarChart3,
-    label: `${PRO_ANALYTICS_DAYS}-day Analytics`,
-    detail: 'Geographic insights & advanced data',
-  },
-  {
-    icon: BadgeCheck,
-    label: 'Verified Badge',
-    detail: 'Request verification, reviewed by our team',
-  },
-] as const;
+const OFFER_HIGHLIGHTS = getPaidPlanAdditionNames();
 
 function releaseYear(releaseDate: string | null): string | null {
   return releaseDate?.slice(0, 4) || null;
+}
+
+function previewIdentity(value: string): string {
+  const trimmed = value.trim();
+  return /^[@?]+$/.test(trimmed) ? '' : trimmed;
 }
 
 function CatalogPreviewCard({
@@ -135,7 +120,6 @@ function CatalogPreviewCard({
 interface ProfilePreviewCardProps {
   readonly avatarUrl: string | null;
   readonly displayName: string;
-  readonly offerName: string;
   readonly spotifyFollowers: number | null;
   readonly username: string;
 }
@@ -143,69 +127,27 @@ interface ProfilePreviewCardProps {
 function ProfilePreviewCard({
   avatarUrl,
   displayName,
-  offerName,
   spotifyFollowers,
   username,
 }: ProfilePreviewCardProps) {
   const artistName = displayName || username;
   return (
-    <>
-      <ContentSurfaceCard className='mb-6 p-5'>
-        <div className='flex flex-col items-center gap-4'>
-          <Avatar
-            src={avatarUrl}
-            alt={artistName || 'Your artist profile'}
-            name={artistName || 'Artist'}
-            size='lg'
-          />
-
-          <div className='text-center'>
-            <p className='text-mid font-semibold text-primary-token'>
-              {artistName || 'Your artist profile'}
-            </p>
-            {username ? (
-              <p className='text-xs text-tertiary-token'>@{username}</p>
-            ) : null}
-          </div>
-
-          <div className='w-full'>
-            <div className='flex items-center justify-between rounded-xl border border-subtle bg-surface-2 px-3.5 py-2.5'>
-              <span className='text-app text-secondary-token'>
-                Jovie branding
-              </span>
-              <span className='rounded-full bg-surface-2 px-2 py-0.5 text-2xs font-medium text-tertiary-token'>
-                Visible
-              </span>
-            </div>
-            <div className='mt-2 flex justify-center'>
-              <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-                Made with Jovie
-              </span>
-            </div>
-          </div>
-        </div>
-      </ContentSurfaceCard>
-
-      {spotifyFollowers && spotifyFollowers > 0 ? (
-        <ContentSurfaceCard className='mb-4 px-4 py-3'>
-          <div className='flex items-start gap-3'>
-            <Sparkles
-              className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-              aria-hidden='true'
-            />
-            <p className='text-app text-secondary-token'>
-              You have{' '}
-              <span className='font-medium tabular-nums text-primary-token'>
-                {spotifyFollowers.toLocaleString()} Spotify followers
-              </span>
-              {'. '}
-              {offerName} analytics shows exactly where they&apos;re listening
-              from.
-            </p>
-          </div>
-        </ContentSurfaceCard>
-      ) : null}
-    </>
+    <div className='mb-6 flex items-center gap-3'>
+      <Avatar src={avatarUrl} alt={artistName} name={artistName} size='lg' />
+      <div className='min-w-0 wrap-anywhere'>
+        <p className='text-mid font-semibold text-primary-token'>
+          {artistName}
+        </p>
+        {username ? (
+          <p className='text-xs text-tertiary-token'>@{username}</p>
+        ) : null}
+        {spotifyFollowers !== null && spotifyFollowers > 0 ? (
+          <p className='text-app text-secondary-token tabular-nums'>
+            {spotifyFollowers.toLocaleString()} Spotify followers
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -309,8 +251,8 @@ export function OnboardingCheckoutClient({
   annualPriceId,
   monthlyAmount,
   annualAmount,
-  displayName,
-  username,
+  displayName: rawDisplayName,
+  username: rawUsername,
   avatarUrl,
   spotifyFollowers,
   isDefaultUpsell,
@@ -319,6 +261,8 @@ export function OnboardingCheckoutClient({
   proofPending = false,
   catalog = null,
 }: OnboardingCheckoutClientProps) {
+  const displayName = previewIdentity(rawDisplayName);
+  const username = previewIdentity(rawUsername);
   const canClaimLive = Boolean((profileLive ?? !proofPending) && !proofPending);
   const searchParams = useSearchParams();
   // Pre-compute savings to determine annual default
@@ -453,7 +397,6 @@ export function OnboardingCheckoutClient({
           <ProfilePreviewCard
             avatarUrl={avatarUrl}
             displayName={displayName}
-            offerName={planMarketing.displayName}
             spotifyFollowers={spotifyFollowers}
             username={username}
           />
@@ -474,28 +417,14 @@ export function OnboardingCheckoutClient({
 
         <ClaimTimeProofCard findings={proofFindings} />
 
-        {/* Certified plan highlights (JOV-7794) */}
-        <ContentSurfaceCard
-          className='mb-6 p-4'
-          data-testid='onboarding-checkout-offer-card'
-        >
-          <div className='space-y-3'>
-            {OFFER_HIGHLIGHTS.map(item => (
-              <div key={item.label} className='flex items-start gap-3'>
-                <item.icon
-                  className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-                  aria-hidden='true'
-                />
-                <div>
-                  <p className='text-app font-medium text-primary-token'>
-                    {item.label}
-                  </p>
-                  <p className='text-xs text-tertiary-token'>{item.detail}</p>
-                </div>
-              </div>
+        <div className='mb-6' data-testid='onboarding-checkout-offer-card'>
+          <ul className='list-disc space-y-2 ps-4 text-app text-primary-token'>
+            {OFFER_HIGHLIGHTS.map(label => (
+              <li key={label}>{label}</li>
             ))}
-          </div>
-        </ContentSurfaceCard>
+          </ul>
+          <p className='mt-3 text-xs text-secondary-token'>{FAN_SEND_TERMS}</p>
+        </div>
 
         {hasAnnualOption ? (
           <BillingIntervalSelector
@@ -505,8 +434,8 @@ export function OnboardingCheckoutClient({
           />
         ) : null}
 
-        <div className='mb-6 text-center'>
-          <span className='text-3xl font-semibold tracking-tight tabular-nums text-primary-token'>
+        <div className='mb-3 text-center'>
+          <span className='text-xl font-semibold tracking-tight tabular-nums text-primary-token'>
             {formatAmount(currentAmount)}
           </span>
           <span className='text-sm text-tertiary-token'>

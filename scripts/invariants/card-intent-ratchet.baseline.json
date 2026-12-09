@@ -1,7 +1,7 @@
 {
   "schema": "jovie-card-intent-ratchet-baseline/v1",
   "rule": "Shrink-only count of card primitive usages (Card, ContentSurfaceCard, DrawerSurfaceCard) without an intent prop. Never raise it: add an intent or remove the card. When a count drops, run --write to lock the floor lower.",
-  "total": 309,
+  "total": 306,
   "files": {
     "apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx": 2,
     "apps/web/app/app/(shell)/admin/_components/AdminHealthDashboard.tsx": 2,
@@ -32,7 +32,7 @@
     "apps/web/app/billing/success/page.tsx": 2,
     "apps/web/app/claim/agent/[draftId]/AgentClaimScreen.tsx": 2,
     "apps/web/app/claim/page.tsx": 2,
-    "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx": 6,
+    "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx": 3,
     "apps/web/app/out/[id]/InterstitialClient.tsx": 2,
     "apps/web/app/out/[id]/page.tsx": 1,
     "apps/web/app/report/page.tsx": 1,

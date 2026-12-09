@@ -214,6 +214,13 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 
 ## Styling
 
+For a revenue surface, use the paid additions in `lib/billing/public-pricing-features.ts`
+and the current offer, not a hand-written list of benefits. Show measured artist
+facts as facts, not proof of a different outcome. Exercise the actual rendered
+surface with populated and missing identity. In screen certification, verify the
+named checkout action is reachable at phone and desktop sizes before recording
+an interaction pass; an accessible page shell alone does not establish that.
+
 - Tailwind utility classes only (no custom CSS unless necessary)
 - Follow existing design tokens in `tailwind.config.ts`
 - Mobile-first responsive design
