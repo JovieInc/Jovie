@@ -1813,6 +1813,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 10
+  - name: Taste guardrail re-audit
+    path: .github/workflows/taste-guardrail-reaudit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:audit
+    jobCount: 1
   - name: Teleprompter Prod Smoke
     path: .github/workflows/teleprompter-prod-smoke.yml
     active: true
