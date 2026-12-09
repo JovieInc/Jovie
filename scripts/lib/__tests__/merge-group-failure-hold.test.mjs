@@ -1805,10 +1805,16 @@ describe('terminal failure hold application', () => {
   ])(
     'HEADGREEN: position %i, main base %s, step %s: exact-source hold %s',
     async (position, baseOnMain, step, held) => {
-      const queued = {
+      const pr = {
         id: 'PR_42',
         state: 'OPEN',
         headRefOid: SOURCE,
+        autoMergeRequest: null,
+        isInMergeQueue: false,
+        mergeQueueEntry: null,
+      };
+      const queued = {
+        ...pr,
         isInMergeQueue: true,
         mergeQueueEntry: {
           position,
@@ -1824,12 +1830,7 @@ describe('terminal failure hold application', () => {
           readPullRequest: vi
             .fn()
             .mockResolvedValueOnce(queued)
-            .mockResolvedValue({
-              ...queued,
-              isInMergeQueue: false,
-              mergeQueueEntry: null,
-              autoMergeRequest: null,
-            }),
+            .mockResolvedValue(pr),
           dequeuePullRequest: vi.fn(),
           disableAutoMerge: vi.fn(),
         }
@@ -1839,13 +1840,9 @@ describe('terminal failure hold application', () => {
         expect(writeStatus.mock.calls[0][0].sha).toBe(SOURCE);
         expect(result.retryDisposition).toBe('blocked-until-new-source-head');
         const scope = { repository: REPOSITORY, prNumber: 42, headSha: SOURCE };
-        const status = failureReceiptStatus(JSON.stringify(result), scope);
-        expect(
-          revisionFailureDisposition({
-            repository: REPOSITORY,
-            statuses: [status],
-          }).action
-        ).toBe('block');
+        const statuses = [failureReceiptStatus(JSON.stringify(result), scope)];
+        const failure = revisionFailureDisposition({ ...scope, statuses });
+        expect(failure.action).toBe('block');
         expect(
           failureReceiptStatus(JSON.stringify(result), {
             ...scope,
