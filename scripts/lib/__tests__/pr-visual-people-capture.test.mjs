@@ -168,6 +168,14 @@ test('Audience member sidebar uses the existing Contacts workspace capture', () 
   assert.equal(routing.missingCoverage, undefined);
 });
 
+test('ContactsTable source edits use populated /app/contacts capture', () => {
+  const routing = routeChangedFiles([
+    'apps/web/components/features/dashboard/organisms/contacts-table/ContactsTable.tsx',
+  ]);
+  assert.deepEqual(routing.routes, ['/app/contacts']);
+  assert.equal(routing.missingCoverage, undefined);
+});
+
 test('the people-table slice preserves every required capture within the unchanged twelve-target limit', () => {
   const root = 'apps/web/components/features/dashboard/organisms/';
   const routing = routeChangedFiles([
