@@ -336,6 +336,7 @@ export function ChangelogEmailSignup({
   return (
     <section
       id={source === 'changelog_page' ? 'changelog-subscribe' : undefined}
+      data-axis={marketingStrip ? 'start' : undefined}
       data-testid={marketingSection ? 'marketing-section-capture' : undefined}
       data-marketing-owner={
         marketingSection
