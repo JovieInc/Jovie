@@ -1,4 +1,5 @@
 'use client';
+// @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
 import { useId, useState } from 'react';
