@@ -21,19 +21,27 @@ it('rejects subscription deletion when durable churn delivery fails', async () =
   });
   const { SubscriptionHandler } = await import('./subscription-handler');
   const created = 1_700_000_000;
-  const event = {
+  const subscription: Pick<
+    Stripe.Subscription,
+    'id' | 'object' | 'status' | 'customer' | 'metadata'
+  > = {
+    id: 'sub_deleted',
+    object: 'subscription',
+    status: 'canceled',
+    customer: 'cus_deleted',
+    metadata: { clerk_user_id: 'legacy_user' },
+  };
+  const event: Stripe.CustomerSubscriptionDeletedEvent = {
     id: 'evt_deletion',
+    object: 'event',
     type: 'customer.subscription.deleted',
+    api_version: null,
     created,
-    data: {
-      object: {
-        id: 'sub_deleted',
-        status: 'canceled',
-        customer: 'cus_deleted',
-        metadata: { clerk_user_id: 'legacy_user' },
-      },
-    },
-  } as Stripe.Event;
+    livemode: false,
+    pending_webhooks: 1,
+    request: null,
+    data: { object: subscription as Stripe.Subscription },
+  };
 
   await expect(
     new SubscriptionHandler().handle({
