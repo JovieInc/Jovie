@@ -17,7 +17,7 @@ const MAX_REVIEW_CALLS = 24;
 
 export async function reviewCaptures(
   captures,
-  { image, reviewer, clock = () => performance.now() }
+  { image, reviewer = undefined, clock = () => performance.now() }
 ) {
   let calls = 0;
   let interrupted = false;
