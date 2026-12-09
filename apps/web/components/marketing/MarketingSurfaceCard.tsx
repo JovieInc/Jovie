@@ -48,7 +48,7 @@ const GLOW_STYLES: Record<MarketingGlowTone, { backgroundImage?: string }> = {
   violet: { backgroundImage: glowImage('--color-accent-purple', 22) },
   blue: { backgroundImage: glowImage('--color-accent-blue', 18) },
   teal: { backgroundImage: glowImage('--color-accent-teal', 16) },
-  amber: { backgroundImage: glowImage('--color-accent-orange', 18) },
+  amber: { backgroundImage: glowImage('--color-warning', 18) },
   none: {},
 };
 

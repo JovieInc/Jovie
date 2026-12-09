@@ -53,9 +53,12 @@ export function peaksToPath(peaks: readonly number[]): string {
   return `${top.join(' ')} ${[...bottom].reverse().join(' ')} Z`;
 }
 
+/** Geometry only: a playhead position, never an analytics rate. */
+const PERCENT = 100;
+
 export function percentFromMs(ms: number, durationMs: number): number {
   if (durationMs <= 0) return 0;
-  return Math.max(0, Math.min(100, (ms / durationMs) * 100));
+  return Math.max(0, Math.min(PERCENT, (ms / durationMs) * PERCENT));
 }
 
 export function msFromClientX(

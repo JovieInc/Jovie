@@ -374,7 +374,7 @@ export function ReleaseAudioAssetPanel({
               variant, the dashed target asks for a file over the whole card. */}
           <span
             className={cn(
-              'flex min-h-30 w-full flex-col items-center justify-center rounded-lg border border-dashed border-subtle px-3 py-4 text-center transition-[background-color,border-color] duration-subtle ease-subtle',
+              'flex min-h-30 w-full flex-col items-center justify-center rounded-lg border border-dashed border-subtle px-3 py-4 text-center transition-colors duration-subtle ease-subtle',
               isDragging && 'border-(--linear-border-focus) bg-on-media/5'
             )}
           >

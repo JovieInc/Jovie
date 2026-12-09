@@ -4,7 +4,6 @@
  */
 
 import { formatEventDateParts } from '@/lib/events/date';
-import type { TourDateViewModel } from '@/lib/tour-dates/types';
 
 export function toDateValue(value: Date | string | null | undefined) {
   if (!value) return null;
@@ -31,23 +30,6 @@ export function formatMonth(
   timezone: string | null
 ) {
   return formatEventDateParts({ startDate: date, timezone })?.month ?? 'Soon';
-}
-
-export function formatDay(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return (
-    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
-  );
-}
-
-// JOV-4429: each Tickets link needs a unique accessible name — tour lists
-// often reuse one ticketing URL for every date, which otherwise renders as
-// a duplicate CTA cluster to assistive tech and the copy-regression guard.
-export function ticketLinkLabel(tourDate: TourDateViewModel) {
-  return `Tickets for ${tourDate.venueName} on ${formatMonth(tourDate.startDate, tourDate.timezone)} ${formatDay(tourDate.startDate, tourDate.timezone)}`;
 }
 
 export function formatReleaseMeta(

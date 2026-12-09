@@ -40,6 +40,7 @@ import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { ReleasesView } from '@/features/profile/views/ReleasesView';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
+import { formatEventDateParts } from '@/lib/events/date';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -66,12 +67,7 @@ import type { PressPhoto } from '@/types/press-photos';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
-import {
-  formatDay,
-  formatMonth,
-  formatReleaseMeta,
-  ticketLinkLabel,
-} from './profile-desktop-format';
+import { formatMonth, formatReleaseMeta } from './profile-desktop-format';
 import {
   DESKTOP_PROFILE_DESTINATION_ICONS,
   desktopProfileDestinationActivation,
@@ -151,6 +147,23 @@ interface ProfileDesktopSurfaceProps {
   readonly menuButtonRef?: React.RefObject<HTMLButtonElement | null>;
   /** JOV-8777: free public profiles carry the Jovie mark; opt-outs suppress it. */
   readonly hideJovieBranding?: boolean;
+}
+
+function formatDay(
+  date: string | Date | null | undefined,
+  timezone: string | null
+) {
+  return (
+    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
+    '—'
+  );
+}
+
+// JOV-4429: each Tickets link needs a unique accessible name — tour lists
+// often reuse one ticketing URL for every date, which otherwise renders as
+// a duplicate CTA cluster to assistive tech and the copy-regression guard.
+function ticketLinkLabel(tourDate: TourDateViewModel) {
+  return `Tickets for ${tourDate.venueName} on ${formatMonth(tourDate.startDate, tourDate.timezone)} ${formatDay(tourDate.startDate, tourDate.timezone)}`;
 }
 
 function DesktopSurfaceCard({

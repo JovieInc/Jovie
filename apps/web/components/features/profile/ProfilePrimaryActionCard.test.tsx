@@ -1,7 +1,18 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProfilePrimaryActionCard } from './ProfilePrimaryActionCard';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
+
+// The card labels upcoming dates, so the file pins the clock: a relative
+// release date and a tour date stay the same every run.
+beforeAll(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-01-15T00:00:00.000Z'));
+});
+
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 vi.mock('@/hooks/useUserLocation', () => ({
   useUserLocation: () => ({
@@ -83,7 +94,7 @@ describe('ProfilePrimaryActionCard tour card', () => {
             city: 'Los Angeles',
             region: 'CA',
             country: 'US',
-            startDate: '2099-10-20',
+            startDate: '2026-02-20',
             startTime: null,
             timezone: null,
             latitude: null,
