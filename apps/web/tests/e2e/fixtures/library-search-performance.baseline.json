@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "note": "JOVI-120 at 372565683. Add max(15%, 17 ms for usable rows or 8 ms for input/scroll) and round up to 5 ms. CLS rounds up to 0.001 without a margin. No budget growth or runner fallback. Provisional until three independent receipts on the intended runner.",
+  "provisionalCeilings": {
+    "usableRowsMs": 660,
+    "inputPaintMs": 30,
+    "scrollFrameMs": 145,
+    "cls": 0.217
+  },
+  "machines": {
+    "darwin-arm64-Mac17,2-10cpu-32gib/macos-26.2/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
+      "100-390-cold": {
+        "usableRowsMs": 590,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 90,
+        "cls": 0.217
+      },
+      "100-390-warm": {
+        "usableRowsMs": 520,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 80,
+        "cls": 0.217
+      },
+      "100-1440-cold": {
+        "usableRowsMs": 575,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 110,
+        "cls": 0.163
+      },
+      "100-1440-warm": {
+        "usableRowsMs": 545,
+        "inputPaintMs": 20,
+        "scrollFrameMs": 100,
+        "cls": 0.163
+      },
+      "100-2560-cold": {
+        "usableRowsMs": 620,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 110,
+        "cls": 0.101
+      },
+      "100-2560-warm": {
+        "usableRowsMs": 520,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 110,
+        "cls": 0.101
+      },
+      "1000-390-cold": {
+        "usableRowsMs": 605,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 80,
+        "cls": 0.213
+      },
+      "1000-390-warm": {
+        "usableRowsMs": 580,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 80,
+        "cls": 0.213
+      },
+      "1000-1440-cold": {
+        "usableRowsMs": 660,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 145,
+        "cls": 0.166
+      },
+      "1000-1440-warm": {
+        "usableRowsMs": 550,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 115,
+        "cls": 0.166
+      },
+      "1000-2560-cold": {
+        "usableRowsMs": 605,
+        "inputPaintMs": 30,
+        "scrollFrameMs": 70,
+        "cls": 0.103
+      },
+      "1000-2560-warm": {
+        "usableRowsMs": 525,
+        "inputPaintMs": 25,
+        "scrollFrameMs": 90,
+        "cls": 0.103
+      }
+    }
+  }
+}
