@@ -27,7 +27,6 @@ interface CacheEntry {
   readonly expiresAt: number;
 }
 
-// Least-recently-used eviction keeps memory flat whatever the traffic shape.
 const entries = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<unknown>>();
 
