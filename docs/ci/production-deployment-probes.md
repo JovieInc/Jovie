@@ -182,6 +182,31 @@ The enforcement lives in `apps/web/scripts/vercel-protected-origin.cjs`,
 `.github/workflows/production-release.yml`, and
 `.github/workflows/production-controller.yml`.
 
+## Staging public share previews
+
+Profile and named-release pages publish absolute `og:image` and `twitter:image`
+URLs on the configured public profile origin. Their existing `/opengraph-image`
+paths still accept legacy Next.js hash queries. Keep them as route handlers:
+file-convention metadata can point at a protected Vercel hostname or leak a
+release card into a child or not-found page.
+
+The staging receipt runs `staging-public-unfurls.mjs` on `/tim` and `/tim/sober`
+after the exact staging alias is verified. It checks the full commit SHA and
+Vercel deployment ID before and after the anonymous requests. It fetches both
+literal image tags without rewriting URLs, following redirects, or sending
+cookies or bypass credentials. Both tags must point to the exact staging image
+path, have nonempty alt text, and return HTTP 200 PNGs at 1200×630. Failure is
+advisory and does not roll back the staging alias.
+
+For manual verification, repeat the literal-tag checks as ordinary curl,
+Facebook, X, Slack, and iMessage-style clients. Record the exact SHA and
+deployment ID, status and redirects, final MIME, bytes, dimensions, time to
+headers, and alt text. Cropping a PNG is not proof of a posted client preview.
+Short links (`/l/{code}`) can use stored HTTPS provider artwork instead of a
+Jovie-generated card. Use an existing verified staging code; if none is
+available, report live coverage as unavailable and rely on the short-link
+and smart-link metadata tests without treating them as staging proof.
+
 ## Google connector provisioning
 
 [JOV-16127](https://linear.app/jovie/issue/JOV-16127) tracks provisioning the
