@@ -252,6 +252,7 @@
     "/dev/smart-links": "static html=25094",
     "/developers": "static html=73800",
     "/developers/agents": "static html=72591",
+    "/developers/agents/offers.json": "static",
     "/download": "static html=99263",
     "/drop/[token]": "dynamic",
     "/engineering": "static",

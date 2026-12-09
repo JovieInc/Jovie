@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import snapshot from '@/lib/agent-distribution/generated/tools-list.snapshot.json';
 import { LISTING } from '@/lib/agent-distribution/listing';
@@ -19,6 +19,32 @@ describe('AgentConnectorDocs', () => {
         screen.getByRole('heading', { name: tool.title })
       ).toBeInTheDocument();
     }
+  });
+
+  it('renders the prepared marketplace listings and links to their JSON metadata', () => {
+    render(
+      <AgentConnectorDocs
+        listing={LISTING}
+        toolsListHash={snapshot.toolsListHash}
+        tools={snapshot.tools}
+      />
+    );
+
+    const listings = screen.getByRole('region', {
+      name: 'Marketplace Listings',
+    });
+    expect(within(listings).getByRole('heading')).toHaveAttribute(
+      'id',
+      'marketplace-listings'
+    );
+    for (const platform of LISTING.assistants) {
+      expect(within(listings).getByText(platform)).toBeInTheDocument();
+    }
+    expect(
+      within(listings).getByRole('link', {
+        name: 'Marketplace offer metadata (JSON)',
+      })
+    ).toHaveAttribute('href', '/developers/agents/offers.json');
   });
 
   it('links three sibling developer pages from the page body', () => {
