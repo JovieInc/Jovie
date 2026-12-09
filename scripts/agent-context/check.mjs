@@ -16,6 +16,7 @@ export const warnBudgets = {
   'CLAUDE.md': 4800,
 };
 export const references = [
+  'docs/agents/issue-filing-slices.md',
   'docs/agent-context/providers.md',
   'docs/agent-context/research.md',
   'docs/agent-context/EVALS.md',

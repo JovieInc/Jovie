@@ -61,8 +61,10 @@ class SelectTests(unittest.TestCase):
     def test_skips_unmarked_thin_epic_decision_and_blocked(self):
         rows = [row(1, labels=()), row(2, description="short"), row(3, labels=("agent-ready", "type:epic")),
                 row(4, labels=("agent-ready", "needs-tim")), row(5, labels=("agent-ready", "hold")),
-                row(6, description="x" * 250), row(7, description=BODY + "\nBlocked by LYB-1 until it ships.\n"),
-                row(8, description=BODY + "\n**Sequencing:** after LYB-138.\n"), row(9)]
+                row(6, description="x" * 250),
+                dict(row(7, description=BODY + "\nBlocked by LYB-1 until it ships.\n"), blockedBy=["LYB-1"]),
+                dict(row(8, description=BODY + "\n**Sequencing:** after LYB-138.\n"), blockedBy=["LYB-138"]),
+                row(9)]
         rows.append(row(138, state="In Progress"))
         picked, skipped = br.select(rows, 10, excluded=("hold",))
         self.assertEqual([r["identifier"] for r in picked], ["LYB-1", "LYB-9"])  # agent-ready is retired as a requirement
@@ -81,7 +83,8 @@ class SelectTests(unittest.TestCase):
         self.assertEqual(len(picked), 1, skipped)
 
     def test_closed_blocker_does_not_block(self):
-        picked, _ = br.select([row(7, description=BODY + "\nBlocked by LYB-99.\n")], 1)  # LYB-99 not open
+        issue = dict(row(7, description=BODY), blockedBy=["LYB-99"])  # LYB-99 not open
+        picked, _ = br.select([issue], 1)
         self.assertEqual(len(picked), 1)
 
     def test_red_line_and_incomplete_labels(self):
@@ -130,7 +133,7 @@ class RefillTests(unittest.TestCase):
 
     def test_refill_keeps_terminal_work_out_and_uses_room_for_other_ready_issues(self):
         candidates = [row(n, priority=2) for n in range(1, 7)]
-        candidates[1]['description'] += '\nBlocked by LYB-1.\n'
+        candidates[1]['blockedBy'] = ['LYB-1']
         self.mirror(candidates)
         ident = execution.identity('linear-work', {'issue': 'LYB-1', 'outcome': 'draft-pr'},
                                    {key: candidates[0][key] for key in ('title', 'description')})

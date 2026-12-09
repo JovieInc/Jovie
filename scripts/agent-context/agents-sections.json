@@ -1,5 +1,25 @@
 [
   {
+    "heading": "## Execute the task",
+    "sha256": "bb42f272ce97c283b0444c121e6f91d8b6ae5fb03bf57b8754c9af8d1ca61166",
+    "shard": "docs/agents/workflow.md"
+  },
+  {
+    "heading": "## Tools and workflow",
+    "sha256": "4387a378e9c8ebd899fbaba8d3a8067af0b54421d872724789bfb02259710545",
+    "shard": "docs/agents/workflow.md"
+  },
+  {
+    "heading": "## Load context on demand",
+    "sha256": "33da95c813b6504e3c165d2d66ad89d200eae3abc71f3d417e8c2a1da19b5b14",
+    "shard": "docs/agents/project-context.md"
+  },
+  {
+    "heading": "## Finish line",
+    "sha256": "bf5885a49927edafc659aa61949c18a5466b3c227c043473dd5e7c6e6b5b57be",
+    "shard": "docs/agents/ci-and-checks.md"
+  },
+  {
     "heading": "## Agent PR first-attempt invariants",
     "sha256": "adba9373e33ccfe81420576c885972610af18cd914ad6c33ab148fe17e7a8b32",
     "shard": "docs/agents/ci-and-checks.md"
@@ -10,28 +30,13 @@
     "shard": "AGENTS.md"
   },
   {
-    "heading": "## Execute the task",
-    "sha256": "bb42f272ce97c283b0444c121e6f91d8b6ae5fb03bf57b8754c9af8d1ca61166",
-    "shard": "docs/agents/workflow.md"
-  },
-  {
-    "heading": "## Finish line",
-    "sha256": "bf5885a49927edafc659aa61949c18a5466b3c227c043473dd5e7c6e6b5b57be",
-    "shard": "docs/agents/ci-and-checks.md"
-  },
-  {
-    "heading": "## Load context on demand",
-    "sha256": "33da95c813b6504e3c165d2d66ad89d200eae3abc71f3d417e8c2a1da19b5b14",
-    "shard": "docs/agents/project-context.md"
-  },
-  {
     "heading": "## Observability remediation",
     "sha256": "9622d2b287e9230abdaf90d2b79878a427a88f5e358efbaf500b976a1686cdca",
     "shard": "docs/agents/observability-remediation.md"
   },
   {
     "heading": "## Pre-generation",
-    "sha256": "25f1703a49bbb744ae9070d327f3c910c4512cadad15fdf9a0e03f0d4508de21",
+    "sha256": "7b23feb3f5594edb41de060531e18f95f10f6c7cba4efcf0cc1fc3a094b8c1d3",
     "shard": "AGENTS.md"
   },
   {
@@ -48,10 +53,5 @@
     "heading": "## Task essentials",
     "sha256": "864cb812eccbfc07d410bda99d10157d8687c6782989ca76475f3e848f0410e2",
     "shard": "AGENTS.md"
-  },
-  {
-    "heading": "## Tools and workflow",
-    "sha256": "4387a378e9c8ebd899fbaba8d3a8067af0b54421d872724789bfb02259710545",
-    "shard": "docs/agents/workflow.md"
   }
 ]

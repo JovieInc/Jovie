@@ -35,6 +35,7 @@ export function buildPrompt(truth, corpus, repoMap = []) {
     'Never propose softening, generalising or "standardising" a founder line. Fix weaknesses at the extremes only.',
     'Every finding must quote Tim exactly as he appears below.',
     `Return at most ${MAX_FINDINGS} findings. Keep every field to one short sentence; implies lists at most three items.`,
+    'Filed issues are one shippable slice per route+section; cross-slice waits use Linear blockedBy, never prose sequencing.',
     '',
     '## Truth',
     ...truth.entries.map(e => `- [${e.section}] ${e.statement}`),

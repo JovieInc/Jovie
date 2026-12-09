@@ -16,6 +16,10 @@ spec-version: 1.4.0 · registry: `apps/web/data/marketing/index.ts`.
 
 ## Founder direction
 
+Before filing multi-route or cross-section marketing issues in Linear, read
+[Issue filing: shippable slices and blockedBy](../agents/issue-filing-slices.md)
+(one route+section per issue; real `blockedBy` relations, not prose sequencing).
+
 Before marketing design or copy work, read [Design invariants](./DESIGN_INVARIANTS.md).
 It owns the scoped 2026-09-13 founder decisions, approval distinctions, and
 review requirements; it does not create a second executable invariant registry.
