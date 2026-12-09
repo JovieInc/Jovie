@@ -28,7 +28,16 @@ jobs:
             .github/scripts/gh-api-hold.sh
             .github/scripts/staging-identity-read.sh
             .github/scripts/staging-supersession-policy.mjs
+            .github/scripts/release-train-selector.mjs
+            .github/scripts/release-train-evidence.mjs
+            .github/scripts/staging-release-source.mjs
+            /packages/api-client/
           sparse-checkout-cone-mode: false
+      - name: Observe latest-green train versus staging FIFO
+        continue-on-error: true
+        timeout-minutes: 1
+        env: {GH_TOKEN: "${{ github.token }}", FIFO_SHA: "${{ github.event.workflow_run.head_sha }}"}
+        run: node .github/scripts/release-train-selector.mjs staging
       - name: Fetch sealed product-lane release receipt
         env: {EXPECTED_SHA: "${{ github.event.workflow_run.head_sha }}", REPOSITORY: "${{ github.repository }}", SOURCE_CI_RUN_ID: "${{ github.event.workflow_run.id }}", SOURCE_CI_RUN_ATTEMPT: "${{ github.event.workflow_run.run_attempt }}", GH_TOKEN: "${{ github.token }}"}
         run: |
