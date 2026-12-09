@@ -149,6 +149,34 @@ export function resolveS2State(ctx: PacContext): PacState {
  * S0 idle default — that is the JS-off-safe render. The client re-resolves
  * once the anon cookie bootstrap lands.
  */
+/** A surface that already knows the visitor's tier seeds that state directly. */
+export function resolvePacStateFor(
+  seeded: PacStateKind | undefined,
+  ctx: PacContext
+): PacState {
+  return seeded
+    ? resolveSeededPacState(seeded)
+    : resolveInitialPacState({
+        ...ctx,
+        tier: 'cold',
+        captureSuppressed: false,
+      });
+}
+
+export function resolveSeededPacState(kind: PacStateKind): PacState {
+  const stage: PacStage =
+    kind === 'idle' || kind === 'playing'
+      ? 's0'
+      : kind === 'merch' ||
+          kind === 'tip' ||
+          kind === 'tickets' ||
+          kind === 'rsvp' ||
+          kind === 'following'
+        ? 's2'
+        : 's1';
+  return { kind, stage, degraded: false };
+}
+
 export function resolveInitialPacState(ctx: PacContext): PacState {
   if (ctx.tier === 'captured' && ctx.captureEnabled) {
     return resolveS2State(ctx);

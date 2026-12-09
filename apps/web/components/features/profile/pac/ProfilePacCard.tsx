@@ -13,7 +13,6 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import Link from 'next/link';
 import {
   type FormEvent,
   type MouseEvent,
@@ -67,9 +66,11 @@ import {
   hasReachedListenThreshold,
   type PacContext,
   type PacState,
+  type PacStateKind,
   pacReducer,
-  resolveInitialPacState,
+  resolvePacStateFor,
 } from './pac-machine';
+import { PrimaryPill } from './pac-primary-pill';
 
 /**
  * Primary Action Card — the featured first card of the profile home carousel
@@ -163,11 +164,7 @@ interface ProfilePacCardProps {
   readonly presentation?: 'rail' | 'featured';
   /** Rotating background accent for the featured presentation. */
   readonly accent?: ProfileCardAccentAssignment;
-  /**
-   * Seed the visitor state instead of resolving cold. A surface restores a
-   * capture session it already knows about (for example after a navigation
-   * back to the profile) so the first paint matches the visitor's real tier.
-   */
+  /** Restore a visitor tier the surface already knows. */
   readonly initialState?: PacStateKind;
 }
 
@@ -193,118 +190,6 @@ function getCaptureCopy(
     body: 'New music, shows, and merch.',
     cta: 'Get Updates',
   };
-}
-
-/**
- * `glass` is the listen slot (Listen / Play / Pause): a flat liquid-glass pill
- * that shares the bottom tab bar's lens material (`profile-glass-pill` in
- * design-system.css), so the two read as one family. Conversion actions keep
- * the solid primary pill. Geometry, hit area and behaviour are identical.
- */
-type PrimaryPillTone = 'solid' | 'glass';
-
-const S0_KINDS = new Set<PacStateKind>(['idle', 'playing']);
-const S1_KINDS = new Set<PacStateKind>([
-  'prompt',
-  'submitting',
-  'error',
-  'success',
-  'dismissed',
-]);
-
-function stageForKind(kind: PacStateKind): PacStage {
-  if (S0_KINDS.has(kind)) return 's0';
-  if (S1_KINDS.has(kind)) return 's1';
-  return 's2';
-}
-
-/**
- * `card` is the featured mode-card CTA (Pen D14lo6): a full-width neutral
- * high-contrast pill with a 28px face inside a 44px hit area. Tone is ignored.
- */
-type PrimaryPillShape = 'compact' | 'card';
-
-const CARD_PILL_HIT_CLASS_NAME =
-  'group flex h-11 w-full touch-manipulation items-center focus-visible:outline-none disabled:cursor-not-allowed';
-const CARD_PILL_FACE_CLASS_NAME =
-  'flex h-7 w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60';
-
-function PrimaryPill({
-  children,
-  onClick,
-  href,
-  external,
-  type = 'button',
-  disabled,
-  ariaLabel,
-  tone = 'solid',
-  shape = 'compact',
-}: Readonly<{
-  children: ReactNode;
-  onClick?: (event: MouseEvent<HTMLElement>) => void;
-  href?: string;
-  external?: boolean;
-  type?: 'button' | 'submit';
-  disabled?: boolean;
-  ariaLabel?: string;
-  tone?: PrimaryPillTone;
-  shape?: PrimaryPillShape;
-}>) {
-  const isCard = shape === 'card';
-  const className = isCard
-    ? CARD_PILL_HIT_CLASS_NAME
-    : cn(
-        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-[590] leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60',
-        tone === 'glass'
-          ? 'profile-glass-pill'
-          : 'bg-btn-primary text-btn-primary-foreground shadow-sm'
-      );
-  const content = isCard ? (
-    <span className={CARD_PILL_FACE_CLASS_NAME}>{children}</span>
-  ) : (
-    children
-  );
-
-  if (href && href.startsWith('/')) {
-    return (
-      <Link
-        href={href}
-        prefetch={false}
-        className={className}
-        onClick={onClick}
-        aria-label={ariaLabel}
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        target={external ? '_blank' : undefined}
-        rel={external ? 'noopener noreferrer' : undefined}
-        className={className}
-        onClick={onClick}
-        aria-label={ariaLabel}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  return (
-    <PlainButton
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={className}
-      aria-label={ariaLabel}
-    >
-      {content}
-    </PlainButton>
-  );
 }
 
 function SubjectText({
@@ -383,21 +268,10 @@ export function ProfilePacCard({
     ]
   );
 
-  // Server + first client render resolve identically (cold tier, no
-  // suppression) so hydration is markup-stable. Context changes re-resolve
-  // through the RESOLVE event below.
+  // Server and first client render resolve identically (cold tier) so
+  // hydration is stable; context changes re-resolve via RESOLVE.
   const [state, setState] = useState<PacState>(() =>
-    initialState
-      ? {
-          kind: initialState,
-          stage: stageForKind(initialState),
-          degraded: false,
-        }
-      : resolveInitialPacState({
-          ...ctx,
-          tier: 'cold',
-          captureSuppressed: false,
-        })
+    resolvePacStateFor(initialState, ctx)
   );
   // Keep latest visitor context for reducer transitions without rebinding
   // every callback; write in an effect so we never mutate refs during render.
