@@ -28,6 +28,9 @@ describe('HomepageRound2Sections', () => {
     const { unmount: unmountEveryRelease } = render(
       <HomepageRound2EveryReleaseSection />
     );
+    expect(
+      screen.getByTestId('homepage-round2-section-every-release')
+    ).toBeInTheDocument();
     unmountEveryRelease();
     const { unmount: unmountEveryAsset } = render(
       <HomepageRound2EveryAssetSection />
