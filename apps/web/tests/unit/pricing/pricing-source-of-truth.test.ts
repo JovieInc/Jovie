@@ -179,14 +179,22 @@ describe('MARKETING_PRICING_PLANS (data/marketingPricingPlans.ts) — contract (
       expect(getMarketingPlanHref(plan.id)).toBe(plan.ctaHref);
 
       if (claim.selfService) {
-        expect(
-          plan.ctaHref,
-          `Marketing plan "${plan.id}" ctaHref must include ?plan= so onboarding can read intent`
-        ).toContain(`plan=${plan.id}`);
-        const signupUrl = new URL(plan.ctaHref, 'https://jov.ie');
-        expect(resolveCanonicalPlanId(signupUrl.searchParams.get('plan'))).toBe(
-          plan.id
-        );
+        if (plan.id === 'free') {
+          expect(
+            new URL(plan.ctaHref, 'https://jov.ie').pathname,
+            `Marketing plan "${plan.id}" free CTA enters /start`
+          ).toBe('/start');
+          expect(plan.ctaHref).toContain('starter_prompt=');
+        } else {
+          expect(
+            plan.ctaHref,
+            `Marketing plan "${plan.id}" ctaHref must include ?plan= so onboarding can read intent`
+          ).toContain(`plan=${plan.id}`);
+          const signupUrl = new URL(plan.ctaHref, 'https://jov.ie');
+          expect(
+            resolveCanonicalPlanId(signupUrl.searchParams.get('plan'))
+          ).toBe(plan.id);
+        }
       } else if (plan.id === 'pro') {
         expect(plan.ctaHref).toBe('/waitlist');
       } else {
