@@ -12,11 +12,9 @@ import {
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
 
-export {
-  prepareContactsCapture,
-  prepareLinksCapture,
-  routeChangedFiles,
-} from './pr-visual-capture-surfaces.mjs';
+export { routeChangedFiles } from './pr-visual-capture-surfaces.mjs';
+export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
+export { prepareLinksCapture } from './pr-visual-links-capture.mjs';
 
 const MAX_DIFF = 18_000;
 const SECRET =

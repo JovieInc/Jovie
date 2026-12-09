@@ -56,6 +56,25 @@ describe('ChatMarkdown', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('merges a surface-owned element override over the source-markdown maps', async () => {
+    const { container } = render(
+      <ChatMarkdown
+        content='![Proof](https://example.com/proof.png)'
+        components={{
+          img: ({ alt }) => (
+            <img data-testid='markdown-img-override' alt={alt} loading='lazy' />
+          ),
+        }}
+      />
+    );
+    await settled(container);
+    expect(screen.getByTestId('markdown-img-override')).toHaveAttribute(
+      'alt',
+      'Proof'
+    );
+    await expectNoA11yViolations(container);
+  });
+
   it('keeps long and right-to-left replies whole', async () => {
     const long =
       'Your deluxe anniversary edition is picking up saves in every city you toured last spring. '.repeat(

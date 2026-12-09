@@ -6,7 +6,10 @@ import {
   hasExternalCaptureState,
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
-import { prepareFleetRoomCapture } from './pr-visual-capture-fleet-room.mjs';
+import {
+  FLEET_ROOM_CAPTURE_ROUTE,
+  prepareFleetRoomCapture,
+} from './pr-visual-capture-fleet-room.mjs';
 import {
   hasOnboardingCaptureState,
   prepareOnboardingCapture,
@@ -14,7 +17,6 @@ import {
 import {
   ACCOUNT_CAPTURE_ROUTE,
   DEMO_RELEASES_CAPTURE_ROUTE,
-  FLEET_ROOM_CAPTURE_ROUTE,
   RECORDING_HOST_CAPTURE_ROUTE,
   RECORDING_TAKES_CAPTURE_ROUTE,
   RECORDING_TASK_CAPTURE_ROUTE,

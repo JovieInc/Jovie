@@ -1,7 +1,6 @@
 import {
   APP_FIXTURE_SHARED_FILES,
   CHAT_TOOL_RESULT_CAPTURE_FILES,
-  FLEET_ROOM_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
@@ -11,6 +10,7 @@ import {
 } from './pr-visual-app-fixture-files.mjs';
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
+import { FLEET_ROOM_EXACT_CAPTURE_PAIR } from './pr-visual-capture-fleet-room.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -49,7 +49,6 @@ const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
-export const FLEET_ROOM_CAPTURE_ROUTE = '/renders/surfaces/fleet-room';
 export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
@@ -284,7 +283,7 @@ const EXACT_CAPTURE_ROUTES = [
     CONTACTS_CAPTURE_ROUTE,
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
-  [FLEET_ROOM_CAPTURE_FILES, FLEET_ROOM_CAPTURE_ROUTE],
+  FLEET_ROOM_EXACT_CAPTURE_PAIR,
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
   [
@@ -498,6 +497,3 @@ export function routeChangedFiles(files) {
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };
 }
-
-export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
-export { prepareLinksCapture } from './pr-visual-links-capture.mjs';
