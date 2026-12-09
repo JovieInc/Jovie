@@ -157,6 +157,9 @@ describe('preflight:changed local guards', () => {
     expect(budget).toContain(
       'node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next'
     );
+    expect(budget).toContain(
+      'node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next'
+    );
     for (const env of [
       'CI=true',
       'NEXT_PUBLIC_AUTH_MOCK=1',

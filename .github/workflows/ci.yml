@@ -3374,6 +3374,8 @@ jobs:
         # dynamic) or its prerendered HTML grows past the allowance. Ratchet
         # lives in apps/web/scripts/route-render-modes.json.
         run: node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next
+      - name: Enforce serverless function uncompressed size
+        run: node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next
       - name: Certify marketing SEO against prerendered HTML
         # JOV-7277: reads .next/server/app/*.html from the build above (no
         # server, no network) and ratchets against the shrink-only

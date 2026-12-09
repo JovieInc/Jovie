@@ -293,6 +293,7 @@ describe('manual matched Next build benchmark', () => {
       'Build matched main head',
       'Enforce authed route initial JS budgets',
       'Enforce route render modes and HTML weight',
+      'Enforce serverless function uncompressed size',
       'Certify marketing SEO against prerendered HTML',
     ];
     const build = step(names[0]);
@@ -302,7 +303,7 @@ describe('manual matched Next build benchmark', () => {
       TURBO_ENGINE_READ_ONLY: '1',
       TURBO_CACHE: 'local:r',
     });
-    for (const name of names.slice(1, 3))
+    for (const name of names.slice(1, 4))
       expect(step(name).run).toBe(
         source.jobs.coverage.steps.find(item => item.name === name).run
       );
@@ -310,6 +311,7 @@ describe('manual matched Next build benchmark', () => {
       'pnpm turbo build --filter=@jovie/web',
       'node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next',
       'node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next',
+      'node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next',
       `pnpm --filter @jovie/web seo:certify --sha ${head} --run-ref benchmark-42-1-standard`,
     ];
     for (const failure of ['', ...commands]) {

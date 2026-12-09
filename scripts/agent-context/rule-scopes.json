@@ -30,6 +30,11 @@
     "bodySha256": "95d9db99d51c78dd7d07d0836f4692415ef8c2180896e9ed820fae44c99601c4"
   },
   {
+    "file": ".claude/rules/engineering-standard.md",
+    "paths": ["**/*"],
+    "bodySha256": "afad4cf9dabdce2a2d9189642c591d314f36d61d7376621d7b80147060dc35ca"
+  },
+  {
     "file": ".claude/rules/environment.md",
     "paths": [
       "package.json",

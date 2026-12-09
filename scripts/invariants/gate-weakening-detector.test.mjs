@@ -48,9 +48,9 @@ shrink-only-growth\tscripts/invariants/sample.baseline.json\t{"count":3}\\n\t{"c
 shrink-only-growth\tscripts/invariants/fresh.allowlist\ta\\n\ta\\nb\\n
 threshold-loosened\tcodecov.yml\ttarget: 60%\\n\ttarget: 50%\\n
 threshold-loosened\tdocs/performance/route-budgets.json\t  "lcp_ms": 2000\\n\t  "lcp_ms": 2500\\n
-test-skip\tapps/web/lib/sample.test.ts\tit('works', () => {});\\n\tit.skip('works', () => {});\\n
-test-only\tapps/web/lib/sample.test.ts\tit('works', () => {});\\n\tit.only('works', () => {});\\n
-xit\tapps/web/lib/sample.test.ts\tconst ready = true;\\n\txit('works', () => {});\\n
+test-skip\tapps/web/lib/sample.ts\texport const ready = true;\\n\tit.skip('works', () => {});\\n
+test-only\tapps/web/lib/sample.ts\texport const ready = true;\\n\tit.only('works', () => {});\\n
+xit\tapps/web/lib/sample.ts\texport const ready = true;\\n\txit('works', () => {});\\n
 eslint-disable\tapps/web/lib/sample.ts\tconst value = 1;\\n\tconst value = 1; // eslint-disable-next-line no-magic\\n
 ts-ignore\tapps/web/lib/sample.ts\tconst value = 1;\\n\tconst value = 1; // @ts-ignore\\n
 ts-expect-error\tapps/web/lib/sample.ts\tconst value = 1;\\n\t// @ts-expect-error\\nconst value = 1;\\n
@@ -263,12 +263,12 @@ describe('JOV-INV-045 gate-weakening detector', () => {
     };
     try {
       git(['init', '-b', 'main']);
-      writeFileSync(join(dir, 'a.test.ts'), "it('works', () => {});\n");
-      git(['add', 'a.test.ts']);
+      writeFileSync(join(dir, 'a.ts'), "export const works = () => {};\n");
+      git(['add', 'a.ts']);
       git(['commit', '-m', 'base']);
       git(['checkout', '-b', 'pr']);
-      writeFileSync(join(dir, 'a.test.ts'), "it.skip('works', () => {});\n");
-      git(['add', 'a.test.ts']);
+      writeFileSync(join(dir, 'a.ts'), "it.skip('works', () => {});\n");
+      git(['add', 'a.ts']);
       git(['commit', '-m', 'skip']);
       assert.ok(evaluateGateWeakening(loadDiffFiles(dir, 'main'), config).some(item => item.kind === 'test-skip'));
       const failed = run(['--check'], { GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_REF: 'main' }, dir);

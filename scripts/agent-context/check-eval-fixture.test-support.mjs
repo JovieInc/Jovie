@@ -21,14 +21,20 @@ export function checkEvalFixture(t) {
     'DESIGN.md',
     'docs/agent-context/README.md',
     '.claude/rules/gstack.md',
+    '.claude/rules/engineering-standard.md',
     ...references,
   ]) {
     mkdirSync(dirname(resolve(dir, file)), { recursive: true });
-    writeFileSync(resolve(dir, file), '# Valid\n');
+    if (file === '.claude/rules/engineering-standard.md') {
+      writeFileSync(resolve(dir, file), readFileSync(resolve(root, file)));
+    } else {
+      writeFileSync(resolve(dir, file), '# Valid\n');
+    }
   }
   mkdirSync(resolve(dir, 'canon'), { recursive: true });
   writeFileSync(resolve(dir, 'canon/OPERATING_SYSTEM.md'), '# OS\n');
   writeFileSync(resolve(dir, 'canon/FLEET.md'), '# Fleet\n');
+  writeFileSync(resolve(dir, 'canon/ENGINEERING.md'), '# Engineering\n');
   mkdirSync(resolve(dir, '.claude/skills/vercel-ecosystem'), {
     recursive: true,
   });

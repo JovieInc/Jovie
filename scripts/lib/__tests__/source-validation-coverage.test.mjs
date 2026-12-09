@@ -65,6 +65,7 @@ test('route budgets build only when the diff can change build output', () => {
           'Build exact PR head',
           'Enforce authed route initial JS budgets',
           'Enforce route render modes and HTML weight',
+          'Enforce serverless function uncompressed size',
           'Certify marketing SEO against prerendered HTML',
         ]) {
           const step = job.steps.find(candidate => candidate.name === name);

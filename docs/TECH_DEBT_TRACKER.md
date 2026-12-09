@@ -21,6 +21,8 @@ When you **discover** new tech debt:
 2. Include file path, line number (if applicable), and description
 3. Assign a priority (P0-P3)
 
+When you **introduce deliberate debt** in shared code (`apps/web/lib/`, `scripts/`, `packages/`, shared UI primitives), also apply the `tech-debt` GitHub label and PR body lines `tech-debt-linear: JOV-####` and `tech-debt-payoff: YYYY-MM-DD` (enforced by `scripts/deliberate-tech-debt-gate.mjs`; see `.claude/rules/engineering-standard.md`).
+
 ### Priority Definitions
 
 | Priority | Definition | SLA |

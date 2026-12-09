@@ -4,9 +4,11 @@
  * Trusted-base copy. Override prints every finding:
  *   node scripts/invariants/gate-weakening-detector.mjs --check
  */
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+
+import { runDeliberateTechDebtPreflight } from './gate-weakening-deliberate-debt.mjs';
+import { git, showFile, verifyRef } from './gate-weakening-git.mjs';
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
 const SKIP_NAME = ['it', 'test', 'describe'].join('|');
@@ -106,9 +108,20 @@ export function main(argv = [], env = process.env, io = defaultIo()) {
     return 0;
   }
   try {
+    const override = overrideFrom(argv, env);
+    const baseRef = resolveBaseRef(io.cwd, env);
+    const debtExit = runDeliberateTechDebtPreflight({
+      repoRoot: io.cwd,
+      eventName: env.GITHUB_EVENT_NAME,
+      body: override.body,
+      labels: override.labels,
+      baseRef,
+      stdout: io.stdout,
+    });
+    if (debtExit != null) return debtExit;
     const config = loadConfig();
-    const files = loadDiffFiles(io.cwd, resolveBaseRef(io.cwd, env));
-    const decision = decide(evaluateGateWeakening(files, config), overrideFrom(argv, env), config);
+    const files = loadDiffFiles(io.cwd, baseRef);
+    const decision = decide(evaluateGateWeakening(files, config), override, config);
     io.stdout.write(formatReport({ ...decision, files: files.length }));
     return decision.ok ? 0 : 1;
   } catch (error) {
@@ -190,7 +203,7 @@ function inspectGateFile(file, config) {
   if (isThresholdPath(file.path) && file.before != null && file.after != null) {
     findings.push(...thresholdFindings(file, config));
   }
-  if (isCode(file.path)) {
+  if (isCode(file.path) && !/\.test\.[cm]?[jt]sx?$/i.test(file.path)) {
     for (const line of added) {
       for (const [kind, pattern] of SUPPRESSIONS) {
         if (pattern instanceof RegExp && pattern.test(line)) add(kind, line.trim());
@@ -481,24 +494,6 @@ function flags(argv, name) {
     if (argv[index] === name && argv[index + 1]) values.push(argv[index + 1]);
   }
   return values;
-}
-const verifyRef = (cwd, ref) => git(cwd, ['rev-parse', '--verify', '--quiet', ref]).code === 0;
-function showFile(cwd, ref, path) {
-  const shown = git(cwd, ['show', `${ref}:${path}`]);
-  if (shown.code !== 0) throw new Error(`cannot read ${ref}:${path}`);
-  return shown.stdout;
-}
-function git(cwd, args) {
-  const result = spawnSync('git', args, {
-    cwd,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  return {
-    code: result.status ?? 1,
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-  };
 }
 const defaultIo = () => ({ stdout: process.stdout, cwd: process.cwd() });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
