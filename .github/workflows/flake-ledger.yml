@@ -52,6 +52,7 @@ jobs:
         uses: ./.github/actions/merge-queue-runner-yield
         with:
           github-token: ${{ github.token }}
+          yield-disabled: ${{ vars.FLEET_YIELD_TO_MERGE_QUEUE == 'false' }}
 
   collect:
     name: Collect completed-run evidence

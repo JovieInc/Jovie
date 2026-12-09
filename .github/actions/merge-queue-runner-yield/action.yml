@@ -12,6 +12,12 @@ inputs:
   github-token:
     description: Token with actions:read for the repository.
     required: true
+  yield-disabled:
+    description: >
+      When true, never defer (caller sets from repo variable
+      FLEET_YIELD_TO_MERGE_QUEUE=false).
+    required: false
+    default: 'false'
 
 outputs:
   defer:
@@ -33,7 +39,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         FORCE_RUN: ${{ inputs.force-run }}
-        YIELD_DISABLED: ${{ vars.FLEET_YIELD_TO_MERGE_QUEUE == 'false' && 'true' || 'false' }}
+        YIELD_DISABLED: ${{ inputs.yield-disabled }}
         REPOSITORY: ${{ github.repository }}
       run: |
         set -euo pipefail

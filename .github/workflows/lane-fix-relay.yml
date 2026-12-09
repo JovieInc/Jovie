@@ -94,6 +94,7 @@ jobs:
         uses: ./.github/actions/merge-queue-runner-yield
         with:
           github-token: ${{ github.token }}
+          yield-disabled: ${{ vars.FLEET_YIELD_TO_MERGE_QUEUE == 'false' }}
 
   # A pull_request job GitHub never handed to a hosted runner is cancelled after
   # ~15 minutes and pins its required context CANCELLED/FAILED at an unchanged
