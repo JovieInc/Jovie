@@ -72,7 +72,7 @@ export async function evaluateBumpPrHealth(
     if (!failing.length) continue;
     const failedAt = Math.max(
       ...failing
-        .map(c => Date.parse(c.completed_at ?? 0))
+        .map(c => (c.completed_at ? Date.parse(c.completed_at) : Number.NaN))
         .filter(Number.isFinite)
     );
     const ageMs = now - failedAt;
