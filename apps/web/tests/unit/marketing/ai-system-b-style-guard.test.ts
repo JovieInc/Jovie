@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
  * only.
  */
 
-const sources = ['app/(marketing)/ai/page.tsx'] as const;
+const sources = ['app/(marketing)/profile-personalization/page.tsx'] as const;
 
 const forbiddenRouteVisualPatterns = [
   /style=\{/,

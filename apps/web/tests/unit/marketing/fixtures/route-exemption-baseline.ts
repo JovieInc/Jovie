@@ -14,7 +14,7 @@ export const SANCTIONED_EXEMPTION_BASELINE = [
   '(marketing)/api-versioning/page.tsx',
   '(marketing)/alternatives/page.tsx',
   'waitlist/invite/page.tsx',
-  '(marketing)/ai/page.tsx',
+  '(marketing)/profile-personalization/page.tsx',
   '(marketing)/blog/[slug]/page.tsx',
   '(marketing)/blog/authors/[username]/page.tsx',
   // JOV-8012 / PR20958: generated connector reference, not an authored recipe.

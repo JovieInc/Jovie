@@ -462,14 +462,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/(marketing)/ai/page.tsx",
-      "kind": "page",
-      "route": "/ai",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
       "kind": "page",
       "route": "/alternatives/[slug]",
@@ -825,6 +817,14 @@
       "source": "apps/web/app/(marketing)/product/utm-links/page.tsx",
       "kind": "page",
       "route": "/product/utm-links",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(marketing)/profile-personalization/page.tsx",
+      "kind": "page",
+      "route": "/profile-personalization",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

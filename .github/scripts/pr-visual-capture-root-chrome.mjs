@@ -8,11 +8,24 @@
 export const CLAIM_CAPTURE_ROUTE = '/claim';
 
 const ROOT_CHROME = ['/', '/app/chat'];
+const PROFILE_PERSONALIZATION = '/profile-personalization';
 
 const ROOT_CHROME_ROUTES_BY_FILE = new Map([
   ['apps/web/app/layout.tsx', ROOT_CHROME],
   ['apps/web/lib/demo-recording.ts', [...ROOT_CHROME, CLAIM_CAPTURE_ROUTE]],
   ['apps/web/app/claim/page.tsx', [CLAIM_CAPTURE_ROUTE]],
+  // The brief moved from /ai. Capture the destination when either source path
+  // changes, and cover the public header/footer affected by site chrome.
+  ['apps/web/app/(marketing)/ai/page.tsx', [PROFILE_PERSONALIZATION]],
+  [
+    'apps/web/app/(marketing)/profile-personalization/page.tsx',
+    [PROFILE_PERSONALIZATION],
+  ],
+  [
+    'apps/web/lib/content-records/site-chrome.ts',
+    ['/', PROFILE_PERSONALIZATION],
+  ],
+  ['apps/web/lib/seo/page-certification.ts', [PROFILE_PERSONALIZATION]],
 ]);
 
 /** Adds the root-chrome capture routes for `file`; true when it owns the file. */

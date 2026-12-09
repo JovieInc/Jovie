@@ -356,7 +356,7 @@ export function extractSeoHead(html: string): ExtractedSeoHead {
 
 const MARKETING_PREFIXES = [
   '/about',
-  '/ai',
+  '/profile-personalization',
   '/alternatives',
   '/api-versioning',
   '/artist-',

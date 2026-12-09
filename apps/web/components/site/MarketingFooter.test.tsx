@@ -239,7 +239,7 @@ describe('MarketingFooter', () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(['/about', '/ai', '/product'])(
+  it.each(['/about', '/profile-personalization', '/product'])(
     'renders one final CTA on %s, owned by the page',
     pathname => {
       mockUsePathname.mockReturnValue(pathname);

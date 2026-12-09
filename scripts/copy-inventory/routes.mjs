@@ -82,7 +82,11 @@ export const ROUTES = [
     entry: 'app/(marketing)/artist-notifications/page.tsx',
   },
   { route: '/card', prefix: 'CARD', entry: 'app/(marketing)/card/page.tsx' },
-  { route: '/ai', prefix: 'AI', entry: 'app/(marketing)/ai/page.tsx' },
+  {
+    route: '/profile-personalization',
+    prefix: 'AI',
+    entry: 'app/(marketing)/profile-personalization/page.tsx',
+  },
   { route: '/voice', prefix: 'VOICE', entry: 'app/(marketing)/voice/page.tsx' },
   {
     route: '/youtube-thumbnails',

@@ -56,7 +56,8 @@ export const CHROME_BLOCKED_PATHS: Readonly<Record<string, string>> = {
   '/product/command-palette': 'internal tooling, not a public product',
   '/cli': 'developer tooling; link Developers instead',
   '/engineering': 'internal engineering blog',
-  '/ai': 'internal positioning page',
+  '/ai': 'legacy positioning page redirect',
+  '/profile-personalization': 'unlisted profile brief',
   '/artists': 'duplicate of Artist profiles',
 };
 

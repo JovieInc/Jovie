@@ -138,13 +138,13 @@ const WEBSITE_SCHEMA = buildWebsiteSchema({
 });
 
 const SOFTWARE_SCHEMA = buildSoftwareSchema(
-  'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.'
+  'Give people one place to hear your latest release and sign up for your updates.'
 );
 
 const ORGANIZATION_SCHEMA = buildOrganizationSchema({
   legalName: LEGAL_ENTITY_NAME,
   description:
-    'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.',
+    'Give people one place to hear your latest release and sign up for your updates.',
 });
 
 const PLATFORM_LOGOS = [
@@ -168,7 +168,7 @@ const PILLARS = [
   {
     // ui-casing-allow: figure index (Found === Expected)
     label: 'Fig 0.2',
-    title: 'AI-native workspace',
+    title: 'Get help with your releases',
     body: 'The assistant is grounded in your catalog, links, streaming context, and fan activity from the first session.',
   },
   {
@@ -541,9 +541,9 @@ export default function LaunchPage() {
           <MarketingContainer width='page'>
             <SectionIntro
               headingId='ai-heading'
-              eyebrow='AI'
-              title='AI that knows your music.'
-              body='The assistant works from real catalog, streaming, link, and audience context instead of generic prompt filler.'
+              eyebrow='Release planning'
+              title='Plan your next release.'
+              body='Get help planning and promoting a release using your catalog, links, and audience activity.'
             />
             <div className='system-b-launch-feature-grid'>
               {AI_FEATURES.map(item => {

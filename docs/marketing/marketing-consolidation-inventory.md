@@ -130,7 +130,7 @@ visual acceptance, deployed behavior, or recurrence proof.
 
 | URL | Source glob | Why it is separate today | Safe treatment in this workstream |
 | --- | --- | --- | --- |
-| `/ai` | `(marketing)/ai/page.tsx` | noindex public brief, hand-rolled layout; JOV-4063 exemption | Preserve content and noindex; normalize only the shared page grid in the first batch |
+| `/profile-personalization` | `(marketing)/profile-personalization/page.tsx` | noindex public brief, hand-rolled layout; JOV-4063 exemption | Preserve content and noindex; normalize only the shared page grid in the first batch |
 | `/blog/*` | `(marketing)/blog/[slug]/page.tsx` | dynamic article body | Keep content organism; no shell rewrite in first batch |
 | `/blog/authors/*` | `(marketing)/blog/authors/[username]/page.tsx` | dynamic author/post list | Keep content organism; no shell rewrite in first batch |
 | `/changelog` | `(marketing)/changelog/page.tsx` | generated `CHANGELOG.md` content | Already uses shared hero/container; defer visual review |
@@ -148,7 +148,7 @@ PublicPageShell (layout-owned header, main, footer, skip link)
 ├── (marketing)/layout.tsx
 │   ├── MarketingPageShell (minimal page wrapper) on most recipe routes
 │   ├── route-owned MarketingContainer / section primitives
-│   └── sanctioned hand-rolled briefs: /ai, /investors
+│   └── sanctioned hand-rolled briefs: /profile-personalization, /investors
 └── (home)/layout.tsx
     └── homepage variant (icon logo, minimal footer, no main offset)
 ```
@@ -165,9 +165,9 @@ Observed source signatures:
 - `MarketingContainer` is the canonical centered grid (`page`/`landing` map to
   the public-content token; `prose` maps to the prose token). Local
   `max-w-5xl` + bespoke horizontal padding is a measurable divergence.
-- `/voice`, `/ai`, and `/investors` carry local max-width/padding wrappers.
+- `/voice`, `/profile-personalization`, and `/investors` carry local max-width/padding wrappers.
   They preserve the shared outer layout but bypass the canonical page-grid
-  primitive. `/voice` is recipe-bound; `/ai` and `/investors` are sanctioned
+  primitive. `/voice` is recipe-bound; `/profile-personalization` and `/investors` are sanctioned
   noindex exemptions.
 - `/download` has a named cinematic surface and already uses canonical page
   containers; its surface treatment is an approved content choice, not a
@@ -191,7 +191,7 @@ local page-grid wrappers:
 1. `/voice`: replace the local `max-w-5xl` wrapper with
    `MarketingContainer width='page'` while preserving the existing sections,
    copy, CTAs, analytics hooks, noindex metadata, and token surfaces.
-2. `/ai`: use the same canonical page container inside the existing `main`;
+2. `/profile-personalization`: use the same canonical page container inside the existing `main`;
    preserve the sanctioned JOV-4063 exemption, noindex metadata, and links.
 3. `/investors`: use the same canonical page container inside the existing
    `main`; preserve the sanctioned JOV-4063 exemption, noindex metadata, and

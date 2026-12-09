@@ -40,6 +40,7 @@ describe('MarketingEmailSignup placement', () => {
     '/pricing',
     '/pay',
     '/artist-profiles',
+    '/profile-personalization',
     '/developers',
   ])('offers product updates on %s with route attribution', async pathname => {
     route.pathname = pathname;

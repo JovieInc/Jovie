@@ -318,8 +318,9 @@ describe('marketing route health contract', () => {
       MARKETING_ROUTE_MANIFEST.map(entry => entry.glob)
     );
     expect(
-      MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/ai')
-        ?.disposition
+      MARKETING_ROUTE_DISPOSITION_LEDGER.find(
+        entry => entry.url === '/profile-personalization'
+      )?.disposition
     ).toBe('noindex');
     expect(
       MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/renders')

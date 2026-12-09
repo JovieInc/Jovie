@@ -63,17 +63,35 @@ describe('LaunchPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('describes the assistant without a scripted chat', () => {
+  it('leads with release planning and keeps the scripted chat out', () => {
     render(<LaunchPage />);
 
-    expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'AI that knows your music.',
-      })
-    ).toBeInTheDocument();
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Plan your next release.',
+    });
+    const releasePlanning = screen.getByRole('region', {
+      name: 'Plan your next release.',
+    });
+    expect(within(releasePlanning).getByText('Release planning')).toBeVisible();
+    expect(releasePlanning).toContainElement(heading);
     expect(
       screen.queryByText('> Write me a bio for a press kit')
     ).not.toBeInTheDocument();
+  });
+
+  it('describes the artist outcome in the software and organization schemas', () => {
+    const { container } = render(<LaunchPage />);
+    const schemas = Array.from(
+      container.querySelectorAll('script[type="application/ld+json"]'),
+      node => JSON.parse(node.textContent ?? '{}')
+    );
+
+    for (const type of ['SoftwareApplication', 'Organization']) {
+      expect(schemas.find(schema => schema['@type'] === type)).toMatchObject({
+        description:
+          'Give people one place to hear your latest release and sign up for your updates.',
+      });
+    }
   });
 });

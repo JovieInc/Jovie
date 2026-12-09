@@ -39,6 +39,19 @@ describe('artist profile marketing routes', () => {
     );
   });
 
+  it('permanently redirects the former AI brief and preserves attribution', async () => {
+    const { default: nextConfig } = await import('../../../next.config.js');
+    const response = await unstable_getResponseFromNextConfig({
+      url: `${BASE_URL}/ai?utm_source=audit`,
+      nextConfig: { redirects: nextConfig.redirects },
+    });
+
+    expect(response.status).toBe(308);
+    expect(getRedirectUrl(response)).toBe(
+      `${BASE_URL}${APP_ROUTES.AI}?utm_source=audit`
+    );
+  });
+
   it('keeps canonical metadata on the plural lander', () => {
     const canonicalUrl = `${BASE_URL}${APP_ROUTES.ARTIST_PROFILES}`;
 

@@ -1,16 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-
-// AssistantMessageText prewarms ChatMarkdown on idle; block that so teardown
-// does not race a dynamic import after the jsdom environment is gone.
-vi.hoisted(() => {
-  vi.stubGlobal('requestIdleCallback', () => 0);
-});
-
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
-import { AssistantMessageText } from './AssistantMessageText';
 import { EntityResolutionProvider } from './EntityResolutionProvider';
 
 vi.mock('./ChatMarkdown', () => ({
@@ -27,6 +19,22 @@ vi.mock('./ChatMarkdown', () => ({
       <div data-testid='chat-markdown'>{content}</div>
     ),
 }));
+
+let AssistantMessageText: typeof import('./AssistantMessageText').AssistantMessageText;
+
+beforeAll(async () => {
+  // Settle the idle markdown preload before Vitest tears down the environment.
+  vi.stubGlobal('requestIdleCallback', (callback: () => void) => {
+    callback();
+    return 1;
+  });
+  try {
+    ({ AssistantMessageText } = await import('./AssistantMessageText'));
+    await vi.dynamicImportSettled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('AssistantMessageText', () => {
   it('shows the text immediately and hands it to the lazy ChatMarkdown chunk', async () => {

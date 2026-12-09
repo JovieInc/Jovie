@@ -140,7 +140,7 @@ describe('mac-header-two-lines-v1', () => {
     expect(CLAMP_BOUND.test("className='ai-hero-title'")).toBe(false);
     expect(
       hasEditorialTitleContract(
-        'apps/web/app/(marketing)/ai/page.tsx',
+        'apps/web/app/(marketing)/profile-personalization/page.tsx',
         "data-wrap='editorial-title'",
         ''
       )

@@ -23,7 +23,7 @@ function inlineH1Text(path: string): string {
 
 // Pages whose hero H1 is authored inline in the route file.
 const INLINE_HERO_H1_SOURCES = {
-  [APP_ROUTES.AI]: 'app/(marketing)/ai/page.tsx',
+  [APP_ROUTES.AI]: 'app/(marketing)/profile-personalization/page.tsx',
   [APP_ROUTES.ABOUT]: 'components/organisms/AboutPageContent.tsx',
 } as const;
 

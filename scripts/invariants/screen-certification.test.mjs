@@ -3911,7 +3911,7 @@ if (p.endsWith('/zip')) {
   });
 
   it('registers the marketing AI landing page for changed-surface certification', () => {
-    const source = 'apps/web/app/(marketing)/ai/page.tsx';
+    const source = 'apps/web/app/(marketing)/profile-personalization/page.tsx';
     const screen = SCREEN_REGISTRY.find(
       entry => entry.id === 'web.marketing-ai'
     );

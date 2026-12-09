@@ -15,7 +15,7 @@ The TypeScript registry also tracks additional mirrored workspaces (`dashboard-a
 
 ## What Is Not A Canonical Surface
 
-- `/ai` is a live marketing page excluded from the canonical review set.
+- `/ai` redirects to `/profile-personalization`, a public brief outside the canonical review set.
 - `/investors` is a live marketing page excluded from the canonical review set.
 - Screenshot and admin review infrastructure already exists and is not redefined here.
 

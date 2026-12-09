@@ -3,7 +3,7 @@
   "mode": "warn",
   "issue": "JOV-8606",
   "tighten": "auto",
-  "count": 30,
+  "count": 28,
   "violations": [
     "apps/web/app/(marketing)/alternatives/page.tsx :: link-in-bio :: Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.",
     "apps/web/app/(marketing)/alternatives/page.tsx :: link-in-bio :: Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links. #2",
@@ -17,8 +17,6 @@
     "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: music link in bio",
     "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: spotify link in bio",
     "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: Jovie Link in Bio",
-    "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.",
-    "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform. #2",
     "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: a link-in-bio that converts in seconds.",
     "apps/web/app/(marketing)/launch/page.tsx :: link-in-bio :: A link-in-bio built to convert, not just display.",
     "apps/web/app/(marketing)/pricing/page.tsx :: link-in-bio :: link in bio platform pricing",

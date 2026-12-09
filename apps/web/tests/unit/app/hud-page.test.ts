@@ -8,6 +8,7 @@ import HudPage from '@/app/hud/page';
 import { BASE_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { AGENT_OS_ADMIN_FIXTURE_ARTIFACTS } from '@/lib/agent-os/fixtures';
+import type { FunnelView } from '@/lib/analytics/funnel-view';
 import { env } from '@/lib/env-server';
 
 const {
@@ -18,6 +19,7 @@ const {
   getCurrentAdminPageAccessMock,
   getHudMetricsMock,
   getFounderFunnelDataMock,
+  loadGoldenPathFunnelMock,
 } = vi.hoisted(() => ({
   redirectMock: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -37,6 +39,7 @@ const {
   getCurrentAdminPageAccessMock: vi.fn(),
   getHudMetricsMock: vi.fn(),
   getFounderFunnelDataMock: vi.fn(),
+  loadGoldenPathFunnelMock: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -61,9 +64,19 @@ vi.mock('@/lib/admin/founder-funnel', () => ({
   getFounderFunnelData: getFounderFunnelDataMock,
 }));
 
-vi.mock('@/lib/hud/source-trust', () => ({
-  isHudMetricValueAvailable: () => false,
+vi.mock('@/lib/ovie/certifications/golden-path-funnel.server', () => ({
+  loadGoldenPathFunnel: loadGoldenPathFunnelMock,
 }));
+
+const goldenPath = {
+  title: 'Golden Path',
+  stages: [{ id: 'claim', label: 'Claim', status: 'unknown' }],
+  bottleneckId: null,
+} satisfies FunnelView;
+
+beforeEach(() => {
+  loadGoldenPathFunnelMock.mockResolvedValue(goldenPath);
+});
 
 vi.mock('@/lib/env-server', () => ({
   env: {
@@ -137,6 +150,7 @@ describe('/hud page auth', () => {
     expect(dashboardElement?.props?.density).toBe('kiosk');
     expect(dashboardElement?.props?.presentationMode).toBe('token');
     expect(getFounderFunnelDataMock).not.toHaveBeenCalled();
+    expect(loadGoldenPathFunnelMock).not.toHaveBeenCalled();
   });
 
   it('gives the kiosk QR panel the absolute kiosk link to encode', async () => {
@@ -260,6 +274,7 @@ describe('/hud page auth', () => {
     expect(dashboardElement?.props?.density).toBe('shell');
     expect(dashboardElement?.props?.presentationMode).toBe('shell');
     expect(getFounderFunnelDataMock).toHaveBeenCalledWith('30d');
+    expect(dashboardElement?.props?.goldenPath).toEqual(goldenPath);
     expect(findElementByName(result, 'StandaloneProductPage')).toBeNull();
     expect(findElementByName(result, 'AdminPage')).not.toBeNull();
   });

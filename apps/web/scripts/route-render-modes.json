@@ -80,7 +80,7 @@
     "/a/[handle]/[slug]": "dynamic",
     "/about": "static html=70798",
     "/account": "dynamic",
-    "/ai": "static html=61202",
+    "/profile-personalization": "static html=61202",
     "/alternatives": "static html=53119",
     "/alternatives/[slug]": "param-prerender",
     "/api-versioning": "static html=60038",

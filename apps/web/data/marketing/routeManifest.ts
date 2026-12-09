@@ -1606,7 +1606,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     },
   },
   {
-    glob: '(marketing)/ai/page.tsx',
+    glob: '(marketing)/profile-personalization/page.tsx',
     renderedSections: [],
     bindingEvidence: {
       status: 'exempt',
@@ -1621,7 +1621,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     },
     status: 'active',
     specVersion: '1.0.0',
-    url: '/ai',
+    url: '/profile-personalization',
     visualLanguage: 'precision',
     noindex: true,
   },

@@ -113,10 +113,10 @@
       "sources": ["apps/web/app/(marketing)/about/*"],
       "viewports": {}
     },
-    "/ai": {
+    "/profile-personalization": {
       "scope": "marketing",
       "enforce": false,
-      "sources": ["apps/web/app/(marketing)/ai/*"],
+      "sources": ["apps/web/app/(marketing)/profile-personalization/*"],
       "viewports": {}
     },
     "/alternatives": {

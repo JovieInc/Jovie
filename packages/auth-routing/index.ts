@@ -161,6 +161,7 @@ const CLIENT_RETURN_PREFIXES = {
 const NATIVE_EXTERNAL_PREFIXES = [
   '/about',
   '/ai',
+  '/profile-personalization',
   '/alternatives',
   '/artist-notifications',
   '/artist-profile',

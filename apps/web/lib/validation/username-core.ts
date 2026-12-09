@@ -66,6 +66,7 @@ export const RESERVED_USERNAMES = [
   'investors',
   'launch',
   'new',
+  'profile-personalization',
   'renders',
   'smart-links',
   'voice',
