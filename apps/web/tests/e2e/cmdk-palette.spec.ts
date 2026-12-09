@@ -133,4 +133,26 @@ test.describe('Command palette — Cmd+K contract', () => {
     ).toHaveCount(0);
     await expect(page.getByTestId('shared-command-palette')).toBeVisible();
   });
+
+  test('keeps command titles readable at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ensureSignedInUser(page);
+    await smokeNavigateWithRetry(page, APP_ROUTES.LIBRARY, {
+      timeout: 60_000,
+    });
+    await waitForHydration(page);
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Control+k');
+
+    const list = page.getByRole('listbox', { name: 'Command Palette Results' });
+    for (const name of ['Profile', 'Work', 'Audience', 'Generate album art']) {
+      const title = list.getByText(name, { exact: true }).first();
+      await expect(title).toBeVisible();
+      await expect
+        .poll(() =>
+          title.evaluate(element => element.scrollWidth - element.clientWidth)
+        )
+        .toBeLessThanOrEqual(0);
+    }
+  });
 });

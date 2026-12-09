@@ -486,57 +486,57 @@ test('contract: triggersOf reads block, inline and scalar forms', () => {
 });
 
 test('contract: Fleet Rules Evidence is base-branch code only and never hands the key to setup-node', () => {
-  const text = readFileSync(
-    join(WORKFLOWS_DIR, 'fleet-rules-evidence.yml'),
-    'utf8'
-  );
-  const triggers = triggersOf(text);
-  assert.deepEqual([...triggers].sort(), [
-    'pull_request_target',
-    'workflow_run',
-  ]);
-  // Two mints, both read-only and both in base-branch jobs: the evidence job and the
-  // workflow_run re-run hop (its lookups moved off github.token, 2026-10-26).
-  assert.equal((text.match(/secrets\./g) ?? []).length, 2);
-  assert.equal(
-    (text.match(/private-key: \$\{\{ secrets\.CI_APP_PRIVATE_KEY \}\}/g) ?? [])
-      .length,
-    2
-  );
-  assert.match(text, /private-key: \$\{\{ secrets\.CI_APP_PRIVATE_KEY \}\}/);
-  assert.match(
-    text,
-    /permission-contents: read\n\s+permission-pull-requests: read/
-  );
-  assert.doesNotMatch(text, /permission-[a-z-]+: write/);
-  // Every checkout is main, sparse, without persisted credentials.
-  const checkouts = (text.match(/actions\/checkout@/g) ?? []).length;
-  assert.ok(checkouts >= 1);
-  assert.equal(
-    (
+  const contracts = {
+    'fleet-rules-evidence.yml': {
+      triggers: ['pull_request_target'],
+      mints: 1,
+      tokens: ['token', 'FLEET_TOKEN'],
+      permissions:
+        /permission-contents: read\n\s+permission-pull-requests: read/,
+    },
+    'fleet-rules-ready-rerun.yml': {
+      triggers: ['workflow_run'],
+      mints: 2,
+      tokens: ['GH_READ_TOKEN', 'GH_READ_TOKEN'],
+    },
+  };
+  for (const [file, expected] of Object.entries(contracts)) {
+    const text = readFileSync(join(WORKFLOWS_DIR, file), 'utf8');
+    assert.deepEqual([...triggersOf(text)].sort(), expected.triggers);
+    // One read-only mint per job, all base-branch code; #D2 moved the hop to the second file.
+    const mints = (
+      text.match(/private-key: \$\{\{ secrets\.CI_APP_PRIVATE_KEY \}\}/g) ?? []
+    ).length;
+    assert.equal(mints, expected.mints);
+    assert.equal((text.match(/secrets\./g) ?? []).length, mints);
+    assert.doesNotMatch(text, /permission-[a-z-]+: write/);
+    // Every checkout is main, sparse, without persisted credentials.
+    const checkouts = (text.match(/actions\/checkout@/g) ?? []).length;
+    assert.ok(checkouts >= 1);
+    const sparseCheckouts =
       text.match(
         /ref: main\n\s+fetch-depth: 1\n\s+persist-credentials: false\n\s+sparse-checkout:/g
-      ) ?? []
-    ).length,
-    checkouts
-  );
-  assert.doesNotMatch(text, /github\.event\.pull_request\.head\.(ref|repo)/);
-  // setup-node keeps its default token; the minted token never reaches it.
-  const setupNode = text.slice(
-    text.indexOf('actions/setup-node@'),
-    text.indexOf('- name: Read evidence')
-  );
-  assert.doesNotMatch(setupNode, /token:|fleet-token/);
-  // The minted read token feeds the pinned dependency review, policy script,
-  // and re-run lookups; setup-node keeps its own token.
-  assert.deepEqual(
-    [
+      ) ?? [];
+    assert.equal(sparseCheckouts.length, checkouts);
+    assert.doesNotMatch(text, /github\.event\.pull_request\.head\.(ref|repo)/);
+    assert.doesNotMatch(text, /GH_READ_TOKEN:\s*\$\{\{\s*github\.token/);
+    if (expected.permissions) assert.match(text, expected.permissions);
+    // setup-node keeps its default token; the minted token never reaches it.
+    for (const job of text.split(/\n  [a-z-]+:\n/)) {
+      const at = job.indexOf('actions/setup-node@');
+      if (at >= 0)
+        assert.doesNotMatch(
+          job.slice(at, job.indexOf('\n      - name:', at)),
+          /token:|fleet-token/
+        );
+    }
+    const tokenRefs = [
       ...text.matchAll(
         /(\w+): \$\{\{ steps\.fleet-token\.outputs\.token \}\}/g
       ),
-    ].map(match => match[1]),
-    ['token', 'FLEET_TOKEN', 'GH_READ_TOKEN']
-  );
+    ].map(m => m[1]);
+    assert.deepEqual(tokenRefs, expected.tokens);
+  }
 });
 
 test('verdict script maps exit codes to the job result and never turns a deferral into a pass', () => {

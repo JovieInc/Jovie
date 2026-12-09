@@ -32,6 +32,7 @@ from pr_event_queries import linear_issue, RETIREMENT_QUERY
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
 import disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
+import stale_enroll_labels  # noqa: E402
 from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -541,35 +542,13 @@ def merge_failures(peers: dict | None, number: int, failing: dict | None) -> dic
 
 
 def clear_stale_lane_fix_red(number: int, pr: dict, sh=run) -> bool:
-    """Drop lane-fix-red once this head is required-green.
+    """Drop lane-fix-red once this head is required-green."""
+    return stale_enroll_labels.clear_lane_fix_red(number, pr, sh)
 
-    DELETE is not read-only, so `run` leaves it on GITHUB_TOKEN — the Lane Fix
-    Relay job's existing issues and pull-requests write. A red, unknown, dirty,
-    behind, closed or forked head keeps the label. Drafts are cleared too:
-    auto-ready undrafts a green draft, and the label would block enroll after that.
-    """
-    if pr.get("isCrossRepository") or str(pr.get("state", "OPEN")).upper() != "OPEN":
-        return False
-    if LANE_FIX_RED not in {label.lower() for label in label_names(pr)}:
-        return False
-    # Merge state lags the check rollup (a success wake sees BLOCKED). The
-    # rollup is the event's evidence. A pending or failed check keeps the label
-    # until that check's own completion.
-    if pr.get("mergeStateStatus") not in REQUIRED_GREEN and not head_settled_green(number, sh):
-        return False
-    # Eject holds may be labeled as github-actions[bot] after GITHUB_TOKEN failover;
-    # the status receipt still owns the episode until a new head.
-    if eject_held(pr.get("headRefOid"), sh) is not False:
-        return False
-    # JOV-8492: this rollup supersedes only a red the relay itself applied (label_episodes.py), or a
-    # bot hold from an OLDER head: the breaker releases on a new head, eject and failure holds stamp
-    # the head they hold, and the eject comment promises a new green head clears it (#27179 sat
-    # green for days on a Nov 29 eject label). Same-head bot reds clear on the host sweep.
-    applier, labeled_at = label_episode(number, LANE_FIX_RED, sh)
-    if applier != RELAY_RED_LABELLER and not bot_hold_outlived(applier, labeled_at, pr.get("headRefOid"), sh):
-        return False
-    deleted = sh(["gh", "api", "-X", "DELETE", f"repos/{REPO}/issues/{number}/labels/{LANE_FIX_RED}"])
-    return deleted.returncode == 0
+
+def clear_stale_queue_poison(number: int, pr: dict, now: float, sh=run) -> bool:
+    """Drop queue-poison once this head is green and has not earned poison on this revision."""
+    return stale_enroll_labels.clear_queue_poison(number, pr, now, sh)
 
 
 def bot_hold_outlived(applier: str | None, labeled_at: str | None, sha: str | None, sh=run) -> bool:
@@ -1253,16 +1232,22 @@ def relay(event: str, payload: dict, sh=run, disabled: set[str] | None = None) -
             continue  # a newer head is already running CI; its own events speak for it
         # Only a success for this exact head. A red event can still show a lagging
         # CLEAN, and a missing sha is not evidence the required checks passed.
-        if kind == "green" and sha and clear_stale_lane_fix_red(number, pr, sh):
-            cleared.append((number, "cleared-red"))
-            pr["labels"] = [label for label in (pr.get("labels") or [])
-                            if (label.get("name") if isinstance(label, dict) else str(label)).lower()
-                            != LANE_FIX_RED]
+        if kind == "green" and sha:
+            enroll_wake = False
+            if clear_stale_lane_fix_red(number, pr, sh):
+                cleared.append((number, "cleared-red"))
+                pr["labels"] = [label for label in (pr.get("labels") or [])
+                                if (label.get("name") if isinstance(label, dict) else str(label)).lower()
+                                != LANE_FIX_RED]
+                enroll_wake = not pr.get("isDraft")
+            if clear_stale_queue_poison(number, pr, time.time(), sh):
+                cleared.append((number, "cleared-poison"))
+                enroll_wake = enroll_wake or not pr.get("isDraft")
             # The relay's GITHUB_TOKEN DELETE wakes nothing (recursion guard),
             # and a final check completion has already fired its own enroll wake
             # before this deletion, so hand the now-eligible head straight to the
             # enroll controller. A draft is promoted by auto-ready instead.
-            if not pr.get("isDraft"):
+            if enroll_wake:
                 cleared.append((number, "enroll-wake" if wake_green_enroll(number, sh)
                                 else "enroll-wake-failed"))
         if terminal_signal(pr) or not in_scope(pr, kind, disabled):
@@ -1417,11 +1402,16 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
         number = pr.get("number")
         if not isinstance(number, int) or (not pr.get("isDraft") and wakes >= SWEEP_ENROLL_WAKES):
             continue  # past the cap the label stays, so every clear keeps its wake
+        enroll_wake = False
         if clear_stale_lane_fix_red(number, pr, sh):
             added.append((number, "cleared-red"))
-            if not pr.get("isDraft"):
-                wakes += 1
-                added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
+            enroll_wake = not pr.get("isDraft")
+        if clear_stale_queue_poison(number, pr, time.time(), sh):
+            added.append((number, "cleared-poison"))
+            enroll_wake = enroll_wake or not pr.get("isDraft")
+        if enroll_wake:
+            wakes += 1
+            added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
     return added
 
 

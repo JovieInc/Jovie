@@ -40,7 +40,7 @@ describe('OpportunityInboxEmptyState', () => {
     render(<OpportunityInboxEmptyState />);
 
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
@@ -88,9 +88,10 @@ describe('first-run Home', () => {
     expect(screen.queryByText('3 of 3 complete')).not.toBeInTheDocument();
     expect(screen.queryByText('Make Jovie Yours')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Plan Your Next Release' })
+      screen.getByRole('heading', { level: 2, name: 'Plan Your Next Release' })
     ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
@@ -118,10 +119,16 @@ describe('first-run Home', () => {
       '/app/settings/profile',
       '/app/settings/profile',
     ]);
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
+    expect(
+      screen.queryByRole('heading', { level: 1, name: 'Make Jovie Yours' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Make Jovie Yours' })
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'View Completed Work' })
     ).toHaveAttribute('href', '/app?view=done');

@@ -15,6 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  NativeSelect,
   Switch,
 } from '@jovie/ui';
 import { useCallback, useEffect, useState } from 'react';
@@ -265,19 +266,16 @@ export function ProfileNotificationsMenu({
             <label htmlFor='preferred-dsp-select' className='sr-only'>
               Preferred streaming platform
             </label>
-            <select
+            <NativeSelect
               id='preferred-dsp-select'
               value={selectedDspPreference}
               onChange={event => handleDspPreferenceChange(event.target.value)}
-              className='h-8 w-full rounded-md bg-surface-1 px-2 text-sm text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--linear-border-focus)/20'
-            >
-              <option value=''>Choose your platform</option>
-              {availableDspPreferences.map(preference => (
-                <option key={preference.key} value={preference.key}>
-                  {preference.label}
-                </option>
-              ))}
-            </select>
+              options={availableDspPreferences.map(preference => ({
+                value: preference.key,
+                label: preference.label,
+              }))}
+              placeholder='Choose your platform'
+            />
             <p className='pt-1 text-xs text-tertiary-token'>
               We&apos;ll open this platform first on future smart links.
             </p>
