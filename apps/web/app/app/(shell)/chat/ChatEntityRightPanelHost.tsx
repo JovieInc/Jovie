@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { PlainButton } from '@jovie/ui';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
   Calendar,
@@ -146,6 +146,24 @@ function ChatContextCardCopy({
   );
 }
 
+function ChatContextControl({
+  children,
+  className,
+  label,
+  onClick,
+}: Readonly<{
+  children: ReactNode;
+  className: string;
+  label?: string;
+  onClick: () => void;
+}>) {
+  return (
+    <PlainButton className={className} aria-label={label} onClick={onClick}>
+      {children}
+    </PlainButton>
+  );
+}
+
 function ChatContextDismissControl({
   label,
   focusKey,
@@ -158,16 +176,16 @@ function ChatContextDismissControl({
   className?: string;
 }>) {
   return (
-    <Button
-      type='button'
-      variant='ghost'
-      size='icon'
-      aria-label={label}
+    <ChatContextControl
+      label={label}
       onClick={() => onDismiss(focusKey)}
-      className={cn('system-b-chat-entity-context-dismiss', className)}
+      className={cn(
+        'system-b-chat-entity-context-dismiss relative inline-flex size-9 items-center justify-center rounded-full text-tertiary-token hover:bg-interactive-hover hover:text-primary-token before:absolute before:-inset-1',
+        className
+      )}
     >
-      <X className='h-3.5 w-3.5' />
-    </Button>
+      <X aria-hidden='true' className='h-3.5 w-3.5' />
+    </ChatContextControl>
   );
 }
 
@@ -203,10 +221,8 @@ function ChatProfileContextCard({
       data-context-kind='profile'
       className='system-b-chat-entity-context-card group flex w-full items-stretch'
     >
-      <Button
-        type='button'
-        variant='ghost'
-        className='min-w-0 flex-1 justify-start gap-0 rounded-md border-0 p-0 text-left'
+      <ChatContextControl
+        className='flex min-w-0 flex-1 items-center text-left'
         onClick={onOpenProfilePreview}
       >
         <EntityHeaderThumbnail
@@ -217,7 +233,7 @@ function ChatProfileContextCard({
           alt=''
         />
         <ChatContextCardCopy title={title} meta={meta} />
-      </Button>
+      </ChatContextControl>
       <ChatContextDismissControl
         label='Dismiss Profile Context'
         focusKey={target.focusKey}
@@ -289,42 +305,8 @@ function ChatEntityContextCard({
 
   const dismissLabel = `Dismiss ${contextKindLabel(target.kind)} context`;
 
-  if (opensProfilePreview) {
-    return (
-      <div
-        data-testid='chat-rail-context-card'
-        data-context-kind={target.kind}
-        className='system-b-chat-entity-context-card group flex w-full items-stretch'
-      >
-        <Button
-          type='button'
-          variant='ghost'
-          className='min-w-0 flex-1 justify-start gap-0 rounded-md border-0 p-0 text-left'
-          onClick={onOpenProfilePreview}
-        >
-          <div className='system-b-chat-entity-context-icon'>
-            <ChatRailContextIcon kind={target.kind} />
-          </div>
-          <ChatContextCardCopy
-            title={title}
-            meta={`${contextKindLabel(target.kind)} Context`}
-          />
-        </Button>
-        <ChatContextDismissControl
-          label={dismissLabel}
-          focusKey={target.focusKey}
-          onDismiss={onDismiss}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      data-testid='chat-rail-context-card'
-      data-context-kind={target.kind}
-      className='system-b-chat-entity-context-card group'
-    >
+  const content = (
+    <>
       <div className='system-b-chat-entity-context-icon'>
         <ChatRailContextIcon kind={target.kind} />
       </div>
@@ -332,6 +314,28 @@ function ChatEntityContextCard({
         title={title}
         meta={`${contextKindLabel(target.kind)} Context`}
       />
+    </>
+  );
+
+  return (
+    <div
+      data-testid='chat-rail-context-card'
+      data-context-kind={target.kind}
+      className={cn(
+        'system-b-chat-entity-context-card group',
+        opensProfilePreview && 'flex w-full items-stretch'
+      )}
+    >
+      {opensProfilePreview ? (
+        <ChatContextControl
+          className='flex min-w-0 flex-1 items-center text-left'
+          onClick={onOpenProfilePreview}
+        >
+          {content}
+        </ChatContextControl>
+      ) : (
+        content
+      )}
       <ChatContextDismissControl
         label={dismissLabel}
         focusKey={target.focusKey}
@@ -691,17 +695,13 @@ function ChatReleaseEntityPanel({
               surface='card'
             >
               <div className='flex flex-wrap gap-1'>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  onClick={() =>
-                    router.push(buildReleaseTasksRoute(release.id))
-                  }
-                  className='gap-1.5'
+                <Link
+                  href={buildReleaseTasksRoute(release.id)}
+                  className='system-b-chat-entity-action-link'
                 >
                   <CheckSquare className='h-3.5 w-3.5 text-tertiary-token' />{' '}
                   Tasks
-                </Button>
+                </Link>
                 {release.smartLinkPath ? (
                   <Link
                     href={release.smartLinkPath}
