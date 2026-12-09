@@ -125,6 +125,25 @@ contact, and transactional experiences keep their own chrome. The separate
 `/brand` route is the brand toolkit and retains its embedded brand display
 through `PublicPageShell`.
 
+#### Adding a page without bespoke route code
+
+Every marketing route resolves through one assembler binding in
+`apps/web/data/marketing/marketingAssembler.ts` (re-exported from the registry
+barrel). Pick a path:
+
+| Path | What you add | Route `page.tsx` |
+|---|---|---|
+| **Page spec** | Seed in `data/marketing/pageSpecSeeds.ts` (`PAGE_SPEC_ROUTE_MAP` + `PAGE_SPEC_SEED_DEFAULTS`). Optional publish via `page-spec/<slug>`. | Thin wrapper: `MarketingAssemblerPage` + `marketing-assembler:page-spec` marker. Example: `/compare`. |
+| **Factory record** | `content/pages/<family>/<slug>.ts` via `definePage()`. | Family dynamic route (today: `solutions/[audience]`) + `marketing-assembler:factory`. |
+| **Homepage DS spec** | Publish `marketing-page/home` (hero sections use the homepage renderer). | `(home)/page.tsx` only + `marketing-assembler:marketing-page`. |
+
+Shell/chrome: `(marketing)/layout.tsx` and `(home)/layout.tsx` already load
+published `site-chrome/main` into `PublicPageShell`. Do not add a new
+`*Landing.tsx` for copy-only pages; migrate legacy landings to a row in the
+table above. CI: `tests/unit/marketing/marketing-assembler-registry.test.ts`
+requires canonical routes to avoid ad-hoc section components; legacy bespoke
+routes are decrease-only in `marketing-assembler-bespoke.baseline.json`.
+
 ### Page specs (`page-spec/<route-slug>`)
 
 A page is an ordered list of certified sections plus meta
