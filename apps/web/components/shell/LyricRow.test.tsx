@@ -40,18 +40,41 @@ describe('LyricRow', () => {
     // text box: the input sits in the canonical CompositeField frame.
     const frame = input.closest("[data-component='composite-field']");
     expect(frame).not.toBeNull();
-    expect(frame).toContainElement(screen.getByTitle(/Stamp this line/));
+    const stampButton = screen.getByRole('button', {
+      name: /Stamp This Line To The Current Playhead/,
+    });
+    expect(frame).toContainElement(stampButton);
     expect(input).toHaveAttribute('data-host-drawn');
     expect(input.className).not.toContain('outline-none');
-    expect(screen.getByTitle(/Stamp this line/)).toBeInTheDocument();
+    expect(stampButton).toBeInTheDocument();
     expect(screen.getByText('0:30')).toBeInTheDocument();
   });
 
   it('calls onStamp when the time-stamp button is clicked in edit mode', () => {
     const onStamp = vi.fn();
     render(<LyricRow {...baseProps} editing onStamp={onStamp} />);
-    fireEvent.click(screen.getByTitle(/Stamp this line/));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Stamp This Line To The Current Playhead/,
+      })
+    );
     expect(onStamp).toHaveBeenCalledOnce();
+  });
+
+  it('renders read-only copy when display mode is not interactive', () => {
+    render(<LyricRow {...baseProps} interactive={false} />);
+    expect(
+      screen.getByText('You were humming a tune I forgot').tagName
+    ).not.toBe('BUTTON');
+  });
+
+  it('forwards lyric text edits in edit mode', () => {
+    const onChangeText = vi.fn();
+    render(<LyricRow {...baseProps} editing onChangeText={onChangeText} />);
+    fireEvent.change(screen.getByLabelText('Lyric line 3'), {
+      target: { value: 'New lyric' },
+    });
+    expect(onChangeText).toHaveBeenCalledWith('New lyric');
   });
 });
 

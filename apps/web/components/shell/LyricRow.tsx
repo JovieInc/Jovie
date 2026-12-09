@@ -114,7 +114,6 @@ export const LyricRow = React.memo(function LyricRow({
         <span
           aria-hidden='true'
           className='me-1.5 shrink-0 text-tertiary-token/70 hover:text-secondary-token cursor-grab active:cursor-grabbing transition-colors duration-subtle ease-subtle'
-          title={`Drag to reorder line ${index + 1}`}
         >
           <GripVertical className='h-3.5 w-3.5' strokeWidth={2.25} />
         </span>
@@ -127,7 +126,7 @@ export const LyricRow = React.memo(function LyricRow({
               ? 'bg-accent/15 text-accent border border-accent/30'
               : 'text-tertiary-token bg-surface-1 border border-(--app-shell-border) hover:text-primary-token hover:border-accent/40'
           )}
-          title='Stamp this line to the current playhead (Enter)'
+          aria-label='Stamp This Line To The Current Playhead'
         >
           {formatTime(line.startSec)}
         </button>

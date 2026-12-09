@@ -23,8 +23,7 @@ describe('ReleaseTaskDueBadge', () => {
       <ReleaseTaskDueBadge dueDate={dueDate} dueDaysOffset={14} />
     );
 
-    const badge = screen.getByText(text);
-    expect(badge).toHaveAttribute('title', dueDate.toLocaleDateString());
+    expect(screen.getByText(text)).toBeVisible();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
