@@ -244,6 +244,10 @@ jobs:
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
+      # enqueuePullRequest (incl. jump: true) and dequeuePullRequest for bounded
+      # compounding re-jump use contents + pull-requests on this installation.
+      # Do not add permission-merge-queues unless the installation already has it:
+      # an ungranted permission fails token mint and blocks every green enrollment.
       - name: Generate Jovie Bot token
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -253,8 +257,6 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-statuses: write
-          # Bounded compounding jump dequeues then re-enqueues with jump: true.
-          permission-merge-queues: write
           # A head that edits .github/workflows cannot be enqueued without it
           # ("`workflows` scope may be required"); the installation grants it.
           permission-workflows: write

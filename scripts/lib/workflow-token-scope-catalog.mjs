@@ -55,6 +55,15 @@ export const CATALOG_ACKNOWLEDGEMENTS = [
     message:
       'dequeue-held calls dequeuePullRequest with contents: write and pull-requests: write, not merge-queues: write. The step catches the denial. Tim must approve permission-merge-queues: write if that dequeue should succeed. This check does not change scopes.',
   },
+  {
+    id: 'enroll-compounding-dequeue-without-merge-queues',
+    workflow: '.github/workflows/merge-queue-green-enroll.yml',
+    job: 'enroll',
+    call: 'dequeuePullRequest',
+    missing: ['merge-queues:write'],
+    message:
+      'enroll may dequeue before a bounded compounding jump without merge-queues: write on the CI app token (installation lacks that grant; requesting it 422s token mint). enqueuePullRequest and jump: true use contents + pull-requests. Tim must approve permission-merge-queues: write before adding it to create-github-app-token.',
+  },
 ];
 
 /** @type {Array<{ method: string, path: RegExp, requirement: Requirement }>} */
