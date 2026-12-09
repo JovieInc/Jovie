@@ -63,6 +63,8 @@ export const RECEIPT_KINDS = Object.freeze([
   'workflow-failure-streak',
   'json-timestamp',
   'production-freshness',
+  'vercel-production-error-streak',
+  'prod-blocking-shipping-stall',
   'merge-queue-progress',
   'linear-triage-dwell',
   'green-to-enqueue',
@@ -75,6 +77,8 @@ export const HOSTED_RECEIPT_KINDS = Object.freeze([
   'workflow-failure-streak',
   'json-timestamp',
   'production-freshness',
+  'vercel-production-error-streak',
+  'prod-blocking-shipping-stall',
   'merge-queue-progress',
   'linear-triage-dwell',
   'green-to-enqueue',
@@ -544,6 +548,11 @@ export function isQuotaDeferredRow(row) {
   return row?.status === 'unknown' && row?.reason === 'github-quota-deferred';
 }
 
+/** Transient main-ref reads during promotion probes must not file false reds (JOV-9997). */
+export function isTransientDeferredRow(row) {
+  return row?.status === 'unknown' && row?.reason === 'main-ref-transient';
+}
+
 /**
  * Alert decisions for the existing remediation-signal intake: one fingerprint
  * per critical loop, red while silent, green once its heartbeat returns.
@@ -564,6 +573,7 @@ export function livenessDecisions(report, previous = {}) {
     // persisted alert state keeps its prior color until a readable run files
     // the true transition (JOV-9993).
     if (isQuotaDeferredRow(row)) continue;
+    if (isTransientDeferredRow(row)) continue;
     decisions.push({
       action: 'red',
       fingerprint,
