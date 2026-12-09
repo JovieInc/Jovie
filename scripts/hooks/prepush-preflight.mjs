@@ -111,6 +111,8 @@ export async function main() {
   let backend = first;
   const infra = [];
   let code = 1;
+  const infraReason = (b, exit) =>
+    b === 'actions' && exit === 75 ? 'github-quota-deferred' : 'unavailable';
   for (const b of order) {
     backend = b;
     if (b === 'local') {
@@ -126,7 +128,9 @@ export async function main() {
           const rr = await run(ARGV[rb]);
           code = rr.code;
           if (code === 0 || (!unavailable(code) && !isInfraTimeout(rr))) break;
-          infra.push(`${rb}-${unavailable(code) ? 'unavailable' : 'timeout'}`);
+          infra.push(
+            `${rb}-${unavailable(code) ? infraReason(rb, code) : 'timeout'}`
+          );
         }
       }
       break;
@@ -137,9 +141,10 @@ export async function main() {
     const r = await run(ARGV[b]);
     code = r.code;
     if (unavailable(code)) {
-      infra.push(`${b}-unavailable`);
+      const reason = infraReason(b, code);
+      infra.push(`${b}-${reason}`);
       console.error(
-        `[pre-push] INFRA: ${b} unavailable (not a code failure); trying the next backend`
+        `[pre-push] INFRA: ${b} ${reason} (not a code failure); trying the next backend`
       );
       continue;
     }
@@ -155,9 +160,11 @@ export async function main() {
   const outcome = code === 0 ? 'pass' : 'fail';
   if (code !== 0) {
     console.error(
-      backend === 'local'
-        ? '[pre-push] RED: fix the items above and push again.'
-        : `[pre-push] RED on ${backend}: a real failure. Fix and push again.`
+      unavailable(code)
+        ? `[pre-push] INFRA: ${backend} ${infraReason(backend, code)}; no verified preflight, push deferred.`
+        : backend === 'local'
+          ? '[pre-push] RED: fix the items above and push again.'
+          : `[pre-push] RED on ${backend}: a real failure. Fix and push again.`
     );
   }
   try {
