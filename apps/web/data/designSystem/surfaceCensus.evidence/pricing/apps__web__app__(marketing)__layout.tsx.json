@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/layout.tsx",
-  "sha256": "2212e553b934aec654c70fe6107c8a94a1aa9e90258ff4670264b5a1e44e03db",
-  "at": "2026-11-25T06:06:52.954Z",
-  "ref": "JOV-13068 signed-out Chromium marketing-header-interaction.spec.ts, header and full pricing footer at 1440 and 390"
+  "sha256": "fca72403f44c332f38aea24c822c01295f080beee60376369f2803cf7e7b9bb2",
+  "at": "2026-12-09T06:02:22.065Z",
+  "ref": "apps/web/app/(marketing)/layout.tsx,apps/web/components/site/PublicPageShell.tsx"
 }
