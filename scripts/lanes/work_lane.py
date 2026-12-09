@@ -130,9 +130,11 @@ def lane_of(row) -> str:
 
 # ------------------------------------------------------------------ code sub-lanes
 
-ACTIVATION, REMEDIATION, SMALL, INFRA, PRODUCT = "activation", "remediation", "small", "infra", "product"
+ACTIVATION, REMEDIATION, SMALL, INFRA, MARKETING, DESIGN, PRODUCT = (
+    "activation", "remediation", "small", "infra", "marketing", "design", "product"
+)
 SUB_LANES = tuple(RULES["subLanes"])
-assert SUB_LANES == (ACTIVATION, REMEDIATION, SMALL, INFRA, PRODUCT)
+assert SUB_LANES == (ACTIVATION, REMEDIATION, SMALL, INFRA, MARKETING, DESIGN, PRODUCT)
 SUB_LANE_LABELS = frozenset(f"lane:{sub}" for sub in SUB_LANES)
 # Todo depth each sub-lane holds. Product also takes whatever room the binding's own code target (two per
 # seat, or its floor) leaves once the other sub-lanes are counted, so a team with only product work keeps
@@ -171,10 +173,16 @@ def by_sub_lane(rows) -> dict[str, list]:
     return out
 
 
-def sub_lane_depths(goal: int = 0, todo: dict | None = None) -> dict[str, int]:
+def sub_lane_depths(goal: int = 0, todo: dict | None = None, state=None) -> dict[str, int]:
     """Todo depth per sub-lane. Product also takes the room the binding's code target `goal` leaves after
-    the other sub-lanes' Todo (each counted up to its own depth), so no sub-lane ever borrows another's."""
+    the other sub-lanes' Todo (each counted up to its own depth), so no sub-lane ever borrows another's.
+    Marketing and design depth 0 means size from live idle seats (claim_admission)."""
     depths = dict(SUB_LANE_DEPTH)
+    if state is not None:
+        import claim_admission as ca  # local import keeps cycles out of module import
+        for sub in ca.LIVE_DEPTH_SUBS:
+            if depths.get(sub, 1) <= 0:
+                depths[sub] = ca.live_idle_seats(Path(state))
     held = sum(min(len((todo or {}).get(sub) or ()), depth) for sub, depth in depths.items() if sub != PRODUCT)
     depths[PRODUCT] = max(depths[PRODUCT], int(goal or 0) - held)
     return depths
