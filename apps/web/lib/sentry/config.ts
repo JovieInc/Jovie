@@ -68,6 +68,10 @@ import {
   UPSTASH_QUOTA_IGNORE_ERRORS,
 } from '@/lib/sentry/non-actionable-issues';
 import { isRedisQuotaFailure } from '@/lib/utils/errors';
+import {
+  resolveSentryEnvironment,
+  resolveSentryRelease,
+} from './build-config.cjs';
 
 /**
  * Sentry Event type alias for cleaner code
@@ -78,18 +82,8 @@ import { isRedisQuotaFailure } from '@/lib/utils/errors';
 type SentryEvent = Sentry.ErrorEvent;
 type SentryEventHint = Sentry.EventHint;
 
-/**
- * Environment detection utilities.
- *
- * These constants are evaluated at build time and can be used for
- * conditional configuration across both SDK variants.
- *
- * @remarks
- * In the lazy loading architecture, environment detection helps determine:
- * - Sample rates (higher in development for complete visibility)
- * - Debug logging (enabled in development only)
- * - Feature flags for testing
- */
+// NODE_ENV is sampling only. Preview also compiles as production, so the
+// Sentry environment comes from resolveSentryEnvironment, not NODE_ENV.
 export const isProduction = process.env.NODE_ENV === 'production';
 export const isDevelopment = process.env.NODE_ENV === 'development';
 
@@ -116,14 +110,7 @@ export const SENTRY_DSN_SERVER = isDevelopment
   ? process.env.SENTRY_DSN_DEV
   : process.env.SENTRY_DSN;
 
-// Production deployments inject the exact build revision into
-// NEXT_PUBLIC_SENTRY_RELEASE. Tagging every event lets the release gate
-// distinguish a candidate regression from unrelated production noise without
-// exposing a secret or relying on deployment timing alone.
-export const SENTRY_RELEASE =
-  process.env.NEXT_PUBLIC_SENTRY_RELEASE ||
-  process.env.VERCEL_GIT_COMMIT_SHA ||
-  process.env.NEXT_PUBLIC_BUILD_SHA;
+export const SENTRY_RELEASE = resolveSentryRelease(process.env);
 
 /**
  * Trace sample rate for performance monitoring.
@@ -583,6 +570,7 @@ export function createBeforeSendHook(
 export interface BaseSentryClientConfig extends WorktreeSentryOptions {
   dsn: string | undefined;
   release: string | undefined;
+  environment: string;
   tracesSampleRate: number;
   dataCollection: NonNullable<
     Parameters<typeof Sentry.init>[0]
@@ -637,6 +625,7 @@ export function getBaseClientConfig(): BaseSentryClientConfig {
     ...getWorktreeSentryOptions(),
     dsn: SENTRY_DSN_CLIENT,
     release: SENTRY_RELEASE,
+    environment: resolveSentryEnvironment(process.env),
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Preserve the v10 sendDefaultPii:false boundary; v11 defaults collect more.
     dataCollection: {
@@ -679,6 +668,7 @@ export function getBaseClientConfig(): BaseSentryClientConfig {
 export interface BaseSentryServerConfig extends WorktreeSentryOptions {
   dsn: string | undefined;
   release: string | undefined;
+  environment: string;
   tracesSampleRate: number;
   dataCollection: NonNullable<
     Parameters<typeof Sentry.init>[0]
@@ -712,6 +702,7 @@ export function getBaseServerConfig(): BaseSentryServerConfig {
     ...getWorktreeSentryOptions(),
     dsn: SENTRY_DSN_SERVER,
     release: SENTRY_RELEASE,
+    environment: resolveSentryEnvironment(process.env),
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Retain server debugging context and keep prompts/model replies private.
     dataCollection: {
