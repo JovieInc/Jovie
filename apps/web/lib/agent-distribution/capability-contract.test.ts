@@ -43,6 +43,7 @@ describe('canonical distribution declarations', () => {
     });
     expect(productPolicy).toEqual({
       access: 'open',
+      entitlementKeys: [],
       maturity: 'general_availability',
       publication: 'public',
     });
@@ -227,6 +228,13 @@ describe('capability revision binding', () => {
         productPolicy: {
           ...contract.productPolicy,
           access: 'enrolled' as const,
+        },
+      },
+      {
+        ...contract,
+        productPolicy: {
+          ...contract.productPolicy,
+          entitlementKeys: ['canAccessMerchCreation' as const],
         },
       },
     ]) {
