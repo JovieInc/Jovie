@@ -73,8 +73,8 @@ describe('JOV-INV-024 harness contract', () => {
     assert.equal(first.schema, HARNESS_RECEIPT_SCHEMA);
     assert.equal(first.invariant, HARNESS_CONTRACT_INVARIANT_ID);
     assert.equal(first.principles, 9);
-    assert.equal(first.enforced, 5);
-    assert.equal(first.partial, 4);
+    assert.equal(first.enforced, 6);
+    assert.equal(first.partial, 3);
     assert.deepEqual(first.overhead, {
       addedProcesses: 0,
       addedCiJobs: 0,
