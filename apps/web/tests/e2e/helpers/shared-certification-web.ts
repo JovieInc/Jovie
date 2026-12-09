@@ -147,6 +147,9 @@ export async function verifyClaim({
     WHERE u.better_auth_user_id=${session.user.id} AND LOWER(u.email)=LOWER(${claim.email})
   `;
   assertCanaryClaimProof(owner, session, claim, artist);
+  if (!owner) {
+    throw new Error('Claim owner row missing after canary proof');
+  }
   const readRelease = async () => {
     const [release] = await sql`
       SELECT r.title, r.slug, pl.url AS "spotifyUrl"
@@ -171,9 +174,9 @@ export async function verifyClaim({
     throw new Error('Real imported release proof is missing');
   return {
     ...claim,
-    appUserId: String(owner!.appUserId),
+    appUserId: String(owner.appUserId),
     betterAuthUserId: session.user.id,
-    claimId: String(owner!.claimId),
+    claimId: String(owner.claimId),
     spotifyArtistId: artist.spotifyId,
     release: {
       title: String(release.title),
@@ -324,7 +327,9 @@ export async function verifyPublicRelease({
   ).toBeVisible();
   const link = page.locator(`a[href^="${owned.release.spotifyUrl}"]`).first();
   await expect(link).toBeVisible();
-  const target = new URL((await link.getAttribute('href'))!);
+  const href = await link.getAttribute('href');
+  if (!href) throw new Error('Spotify release link is missing href');
+  const target = new URL(href);
   const expected = new URL(owned.release.spotifyUrl);
   expect(target.origin + target.pathname).toBe(
     expected.origin + expected.pathname
@@ -378,11 +383,15 @@ export async function completePaid({
 }) {
   const browser = page.context().browser();
   if (!browser) throw new Error('Shared walk requires its real browser');
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error('Certification requires its isolated DATABASE_URL');
+  }
   await completeCertifiedPaidJourney({
     page,
     browser,
     ...owned,
-    databaseUrl: process.env.DATABASE_URL!,
+    databaseUrl,
     onPaidOutcome: async ({ taskTitle }) => {
       // The shared recorder records its original page, not the fresh-session
       // page used by the canonical proof. Show the same paid task on that page.
