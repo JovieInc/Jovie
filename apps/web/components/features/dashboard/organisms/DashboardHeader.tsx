@@ -35,8 +35,6 @@ export interface DashboardHeaderProps {
   readonly className?: string;
 }
 
-const MOBILE_HEADER_PADDING = 'px-4 pb-2 pt-3';
-
 function HeaderTitle({
   usesSectionTitleLayout,
   currentLabel,
@@ -127,8 +125,8 @@ export function DashboardHeader({
           data-electron-drag-region='true'
           className={cn(
             'relative flex w-full items-center gap-2',
-            MOBILE_HEADER_PADDING,
-            'sm:h-(--app-shell-header-height) sm:px-(--app-shell-header-padding-x) sm:py-0'
+            'h-(--app-shell-header-height) min-h-(--app-shell-header-height)',
+            'px-4 py-0 sm:px-(--app-shell-header-padding-x)'
           )}
         >
           {leading ? (
@@ -196,8 +194,8 @@ export function DashboardHeader({
             <div
               data-shell-primary-action=''
               className={cn(
-                'ml-auto flex items-center gap-1',
-                'max-sm:[&_button]:h-8 max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-4 max-sm:[&_button>svg]:w-4'
+                'ml-auto flex shrink-0 items-center gap-1',
+                'max-sm:[&_button]:h-app-control-sm max-sm:[&_button]:max-h-app-control-sm max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-3.5 max-sm:[&_button>svg]:w-3.5'
               )}
             >
               {action}
