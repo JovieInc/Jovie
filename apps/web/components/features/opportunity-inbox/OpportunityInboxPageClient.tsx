@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, PlainButton, Textarea } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -536,8 +536,9 @@ export function OpportunityInboxPageClient({
                     >
                       Notes
                     </label>
-                    <textarea
+                    <Textarea
                       id='opportunity-inbox-notes-field'
+                      textareaSize='sm'
                       rows={3}
                       value={notes}
                       onChange={event => setNotes(event.target.value)}
@@ -547,7 +548,6 @@ export function OpportunityInboxPageClient({
                           notesButtonRef.current?.focus();
                         }
                       }}
-                      className='system-b-opportunity-inbox-comment-input'
                     />
                   </div>
                 </div>
@@ -605,9 +605,8 @@ export function OpportunityInboxPageClient({
                 {SIGNAL_TYPE_FILTERS.map((filter, index) => {
                   const isActive = signalTypeFilter === filter.value;
                   return (
-                    <button
+                    <PlainButton
                       key={filter.value}
-                      type='button'
                       aria-pressed={isActive}
                       tabIndex={signalFilterFocusIndex === index ? 0 : -1}
                       data-testid={`opportunity-inbox-filter-${filter.value}`}
@@ -629,7 +628,7 @@ export function OpportunityInboxPageClient({
                       }
                     >
                       {filter.label}
-                    </button>
+                    </PlainButton>
                   );
                 })}
               </div>

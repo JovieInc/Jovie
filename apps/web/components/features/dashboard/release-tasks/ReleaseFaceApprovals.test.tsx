@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { ReleaseFaceApprovalsProps } from './ReleaseFaceApprovals';
 import { ReleaseFaceApprovals } from './ReleaseFaceApprovals';
 
 describe('ReleaseFaceApprovals', () => {
@@ -78,5 +81,54 @@ describe('ReleaseFaceApprovals', () => {
       )
     );
     expect(unapproved).toHaveValue('Scene 2');
+  });
+});
+
+const makeSave = () =>
+  vi.fn<ReleaseFaceApprovalsProps['save']>(async ({ revision }) => ({
+    ok: true,
+    revision,
+  }));
+
+const a11ySave: ReleaseFaceApprovalsProps['save'] = async ({ revision }) => ({
+  ok: true,
+  revision,
+});
+
+describe('ReleaseFaceApprovals certificate', () => {
+  it('keeps the roster axe-clean', async () => {
+    const { container } = render(
+      <ReleaseFaceApprovals
+        initialFaces={{
+          approved: ['Vocalist at 0:12'],
+          unapproved: ['Crowd member at 0:38'],
+        }}
+        initialRevision={1}
+        save={a11ySave}
+      />
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps typed labels and focus across a re-render and Escape', async () => {
+    const user = userEvent.setup();
+    const save = makeSave();
+    const props = {
+      initialFaces: { approved: ['Vocalist at 0:12'], unapproved: [] },
+      initialRevision: 1,
+      save,
+    };
+    const { rerender } = render(<ReleaseFaceApprovals {...props} />);
+    const approved = screen.getByRole('textbox', { name: /^Approved$/ });
+    await user.click(approved);
+    await user.type(approved, '\nCrowd member at 0:38');
+    expect(approved).toHaveValue('Vocalist at 0:12\nCrowd member at 0:38');
+    expect(approved).toHaveFocus();
+
+    rerender(<ReleaseFaceApprovals {...props} />);
+    expect(approved).toHaveValue('Vocalist at 0:12\nCrowd member at 0:38');
+    expect(approved).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(approved).toHaveValue('Vocalist at 0:12\nCrowd member at 0:38');
   });
 });

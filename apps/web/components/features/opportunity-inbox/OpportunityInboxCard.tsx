@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, HostDrawnTextarea, PlainButton } from '@jovie/ui';
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowRight,
@@ -190,43 +190,39 @@ export function OpportunityInboxCard({
         <label className='sr-only' htmlFor={commentFieldId}>
           Comment for Jovie
         </label>
-        <textarea
+        <HostDrawnTextarea
           id={commentFieldId}
-          className='system-b-opportunity-inbox-comment-input'
           rows={2}
           value={comment}
           disabled={isBusy}
           placeholder='Tell Jovie what to improve' // ui-casing-allow: design-locked inbox copy
           onChange={event => setComment(event.target.value)}
         />
-        <button
-          type='button'
+        <PlainButton
           className='system-b-opportunity-inbox-comment-submit'
           disabled={isBusy || comment.trim().length < 5}
           onClick={submitComment}
         >
           Send comment
-        </button>
+        </PlainButton>
       </div>
 
       <div className='system-b-opportunity-inbox-card-actions'>
-        <button
-          type='button'
+        <PlainButton
           className='system-b-opportunity-inbox-dismiss'
           disabled={isBusy}
           onClick={() => onDismiss(card.id)}
         >
           Dismiss
-        </button>
-        <button
-          type='button'
+        </PlainButton>
+        <PlainButton
           className='system-b-opportunity-inbox-primary'
           disabled={isBusy}
           onClick={() => onApprove(card.id)}
         >
           {isApproving ? 'Approving…' : card.primaryActionLabel}
           <ArrowRight className='system-b-opportunity-inbox-primary-icon' />
-        </button>
+        </PlainButton>
       </div>
     </OpportunityCard>
   );

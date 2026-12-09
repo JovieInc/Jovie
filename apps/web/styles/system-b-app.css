@@ -2915,7 +2915,7 @@
   opacity: 1;
 }
 
-:where(.system-b-opportunity-inbox-comment-input) {
+:where(.system-b-opportunity-inbox-comment-shell textarea) {
   width: 100%;
   resize: none;
   border: 1px solid var(--system-b-app-frame-seam);

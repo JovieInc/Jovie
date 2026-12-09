@@ -17,7 +17,7 @@ type SaveRoster = (input: {
   revision: number;
 }) => Promise<SaveResult>;
 
-interface ReleaseFaceApprovalsProps {
+export interface ReleaseFaceApprovalsProps {
   readonly initialFaces: FaceApprovals;
   readonly initialRevision: number;
   readonly save: SaveRoster;
