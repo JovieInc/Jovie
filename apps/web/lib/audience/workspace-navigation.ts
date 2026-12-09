@@ -40,7 +40,7 @@ export function getAudienceWorkspaceNavigation(
     {
       value: 'insights',
       label: 'Insights',
-      href: APP_ROUTES.INSIGHTS,
+      href: APP_ROUTES.CONTACTS_INSIGHTS,
     },
   ] as const satisfies readonly {
     value: AudienceWorkspaceDestination;

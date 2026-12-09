@@ -32,7 +32,10 @@ import {
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
-import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
+import {
+  applyPeopleCaptureOutcome,
+  preparePeopleCapture,
+} from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
@@ -360,14 +363,8 @@ try {
         viewport: viewportName,
         timeout: CAPTURE_TIMEOUT_MS,
       });
-      if (peopleState) {
-        actions.push('assert-primary-people-presentation');
-        Object.assign(observed, peopleState, {
-          requiredState: peopleState.state,
-        });
-        result.assertion.expectedOutcome =
-          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
-      }
+      if (peopleState)
+        applyPeopleCaptureOutcome(peopleState, observed, actions, result);
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
