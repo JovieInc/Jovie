@@ -10,10 +10,12 @@
  * a short per-provider breaker so the next calls skip the dead provider
  * instead of paying a failed round trip each time.
  */
+
 import {
   isGatewayBudgetExceededError,
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
+import { isGatewayDailyCapExceededError } from '@/lib/ai/gateway-spend';
 import { isStreamStallError } from '@/lib/ai/stream-stall-guard';
 
 export type AiProviderName = 'gateway' | 'workers-ai';
@@ -298,6 +300,7 @@ export function createCreditFailoverModel<MODEL extends FailoverCapableModel>(
     input.shouldFailover ??
     ((error: unknown) =>
       (isProviderCreditError(error) ||
+        isGatewayDailyCapExceededError(error) ||
         isStreamStallError(error) ||
         isModelUnavailableError(error)) &&
       !isAbortError(error));

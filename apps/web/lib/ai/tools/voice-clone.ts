@@ -1,5 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import {
+  isElevenLabsBudgetExceededError,
+  reserveElevenLabsToolBudget,
+} from '@/lib/ai/elevenlabs-paid-call';
 
 /**
  * Voice Clone Tool (gh-9807)
@@ -101,6 +105,18 @@ export function createVoiceCloneTool(context: VoiceCloneContext) {
 
       // 4. 11Labs IVC call (bounded, server-side HTTP per rules; timeout + simple retry)
       try {
+        try {
+          await reserveElevenLabsToolBudget();
+        } catch (budgetError) {
+          if (isElevenLabsBudgetExceededError(budgetError)) {
+            return {
+              success: false,
+              error: 'budget_exhausted',
+              message: budgetError.message,
+            };
+          }
+          throw budgetError;
+        }
         // NOTE: In real execution we would download/prepare audio bytes here or accept pre-uploaded.
         // For v1 HOT ZONE (shippable, explicit): we demonstrate the API contract + return voice_id simulation
         // + guidance. Full binary upload path requires audio source (YT download or user upload in follow-up PR).

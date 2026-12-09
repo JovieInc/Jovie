@@ -14,13 +14,16 @@ vi.mock('@/lib/db', () => ({
   db: { update: vi.fn(() => ({ set: mockSet })) },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mockCaptureError }));
+vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => null) }));
 vi.mock('@ai-sdk/gateway', () => ({ createGateway: vi.fn() }));
 
 import {
   AI_GATEWAY_DAILY_SPEND_ALERT_USD,
   formatGatewaySpendNotes,
+  GatewayDailyCapExceededError,
   getDailyGatewaySpend,
   recordDailyGatewaySpend,
+  reserveGatewayInferenceSpend,
 } from '@/lib/ai/gateway-spend';
 
 const NOW = new Date('2026-09-26T00:05:00.000Z');
@@ -170,5 +173,24 @@ describe('AI Gateway daily spend', () => {
   it('does not alert under budget', async () => {
     await recordDailyGatewaySpend(NOW, reporter({ cost: 1, inputTokens: 2 }));
     expect(mockCaptureError).not.toHaveBeenCalled();
+  });
+
+  it('skips gateway inference reservation when Redis is unavailable outside production', async () => {
+    await expect(
+      reserveGatewayInferenceSpend(0.01, NOW)
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe('reserveGatewayInferenceSpend', () => {
+  it('throws when Redis denies the reservation', async () => {
+    const evalMock = vi.fn(async () => [0, 24.5]);
+    const { getRedis } = await import('@/lib/redis');
+    vi.mocked(getRedis).mockReturnValue({ eval: evalMock } as never);
+
+    await expect(reserveGatewayInferenceSpend(1, NOW)).rejects.toBeInstanceOf(
+      GatewayDailyCapExceededError
+    );
+    expect(evalMock).toHaveBeenCalled();
   });
 });
