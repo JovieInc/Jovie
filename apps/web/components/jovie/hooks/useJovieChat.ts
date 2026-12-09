@@ -91,6 +91,7 @@ import {
   TITLE_POLL_MAX_DURATION_MS,
   toError,
 } from './chat-controller-helpers';
+import { useChatMarkdownWarmup } from './useChatMarkdownWarmup';
 import { composeMessage, useChipTray } from './useChipTray';
 import { createComposerDraft, useComposerDraft } from './useComposerDraft';
 
@@ -249,6 +250,7 @@ export function useJovieChatController({
   pinnedOpportunity = null,
   chatMode,
 }: UseJovieChatOptions) {
+  useChatMarkdownWarmup();
   // The operator session is not a creator conversation or a customer cache key.
   const conversationId = chatMode === 'ov' ? null : requestedConversationId;
   const recoveryContext = useMemo(
@@ -631,6 +633,7 @@ export function useJovieChatController({
         role: string;
         content: string;
         toolCalls?: unknown;
+        attachments?: FileUIPart[] | null;
         createdAt: string;
         clientMessageId?: string | null;
         turnId?: string | null;
@@ -638,7 +641,11 @@ export function useJovieChatController({
       }): ChatTimelineServerMessage => ({
         id: msg.id,
         role: msg.role as 'user' | 'assistant',
-        parts: hydratePersistedMessageParts(msg.content, msg.toolCalls),
+        parts: hydratePersistedMessageParts(
+          msg.content,
+          msg.toolCalls,
+          msg.attachments
+        ),
         createdAt: new Date(msg.createdAt),
         clientMessageId: msg.clientMessageId ?? null,
         turnId: msg.turnId ?? null,

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { UIMessage } from 'ai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetComposerDraftStoreForTests } from '@/lib/chat/composer-draft-store';
@@ -13,6 +13,7 @@ import {
 } from './useJovieChat';
 
 const h = vi.hoisted(() => ({
+  conversationData: vi.fn(),
   send: vi.fn(),
   stop: vi.fn(),
   onError: undefined as undefined | ((error: Error) => void),
@@ -71,7 +72,7 @@ vi.mock('@/lib/queries', () => ({
     },
   },
   useChatConversationQuery: () => ({
-    data: undefined,
+    data: h.conversationData(),
     isLoading: false,
     isError: false,
     error: null,
@@ -87,8 +88,51 @@ describe('chat attachment recovery', () => {
     sessionStorage.removeItem(PENDING_CHAT_PROMPT_KEY);
     h.send.mockReset().mockResolvedValue(undefined);
     h.stop.mockReset();
+    h.conversationData.mockReset();
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('restores a sent image and video in a freshly mounted conversation', async () => {
+    const attachments = [
+      {
+        type: 'file',
+        mediaType: 'image/png',
+        url: 'https://store.public.blob.vercel-storage.com/still.png',
+        filename: 'still.png',
+      },
+      {
+        type: 'file',
+        mediaType: 'video/mp4',
+        url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+        filename: 'clip.mp4',
+      },
+    ];
+    h.conversationData.mockReturnValue({
+      conversation: { id: 'saved-thread', title: null },
+      messages: [
+        {
+          id: 'saved-message',
+          role: 'user',
+          content: '',
+          attachments,
+          createdAt: '2026-12-06T00:00:00.000Z',
+        },
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useJovieChat({
+        profileId: 'creator-profile',
+        conversationId: 'saved-thread',
+      })
+    );
+
+    await waitFor(() =>
+      expect(result.current.messages).toEqual([
+        expect.objectContaining({ role: 'user', parts: attachments }),
+      ])
+    );
+  });
 
   it.each(['', 'Review the attached document'])(
     'retries a creator attachment with its original text (%s)',

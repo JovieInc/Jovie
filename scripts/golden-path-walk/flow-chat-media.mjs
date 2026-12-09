@@ -1,12 +1,13 @@
 // Chat media smoke: the returning canary signs in, attaches a still image and
 // a short H.264 MP4 to one chat message, sends it, and checks that the image
-// renders in the transcript, the video plays in the media canvas (its clock
+// renders after reload, the video plays in the media canvas (its clock
 // advances), and the reply arrives without an error. The conversation is
 // deleted at the end, so a run leaves no chat behind.
 //
 //   FLOW=./flow-chat-media.mjs EMAIL=browse-ready+clerk_test@jov.ie \
 //     BROWSER_CHANNEL=chrome node scripts/golden-path-walk/walk.mjs
 //
+// Add MOBILE=1 to repeat at the mobile viewport.
 // Use Google Chrome (BROWSER_CHANNEL=chrome): Playwright's bundled Chromium
 // has no H.264 decoder, and real uploads are mostly H.264.
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -163,6 +164,12 @@ export default async function flowChatMedia({
     const chatError = alerts.find(t => /went wrong|try again|error/iu.test(t));
     if (chatError) throw new Error(`chat reply failed: ${chatError}`);
     await snap('message sent with image and video', { conversationId });
+
+    if (!conversationId) throw new Error('sent chat has no conversation URL');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await imageChip.waitFor({ state: 'visible', timeout: 30000 });
+    await videoChip.waitFor({ state: 'visible', timeout: 30000 });
+    await snap('image and video remain after reload', { conversationId });
 
     // Image: the chip thumbnail and its preview load real pixels.
     await imageChip.click();

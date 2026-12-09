@@ -7,9 +7,10 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { queryKeys } from '@/lib/queries';
+import { AssistantMessageText } from './AssistantMessageText';
 import { EntityChipPopover } from './EntityChipPopover';
 import { EntityResolutionProvider } from './EntityResolutionProvider';
 import { TokenizedText } from './TokenizedText';
@@ -17,22 +18,6 @@ import { TokenizedText } from './TokenizedText';
 vi.mock('./ChatMarkdown', () => ({
   ChatMarkdown: ({ content }: { content: string }) => <span>{content}</span>,
 }));
-
-let AssistantMessageText: typeof import('./AssistantMessageText').AssistantMessageText;
-
-beforeAll(async () => {
-  // Run the module's idle warm-up while Vitest can still resolve its mock.
-  vi.stubGlobal('requestIdleCallback', (callback: () => void) => {
-    callback();
-    return 1;
-  });
-  try {
-    ({ AssistantMessageText } = await import('./AssistantMessageText'));
-    await vi.dynamicImportSettled();
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
 
 const key = queryKeys.releases.matrix('creator-a');
 function release(title: string, profileId = 'creator-a'): ReleaseViewModel {

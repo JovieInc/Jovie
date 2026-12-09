@@ -89,6 +89,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       id: message.id,
       role: message.role,
       content: message.content,
+      attachments: message.attachments,
       clientMessageId: message.clientMessageId,
       turnId: message.turnId,
       createdAt: message.createdAt,

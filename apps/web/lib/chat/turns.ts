@@ -61,10 +61,7 @@ const chatTurnCoreColumns = {
   completedAt: chatTurns.completedAt,
 } as const;
 
-/**
- * Stable chat_messages columns that predate script/source attribution
- * (`assistant_source` / `script_line_key` from 0067).
- */
+// Keep script/source attribution columns out of the core message projection.
 const chatMessageCoreColumns = {
   id: chatMessages.id,
   conversationId: chatMessages.conversationId,
@@ -72,6 +69,7 @@ const chatMessageCoreColumns = {
   clientMessageId: chatMessages.clientMessageId,
   role: chatMessages.role,
   content: chatMessages.content,
+  attachments: chatMessages.attachments,
   toolCalls: chatMessages.toolCalls,
   createdAt: chatMessages.createdAt,
 } as const;
@@ -100,6 +98,7 @@ type ChatMessageCoreRow = {
   readonly clientMessageId: string | null;
   readonly role: ChatMessage['role'];
   readonly content: string;
+  readonly attachments: ChatMessage['attachments'];
   readonly toolCalls: ChatMessage['toolCalls'];
   readonly createdAt: Date;
 };
@@ -136,6 +135,7 @@ function ephemeralAssistantMessage(input: {
     clientMessageId: null,
     role: 'assistant',
     content: input.content,
+    attachments: null,
     toolCalls:
       input.toolCalls && input.toolCalls.length > 0 ? input.toolCalls : null,
     assistantSource: null,
@@ -249,6 +249,7 @@ export async function reserveChatTurn(input: {
   readonly source: ChatTurnSource;
   readonly toolIntent?: string | null;
   readonly userMessage: string;
+  readonly attachments?: ChatMessage['attachments'];
   readonly userId: string;
   readonly creatorProfileId: string;
   readonly audience: ConversationAudience;
@@ -368,13 +369,9 @@ export async function reserveChatTurn(input: {
 
   const insertedTurn = toChatTurn(insertedTurnRow);
 
-  // Insert the user message paired to the new turn. We always pass a
-  // `clientMessageId` (falling back to the `clientTurnId` when the caller
-  // omits one) so the partial unique index
-  // `idx_chat_messages_conversation_client_message_unique` covers retried
-  // user messages. A bare insert here would otherwise let a retry against a
-  // freshly-reserved turn double-write the user row (JOV-2275 incident
-  // shape: 51,948 duplicate rows for a single conversation).
+  // Fall back to clientTurnId so the partial unique index always covers
+  // retried user messages (JOV-2275). The same row stores the text and media.
+  // Index: idx_chat_messages_conversation_client_message_unique.
   await db
     .insert(chatMessages)
     .values({
@@ -383,6 +380,7 @@ export async function reserveChatTurn(input: {
       clientMessageId: input.clientMessageId ?? input.clientTurnId,
       role: 'user',
       content: input.userMessage,
+      attachments: input.attachments,
       createdAt: now,
     })
     .onConflictDoNothing({

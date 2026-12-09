@@ -371,6 +371,53 @@ describe('POST /api/chat guard wiring', () => {
     expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
   });
 
+  it('reserves the current image and video even when the message has no text', async () => {
+    const attachments = [
+      {
+        type: 'file',
+        mediaType: 'image/png',
+        url: 'https://store.public.blob.vercel-storage.com/still.png',
+        filename: 'still.png',
+      },
+      {
+        type: 'file',
+        mediaType: 'video/mp4',
+        url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+        filename: 'clip.mp4',
+      },
+    ];
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'creator' },
+      profile: { id: PROFILE_ID },
+    });
+    hoisted.reserveChatTurnMock.mockResolvedValueOnce({
+      outcome: 'duplicate_in_progress',
+      conversationId: 'saved-thread',
+      turn: { id: 'saved-turn' },
+    });
+
+    const response = await POST(
+      chatRequest(
+        validBody({
+          clientTurnId: 'turn-with-media',
+          messages: [
+            {
+              id: 'earlier',
+              role: 'user',
+              parts: [{ ...attachments[0], filename: 'earlier.png' }],
+            },
+            { id: 'current', role: 'user', parts: attachments },
+          ],
+        })
+      )
+    );
+
+    expect(response.status).toBe(409);
+    expect(hoisted.reserveChatTurnMock).toHaveBeenCalledWith(
+      expect.objectContaining({ userMessage: '', attachments })
+    );
+  });
+
   it('returns 400 before charging rate-limit quota when neither profileId nor artistContext is provided', async () => {
     const response = await POST(
       chatRequest(validBody({ profileId: undefined }))

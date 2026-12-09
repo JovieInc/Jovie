@@ -1,4 +1,9 @@
-import type { Experimental_DownloadFunction, ModelMessage } from 'ai';
+import type {
+  Experimental_DownloadFunction,
+  FileUIPart,
+  ModelMessage,
+  UIMessage,
+} from 'ai';
 import { CHAT_MODELS_WITH_FILE_INPUT } from '@/lib/constants/ai-models';
 import { UPLOADABLE_FILE_CONTENT_TYPES } from '@/lib/media/file-policy';
 
@@ -170,4 +175,24 @@ export function describeAttachmentsForTextOnlyModel(
     });
     return changed ? ({ ...message, content } as ModelMessage) : message;
   });
+}
+
+/** Keep only the display fields of validated media parts on the current turn. */
+export function extractLastUserMediaAttachments(
+  messages: readonly UIMessage[]
+): FileUIPart[] {
+  const message = messages.findLast(candidate => candidate.role === 'user');
+  return (message?.parts ?? [])
+    .filter(
+      (part): part is FileUIPart =>
+        part.type === 'file' &&
+        (part.mediaType.startsWith('image/') ||
+          part.mediaType.startsWith('video/'))
+    )
+    .map(({ url, mediaType, filename }) => ({
+      type: 'file',
+      url,
+      mediaType,
+      ...(typeof filename === 'string' ? { filename } : {}),
+    }));
 }

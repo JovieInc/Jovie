@@ -30,6 +30,12 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
       screen.getByTestId('chat-tool-result-render-fixture')
     );
     expect(thread.getByText('Show me the revenue trend.')).toBeInTheDocument();
+    expect(
+      thread.getByTestId('image-attachment-chip-trigger')
+    ).toHaveTextContent('low-sun.webp');
+    expect(
+      thread.getByTestId('video-attachment-chip-trigger')
+    ).toHaveTextContent('jovie-demo.mp4');
     expect(await thread.findByTestId('entity-mention-span')).toHaveTextContent(
       'Northstar Records'
     );
