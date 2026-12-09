@@ -28,7 +28,7 @@ export function CostToDeliver({
     <section aria-labelledby='cost-to-deliver-heading' className='space-y-3'>
       <h2
         id='cost-to-deliver-heading'
-        className='text-base font-semibold text-primary-token'
+        className='line-clamp-2 text-balance text-base font-semibold text-primary-token'
       >
         Cost To Deliver
       </h2>
@@ -70,11 +70,11 @@ export function CostToDeliver({
                 delivery.successfulAgentOutcomes ?? 'Unknown',
               ],
               [
-                'Neon billed cost per active workspace',
+                'Neon invoice cost per active workspace',
                 money(delivery.centsPerWorkspace),
               ],
               [
-                'Neon billed cost per successful outcome',
+                'Neon invoice cost per successful outcome',
                 money(delivery.centsPerOutcome),
               ],
             ].map(([label, value]) => (
