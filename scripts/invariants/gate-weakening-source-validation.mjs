@@ -7,7 +7,7 @@ function textOf(value) {
   return value ?? '';
 }
 
-/** @param {import('./gate-weakening-detector.mjs').GateConfig} config @param {{ path: string, before: string | null, after: string | null }} file @param {(kind: string, detail: string) => void} add */
+/** @param {{ sourceValidationPath: string, sourceValidationStepRenames?: Record<string, string> }} config @param {{ path: string, before: string | null, after: string | null }} file @param {(kind: string, detail: string) => void} add */
 export function inspectSourceValidationStepRemovals(config, file, add) {
   if (file.path !== config.sourceValidationPath) return;
   const beforeSteps = stepNames(file.before);
