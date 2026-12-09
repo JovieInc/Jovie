@@ -263,12 +263,12 @@ describe('JOV-INV-045 gate-weakening detector', () => {
     };
     try {
       git(['init', '-b', 'main']);
-      writeFileSync(join(dir, 'a.test.ts'), "it('works', () => {});\n");
-      git(['add', 'a.test.ts']);
+      writeFileSync(join(dir, 'a.ts'), "export const works = () => {};\n");
+      git(['add', 'a.ts']);
       git(['commit', '-m', 'base']);
       git(['checkout', '-b', 'pr']);
-      writeFileSync(join(dir, 'a.test.ts'), "it.skip('works', () => {});\n");
-      git(['add', 'a.test.ts']);
+      writeFileSync(join(dir, 'a.ts'), "it.skip('works', () => {});\n");
+      git(['add', 'a.ts']);
       git(['commit', '-m', 'skip']);
       assert.ok(evaluateGateWeakening(loadDiffFiles(dir, 'main'), config).some(item => item.kind === 'test-skip'));
       const failed = run(['--check'], { GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_REF: 'main' }, dir);
