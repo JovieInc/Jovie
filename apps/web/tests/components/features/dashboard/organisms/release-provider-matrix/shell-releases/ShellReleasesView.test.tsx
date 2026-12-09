@@ -131,8 +131,16 @@ vi.mock(
 vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/SmartLinkGateBanner',
   () => ({
-    SmartLinkGateBanner: ({ mode }: { mode: string }) => (
-      <div data-testid={`smart-link-gate-banner-${mode}`} />
+    SmartLinkGateBanner: ({
+      mode,
+      upcomingReleaseTitle,
+    }: {
+      mode: string;
+      upcomingReleaseTitle?: string;
+    }) => (
+      <div data-testid={`smart-link-gate-banner-${mode}`}>
+        {upcomingReleaseTitle}
+      </div>
     ),
   })
 );
@@ -891,7 +899,7 @@ describe('ShellReleasesView', () => {
       ).not.toBeInTheDocument();
       expect(
         await screen.findByTestId('smart-link-gate-banner-unreleased')
-      ).toBeInTheDocument();
+      ).toHaveTextContent('Upcoming Drop');
     });
 
     it('locks releases beyond smartLinksLimit with cap reason', () => {

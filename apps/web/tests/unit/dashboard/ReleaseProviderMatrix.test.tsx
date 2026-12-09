@@ -307,7 +307,15 @@ vi.mock(
 vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/SmartLinkGateBanner',
   () => ({
-    SmartLinkGateBanner: () => null,
+    SmartLinkGateBanner: ({
+      upcomingReleaseTitle,
+    }: {
+      upcomingReleaseTitle?: string;
+    }) => (
+      <aside aria-label='Upcoming Release Preview'>
+        {upcomingReleaseTitle}
+      </aside>
+    ),
   })
 );
 
@@ -567,6 +575,31 @@ describe('ReleaseProviderMatrix', () => {
   });
 
   describe('conditional rendering', () => {
+    it('passes the upcoming release, not an already released title, to the smart link upgrade prompt', async () => {
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        isPro: false,
+        canAccessFutureReleases: false,
+      });
+      const releaseDate = new Date(Date.now() + 7 * 86_400_000).toISOString();
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[
+            makeRelease('released'),
+            { ...makeRelease('upcoming'), releaseDate },
+          ]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+      expect(
+        await screen.findByRole('complementary', {
+          name: 'Upcoming Release Preview',
+        })
+      ).toHaveTextContent('Test Release upcoming');
+    });
+
     it('shows empty state when not connected and no releases', async () => {
       renderWithProviders(
         <ReleaseProviderMatrix
