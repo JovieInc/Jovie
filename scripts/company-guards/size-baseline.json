@@ -1053,7 +1053,7 @@
   "scripts/lib/__tests__/merge-group-local-evidence.test.mjs": 513,
   "scripts/lib/__tests__/merge-group-member-policy.test.mjs": 1565,
   "scripts/lib/__tests__/merge-group-victim-rearm.test.mjs": 924,
-  "scripts/lib/__tests__/merge-group-workflow-contract.test.mjs": 4960,
+  "scripts/lib/__tests__/merge-group-workflow-contract.test.mjs": 4967,
   "scripts/lib/__tests__/merge-queue-backend.test.mjs": 3576,
   "scripts/lib/__tests__/merge-queue-guard.test.mjs": 3030,
   "scripts/lib/__tests__/mesh-current-wire.test.mjs": 670,
@@ -1221,5 +1221,5 @@
   "workers/mesh-hub/src/mailbox.ts": 620,
   "workers/mesh-hub/src/registry.ts": 567,
   "workers/observability-ingest/src/audit/index.ts": 745,
-  "workers/observability-ingest/src/knowledge/index.test.mjs": 549
+  "workers/observability-ingest/src/knowledge/index.test.mjs": 555
 }

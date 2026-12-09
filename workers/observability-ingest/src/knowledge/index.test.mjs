@@ -533,15 +533,21 @@ test('existing CI lane selects and runs Worker checks', () => {
       'workers/observability-ingest/src/knowledge/index.ts',
     ]).selectedLanes.includes('web')
   );
+  const repoRoot = new URL('../../../..', import.meta.url);
+  const matrix = readFileSync(
+    new URL('scripts/ci/storybook-surface-matrix.mjs', repoRoot),
+    'utf8'
+  );
   const ci = readFileSync(
-    new URL('../../../../.github/workflows/ci.yml', import.meta.url),
+    new URL('.github/workflows/ci.yml', repoRoot),
     'utf8'
   );
   assert.ok(
-    ci.includes(
+    matrix.includes(
       'pnpm --filter @jovie/observability-ingest typecheck && pnpm --filter @jovie/observability-ingest test'
     )
   );
+  assert.ok(ci.includes('node scripts/ci/storybook-surface-matrix.mjs'));
   const pkg = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
   );

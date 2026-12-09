@@ -45,7 +45,35 @@ function run(argv) {
   });
 }
 
-const LOCAL = ['scripts/preflight-changed.mjs', '--hook', '--fast'];
+function resolveOpenPrNumber(cwd = process.cwd()) {
+  const r = spawnSync(
+    'node',
+    [
+      'packages/api-client/cli.ts',
+      'gh',
+      '--priority',
+      'default',
+      '--',
+      'pr',
+      'view',
+      '--json',
+      'number',
+      '-q',
+      '.number',
+    ],
+    { cwd, encoding: 'utf8', timeout: 30_000 }
+  );
+  const number = r.stdout.trim();
+  return /^\d+$/.test(number) ? number : null;
+}
+
+const openPrNumber = resolveOpenPrNumber();
+const LOCAL = [
+  'scripts/preflight-changed.mjs',
+  '--hook',
+  '--fast',
+  ...(openPrNumber ? ['--pr', openPrNumber] : []),
+];
 
 function gemLoad() {
   const r = spawnSync(

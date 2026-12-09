@@ -57,6 +57,10 @@ import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-histo
 import { registerForkPrGateSecurityTests } from './fork-pr-gate-contract.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
+const STORYBOOK_SURFACE_MATRIX_SOURCE = readFileSync(
+  resolve(REPO_ROOT, 'scripts/ci/storybook-surface-matrix.mjs'),
+  'utf8'
+);
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
 const RAW_CI_WORKFLOW = readFileSync(CI_WORKFLOW_PATH, 'utf8');
 const CI_WORKFLOW = readCiWorkflowShellSource(CI_WORKFLOW_PATH);
@@ -1220,6 +1224,7 @@ describe('merge_group workflow contract', () => {
     );
     expect(buildLayout).not.toContain('@jovie/extension');
     const surfaces = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
+    expect(surfaces).toContain('node scripts/ci/storybook-surface-matrix.mjs');
     for (const check of [
       '@jovie/extension typecheck',
       '@jovie/extension test',
@@ -1227,7 +1232,9 @@ describe('merge_group workflow contract', () => {
       '@jovie/observability-ingest typecheck',
       '@jovie/observability-ingest test',
     ]) {
-      expect(surfaces).toContain(`pnpm --filter ${check}`);
+      expect(STORYBOOK_SURFACE_MATRIX_SOURCE).toContain(
+        `pnpm --filter ${check}`
+      );
     }
     expect(unitTests).toContain(
       `shard: [${Array.from({ length: 14 }, (_, i) => `'${i + 1}/14'`).join(', ')}, 'packages/ui']`
@@ -2680,14 +2687,16 @@ ${selectedGateScript}`,
 
   it('fails closed unless every changed component renders in live Storybook on the exact merge-group diff', () => {
     const buildLayout = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
-    const certification = buildLayout.indexOf(
-      'node "$GITHUB_WORKSPACE/scripts/component-merge-group-storybook-cert.mjs"'
+    const certification = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
+      'component-merge-group-storybook-cert.mjs'
     );
-    const geometry = buildLayout.indexOf(
+    const geometry = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
       'pnpm exec playwright test',
       certification
     );
-
+    expect(buildLayout).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
+    );
     expect(buildLayout).toContain(
       'MERGE_GROUP_DIFF_BASE_SHA: ${{ needs.ci-path-changes.outputs.path_diff_base_sha }}'
     );
@@ -2703,11 +2712,11 @@ ${selectedGateScript}`,
     expect(PATH_CHANGES_SCRIPT).toContain(
       'echo "path_diff_base_sha=$PATH_DIFF_BASE_SHA" >> "$GITHUB_OUTPUT"'
     );
-    expect(buildLayout).not.toContain(
+    expect(STORYBOOK_SURFACE_MATRIX_SOURCE).not.toContain(
       'component-merge-group-storybook-cert.mjs" || true'
     );
     expect(certification).toBeGreaterThanOrEqual(0);
-    expect(certification).toBeLessThan(geometry);
+    expect(geometry).toBeGreaterThan(certification);
   });
 
   it('executes only the exact changed-component rendered phase for merge groups', () => {
