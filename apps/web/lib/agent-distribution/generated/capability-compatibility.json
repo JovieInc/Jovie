@@ -3,7 +3,7 @@
   "capabilities": [
     {
       "capabilityId": "public-music-identity",
-      "capabilityRevisionDigest": "335a8e4c7b3f725d30d2f363172425e6e5c3c67c1d10538bd29227cf03be8ad6",
+      "capabilityRevisionDigest": "21aa61cc1f2404812dc3a1e977f9feb2b2733d42d0b9c4035449dd7684dd2064",
       "executionContractDigest": "5fe7e30f12cdf656f46d3868adc39baa1de38dfbcc476b28f728d4b810ab9616",
       "channels": [
         {
@@ -42,7 +42,7 @@
     },
     {
       "capabilityId": "release-launch",
-      "capabilityRevisionDigest": "cb08a8bf6c240b3e185de700be93629c4ae049efcf903892698e621c419a3246",
+      "capabilityRevisionDigest": "88ade577d5cc88cccefaa01faac8c7930de89dda96b69dc603fb8aee95b99051",
       "executionContractDigest": "af7e50ecc232381793f081200f2d1c0222f79bd2d88d281b5a79c804dc8712bb",
       "channels": [
         {

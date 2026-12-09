@@ -301,6 +301,42 @@ describe('visual routing before dependency setup', () => {
     expect(gate.status).toBe(1);
   });
 
+  it('classifies capability contract, compiler, and report files as non-rendering', async () => {
+    const router = join(
+      repoRoot,
+      '.github/scripts/pr-visual-capture-surfaces.mjs'
+    );
+    const { routeChangedFiles } = await import(pathToFileURL(router).href);
+    const distributionPaths = [
+      'apps/web/lib/agent-acquisition/api.ts',
+      'apps/web/lib/agent-acquisition/draft-tool-descriptors.ts',
+      'apps/web/lib/agent-distribution/capability-candidate.ts',
+      'apps/web/lib/agent-distribution/capability-compatibility.ts',
+      'apps/web/lib/agent-distribution/capability-contract.ts',
+      'apps/web/lib/agent-distribution/distribution-io.ts',
+      'apps/web/lib/agent-distribution/generated/capability-compatibility.json',
+    ];
+    expect(routeChangedFiles(distributionPaths)).toMatchObject({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+    });
+    expect(routeChangedFiles([...distributionPaths, uiPath])).toMatchObject({
+      shouldReview: true,
+      routes: ['/'],
+    });
+    const unclassified =
+      'apps/web/lib/agent-distribution/distribution-panel.tsx';
+    expect(
+      routeChangedFiles([...distributionPaths, unclassified])
+    ).toMatchObject({
+      shouldReview: true,
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [{ file: unclassified, reason: 'unsupported-surface' }],
+    });
+  });
+
   it('requires a matching dark iPhone screenshot at the routed head', () => {
     const setup = fixture('photos');
     const result = route(setup);

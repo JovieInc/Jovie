@@ -56,7 +56,10 @@ export interface ResolvedCapabilityContract {
   readonly declaration: CapabilityDistributionDeclaration;
   readonly execution: ResolvedCapabilityExecution;
   readonly productPolicy: Readonly<
-    Pick<CapabilityDefinition, 'maturity' | 'access' | 'publication'>
+    Pick<
+      CapabilityDefinition,
+      'maturity' | 'access' | 'publication' | 'entitlementKeys'
+    >
   >;
   readonly capabilityRevisionDigest: string;
   readonly executionContractDigest: string;
@@ -161,6 +164,7 @@ export function resolveCapabilityContract(
     access,
     publication,
     maturity,
+    entitlementKeys,
   } = DistributableCapabilitySchema.parse({ id: capabilityId, ...capability });
 
   const execution = resolveCapabilityExecution(declaration.execution);
@@ -187,7 +191,7 @@ export function resolveCapabilityContract(
     capabilityId,
     declaration,
     execution,
-    productPolicy: { access, publication, maturity },
+    productPolicy: { access, publication, maturity, entitlementKeys },
   };
   return freezeSnapshot({ ...snapshot, ...digestCapabilityContract(snapshot) });
 }
