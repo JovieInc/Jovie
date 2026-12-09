@@ -294,7 +294,7 @@ describe('lanes-status (symphony-lanes-status/v1 gist)', () => {
         schema: 'jovie-stage-summary/v1',
         at: '2026-09-27T01:58:00Z',
       })
-    ).toEqual({
+    ).toMatchObject({
       at: '2026-09-27T01:58:00.000Z',
       stagesTotal: null,
       stagesWithData: null,

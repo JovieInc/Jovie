@@ -352,7 +352,7 @@ export function parseDeliverySummary(value: unknown): DeliverySummary {
     lanes: block(
       deliveryLanesSchema,
       record.lanes,
-      empty.lanes
+      empty.lanes as z.infer<typeof deliveryLanesSchema>
     ) as DeliveryLanes,
     merges: block(deliveryMergesSchema, record.merges, empty.merges),
     mergeQueueDepth: block(
