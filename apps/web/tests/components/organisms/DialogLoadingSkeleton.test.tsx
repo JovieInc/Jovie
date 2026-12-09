@@ -7,6 +7,7 @@ import { expectFlatState } from '@/tests/utils/flat-state';
 vi.mock('@/components/organisms/Dialog', () => ({
   Dialog: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DialogBody: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
 describe('DialogLoadingSkeleton', () => {
