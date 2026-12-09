@@ -55,21 +55,6 @@ export const musicResolveOutputSchema = z
     ),
     confidence: z.number().min(0).max(1),
     provenance: z.record(z.string(), z.string()),
-    /** A degraded entry means absence was never proven by that provider. */
-    providerStatus: z
-      .record(
-        z.string(),
-        z.enum([
-          'ok',
-          'not_found',
-          'rate_limited',
-          'upstream_error',
-          'timeout',
-          'aborted',
-          'skipped',
-        ])
-      )
-      .optional(),
     candidateCount: z.number().int().nonnegative(),
     artistMetadata: coreArtistMetadataSchema.optional(),
   })

@@ -52,7 +52,7 @@ describe('resolveInHouse degradation reporting', () => {
     );
 
     expect(result.status).toBe('upstream_error');
-    expect(result.providerStatus).toEqual({ apple_music: 'rate_limited' });
+    expect(health.statuses()).toEqual({ apple_music: 'rate_limited' });
   });
 
   it('keeps no_match when every provider answered honestly', async () => {
@@ -65,7 +65,6 @@ describe('resolveInHouse degradation reporting', () => {
     );
 
     expect(result.status).toBe('no_match');
-    expect(result.providerStatus).toEqual({ apple_music: 'not_found' });
   });
 
   it('keeps a resolved answer while still exposing a degraded sibling', async () => {
@@ -96,7 +95,7 @@ describe('resolveInHouse degradation reporting', () => {
     );
 
     expect(result.status).toBe('resolved');
-    expect(result.providerStatus).toEqual({ deezer: 'timeout' });
+    expect(health.statuses()).toEqual({ deezer: 'timeout' });
   });
 
   it('leaves the source contract usable without a health ledger', async () => {
@@ -109,6 +108,5 @@ describe('resolveInHouse degradation reporting', () => {
       withoutHealth as InHouseSources
     );
     expect(result.status).toBe('no_match');
-    expect(result.providerStatus).toBeUndefined();
   });
 });

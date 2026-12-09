@@ -10,7 +10,7 @@ import {
   type InHouseSources,
   type ResolvedDspLink,
 } from './in-house-contracts';
-import { empty, finish, withProviderStatus } from './resolution-result';
+import { empty, finish, withHonestStatus } from './resolution-result';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
 export type {
@@ -482,7 +482,7 @@ export async function resolveInHouse(
         : query.kind === 'album'
           ? await resolveAlbum(query, active)
           : await resolveArtist(query, active);
-    return withProviderStatus(resolution, active.health);
+    return withHonestStatus(resolution, active.health);
   } catch {
     return empty(kind, 'upstream_error');
   }

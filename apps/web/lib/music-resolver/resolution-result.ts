@@ -8,7 +8,7 @@ import type {
 import type { ProviderHealth } from './provider-outcome';
 
 /**
- * `finish` collapses links to one per provider. `withProviderStatus` is the
+ * `finish` collapses links to one per provider. `withHonestStatus` is the
  * honesty gate: `no_match` is a claim about the world, earned only when every
  * provider answered.
  */
@@ -91,17 +91,11 @@ export function finish(
  * world. If any provider leg failed, we never earned that claim: report
  * `upstream_error` so a caller retries instead of trusting a false absence.
  */
-export function withProviderStatus(
+export function withHonestStatus(
   resolution: InHouseResolution,
   health: ProviderHealth | undefined
 ): InHouseResolution {
-  if (!health) return resolution;
-  const providerStatus = health.statuses();
-  const status =
-    resolution.status === 'no_match' && health.degraded()
-      ? 'upstream_error'
-      : resolution.status;
-  return Object.keys(providerStatus).length === 0
-    ? { ...resolution, status }
-    : { ...resolution, status, providerStatus };
+  return resolution.status === 'no_match' && health?.degraded()
+    ? { ...resolution, status: 'upstream_error' }
+    : resolution;
 }

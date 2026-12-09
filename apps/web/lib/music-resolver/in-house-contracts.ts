@@ -1,4 +1,4 @@
-import type { ProviderHealth, ProviderStatus } from './provider-outcome';
+import type { ProviderHealth } from './provider-outcome';
 
 export const PROVENANCE_CONFIDENCE = {
   input_url: 0.95,
@@ -36,8 +36,6 @@ export interface InHouseResolution {
   readonly confidence: number;
   readonly provenance: Readonly<Record<string, string>>;
   readonly candidateCount: number;
-  /** A degraded entry means that provider never proved absence. */
-  readonly providerStatus?: Readonly<Record<string, ProviderStatus>>;
   readonly artistMetadata?: ResolvedArtistMetadata;
 }
 
