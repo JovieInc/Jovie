@@ -99,15 +99,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/organisms/PlaylistDetailContent.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/organisms/RichTextEditor.tsx": [
       "ds-owner",
       "tokens",
