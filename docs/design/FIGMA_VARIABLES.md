@@ -69,11 +69,12 @@ Tokens board), then commit it. Shape:
 }
 ```
 
-Until a real snapshot lands (`variables` empty) the check
-prints "no Figma snapshot yet" and passes. Once it exists, a variable that is
-extra in Figma or has a different value fails the check. Only the modes listed
-in `modes` are compared, and code variables not in Figma yet (light mode, space,
-text sizes, size/*, radius none and pill) are warnings, not failures.
+The check requires a populated snapshot and compares values in each captured
+mode. Extra Figma variables, value differences, and new missing modes or
+variables fail the check. The existing gaps are listed by name in
+`docs/design/figma/figma-sync-baseline.json`. As Figma catches up, refresh the
+snapshot and delete the matching baseline entries in the same change. Resolved
+entries fail the check if they remain in the baseline.
 
 ## Frames back into code
 

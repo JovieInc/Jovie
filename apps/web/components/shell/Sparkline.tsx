@@ -1,17 +1,13 @@
 'use client';
 
+import { METRIC_COLOR, type MetricType } from '@jovie/ui/charts/line-chart';
 import {
   type MouseEvent as ReactMouseEvent,
   useId,
   useMemo,
   useRef,
 } from 'react';
-import {
-  DELTA_FILL,
-  DELTA_STROKE,
-  deltaSentiment,
-  type MetricPolarity,
-} from '@/lib/design/metric-tone';
+import type { MetricPolarity } from '@/lib/design/metric-tone';
 import {
   isMeasurement,
   SPARKLINE_HEIGHT,
@@ -28,13 +24,13 @@ export interface SparklineProps {
    * One observation per equal period. Use null for an unmeasured period.
    */
   readonly points: readonly (number | null)[];
-  /** Tone palette — tints the line, fill, and hover playhead. */
+  /** Direction metadata for existing callers. */
   readonly trend: SparklineTrend;
   /**
-   * Whether a rise is good news (ASR-041). The line is green only when it
-   * moves the good way. Defaults to higher-is-better.
+   * Direction metadata for existing callers.
    */
   readonly polarity?: MetricPolarity;
+  readonly metric?: MetricType;
   /**
    * `area` (default): filled track under the line.
    * `pulse`: line-only glance chart — no fill panel (Story First flat rail).
@@ -49,16 +45,12 @@ export interface SparklineProps {
   readonly className?: string;
 }
 
-// Colors come from the shared delta sentiment maps, which use the status
-// TEXT tokens (not the neon fills) so the line clears 3:1 in both modes.
 const PLAYHEAD_STROKE = 'var(--color-border-strong)';
 const POINT_OUTLINE = 'var(--color-bg-base)';
 
 /**
  * Sparkline — minimal area-under-line chart. Single SVG, no chart
- * library. Colors derive from a `trend` discriminator (`up` / `down` /
- * `flat`) so callers compute trend once and the chart paints itself
- * consistently.
+ * library. Data marks use the same colour for a metric in every direction.
  *
  * Hover is a mouse-only affordance; surface exact values in adjacent
  * `<Stat>` blocks so the chart isn't the sole source of truth for
@@ -76,8 +68,7 @@ const POINT_OUTLINE = 'var(--color-bg-base)';
  */
 export function Sparkline({
   points,
-  trend,
-  polarity = 'higher-is-better',
+  metric = 'other',
   variant = 'area',
   hoverIdx,
   onHover,
@@ -89,9 +80,7 @@ export function Sparkline({
     [points, variant]
   );
   const descriptionId = useId();
-  const sentiment = deltaSentiment(trend, polarity);
-  const stroke = DELTA_STROKE[sentiment];
-  const fill = DELTA_FILL[sentiment];
+  const stroke = METRIC_COLOR[metric];
   const strokeWidth = variant === 'pulse' ? 2 : 1.5;
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -131,7 +120,7 @@ export function Sparkline({
         {samplingNote ? `${ariaLabel}. ${samplingNote}` : ariaLabel}
       </title>
       <desc id={descriptionId}>{description}</desc>
-      {fillPath ? <path d={fillPath} fill={fill} /> : null}
+      {fillPath ? <path d={fillPath} fill={stroke} opacity={0.12} /> : null}
       {path ? (
         <path
           d={path}

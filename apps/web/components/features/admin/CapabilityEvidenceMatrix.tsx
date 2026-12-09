@@ -107,7 +107,7 @@ export function CapabilityEvidenceMatrix({
             value={<DeploymentValue record={record} />}
           />
           <ContentMetricRow
-            label='Configured Rollout'
+            label='Configured Gate'
             value={record.rollout.gate ?? 'Ungated'}
           />
           <ContentMetricRow
@@ -140,12 +140,6 @@ export function CapabilityEvidenceMatrix({
             : ''}
         </p>
         <div className='flex flex-wrap gap-3 text-2xs font-medium'>
-          <a
-            className='text-secondary-token hover:text-primary-token'
-            href={APP_ROUTES.ADMIN_FEATURES}
-          >
-            Feature registry →
-          </a>
           <a
             className='text-secondary-token hover:text-primary-token'
             href={APP_ROUTES.ADMIN_RELEASES}

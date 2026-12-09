@@ -82,8 +82,8 @@ describe('founder product page', () => {
       screen.getByRole('heading', { name: 'Evidence Gaps' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Inspect feature state →' })
-    ).toHaveAttribute('href', '/app/ov/features');
+      screen.queryByRole('link', { name: 'Inspect feature state →' })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Inspect release entities →' })
     ).toHaveAttribute('href', '/app/ov/releases');

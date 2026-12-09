@@ -1,5 +1,16 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
+import {
+  CREATOR_ROLES,
+  PERSON_FACT_VISIBILITIES,
+} from '@/lib/profile/person-facts/registry';
+
+export const creatorRoleEnum = pgEnum('creator_role', CREATOR_ROLES);
+export const personFactVisibilityEnum = pgEnum(
+  'person_fact_visibility',
+  PERSON_FACT_VISIBILITIES
+);
+
 // Creator & Profile Enums
 export const creatorTypeEnum = pgEnum('creator_type', [
   'artist',

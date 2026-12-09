@@ -204,17 +204,29 @@ test('Lane Fix Relay keeps every real-work trigger path', () => {
   assert.ok(relayRun[2] === 'completed', 'workflow_run types stay [completed]');
 });
 
-test('Main Red Eject keeps its full wake surface (2026-11-19 audit: no safe on: filter)', () => {
+test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', () => {
   const text = read('main-red-eject.yml');
-  // Every wake class is either real work (Main Health red/green, merge-group
-  // CI red, stuck/unmergeable queue heads) or the designed ~1/min Green Enroll
-  // dwell clock; the pull_request_target closed wake feeds the revert
-  // re-land. The gate job already drops no-op conclusions before any runner.
   const block = text.match(/\n {2}workflow_run:\n {4}workflows: \[(.*?)\]/);
   assert.ok(block, 'workflow_run subscription list exists');
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['CI', 'Main Health', 'Merge Queue Green Enroll']
+    ['CI', 'Main Health']
+  );
+  assert.match(
+    text,
+    /repository_dispatch:\n    types: \[clock_main_red_eject\]/
+  );
+  assert.match(
+    text,
+    /github\.event\.workflow_run\.event == 'merge_group' &&\s+github\.event\.workflow_run\.conclusion == 'failure'/
+  );
+  assert.match(
+    text,
+    /if \[\[ "\$EVENT" == repository_dispatch \]\]; then\s+age=.*\n\s+\(\( age > 2700 \)\)/
+  );
+  assert.match(
+    text,
+    /name: Free a stuck queue head\n\s+if: .*github\.event_name == 'repository_dispatch'/
   );
   assert.ok(text.includes('types: [closed]'));
   // Manual stuck-head / reopen commands and the plan/apply dispatches are

@@ -16,6 +16,7 @@ import type { Env } from './env.ts';
 import { MCP_IDENTITY } from './mcp.ts';
 import { type Api, handleMcpHttp } from './mcp-http.ts';
 import { type AgentEntry } from './registry.ts';
+import { readRequestText } from './request-body.ts';
 import { scanBody } from './scan.ts';
 
 export { Board } from './board-do.ts';
@@ -97,8 +98,7 @@ async function isAdmin(request: Request, env: Env): Promise<boolean> {
 }
 
 async function readJson(request: Request, maxBytes = 16_384): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > maxBytes) throw new HubError(413, 'body_too_large');
+  const text = await readRequestText(request, maxBytes);
   try {
     return JSON.parse(text);
   } catch {

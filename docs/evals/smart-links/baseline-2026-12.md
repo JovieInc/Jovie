@@ -1,6 +1,6 @@
 # Smart link resolution eval: baseline, December 2026
 
-JOV-16519. Changes to smart link resolution must meet [`scripts/smart-link-eval/fixtures/baseline.json`](../../../scripts/smart-link-eval/fixtures/baseline.json).
+JOV-16519. Changes to smart link resolution must meet [`scripts/smart-link-eval/fixtures/score-floor.json`](../../../scripts/smart-link-eval/fixtures/score-floor.json).
 
 **This baseline is an offline contract replay, not a live run:** on 2026-12-05 the build proxy returned 403 for every provider host, so no provider data could be fetched or checked.
 
@@ -41,7 +41,7 @@ catalogs.
 | Metric | Baseline |
 |---|---|
 | Input recognized | 100.0% (95/95) |
-| Correct identity (ISRC, artist, title) | 15.8% (15/95) |
+| Correct identity (ISRC, artist, title) | 34.7% (33/95), was 15.8% before the Deezer fixes |
 | Negatives rejected | 100.0% (5/5) |
 | Wrong-artist results (target 0) | 0 |
 | Latency p50 / p95 | 0.27 ms / 0.96 ms (replay only; not gated) |
@@ -50,11 +50,11 @@ catalogs.
 |---|---|---|---|
 | YouTube | 100.0% | 16.2% | 6 / 0 / 31 |
 | Tidal | 100.0% | 21.1% | 4 / 0 / 15 |
-| Deezer | 94.3% | 38.8% | 33 / 2 / 52 |
+| Deezer | 100.0% (was 94.3%) | 38.8% | 33 / 0 / 52 |
 | Spotify | skipped | skipped | |
 | Apple Music | skipped | skipped | |
 
-Correct identity by input: Deezer 15/19, every other input 0/19.
+Correct identity by input: Deezer 19/19, Spotify 3/19, Apple 4/19, YouTube 3/19, Tidal 4/19.
 
 ### Outages
 
@@ -75,16 +75,16 @@ url-rel.
 
 ## Failed cases and likely causes
 
-80 cases fail. Each one, with the provider responses that reproduce it, is in
+62 cases fail (80 before the Deezer fixes). Each one, with the provider responses that reproduce it, is in
 [`scripts/smart-link-eval/fixtures/regressions.json`](../../../scripts/smart-link-eval/fixtures/regressions.json).
 
 | Cases | What happens | Likely cause |
 |---|---|---|
 | `yt-01`…`yt-15`, `td-01`…`td-15` (30) | YouTube, YouTube Music and Tidal links parse, then fail with `upstream_failure` | `verifyCatalogUrl` (`verified-catalog.ts`) only knows Spotify, Apple and Deezer and throws `Catalog URL source unavailable` for any other provider. A provider-neutral fallback would cover them: a MusicBrainz URL lookup (`/ws/2/url?resource=…&inc=recording-rels`), then the recording's ISRCs, then the existing ISRC fan-out. |
 | `sp-01`…`sp-15` (15) | Spotify links fail with `upstream_failure` | With Spotify unavailable, `verifyCatalogUrl` throws. The same MusicBrainz URL fallback would keep Spotify links working through a Spotify outage. |
-| `sp-17`…`20`, `am-17`…`20`, `yt-17`…`20`, `td-17`…`20`, `dz-17`…`20` (20) | Bare ISRCs resolve to the right links, but the title is the ISRC itself and the artist is empty | In `in-house-sources.ts` `trackByIsrc`, Deezer and Spotify rows take their title and artist from the Apple row (`apple?.trackName ?? isrc`, `apple?.artistName ?? ''`), and `lookupDeezerByIsrc` drops Deezer's own title and artist. Without an Apple row the identity is lost. Carry each provider's own names, or take them from the MusicBrainz recording the ISRC lookup already fetches. |
+| `sp-17`…`20`, `am-17`…`20`, `yt-17`…`20`, `td-17`…`20`, `dz-17`…`20` (20) | Fixed: bare ISRCs lost their title and artist without an Apple row | `trackByIsrc` now falls back to Deezer's own title and artist. |
 | `am-01`…`am-15` (15) | Apple links resolve to the Apple link only, with no ISRC and no other providers | `verifyCatalogUrl` reads the ISRC from the iTunes lookup row, which (as replayed here, unverified) has no ISRC field. It returns `isrc: null`, and `resolveTrack` never fans out. Needs an ISRC source for Apple input: a MusicBrainz URL lookup, or a guarded name search that requires a second provider to confirm the ISRC. |
-| `sp-20`, `yt-20` (2) | A region-limited ISRC returns a Deezer link that is not playable in the US | `lookupDeezerByIsrc` ignores Deezer's `readable: false`, while the URL path rejects it. Check `readable` on the ISRC path too. Deezer reports `readable` for the caller's country, so the server's region decides it. |
+| `sp-20`, `yt-20` (2) | Fixed: a region-limited ISRC returned a Deezer link not playable in the US | `trackByIsrc` now drops a Deezer match with `readable: false`, as the URL path does. Deezer reports it for the server's country. |
 
 No wrong-artist result appeared, but only live recordings can produce one (an
 ISRC reused by another artist, a provider returning another recording).
@@ -98,7 +98,7 @@ node scripts/smart-link-eval/run.mjs --live --record     # free APIs, cached in 
 node scripts/smart-link-eval/run.mjs --offline --update-baseline  # raise the floor
 ```
 
-`--offline` exits 1 when a score falls below `scripts/smart-link-eval/fixtures/baseline.json` or
+`--offline` exits 1 when a score falls below `scripts/smart-link-eval/fixtures/score-floor.json` or
 `wrongArtist` rises; latency is reported, not gated. `--live` keeps to each
 provider's free rate limit (MusicBrainz 1/s, Deezer 150 ms, iTunes 3.1 s),
 caches every response and never gates. CI runs `run.test.mjs` in the

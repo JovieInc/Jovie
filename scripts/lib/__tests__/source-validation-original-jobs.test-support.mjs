@@ -4,6 +4,9 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
+import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -50,12 +53,7 @@ import { normalizeSecurityMigration } from './source-validation-security-migrati
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
-
-/** Serial → pooled disk-read step is an owned migration (same guards, first
- * failure wins). Normalize both sides so the deepEqual still pins everything
- * else on the unit job.
- * @param {Step} step
- */
+/** Normalize pooled disk-read migration for unit job deepEqual. @param {Step} step */
 function normalizeDiskReadStep(step) {
   if (!step?.run?.includes('SOURCE_GUARD_MODULE')) return step;
   assert.match(step.run, /selectSourceGuards/);
@@ -266,15 +264,20 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireContractParallelism: true,
     requireAffTipPack: true,
   });
-  baseline = normalizeParallelMigration(baseline);
+  baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = BRAND_STEP;
-  assertReferencePackStep(current.jobs.deterministic);
-  const owned = new Set([
+  const deterministicSteps = new Set([
     linear,
-    brand,
+    BRAND_STEP,
+    'Run deterministic brand safety scan',
+    'Set up Python for brand safety',
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
+    'Agent first-attempt invariants (advisory)',
+  ]);
+  assertReferencePackStep(current.jobs.deterministic);
+  const owned = new Set([
+    ...deterministicSteps,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
@@ -302,7 +305,10 @@ export function assertOriginalJobsRetained(current, baseline) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
-        ? normalizeReadyWidening(current.jobs[id], job, keep)
+        ? normalizeFleetEvidenceLookupFailure(
+            normalizeReadyWidening(current.jobs[id], job, keep),
+            job
+          )
         : current.jobs[id];
     const left =
       id === 'unit'
@@ -320,11 +326,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
       const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' &&
-          (name === linear ||
-            name === brand ||
-            name === DOCS_FIRST ||
-            name === REFERENCE_PACK_STEP)) ||
+        ((id === 'deterministic' && deterministicSteps.has(name)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
@@ -347,7 +349,6 @@ export function assertOriginalJobsRetained(current, baseline) {
         kept.length === added.length || firstLanding || intentionalRemoval,
         `${id}: ${name}`
       );
-      // The LFS pull's include may widen; its exact value is asserted below.
       if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
         continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
@@ -381,7 +382,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition),
+        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

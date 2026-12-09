@@ -289,8 +289,8 @@ export function checkTitleCaseHeadings(root = REPO_ROOT) {
 
 /**
  * ASR-041: dashboard color semantics. Accent marks actions and selection,
- * status colors mark status, and a delta is colored by sentiment (direction
- * combined with the metric's polarity) through apps/web/lib/design/metric-tone.ts.
+ * status colors mark status, metric tokens paint data marks, and metric text
+ * stays neutral.
  * Exact-line, shrink-only baseline in legacy-copies.json (`dashboardColor`).
  */
 export const DASHBOARD_COLOR_SCOPE =
@@ -298,13 +298,13 @@ export const DASHBOARD_COLOR_SCOPE =
 export const DASHBOARD_COLOR_RULES = Object.freeze([
   {
     id: 'direction-colored',
-    why: 'color a delta by sentiment via lib/design/metric-tone, not by direction',
+    why: 'keep delta text neutral through lib/design/metric-tone',
     pattern:
       /\b(?:up|down|rising|falling|increase|decrease)\s*:\s*['"`][^'"`]*\b(?:success|error|danger|destructive|green|red|emerald|rose)\b/u,
   },
   {
     id: 'direction-selector',
-    why: 'key delta CSS on data-sentiment, not data-direction',
+    why: 'keep delta text neutral for every direction',
     pattern: /\[data-direction=["'](?:up|down)["']\]/u,
   },
   {
@@ -316,6 +316,26 @@ export const DASHBOARD_COLOR_RULES = Object.freeze([
     id: 'accent-on-data',
     why: 'accent is for the primary action, selection, focus and links, not data',
     pattern: /\b(?:stroke|fill)\s*[=:]\s*['"`{][^'"`}]*--color-accent\b(?!-)/u,
+  },
+  {
+    id: 'series-paint',
+    why: 'paint the data series with its metric token',
+    pattern:
+      /\b(?:stroke|fill)\s*=\s*(?:\{\s*)?(['"])(?!none\1|transparent\1|var\(--metric-[\w-]+\)\1)(?:#[\da-f]+|[a-z]+|(?:var|rgba?|oklch|hsla?)\([^)]+\))\1/iu,
+    file: /(?:Chart|Sparkline)\.tsx$/u,
+  },
+  {
+    id: 'series-emphasis',
+    why: 'pass a metric type to the series',
+    pattern: /\bemphasis\s*:\s*true\b/u,
+    file: /(?:Chart|Sparkline)\.tsx$/u,
+  },
+  {
+    id: 'metric-text',
+    why: 'use neutral text for metric values and deltas',
+    pattern:
+      /\b(?:className|valueClassName|iconClassName)\s*=.*\btext-(?:accent|success|error|warning|info|destructive|green|emerald|red|rose|pink|purple|blue)(?:-[\w-]+)?\b/u,
+    file: /(?:ContentMetric\w*|PerformanceCard|\w*Delta)\.tsx$/u,
   },
   {
     id: 'decorative-color',
@@ -337,17 +357,27 @@ export const DASHBOARD_COLOR_RULES = Object.freeze([
 ]);
 
 function dashboardColorFiles(root) {
-  return execFileSync('git', ['ls-files', '--', 'apps/web'], {
-    maxBuffer: 256 * 1024 * 1024,
-    cwd: root,
-    encoding: 'utf8',
-  })
+  return execFileSync(
+    'git',
+    ['ls-files', '--', 'apps/web', 'packages/ui/charts'],
+    {
+      maxBuffer: 256 * 1024 * 1024,
+      cwd: root,
+      encoding: 'utf8',
+    }
+  )
     .trim()
     .split('\n')
     .filter(file => {
       if (/\.(?:test|spec|stories)\./u.test(file)) return false;
       if (file === 'apps/web/lib/design/metric-tone.ts') return false;
-      if (/\.(?:tsx|ts)$/u.test(file)) return DASHBOARD_COLOR_SCOPE.test(file);
+      if (/\.(?:tsx|ts)$/u.test(file))
+        return (
+          DASHBOARD_COLOR_SCOPE.test(file) ||
+          /(?:^packages\/ui\/charts\/|(?:Chart|Sparkline|Delta)\.tsx$)/u.test(
+            file
+          )
+        );
       return file === 'apps/web/styles/system-b-app.css';
     });
 }
@@ -357,7 +387,7 @@ export function findDashboardColorMisuse(root = REPO_ROOT) {
   for (const file of dashboardColorFiles(root)) {
     for (const line of readFileSync(join(root, file), 'utf8').split('\n')) {
       for (const rule of DASHBOARD_COLOR_RULES) {
-        if (rule.pattern.test(line))
+        if ((!rule.file || rule.file.test(file)) && rule.pattern.test(line))
           hits.push(`${rule.id} ${file}: ${line.trim()}`);
       }
     }

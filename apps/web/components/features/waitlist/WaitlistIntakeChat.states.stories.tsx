@@ -7,7 +7,7 @@ const ANSWERS = [
   'https://instagram.com/artist',
   null,
   null,
-  'A new single rollout',
+  'A new single launch',
   'Keeping assets organized',
   'Launch with less manual follow-up',
 ] as const;

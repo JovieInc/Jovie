@@ -98,3 +98,33 @@ export function normalizeCoverageMatrix(job) {
   delete normalized.strategy;
   return normalized;
 }
+
+/** @param {import('./source-validation-migration-constants.test-support.mjs').Workflow} baseline */
+export function withRouteJsAttribution(baseline) {
+  const expected = structuredClone(baseline);
+  const steps = expected.jobs.coverage.steps;
+  const index = steps.findIndex(
+    step => step.name === 'Enforce authed route initial JS budgets'
+  );
+  const path = '${{ runner.temp }}/route-js-attribution.json';
+  assert.ok(index >= 0, 'coverage budget guard');
+  steps[index] = {
+    ...steps[index],
+    id: 'route-js-budget',
+    env: { ...steps[index].env, ROUTE_JS_DIAGNOSTIC_ARTIFACT: path },
+  };
+  const retention = {
+    name: 'Retain route JS attribution',
+    if: "failure() && steps.route-js-budget.outcome == 'failure'",
+    uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+    with: {
+      name: 'route-js-attribution',
+      path,
+      'if-no-files-found': 'ignore',
+      'retention-days': 14,
+    },
+  };
+  if (steps[index + 1]?.name === retention.name) steps[index + 1] = retention;
+  else steps.splice(index + 1, 0, retention);
+  return expected;
+}

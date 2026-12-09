@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, ConfirmDialog } from '@jovie/ui';
-import { FileText, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
@@ -12,8 +12,10 @@ import {
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
-import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+
+import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
@@ -35,6 +37,7 @@ function DocumentEditor({
   onClose,
   onSaved,
   onStageChanged,
+  onReleaseChanged,
   onDraftStateChange,
 }: Readonly<{
   document: CreatorDocumentListItem;
@@ -46,6 +49,7 @@ function DocumentEditor({
     content: CreatorDocumentListItem['content'],
     plainText: string
   ) => void;
+  onReleaseChanged: (releaseId: string | null) => void;
   onStageChanged: (stage: CreatorDocumentListItem['stage']) => void;
   onDraftStateChange: (hasDraft: boolean) => void;
 }>) {
@@ -449,26 +453,10 @@ function DocumentEditor({
             <option value='script'>Script</option>
           </select>
         </label>
-        <div className='grid grid-cols-2 gap-x-3 gap-y-1 border-y border-subtle py-2 text-xs text-secondary-token'>
-          <span>Stage</span>
-          <span className='text-right'>
-            {capitalizeFirst(document.stage.replaceAll('_', ' '))}
-          </span>
-          <span>Revision</span>
-          <span className='text-right'>R{document.currentRevision}</span>
-          <span>Evidence</span>
-          <span className='text-right'>
-            {document.stage === 'private_draft'
-              ? 'Open for review'
-              : 'Ledger frozen'}
-          </span>
-          <span>Capture</span>
-          <span className='text-right'>
-            {document.stage === 'capture_ready'
-              ? `R${document.currentRevision} handed to capture`
-              : 'Not handed off'}
-          </span>
-        </div>
+        <DocumentHeaderMetadata
+          document={document}
+          onReleaseChanged={onReleaseChanged}
+        />
         <RichTextEditor
           content={editorContent}
           onChange={handleEditorChange}
@@ -771,6 +759,7 @@ export function CreatorDocumentsWorkspace({
             })
           }
           onStageChanged={stage => updateSelected({ stage })}
+          onReleaseChanged={releaseId => updateSelected({ releaseId })}
           onDraftStateChange={setHasDocumentDraft}
         />
       ) : null,
@@ -941,31 +930,11 @@ export function CreatorDocumentsWorkspace({
             </div>
           </div>
         ) : null}
-        <div className='divide-y divide-subtle border-y border-subtle'>
-          {documents.length === 0 && listStatus !== 'error' ? (
-            <div className='flex flex-col items-center gap-2 py-12 text-center text-secondary-token'>
-              <FileText className='h-5 w-5' aria-hidden='true' />
-              <p className='text-sm'>No ideas yet. Save the first one.</p>
-            </div>
-          ) : (
-            documents.map(document => (
-              <Button
-                key={document.id}
-                type='button'
-                variant='ghost'
-                onClick={() => selectDocument(document.id)}
-                className='flex w-full items-center justify-between gap-4 px-3 py-3 text-left hover:bg-surface-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
-              >
-                <span className='min-w-0 truncate text-sm font-medium text-primary-token'>
-                  {document.title}
-                </span>
-                <span className='shrink-0 text-xs text-secondary-token'>
-                  {capitalizeFirst(document.kind)} · R{document.currentRevision}
-                </span>
-              </Button>
-            ))
-          )}
-        </div>
+        <CreatorDocumentList
+          documents={documents}
+          loadFailed={listStatus === 'error'}
+          onSelect={selectDocument}
+        />
         {nextCursor ? (
           <Button
             type='button'

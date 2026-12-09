@@ -51,6 +51,26 @@ paid/prod gen from the brief alone):
 - Factory (`marketing-factory/providers.ts`) must call this lane; do not
   add a third adapter tree beside `marketing-media/`.
 
+#### Chloe editorial stills
+
+Run one slot at a time with approved, local style reference stills. The command
+requires existing Gateway credit and access to the Claude Code subscription.
+
+```sh
+doppler run --project jovie-web --config dev -- \
+  env NODE_OPTIONS=--conditions=react-server pnpm --filter @jovie/web exec tsx scripts/marketing-media/cinematic-stills.ts \
+  --slot rehearsal --out /tmp/chloe-rehearsal --ref /path/to/approved-reference.png \
+  --use-gateway-credit
+```
+
+The recipe also defines `before-the-set`. Use a new output directory for each
+batch. FLUX 3.1 fast generates up to eight 16:9 drafts with the scene palette
+and supplied references. The pipeline crops the frames to exact 2.40:1 and
+runs the existing aspect and chroma gate. `shortlist.json` contains the
+candidate scores and Opus reviews for the three highest-ranked passes. Tim's
+taste call uses the shortlisted images that pass Opus. The command exits
+nonzero if the batch is incomplete or fewer than three images pass review.
+
 ### `merch-graphic` / `album-art` (product)
 
 - Both use AI SDK `generateImage` via the Vercel AI Gateway
@@ -65,6 +85,21 @@ paid/prod gen from the brief alone):
   product or marketing generator; do not wire app features through it.
 - Figma MCP shaders/plugins = scratch/export only (Pen remains SoT).
 - Hero-light WebGL is a documented runtime exception, not a gen pipeline.
+
+## People and wardrobe
+
+Apply ASR-066 through ASR-068 whenever a brief can put people or clothing in a
+frame. Clothes should look freshly steamed, with natural drape, rolls and soft
+folds. Exclude closet creases, storage fold lines and unironed wrinkle patterns.
+
+Include the people already cast in the shot and the existing character set in
+the brief. Keep returning identities consistent. Give each clearly adult
+person a distinct build, proportions, posture, clothing fit and standout
+feature. Give each person equal styling attention and follow platform rules.
+
+For foreground bare feet clearly closer to the lens than the head, pose the
+foot elongated so the top leads and the flat sole turns away. Shoes are fine.
+A heel or curled toes seen from behind at roughly head depth are fine.
 
 ## Storage
 

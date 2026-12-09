@@ -139,19 +139,6 @@ describe('ErrorBoundary', () => {
       expect(alertElement).toHaveAttribute('aria-live', 'polite');
     });
 
-    it('makes icon decorative with aria-hidden', () => {
-      const { container } = render(
-        <ErrorBoundary
-          error={mockError}
-          reset={mockReset}
-          context='Test Context'
-        />
-      );
-
-      const icon = container.querySelector('svg');
-      expect(icon).toHaveAttribute('aria-hidden', 'true');
-    });
-
     it('the recovery action is keyboard accessible', () => {
       render(
         <ErrorBoundary

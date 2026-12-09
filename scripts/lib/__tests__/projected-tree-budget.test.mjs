@@ -1,11 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +23,7 @@ import {
   trackedBytesBudgetWarning,
   trackedBytesBudgetWarnings,
 } from '../repo-hygiene-limits.mjs';
+import { installPrePushBudgetRejectFixture } from './pre-push-budget-gate-fixture.mjs';
 
 const BASE = '1'.repeat(40);
 const HEAD = '3'.repeat(40);
@@ -75,28 +70,8 @@ function regular(size, path = 'payload.bin') {
 describe('source-PR projected combined-tree budget', () => {
   it('stops publication and qualification on a rejected tree budget', () => {
     const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
-    const root = mkdtempSync(join(tmpdir(), 'pre-push-budget-'));
+    const root = installPrePushBudgetRejectFixture(repoRoot);
     try {
-      for (const directory of ['scripts/hooks', 'scripts/lib', 'bin'])
-        mkdirSync(join(root, directory), { recursive: true });
-      for (const file of ['pre-push-gate.sh', 'resolve-repo-node.sh'])
-        copyFileSync(
-          join(repoRoot, 'scripts/hooks', file),
-          join(root, 'scripts/hooks', file)
-        );
-      copyFileSync(join(repoRoot, '.nvmrc'), join(root, '.nvmrc'));
-      writeFileSync(
-        join(root, 'scripts/lib/projected-tree-budget.mjs'),
-        `
-import assert from 'node:assert/strict';
-assert.deepEqual(process.argv.slice(2), ['--local']);
-console.error('fixture tree exceeds byte budget');
-process.exit(17);
-`
-      );
-      writeFileSync(join(root, 'bin/pnpm'), '#!/usr/bin/env bash\nexit 0\n', {
-        mode: 0o755,
-      });
       for (const mode of ['affected', 'publication']) {
         const result = spawnSync(
           'bash',

@@ -6,7 +6,7 @@ import {
   PRODUCT_SHOTS,
   type ProductShotSpec,
 } from '../../lib/screenshots/product-shots';
-import { reportStale, staleDetail } from './report-stale';
+import { reportStale, runStaleReport, staleDetail } from './report-stale';
 import { hashShotSources, hashShotSpec } from './source-hash.mjs';
 
 const SOURCE = 'apps/web/components/Step.tsx';
@@ -66,6 +66,22 @@ describe('reportStale', () => {
     const output = readFileSync(outputPath, 'utf8');
     expect(output).toContain('stale_ids=step\n');
     expect(output).toContain(`detail=${staleDetail(['step'])}\n`);
+  });
+
+  it('fails a stale verification while keeping the default report advisory', () => {
+    const { root, manifest } = fixture();
+    const options = {
+      repoRoot: root,
+      shots: [SHOT],
+      manifest,
+      outputPath: undefined,
+      log: () => undefined,
+    };
+
+    expect(runStaleReport(['--check'], options)).toBe(0);
+    writeFileSync(join(root, SOURCE), 'export const v = 2;\n');
+    expect(runStaleReport([], options)).toBe(0);
+    expect(runStaleReport(['--check'], options)).toBe(1);
   });
 
   it('writes no output file outside Actions', () => {

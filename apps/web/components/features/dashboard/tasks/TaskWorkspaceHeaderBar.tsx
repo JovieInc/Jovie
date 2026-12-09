@@ -3,11 +3,11 @@
 import { Button, Input } from '@jovie/ui';
 import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef } from 'react';
+import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
 import {
   TableFilterDropdown,
   type TableFilterDropdownCategory,
 } from '@/components/molecules/filters';
-import { TabBar } from '@/components/molecules/tab-bar/TabBar';
 import {
   PageToolbar,
   PageToolbarActionButton,
@@ -20,12 +20,6 @@ import { cn } from '@/lib/utils';
 
 const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
   'sm:before:h-7 sm:before:min-w-0';
-
-const TASK_FILTER_TAB_CLASSNAME = cn(
-  'relative h-7 gap-1.5 px-2 text-xs',
-  'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]',
-  TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME
-);
 
 const TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME = cn(
   'h-7 px-2.5',
@@ -257,23 +251,27 @@ export function TaskSubviewTabs({
     );
   }
 
+  const activeSubviewIsEmpty = subviews.some(
+    subview => subview.id === activeSubview && subview.count === 0
+  );
+
   return (
-    <TabBar<TaskSubviewId>
+    <AppSegmentControl<TaskSubviewId>
       value={activeSubview}
       onValueChange={onSubviewChange}
-      ariaLabel='Task subviews'
-      overflowMode='collapse'
-      variant='segment'
+      aria-label='Task Subviews'
+      layout='hug'
       className={className}
-      triggerClassName={TASK_FILTER_TAB_CLASSNAME}
       options={subviews.map(subview => ({
         value: subview.id,
         label: (
           <span className='inline-flex min-w-0 items-center gap-1.5'>
             <span>{subview.label}</span>
-            <span className='text-3xs tabular-nums opacity-70'>
-              {subview.count}
-            </span>
+            {subview.id !== 'all' || !activeSubviewIsEmpty ? (
+              <span className='text-3xs tabular-nums opacity-70'>
+                {subview.count}
+              </span>
+            ) : null}
           </span>
         ),
       }))}

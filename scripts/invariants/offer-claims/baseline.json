@@ -40,9 +40,6 @@
   "apps/web/app/api/stripe/cancel/route.ts": {
     "cancel_claim": 1
   },
-  "apps/web/app/app/(shell)/admin/costs/page.tsx": {
-    "trial_claim": 1
-  },
   "apps/web/app/app/(shell)/admin/revenue-lift/RevenueLiftDashboardView.tsx": {
     "trial_claim": 1
   },

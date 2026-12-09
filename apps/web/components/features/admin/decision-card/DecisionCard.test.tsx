@@ -42,6 +42,21 @@ function mount(overrides: Partial<Parameters<typeof DecisionCard>[0]> = {}) {
 }
 
 describe('DecisionCard', () => {
+  it('offers custom answer labels with the same keyboard shortcuts', () => {
+    const { onApprove, onReject } = mount({
+      approveLabel: 'Yes',
+      rejectLabel: 'No',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'No' }), {
+      key: 'ArrowRight',
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Yes' }), {
+      key: 'ArrowLeft',
+    });
+    expect(onApprove).toHaveBeenCalledOnce();
+    expect(onReject).toHaveBeenCalledOnce();
+  });
+
   it('shows a design candidate frame and the live page before the decision', () => {
     mount({
       view: {
@@ -70,6 +85,7 @@ describe('DecisionCard', () => {
   it('renders the decision hierarchy: decision, default and deadline, facts, evidence, actions', () => {
     mount();
     const card = screen.getByTestId('decision-card');
+    expect(card).toHaveAttribute('data-shell-swipe-exclude');
     expect(card).toHaveAccessibleName('Price Artist Presence at $19/mo');
     expect(screen.getByTestId('decision-card-default')).toHaveTextContent(
       'Approves in 31hNew payers only; $12 payers keep $12.'

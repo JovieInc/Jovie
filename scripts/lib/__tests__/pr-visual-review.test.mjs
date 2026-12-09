@@ -92,10 +92,38 @@ describe('bounded PR visual review contract', () => {
     });
   });
 
+  it.each([
+    'OnboardingMessageRecoveryRow.tsx',
+    'OnboardingMessageRecoveryRow.stories.tsx',
+  ])('captures %s using the expired rate-limit story', file => {
+    expect(
+      routeChangedFiles([`apps/web/components/features/onboarding/${file}`])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-onboarding-message-recovery-row--retry-after-wait&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('does not treat App Router (shell) catalog pages as chat chrome', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
     ).toMatchObject({ routes: [], review_status: 'unavailable' });
+  });
+
+  it('captures Approved Photos when the Work route and its photo view change together', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/page.tsx',
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/library-approved-photos'],
+      review_status: 'advisory',
+    });
   });
 
   it('routes the authenticated session boundary through chat instead of masking it with a public capture', () => {

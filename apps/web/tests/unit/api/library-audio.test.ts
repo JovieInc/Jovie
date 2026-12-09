@@ -17,7 +17,10 @@ const hoisted = vi.hoisted(() => {
   });
   const selectMock = vi.fn().mockReturnValue({ from: selectFromMock });
 
-  const updateWhereMock = vi.fn();
+  const updateReturningMock = vi.fn();
+  const updateWhereMock = vi
+    .fn()
+    .mockReturnValue({ returning: updateReturningMock });
   const updateSetMock = vi.fn().mockReturnValue({ where: updateWhereMock });
   const updateMock = vi.fn().mockReturnValue({ set: updateSetMock });
 
@@ -26,12 +29,12 @@ const hoisted = vi.hoisted(() => {
     getSessionContextMock: vi.fn(),
     handleUploadPresignedMock: vi.fn(),
     issueSignedTokenMock: vi.fn(),
-    resolvePrimaryRecordingForReleaseMock: vi.fn(),
+    listReleaseRecordingsMock: vi.fn(),
     selectMock,
     selectLimitMock,
     updateMock,
     updateSetMock,
-    updateWhereMock,
+    updateReturningMock,
     revalidateTagMock: vi.fn(),
     captureErrorMock: vi.fn(),
   };
@@ -71,8 +74,7 @@ vi.mock('@/lib/cache/tags', () => ({
 }));
 
 vi.mock('@/lib/audio/resolve-release-recording', () => ({
-  resolvePrimaryRecordingForRelease:
-    hoisted.resolvePrimaryRecordingForReleaseMock,
+  listReleaseRecordings: hoisted.listReleaseRecordingsMock,
 }));
 
 vi.mock('@/lib/audio/blob-verifier', () => ({
@@ -114,12 +116,14 @@ vi.mock('@/lib/db/schema/content', () => ({
     id: 'recording.id',
     creatorProfileId: 'recording.creatorProfileId',
     previewUrl: 'recording.previewUrl',
+    audioUrl: 'recording.audioUrl',
   },
 }));
 
 vi.mock('drizzle-orm', () => ({
   and: vi.fn(),
   eq: vi.fn(),
+  isNull: vi.fn(),
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -175,15 +179,24 @@ describe('library audio upload API', () => {
     );
   });
 
-  it('attaches uploaded audio to the first recording for an owned release', async () => {
-    hoisted.resolvePrimaryRecordingForReleaseMock.mockResolvedValue({
-      recordingId: 'recording_123',
-      previewUrl: null,
-      audioUrl: null,
-      durationMs: null,
-      metadata: {},
-    });
-    hoisted.updateWhereMock.mockResolvedValue({ rowCount: 1 });
+  it('attaches uploaded audio to the recording matching the filename on an owned release', async () => {
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([
+      {
+        recordingId: 'opener',
+        title: 'The Opener',
+        previewUrl: null,
+        audioUrl: null,
+      },
+      {
+        recordingId: 'recording_123',
+        previewUrl: null,
+        audioUrl: null,
+        durationMs: null,
+        metadata: {},
+        title: 'Take Me Over',
+      },
+    ]);
+    hoisted.updateReturningMock.mockResolvedValue([{ id: 'recording_123' }]);
 
     const { POST } = await import('@/app/api/library/audio/confirm/route');
     const response = await POST(
@@ -201,6 +214,9 @@ describe('library audio upload API', () => {
     );
 
     expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      recordingId: 'recording_123',
+    });
     expect(hoisted.updateSetMock).toHaveBeenCalledWith(
       expect.objectContaining({
         previewUrl: 'https://cdn.example.com/take-me-over.mp3',
@@ -219,14 +235,17 @@ describe('library audio upload API', () => {
   });
 
   it('confirms a blank MIME upload using the canonical MIME from the file name', async () => {
-    hoisted.resolvePrimaryRecordingForReleaseMock.mockResolvedValue({
-      recordingId: 'recording_123',
-      previewUrl: null,
-      audioUrl: null,
-      durationMs: null,
-      metadata: {},
-    });
-    hoisted.updateWhereMock.mockResolvedValue({ rowCount: 1 });
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([
+      {
+        recordingId: 'recording_123',
+        previewUrl: null,
+        audioUrl: null,
+        durationMs: null,
+        metadata: {},
+        title: 'Take Me Over',
+      },
+    ]);
+    hoisted.updateReturningMock.mockResolvedValue([{ id: 'recording_123' }]);
 
     const { POST } = await import('@/app/api/library/audio/confirm/route');
     const response = await POST(
@@ -252,14 +271,17 @@ describe('library audio upload API', () => {
   });
 
   it('confirms an octet-stream MIME upload using the canonical MIME', async () => {
-    hoisted.resolvePrimaryRecordingForReleaseMock.mockResolvedValue({
-      recordingId: 'recording_123',
-      previewUrl: null,
-      audioUrl: null,
-      durationMs: null,
-      metadata: {},
-    });
-    hoisted.updateWhereMock.mockResolvedValue({ rowCount: 1 });
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([
+      {
+        recordingId: 'recording_123',
+        previewUrl: null,
+        audioUrl: null,
+        durationMs: null,
+        metadata: {},
+        title: 'Take Me Over',
+      },
+    ]);
+    hoisted.updateReturningMock.mockResolvedValue([{ id: 'recording_123' }]);
 
     const { POST } = await import('@/app/api/library/audio/confirm/route');
     const response = await POST(
@@ -304,20 +326,21 @@ describe('library audio upload API', () => {
     await expect(response.json()).resolves.toEqual({
       error: 'Unsupported audio file type',
     });
-    expect(
-      hoisted.resolvePrimaryRecordingForReleaseMock
-    ).not.toHaveBeenCalled();
+    expect(hoisted.listReleaseRecordingsMock).not.toHaveBeenCalled();
     expect(hoisted.updateMock).not.toHaveBeenCalled();
   });
 
   it('refuses to overwrite existing release audio', async () => {
-    hoisted.resolvePrimaryRecordingForReleaseMock.mockResolvedValue({
-      recordingId: 'recording_123',
-      previewUrl: 'https://cdn.example.com/existing.mp3',
-      audioUrl: 'https://cdn.example.com/existing.mp3',
-      durationMs: 180_000,
-      metadata: {},
-    });
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([
+      {
+        recordingId: 'recording_123',
+        previewUrl: 'https://cdn.example.com/existing.mp3',
+        audioUrl: 'https://cdn.example.com/existing.mp3',
+        durationMs: 180_000,
+        metadata: {},
+        title: 'Take Me Over',
+      },
+    ]);
 
     const { POST } = await import('@/app/api/library/audio/confirm/route');
     const response = await POST(
@@ -336,6 +359,70 @@ describe('library audio upload API', () => {
 
     expect(response.status).toBe(409);
     expect(hoisted.updateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { titles: ['Interlude', 'Interlude'], fileName: 'interlude.mp3' },
+    { titles: ['Opener', 'Finale'], fileName: 'unknown.mp3' },
+  ])(
+    'leaves the release untouched when $fileName has no unique match',
+    async ({ titles, fileName }) => {
+      hoisted.listReleaseRecordingsMock.mockResolvedValue(
+        titles.map((title, index) => ({
+          recordingId: `recording_${index}`,
+          title,
+          previewUrl: null,
+          audioUrl: null,
+        }))
+      );
+
+      const { POST } = await import('@/app/api/library/audio/confirm/route');
+      const response = await POST(
+        new Request('http://localhost/api/library/audio/confirm', {
+          method: 'POST',
+          body: JSON.stringify({
+            releaseId: '00000000-0000-4000-8000-000000000001',
+            blobUrl: 'https://cdn.example.com/upload.mp3',
+            blobPathname: 'library/audio/upload.mp3',
+            fileName,
+            fileMimeType: 'audio/mpeg',
+          }),
+        }) as never
+      );
+
+      expect(response.status).toBe(422);
+      expect(hoisted.updateMock).not.toHaveBeenCalled();
+      expect(hoisted.revalidateTagMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it('returns a conflict when another upload wins the conditional update', async () => {
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([
+      {
+        recordingId: 'recording_123',
+        title: 'Take Me Over',
+        previewUrl: null,
+        audioUrl: null,
+      },
+    ]);
+    hoisted.updateReturningMock.mockResolvedValue([]);
+
+    const { POST } = await import('@/app/api/library/audio/confirm/route');
+    const response = await POST(
+      new Request('http://localhost/api/library/audio/confirm', {
+        method: 'POST',
+        body: JSON.stringify({
+          releaseId: '00000000-0000-4000-8000-000000000001',
+          blobUrl: 'https://cdn.example.com/take-me-over.mp3',
+          blobPathname: 'library/audio/take-me-over.mp3',
+          fileName: 'take-me-over.mp3',
+          fileMimeType: 'audio/mpeg',
+        }),
+      }) as never
+    );
+
+    expect(response.status).toBe(409);
+    expect(hoisted.revalidateTagMock).not.toHaveBeenCalled();
   });
 
   it('returns 403 without resolving or mutating a recording when the caller has no creator profile', async () => {
@@ -360,16 +447,14 @@ describe('library audio upload API', () => {
     await expect(response.json()).resolves.toEqual({
       error: 'Creator profile not found',
     });
-    expect(
-      hoisted.resolvePrimaryRecordingForReleaseMock
-    ).not.toHaveBeenCalled();
+    expect(hoisted.listReleaseRecordingsMock).not.toHaveBeenCalled();
     expect(hoisted.updateMock).not.toHaveBeenCalled();
   });
 
   it('returns 404 without mutating when the release is not owned by the requesting profile', async () => {
-    // resolvePrimaryRecordingForRelease scopes its join by creatorProfileId, so a
+    // listReleaseRecordings scopes its join by creatorProfileId, so a
     // release owned by someone else resolves to no row — same as "not found".
-    hoisted.resolvePrimaryRecordingForReleaseMock.mockResolvedValue(null);
+    hoisted.listReleaseRecordingsMock.mockResolvedValue([]);
 
     const { POST } = await import('@/app/api/library/audio/confirm/route');
     const response = await POST(

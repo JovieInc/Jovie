@@ -533,7 +533,7 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='min-h-0 flex-1 overflow-y-auto pb-2 pt-1.5'
+        className='min-h-0 flex-1 overflow-y-scroll pb-2 pt-1.5'
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
@@ -550,11 +550,11 @@ export function CmdKPalette({
           listId={generatedListId}
         />
       </div>
-      {hasHiddenDefaults ? (
-        <p className='shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token'>
-          Showing top five per group. Type to search all results.
-        </p>
-      ) : null}
+      <p
+        className={`shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token ${hasHiddenDefaults ? '' : 'invisible'}`}
+      >
+        Showing top five per group. Type to search all results.
+      </p>
     </>
   );
 

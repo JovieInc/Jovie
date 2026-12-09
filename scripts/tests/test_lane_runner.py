@@ -5818,10 +5818,10 @@ class DispatchTest(unittest.TestCase):
             path.mkdir(parents=True)
             os.utime(path, (0, 0))
             journal = host.state / "runs/worktree-removals.jsonl"
-
             def shell(args, **kwargs):
                 if args[:3] == ["git", "worktree", "remove"]:
-                    self.assertTrue(journal.exists(), "the receipt precedes the destructive call")
+                    self.assertEqual(json.loads(journal.read_text().splitlines()[-1])["verdict"], "remove-started")
+                    path.rmdir()
                 if args[:2] == ["git", "rev-parse"]:
                     return SimpleNamespace(returncode=0, stdout="a" * 40, stderr="")
                 if args[:2] == ["git", "rev-list"]:
@@ -12672,7 +12672,7 @@ class OnePrPerIssueTest(unittest.TestCase):
                 self.assertEqual(in_flight, frozenset(expected))
                 owner = lane.ownership.owner_of(
                     {"id": "issue-id", "identifier": "JOV-8672", "state": "In Progress", "labels": []},
-                    {"status": "released"}, "ended", open_prs=in_flight, merged=set(), handoffs=set(),
+                    {"status": "released"}, "ended", open_prs=in_flight, handoffs=set(),
                     worktrees=set(), open_children=set(), now=self.NOW)
                 self.assertEqual(owner, "pr" if "JOV-8672" in expected else None)
                 candidate = issue("JOV-8672")
@@ -13052,7 +13052,9 @@ class TimerInstallerNodePathTests(unittest.TestCase):
                 root = Path(tmp)
                 temp_dir = root / "private temp"
                 if temp_case == "insecure":
-                    temp_dir.mkdir(mode=0o755)
+                    temp_dir.mkdir()
+                    temp_dir.chmod(0o755)
+                    self.assertEqual(temp_dir.stat().st_mode & 0o7777, 0o755)
                 if temp_case == "symlink":
                     target = root / "real-temp"
                     target.mkdir(mode=0o700)
@@ -13142,8 +13144,6 @@ with open(os.environ['INSTALL_COMMAND_LOG'], 'a') as log:
                 if temp_case in ("insecure", "relative", "specifier", "symlink", "unsafe-policy", "collision-policy", "specifier-policy", "escaped-policy", "unicode-policy", "octal-policy"):
                     self.assertNotEqual(result.returncode, 0, "Unsafe temporary placement was accepted")
                     self.assertNotIn("--user enable", commands.read_text())
-                    if temp_case == "insecure":
-                        self.assertEqual(temp_dir.stat().st_mode & 0o777, 0o755)
                     if temp_case == "collision-policy":
                         self.assertEqual(protected.read_text(), "operator-owned\n")
                     continue

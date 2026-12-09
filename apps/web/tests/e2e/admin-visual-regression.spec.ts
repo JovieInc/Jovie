@@ -390,7 +390,7 @@ async function openSurface(
   viewport: { width: number; height: number }
 ) {
   await page.setViewportSize(viewport);
-  await page.goto(surface.path, {
+  await page.goto(surface.snapshotPath ?? surface.path, {
     waitUntil: 'domcontentloaded',
     timeout: 90_000,
   });

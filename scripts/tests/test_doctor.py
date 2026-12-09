@@ -846,8 +846,9 @@ class JudgeTest(unittest.TestCase):
         self.assertNotIn("started-without-owner", quiet)  # inside the grace period
         loud = doctor.judge(obs(ownership={"started": 536, "ownerless": 40, "overGrace": 40,
                                            "oldestOwnerlessS": 7200,
-                                           "unresolved": {"post-merge-without-merged-evidence": 40}}))
+                                           "unresolved": {"post-merge-custody-unknown": 40}}))
         self.assertIn("40 started JOV issues", loud["started-without-owner"])
+        self.assertIn("post-merge-custody-unknown", loud["started-without-owner"])
 
     def test_team_templated_receipts_use_the_newest_team_file_and_ignore_sidecars(self):
         with tempfile.TemporaryDirectory() as tmp:

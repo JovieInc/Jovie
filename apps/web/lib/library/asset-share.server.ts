@@ -1,8 +1,10 @@
 import 'server-only';
 
 import { and, eq, isNull } from 'drizzle-orm';
+import { z } from 'zod';
 import type { LibraryItemKind } from '@/app/app/(shell)/library/library-data';
 import { db } from '@/lib/db';
+import { discogReleases } from '@/lib/db/schema/content';
 import { libraryAssetShareSettings } from '@/lib/db/schema/library-asset-share';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
@@ -21,6 +23,24 @@ export interface LibraryAssetShareEnsureInput {
   readonly title: string;
   readonly artistHandle: string;
   readonly smartLinkPath?: string;
+}
+
+export async function ownsLibraryShareRelease(
+  creatorProfileId: string,
+  assetId: string
+): Promise<boolean> {
+  if (!z.uuid().safeParse(assetId).success) return false;
+  const [owned] = await db
+    .select({ id: discogReleases.id })
+    .from(discogReleases)
+    .where(
+      and(
+        eq(discogReleases.creatorProfileId, creatorProfileId),
+        eq(discogReleases.id, assetId)
+      )
+    )
+    .limit(1);
+  return Boolean(owned);
 }
 
 async function loadArtistHandle(

@@ -497,9 +497,8 @@ describe('Dependabot discovery contract', () => {
 
   it('does not create default reviewer requests for the founder', () => {
     const ecosystems = CONFIG.split('  - package-ecosystem:').slice(1);
-    // 5 entries: root npm, eve-pilot npm (security-only), deepsec npm
-    // (security-only), github-actions, docker.
-    expect(ecosystems).toHaveLength(5);
+    // Root npm, two security-only npm entries, GitHub Actions, pip, and Docker.
+    expect(ecosystems).toHaveLength(6);
     for (const ecosystem of ecosystems) {
       expect(ecosystem).not.toMatch(/^\s+reviewers:/m);
       expect(ecosystem).toContain("assignees:\n      - 'itstimwhite'");

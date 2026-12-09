@@ -21,7 +21,11 @@ import { SeekBar } from '@/components/atoms/SeekBar';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
 import { toast } from '@/components/feedback';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
-import { AudioBar, type AudioBarTrack } from '@/components/shell/AudioBar';
+import {
+  AudioBar,
+  type AudioBarTrack,
+  AudioDockVolume,
+} from '@/components/shell/AudioBar';
 import { AudioPlayButton } from '@/components/shell/AudioPlayControl';
 import { IconBtn } from '@/components/shell/IconBtn';
 import { ShellAudioDock } from '@/components/shell/ShellAudioDock';
@@ -32,7 +36,6 @@ import {
 } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/utils/formatDuration';
-import { isFormElement } from '@/lib/utils/keyboard';
 import {
   mediaCanvasTransport,
   resetAudioChromeSnapshot,
@@ -40,6 +43,7 @@ import {
   useFullAudioPlayerExpandRequests,
   useMediaCanvasTransport,
 } from './audio-chrome-state';
+import { useAudioDockShortcuts } from './useAudioDockShortcuts';
 
 function isLyricsRoutePath(pathname: string | null): boolean {
   return (
@@ -96,6 +100,9 @@ export function PersistentAudioBar() {
     playNext,
     playPrevious,
     seek,
+    seekBy,
+    setVolume,
+    toggleMute,
     stop,
     onError,
   } = useTrackAudioPlayer();
@@ -257,75 +264,30 @@ export function PersistentAudioBar() {
     router.prefetch(buildLyricsRoute(activeTrackId));
   }, [activeTrackId, pathname, playbackState.hasLyrics, router]);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || isFormElement(event.target)) return;
+  const handleTogglePlayer = useCallback(
+    () => setPlayerOpen(value => !value),
+    []
+  );
+  const handleToggleWaveform = useCallback(
+    () => setWaveformOn(value => !value),
+    []
+  );
 
-      const hasModifier = event.metaKey || event.ctrlKey || event.altKey;
-      const plainKey = !hasModifier && !event.shiftKey;
-      const key = event.key.toLowerCase();
-
-      if (event.key === 'Escape' && isLyricsRoutePath(pathname)) {
-        event.preventDefault();
-        handleCloseLyrics();
-        return;
-      }
-
-      if (!hasActiveTrack) return;
-
-      if (event.key === '`' && plainKey) {
-        event.preventDefault();
-        setPlayerOpen(value => !value);
-        return;
-      }
-
-      if (
-        event.key === '\\' &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey
-      ) {
-        event.preventDefault();
-        setPlayerOpen(value => !value);
-        return;
-      }
-
-      if (event.key === ' ' && plainKey) {
-        // Native controls own Space activation; the global transport shortcut
-        // must not swallow a focused button's click (or a link's scroll).
-        if (
-          event.target instanceof Element &&
-          event.target.closest('button, a[href], [role="button"], summary')
-        ) {
-          return;
-        }
-        event.preventDefault();
-        handleToggle();
-        return;
-      }
-
-      if (key === 'w' && plainKey) {
-        event.preventDefault();
-        setWaveformOn(value => !value);
-        return;
-      }
-
-      if (key === 'l' && plainKey && playbackState.hasLyrics) {
-        event.preventDefault();
-        handleOpenLyrics();
-      }
-    }
-
-    globalThis.addEventListener('keydown', handleKeyDown);
-    return () => globalThis.removeEventListener('keydown', handleKeyDown);
-  }, [
+  useAudioDockShortcuts({
+    canvasActive: Boolean(canvasTransport),
     handleCloseLyrics,
     handleOpenLyrics,
     handleToggle,
     hasActiveTrack,
-    pathname,
-    playbackState.hasLyrics,
-  ]);
+    lyricsRoute: isLyricsRoutePath(pathname),
+    playbackState,
+    playNext,
+    playPrevious,
+    seekBy,
+    toggleMute,
+    togglePlayer: handleTogglePlayer,
+    toggleWaveform: handleToggleWaveform,
+  });
 
   useEffect(() => {
     if (!hasActiveTrack && !canvasTransport) {
@@ -449,7 +411,7 @@ export function PersistentAudioBar() {
               currentTime={canvasTransport.currentTime}
               duration={canvasTransport.duration}
               onSeek={time => mediaCanvasTransport.seek(time)}
-              className='h-1 min-w-15 flex-1 bg-surface-1'
+              className='min-w-15 flex-1'
             />
             <span className='w-8 shrink-0 text-3xs tabular-nums text-quaternary-token'>
               {canvasTransport.duration > 0
@@ -497,6 +459,13 @@ export function PersistentAudioBar() {
   } else if (playbackState.isPlaying) {
     playButtonLabel = 'Pause playback';
   }
+
+  const volumeProps = {
+    volume: playbackState.volume,
+    muted: playbackState.muted,
+    setVolume,
+    toggleMute,
+  };
 
   const mobileBar = (className?: string) => (
     <section
@@ -560,7 +529,7 @@ export function PersistentAudioBar() {
             duration={playbackState.duration}
             onSeek={seek}
             disabled={isLoading}
-            className='h-1 flex-1 min-w-15 bg-surface-1'
+            className='min-w-15 flex-1'
           />
           <span className='text-3xs tabular-nums text-quaternary-token shrink-0 w-8'>
             {durationFormatted}
@@ -571,6 +540,8 @@ export function PersistentAudioBar() {
             </span>
           ) : null}
         </div>
+
+        <AudioDockVolume {...volumeProps} />
 
         {/* Play/pause button — 28px visible, 44px touch target via before pseudo-element */}
         <AudioPlayButton
@@ -609,7 +580,7 @@ export function PersistentAudioBar() {
               data-testid='audio-surface-expanded-shell'
               data-shell-audio-surface='persistent-expanded'
               aria-hidden={!playerOpen}
-              className='flex items-end gap-3 px-4 py-1.5 lg:px-6'
+              className='group/audio-dock flex items-end gap-3 px-4 py-1.5 lg:px-6'
             >
               <div
                 className='flex h-11 w-56 min-w-0 shrink-0 items-center gap-3'
@@ -663,7 +634,7 @@ export function PersistentAudioBar() {
                 duration={playbackState.duration}
                 onSeek={seek}
                 waveformOn={waveformOn}
-                onToggleWaveform={() => setWaveformOn(current => !current)}
+                onToggleWaveform={handleToggleWaveform}
                 lyricsActive={pathname === lyricsPath}
                 onOpenLyrics={
                   playbackState.hasLyrics ? handleOpenLyrics : undefined
@@ -672,10 +643,14 @@ export function PersistentAudioBar() {
                 track={shellTrack}
                 className='min-w-0 flex-1 px-0'
               />
+              <AudioDockVolume
+                {...volumeProps}
+                className='pointer-events-none h-11 opacity-0 transition-opacity duration-subtle ease-subtle group-hover/audio-dock:pointer-events-auto group-hover/audio-dock:opacity-100 group-focus-within/audio-dock:pointer-events-auto group-focus-within/audio-dock:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100'
+              />
               <div className='flex h-11 shrink-0 items-center gap-1'>
                 <PlayerVisibilityToggle
                   open={playerOpen}
-                  onClick={() => setPlayerOpen(value => !value)}
+                  onClick={handleTogglePlayer}
                 />
                 <IconBtn
                   label='Dismiss Player'

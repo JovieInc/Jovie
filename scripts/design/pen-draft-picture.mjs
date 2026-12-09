@@ -44,6 +44,7 @@ import {
   writeCanonical,
 } from './pen-draft.mjs';
 import { ARTIFACT_PREFIX, frameFromArtifactName } from './pen-draft-frames.mjs';
+import { draftLintProgram, parseDraftFindings } from './pen-draft-lint.mjs';
 
 export const PICTURE_SCHEMA = 'jovie.pen-draft-picture/v1';
 export const PICTURE_PREFIX = 'PEN_DRAFT_PICTURE ';
@@ -320,7 +321,7 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
         ],
         {
           cwd: dirname(canonical),
-          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) })})\nexit()\n`,
+          input: `execute(${JSON.stringify({ input: pictureProgram(node.id, pngDir) + draftLintProgram(node.id) })})\nexit()\n`,
           env: { ...env, NODE_OPTIONS: PEN_NODE_OPTIONS },
           timeout: RENDER_TIMEOUT_MS,
         }
@@ -342,6 +343,7 @@ function renderFrame({ frame, folder, canonical, work, env, run }) {
     return {
       nodes: [{ id: node.id, name: frame, width: drawn.w, height: drawn.h }],
       scale: drawn.scale,
+      ...(parseDraftFindings(stdout) ?? { lintUnavailable: true }),
     };
   } finally {
     rmSync(copy, { force: true });
@@ -375,6 +377,8 @@ export async function renderDrafts({
       join(draft.folder, `${draft.frame}.frame.json`),
       `${JSON.stringify({ schema: PICTURE_SCHEMA, frame: draft.frame, ...outcome }, null, 2)}\n`
     );
+    if (outcome.lintUnavailable)
+      log(`::warning::Pen design lint did not finish for ${draft.frame}`);
     rows.push({
       frame: draft.frame,
       ok: outcome.ok,

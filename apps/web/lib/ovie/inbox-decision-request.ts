@@ -59,7 +59,10 @@ export function inboxDecisionRequest(
         throw new Error('Request changes by rejecting with a comment.');
       return {
         url: `/api/ovie/summer-cards/${encodeURIComponent(target.id)}/decision`,
-        body: { decision, comment: notes.trim() || undefined },
+        body: {
+          decision,
+          comment: (target.buyerCheck ? notes : notes.trim()) || undefined,
+        },
       };
     case 'certification':
       return {

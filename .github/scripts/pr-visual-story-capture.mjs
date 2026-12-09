@@ -1,7 +1,14 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
+import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
 const stories = [
+  [
+    'admin/CapabilityEvidenceMatrix.tsx',
+    'admin-capabilityevidencematrix--configured-unobserved',
+  ],
   [
     'admin/FunnelMetricsStrip.tsx',
     'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
@@ -17,6 +24,12 @@ const stories = [
   [
     'admin/hud/FounderConversionHud.stories.tsx',
     'admin-hud-founderconversionhud--default',
+  ],
+  ['admin/MetricsChart.tsx', 'features-admin-metricschart--populated'],
+  ['admin/WeeklyTrendChart.tsx', 'features-admin-weeklytrendchart--default'],
+  [
+    'opportunity-inbox/OpportunityInboxReportCard.tsx',
+    'features-opportunityinbox-opportunityinboxreportcard--up',
   ],
   ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
   [
@@ -40,6 +53,10 @@ const stories = [
     'features-admin-wiki-wikipagearticle-states--rtl-article',
   ],
   [
+    'alerts/AlertGrowthLanding.tsx',
+    'features-alerts-alertgrowthlanding--default',
+  ],
+  [
     'dashboard/dashboard-nav/CustomerNavMoreMenu.states.stories.tsx',
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
@@ -54,6 +71,18 @@ const stories = [
   [
     'dashboard/molecules/UniversalLinkInputPlatformSelector.tsx',
     'features-dashboard-molecules-universallinkinputplatformselector--rtl-open-menu',
+  ],
+  [
+    'dashboard/organisms/LiquidGlassMenu.states.stories.tsx',
+    'dashboard-organisms-liquidglassmenu-states--long-content-labels',
+  ],
+  [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.stories.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
   ],
   [
     'dashboard/organisms/SettingsTouringSection.tsx',
@@ -99,13 +128,73 @@ const stories = [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
   ],
+  ['landing/VoiceDemoVisual.tsx', 'marketing-landing-voicedemovisual--playing'],
+  [
+    'library-share/LibraryShareAssetLayouts.tsx',
+    'features-libraryshare-libraryshareassetlayouts--empty',
+  ],
+  [
+    'library-share/LibraryShareDropSurface.states.stories.tsx',
+    'public-routes-librarysharedrop-states--expired',
+  ],
+  [
+    'library-share/LibraryShareDropSurface.tsx',
+    'public-routes-librarysharedrop-states--expired',
+  ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.stories.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
+];
+// Stories outside components/features, keyed by repository path.
+const pageStories = [
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.stories.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
+    'internal-chatuiplayground--catalog',
+  ],
+  [
+    'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
+    'pages-dashboard-release-plan--empty',
+  ],
+  [
+    'apps/web/lib/email/templates/release-day-notification.ts',
+    'pages-fan-notifications--release-day',
+  ],
+  [
+    'apps/web/lib/notifications/client.ts',
+    'pages-fan-notifications--subscribe-confirmation',
+  ],
 ];
 const storyRoutes = new Map(
-  stories.map(([file, id]) => [
-    `apps/web/components/features/${file}`,
-    `/iframe.html?id=${id}&viewMode=story`,
-  ])
+  [
+    ...stories.map(([file, id]) => [
+      `apps/web/components/features/${file}`,
+      id,
+    ]),
+    ...pageStories,
+  ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
+
+// The populated usage chart renders the shared neutral delta.
+storyRoutes.set(
+  'apps/web/lib/design/metric-tone.ts',
+  storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
+);
+
+for (const [file, route] of interactionStoryRoutes)
+  storyRoutes.set(file, route);
 
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
@@ -116,8 +205,15 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
 }
 
+storyRoutes.set(
+  'apps/web/lib/queries/useOvieListsQuery.ts',
+  '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
+);
+
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+registerDesignReviewInboxStoryRoutes(storyRoutes);
+
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
@@ -132,6 +228,16 @@ for (const file of [
   'lib/ovie/summer-cards.server.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
+
+// The buyer-check contract and its digest feed the screenshot-backed Inbox card.
+const buyerCheckRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story';
+for (const file of [
+  'lib/ovie/summer-card-digest.ts',
+  'lib/ovie/summer-cards.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
 }
 
 // JOV-16727: the design candidate state shows the frame-first image pair.
@@ -198,6 +304,73 @@ for (const file of [
   'packages/ui/charts/line-chart.tsx',
 ]) {
   storyRoutes.set(file, chartConsumersRoute);
+}
+
+const faceApprovalTaskStory =
+  '/iframe.html?id=features-dashboard-release-tasks-releasetaskrow--face-approval-review&viewMode=story';
+for (const file of [
+  'apps/web/lib/release-tasks/default-template.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskRow.stories.tsx',
+]) {
+  storyRoutes.set(file, faceApprovalTaskStory);
+}
+
+registerGrowthStoryRoutes(storyRoutes);
+
+// Costs is operator-only. Capture the actual ledger with synthetic readings.
+const companyBurnRoute =
+  '/iframe.html?id=admin-costs-company-burn-ledger--with-alerts&viewMode=story';
+for (const file of [
+  'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/page.tsx',
+  'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
+  'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+]) {
+  storyRoutes.set(file, companyBurnRoute);
+}
+
+// Capture the shortcut catalog and the dock control that consumes its hint.
+storyRoutes.set(
+  'apps/web/lib/keyboard-shortcuts.ts',
+  '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story'
+);
+for (const file of [
+  'apps/web/lib/shortcuts.ts',
+  'apps/web/components/shell/AudioBar.tsx',
+  'apps/web/components/shell/AudioBar.stories.tsx',
+]) {
+  storyRoutes.set(
+    file,
+    '/iframe.html?id=shell-audiobar--volume&viewMode=story'
+  );
+}
+
+storyRoutes.set(
+  'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
+  '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
+);
+
+const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
+const documentsStory =
+  '/iframe.html?id=app-library-release-document-attachment';
+for (const file of [
+  'DocumentHeaderMetadata.tsx',
+  'DocumentReleasePicker.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--attached-draft&viewMode=story`
+  );
+}
+for (const file of [
+  'ReleaseDocumentsPanel.tsx',
+  'WorkInspectorDocumentsAndActivity.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--release-inspector&viewMode=story`
+  );
 }
 
 export function storyCaptureRoute(file) {

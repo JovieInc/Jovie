@@ -6,9 +6,14 @@ const mocks = vi.hoisted(() => ({
     entryId: null as string | null,
     status: null as string | null,
   },
+  signupEntry: { entryId: 'entry-signup', status: 'waitlisted' } as {
+    entryId: string | null;
+    status: string | null;
+  },
+  committed: false,
   insertedUser: { id: 'app-user-1' } as { id: string } | undefined,
   insertedValues: [] as Array<Record<string, unknown>>,
-  ensureSignupWaitlistEntry: vi.fn(),
+  insertSignupWaitlistEntry: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -20,10 +25,21 @@ vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: async () => mocks.gateEnabled,
 }));
 vi.mock('@/lib/auth/waitlist-access', () => ({
-  getWaitlistAccess: async () => mocks.waitlistAccess,
+  getWaitlistAccess: async (_email: string, tx?: unknown) =>
+    tx ? mocks.signupEntry : mocks.waitlistAccess,
 }));
 vi.mock('@/lib/waitlist/signup-entry', () => ({
-  ensureSignupWaitlistEntry: mocks.ensureSignupWaitlistEntry,
+  insertSignupWaitlistEntry: mocks.insertSignupWaitlistEntry,
+}));
+vi.mock('@/lib/db/legacy-transaction', () => ({
+  runAtomicDbOperation: async (
+    operation: (tx: unknown) => Promise<unknown>
+  ) => {
+    const { db } = await import('@/lib/db');
+    const result = await operation(db);
+    mocks.committed = true;
+    return result;
+  },
 }));
 vi.mock('@/lib/db', () => ({
   db: {
@@ -62,7 +78,9 @@ describe('provisionAppUser sign-up waitlist entry', () => {
     mocks.waitlistAccess = { entryId: null, status: null };
     mocks.insertedUser = { id: 'app-user-1' };
     mocks.insertedValues.length = 0;
-    mocks.ensureSignupWaitlistEntry.mockReset();
+    mocks.signupEntry = { entryId: 'entry-signup', status: 'waitlisted' };
+    mocks.committed = false;
+    mocks.insertSignupWaitlistEntry.mockReset().mockResolvedValue(true);
   });
 
   it('gives a gated sign-up a waitlist entry so it can never be stranded', async () => {
@@ -71,10 +89,31 @@ describe('provisionAppUser sign-up waitlist entry', () => {
     await expect(provisionAppUser(input)).resolves.toBe('app-user-1');
     expect(mocks.insertedValues[0]).toMatchObject({
       userStatus: 'waitlist_pending',
+      waitlistEntryId: 'entry-signup',
     });
-    expect(mocks.ensureSignupWaitlistEntry).toHaveBeenCalledWith(
+    expect(mocks.insertSignupWaitlistEntry).toHaveBeenCalledWith(
+      expect.any(Object),
       'new.artist@example.com'
     );
+    expect(mocks.committed).toBe(true);
+  });
+
+  it('does not commit a new receipt when a concurrent user insert wins', async () => {
+    mocks.insertedUser = undefined;
+    const { provisionAppUser } = await import('@/lib/auth/provision');
+
+    await expect(provisionAppUser(input)).resolves.toBeNull();
+    expect(mocks.insertSignupWaitlistEntry).toHaveBeenCalledOnce();
+    expect(mocks.committed).toBe(false);
+  });
+
+  it('does not insert a pending app user when the receipt cannot be read', async () => {
+    mocks.signupEntry = { entryId: null, status: null };
+    const { provisionAppUser } = await import('@/lib/auth/provision');
+
+    await expect(provisionAppUser(input)).resolves.toBeNull();
+    expect(mocks.insertedValues).toEqual([]);
+    expect(mocks.committed).toBe(false);
   });
 
   it('creates no entry when the gate is off', async () => {
@@ -85,7 +124,7 @@ describe('provisionAppUser sign-up waitlist entry', () => {
     expect(mocks.insertedValues[0]).toMatchObject({
       userStatus: 'waitlist_approved',
     });
-    expect(mocks.ensureSignupWaitlistEntry).not.toHaveBeenCalled();
+    expect(mocks.insertSignupWaitlistEntry).not.toHaveBeenCalled();
   });
 
   it('creates no entry for an already-approved waitlister', async () => {
@@ -96,6 +135,6 @@ describe('provisionAppUser sign-up waitlist entry', () => {
     expect(mocks.insertedValues[0]).toMatchObject({
       userStatus: 'waitlist_approved',
     });
-    expect(mocks.ensureSignupWaitlistEntry).not.toHaveBeenCalled();
+    expect(mocks.insertSignupWaitlistEntry).not.toHaveBeenCalled();
   });
 });

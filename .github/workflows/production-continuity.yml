@@ -33,7 +33,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    if: ${{ github.event_name != 'push' && github.event_name != 'workflow_run' }}
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   observe:
+    needs: prod-pause
     if: ${{ github.event_name != 'push' && github.event_name != 'workflow_run' }}
     name: Probe production continuity
     runs-on: ubuntu-latest
@@ -72,10 +79,12 @@ jobs:
       - name: Probe Jovie and Summer production
         id: probe
         # The read-only repo token lets the freshness probe compare the live
-        # production SHA against main; it reaches GitHub only, never jov.ie.
+        # production SHA against main when prod is not paused; it reaches
+        # GitHub only, never jov.ie/summer.jov.ie while pause skip holds.
         env:
           GH_TOKEN: ${{ github.token }}
           PRODUCTION_LIMITS_FEED_URL: ${{ vars.PRODUCTION_LIMITS_FEED_URL }}
+          PROD_DEPLOY_PAUSED_SKIP: ${{ needs.prod-pause.outputs.skip_prod_http }}
         run: >-
           node .github/scripts/production-continuity.mjs
           --output "$RUNNER_TEMP/production-continuity.json"

@@ -30,6 +30,7 @@ enum Observability {
 
     let replacementProvider: ObservabilityProvider
 
+#if os(iOS)
     if configuration.isEnabled,
        let dsn = configuration.dsn,
        !dsn.isEmpty
@@ -39,9 +40,13 @@ enum Observability {
       replacementProvider = NoopObservabilityProvider()
     }
 
+#else
+    replacementProvider = NoopObservabilityProvider()
+#endif
     replacementProvider.configure(configuration)
     replaceProvider(replacementProvider)
 
+#if os(iOS)
     let usesSentry = configuration.isEnabled
       && configuration.dsn?.isEmpty == false
     MetricKitReporter.shared.configure(
@@ -51,6 +56,7 @@ enum Observability {
       environment: configuration.environment,
       isEnabled: configuration.isEnabled && !usesSentry
     )
+#endif
   }
 
   static func withTestingProvider(

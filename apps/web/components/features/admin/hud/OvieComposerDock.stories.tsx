@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { OvieComposerDock } from './OvieComposerDock';
+import { OVIE_OPERATOR_INBOX_QUERY_KEY } from './useOvieInboxDecisions';
 
 function summerCase(id: string, title: string, evidence: string[] = []) {
   return {
@@ -32,7 +33,7 @@ function Fixture({ children, data }: { children: ReactNode; data: Inbox }) {
     const result = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    result.setQueryData(['ovie', 'inbox'], data);
+    result.setQueryData(OVIE_OPERATOR_INBOX_QUERY_KEY, data);
     return result;
   });
   useEffect(() => {
@@ -45,6 +46,10 @@ function Fixture({ children, data }: { children: ReactNode; data: Inbox }) {
     const previous = apiWindow.__jovieApiMock;
     apiWindow.__jovieApiMock = ({ url, init }) => {
       if (url.pathname === '/api/ovie/inbox') return Response.json(data);
+      if (url.pathname === '/api/admin/hud/tim-actions')
+        return Response.json({ observation: 'empty' });
+      if (url.pathname === '/api/admin/design-lab/proposals')
+        return Response.json({ proposals: [] });
       if (init?.method === 'POST') return new Response('{}', { status: 503 });
       return previous?.({ url, init });
     };

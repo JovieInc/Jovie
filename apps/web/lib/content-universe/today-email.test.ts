@@ -80,4 +80,74 @@ describe('Today email', () => {
         .idempotencyKey
     ).not.toBe(key);
   });
+  const photo = {
+    description: 'A <portrait>',
+    originalThumbnailUrl: new URL(
+      'https://jov.ie/photos/original?token=original'
+    ),
+    retouchedThumbnailUrl: new URL('https://jov.ie/photos/edit?token=edit&v=2'),
+    keepUrl: new URL('https://jov.ie/review/photo?token=keep'),
+    passUrl: new URL('https://jov.ie/review/photo?token=pass'),
+  };
+
+  it('omits the Photos section on a day with no picks', () => {
+    const message = buildTodayEmail({ ...input, photos: [] });
+    expect(message).toEqual(buildTodayEmail(input));
+    expect(message.html).not.toContain('>Photos<');
+    expect(message.text).not.toContain('\nPhotos\n');
+  });
+
+  it('shows up to six picks with their review links and escaped retouched thumbnail', () => {
+    const message = buildTodayEmail({
+      ...input,
+      photos: [
+        photo,
+        ...Array.from({ length: 6 }, (_, index) => ({
+          ...photo,
+          description: `Pick ${index + 2}`,
+        })),
+      ],
+    });
+    expect(message.html).toContain('>Photos<');
+    expect(message.html).toContain('alt="A &lt;portrait&gt;"');
+    expect(message.html).toContain('/photos/edit?token=edit&amp;v=2');
+    expect(message.html).not.toContain(photo.originalThumbnailUrl.href);
+    expect(message.html).toContain(`href="${photo.keepUrl.href}"`);
+    expect(message.html).toContain(`href="${photo.passUrl.href}"`);
+    expect(message.text).toContain(
+      `Keep: ${photo.keepUrl.href}\nPass: ${photo.passUrl.href}`
+    );
+    expect(message.text).toContain('Pick 6');
+    expect(message.text).not.toContain('Pick 7');
+    expect(message.html?.match(/<img /g)).toHaveLength(6);
+    expect(message.html?.match(/<tr>/g)).toHaveLength(3);
+  });
+
+  it('shows the original with a note when the retouch is unavailable', () => {
+    const message = buildTodayEmail({
+      ...input,
+      photos: [{ ...photo, retouchedThumbnailUrl: undefined }],
+    });
+    expect(message.html).toContain(photo.originalThumbnailUrl.href);
+    expect(message.html).toContain('Showing the original.');
+    expect(message.text).toContain('Showing the original.');
+  });
+
+  it('skips unsafe photo links and still renders the script ideas', () => {
+    const unsafe = new URL('http://jov.ie/photo');
+    expect(
+      buildTodayEmail({
+        ...input,
+        photos: [
+          { ...photo, passUrl: unsafe },
+          { ...photo, keepUrl: unsafe },
+          {
+            ...photo,
+            originalThumbnailUrl: unsafe,
+            retouchedThumbnailUrl: undefined,
+          },
+        ],
+      })
+    ).toEqual(buildTodayEmail(input));
+  });
 });

@@ -327,6 +327,13 @@ export function createDefaultInHouseSources(
         lookupDeezerByIsrc(isrc),
         lookupSpotifyByIsrc(isrc, { market: territory }),
       ]);
+      // Rows without their own names take Apple's, then Deezer's, so an ISRC
+      // keeps its identity when Apple has no row. Deezer reports readable for
+      // the server's country; an unplayable track is no link (JOV-16519).
+      const name = {
+        title: apple?.trackName ?? deezer?.title ?? isrc,
+        artist: apple?.artistName ?? deezer?.artistName ?? '',
+      };
       const tracks: CatalogTrack[] = [];
       if (apple?.url && apple.trackName && apple.artistName) {
         const href = httpsUrl(apple.url);
@@ -343,35 +350,22 @@ export function createDefaultInHouseSources(
           });
         }
       }
-      if (deezer?.url) {
-        const href = httpsUrl(deezer.url);
-        if (href) {
-          tracks.push({
-            provider: 'deezer',
-            title: apple?.trackName ?? isrc,
-            artist: apple?.artistName ?? '',
-            url: href,
-            isrc,
-            upc: null,
-            provenance: 'deezer_isrc',
-            confidence: PROVENANCE_CONFIDENCE.isrc_exact,
-          });
-        }
-      }
-      if (spotify?.url) {
-        const href = httpsUrl(spotify.url);
-        if (href) {
-          tracks.push({
-            provider: 'spotify',
-            title: apple?.trackName ?? isrc,
-            artist: apple?.artistName ?? '',
-            url: href,
-            isrc,
-            upc: null,
-            provenance: 'spotify_isrc',
-            confidence: PROVENANCE_CONFIDENCE.isrc_exact,
-          });
-        }
+      const isrcRows = [
+        ['deezer', deezer?.readable === false ? null : deezer],
+        ['spotify', spotify],
+      ] as const;
+      for (const [provider, row] of isrcRows) {
+        const href = row?.url ? httpsUrl(row.url) : null;
+        if (!href) continue;
+        tracks.push({
+          provider,
+          ...name,
+          url: href,
+          isrc,
+          upc: null,
+          provenance: `${provider}_isrc`,
+          confidence: PROVENANCE_CONFIDENCE.isrc_exact,
+        });
       }
       return tracks;
     },

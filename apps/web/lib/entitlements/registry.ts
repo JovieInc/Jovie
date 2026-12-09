@@ -506,7 +506,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         max: 'Unlimited',
       },
       {
-        name: 'Release notifications (email to your audience)',
+        name: 'Release emails to subscribers who opted in',
         free: false,
         pro: true,
         max: true,

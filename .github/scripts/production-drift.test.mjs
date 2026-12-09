@@ -200,3 +200,47 @@ test('replays an exact failed staging attempt and its dependent skipped producti
   assert.equal(receipt.failure.jobId, 90);
   assert.equal(receipt.failure.detail, detail);
 });
+
+test('records verified lag when a release event arrives before the main CI receipt', async () => {
+  const deployed = 'a'.repeat(40);
+  const main = 'b'.repeat(40);
+  const receipt = await observeDrift({
+    repository: 'JovieInc/Jovie',
+    build: async () => deployed,
+    api: async route => {
+      if (route === 'commits/main') return { sha: main };
+      if (route === `compare/${deployed}...${main}`) {
+        return {
+          status: 'ahead',
+          ahead_by: 1,
+          merge_base_commit: { sha: deployed },
+          commits: [{ sha: main }],
+        };
+      }
+      assert.match(
+        route,
+        /^actions\/workflows\/(staging|production)-controller\.yml\/runs\?/
+      );
+      return { workflow_runs: [] };
+    },
+    arrival: async () => ({
+      ok: false,
+      reason: 'unshipped-arrival-unreadable',
+    }),
+  });
+
+  assert.deepEqual(receipt.metrics, [
+    {
+      against: 'main',
+      production_lag_commits: 1,
+      production_lag_minutes: null,
+    },
+    {
+      against: 'staging',
+      production_lag_commits: 0,
+      production_lag_minutes: 0,
+    },
+  ]);
+  assert.deepEqual(receipt.plan, { state: 'unknown', action: 'observe' });
+  assert.equal(receipt.unknownReason, 'unshipped-arrival-unreadable');
+});

@@ -26,7 +26,6 @@ describe('CapabilityEvidenceMatrix certificate', () => {
 
     await expectNoA11yViolations(container);
     const names = [
-      'Feature registry →',
       'Release entities →',
       'Deployed commit →',
       'Registry source →',
@@ -35,9 +34,6 @@ describe('CapabilityEvidenceMatrix certificate', () => {
       await user.tab();
       expect(screen.getByRole('link', { name })).toHaveFocus();
     }
-    expect(
-      screen.getByRole('link', { name: 'Feature registry →' })
-    ).toHaveAttribute('href', APP_ROUTES.ADMIN_FEATURES);
     expect(
       screen.getByRole('link', { name: 'Release entities →' })
     ).toHaveAttribute('href', APP_ROUTES.ADMIN_RELEASES);

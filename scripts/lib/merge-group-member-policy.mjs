@@ -795,7 +795,7 @@ async function requestOnce(
   return { ok: true, data, link: response.headers.get('link') };
 }
 
-async function githubPages(
+export async function githubPages(
   path,
   {
     token = undefined,
@@ -829,7 +829,7 @@ async function githubPages(
   fail(`GitHub API pagination exceeded ${maxPages} pages for ${path}`);
 }
 
-async function fetchPullRequest(
+export async function fetchPullRequest(
   repository,
   number,
   token,
@@ -843,7 +843,7 @@ async function fetchPullRequest(
   return result.data;
 }
 
-async function fetchComparison(
+export async function fetchComparison(
   repository,
   baseSha,
   headSha,
@@ -1230,6 +1230,20 @@ export async function runPolicy({
         throw error;
       }
     }
+  }
+
+  if (policy === 'size' && env.SKILL_PACK_MANIFEST) {
+    const { runQueuedSkillPackReview } = await import(
+      './skill-pack-review-gate.mjs'
+    );
+    await runQueuedSkillPackReview({
+      ...shared,
+      baseSha,
+      headSha,
+      comparison,
+      log,
+      compareFileCap: COMPARE_FILE_CAP,
+    });
   }
 
   const results = await evaluateMembers({ ...shared, policy });

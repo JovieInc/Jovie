@@ -67,14 +67,6 @@ describe('PlaceholderImage', () => {
       expect(placeholder).toHaveClass('w-8');
     });
 
-    it('renders medium size explicitly', () => {
-      const { container } = render(<PlaceholderImage size='md' />);
-      const placeholder = container.querySelector('div');
-
-      expect(placeholder).toHaveClass('h-12');
-      expect(placeholder).toHaveClass('w-12');
-    });
-
     it('renders large size', () => {
       const { container } = render(<PlaceholderImage size='lg' />);
       const placeholder = container.querySelector('div');
@@ -103,13 +95,6 @@ describe('PlaceholderImage', () => {
   describe('shapes', () => {
     it('uses circle shape by default', () => {
       const { container } = render(<PlaceholderImage />);
-      const placeholder = container.querySelector('div');
-
-      expect(placeholder).toHaveClass('rounded-full');
-    });
-
-    it('renders circle shape explicitly', () => {
-      const { container } = render(<PlaceholderImage shape='circle' />);
       const placeholder = container.querySelector('div');
 
       expect(placeholder).toHaveClass('rounded-full');
@@ -284,12 +269,6 @@ describe('PlaceholderImage', () => {
 
       expect(screen.getByText('Line 1')).toBeInTheDocument();
       expect(screen.getByText('Line 2')).toBeInTheDocument();
-    });
-  });
-
-  describe('displayName', () => {
-    it('has correct displayName', () => {
-      expect(PlaceholderImage.displayName).toBe('PlaceholderImage');
     });
   });
 

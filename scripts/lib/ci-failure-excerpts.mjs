@@ -7,7 +7,11 @@
  * re-exports the public names.
  */
 
-import { escapeAnnotationMessage } from './ci-fast-annotations.mjs';
+import {
+  escapeAnnotationMessage,
+  escapeAnnotationProperty,
+  WEB_TEST_TYPECHECK_OOM,
+} from './ci-fast-annotations.mjs';
 
 const GIT_FETCH_NOISE_LINE =
   /^\s*(?:\* \[new (?:branch|tag)\]|[0-9a-f]+\.\.[0-9a-f]+\s)/u;
@@ -307,4 +311,30 @@ export function structuralFailureExcerpt(command, output, index, count, code) {
     ...capLines(body, HEADER_BODY_MAX),
   ].join('\n');
   return `${header}\n\n${excerpt(output, 1200 - header.length - 3)}`;
+}
+
+/** pnpm can collapse the wrapper's exit code to 1. */
+export function isLaneInfrastructureFailure(laneId, output) {
+  return (
+    laneId === 'web-tests-typecheck' &&
+    output.split(/\r?\n/).includes(WEB_TEST_TYPECHECK_OOM)
+  );
+}
+
+export function annotateLaneFailure(lane, logExcerpt, infrastructureFailure) {
+  if (infrastructureFailure) {
+    const message = `${WEB_TEST_TYPECHECK_OOM} Re-run the job to obtain a typecheck result.`;
+    console.error(
+      `::error title=Web tests typecheck infrastructure failure::${escapeAnnotationMessage(message)}`
+    );
+    return;
+  }
+  // GitHub Actions annotation — visible on the PR Checks UI.
+  const msg = `${lane.name} failed. Fix: ${lane.nextLocalCommand}`;
+  console.error(
+    `::error title=${escapeAnnotationProperty(lane.name)}::${escapeAnnotationMessage(msg)}`
+  );
+  // Keep annotation body short; full log is in the step output.
+  const short = failureAnnotationMessage(lane, logExcerpt);
+  if (short) console.error(`::error::${short}`);
 }

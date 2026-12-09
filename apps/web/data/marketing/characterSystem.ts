@@ -1,4 +1,5 @@
 import rawCharacterSystem from '../../../../canon/virtual-models.json';
+import { MARKETING_PEOPLE_DIRECTION } from './peopleDirection';
 
 export const JOVIE_MARKETING_CHARACTER_SYSTEM_SCHEMA =
   'jovie-marketing-character-system/v2';
@@ -494,9 +495,7 @@ export function formatMarketingCharacterSystemForPrompt(
   system: MarketingCharacterSystem = JOVIE_MARKETING_CHARACTER_SYSTEM
 ): string {
   const selected = system.models.filter(model => modelIds.includes(model.id));
-  const compCard = system.castingBoard.compCard;
-  const generation = system.generationPolicy;
-
+  const { castingBoard, generationPolicy: generation } = system;
   return [
     `Jovie Marketing Character System (${system.schema})`,
     `Source canon: ${system.sourceCanon
@@ -504,23 +503,24 @@ export function formatMarketingCharacterSystemForPrompt(
       .join(
         '; '
       )}. Reuse its founder/studio wardrobe and premium documentary direction.`,
-    `Casting board: ${system.castingBoard.status}. Use a ${compCard.background}; ${compCard.lighting}; ${compCard.styling}; ${compCard.wardrobe}; ${compCard.grooming}.`,
-    `Comp-card frames: ${compCard.framing
+    `Casting board: ${castingBoard.status}. Use a ${castingBoard.compCard.background}; ${castingBoard.compCard.lighting}; ${castingBoard.compCard.styling}; ${castingBoard.compCard.wardrobe}; ${castingBoard.compCard.grooming}.`,
+    `Comp-card frames: ${castingBoard.compCard.framing
       .map(frame => `${frame.view}: ${frame.requirement}`)
-      .join('; ')}. Reject ${compCard.reject.join('; ')}.`,
-    `Selection gates, independently required: ${system.castingBoard.selectionGates
+      .join('; ')}. Reject ${castingBoard.compCard.reject.join('; ')}.`,
+    `Selection gates, independently required: ${castingBoard.selectionGates
       .map(gate => `${gate.id}: ${gate.requirement}`)
       .join('; ')}.`,
-    `Similarity: inspect ${system.castingBoard.similarityReview.axes.join(', ')} and reject sibling candidates at ${system.castingBoard.similarityReview.nearDuplicateThreshold} or above; machine results never replace visual review.`,
+    `Similarity: inspect ${castingBoard.similarityReview.axes.join(', ')} and reject sibling candidates at ${castingBoard.similarityReview.nearDuplicateThreshold} or above; machine results never replace visual review.`,
     `Persona-first: ${generation.personaBriefOrder} Required fields: ${generation.personaFields.join(', ')}.`,
     `World coherence: ${generation.worldCoherence.requirement} Required parts: ${generation.worldCoherence.requiredParts.join(', ')}.`,
-    `Group scenes: optimize ${system.castingBoard.groupScenes.priority.join(' then ')}. ${system.castingBoard.groupScenes.forbiddenDifferentiation} Keep these high-signal traits unique: ${system.castingBoard.groupScenes.uniqueHighSignalStyling.join(', ')}.`,
+    `Group scenes: optimize ${castingBoard.groupScenes.priority.join(' then ')}. ${castingBoard.groupScenes.forbiddenDifferentiation} Keep these high-signal traits unique: ${castingBoard.groupScenes.uniqueHighSignalStyling.join(', ')}.`,
+    MARKETING_PEOPLE_DIRECTION,
     `Nose piercing: ${generation.nosePiercing}`,
     `Photography: ${generation.photography.qualityBar}. ${generation.photography.realismRule} Require ${generation.photography.requirements.join('; ')}.`,
     `Composite physics: ${generation.compositePhysics.directionalCoherence}; ${generation.compositePhysics.lightCoherence}; ${generation.compositePhysics.reflectionCoherence}.`,
     ...selected.map(
       model =>
-        `${model.id}: ${model.persona.role}; ${model.persona.scene}; ${model.persona.lifestyleContext}; aesthetic ${model.persona.aestheticVocabulary.join(', ')}; environment ${model.persona.likelyEnvironment}; aspiration ${model.persona.aspiration}; ICP ${model.icpTags.join(', ')}; fixed identity hair ${model.hair}, eyes ${model.eyes}, face ${model.face}; styling constraints ${model.stylingConstraints.join(', ') || 'none beyond global policy'}.`
+        `${model.id}: ${model.persona.role}; ${model.persona.scene}; ${model.persona.lifestyleContext}; aesthetic ${model.persona.aestheticVocabulary.join(', ')}; environment ${model.persona.likelyEnvironment}; aspiration ${model.persona.aspiration}; ICP ${model.icpTags.join(', ')}; fixed identity build ${model.build}, traits ${model.traits.join(', ')}, hair ${model.hair}, eyes ${model.eyes}, face ${model.face}; styling constraints ${model.stylingConstraints.join(', ') || 'none beyond global policy'}.`
     ),
   ].join('\n');
 }

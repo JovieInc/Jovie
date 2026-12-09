@@ -25,6 +25,7 @@ vi.mock('next/headers', () => ({
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   useRouter: () => ({ replace: mocks.replace }),
+  usePathname: () => '/app',
 }));
 vi.mock('@/components/UnavailablePage', () => ({
   UnavailablePage: () => (

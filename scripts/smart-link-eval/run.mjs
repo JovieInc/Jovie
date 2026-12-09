@@ -9,7 +9,7 @@
  *
  * Runs the engine's input parsing and resolution over fixtures/tracks.json, scores it,
  * replays each provider outage, writes failed cases to the engine's regression
- * fixture, and exits non-zero when a score falls below fixtures/baseline.json.
+ * fixture, and exits non-zero when a score falls below fixtures/score-floor.json.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,7 +51,7 @@ export const ENGINE_SOURCES = Object.freeze([
 export const PATHS = Object.freeze({
   tracks: path.join(HERE, 'fixtures/tracks.json'),
   recordings: path.join(HERE, 'fixtures/recordings.json'),
-  baseline: path.join(HERE, 'fixtures/baseline.json'),
+  baseline: path.join(HERE, 'fixtures/score-floor.json'),
   // './'-prefixed so CI's dependency selection follows these TS files too.
   config: path.join(HERE, './vitest.config.mts'),
   harness: path.join(HERE, './harness.eval.ts'),
@@ -298,7 +298,7 @@ export function main(argv = process.argv.slice(2)) {
   if (options.updateBaseline) {
     const { latencyMs: _latency, cases: _cases, ...gated } = metrics;
     writeJson(PATHS.baseline, {
-      $schema: 'jovie.smart-link-eval.baseline/v1',
+      $schema: 'jovie.smart-link-eval.floor/v1',
       mode: options.mode,
       note: 'Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.',
       metrics: {
@@ -317,7 +317,7 @@ export function main(argv = process.argv.slice(2)) {
     ? []
     : baseline
       ? compareToBaseline(metrics, baseline.metrics)
-      : ['baseline.json missing'];
+      : ['score-floor.json missing'];
   if (staleFixture) {
     regressions.push(
       'regression fixture is stale: run `node scripts/smart-link-eval/run.mjs --offline` and commit scripts/smart-link-eval/fixtures/regressions.json'

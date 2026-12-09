@@ -1161,7 +1161,13 @@ describe('quality-gap-finder', () => {
   });
 
   it('runs every collector end to end on a small repo without network', () => {
+    const generated = 'apps/web/lib/design/generated/design-tokens.ts';
+    const authored = 'apps/web/lib/design/author.ts';
+    const apiRoute = 'apps/web/app/api/example/route.ts';
     const root = repo({
+      [generated]: COMPONENT,
+      [authored]: COMPONENT,
+      [apiRoute]: 'export function GET() {}',
       'canon/invariants.jsonl': `${JSON.stringify({ schema: 'x' })}\n${JSON.stringify(
         {
           id: 'JOV-INV-901',
@@ -1178,9 +1184,20 @@ describe('quality-gap-finder', () => {
     const proposals = collectAll({
       repoRoot: root,
       now: new Date('2026-09-26T00:00:00Z'),
-      runGit: () => '',
+      runGit: () =>
+        [generated, authored, apiRoute, '', generated, authored].join('\n'),
     });
+    assert.ok(!proposals.some(item => item.fingerprint === 'qg-91f2a453'));
+    const changed = proposals.filter(
+      item => item.kind === 'changed-code-untested'
+    );
+    assert.deepEqual(
+      changed.map(item => item.key),
+      [authored, apiRoute]
+    );
     assert.deepEqual(proposals.map(item => item.kind).sort(), [
+      'changed-code-untested',
+      'changed-code-untested',
       'coverage-evidence-stale',
       'invariant-evidence-unwired',
       'route-budget-missing',

@@ -9,7 +9,7 @@
  * Store refresh_token in Cursor Project MCP OAuth config; the client refreshes hourly.
  */
 import { parseArgs } from 'node:util';
-import { getOvieOAuthIssuer, ovieIssuerSecret } from '@/lib/ovie/mcp/oauth';
+import { getDurableOvieOAuthIssuer } from '@/lib/ovie/mcp/oauth-server';
 
 const { values } = parseArgs({
   options: {
@@ -28,12 +28,12 @@ if (!redirectUris?.length && !values['client-id']) {
   process.exit(1);
 }
 
-const issuer = getOvieOAuthIssuer(ovieIssuerSecret());
+const issuer = getDurableOvieOAuthIssuer();
 const clientId =
   values['client-id'] ??
   issuer.registerClient({ redirect_uris: redirectUris }).client_id;
 
-const issued = issuer.mintFounderRefreshGrant({
+const issued = await issuer.mintFounderRefreshGrant({
   clientId,
   subject: values.subject,
   email: values.email,

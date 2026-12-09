@@ -19,81 +19,28 @@
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { db } from '@/lib/db';
 import { webhookEvents } from '@/lib/db/schema/suppression';
-import { stopEnrollmentsForEmail } from '@/lib/email/campaigns/enrollment';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
-import {
-  getCreatorByMessageId,
-  recordBounce,
-  recordComplaint,
-  recordDelivery as recordReputationDelivery,
-} from '@/lib/notifications/reputation';
-import {
-  addSuppression,
-  logDelivery,
-  type SuppressionReason,
-} from '@/lib/notifications/suppression';
 import { logger } from '@/lib/utils/logger';
-
+import {
+  processBounceOrComplaint,
+  processDelivered,
+  processOpenOrClick,
+  type ResendWebhookPayload,
+} from './event-effects';
 // Force Node.js runtime for crypto operations
 export const runtime = 'nodejs';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
-
-/**
- * Resend webhook event types we handle
- */
-type ResendEventType =
-  | 'email.sent'
-  | 'email.delivered'
-  | 'email.delivery_delayed'
-  | 'email.bounced'
-  | 'email.complained'
-  | 'email.opened'
-  | 'email.clicked';
-
-/**
- * Resend webhook payload structure
- */
-interface ResendWebhookPayload {
-  type: ResendEventType;
-  created_at: string;
-  data: {
-    email_id: string;
-    from: string;
-    to: string[];
-    subject: string;
-    created_at: string;
-    // Bounce-specific fields
-    bounce?: {
-      message: string;
-      // Diagnostic code from receiving server
-      diagnostic_code?: string;
-    };
-    // Complaint-specific fields
-    complaint?: {
-      // Feedback type from ISP
-      feedback_type?: string;
-    };
-    // Click-specific fields
-    click?: {
-      // IP address of the clicker
-      ip_address?: string;
-      // Link that was clicked
-      link?: string;
-      // Timestamp of the click
-      timestamp?: string;
-      // User agent
-      user_agent?: string;
-    };
-  };
-}
+// While processed=false, processedAt is the claim timestamp. Once processed=true,
+// it becomes the completion timestamp, matching the shared Printful/SMS pattern.
+const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60 * 1000;
 
 /**
  * Verify Resend webhook signature using SVix format.
@@ -159,311 +106,6 @@ function verifySignature(
   }
 }
 
-/**
- * Map Resend bounce/complaint to suppression reason
- */
-function getSuppressionReason(
-  eventType: ResendEventType,
-  bounceMessage?: string
-): SuppressionReason | null {
-  if (eventType === 'email.complained') {
-    return 'spam_complaint';
-  }
-
-  if (eventType === 'email.bounced') {
-    // Check for soft bounce indicators in the message
-    const softBouncePatterns = [
-      /mailbox full/i,
-      /over quota/i,
-      /temporarily/i,
-      /try again/i,
-      /rate limit/i,
-      /421/,
-      /450/,
-      /451/,
-      /452/,
-    ];
-
-    if (
-      bounceMessage &&
-      softBouncePatterns.some(pattern => pattern.test(bounceMessage))
-    ) {
-      return 'soft_bounce';
-    }
-
-    return 'hard_bounce';
-  }
-
-  return null;
-}
-
-/** In-process attempts per recipient before the delivery is failed back to Svix. */
-const SUPPRESSION_ATTEMPTS = 3;
-const SUPPRESSION_RETRY_BASE_MS = 50;
-
-/**
- * A bounce or complaint that could not be made durable. The event must not be
- * acknowledged: Svix retries non-2xx deliveries, and the stored webhook_events
- * row keeps the failure (dead letter) for replay and audit.
- */
-class SuppressionPersistenceError extends Error {
-  constructor(
-    readonly failedSuppressions: number,
-    readonly failedEnrollmentStops: number
-  ) {
-    super(
-      `Resend suppression not persisted: ${failedSuppressions} suppression write(s), ${failedEnrollmentStops} enrollment stop(s) failed`
-    );
-    this.name = 'SuppressionPersistenceError';
-  }
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/** Add one suppression, retrying failed or thrown writes. True once durable. */
-async function addSuppressionWithRetry(
-  email: string,
-  reason: SuppressionReason,
-  options: Parameters<typeof addSuppression>[3],
-  eventId: string
-): Promise<boolean> {
-  const emailMasked = `${email.slice(0, 3)}***@***`;
-  for (let attempt = 1; attempt <= SUPPRESSION_ATTEMPTS; attempt++) {
-    let failure: string | undefined;
-    try {
-      const result = await addSuppression(email, reason, 'webhook', options);
-      if (result.success) {
-        if (!result.alreadyExists) {
-          logger.info('[Resend Webhook] Added suppression', {
-            reason,
-            eventId,
-            emailMasked,
-          });
-        }
-        return true;
-      }
-      failure = result.error;
-    } catch (error) {
-      failure = errorMessage(error);
-    }
-    logger.error('[Resend Webhook] Failed to add suppression', {
-      error: failure,
-      attempt,
-      eventId,
-      reason,
-      emailMasked,
-    });
-    if (attempt < SUPPRESSION_ATTEMPTS) {
-      await new Promise(resolve =>
-        setTimeout(resolve, SUPPRESSION_RETRY_BASE_MS * attempt)
-      );
-    }
-  }
-  return false;
-}
-
-/**
- * Update creator reputation based on bounce or complaint
- */
-async function updateCreatorReputation(
-  type: ResendEventType,
-  creatorProfileId: string,
-  eventId: string
-): Promise<void> {
-  if (type === 'email.bounced') {
-    const reputationResult = await recordBounce(creatorProfileId);
-    if (reputationResult.statusChanged) {
-      logger.warn(
-        `[Resend Webhook] Creator reputation changed to ${reputationResult.newStatus}`,
-        {
-          creatorProfileId,
-          bounceRate: reputationResult.metrics.bounceRate,
-          eventId,
-        }
-      );
-    }
-    return;
-  }
-
-  if (type === 'email.complained') {
-    const reputationResult = await recordComplaint(creatorProfileId);
-    if (reputationResult.statusChanged) {
-      logger.warn(
-        `[Resend Webhook] Creator reputation changed to ${reputationResult.newStatus}`,
-        {
-          creatorProfileId,
-          complaintRate: reputationResult.metrics.complaintRate,
-          eventId,
-        }
-      );
-    }
-  }
-}
-
-/**
- * Process a bounce or complaint event
- */
-async function processBounceOrComplaint(
-  event: ResendWebhookPayload,
-  eventId: string
-): Promise<void> {
-  const { type, data } = event;
-  const emails = data.to;
-  const bounceMessage = data.bounce?.message;
-  const complaintType = data.complaint?.feedback_type;
-
-  const reason = getSuppressionReason(type, bounceMessage);
-  if (!reason) return;
-
-  // Calculate expiry for soft bounces (30 days)
-  const expiresAt =
-    reason === 'soft_bounce'
-      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      : undefined;
-
-  // Durable, idempotent effects first: suppression and enrollment stops. A
-  // failure here fails the delivery so Svix retries it; nothing below runs
-  // twice because reputation and delivery logs come after.
-  const suppressionOptions = {
-    sourceEventId: eventId,
-    metadata: {
-      bounceCode: data.bounce?.diagnostic_code,
-      bounceMessage,
-      complaintType,
-    },
-    expiresAt,
-  };
-  const enrollmentReason = type === 'email.bounced' ? 'bounced' : 'complained';
-  const [suppressed, enrollmentStops] = await Promise.all([
-    Promise.all(
-      emails.map(email =>
-        addSuppressionWithRetry(email, reason, suppressionOptions, eventId)
-      )
-    ),
-    Promise.allSettled(
-      emails.map(email =>
-        stopEnrollmentsForEmail(email, enrollmentReason, {
-          throwOnError: true,
-        })
-      )
-    ),
-  ]);
-  const failedSuppressions = suppressed.filter(ok => !ok).length;
-  const failedEnrollmentStops = enrollmentStops.filter(
-    settled => settled.status === 'rejected'
-  ).length;
-  if (failedSuppressions > 0 || failedEnrollmentStops > 0) {
-    throw new SuppressionPersistenceError(
-      failedSuppressions,
-      failedEnrollmentStops
-    );
-  }
-
-  // Look up which creator sent this email (for reputation tracking)
-  const creatorProfileId = await getCreatorByMessageId(data.email_id);
-
-  // Attribute bounce/complaint to the sending creator's reputation
-  if (creatorProfileId) {
-    await updateCreatorReputation(type, creatorProfileId, eventId);
-  }
-
-  // Delivery logs are best-effort audit records.
-  const deliveryLogs = await Promise.allSettled(
-    emails.map(email =>
-      logDelivery({
-        channel: 'email',
-        recipientEmail: email,
-        status: type === 'email.bounced' ? 'bounced' : 'complained',
-        providerMessageId: data.email_id,
-        errorMessage: bounceMessage || complaintType,
-        metadata: {
-          eventType: type,
-          bounceCode: data.bounce?.diagnostic_code,
-          complaintType,
-          ...(creatorProfileId && { creatorProfileId }),
-        },
-      })
-    )
-  );
-  for (const settled of deliveryLogs) {
-    if (settled.status === 'rejected') {
-      logger.error('[Resend Webhook] Secondary operation failed', {
-        error: errorMessage(settled.reason),
-        eventId,
-      });
-    }
-  }
-}
-
-/**
- * Process an open or click event from Resend
- * Note: We also have our own tracking via email pixels and wrapped links,
- * but this provides a backup signal from Resend's tracking.
- */
-async function processOpenOrClick(
-  event: ResendWebhookPayload,
-  eventId: string
-): Promise<void> {
-  const { type, data } = event;
-  const eventName = type === 'email.opened' ? 'open' : 'click';
-
-  logger.info(`[Resend Webhook] ${type}`, {
-    eventId,
-    emailId: data.email_id,
-    clickLink: data.click?.link,
-  });
-
-  // Log the engagement event
-  await Promise.all(
-    data.to.map(email =>
-      logDelivery({
-        channel: 'email',
-        recipientEmail: email,
-        status: 'delivered', // Opens/clicks imply delivery
-        providerMessageId: data.email_id,
-        metadata: {
-          eventType: type,
-          engagementType: eventName,
-          clickLink: data.click?.link,
-          clickUserAgent: data.click?.user_agent,
-        },
-      })
-    )
-  );
-}
-
-/**
- * Process a delivery confirmation event
- */
-async function processDelivered(event: ResendWebhookPayload): Promise<void> {
-  const { data } = event;
-
-  // Look up which creator sent this email (for reputation tracking)
-  const creatorProfileId = await getCreatorByMessageId(data.email_id);
-
-  // Track delivery in creator's reputation if attributed
-  if (creatorProfileId) {
-    await recordReputationDelivery(creatorProfileId);
-  }
-
-  // Log all deliveries in parallel
-  await Promise.all(
-    data.to.map(email =>
-      logDelivery({
-        channel: 'email',
-        recipientEmail: email,
-        status: 'delivered',
-        providerMessageId: data.email_id,
-        ...(creatorProfileId && {
-          metadata: { creatorProfileId },
-        }),
-      })
-    )
-  );
-}
-
 export async function POST(request: NextRequest) {
   const webhookSecret = env.RESEND_WEBHOOK_SECRET;
 
@@ -477,6 +119,8 @@ export async function POST(request: NextRequest) {
   }
 
   let eventId: string | null = null;
+  let webhookRecordId: string | null = null;
+  let leaseStartedAt: Date | null = null;
   try {
     const body = await request.text();
     const headersList = await headers();
@@ -523,7 +167,7 @@ export async function POST(request: NextRequest) {
     const event = JSON.parse(body) as ResendWebhookPayload;
     eventId = svixId;
 
-    // Atomic insert with conflict handling (prevents TOCTOU race condition)
+    // Record one durable row for this provider/event identity.
     await db
       .insert(webhookEvents)
       .values({
@@ -537,18 +181,89 @@ export async function POST(request: NextRequest) {
         target: [webhookEvents.provider, webhookEvents.eventId],
       });
 
-    // Check if already processed (after atomic insert ensures row exists)
+    // Resolve the durable row after the conflict-safe insert. Row uniqueness
+    // prevents duplicate records, but processing still requires an atomic claim.
     const [existingEvent] = await db
-      .select({ processed: webhookEvents.processed })
+      .select({
+        id: webhookEvents.id,
+        processed: webhookEvents.processed,
+      })
       .from(webhookEvents)
-      .where(eq(webhookEvents.eventId, eventId))
+      .where(
+        and(
+          eq(webhookEvents.provider, 'resend'),
+          eq(webhookEvents.eventId, eventId)
+        )
+      )
       .limit(1);
 
-    if (existingEvent?.processed) {
+    if (!existingEvent) {
+      throw new Error('Resend webhook record disappeared after insert');
+    }
+
+    if (existingEvent.processed) {
       // Already processed - return success (idempotent)
       return NextResponse.json(
         { received: true, status: 'already_processed' },
         { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    webhookRecordId = existingEvent.id;
+    const leaseCutoff = new Date(Date.now() - WEBHOOK_PROCESSING_LEASE_MS);
+    leaseStartedAt = new Date();
+    const claimedLeaseStartedAt = leaseStartedAt;
+    const [claimedEvent] = await db
+      .update(webhookEvents)
+      .set({
+        processedAt: claimedLeaseStartedAt,
+        error: null,
+      })
+      .where(
+        and(
+          eq(webhookEvents.id, webhookRecordId),
+          eq(webhookEvents.provider, 'resend'),
+          eq(webhookEvents.eventId, eventId),
+          eq(webhookEvents.processed, false),
+          or(
+            isNull(webhookEvents.processedAt),
+            lt(webhookEvents.processedAt, leaseCutoff)
+          )
+        )
+      )
+      .returning({ id: webhookEvents.id });
+
+    if (!claimedEvent) {
+      // The owner may have completed between our first read and claim attempt.
+      const [claimState] = await db
+        .select({ processed: webhookEvents.processed })
+        .from(webhookEvents)
+        .where(
+          and(
+            eq(webhookEvents.id, webhookRecordId),
+            eq(webhookEvents.provider, 'resend'),
+            eq(webhookEvents.eventId, eventId)
+          )
+        )
+        .limit(1);
+
+      if (!claimState) {
+        throw new Error('Resend webhook record disappeared during claim');
+      }
+      if (claimState.processed) {
+        return NextResponse.json(
+          { received: true, status: 'already_processed' },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+
+      // Keep the delivery retryable until the current owner commits completion.
+      return NextResponse.json(
+        { error: 'Webhook processing in progress' },
+        {
+          status: 503,
+          headers: { ...NO_STORE_HEADERS, 'Retry-After': '5' },
+        }
       );
     }
 
@@ -583,22 +298,55 @@ export async function POST(request: NextRequest) {
         });
     }
 
-    // Mark event as processed
-    await db
+    // Only the worker that still owns this exact lease may commit completion.
+    const [completedEvent] = await db
       .update(webhookEvents)
-      .set({ processed: true, processedAt: new Date() })
-      .where(eq(webhookEvents.eventId, eventId));
+      .set({
+        processed: true,
+        processedAt: new Date(),
+        error: null,
+      })
+      .where(
+        and(
+          eq(webhookEvents.id, webhookRecordId),
+          eq(webhookEvents.provider, 'resend'),
+          eq(webhookEvents.eventId, eventId),
+          eq(webhookEvents.processed, false),
+          eq(webhookEvents.processedAt, claimedLeaseStartedAt)
+        )
+      )
+      .returning({ id: webhookEvents.id });
+
+    if (!completedEvent) {
+      throw new Error(
+        'Resend webhook processing lease ownership was lost before completion'
+      );
+    }
 
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
-    if (eventId) {
-      // Dead letter: keep the stored event unprocessed with the failure, so
-      // replay and audit can find it after Svix gives up.
+    if (eventId && webhookRecordId && leaseStartedAt) {
+      // Dead letter the failure and release only this worker's lease. If a
+      // newer worker reclaimed an expired lease, its ownership is untouched.
       try {
         await db
           .update(webhookEvents)
-          .set({ error: errorMessage(error).slice(0, 1000) })
-          .where(eq(webhookEvents.eventId, eventId));
+          .set({
+            error: (error instanceof Error
+              ? error.message
+              : String(error)
+            ).slice(0, 1000),
+            processedAt: null,
+          })
+          .where(
+            and(
+              eq(webhookEvents.id, webhookRecordId),
+              eq(webhookEvents.provider, 'resend'),
+              eq(webhookEvents.eventId, eventId),
+              eq(webhookEvents.processed, false),
+              eq(webhookEvents.processedAt, leaseStartedAt)
+            )
+          );
       } catch {
         // The critical capture below still fires.
       }

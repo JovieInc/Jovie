@@ -1,4 +1,20 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+
+/** @param {string} cwd */
+export function readSourceValidationBase(cwd) {
+  const options = { cwd, encoding: /** @type {const} */ ('utf8') };
+  const base = execFileSync(
+    'git',
+    ['merge-base', 'HEAD', 'origin/main'],
+    options
+  ).trim();
+  return execFileSync(
+    'git',
+    ['show', `${base}:.github/workflows/source-validation.yml`],
+    options
+  );
+}
 
 const restoreName = 'Restore pinned validation tool releases';
 const cachePath = '/tmp/jovie-validation-releases';

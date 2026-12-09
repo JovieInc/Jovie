@@ -7,7 +7,7 @@
  * job), never in the merge queue: a stale marketing image is a repair, not a
  * reason to bounce every PR queued behind the one that changed a screen. The
  * job turns a non-empty list into one remediation issue and the next fresh run
- * resolves it. Exit code is always 0 so the run stays green; the result goes
+ * resolves it. Only --check (used after rendering) fails on staleness. Results go
  * to stdout and, in Actions, to GITHUB_OUTPUT as `stale_ids` and `detail`.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -65,9 +65,17 @@ export function reportStale(options: ReportStaleOptions = {}): string[] {
   return ids;
 }
 
+export function runStaleReport(
+  args: readonly string[],
+  options?: ReportStaleOptions
+): number {
+  const ids = reportStale(options);
+  return args.includes('--check') && ids.length > 0 ? 1 : 0;
+}
+
 if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  reportStale();
+  process.exitCode = runStaleReport(process.argv.slice(2));
 }

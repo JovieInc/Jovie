@@ -31,6 +31,7 @@ function makeProfile(overrides: Partial<CreatorProfile> = {}): CreatorProfile {
     userId: 'user-1',
     waitlistEntryId: null,
     creatorType: 'artist',
+    roles: ['artist'],
     username: 'synthetic-artist',
     usernameNormalized: 'synthetic-artist',
     displayName: 'Synthetic Artist',

@@ -24,11 +24,15 @@ analysis and adversarial review are in gbrain at
   SLOs key on `handled`.
 - **Sends are idempotent** on `(from, correlationId)`. The fan-out runs from
   the sender's Durable Object, so the client never has to retry it.
-- **Dead messages go to the DLQ.** A wrapper is sent to the fallback owner
-  (default `summer`) and the original stays deliverable. Probes and events never
-  go to the DLQ.
-- **Alarms** (`agent.silent`, `agent.unreachable`, `message.dead`,
-  `hub.suspect`) go to Summer plus `ALERT_KINDS` (default `claude,codex`), and to
+- **Dead messages stay deliverable.** The hub records each dead message in the
+  registry and sends one hourly summary per source mailbox and fallback. At 90%
+  of the regular message quota, the fallback receives no summary and the registry
+  records `dlq.suppressed`.
+- **Automated envelopes expire.** Unhandled events, probes, and dead-letter
+  summaries expire after six hours by default (`AUTO_NOTICE_TTL_MS`, bounded
+  between one minute and seven days). Message envelopes and `TIM-RELAY`
+  content retain their normal handling.
+- **Alarms** (`agent.silent`, `agent.unreachable`, `hub.suspect`) go to Summer plus `ALERT_KINDS` (default `claude,codex`), and to
   `ALERT_WEBHOOK_URL` when that is set.
 
 ## Runtime identity

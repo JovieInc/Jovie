@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getOptionalAuth } from '@/lib/auth/cached';
 import { createExtensionCorsHeaders } from '@/lib/extensions/http';
 import { buildExtensionSummary } from '@/lib/extensions/summary';
 import { logger } from '@/lib/utils/logger';
@@ -26,7 +27,19 @@ export async function GET(request: Request) {
       );
     }
 
+    const { userId } = await getOptionalAuth();
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        {
+          status: 401,
+          headers: createExtensionCorsHeaders(request, 'GET, OPTIONS'),
+        }
+      );
+    }
+
     const summary = await buildExtensionSummary({
+      subject: userId,
       pageUrl,
       pageTitle,
     });

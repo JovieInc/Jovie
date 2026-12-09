@@ -219,7 +219,7 @@ jobs:
           retention-days: 1
 
   native:
-    name: Capture changed iOS screens (iPhone, dark)
+    name: Capture changed native screens (iPhone and Mac, dark)
     needs: route
     if: ${{ !cancelled() && needs.route.result == 'success' && needs.route.outputs.native_screens != '[]' }}
     # The optional reuse job can be skipped even when routing succeeds.
@@ -265,7 +265,7 @@ jobs:
         run: |
           bash apps/ios/scripts/ensure-configuration.sh
           node .github/scripts/pr-visual-native-capture.mjs
-      - name: Upload iOS captures
+      - name: Upload native captures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-visual-ios-${{ github.event.pull_request.head.sha }}
@@ -328,7 +328,9 @@ jobs:
           NODE
 
       - name: Setup capture dependencies
-        if: needs.route.outputs.has_routes == 'true'
+        if: needs.route.outputs.has_routes == 'true' || needs.native.result == 'success'
+        # For native-only PRs, these dependencies are used solely for the report.
+        continue-on-error: ${{ needs.route.outputs.has_routes != 'true' }}
         uses: ./.github/actions/setup-node-pnpm
 
       # This job runs PR-controlled code, so it only restores caches that
@@ -545,6 +547,13 @@ jobs:
         with:
           name: pr-visual-ios-${{ github.event.pull_request.head.sha }}
           path: pr-visual-artifacts/ios
+
+      - name: Report screenshot colour lint
+        if: ${{ !cancelled() && (needs.route.outputs.has_routes == 'true' || steps.native_download.outcome == 'success') }}
+        run: |
+          if ! node .github/scripts/pr-visual-colour-lint.mjs; then
+            echo '::warning::Screenshot colour lint could not write its report.'
+          fi
 
       - name: Enforce visual evidence (fail-closed)
         if: always()

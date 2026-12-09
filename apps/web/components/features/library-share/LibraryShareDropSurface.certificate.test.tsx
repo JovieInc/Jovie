@@ -78,7 +78,7 @@ describe('LibraryShareDropSurface certificate', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'This Drop Has Expired' })
+      screen.getByRole('heading', { name: 'This Link Has Expired' })
     ).toBeInTheDocument();
     expect(
       screen.getByText(`Ask ${WEB171_DROP_VIEW.artistName} for a fresh link.`)

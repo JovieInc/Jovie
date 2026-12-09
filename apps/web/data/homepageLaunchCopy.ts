@@ -114,7 +114,7 @@ export const HOMEPAGE_LAUNCH_COPY = {
       {
         number: '',
         title: 'Uncaptured moments.',
-        body: 'Streams that arrive without a way for listeners to follow, subscribe, or save the next drop.',
+        body: 'Streams that arrive without a way for listeners to follow, subscribe, or save the next launch.',
       },
       {
         number: '',

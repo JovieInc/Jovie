@@ -17,7 +17,7 @@ const threads: SidebarThread[] = [
   {
     id: 'thread-errored',
     href: '/app/chat/thread-errored',
-    title: 'Release rollout',
+    title: 'Release launch',
     status: 'errored',
     updatedAt: '2026-05-11T00:00:00.000Z',
   },

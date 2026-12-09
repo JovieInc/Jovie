@@ -241,6 +241,48 @@ describe('you-proof', () => {
     ).toBe(2);
   });
 
+  it.each(['missing Next.js context', 'unexpected failure'])(
+    'handles %s during seed writes',
+    async failure => {
+      const error = new Error(
+        failure === 'missing Next.js context'
+          ? 'Invariant: static generation store missing in revalidateTag("profile:you")'
+          : 'cache unavailable'
+      );
+      const seedStore = createYouProofDbStore(mockDb());
+      const insertLink = () =>
+        seedStore.insertSocialLink({
+          profileId: 'p-you',
+          platform: 'youtube',
+          platformType: 'social',
+          url: 'https://www.youtube.com/',
+          displayText: 'YouTube',
+          sortOrder: 1,
+        });
+
+      vi.mocked(updateProfileById).mockRejectedValueOnce(error);
+      const update = seedStore.updateProfile('p-you', { bio: 'seed bio' });
+      if (failure === 'missing Next.js context') {
+        await expect(update).resolves.toBeUndefined();
+      } else {
+        await expect(update).rejects.toBe(error);
+      }
+
+      for (const invalidate of [
+        invalidateSocialLinksCache,
+        invalidateProfileCache,
+      ]) {
+        vi.mocked(invalidate).mockRejectedValueOnce(error);
+        if (failure === 'missing Next.js context') {
+          await expect(insertLink()).resolves.toBeUndefined();
+        } else {
+          await expect(insertLink()).rejects.toBe(error);
+        }
+      }
+      expect(createLink).toHaveBeenCalledTimes(2);
+    }
+  );
+
   it('maps profile sets and writes via domain mutations', async () => {
     expect(
       profileSetToUpdateData({

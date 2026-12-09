@@ -1,8 +1,8 @@
 {
   "schema": "jovie.design-conformance/v1",
   "authority": {
-    "profile": "jovie-founder-design-studio",
-    "canonicalPath": "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen",
+    "profile": "jovie-canonical",
+    "canonicalPath": "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen",
     "ciReadsLivePen": false,
     "penWritesAllowed": false,
     "verifiedExport": {

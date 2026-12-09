@@ -1,20 +1,25 @@
-import { render, screen } from '@testing-library/react';
+import { TooltipProvider } from '@jovie/ui';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
 
-// Mock ResizeObserver
+const observe = vi.fn();
+const disconnect = vi.fn();
+
 class ResizeObserverMock {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
+  observe = observe;
+  disconnect = disconnect;
 }
 
 describe('TruncatedText', () => {
   let originalResizeObserver: typeof ResizeObserver;
 
   beforeEach(() => {
+    observe.mockClear();
+    disconnect.mockClear();
     originalResizeObserver = global.ResizeObserver;
-    global.ResizeObserver = ResizeObserverMock as any;
+    global.ResizeObserver =
+      ResizeObserverMock as unknown as typeof ResizeObserver;
   });
 
   afterEach(() => {
@@ -77,51 +82,43 @@ describe('TruncatedText', () => {
     });
   });
 
-  describe('ResizeObserver integration', () => {
-    it('renders without ResizeObserver errors', () => {
-      expect(() => {
-        render(<TruncatedText>Text</TruncatedText>);
-      }).not.toThrow();
-    });
+  it('observes the text for resize and disconnects on unmount', () => {
+    const { unmount } = render(<TruncatedText>Text</TruncatedText>);
 
-    it('cleans up on unmount', () => {
-      const { unmount } = render(<TruncatedText>Text</TruncatedText>);
-
-      expect(() => {
-        unmount();
-      }).not.toThrow();
-    });
-
-    it('monitors text element for truncation', () => {
-      const { container } = render(<TruncatedText>Text</TruncatedText>);
-      const span = container.querySelector('span');
-
-      expect(span).toBeInTheDocument();
-      expect(span).toHaveClass('line-clamp-1');
-    });
+    expect(observe).toHaveBeenCalledWith(screen.getByText('Text'));
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
   });
 
-  describe('tooltip behavior', () => {
-    // Note: Tooltip tests require TooltipProvider wrapper from @jovie/ui
-    // These tests verify that the component accepts tooltip props
-    it('accepts alwaysShowTooltip prop', () => {
-      const component = <TruncatedText alwaysShowTooltip>Text</TruncatedText>;
-      expect(component.props.alwaysShowTooltip).toBe(true);
-    });
+  it('shows the full text at the requested position even when it fits', async () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <TruncatedText
+          alwaysShowTooltip
+          tooltipSide='bottom'
+          tooltipAlign='end'
+        >
+          Complete title
+        </TruncatedText>
+      </TooltipProvider>
+    );
 
-    it('accepts tooltip side positioning prop', () => {
-      const component = (
-        <TruncatedText tooltipSide='bottom'>Text</TruncatedText>
-      );
-      expect(component.props.tooltipSide).toBe('bottom');
-    });
+    const trigger = screen.getByText('Complete title');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
-    it('accepts tooltip alignment prop', () => {
-      const component = (
-        <TruncatedText tooltipAlign='center'>Text</TruncatedText>
-      );
-      expect(component.props.tooltipAlign).toBe('center');
-    });
+    fireEvent.focus(trigger);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Complete title'
+    );
+    expect(screen.getByTestId('tooltip-content')).toHaveAttribute(
+      'data-side',
+      'bottom'
+    );
+    expect(screen.getByTestId('tooltip-content')).toHaveAttribute(
+      'data-align',
+      'end'
+    );
   });
 
   describe('memo behavior', () => {
@@ -176,26 +173,6 @@ describe('TruncatedText', () => {
       render(<TruncatedText>{specialText}</TruncatedText>);
 
       expect(screen.getByText(specialText)).toBeInTheDocument();
-    });
-
-    it('accepts all props', () => {
-      const component = (
-        <TruncatedText
-          lines={2}
-          className='custom'
-          tooltipSide='top'
-          tooltipAlign='start'
-          alwaysShowTooltip
-        >
-          Combined Props
-        </TruncatedText>
-      );
-
-      expect(component.props.lines).toBe(2);
-      expect(component.props.className).toBe('custom');
-      expect(component.props.tooltipSide).toBe('top');
-      expect(component.props.tooltipAlign).toBe('start');
-      expect(component.props.alwaysShowTooltip).toBe(true);
     });
   });
 

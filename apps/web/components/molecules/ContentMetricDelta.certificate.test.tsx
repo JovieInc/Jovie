@@ -16,7 +16,7 @@ describe('ContentMetricDelta certificate', () => {
     );
 
     const delta = screen.getByTestId('delta');
-    expect(delta).toHaveClass('text-success-text');
+    expect(delta).toHaveClass('text-tertiary-token');
     expect(screen.getByText('Up 12.5% from last week')).toHaveClass('sr-only');
     expect(screen.getByText('+12.5%')).toHaveAttribute('aria-hidden', 'true');
     await expectNoA11yViolations(container);
@@ -41,7 +41,7 @@ describe('ContentMetricDelta certificate', () => {
     );
 
     expect(screen.getByTestId('flat')).toHaveClass('text-tertiary-token');
-    expect(screen.getByTestId('down')).toHaveClass('text-error-text');
+    expect(screen.getByTestId('down')).toHaveClass('text-tertiary-token');
     expect(screen.getByText('-4.1%')).not.toHaveAttribute('aria-hidden');
     expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(
       2

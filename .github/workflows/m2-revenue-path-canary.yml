@@ -34,6 +34,8 @@ on:
         required: false
       LINEAR_API_KEY:
         required: false
+      VERCEL_READONLY_TOKEN:
+        required: false
 permissions:
   contents: read
 
@@ -42,8 +44,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   m2-revenue-path:
     name: Signed-out claim $199 checkout activation
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' || (inputs.base_url || 'https://jov.ie') != 'https://jov.ie' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

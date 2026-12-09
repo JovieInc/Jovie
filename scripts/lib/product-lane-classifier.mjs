@@ -89,6 +89,7 @@ const RULES = /** @type {Array<[string, string, string[], RegExp]>} */ ([
     ['web'],
     /^packages\/(copy|preflight)\//,
   ],
+  ['shared-growth-ledger', 'shared-contract', ['web'], /^packages\/growth\//],
   [
     'shared-agent-transport',
     'shared-contract',

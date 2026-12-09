@@ -1,0 +1,332 @@
+[
+  {
+    "id": "stock-opener",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 5,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "empty-transition",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-promise",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": ["banned-phrase", "marketing-hype"]
+    },
+    "after": {
+      "wordCount": 6,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-intensifier",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-instruction",
+    "before": {
+      "wordCount": 5,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-comparison",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 6,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "dash",
+    "before": {
+      "wordCount": 8,
+      "ruleFindings": ["em-dash"]
+    },
+    "after": {
+      "wordCount": 7,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "negative-parallelism",
+    "before": {
+      "wordCount": 7,
+      "ruleFindings": ["negative-parallelism"]
+    },
+    "after": {
+      "wordCount": 7,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "chatbot-opener",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["model-residue"]
+    },
+    "after": {
+      "wordCount": 2,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "template",
+    "before": {
+      "wordCount": 3,
+      "ruleFindings": ["template-residue"]
+    },
+    "after": {
+      "wordCount": 1,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "urgency",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["fake-scarcity"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "guarantee",
+    "before": {
+      "wordCount": 5,
+      "ruleFindings": ["guaranteed-results"]
+    },
+    "after": {
+      "wordCount": 6,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "absolute-safety",
+    "before": {
+      "wordCount": 5,
+      "ruleFindings": ["risk-free"]
+    },
+    "after": {
+      "wordCount": 4,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "superlative",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": ["unsubstantiated-superlative"]
+    },
+    "after": {
+      "wordCount": 6,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "brand-casing",
+    "before": {
+      "wordCount": 5,
+      "ruleFindings": ["brand-casing", "shouting"]
+    },
+    "after": {
+      "wordCount": 5,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "lowercase-brand",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["brand-casing"]
+    },
+    "after": {
+      "wordCount": 4,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "hero-budget",
+    "before": {
+      "wordCount": 10,
+      "ruleFindings": ["hero-word-budget"]
+    },
+    "after": {
+      "wordCount": 8,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "homepage-headline",
+    "before": {
+      "wordCount": 6,
+      "ruleFindings": []
+    },
+    "after": {
+      "wordCount": 6,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "streaming-links-title",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": []
+    },
+    "after": {
+      "wordCount": 5,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "h1-lines",
+    "before": {
+      "wordCount": 3,
+      "ruleFindings": ["heading-line-budget"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "h2-lines",
+    "before": {
+      "wordCount": 3,
+      "ruleFindings": ["heading-line-budget"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "h3-lines",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["heading-line-budget"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "eyebrow-lines",
+    "before": {
+      "wordCount": 2,
+      "ruleFindings": ["heading-line-budget"]
+    },
+    "after": {
+      "wordCount": 2,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "model-self-reference",
+    "before": {
+      "wordCount": 9,
+      "ruleFindings": ["model-residue"]
+    },
+    "after": {
+      "wordCount": 5,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-reveal",
+    "before": {
+      "wordCount": 7,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 4,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-ending",
+    "before": {
+      "wordCount": 10,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 4,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "double-exclamation",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["exclamation-budget", "multi-exclamation"]
+    },
+    "after": {
+      "wordCount": 4,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-advice",
+    "before": {
+      "wordCount": 3,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "absolute-guarantee",
+    "before": {
+      "wordCount": 4,
+      "ruleFindings": ["risk-free"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  },
+  {
+    "id": "stock-warm-up",
+    "before": {
+      "wordCount": 8,
+      "ruleFindings": ["banned-phrase"]
+    },
+    "after": {
+      "wordCount": 3,
+      "ruleFindings": []
+    }
+  }
+]

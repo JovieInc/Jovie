@@ -218,7 +218,7 @@ export type EnqueueResult =
  * replays instead of duplicating.
  */
 export class MailboxStore {
-  private readonly sql: Sql;
+  protected readonly sql: Sql;
   constructor(sql: Sql) {
     this.sql = sql;
     for (const statement of SCHEMA) sql.exec(statement);

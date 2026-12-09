@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import type { Metadata } from 'next';
+import { describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -19,7 +20,17 @@ import {
   sitemapPathname,
 } from '@/lib/seo/sitemap-publication';
 
-const PAGE_LOADERS: Record<string, () => Promise<{ metadata?: unknown }>> = {
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: async () => {},
+}));
+
+type PageModule = {
+  metadata?: Metadata;
+  generateMetadata?: () => Promise<Metadata>;
+};
+
+const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   '/card': () => import('@/app/(marketing)/card/page'),
   '/voice': () => import('@/app/(marketing)/voice/page'),
   '/demovideo': () => import('@/app/(marketing)/demovideo/page'),
@@ -27,7 +38,6 @@ const PAGE_LOADERS: Record<string, () => Promise<{ metadata?: unknown }>> = {
   '/youtube-thumbnails': () =>
     import('@/app/(marketing)/youtube-thumbnails/page'),
   '/integrations': () => import('@/app/(marketing)/integrations/page'),
-  '/compare': () => import('@/app/(marketing)/compare/page'),
   '/alternatives': () => import('@/app/(marketing)/alternatives/page'),
   '/proof/methodology': () =>
     import('@/app/(marketing)/proof/methodology/page'),
@@ -56,7 +66,6 @@ describe('withheld marketing routes', () => {
         '/demo/video',
         APP_ROUTES.YOUTUBE_THUMBNAILS,
         APP_ROUTES.INTEGRATIONS,
-        APP_ROUTES.COMPARE,
         APP_ROUTES.ALTERNATIVES,
         APP_ROUTES.PROOF_METHODOLOGY,
       ].sort()
@@ -105,19 +114,26 @@ describe('withheld marketing routes', () => {
     }
   });
 
-  const LEAF_PUBLISHING_HUBS = new Set(['/compare', '/alternatives']);
+  const LEAF_PUBLISHING_HUBS = new Set(['/alternatives']);
 
   it.each([...withheld])('serves %s with noindex metadata', async route => {
     const load = PAGE_LOADERS[route];
     expect(load, `no page loader for ${route}`).toBeDefined();
-    const { metadata } = (await load()) as {
-      metadata?: { robots?: { index?: boolean; follow?: boolean } };
-    };
-    expect(metadata?.robots?.index, `${route} must be noindex`).toBe(false);
+    const mod = await load();
+    const metadata = mod.metadata
+      ? mod.metadata
+      : mod.generateMetadata
+        ? await mod.generateMetadata()
+        : undefined;
+    const robots =
+      typeof metadata?.robots === 'object' && metadata.robots
+        ? metadata.robots
+        : undefined;
+    expect(robots?.index, `${route} must be noindex`).toBe(false);
     // Hubs keep follow so crawlers still reach their published leaf pages.
     const expectFollow = LEAF_PUBLISHING_HUBS.has(route);
     expect(
-      metadata?.robots?.follow,
+      robots?.follow,
       `${route} must be ${expectFollow ? 'follow' : 'nofollow'}`
     ).toBe(expectFollow);
   });

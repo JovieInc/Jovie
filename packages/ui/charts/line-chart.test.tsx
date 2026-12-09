@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { chartTokens, LineChart } from './line-chart';
+import { chartTokens, LineChart, METRIC_COLOR } from './line-chart';
 
 const fixtures: {
   name: string;
@@ -34,7 +34,7 @@ describe.each(['line', 'area', 'sparkline'] as const)('%s chart', form => {
       const { container } = render(
         <LineChart
           form={form}
-          series={[{ id: 'fixture', values, emphasis: true }]}
+          series={[{ id: 'fixture', values, metric: 'streams' }]}
         />
       );
       const strokes = container.querySelectorAll('path[stroke]');
@@ -43,7 +43,7 @@ describe.each(['line', 'area', 'sparkline'] as const)('%s chart', form => {
       expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
       for (const stroke of strokes) {
         expect(stroke.getAttribute('d')).toContain('C');
-        expect(stroke.getAttribute('stroke')).toBe(chartTokens.accent);
+        expect(stroke.getAttribute('stroke')).toBe(METRIC_COLOR.streams);
         expect(stroke.getAttribute('stroke-width')).toBe(
           String(
             form === 'sparkline'

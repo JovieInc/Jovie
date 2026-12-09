@@ -297,8 +297,9 @@ read the Vercel value. Job `ci-golden-path` sets
 test-mode USD 1200 cents/month price. The code default stays off, so any other
 caller that sees a price outside the contract names the GitHub secret and
 still rejects the price. The contract check stays in force either way. Claim
-checkout dogfood pins `price_1USkjzASl9B9udHvEYkZLYZp`, which satisfies the
-contract on main `134f9390`. Do not copy a value into this doc.
+checkout dogfood reads the same test secret. Price-ID changes must cite the
+checkout price reconciliation output in the PR so reviewers can verify the
+configured IDs resolve in the expected Stripe test account.
 
 ### `VISIBILITY_AUDIT_PAYMENT_LINK_URL`
 

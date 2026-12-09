@@ -18,3 +18,19 @@ is not. The binding means no Cloudflare API token exists in Vercel, CI or Dopple
 
 Test: `node --experimental-strip-types --test infra/workers-ai-relay/src/*.test.mjs`
 Deploy: `cd infra/workers-ai-relay && wrangler deploy`
+
+## Summer grant cutover (JOV-13151)
+
+Before removing retired-model grant compatibility in Summer, verify the
+effective Production values of `SUMMER_PROVIDER_FALLBACK_GRANT` and
+`SUMMER_CLOUDFLARE_CANARY_GRANT` both declare
+`@cf/deepseek-ai/deepseek-v4.1-flash-1017` in their `model` field.
+Verify that the canary's `predecessorGrantDigest` matches Summer's digest of
+the updated, parsed fallback declaration. Changing the fallback model
+changes that digest.
+
+Record the deployed revision and the result of both checks without copying
+the grant JSON into the issue. Once verified, tighten both schemas to
+`z.literal(CLOUDFLARE_MODEL)` in Summer and verify that both reject the retired
+`@cf/zai-org/glm-5.3-flash` grant model. The transition was introduced in
+[summer-config#529](https://github.com/JovieInc/summer-config/pull/529).

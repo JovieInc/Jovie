@@ -1,6 +1,6 @@
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DATA_SERIES } from '@/lib/design/metric-tone';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { formatWeekLabel, WeeklyTrendChart } from './WeeklyTrendChart';
 
@@ -45,7 +45,7 @@ describe('WeeklyTrendChart', () => {
     const swatches = Array.from(
       container.querySelectorAll<HTMLElement>('.rounded-full')
     ).map(el => el.style.backgroundColor);
-    expect(swatches).toEqual([...DATA_SERIES.ordered]);
+    expect(swatches).toEqual(Array(4).fill(METRIC_COLOR.other));
     expect(container.innerHTML).not.toContain('hsl(var(--color-');
     await expectNoA11yViolations(container);
   });

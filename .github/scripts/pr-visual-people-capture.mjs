@@ -13,6 +13,10 @@ const { audience, audienceLoading, contactsLoading, contactsSkeleton } =
   PEOPLE_CAPTURE_ROUTES;
 const ROOT = 'apps/web/components/features/dashboard/organisms/';
 const SOURCE_ROUTES = new Map([
+  [
+    'apps/web/components/organisms/table/atoms/AudienceMobileCard.tsx',
+    [audience],
+  ],
   [`${ROOT}dashboard-audience-table/AudienceTableSubheader.tsx`, [audience]],
   [`${ROOT}dashboard-audience-table/types.ts`, [audience]],
   [`${ROOT}dashboard-audience-table/utils/column-renderers.tsx`, [audience]],

@@ -58,13 +58,16 @@ test('signup entry changes require the actual /start surface', () => {
     );
   }
 });
-
-// Non-rendering contracts, including regressions from PR #26973 (run 45972255704).
 const NON_RENDERING_REGRESSION = [
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts', // JOV-16672
+  'apps/web/app/api/mobile/v1/approvals/route.ts', // JOV-16860
+  'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts', // JOV-16908
+  'apps/web/lib/mobile/session-auth.ts', // JOV-16860, PR28051
   'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/app/api/track/route.ts', // JOV-17052
   'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
@@ -156,7 +159,10 @@ test('ordinary unit tests have no independent rendered surface', () => {
 
 test('mixed chat changes keep their real surface and name the unavailable interactive states', () => {
   const actual = routeChangedFiles(CHAT_REGRESSION);
-  assert.deepEqual(actual.routes, ['/app/chat']);
+  assert.deepEqual(actual.routes, [
+    '/app/chat',
+    '/renders/surfaces/chat-tool-result',
+  ]);
   assert.equal(actual.shouldReview, true);
   assert.equal(actual.review_status, 'unavailable');
   assert.deepEqual(actual.missingCoverage, [
@@ -169,11 +175,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       file: 'apps/web/lib/chat/new-chat-intent.ts',
       reason: 'missing-state-producer',
       requiredState: 'chat-conversation-reset',
-    },
-    {
-      file: 'apps/web/lib/chat/tool-ui-registry.ts',
-      reason: 'missing-state-producer',
-      requiredState: 'chat-tool-result',
     },
   ]);
 });
@@ -302,7 +303,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     writeFileSync(
       join(artifactDir, 'routing.json'),
       JSON.stringify({
-        ...routeChangedFiles(['apps/web/lib/chat/tool-ui-registry.ts']),
+        ...routeChangedFiles(['apps/web/lib/chat/message-text.ts']),
         head_sha: head,
       })
     );
@@ -328,7 +329,7 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
     assert.equal(actual.advisory, false);
     assert.equal(actual.status, 'unavailable');
     assert.deepEqual(actual.missingEvidence, [
-      'unsupported-surface:apps/web/lib/chat/tool-ui-registry.ts',
+      'unsupported-surface:apps/web/lib/chat/message-text.ts',
     ]);
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });
@@ -488,4 +489,12 @@ test('runtime database proof modules do not exempt nearby presentation', () => {
     const expected = [{ file, reason: 'unsupported-surface' }];
     assert.deepEqual(result.missingCoverage, expected);
   }
+});
+
+test('comp card storage has no rendered surface', () => {
+  const route = routeChangedFiles([
+    'apps/web/lib/db/schema/creator-comp-cards.ts',
+  ]);
+  assert.equal(route.shouldReview, false);
+  assert.equal(route.review_status, 'skipped');
 });

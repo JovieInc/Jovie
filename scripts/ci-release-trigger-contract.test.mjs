@@ -120,6 +120,18 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   );
 });
 
+test('desktop bundle budgets block Mac-selected merge groups on Linux', () => {
+  assert.match(
+    ciPathChangesBlock,
+    /run_desktop_bundle_budget: \$\{\{ steps\.detect\.outputs\.run_macos \|\| 'false' \}\}/
+  );
+  assert.match(ciFastRemainingBlock, /runs-on: ubuntu-24\.04/);
+  assert.match(
+    ciFastRemainingBlock,
+    /name: Fetch base-branch history[\s\S]*name: Check desktop bundle budget before merge\n\s+if: \$\{\{ github\.event_name == 'merge_group' && matrix\.shard == 2 && needs\.ci-path-changes\.outputs\.run_desktop_bundle_budget == 'true' \}\}\n\s+run: pnpm --filter @jovie\/desktop run test:bundle-size/
+  );
+});
+
 test('CI path filters use the actual proxy rather than nonexistent middleware', () => {
   const selectorPath = '.github/scripts/detect-ci-path-changes.sh';
   const selector = readFileSync(selectorPath, 'utf8');

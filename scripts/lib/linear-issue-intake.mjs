@@ -328,6 +328,7 @@ export async function upsertLinearIssueByTitleFingerprint({
   title,
   description,
   priority = 1,
+  assigneeId = undefined,
   // Opt-in: preserve the owning workpad, assignment, labels and disposition.
   preserveExisting = false,
   evidenceMarker = null,
@@ -498,6 +499,7 @@ export async function upsertLinearIssueByTitleFingerprint({
             $title: String!
             $description: String!
             $priority: Int
+            $assigneeId: String
             $stateId: String
             $labelIds: [String!]
           ) {
@@ -506,6 +508,7 @@ export async function upsertLinearIssueByTitleFingerprint({
               title: $title
               description: $description
               priority: $priority
+              assigneeId: $assigneeId
               stateId: $stateId
               labelIds: $labelIds
             }) {
@@ -518,6 +521,7 @@ export async function upsertLinearIssueByTitleFingerprint({
           title,
           description: descriptionBody,
           priority,
+          ...(assigneeId === undefined ? {} : { assigneeId }),
           ...(createStateId ? { stateId: createStateId } : {}),
           ...(createIds.length > 0 ? { labelIds: createIds } : {}),
         },
@@ -551,6 +555,7 @@ export async function upsertLinearIssueByTitleFingerprint({
   const existingLabelNodes = match.labels?.nodes;
   const input = {
     description: descriptionBody,
+    ...(assigneeId === undefined ? {} : { assigneeId }),
     ...(terminal && shouldReopen
       ? { stateId: backlogState.id }
       : preserveOpenState && !terminal

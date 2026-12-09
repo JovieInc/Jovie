@@ -1,5 +1,6 @@
 'use client';
 
+import { METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 import {
@@ -9,7 +10,6 @@ import {
 import { ContentMetricDelta } from '@/components/molecules/ContentMetricDelta';
 import { ContentMetricStat } from '@/components/molecules/ContentMetricStat';
 import type { AdminUsagePoint } from '@/lib/admin/types';
-import { DATA_SERIES } from '@/lib/design/metric-tone';
 
 const LazyLineChart = dynamic(
   () =>
@@ -48,16 +48,16 @@ const LazyLineChart = dynamic(
             <Line
               type='monotone'
               dataKey='users'
-              stroke={DATA_SERIES.primary}
+              stroke={METRIC_COLOR.other}
               strokeWidth={2}
               dot={{
-                fill: DATA_SERIES.primary,
+                fill: METRIC_COLOR.other,
                 r: 3,
                 strokeWidth: 0,
               }}
               activeDot={{
                 r: 5,
-                fill: DATA_SERIES.primary,
+                fill: METRIC_COLOR.other,
                 strokeWidth: 0,
               }}
             />

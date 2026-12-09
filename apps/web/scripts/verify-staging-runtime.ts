@@ -232,7 +232,7 @@ export async function runVerifiedStagingRuntime(
     await verify(env);
   } catch {
     report('Preview runtime database proof failed; no journey started.');
-    return 1;
+    return 78; // Binding/DB safety failure; never an advisory journey failure.
   }
   const childEnv: NodeJS.ProcessEnv = { ...env };
   // The paid claim-checkout walk resets its fixed canary through the
@@ -266,6 +266,6 @@ if (
       console.error(
         'Preview runtime database proof failed; no journey started.'
       );
-      process.exitCode = 1;
+      process.exitCode = 78;
     });
 }

@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
+import { load as loadYaml } from 'js-yaml';
 
 const DOCS_ROOT = 'apps/docs';
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+\.mjs)['"]/g;
@@ -61,6 +62,22 @@ function ignoredFiles(paths) {
 }
 
 describe('Vercel source contract', () => {
+  it('batches Storybook assets to stay within Vercel upload limits', () => {
+    const workflow =
+      /** @type {{ jobs: { deploy: { steps: { name?: string, run?: string }[] } } }} */ (
+        loadYaml(readFileSync('.github/workflows/storybook-host.yml', 'utf8'))
+      );
+    const deploy = workflow.jobs.deploy.steps.find(
+      step => step.name === 'Deploy static files'
+    );
+
+    assert.match(
+      deploy?.run ?? '',
+      /"\$vercel" deploy [^\n]*\s--archive=tgz(?:\s|$)/,
+      'Storybook must upload its prebuilt assets in archive chunks'
+    );
+  });
+
   it('keeps the docs build config and root route in the source upload', () => {
     const ignored = execFileSync(
       'git',

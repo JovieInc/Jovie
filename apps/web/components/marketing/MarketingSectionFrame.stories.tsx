@@ -24,8 +24,8 @@ function FrameCopy() {
         Your release work, connected.
       </h2>
       <p className='mt-4 max-w-[34rem] text-mid leading-[1.65] text-secondary-token'>
-        Keep the next drop, the next fan, and the next action in one shared view
-        instead of scattering them across tools.
+        Keep the next launch, the next fan, and the next action in one shared
+        view instead of scattering them across tools.
       </p>
     </div>
   );

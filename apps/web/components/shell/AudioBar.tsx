@@ -1,6 +1,7 @@
 // @coverage-via apps/web/components/shell/__tests__/AudioBar.test.tsx
 'use client';
 
+import { HostDrawnInput } from '@jovie/ui';
 import {
   AudioLines,
   AudioWaveform,
@@ -8,6 +9,8 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
@@ -127,6 +130,7 @@ export function AudioBar({
       {onPrevious && (
         <IconBtn
           label='Previous'
+          shortcut={SHORTCUTS.previousTrack}
           tooltipSide='top'
           tone='ghost'
           onClick={onPrevious}
@@ -148,7 +152,13 @@ export function AudioBar({
         />
       </Tooltip>
       {onNext && (
-        <IconBtn label='Next' tooltipSide='top' tone='ghost' onClick={onNext}>
+        <IconBtn
+          label='Next'
+          shortcut={SHORTCUTS.nextTrack}
+          tooltipSide='top'
+          tone='ghost'
+          onClick={onNext}
+        >
           <SkipForward
             className='h-4 w-4'
             strokeWidth={2.5}
@@ -262,5 +272,53 @@ export function AudioBar({
       </div>
       {rightCluster}
     </section>
+  );
+}
+
+interface AudioDockVolumeProps {
+  readonly volume: number;
+  readonly muted: boolean;
+  readonly toggleMute: () => void;
+  readonly setVolume: (volume: number) => void;
+  readonly className?: string;
+}
+
+export function AudioDockVolume({
+  volume,
+  muted,
+  toggleMute,
+  setVolume,
+  className,
+}: AudioDockVolumeProps) {
+  return (
+    <div
+      className={cn(
+        'flex shrink-0 items-center gap-1 accent-current text-secondary-token',
+        className
+      )}
+    >
+      <IconBtn
+        label={muted ? 'Unmute' : 'Mute'}
+        shortcut={SHORTCUTS.mute}
+        onClick={toggleMute}
+        tone='ghost'
+        tooltipSide='top'
+      >
+        {muted || volume === 0 ? (
+          <VolumeX size={14} aria-hidden='true' />
+        ) : (
+          <Volume2 size={14} aria-hidden='true' />
+        )}
+      </IconBtn>
+      <HostDrawnInput
+        type='range'
+        aria-label='Volume'
+        min={0}
+        max={100}
+        value={muted ? 0 : Math.round(volume * 100)}
+        onChange={event => setVolume(event.currentTarget.valueAsNumber / 100)}
+        className='w-14 cursor-pointer'
+      />
+    </div>
   );
 }

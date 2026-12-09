@@ -78,7 +78,9 @@ struct ProfileLoadContext {
 final class AppState {
   let configuration: AppConfiguration
   let launchMode: LaunchMode
+#if os(iOS)
   var readyShellInitialTab: AppShellTab = .chat // JOV-13845
+#endif
   let brightnessManager: BrightnessControlling
 
   var route: AppRouter = .launching
@@ -133,10 +135,6 @@ final class AppState {
     default: false
     }
   }
-  // Matches SplashView's cinematic entrance (JovieMotion.cinematicDuration)
-  // so the primary logo reveal completes before the route crossfade starts.
-  private let minimumSplashDuration = JovieMotion.cinematicDuration
-
   init(
     configuration: AppConfiguration,
     launchMode: LaunchMode = .current(),
@@ -164,11 +162,13 @@ final class AppState {
   }
 
   func completeLaunch() async {
+    #if os(iOS)
     let elapsed = Date().timeIntervalSince(launchDate)
-    let delay = max(0, minimumSplashDuration - elapsed)
+    let delay = max(0, JovieMotion.cinematicDuration - elapsed)
     if delay > 0 {
       try? await Task.sleep(for: .seconds(delay))
     }
+    #endif
 
     switch launchMode {
     case .live, .uiTestingLiveAuth, .uiTestingRealBrowserAuth:
@@ -270,7 +270,7 @@ final class AppState {
     }
 
     let previousUserID = activeUserID
-    guard let userID, let attempt = newAttempt else {
+    guard let attempt = newAttempt else {
       guard let claim = NativeSessionTokenStore.claimOrdinaryCleanup() else { return }
       var retiredTask: Task<Void, Never>?
       NativeSessionTokenStore.performIfCurrent(claim) { _ in

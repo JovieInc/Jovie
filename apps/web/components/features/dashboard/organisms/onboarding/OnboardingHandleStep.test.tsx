@@ -37,6 +37,9 @@ function renderStep(
 describe('OnboardingHandleStep keyboard focus', () => {
   it('rings the whole pill on input focus and keeps submit reachable by keyboard', async () => {
     const { onSubmit } = renderStep();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Claim your handle' })
+    ).toBeInTheDocument();
     const user = userEvent.setup();
     await user.tab();
     const input = screen.getByRole('textbox', { name: 'Claim Your Handle' });

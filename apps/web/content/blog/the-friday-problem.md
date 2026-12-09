@@ -36,7 +36,7 @@ Music video one week. Lyric video the next. Then maybe a visualizer. TV performa
 
 The content itself mattered less than the rhythm. Every week, fans had something new to talk about.
 
-Here’s what that actually looked like in practice. Song drops Week 1. Week 2, drop the lyric video. Week 3, artist does a podcast with a big audience. Week 4, teaser for the music video. Week 5 brings radio appearances, including morning shows and maybe a live session. Week 6, full music video. Week 7, exclusive merch drop. Week 8, some kind of stunt. Week 9, tour announcement. Week 10, tickets on sale. Week 11, next single while tour tickets are still selling.
+Here’s what that actually looked like in practice. Song launches Week 1. Week 2, release the lyric video. Week 3, artist does a podcast with a big audience. Week 4, teaser for the music video. Week 5 brings radio appearances, including morning shows and maybe a live session. Week 6, full music video. Week 7, exclusive merch launch. Week 8, some kind of stunt. Week 9, tour announcement. Week 10, tickets on sale. Week 11, next single while tour tickets are still selling.
 
 This was the actual runbook.
 

@@ -406,6 +406,7 @@ export function formatMerchDesignConcept(
  * streamed (follow-up). Failures drop that design rather than failing the batch.
  */
 export async function generateMerchDesigns(params: {
+  readonly requestDeadlineAt?: number;
   readonly profileId: string;
   readonly clerkUserId: string;
   readonly prompt: string;
@@ -820,6 +821,7 @@ export async function generateMerchDesigns(params: {
   );
   if (enrichmentDesigns.length > 0) {
     schedulePrintfulMockupEnrichment({
+      requestDeadlineAt: params.requestDeadlineAt,
       generationId,
       profileId: params.profileId,
       startedAt,

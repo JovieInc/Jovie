@@ -65,7 +65,7 @@ const STEPS: readonly IntakeStep[] = [
   {
     id: 'currentWorkflow',
     prompt: 'What are you working on or releasing next?',
-    placeholder: 'A single, EP, tour, rollout, or catalog update',
+    placeholder: 'A single, EP, tour, launch, or catalog update',
   },
   {
     id: 'biggestBlocker',

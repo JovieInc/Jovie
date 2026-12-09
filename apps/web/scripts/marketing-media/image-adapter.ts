@@ -9,7 +9,9 @@
  * (JOV-13852).
  */
 
+import { JOVIE_MARKETING_CHARACTER_SYSTEM } from '@/data/marketing/characterSystem';
 import type { MarketingMediaRecipeId } from '@/data/marketing/mediaRecipes';
+import { MARKETING_PEOPLE_DIRECTION } from '@/data/marketing/peopleDirection';
 
 export interface ImageGenerationRequest {
   readonly prompt: string;
@@ -66,6 +68,12 @@ export function marketingImagePrompt(request: ImageGenerationRequest): string {
       'Image-generation prompt requires a quiet content zone position and size'
     );
   }
+  const cast = request.characterId
+    ? JOVIE_MARKETING_CHARACTER_SYSTEM.models.map(
+        model =>
+          `${model.id}${model.id === request.characterId ? ' (in this shot)' : ''}: ${model.build}, ${model.face}, ${model.traits.join(', ')}`
+      )
+    : [];
   return [
     `Aspect ratio about ${request.width}:${request.height}. No text, logos, watermarks or UI.`,
     'One focal point. Generate this plate for its specific layout, with the overlaid content in mind.',
@@ -73,6 +81,13 @@ export function marketingImagePrompt(request: ImageGenerationRequest): string {
     'Place light away from or behind that zone. Never blow the zone out.',
     `Art direction: ${request.brief}`,
     `Subject: ${request.prompt}`,
+    MARKETING_PEOPLE_DIRECTION,
+    ...(cast.length
+      ? [
+          'Existing character set: use uncast entries only as comparison references. Keep the cast specified for this shot.',
+          ...cast,
+        ]
+      : []),
   ].join('\n');
 }
 

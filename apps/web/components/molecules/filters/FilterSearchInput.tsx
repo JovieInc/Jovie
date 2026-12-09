@@ -1,8 +1,8 @@
 'use client';
 
-import { IconButton } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, IconButton } from '@jovie/ui';
+import { Search, X } from 'lucide-react';
 import { useCallback } from 'react';
-import { Icon } from '@/components/atoms/Icon';
 import { cn } from '@/lib/utils';
 
 interface FilterSearchInputProps {
@@ -13,8 +13,14 @@ interface FilterSearchInputProps {
   readonly inputRef?: React.RefObject<HTMLInputElement | null>;
   /** Called when Escape is pressed with no search value */
   readonly onEscape?: () => void;
+  readonly className?: string;
 }
 
+/**
+ * Search inside a filter dropdown submenu. Uses the same CompositeField +
+ * HostDrawnInput contract as AppSearchField so focus is one radius-following
+ * ring, never border + ring on the inner control.
+ */
 export function FilterSearchInput({
   value,
   onChange,
@@ -22,21 +28,19 @@ export function FilterSearchInput({
   placeholder = 'Search...',
   inputRef,
   onEscape,
+  className,
 }: FilterSearchInputProps) {
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Escape') {
         if (value) {
-          // Clear Search first, then if pressed again close submenu
           e.preventDefault();
           e.stopPropagation();
           onClear();
         } else if (onEscape) {
-          // No search value, propagate escape to close submenu
           onEscape();
         }
       } else if (e.key === 'ArrowDown') {
-        // Move focus to first checkbox item
         e.preventDefault();
         const container = (e.target as HTMLElement).closest(
           '[data-radix-menu-content]'
@@ -51,39 +55,38 @@ export function FilterSearchInput({
   );
 
   return (
-    <div className='relative'>
-      <div className='relative'>
-        <Icon
-          name='Search'
-          className='pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary-token'
-        />
-        <input
-          ref={inputRef}
-          type='text'
-          placeholder={placeholder}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            'w-full rounded-lg border border-[color-mix(in_oklab,var(--app-shell-frame-seam)_48%,transparent)] bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_34%,transparent)] py-1.5 pl-8 pr-6 text-xs',
-            'text-primary-token placeholder:text-tertiary-token',
-            'transition-[background-color,border-color,box-shadow] duration-subtle',
-            'focus-visible:border-(--linear-border-focus) focus-visible:bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_44%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/14'
-          )}
-          aria-label={placeholder}
-        />
-        {value && (
-          <IconButton
-            size='xs'
-            variant='inline'
-            onClick={onClear}
-            aria-label='Clear Search'
-            className='absolute right-1.5 top-1/2 -translate-y-1/2'
-          >
-            <Icon name='X' className='h-3 w-3' />
-          </IconButton>
-        )}
-      </div>
-    </div>
+    <CompositeField
+      shape='md'
+      size='sm'
+      surface='field'
+      data-filter-search-input=''
+      className={cn('w-full min-w-0', className)}
+    >
+      <Search
+        className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
+        aria-hidden='true'
+      />
+      <HostDrawnInput
+        ref={inputRef}
+        type='text'
+        placeholder={placeholder}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onKeyDown={handleKeyDown}
+        aria-label={placeholder}
+        className='min-w-0 flex-1'
+      />
+      {value ? (
+        <IconButton
+          size='xs'
+          variant='inline'
+          onClick={onClear}
+          ariaLabel='Clear Search'
+          className='shrink-0'
+        >
+          <X className='h-3 w-3' />
+        </IconButton>
+      ) : null}
+    </CompositeField>
   );
 }

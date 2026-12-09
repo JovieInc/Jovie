@@ -52,6 +52,7 @@ import {
   zIndex,
 } from '../table.styles';
 import { useEffectiveColumnVisibility } from '../utils/empty-columns';
+import { usePinnedTableRows } from '../utils/usePinnedTableRows';
 import { useTableGrouping } from '../utils/useTableGrouping';
 import { UnifiedTableHeader } from './UnifiedTableHeader';
 import { useTableKeyboardNav } from './useTableKeyboardNav';
@@ -192,6 +193,9 @@ export interface UnifiedTableProps<TData extends RowData> {
    * technology and applies the canonical selected treatment.
    */
   readonly isRowSelected?: (row: TData, index: number) => boolean;
+
+  /** Keep this row first in display order whenever it passes the filters. */
+  readonly pinnedRowId?: string;
 
   /**
    * Get a stable test ID for a row when callers need selector-level targeting.
@@ -476,6 +480,7 @@ function UnifiedTableContent<TData extends RowData>({
   contextMenuSearchMode = 'root',
   getRowClassName,
   isRowSelected,
+  pinnedRowId,
   getRowTestId,
   className,
   containerClassName,
@@ -630,7 +635,8 @@ function UnifiedTableContent<TData extends RowData>({
     globalFilterFn: globalFilterFnProp ?? 'includesString',
   });
 
-  const { rows } = table.getRowModel();
+  const { rows: sortedRows } = table.getRowModel();
+  const rows = usePinnedTableRows(sortedRows, pinnedRowId);
   // Resolve the row in display order, so a sorted table returns the focused row.
   const setFocusedIndex = useCallback(
     (index: number) => {

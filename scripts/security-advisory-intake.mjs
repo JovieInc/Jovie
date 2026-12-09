@@ -38,18 +38,13 @@ import {
   LINEAR_PRIORITY,
   planAdvisories,
 } from './lib/security-advisory-policy.mjs';
+import { syncExceptionRenewals } from './lib/security-advisory-renewal.mjs';
 
 export { resolveSummerSecurityLabelIds, SUMMER_SECURITY_LABELS };
 
 export const MAX_UPSERTS_PER_RUN = 60;
 
-// One paged scan replaces one Linear search per fixed advisory. The close list
-// re-attempts every historical fixed group on every run (~340 groups on run
-// 43179965779): those per-group searches sustained several hundred Linear
-// requests per run, tripped the shared key's rate limit mid-loop, and every
-// later close then failed with linear_rate_limited, failing the run. A close
-// can only act on an issue that exists, so candidates are resolved from a
-// single scan and groups with no issue are recorded as `none` for free.
+// One paged scan identifies missing and completed issues before closing.
 export const CLOSE_SCAN_TITLE_TEXT = 'secadv-';
 export const CLOSE_SCAN_LABEL_PREFIX = 'remediation:secadv-';
 export const CLOSE_SCAN_PAGE_SIZE = 100;
@@ -263,13 +258,6 @@ export async function recordBlindSource(
 }
 
 /**
- * Run the planned closes against the scanned candidates. Fail-closed by
- * construction: any close failure marks the result not ok, and the caller
- * exits 1 unless EVERY failure is the shared Linear quota (which defers,
- * non-fatal — the next run resumes it). Rate-limited closes stop the loop;
- * remaining groups defer with ok:false, recorded in the receipt.
- */
-/**
  * @typedef {Object} AdvisoryCloseResult
  * @property {boolean} ok
  * @property {string} [action]
@@ -283,7 +271,6 @@ export async function recordBlindSource(
  * @param {string} [input.comment]
  * @param {(group: {fingerprint: string, fixedAt?: string, deployedAt?: string}) => string} [input.commentFor]
  * @param {(input: {fingerprint: string, runId?: string, comment?: string}) => Promise<AdvisoryCloseResult>} [input.close]
- * @returns {Promise<{actions: Array<{fingerprint: string, op: string, ok: boolean, action: string | undefined, reason?: string}>, ok: boolean}>}
  */
 export async function runAdvisoryCloses({
   closes,
@@ -293,21 +280,32 @@ export async function runAdvisoryCloses({
   commentFor = null,
   close = closeLinearIssueByFingerprint,
 }) {
+  /** @type {Array<AdvisoryCloseResult & {fingerprint: string, op: string}>} */
   const actions = [];
+  const skipped = [];
   let rateLimited = false;
   let failed = false;
   for (const g of closes) {
-    const candidate = rateLimited
-      ? null
-      : resolveLinearIssueByFingerprint(candidates, g.fingerprint);
-    if (!candidate) {
+    const candidate = resolveLinearIssueByFingerprint(
+      candidates,
+      g.fingerprint
+    );
+    if (!candidate || candidate.state?.type === 'completed') {
+      skipped.push({
+        fingerprint: g.fingerprint,
+        op: 'close',
+        ok: true,
+        action: candidate ? 'already_closed' : 'none',
+      });
+      continue;
+    }
+    if (rateLimited) {
       actions.push({
         fingerprint: g.fingerprint,
         op: 'close',
-        ok: !rateLimited,
-        action: rateLimited ? 'deferred_rate_limited' : 'none',
+        ok: false,
+        action: 'deferred_rate_limited',
       });
-      if (rateLimited) failed = true;
       continue;
     }
     const r = await close({
@@ -328,7 +326,7 @@ export async function runAdvisoryCloses({
       failed = true;
     }
   }
-  return { actions, ok: !failed };
+  return { actions, skipped, ok: !failed };
 }
 
 async function main() {
@@ -383,11 +381,12 @@ async function main() {
     expiredExceptions: plan.expiredExceptions.map(e => e.ghsa),
     stages: stageMetrics(alerts, deployedAt),
     actions: [],
+    skippedCloses: [],
   };
-
   if (!check && !dryRun) {
     if (!process.env.LINEAR_API_KEY)
       throw new Error('LINEAR_API_KEY is required');
+    await syncExceptionRenewals(plan.renewals, receipt.actions);
     const labelIds = await resolveSummerSecurityLabelIds(
       resolveLabelId,
       process.env.LINEAR_API_KEY
@@ -448,6 +447,7 @@ async function main() {
             `Fixed on main at ${g.fixedAt} and deployed: Production deployment at ${g.deployedAt} postdates the fix.`,
         });
         receipt.actions.push(...closeResult.actions);
+        receipt.skippedCloses = closeResult.skipped;
       }
     }
   }

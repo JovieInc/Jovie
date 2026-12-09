@@ -289,7 +289,7 @@ describe('release email Golden Path', () => {
       consent: 'opt-in',
       fromName: 'Luna Vale via Jovie',
     });
-    expect(email.subject).toBe('Luna Vale just dropped new music');
+    expect(email.subject).toBe('Luna Vale just launched new music');
     expect(email.html).toContain('Night Drive');
     expect(email.html).toContain('https://open.spotify.com/album/night-drive');
     expect(email.text).toContain('Night Drive');

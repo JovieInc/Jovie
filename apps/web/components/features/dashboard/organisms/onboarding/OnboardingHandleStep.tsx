@@ -20,6 +20,7 @@ interface HandleValidationState {
 
 interface OnboardingHandleStepProps {
   readonly title: string;
+  readonly headingAs?: 'h1' | 'p';
   readonly prompt?: string;
   readonly handleInput: string;
   readonly isHydrated: boolean;
@@ -62,6 +63,7 @@ function SubmitButtonIcon({
 
 export function OnboardingHandleStep({
   title,
+  headingAs: Heading = 'h1',
   prompt,
   handleInput,
   isHydrated,
@@ -88,9 +90,9 @@ export function OnboardingHandleStep({
   return (
     <div className='mx-auto flex w-full max-w-2xl flex-col gap-6'>
       <div className='space-y-3'>
-        <h1 className='text-3xl font-semibold tracking-[-0.04em] text-primary-token sm:text-[2.7rem]'>
+        <Heading className='text-3xl font-semibold tracking-[-0.04em] text-primary-token sm:text-[2.7rem]'>
           {title}
-        </h1>
+        </Heading>
         {prompt ? (
           <p className='max-w-xl text-sm leading-6 text-secondary-token sm:text-mid'>
             {prompt}

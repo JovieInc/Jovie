@@ -3,6 +3,13 @@ import { fn } from 'storybook/test';
 import { CHAT_EMPTY_SAMPLE_STORAGE_KEY } from './chat-empty-starters';
 import { ChatEmptyStateComposerRegion } from './components/ChatEmptyStateComposerRegion';
 import { JovieChat } from './JovieChat';
+import {
+  ErrorInlineRetry,
+  LoadingSkeleton,
+  LockedUploadsOverQuota,
+  LongContentCollapsedFailures,
+  OfflineInlineRetry,
+} from './JovieChatSections.stories';
 
 function StoryComposerDock() {
   return (
@@ -47,7 +54,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const JustAskEmpty: Story = {
+export const EmptyJustAsk: Story = {
   render: () => (
     <ChatEmptyStateComposerRegion
       stableDocked
@@ -57,4 +64,27 @@ export const JustAskEmpty: Story = {
       <StoryComposerDock />
     </ChatEmptyStateComposerRegion>
   ),
+};
+
+// These sections own the rendered states. Reuse their fixtures so the chat
+// catalog and the section catalog exercise the same UI.
+export const LoadingConversation: Story = { render: LoadingSkeleton.render };
+export const ErrorRetry: Story = { render: ErrorInlineRetry.render };
+export const OfflineRetry: Story = { render: OfflineInlineRetry.render };
+export const LongContent: Story = {
+  render: LongContentCollapsedFailures.render,
+};
+export const PermissionDeniedUploads: Story = {
+  render: LockedUploadsOverQuota.render,
+};
+
+export const RtlJustAsk: Story = {
+  ...EmptyJustAsk,
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar' className='mx-auto max-w-xs'>
+        <Story />
+      </div>
+    ),
+  ],
 };

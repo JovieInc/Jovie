@@ -4,8 +4,9 @@
  * Capability token issued when a subscriber proves mailbox control via the
  * email OTP flow. Required to escalate notification scope through
  * PATCH /api/notifications/preferences (enabling a disabled category or
- * opting in to artist emails). Opt-outs remain token-free so unsubscribe
- * semantics stay one-click.
+ * opting in to artist emails), update subscriber fields, or remove the bound
+ * email subscription. Email one-click links and verified SMS STOP webhooks use
+ * their own contact-bound authorization.
  *
  * Uses the shared domain-separated HMAC machinery from lib/email/hmac-token.
  */
@@ -19,10 +20,12 @@ import {
 
 const TOKEN_DOMAIN = 'jovie:subscription-management:v1';
 
-/** Cookie carrying the token between OTP verify and preferences PATCH. */
+/**
+ * HttpOnly cookie carrying the token from OTP verification to management routes.
+ */
 export const SUBSCRIPTION_MANAGEMENT_COOKIE = 'jv_sub_mgmt';
 
-/** How long a verified session may escalate notification scope. */
+/** How long a verified session may manage the bound email subscription. */
 export const SUBSCRIPTION_MANAGEMENT_TTL_MS = 60 * 60 * 1000;
 export const SUBSCRIPTION_MANAGEMENT_TTL_SECONDS =
   SUBSCRIPTION_MANAGEMENT_TTL_MS / 1000;

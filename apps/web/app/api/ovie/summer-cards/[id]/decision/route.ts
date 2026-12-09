@@ -80,6 +80,10 @@ export async function POST(
 
   try {
     const existing = await getSummerCard(id);
+    const comment =
+      (existing?.buyerScreenshot
+        ? parsed.data.comment
+        : parsed.data.comment?.trim()) || null;
     const claimProfileId =
       existing?.status === 'pending'
         ? profileIdFromClaimCardKey(existing.idempotencyKey)
@@ -96,7 +100,7 @@ export async function POST(
       const claim = await decideClaimVerification({
         profileId: claimProfileId,
         decision: parsed.data.decision,
-        reason: parsed.data.comment || null,
+        reason: comment,
         decidedBy: principal.email ?? principal.subject ?? null,
         fromCard: true,
       });
@@ -109,7 +113,7 @@ export async function POST(
     const result = await decideSummerCard({
       id,
       decision: parsed.data.decision,
-      comment: parsed.data.comment || null,
+      comment,
       decidedBy: principal.email ?? principal.subject ?? null,
     });
     if (result.outcome === 'not_found') {

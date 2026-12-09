@@ -314,17 +314,6 @@ jobs:
           detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; staging shipped, production holds until a clean run."
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-      - name: Report the Lighthouse dashboard queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
-        uses: ./.github/actions/report-outcome
-        with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Lighthouse (dashboard gate)') && 'failure' || 'success' }}
-          fingerprint: merge-queue-advisory-lighthouse-dashboard
-          detail: "Lighthouse (dashboard gate) failed in the merge queue for ${{ github.sha }}; staging shipped anyway."
-          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
-          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-          setup-node: 'false'
-
   # Manual diagnostics retain the secretless routing observer, but no automated
   # CI event consumes its output while fixed unit capacity is quarantined.
   ci-unit-runner-route:
@@ -491,6 +480,8 @@ jobs:
       # (MAC_NODE_ONLY_RULES): the lane then runs on ubuntu. Absent from an older
       # trusted classifier, so it defaults to the macOS lane.
       run_macos_native: ${{ steps.detect.outputs.run_macos_native || 'true' }}
+      # Keep the desktop size gate on Linux when the native Mac lane is deferred.
+      run_desktop_bundle_budget: ${{ steps.detect.outputs.run_macos || 'false' }}
       # 'mac' when a self-hosted Mac runner heartbeat is fresh, else 'hosted'.
       # Hosted macOS is one small org-wide pool; LogYourBody's queue filled it
       # on 2026-10-10 and Jovie's Mac job waited the full 60-minute budget.
@@ -967,6 +958,9 @@ jobs:
         run: |
           node --run agent-context:check
           node --run agent-context:test
+      - name: Record agent PR first-attempt invariant scan
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'cursor/')
+        run: node --run agent-context:first-attempt || true
       - name: Classify CI risk
         id: classify
         shell: bash
@@ -1992,6 +1986,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_FETCH_DIR: ${{ runner.temp }}/base-branch-fetch
         run: &base-fetch-await exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/await-base-history-fetch.sh"
+      - name: Check desktop bundle budget before merge
+        if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
+        run: pnpm --filter @jovie/desktop run test:bundle-size
+      - name: Verify Jovie iOS App Store submission guards
+        if: ${{ matrix.shard == 2 }}
+        run: |
+          node .github/scripts/check-app-store-submit-hold.mjs
+          node --test .github/scripts/check-app-store-submit-hold.test.mjs
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -2450,6 +2452,12 @@ jobs:
       - name: Setup Playwright (Chromium)
         if: steps.sweep.outputs.run == 'true'
         uses: ./.github/actions/setup-playwright
+      - name: Restore viewport sweep public assets (Git LFS)
+        if: steps.sweep.outputs.run == 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
       - name: Run viewport sweep (public profile and golden-path pages)
         if: steps.sweep.outputs.run == 'true'
         env:
@@ -2457,17 +2465,39 @@ jobs:
           DATABASE_URL: postgresql://jovie:jovie@127.0.0.1:1/jovie?sslmode=disable
           E2E_SKIP_SEED: '1'
           E2E_SKIP_WARMUP: '1'
-          E2E_WEB_SERVER_COMMAND: pnpm run dev:fast
+          BASE_URL: http://127.0.0.1:3100
+          HOSTNAME: 127.0.0.1
+          PORT: 3100
+          VERCEL_ENV: development
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
           NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_DISABLE_TOOLBAR: '1'
+          E2E_FAST_ONBOARDING: '1'
           PUBLIC_NOAUTH_SMOKE: '1'
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-        run: >-
-          node .github/scripts/guard-playwright-artifacts.mjs --run --
-          pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts
-          --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
+        run: |
+          set -euo pipefail
+          # Keep the viewport sweep off the on-demand compiler that crashed mid-run.
+          DATABASE_URL=postgresql://localhost/noop pnpm --filter @jovie/web run build
+          (cd apps/web && exec node .next/standalone/apps/web/server.js) &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl --fail --silent "$BASE_URL/api/health/build-info" > "$RUNNER_TEMP/viewport-build-info.json"; then
+              break
+            fi
+            kill -0 "$server_pid"
+            sleep 1
+          done
+          jq --exit-status --arg sha "$(git rev-parse HEAD)" \
+            '.commitSha == $sha and (.buildId | length > 0)' "$RUNNER_TEMP/viewport-build-info.json"
+
+          node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+            pnpm --filter @jovie/web exec playwright test tests/e2e/profile/viewport-sweep.spec.ts \
+            --config=playwright.config.noauth.ts --project=chromium --workers=2 --retries=0 --reporter=line
       - name: Upload viewport sweep screenshots and evidence
         if: ${{ always() && steps.sweep.outputs.run == 'true' && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
@@ -3038,14 +3068,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
+        env:
+          PREVIEW_WORK_ID: ${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind neon-branch \
-            --work-id "${{ github.event_name == 'merge_group' && 'JOV-4195' || github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "${{ github.event_name == 'merge_group' && 'risk-selected-merge-group' || 'manual-dispatch' }}" \
-            --reason "${{ github.event_name == 'merge_group' && 'Database-affecting combined head requires executable isolation proof.' || github.event.inputs.preview_reason || 'Manually dispatched database-affecting evidence lane.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Database-affecting proof that cannot be obtained from normal CI or the shared staging database." \
             --owner "${{ github.actor }}" \
             --surface "ephemeral Neon branch ${{ steps.sanitize-branch.outputs.name }} (isolated database only)" \
@@ -3315,9 +3348,26 @@ jobs:
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
       - name: Enforce authed route initial JS budgets
+        id: route-js-budget
         # Deterministic gzip sizes from the build manifests; a few seconds.
         # Ratchet lives in apps/web/scripts/route-js-budgets.json.
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+        env:
+          ROUTE_JS_DIAGNOSTIC_ARTIFACT: route-js-attribution.json
+      - name: Stage route JS attribution
+        id: stage-route-js-attribution
+        if: failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''
+        env:
+          PLAYWRIGHT_ARTIFACT_PATHS: route-js-attribution.json
+        run: node .github/scripts/guard-playwright-artifacts.mjs --run -- true
+      - name: Retain route JS attribution
+        if: failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: route-js-attribution
+          path: route-js-attribution.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Enforce route render modes and HTML weight
         # Reads prerender-manifest.json from the build above (no server, no
         # network): fails when a route loses cacheability (static -> ISR ->
@@ -4661,10 +4711,11 @@ jobs:
   ci-lighthouse-dashboard-pr:
     name: Lighthouse (dashboard gate)
     needs: [ci-path-changes, neon-db, ci-build-public]
-    # Launch gate (JOV-6002): blocking on the merge-group combined head when
-    # launch-gate paths change; manual dispatch keeps deep-evidence runs.
+    # Launch gate (JOV-6002): runs on main after merge and on manual dispatch.
+    # It is not on the merge-group path (JOV-17045): PR Ready must not wait on
+    # this lane, and merge-group runs must end near PR Ready green.
     # neon-db and ci-build-public are dispatch-only needs, so they may be
-    # skipped on merge_group — a failure still blocks the job.
+    # skipped — a failure still blocks the job.
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -4675,7 +4726,8 @@ jobs:
       (
         github.event_name == 'workflow_dispatch' ||
         (
-          github.event_name == 'merge_group' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
           needs.ci-path-changes.outputs.run_golden_path == 'true'
         )
       )
@@ -4714,10 +4766,8 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
-        with:
-          prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && needs.neon-db.result == 'success' }}
 
-      # Relative budgets compile the merge-group base in this workspace, then
+      # Relative budgets compile the previous main commit in this workspace, then
       # head. Restore the read-only Turbopack cache first so both compiles
       # start warm (writer: next-build-cache-warm.yml; this job never saves).
       # Head's compile starts only after the workspace is back on the exact
@@ -4752,7 +4802,7 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         run: bash .github/scripts/lighthouse-build-baseline.sh build
         env:
-          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          BASE_SHA: ${{ github.event.before }}
           BASELINE_DIR: ${{ runner.temp }}/lighthouse-baseline
           NEXT_IGNORE_ESLINT: '1'
           NEXT_IGNORE_TYPECHECK: '1'
@@ -4977,6 +5027,32 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.NEON_API_KEY }}" \
             -H "Content-Type: application/json" \
             "https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}/branches/${{ steps.neon-branch.outputs.branch_id }}"
+
+  lighthouse-dashboard-main-advisory:
+    name: Lighthouse dashboard advisory report
+    needs: [ci-lighthouse-dashboard-pr]
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.ci-lighthouse-dashboard-pr.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Report Lighthouse dashboard post-merge lane
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ needs.ci-lighthouse-dashboard-pr.result == 'success' && 'success' || 'failure' }}
+          fingerprint: merge-queue-advisory-lighthouse-dashboard
+          detail: "Lighthouse (dashboard gate) post-merge on ${{ github.sha }} (${{ needs.ci-lighthouse-dashboard-pr.result }}); production still fail-closed via production-controller."
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'
 
   ci-lighthouse-onboarding-pr:
     name: Lighthouse (onboarding gate)
@@ -7097,14 +7173,17 @@ jobs:
 
       - name: Emit preview-env admission receipt
         if: success()
+        env:
+          PREVIEW_WORK_ID: ${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}
+          PREVIEW_REASON: ${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-admission \
             --kind vercel-preview \
-            --work-id "${{ github.event.inputs.preview_work_id || 'manual-dispatch' }}" \
+            --work-id "$PREVIEW_WORK_ID" \
             --sha "${{ github.sha }}" \
             --policy "manual-dispatch (inputs.run_preview_deploy=true)" \
-            --reason "${{ github.event.inputs.preview_reason || 'Manually dispatched hosted preview for exact-SHA evidence.' }}" \
+            --reason "$PREVIEW_REASON" \
             --evidence "Exact production-candidate hosted proof or debugging evidence that normal CI and current staging cannot produce." \
             --owner "${{ github.actor }}" \
             --surface "Vercel preview deployment ${{ steps.pr_deploy.outputs.deployment_url }} pinned to the dispatched SHA" \
@@ -7165,11 +7244,12 @@ jobs:
   ci-merge-group-ready:
     name: ${{ github.event_name == 'merge_group' && 'PR Ready' || 'PR Ready (merge-group inactive)' }}
     # DB-risk heads reuse expiring Neon; browser preview lanes remain manual/post-merge.
-    # Wave 1 (CI-36): Storybook + MG Lighthouse stay scheduled but are not in
-    # this fan-in. Prod stay fail-closed: LH via production-controller
-    # lighthouse-ci → Production Verified (high); Storybook via MG workflow
-    # conclusion → main-queue-provenance → Main Release Ready fallback
-    # (no continue-on-error on those jobs).
+    # Wave 1 (CI-36): Storybook stays scheduled on merge_group but is not in
+    # this fan-in. Lighthouse (dashboard gate) moved to main push (JOV-17045).
+    # Prod stay fail-closed: LH via production-controller lighthouse-ci →
+    # Production Verified (high); Storybook via MG workflow conclusion →
+    # main-queue-provenance → Main Release Ready fallback (no continue-on-error
+    # on those jobs).
     needs:
       [
         ci-path-changes,

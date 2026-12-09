@@ -39,7 +39,7 @@ export const LongContentWrappedCopy: Story = {
   args: {
     title: 'Scan to open this artist profile on your phone and follow along',
     description:
-      'Point your camera at the code to open the profile, listen on your preferred streaming service, pre-save the next release and turn on notifications for new drops.',
+      'Point your camera at the code to open the profile, listen on your preferred streaming service, pre-save the next release and turn on notifications for new launches.',
   },
   decorators: [CanvasFrame],
 };

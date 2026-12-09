@@ -6,6 +6,7 @@ export const OVIE_MCP_IDENTITY = 'summer' as const;
 
 export const OVIE_MCP_TOOLS = [
   'get_org_state',
+  'list_approved_photos',
   'get_invariant_stewardship',
   'record_decision',
   'create_initiative',
@@ -35,6 +36,7 @@ export type OvieMcpToolName = (typeof OVIE_MCP_TOOLS)[number];
 /** Every registered capability is founder-private and has an explicit scope. */
 export const OVIE_MCP_TOOL_SCOPES = {
   get_org_state: 'ovie:read',
+  list_approved_photos: 'ovie:read',
   get_invariant_stewardship: 'ovie:read',
   record_decision: 'ovie:write',
   create_initiative: 'ovie:write',
@@ -72,6 +74,7 @@ export class OvieMcpInputError extends Error {
   constructor(
     readonly publicMessage:
       | 'decided is required'
+      | 'invalid approved photo list request'
       | 'confidence must be high, medium, or low'
       | 'authenticated app user subject is required'
       | 'invalid workflow capture request'

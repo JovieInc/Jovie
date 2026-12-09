@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn } from 'storybook/test';
-import { AudioBar } from './AudioBar';
+import { AudioBar, AudioDockVolume } from './AudioBar';
 
 const meta = {
   title: 'Shell/AudioBar',
@@ -138,4 +138,15 @@ export const Rtl: Story = {
       </div>
     ),
   ],
+};
+
+export const Volume: Story = {
+  render: () => (
+    <AudioDockVolume
+      volume={0.6}
+      muted={false}
+      toggleMute={fn()}
+      setVolume={fn()}
+    />
+  ),
 };

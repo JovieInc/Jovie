@@ -133,7 +133,7 @@ jobs:
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
 
-      - name: Render the drafted frame
+      - name: Render and lint the drafted frame
         env:
           PEN_CLI_KEY: ${{ secrets.PEN_CLI_KEY }}
           PEN_GOLDEN_PATH_FILE_URL: ${{ secrets.PEN_GOLDEN_PATH_FILE_URL }}
@@ -183,7 +183,19 @@ jobs:
       - name: Publish pictures to Linear
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-        run: node scripts/design/pen-draft-publish.mjs --dir "$RUNNER_TEMP/pen-drafts" --run-id "$RUN_ID"
+        run: >-
+          node scripts/design/pen-draft-publish.mjs
+          --dir "$RUNNER_TEMP/pen-drafts" --run-id "$RUN_ID"
+          --ledger "$RUNNER_TEMP/design-learning-ledger.jsonl"
+
+      - name: Keep captured design learning cases
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pen-draft-design-learning
+          path: ${{ runner.temp }}/design-learning-ledger.jsonl
+          if-no-files-found: ignore
+          retention-days: 90
 
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
   # workflow's repair issue and the next green resolves it.

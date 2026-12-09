@@ -109,6 +109,7 @@ export function OpportunityInboxTourDateRow({
           'transition-[background-color] duration-subtle',
           'group-hover/row:bg-surface-0'
         )}
+        data-shell-swipe-exclude=''
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >

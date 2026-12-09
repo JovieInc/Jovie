@@ -139,6 +139,16 @@ describe('render input refresh eligibility', () => {
       'apps/web/lib/docs/parseMarkdownFrontmatter.ts',
       false,
     ],
+    [
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      false,
+    ],
+    [
+      'apps/web/app/api/images/upload/lib/constants.ts',
+      'apps/web/app/api/images/upload/lib/constants.ts',
+      false,
+    ],
   ])(
     'actual workflow preserves render inputs through an edit or rename from %s to %s',
     (from, to, visual) => {
@@ -243,6 +253,8 @@ describe('render input refresh eligibility', () => {
       'apps/web/tests/fixtures/hud-cockpit.ts',
       'apps/web/tests/fixtures/audio/tone.wav',
       'apps/web/lib/docs/parseMarkdownFrontmatter.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      'apps/web/app/api/images/upload/lib/constants.ts',
     ]) {
       assert.ok(eligible(path), path);
       assert.deepEqual(storyEvidenceEligibility([path]), {
@@ -271,6 +283,10 @@ describe('render input refresh eligibility', () => {
       'apps/web/tests/fixtures/README.md',
       'apps/web/lib/docs/parser.spec.ts',
       'apps/web/docs/guide.md',
+      'apps/web/app/api/images/upload/route.ts',
+      'apps/web/app/api/images/upload/lib/image-processing.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.test.ts',
+      'apps/web/app/actions/example.ts',
     ]) {
       assert.equal(isRenderInput(path), false, path);
       assert.equal(eligible(path), false, path);

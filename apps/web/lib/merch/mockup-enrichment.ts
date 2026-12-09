@@ -40,14 +40,16 @@ import {
 export const MAX_MOCKUP_ATTEMPTS = 2;
 /** Hard ceiling per attempt; the Printful poll loop alone can run ~48s. */
 export const MOCKUP_ATTEMPT_TIMEOUT_MS = 90_000;
-/**
- * Total enrichment budget per scheduled batch. Anchored to the hosting
- * route's 60s function budget (app/api/chat/route.ts maxDuration) minus
- * headroom, so the worker settles before the host can cut it off and leave
- * options stranded in `pending_mockup`. Per-attempt timeouts are derived
- * from the remaining budget, never the flat ceiling alone.
- */
+/** Maximum provider budget for a batch, even if the host allows longer. */
 export const MOCKUP_ENRICHMENT_BUDGET_MS = 45_000;
+/** Reserve time for host overhead, mockup attachment, terminal writes and onSettled. */
+const PERSISTENCE_HEADROOM_MS = 10_000;
+
+interface MerchMockupEnrichmentOptions {
+  readonly budgetMs?: number;
+  /** Absolute deadline captured at the hosting route's entry, before streaming. */
+  readonly requestDeadlineAt?: number;
+}
 /** Below this remaining budget an attempt cannot meaningfully start. */
 const MIN_ATTEMPT_BUDGET_MS = 5_000;
 
@@ -170,6 +172,12 @@ async function enrichOptionMockup(
         Math.min(MOCKUP_ATTEMPT_TIMEOUT_MS, remainingMs),
         `Printful mockup generation (option ${item.optionId}, attempt ${attempt})`
       );
+      // A delayed timer can lose to promise resolution after the deadline.
+      if (Date.now() >= deadlineAt) {
+        throw new MockupAttemptTimeoutError(
+          'Printful mockup generation exceeded the enrichment deadline.'
+        );
+      }
       const mockupUrls = results.flatMap(result => result.mockupUrls);
       if (mockupUrls.length > 0) {
         await attachMockupsToDesignOption(item.optionId, mockupUrls);
@@ -230,10 +238,12 @@ async function enrichOptionMockup(
 /** Runs enrichment for all items; never throws — every item gets a terminal outcome. */
 export async function runMerchMockupEnrichment(
   items: readonly MerchMockupEnrichmentItem[],
-  options?: { readonly budgetMs?: number }
+  options?: MerchMockupEnrichmentOptions
 ): Promise<readonly MerchMockupEnrichmentOutcome[]> {
-  const deadlineAt =
-    Date.now() + (options?.budgetMs ?? MOCKUP_ENRICHMENT_BUDGET_MS);
+  const deadlineAt = Math.min(
+    Date.now() + (options?.budgetMs ?? MOCKUP_ENRICHMENT_BUDGET_MS),
+    (options?.requestDeadlineAt ?? Infinity) - PERSISTENCE_HEADROOM_MS
+  );
   return Promise.all(items.map(item => enrichOptionMockup(item, deadlineAt)));
 }
 
@@ -246,11 +256,12 @@ export function scheduleMerchMockupEnrichment(
   items: readonly MerchMockupEnrichmentItem[],
   onSettled?: (
     outcomes: readonly MerchMockupEnrichmentOutcome[]
-  ) => void | Promise<void>
+  ) => void | Promise<void>,
+  options?: MerchMockupEnrichmentOptions
 ): void {
   if (items.length === 0) return;
   const run = async () => {
-    const outcomes = await runMerchMockupEnrichment(items);
+    const outcomes = await runMerchMockupEnrichment(items, options);
     await onSettled?.(outcomes);
   };
   // Return the promise so `after()` (and the inline fallback) can await the

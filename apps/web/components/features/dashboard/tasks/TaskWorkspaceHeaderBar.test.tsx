@@ -47,7 +47,7 @@ describe('TaskWorkspaceHeaderBar control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain("'relative h-7 gap-1.5 px-2 text-xs'");
+    expect(source).toContain('<AppSegmentControl<TaskSubviewId>');
     expect(source).toContain("'h-7 px-2.5'");
     expect(source).toContain("'h-7 w-7 px-0'");
     expect(source).toContain("'h-7 max-w-lg min-w-0'");

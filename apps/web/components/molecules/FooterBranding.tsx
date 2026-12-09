@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { Logo } from '@/components/atoms/Logo';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { Mark } from '@/lib/brand/primitives';
 import { cn } from '@/lib/utils';
 
@@ -106,7 +107,10 @@ export function FooterBranding({
   mark = 'icon',
 }: FooterBrandingProps) {
   const signUpLink = buildUtmLink('/start', artistHandle);
-  const logoHref = buildUtmLink('/', artistHandle);
+  const logoHref = buildUtmLink(
+    mark === 'brand' ? getClaimProfileIntent().href : '/',
+    artistHandle
+  );
 
   const isLinear = variant === 'linear';
   const logoLinkClass = getLogoLinkClass(mark, isLinear);

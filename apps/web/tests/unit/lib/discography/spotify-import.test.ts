@@ -1,13 +1,3 @@
-/**
- * Unit tests for Spotify import functionality.
- *
- * Tests cover:
- * - Album batch import
- * - Track import with ISRC
- * - Cross-platform link discovery
- * - Error handling
- */
-
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,6 +6,7 @@ import {
   discogTracks,
 } from '@/lib/db/schema/content';
 import { generateUniqueSlug } from '@/lib/discography/slug';
+import * as sharedWorks from '@/lib/works/shared-works.server';
 
 function createSelectChain(rows: unknown[]) {
   return {
@@ -34,7 +25,6 @@ const mockDbUpdateWhere = vi.fn().mockResolvedValue([]);
 const mockDbUpdateSet = vi.fn().mockReturnValue({ where: mockDbUpdateWhere });
 const mockDbUpdate = vi.fn().mockReturnValue({ set: mockDbUpdateSet });
 
-// Mock external dependencies before imports
 vi.mock('@sentry/nextjs', async importOriginal => {
   const actual = await importOriginal<typeof import('@sentry/nextjs')>();
 
@@ -56,6 +46,15 @@ vi.mock('@/lib/db', () => ({
     update: mockDbUpdate,
   },
 }));
+
+const mockResolveIngestOwnership = vi.fn();
+vi.spyOn(sharedWorks, 'resolveIngestOwnership').mockImplementation(
+  mockResolveIngestOwnership
+);
+vi.spyOn(sharedWorks, 'reserveWorkIdentities').mockResolvedValue({
+  status: 'ours',
+});
+vi.spyOn(sharedWorks, 'bindWorkIdentities').mockResolvedValue(1);
 
 const mockGetSpotifyArtistAlbums = vi
   .fn()
@@ -159,6 +158,9 @@ describe('spotify-import', () => {
   beforeEach(async () => {
     testDb = (await import('@/lib/db')).db;
     vi.clearAllMocks();
+    mockResolveIngestOwnership
+      .mockReset()
+      .mockResolvedValue({ kind: 'create' });
     vi.mocked(testDb.select).mockReset();
     vi.mocked(testDb.select).mockImplementation(
       () => createSelectChain([]) as never
@@ -173,7 +175,6 @@ describe('spotify-import', () => {
       '@/lib/discography/artist-queries'
     );
     vi.mocked(processRecordingArtistCredits).mockReset().mockResolvedValue([]);
-    // Reset default mock implementations
     mockGetSpotifyArtistAlbums.mockResolvedValue({
       albums: [],
       total: 0,
@@ -769,76 +770,73 @@ describe('spotify-import', () => {
       }
     );
 
-    it('imports one canonical release for duplicate Spotify editions', async () => {
-      const baseAlbum = {
-        name: 'All This Noise EP',
-        album_type: 'album' as const,
-        total_tracks: 4,
-        release_date: '2024-01-01',
-        release_date_precision: 'day' as const,
-        artists: [{ id: 'artist-1', name: 'Artist Name' }],
-        images: [],
-      };
-      const sparseEdition = {
-        ...baseAlbum,
-        id: 'album-us',
-        uri: 'spotify:album:album-us',
-        external_urls: { spotify: 'https://open.spotify.com/album/album-us' },
-      };
-      const enrichedEdition = {
-        ...baseAlbum,
-        id: 'album-gb',
-        uri: 'spotify:album:album-gb',
-        external_urls: { spotify: 'https://open.spotify.com/album/album-gb' },
-      };
-
-      mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
-        albums: [sparseEdition, enrichedEdition],
-        total: 2,
-        complete: true,
-      });
-      mockGetSpotifyAlbums.mockResolvedValueOnce([
-        {
-          ...sparseEdition,
-          tracks: { items: [], total: 0, next: null },
-          label: 'Test Label',
-          popularity: 20,
-          copyrights: [],
-          external_ids: {},
-        },
-        {
-          ...enrichedEdition,
-          images: [
-            { url: 'https://example.com/art.jpg', height: 640, width: 640 },
+    it.each(['create', 'shared', 'in_flight'])(
+      'imports canonical Spotify editions only when ownership resolves to %s',
+      async kind => {
+        const baseAlbum = {
+          name: 'All This Noise EP',
+          album_type: 'album' as const,
+          total_tracks: 4,
+          release_date: '2024-01-01',
+          release_date_precision: 'day' as const,
+          artists: [{ id: 'artist-1', name: 'Artist Name' }],
+          images: [],
+        };
+        const edition = (id: string) => ({
+          ...baseAlbum,
+          id,
+          uri: `spotify:album:${id}`,
+        });
+        const sparseEdition = edition('album-us');
+        const enrichedEdition = edition('album-gb');
+        mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
+          albums: [sparseEdition, enrichedEdition],
+          total: 2,
+          complete: true,
+        });
+        mockGetSpotifyAlbums.mockResolvedValueOnce([
+          {
+            ...enrichedEdition,
+            tracks: { items: [], total: 0, next: null },
+            copyrights: [],
+            external_ids: { upc: '123456789012' },
+            images: [
+              { url: 'https://example.com/art.jpg', height: 640, width: 640 },
+            ],
+          },
+        ]);
+        mockResolveIngestOwnership.mockResolvedValueOnce({ kind });
+        const { importReleasesFromSpotify } = await import(
+          '@/lib/discography/spotify-import'
+        );
+        const result = await importReleasesFromSpotify(
+          'profile-123',
+          '6Ghvu1VvMGScGpOUJBAHNH'
+        );
+        expect(result).toMatchObject({
+          total: 1,
+          imported: Number(kind === 'create'),
+          failed: 0,
+        });
+        expect(mockResolveIngestOwnership).toHaveBeenCalledWith(testDb, {
+          profileId: 'profile-123',
+          identities: [
+            { kind: 'upc', value: '123456789012' },
+            { kind: 'spotify_album', value: 'album-gb' },
           ],
-          tracks: { items: [], total: 0, next: null },
-          label: 'Test Label',
-          popularity: 30,
-          copyrights: [],
-          external_ids: { upc: '123456789012' },
-        },
-      ]);
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
-      const result = await importReleasesFromSpotify(
-        'profile-123',
-        '6Ghvu1VvMGScGpOUJBAHNH'
-      );
-
-      expect(result.total).toBe(1);
-      expect(result.imported).toBe(1);
-      expect(mockUpsertRelease).toHaveBeenCalledTimes(1);
-      expect(mockUpsertRelease).toHaveBeenCalledWith(
-        expect.objectContaining({
-          artworkUrl: 'https://example.com/image.jpg',
-          upc: '123456789012',
-          metadata: expect.objectContaining({ spotifyId: 'album-gb' }),
-        })
-      );
-    });
+        });
+        expect(mockUpsertRelease).toHaveBeenCalledTimes(result.imported);
+        if (kind === 'create') {
+          expect(mockUpsertRelease).toHaveBeenCalledWith(
+            expect.objectContaining({
+              artworkUrl: 'https://example.com/image.jpg',
+              upc: '123456789012',
+              metadata: expect.objectContaining({ spotifyId: 'album-gb' }),
+            })
+          );
+        }
+      }
+    );
 
     it('preserves imported metadata when marking an explicit release and publishes the first import', async () => {
       const album = {

@@ -20,7 +20,7 @@ const threads: SidebarThread[] = [
   {
     id: 'thread-older',
     href: '/app/chat/thread-older',
-    title: 'Release rollout',
+    title: 'Release launch',
     status: 'complete',
     updatedAt: '2026-05-10T00:00:00.000Z',
   },

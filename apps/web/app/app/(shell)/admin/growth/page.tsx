@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
 import { CanonicalLifecycleFunnel } from '@/components/features/admin/contacts-table/CanonicalLifecycleFunnel';
+import { GrowthBoard } from '@/components/features/admin/growth-board/GrowthBoard';
 import { FounderFunnelDrilldown } from '@/components/features/admin/hud/FounderFunnelDrilldown';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { GoldenPathFunnelPanel } from '@/components/features/admin/leads/GoldenPathFunnelPanel';
@@ -15,7 +17,10 @@ import { LeadTable } from '@/components/features/admin/leads/LeadTable';
 import { PmfMetricsPanel } from '@/components/features/admin/leads/PmfMetricsPanel';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { buildAdminGrowthHref } from '@/constants/admin-navigation';
-import { getArtistOfferFunnelReport } from '@/lib/acquisition/artist-offer-funnel.server';
+import {
+  getArtistOfferFunnelReport,
+  getOfferLeaderboard,
+} from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCanonicalContactMetrics } from '@/lib/admin/contacts';
 import {
   getFounderFunnelData,
@@ -24,8 +29,10 @@ import {
 } from '@/lib/admin/founder-funnel';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { getPmfMetrics } from '@/lib/admin/pmf-metrics';
+import { loadCompanyGrowthBoard } from '@/lib/growth/company-board.server';
 import { adminGrowthSearchParams } from '@/lib/nuqs';
 import { GrowthFounderFunnel } from './GrowthFounderFunnel';
+import { OfferLeaderboard } from './OfferLeaderboard';
 
 interface AdminGrowthPageProps {
   readonly searchParams: Promise<SearchParams>;
@@ -44,6 +51,26 @@ export default async function AdminGrowthPage({
   await requireCurrentAdminPageAccess();
 
   const rawParams = await searchParams;
+  if (Object.keys(rawParams).length === 0) {
+    return (
+      <AdminPage
+        title='Growth'
+        testId='admin-growth-page'
+        viewTestId='admin-growth-view-board'
+      >
+        <Link
+          className='inline-flex text-app text-secondary-token hover:text-primary-token'
+          href={buildAdminGrowthHref('leads')}
+        >
+          Acquisition funnel
+        </Link>
+        <Suspense fallback={<GrowthBoard />}>
+          <CompanyGrowthBoard />
+        </Suspense>
+      </AdminPage>
+    );
+  }
+
   const params = await adminGrowthSearchParams.parse(rawParams);
   const urlParams = new URLSearchParams();
   for (const [key, value] of Object.entries(rawParams)) {
@@ -57,7 +84,7 @@ export default async function AdminGrowthPage({
   const drilldownStage = isFounderFunnelDrilldownStage(params.funnelStage)
     ? params.funnelStage
     : null;
-  const [counts, funnel, lifecycleMetrics, drilldown, goldenPath, pmf] =
+  const [counts, funnel, lifecycleMetrics, drilldown, goldenPath, pmf, offers] =
     await Promise.all([
       getLeadFunnelCounts(),
       getFounderFunnelData(params.funnelRange),
@@ -70,6 +97,7 @@ export default async function AdminGrowthPage({
         .then(report => report.goldenPath ?? null)
         .catch(() => null),
       getPmfMetrics(),
+      getOfferLeaderboard().catch(() => null),
     ]);
 
   return (
@@ -91,6 +119,7 @@ export default async function AdminGrowthPage({
       ) : null}
       <GoldenPathFunnelPanel report={goldenPath} />
       <PmfMetricsPanel metrics={pmf} />
+      <OfferLeaderboard offers={offers} />
       <CanonicalLifecycleFunnel metrics={lifecycleMetrics} />
       <ContentSurfaceCard surface='details'>
         <div className='p-3'>
@@ -115,4 +144,8 @@ export default async function AdminGrowthPage({
       <GtmCollapsibles initialOpen={params.view} />
     </AdminPage>
   );
+}
+
+async function CompanyGrowthBoard() {
+  return <GrowthBoard rows={await loadCompanyGrowthBoard()} />;
 }

@@ -301,7 +301,6 @@ needs an auditable PR-body marker line — `api-breaking: <reason>`.
 
 | Route | Methods | Auth | Description |
 |-------|---------|------|-------------|
-| `/api/featured-creators` | GET | `public` | Get featured creator profiles |
 
 ### Feedback
 
@@ -466,7 +465,6 @@ needs an auditable PR-body marker line — `api-breaking: <reason>`.
 
 | Route | Methods | Auth | Description |
 |-------|---------|------|-------------|
-| `/api/revalidate/featured-creators` | POST | `cron` | Revalidate featured creators cache |
 
 ### Search
 

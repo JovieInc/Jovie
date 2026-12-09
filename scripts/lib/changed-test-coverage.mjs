@@ -474,10 +474,12 @@ export function runChangedLineCoverageCheck({
   head,
   coveragePath = resolve(REPO_ROOT, 'apps/web/coverage/coverage-final.json'),
   coveragePaths = [coveragePath],
+  coverageMaps,
   repoRoot = REPO_ROOT,
 }) {
   const coverage = mergeCoverageMaps(
-    coveragePaths.map(path => JSON.parse(readFileSync(path, 'utf8')))
+    coverageMaps ??
+      coveragePaths.map(path => JSON.parse(readFileSync(path, 'utf8')))
   );
   return evaluateChangedLineCoverage({
     changedLines: parseChangedLines(readExactWebDiff({ base, head, repoRoot })),

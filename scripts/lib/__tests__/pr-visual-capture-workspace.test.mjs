@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { hasAppFixtureCaptureState } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { LIBRARY_DOCUMENTS_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-work-capture.mjs';
 
 describe('Workspace selection capture', () => {
   for (const file of [
@@ -35,4 +37,32 @@ describe('Workspace selection capture', () => {
       });
     });
   }
+});
+
+it('requires the pinned Library documents capture for the document workspace and its loaders', () => {
+  const routed = routeChangedFiles([
+    'apps/web/app/app/(shell)/library/CreatorDocumentList.tsx',
+    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.stories.tsx',
+    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+    'apps/web/app/app/(shell)/library/page.tsx',
+    'apps/web/app/api/library/documents/route.ts',
+    'apps/web/lib/creator-documents/types.ts',
+    'apps/web/lib/db/creator-documents/document-cursor.ts',
+    'apps/web/lib/db/creator-documents/library-page.ts',
+    'apps/web/lib/db/creator-documents/store.ts',
+    'apps/web/lib/screen-cert/LibraryDocumentsRenderFixture.tsx',
+  ]);
+  assert.deepEqual(routed.routes, [LIBRARY_DOCUMENTS_CAPTURE_ROUTE]);
+  assert.equal(routed.missingCoverage, undefined);
+  assert.equal(
+    hasAppFixtureCaptureState(LIBRARY_DOCUMENTS_CAPTURE_ROUTE, null),
+    false
+  );
+  assert.equal(
+    hasAppFixtureCaptureState(LIBRARY_DOCUMENTS_CAPTURE_ROUTE, {
+      state: 'library-voice-and-brand-pinned',
+      presentationOnly: true,
+    }),
+    true
+  );
 });

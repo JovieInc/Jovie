@@ -200,7 +200,9 @@ test('preserves primary geometry through browser failure and makes long scaled c
   const before = await primary.boundingBox();
   await primary.click();
   await expect(primary).toHaveText('Try Again');
-  expect((await primary.boundingBox())?.y).toBe(before?.y);
+  await expect
+    .poll(async () => (await primary.boundingBox())?.y)
+    .toBe(before?.y);
   await expect(primary).toBeFocused();
   await expectReachable(page);
   await testInfo.attach('error', {

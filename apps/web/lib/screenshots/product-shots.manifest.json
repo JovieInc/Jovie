@@ -2,11 +2,11 @@
   "schema": "jovie.product-shots/v1",
   "shots": {
     "profile-hero-desktop": {
-      "width": 1640,
-      "height": 1172,
-      "sourceHash": "6560b91cb9ffa643fc7d93a32b069917db940b51c6c5e818f7487c308b2567eb",
-      "specHash": "431d2bbda1f7a334f405179ebdc85d1f63359bf2683879cf776aa248037d998c",
-      "renderedAt": "2026-11-05T21:47:18.256Z",
+      "width": 1824,
+      "height": 1288,
+      "sourceHash": "46231dc6e3464d26bf94a57e662198b8d3ccf102e6d955d159ce7f104b70e47b",
+      "specHash": "5cbf2294d62a0fbff6fffc071a888fd69f92f9955e08c420ce51c3ecd713338e",
+      "renderedAt": "2026-12-06T10:22:05.675Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -18,22 +18,25 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 28848,
-        "webp": 43542
+        "avif": 26549,
+        "webp": 43702
       },
-      "sourceEquivalence": {
-        "capturedSourceHash": "4ffcfde391c8abdcdb0f0071727208fc12a0385282b58c098854d15faad3c960",
-        "sourceCommit": "jov-14244",
-        "change": "ProfileIdentityHeader wraps avatar/title in React ViewTransition for route morph (JOV-14244). Image bytes stay the prior capture: product-shot render uses prefers-reduced-motion and default=none, so static crop pixels are unchanged. Merged with JOV-14241: homepage-profile-preview-fixture.ts also retargets the events-empty showcase helper and drawerView to menu; the cropped routes do not use state=events-empty, so captured pixels stay the prior render.",
-        "evidence": "code-diff of ProfileIdentityHeader.tsx; ViewTransition default=none + reduced-motion in shots:render"
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 912,
+        "cssHeight": 644,
+        "minTextPx": 14,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "setup-claim-handle": {
       "width": 696,
       "height": 376,
-      "sourceHash": "ba8638f3fe2507ee39f0da3d53c371dc33ff1cadd7a23f5b39721903df0432f0",
+      "sourceHash": "5727c652dcd5ebdf0b6b3de0caa78d5c9c18af7607f08f7fccf4176c72772ac7",
       "specHash": "8e8165321af2f58428e0d98ae5f458702ea14d0331883630a01c31630c875ffd",
-      "renderedAt": "2026-12-06T02:41:00.894Z",
+      "renderedAt": "2026-12-06T16:41:02.708Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx",
