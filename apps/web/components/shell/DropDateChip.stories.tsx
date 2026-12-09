@@ -27,7 +27,7 @@ export const Past: Story = {
 
 export const Future: Story = {
   args: {
-    label: 'Drops Dec 1',
+    label: 'Launches Dec 1',
     tone: 'future',
   },
 };

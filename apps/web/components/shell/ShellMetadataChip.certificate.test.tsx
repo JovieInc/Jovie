@@ -33,7 +33,7 @@ describe('ShellMetadataChip certificate', () => {
         tone='soon'
         icon={<Calendar data-testid='chip-icon' aria-hidden='true' />}
       >
-        Drops Apr 27
+        Launches Apr 27
       </ShellMetadataChip>
     );
     expect(screen.getByTestId('chip-icon')).toBeInTheDocument();

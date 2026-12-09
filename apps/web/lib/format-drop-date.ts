@@ -17,7 +17,7 @@ export type DropDateTone = 'past' | 'soon' | 'future';
  * - tomorrow → `"Tomorrow"` (soon)
  * - within a week → `"Launches in Nd"` (soon)
  * - within a month → `"Launches in Nd"` (future)
- * - beyond a month → localised absolute `"Drops Apr 27"` (future)
+ * - beyond a month → localised absolute `"Launches Apr 27"` (future)
  *
  * `now` defaults to `new Date()`. Pass a fixed instant for snapshot tests
  * or fixed-time previews.
@@ -52,7 +52,7 @@ export function dropDateMeta(
   if (days <= 7) return { label: `Launches in ${days}d`, tone: 'soon' };
   if (days <= 30) return { label: `Launches in ${days}d`, tone: 'future' };
   return {
-    label: `Drops ${new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
+    label: `Launches ${new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
     tone: 'future',
   };
 }

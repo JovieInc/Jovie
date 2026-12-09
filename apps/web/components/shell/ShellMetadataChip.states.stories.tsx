@@ -23,7 +23,7 @@ export const PartialIconWithoutDot: Story = {
   args: {
     tone: 'soon',
     icon: <Calendar aria-hidden='true' className='h-2.5 w-2.5' />,
-    children: 'Drops Apr 27',
+    children: 'Launches Apr 27',
   },
 };
 
