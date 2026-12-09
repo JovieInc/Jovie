@@ -1,3 +1,4 @@
+import '../../tests/unit/components/organisms/DesktopTitlebar.test-mocks';
 import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';

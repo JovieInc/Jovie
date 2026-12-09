@@ -12,7 +12,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { useRef } from 'react';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
@@ -80,8 +80,11 @@ function FileManifestRow({
   readonly onRemove: (id: string, button: HTMLButtonElement) => void;
   readonly onRetry?: (id: string) => void;
 }) {
+  const isPresent = useIsPresent();
+
   return (
     <motion.div
+      inert={!isPresent}
       layout
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: 'auto' }}

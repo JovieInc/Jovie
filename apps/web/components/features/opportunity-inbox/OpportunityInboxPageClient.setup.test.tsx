@@ -203,6 +203,13 @@ function FirstRunHome({
 }
 
 describe('data-backed Home setup', () => {
+  it('centers home setup content in the opportunity inbox column', () => {
+    render(<FirstRunHome />);
+    expect(screen.getByTestId('opportunity-inbox-content')).toHaveClass(
+      'system-b-opportunity-inbox-page'
+    );
+  });
+
   it('keeps chat available without linking to a profile editor when no profile exists', () => {
     render(
       <FirstRunHome
@@ -211,7 +218,7 @@ describe('data-backed Home setup', () => {
       />
     );
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
   });
 
   it.each([
@@ -350,6 +357,6 @@ describe('data-backed Home setup', () => {
     review.focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
   });
 });

@@ -166,6 +166,10 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "one source of truth... shipping them everywhere" — 2026-12-05, founder chat (project memory)
   - "can't be allowed to drift" — 2026-12-05, founder chat (project memory)
   - detail: [canon/SOURCES_OF_TRUTH.md](../canon/SOURCES_OF_TRUTH.md)
+- **Count only plausibly Jovie-attributable artist revenue lift. Link each counted revenue event to a completed, artist-approved Jovie automation within the attribution window. Label proxy inputs and reserve causal claims for holdout evidence. Track the count of overclaimed lift reports as drift. Repair each overclaim by correcting the source metric or claim and republishing the affected reports.**
+  - "plausibly Jovie-attributable" — 2026-06-30, docs/product/revenue-lift-metrics-system.md:48 (source publication date, Jovie PR #12505)
+  - "can't be allowed to drift" — 2026-12-05, founder chat (project memory), recorded in operate.one-source
+  - detail: [docs/product/revenue-lift-metrics-system.md](../docs/product/revenue-lift-metrics-system.md)
 - **Pre-MVP, the unfinished complete Golden Path reports failures without freezing production; its accepted production baseline commissions the release guarantee. Independent correctness and security checks keep blocking.**
   - (paraphrase) Golden Path gates deploys — 2026-11-28, founder chat (project memory)
   - (paraphrase) the problem is golden path is blocking a broken production. because its premvp. so there never was a working flow — 2026-12-06, founder release-policy chat (JOV-7192); supersedes the blanket 2026-11-28 deploy rule
