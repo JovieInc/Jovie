@@ -2,6 +2,7 @@ import { FLEET_ROOM_CAPTURE_FILES } from './pr-visual-app-fixture-files.mjs';
 
 export const FLEET_ROOM_CAPTURE_ROUTE = '/renders/surfaces/fleet-room';
 
+/** @type {[Set<string>, string]} */
 export const FLEET_ROOM_EXACT_CAPTURE_PAIR = [
   FLEET_ROOM_CAPTURE_FILES,
   FLEET_ROOM_CAPTURE_ROUTE,
