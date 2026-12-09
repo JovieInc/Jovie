@@ -922,7 +922,6 @@ function TaskDocumentPanel({
 
 const TASK_TITLE_HOST_CLASS =
   'relative min-w-0 text-[1.75rem] font-semibold leading-[1.15] text-primary-token focus-within:bg-[color-mix(in_oklab,var(--linear-border-focus)_16%,transparent)]';
-
 function TaskTitleEditor({
   value,
   onChange,

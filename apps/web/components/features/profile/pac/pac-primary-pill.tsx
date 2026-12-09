@@ -4,7 +4,7 @@ import {
   ProfilePill,
   profilePillCardFaceClassName,
   profilePillClassName,
-} from '@jovie/ui';
+} from '@jovie/ui/atoms/profile-pill';
 import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
 
