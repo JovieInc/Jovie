@@ -316,11 +316,11 @@ describe('LibraryShareDropCreator asset picker', () => {
     );
     const picker = screen.getByTestId('library-share-asset-picker');
     expect(picker.className).toContain('min-w-0');
-    const boxes = picker.querySelectorAll('input[type=checkbox]');
+    const boxes = picker.querySelectorAll('[role="checkbox"]');
     expect(boxes[0]).toHaveAttribute(
       'data-testid',
       'library-share-asset-release-3'
     );
-    expect(boxes[0]).toBeChecked();
+    expect(boxes[0]).toHaveAttribute('aria-checked', 'true');
   });
 });
