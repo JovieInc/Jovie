@@ -89,6 +89,7 @@ jobs:
             scripts/lib/workflow-outcome-proof.mjs
             scripts/lib/deprecation-observation.mjs
             scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-issue-relations.mjs
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/invariants/assurance-matrix.mjs
