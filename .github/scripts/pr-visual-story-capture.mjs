@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
+import { registerHudShipperStoryRoutes } from './pr-visual-story-capture-hud-shipper.mjs';
 
 const stories = [
   [
@@ -213,6 +214,7 @@ storyRoutes.set(
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 registerDesignReviewInboxStoryRoutes(storyRoutes);
+registerHudShipperStoryRoutes(storyRoutes);
 
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',

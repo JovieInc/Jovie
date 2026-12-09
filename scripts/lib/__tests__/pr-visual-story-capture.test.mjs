@@ -239,6 +239,19 @@ describe('rendered visual evidence', () => {
     expect(routing.missingCoverage).toBeUndefined();
   });
 
+  it('routes HUD shipper panel backends to the partial GitHub limits story', () => {
+    const files = [
+      'lib/hud/github-rate-limits.ts',
+      'lib/api-client/ledger-bridge.ts',
+      'lib/api-client/server.ts',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-hudshipperpanels--partial&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Operator Inbox and its data sources to the seven-case story', () => {
     const files = [
       'app/app/(shell)/admin/inbox/page.tsx',
