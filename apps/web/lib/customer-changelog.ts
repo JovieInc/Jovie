@@ -1,11 +1,4 @@
-/**
- * Customer changelog projection (JOV-6203 Wave 1).
- *
- * Invariant: deployment ≠ changelog entry. CHANGELOG.md keeps engineering
- * history; exact reviewed copy from verified publication receipts feeds
- * `/changelog`, customer feeds, and What's New. Version pages preserve the
- * technical record and dates. Unknown rollout scope never becomes GA.
- */
+/** Audience-separated changelog projection from verified daily receipts. */
 
 import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
@@ -40,33 +33,27 @@ export const CUSTOMER_CHANGELOG_CATEGORIES = [
   'fixed',
   'removed',
 ] as const;
-
 export type CustomerChangelogCategory =
   (typeof CUSTOMER_CHANGELOG_CATEGORIES)[number];
-
 export const CUSTOMER_CHANGELOG_CATEGORY_LABELS = {
   new: 'New',
   improved: 'Improved',
   fixed: 'Fixed',
   removed: 'Removed',
 } as const satisfies Record<CustomerChangelogCategory, string>;
-
 export const CUSTOMER_CHANGELOG_PROMINENCE = [
   'featured',
   'medium',
   'small',
 ] as const;
-
 export type CustomerChangelogProminence =
   (typeof CUSTOMER_CHANGELOG_PROMINENCE)[number];
-
 export const CUSTOMER_CHANGELOG_AVAILABILITY = [
   'ga',
   'preview',
   'limited',
   'unverified',
 ] as const;
-
 export type CustomerChangelogAvailability =
   (typeof CUSTOMER_CHANGELOG_AVAILABILITY)[number];
 
@@ -179,18 +166,18 @@ const LEVEL3_TOKEN_RE =
 const LEVEL3_PAREN_RE = /\s*\((?:JOV-\d+|\s*#\d{4,})[^)]*\)/g;
 
 const SURFACE_HINTS = [
-  { match: /\biphone\b|\bios\b/i, surface: 'ios' },
-  { match: /\bmac\b|\bmacos\b/i, surface: 'macos' },
-  { match: /\bweb\b/i, surface: 'web' },
+  { match: /\biphone\b|\bios\b/i, value: 'ios' },
+  { match: /\bmac\b|\bmacos\b/i, value: 'macos' },
+  { match: /\bweb\b/i, value: 'web' },
 ] as const;
 
 const CAPABILITY_HINTS = [
-  { match: /\blibrary\b/i, capability: 'library' },
-  { match: /\bchat\b/i, capability: 'chat' },
-  { match: /\bprofile/i, capability: 'profiles' },
-  { match: /\bpresence\b/i, capability: 'presence' },
-  { match: /\binbox\b|\bbrand deal/i, capability: 'inbox' },
-  { match: /\baudience\b/i, capability: 'audience' },
+  { match: /\blibrary\b/i, value: 'library' },
+  { match: /\bchat\b/i, value: 'chat' },
+  { match: /\bprofile/i, value: 'profiles' },
+  { match: /\bpresence\b/i, value: 'presence' },
+  { match: /\binbox\b|\bbrand deal/i, value: 'inbox' },
+  { match: /\baudience\b/i, value: 'audience' },
 ] as const;
 
 function uniqueHints(
@@ -224,22 +211,8 @@ export function extractCustomerChangelogTechnical(text: string): {
   return { clean: clean || text.trim(), technical };
 }
 
-function inferCapabilities(text: string): string[] {
-  return uniqueHints(
-    text,
-    CAPABILITY_HINTS.map(hint => ({
-      match: hint.match,
-      value: hint.capability,
-    }))
-  );
-}
-
-function inferSurfaces(text: string): string[] {
-  return uniqueHints(
-    text,
-    SURFACE_HINTS.map(hint => ({ match: hint.match, value: hint.surface }))
-  );
-}
+const inferCapabilities = (text: string) => uniqueHints(text, CAPABILITY_HINTS);
+const inferSurfaces = (text: string) => uniqueHints(text, SURFACE_HINTS);
 
 function formatMonthLabel(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);

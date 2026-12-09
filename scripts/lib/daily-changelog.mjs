@@ -1,21 +1,10 @@
 /**
  * Daily changelog digest evaluator (JOV-5762).
  *
- * Publishes at most one curated public digest per UTC day, sourced only from
- * typed `daily-changelog-source/v1` receipts. A source is eligible only when a
- * merged PR's exact merge SHA passed a successful Production Controller
- * generation, shipped in an immutable deployment, and reads back live from
- * public build-info. `merged`, `CI green` and `deployed` are never synonyms
- * for `available`; PR titles are never input copy.
- *
- * Durable record: a date-keyed `## [YYYY-MM-DD]` heading in CHANGELOG.md with
- * a hidden `daily-changelog-receipt/v1` HTML comment binding the window,
- * sorted source receipt IDs, merge SHAs, deployment identities, first-public
- * timestamps, content hash and evaluator/model versions. The heading is
- * distinct from CalVer release headings: `version:check` and
- * `version:stamp` only match `YY.M.PATCH`, and the web parser marks these
- * records `kind: 'daily'` so public surfaces emit date permalinks without a
- * fake `v` prefix.
+ * Publishes at most one date-keyed `## [YYYY-MM-DD]` digest per UTC day in
+ * CHANGELOG.md from verified `daily-changelog-source/v1` receipts, carrying
+ * audience (`artists` or `developers`) and a bound `daily-changelog-receipt/v1`
+ * provenance comment.
  */
 
 import { createHash } from 'node:crypto';

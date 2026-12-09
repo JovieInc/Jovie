@@ -2,9 +2,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  DEVELOPER_AUDIENCE_PATTERNS,
   INTERNAL_PATTERNS,
-  isDeveloperOnlyCopy,
   isInternalEntry,
   VENDOR_NAMES,
 } from '../changelog-filter-rules';
@@ -31,9 +29,7 @@ const SCRIPT_FILTER_RULES_URL = pathToFileURL(
 interface ScriptFilterRulesModule {
   readonly VENDOR_NAMES: readonly string[];
   readonly INTERNAL_PATTERNS: readonly RegExp[];
-  readonly DEVELOPER_AUDIENCE_PATTERNS: readonly RegExp[];
   readonly isInternalEntry: (entry: string) => boolean;
-  readonly isDeveloperOnlyCopy: (entry: string) => boolean;
 }
 
 function loadScriptFilterRules(): Promise<ScriptFilterRulesModule> {
@@ -77,12 +73,6 @@ describe('parseChangelog', () => {
     expect(serializePatterns(script.INTERNAL_PATTERNS)).toEqual(
       serializePatterns(INTERNAL_PATTERNS)
     );
-    expect(serializePatterns(script.DEVELOPER_AUDIENCE_PATTERNS)).toEqual(
-      serializePatterns(DEVELOPER_AUDIENCE_PATTERNS)
-    );
-    expect(
-      script.isDeveloperOnlyCopy('AI agents can discover Jovie tools.')
-    ).toBe(isDeveloperOnlyCopy('AI agents can discover Jovie tools.'));
   });
 
   it('classifies the safety corpus identically in both languages', async () => {

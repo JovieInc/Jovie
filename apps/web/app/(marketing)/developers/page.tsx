@@ -266,15 +266,14 @@ export default function DevelopersPage() {
             >
               <h2
                 id='developer-changelog-heading'
-                className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
+                className='text-balance text-2xl font-semibold tracking-tight text-primary-token'
               >
                 {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
                 API and tool updates
               </h2>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              <p className='mt-4 text-pretty text-base leading-relaxed text-secondary-token'>
                 Recent changes to the public profile API, agent discovery tools,
-                and machine-readable contracts. Artist product updates live on
-                the{' '}
+                and machine-readable contracts. Product updates live on the{' '}
                 <Link
                   href={APP_ROUTES.CHANGELOG}
                   className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
@@ -287,20 +286,20 @@ export default function DevelopersPage() {
                 {developerUpdates.map(update => (
                   <li key={update.id} id={update.slug} className='py-5'>
                     <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                      <h3 className='text-base font-semibold text-primary-token'>
+                      <h3 className='text-balance text-base font-semibold text-primary-token'>
                         {update.title}
                       </h3>
                       {update.date ? (
                         <time
                           dateTime={update.date}
-                          className='font-mono text-xs text-quaternary-token'
+                          className='font-mono text-xs text-tertiary-token'
                         >
                           {formatCustomerChangelogDate(update.date)}
                         </time>
                       ) : null}
                     </div>
                     {update.explanation ? (
-                      <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
+                      <p className='mt-2 text-pretty text-sm leading-relaxed text-secondary-token'>
                         {update.explanation}
                       </p>
                     ) : null}

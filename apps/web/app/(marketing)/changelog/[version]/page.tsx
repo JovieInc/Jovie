@@ -140,7 +140,7 @@ const TECHNICAL_RESOURCE_LINKS: readonly ResourceLink[] = [
   },
 ];
 
-const ARTIST_RESOURCE_LINKS: readonly ResourceLink[] = [
+const DAILY_RESOURCE_LINKS: readonly ResourceLink[] = [
   {
     icon: ListChecks,
     // ui-casing-allow: sentence-case navigation link
@@ -192,19 +192,17 @@ export default async function ChangelogReleasePage({
   );
   const source = releaseIndex === -1 ? undefined : releases[releaseIndex];
   if (!source) notFound();
-  const isDailyArtistPost = source.kind === 'daily';
-  // Same headlines, withdrawals, and artist-audience boundary as /changelog.
-  const release = applyCustomerChangelogEditorialToRelease(source, {
-    audience: isDailyArtistPost ? 'artists' : 'all',
-  });
+  const isDailyPost = source.kind === 'daily';
+  // Same headlines, withdrawals, and audience boundary as /changelog.
+  const release = applyCustomerChangelogEditorialToRelease(source);
 
   const isLatest = releaseIndex === 0;
   const olderRelease = releases[releaseIndex + 1];
   const newerRelease =
     releaseIndex > 0 ? releases[releaseIndex - 1] : undefined;
   const hasRemovals = release.sections.removed.length > 0;
-  const resourceLinks = isDailyArtistPost
-    ? ARTIST_RESOURCE_LINKS
+  const resourceLinks = isDailyPost
+    ? DAILY_RESOURCE_LINKS
     : TECHNICAL_RESOURCE_LINKS;
   const updateCount = Object.values(release.sections).reduce(
     (total, entries) => total + entries.length,
@@ -272,7 +270,7 @@ export default async function ChangelogReleasePage({
                   Current
                 </span>
               )}
-              {!isDailyArtistPost && !hasRemovals && (
+              {!isDailyPost && !hasRemovals && (
                 <span className='rounded-full border border-strong px-3 py-1 font-mono text-app font-medium tracking-wide text-secondary-token'>
                   No breaking changes
                 </span>

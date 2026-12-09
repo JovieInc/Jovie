@@ -1,17 +1,6 @@
 /**
- * Changelog Auto-Filter Rules
- *
- * Safety net that catches internal entries even when developers forget
- * to add the [internal] prefix. Mirror of the TypeScript copy at
- * apps/web/lib/changelog-filter-rules.ts — the two copies must stay
- * rule-for-rule identical; the parity test in
- * apps/web/lib/__tests__/changelog-parser.test.ts compares both rule lists
- * and their classification behavior.
- */
-
-/**
- * Vendor names that should never appear in public changelog entries.
- * Exported for the cross-language parity test.
+ * Changelog auto-filter and deterministic writing rules (parity-pinned with
+ * apps/web/lib/changelog-filter-rules.ts).
  */
 export const VENDOR_NAMES = [
   'Clerk',
@@ -185,11 +174,7 @@ export function normalizeChangelogAudience(value) {
   return null;
 }
 
-/**
- * Public technical / API / CLI / agent-tool patterns that belong on developer
- * surfaces (/developers, CHANGELOG.md), never on the artist-facing /changelog.
- * Exported for the cross-language parity test.
- */
+/** Public API/CLI/MCP/agent-tool patterns (developer surfaces only). */
 export const DEVELOPER_AUDIENCE_PATTERNS = [
   /\b(?:OpenAPI|MCP|SDK|CLI|GraphQL|REST API|JSON Schema|JSON-LD)\b/,
   /\bpublic API(?:\s+contract)?\b/i,
@@ -229,15 +214,7 @@ export function isArtistCopy(entry) {
   return isCustomerCopy(entry) && !isDeveloperOnlyCopy(entry);
 }
 
-// ---------------------------------------------------------------------------
-// Customer changelog copy rules (deterministic; no model, no network).
-//
-// One headline rule for two owners: the `customer-changelog/v1` marker in a
-// source PR body (Source Validation) and the editorial overlay in
-// apps/web/data/customer-changelog-editorial.json. The web projection applies
-// the same rule in apps/web/lib/customer-changelog-editorial.ts; the parity
-// test in __tests__/changelog-source-guard.test.mjs keeps the two in step.
-// ---------------------------------------------------------------------------
+// Deterministic copy rules (marker + editorial overlay; parity-tested).
 
 export const HEADLINE_MAX = 60;
 /** Markers in PRs created from this instant must pass the copy lint. */
@@ -282,11 +259,7 @@ export function splitHeadline(text) {
     : null;
 }
 
-/**
- * Words that describe how we build, not what a customer gets. Each entry is
- * [pattern, what to write instead].
- * @type {[RegExp, string][]}
- */
+/** @type {[RegExp, string][]} */
 const INTERNAL_WORDS = [
   [/\bPRs?\b/, 'drop the pull request; say what changed for the reader'],
   [/\bdeploy(?:s|ed|ment|ments|ing)?\b/i, 'say "now" or "today", not a deploy'],
@@ -305,34 +278,16 @@ const INTERNAL_WORDS = [
   ],
 ];
 
-/**
- * Technical / API / developer vocabulary allowed for audience "developers"
- * (/developers), but rejected on the artist-facing /changelog.
- * @type {[RegExp, string][]}
- */
+const DEV_AUDIENCE_HINT =
+  'belongs on the developer changelog (set "audience": "developers"), not the artist changelog';
 const ARTIST_ONLY_TECHNICAL_WORDS = [
-  [
-    /\bAPIs?\b/,
-    'belongs on the developer changelog (set "audience": "developers"), or describe what an artist can do',
-  ],
-  [
-    /\bendpoints?\b/i,
-    'belongs on the developer changelog (set "audience": "developers"), or describe what an artist can do',
-  ],
-  [
-    /\bwebhooks?\b/i,
-    'belongs on the developer changelog (set "audience": "developers"), not the artist changelog',
-  ],
-  ...DEVELOPER_AUDIENCE_PATTERNS.map(pattern => [
-    pattern,
-    'belongs on the developer changelog (set "audience": "developers"), not the artist changelog',
-  ]),
+  [/\bAPIs?\b/, DEV_AUDIENCE_HINT],
+  [/\bendpoints?\b/i, DEV_AUDIENCE_HINT],
+  [/\bwebhooks?\b/i, DEV_AUDIENCE_HINT],
+  ...DEVELOPER_AUDIENCE_PATTERNS.map(pattern => [pattern, DEV_AUDIENCE_HINT]),
 ];
 
-/**
- * Phrases that read as an apology. Each entry is [pattern, the fix].
- * @type {[RegExp, string][]}
- */
+/** @type {[RegExp, string][]} */
 const UNFLATTERING_PHRASES = [
   [/\bagain\b/i, 'say what works now; "again" says it was broken'],
   [/\bfinally\b/i, 'drop "finally"'],
@@ -413,14 +368,7 @@ export function customerNoteCopyProblems(note, createdAt) {
   return problems;
 }
 
-// ---------------------------------------------------------------------------
-// Writing rules v2 (2026-11-29): what a customer reads, headline and lead as
-// rendered. Deterministic and dependency-free so the trusted source guard can
-// load it. The model judge in changelog-writing-judge.mjs scores what a rule
-// cannot (fragments, mismatched headline and lead, claims past the evidence).
-// ---------------------------------------------------------------------------
-
-/** Markers in PRs created from this instant also pass the v2 writing rules. */
+// Deterministic writing rules (rendered headline + lead; zero LLM).
 export const COPY_LINT_V2_FROM = '2026-11-30T00:00:00Z';
 export const LEAD_MAX = 240;
 const LEAD_MAX_SENTENCES = 2;
@@ -434,23 +382,18 @@ const STOPWORDS = new Set(
 );
 
 function contentStems(text) {
-  /** @type {string[]} */
   const words =
     String(text)
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? [];
   return new Set(
     words
-      .filter(word => word.length >= 3 && !STOPWORDS.has(word))
-      .map(word => word.slice(0, 5))
+      .filter(w => w.length >= 3 && !STOPWORDS.has(w))
+      .map(w => w.slice(0, 5))
   );
 }
 
-/**
- * [pattern, the fix]. Absolute words promise more than one pull request can
- * prove; vague words make the reader guess.
- * @type {[RegExp, string][]}
- */
+/** @type {[RegExp, string][]} */
 const WRITING_PATTERNS = [
   [/[—–]|\s-\s/, 'no em or en dashes: use a comma, a colon or two sentences'],
   [/\bno longer\b/i, 'say what works now, not what used to go wrong'],

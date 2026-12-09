@@ -23,19 +23,13 @@ const OUTCOME_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ENTRY_ID_RE = /^customer-update:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FRAGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECTIONS = new Set(['Added', 'Changed', 'Fixed', 'Removed']);
+const MIGRATIONS_URL = new URL(
+  '../../apps/web/data/customer-changelog-permalink-migrations.json',
+  import.meta.url
+);
 let permalinkMigrations;
-function readPermalinkMigrations() {
-  permalinkMigrations ??= JSON.parse(
-    readFileSync(
-      new URL(
-        '../../apps/web/data/customer-changelog-permalink-migrations.json',
-        import.meta.url
-      ),
-      'utf8'
-    )
-  );
-  return permalinkMigrations;
-}
+const readPermalinkMigrations = () =>
+  (permalinkMigrations ??= JSON.parse(readFileSync(MIGRATIONS_URL, 'utf8')));
 
 function customerStoryIdentity(outcomeKey) {
   return {
@@ -242,9 +236,7 @@ export function readCustomerNote(body) {
     note.evidence.length > 3
   )
     return { reason: 'failed-validation' };
-  // Optional richer explanation and a receipt-bound next step (JOV-7493).
-  // Details become claim-mapped bullets; the action destination must stay
-  // first-party and reachable for signed-out visitors.
+  // Optional supporting bullets and first-party next-step action.
   if (
     note?.details !== undefined &&
     (!Array.isArray(note.details) ||
@@ -522,7 +514,7 @@ export function planDailyPublication({
       });
     }
   }
-  // Explicit backlog: never silently discard a fourth customer outcome.
+
   const deferred = [];
   if (catchUp && !currentDay) {
     const { grouped, leftover } = groupCatchUpDrafts(

@@ -205,4 +205,10 @@ describe('public changelog page', () => {
     expect(screen.queryAllByTestId('marketing-footer-cta')).toHaveLength(0);
     expect(footerCtaProps).toEqual([]);
   });
+
+  it('keeps raw engineering version history off the artist changelog archive', async () => {
+    render(await ChangelogPage());
+
+    expect(screen.queryByText('Engineering history')).not.toBeInTheDocument();
+  });
 });

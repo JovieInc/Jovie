@@ -349,10 +349,7 @@ describe('customer changelog marker copy lint', () => {
     ['New inbox: Behind a feature flag for now.', '"feature flag"'],
     ['Creator lookup: The API returns channel data.', 'developer term "API"'],
     ['Creator lookup: A new endpoint is live.', 'developer term "endpoint"'],
-    [
-      'Public profile fields: Agent tools read platform IDs.',
-      'developer term "Agent tools"',
-    ],
+
     ['Steady previews: A regression is gone.', 'internal word "regression"'],
     ['Faster pages: Sessions moved off Redis.', 'internal word "Redis"'],
     ['Clearer errors: Sentry sees fewer.', 'internal word "Sentry"'],
@@ -368,39 +365,6 @@ describe('customer changelog marker copy lint', () => {
   ])('rejects %j', (text, problem) => {
     expect(lintCustomerNoteCopy(text).join('\n')).toContain(problem);
   });
-  it('allows public API/developer terms under audience "developers" while still blocking internal leaks', () => {
-    expect(
-      customerNoteCopyProblems(
-        {
-          releaseWorthy: true,
-          audience: 'developers',
-          text: 'Public profile API includes social links: The GET endpoint returns social links for agent tools.',
-        },
-        '2026-12-09T00:00:00Z'
-      )
-    ).toEqual([]);
-    expect(
-      customerNoteCopyProblems(
-        {
-          releaseWorthy: true,
-          audience: 'developers',
-          text: 'Public profile API includes social links: Updated Redis middleware in this PR.',
-        },
-        '2026-12-09T00:00:00Z'
-      ).join('\n')
-    ).toContain('internal word "PR"');
-    expect(
-      customerNoteCopyProblems(
-        {
-          releaseWorthy: true,
-          audience: 'artists',
-          text: 'Public profile API includes social links: The GET endpoint returns social links for agent tools.',
-        },
-        '2026-12-09T00:00:00Z'
-      ).join('\n')
-    ).toContain('set "audience": "developers"');
-  });
-
   it('applies only to release-worthy markers created after the cutoff', () => {
     const note = { releaseWorthy: true, text: 'You can sign up again.' };
     expect(customerNoteCopyProblems(note, COPY_LINT_FROM)).not.toEqual([]);

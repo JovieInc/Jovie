@@ -1,26 +1,7 @@
 /**
- * Canonical Changelog parser for the Next.js app.
- *
- * Every public changelog surface reads through this module (via
- * lib/changelog-source.ts): the /changelog pages, feed.xml, feed.json,
- * and the sitemap.
- *
- * The Node.js publishing pipeline has its own parser
- * (scripts/lib/changelog-parser.mjs) whose output shape serves the email
- * flow. It intentionally does not recognize `### Featured` by default —
- * the founder-approved email output drops Featured entries; see its
- * `includeFeatured` option.
- *
- * Supports two public-facing conventions:
- * - **Summary blockquote**: A `> ...` line immediately after the version heading
- *   is captured as `summary` (plain text, blockquote marker stripped).
- * - **`[internal]` entries**: Bullet entries starting with `[internal]` are
- *   excluded from the parsed output — they're for developer reference only.
- * - **Auto-filter**: Entries matching vendor names, dev tooling, or infrastructure
- *   patterns are automatically excluded even without the `[internal]` prefix.
- * - **`### Dogfood`**: optional bullets telling internal users what to try in
- *   this release. They feed the in-app What's New surfaces only; they are
- *   never customer changelog entries and never make a release public.
+ * Canonical CHANGELOG.md parser for Next.js surfaces (/changelog, feeds,
+ * What's New, /developers, sitemap). Strips `[internal]` and vendor/infra
+ * bullets and binds verified daily publication receipts.
  */
 
 import { z } from 'zod';
@@ -440,15 +421,10 @@ const CustomerPermalinkMigrationSchema = z.object({
 const customerPermalinkMigrations =
   CustomerPermalinkMigrationSchema.parse(permalinkMigrations).entries;
 
-const migrationsByReleaseKey = new Map<
-  string,
-  (typeof customerPermalinkMigrations)[number][]
->();
-for (const entry of customerPermalinkMigrations) {
-  const list = migrationsByReleaseKey.get(entry.releaseKey);
-  if (list) list.push(entry);
-  else migrationsByReleaseKey.set(entry.releaseKey, [entry]);
-}
+const migrationsByReleaseKey = Map.groupBy(
+  customerPermalinkMigrations,
+  entry => entry.releaseKey
+);
 
 const PublicationStorySchema = z
   .object({
