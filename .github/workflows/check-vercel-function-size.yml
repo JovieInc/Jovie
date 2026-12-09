@@ -39,8 +39,6 @@ jobs:
       - name: Verify checkout
         run: test -f .github/actions/setup-node-pnpm/action.yml
       - uses: ./.github/actions/setup-node-pnpm
-        with:
-          working-directory: ${{ github.workspace }}
       - name: Pull env (preview)
         timeout-minutes: 10
         working-directory: apps/web
@@ -117,13 +115,20 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
+      - name: Fetch head and base history only
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - name: Unit-test the size guard
         run: node --test .github/scripts/check-vercel-function-size.test.mjs
       - name: Detect deployment surfaces in diff
         id: surfaces
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           if git diff --quiet "$base_sha"...HEAD -- \
             apps/web \
@@ -142,8 +147,6 @@ jobs:
         run: test -f .github/actions/setup-node-pnpm/action.yml
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.surfaces.outputs.applicable == 'true'
-        with:
-          working-directory: ${{ github.workspace }}
       - name: Pull env (preview)
         if: steps.surfaces.outputs.applicable == 'true'
         timeout-minutes: 10

@@ -5,12 +5,9 @@
 
 /** @typedef {(command: string, args: string[], options?: object) => {status: number|null, stdout?: string, stderr?: string}} RunSync */
 
-import {
-  COMPOUNDING_LABEL,
-  PROD_BLOCKING_LABEL,
-} from './compounding-queue-jump.mjs';
+import { COMPOUNDING_LABEL } from './compounding-queue-jump.mjs';
 
-export { PROD_BLOCKING_LABEL };
+export const PROD_BLOCKING_LABEL = 'prod-blocking';
 export const HANDOFF_WORKFLOW = 'prod-blocking-shipping-handoff.yml';
 export const GREEN_ENROLL_WORKFLOW = 'merge-queue-green-enroll.yml';
 
