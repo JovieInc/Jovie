@@ -137,15 +137,10 @@ export function ArtistHero({
         />
       </div>
 
-      <div
-        className='pointer-events-none absolute inset-0'
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 50% 16%, color-mix(in oklab, var(--color-on-media) 18%, transparent), transparent 28%)',
-        }}
-      />
-      <div className='pointer-events-none absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/55 via-40% to-transparent' />
-      <div className='pointer-events-none absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/45 via-20% to-transparent' />
+      {/* Two token bands instead of a gradient: the interface rule allows only
+          accent gradients, and the hero keeps its art untouched. */}
+      <div className='pointer-events-none absolute inset-0 bg-bg-page/25' />
+      <div className='pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-bg-page/70' />
 
       <div className='relative flex h-full flex-col justify-between px-5 pb-6 pt-[max(env(safe-area-inset-top),1rem)] md:px-7 md:pb-8 md:pt-6'>
         <div className='flex justify-between gap-3'>

@@ -195,7 +195,7 @@ function DesktopSurfaceCard({
       data-testid={testId}
     >
       <div className='mb-4 flex items-center justify-between gap-4'>
-        <h2 className='text-base font-semibold tracking-tighter text-on-media'>
+        <h2 className='text-balance text-base font-semibold tracking-tighter text-on-media'>
           {title}
         </h2>
         {actionLabel && onAction ? (
@@ -584,14 +584,9 @@ export function ProfileDesktopSurface({
               />
             )}
           </div>
-          <div className='absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/40 via-45% to-transparent' />
-          <div
-            className='absolute inset-0'
-            style={{
-              backgroundImage:
-                'radial-gradient(circle at top, color-mix(in oklab, var(--color-on-media) 6%, transparent), transparent 22%)',
-            }}
-          />
+          <div className='absolute inset-0 bg-bg-page/20' />
+          <div className='absolute inset-x-0 bottom-0 h-1/2 bg-bg-page/75' />
+
           <div className='@container relative z-10 flex h-full flex-col justify-between p-7'>
             <div aria-hidden='true' />
             <div className='space-y-5'>
@@ -1064,7 +1059,7 @@ export function ProfileDesktopSurface({
         </div>
 
         <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
-          <div className='pointer-events-none absolute inset-0 bg-gradient-to-b from-on-media/3 to-transparent to-35%' />
+          <div className='pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-bg-base/20' />
           <div
             // The document scrolls at desktop widths (globals.css md+ unlock),
             // so this pane must chain overscroll to the page — `overscroll-contain`

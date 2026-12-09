@@ -537,7 +537,7 @@ export function ProfileMediaCard({
         </div>
 
         {overlayActions ? (
-          <div className='absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-bg-page to-transparent px-3 pb-3 pt-10'>
+          <div className='absolute inset-x-0 bottom-0 z-20 bg-bg-base/65 px-3 pb-3 pt-10'>
             <div
               className={cn(
                 'grid gap-2',

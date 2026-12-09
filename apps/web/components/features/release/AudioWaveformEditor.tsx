@@ -35,7 +35,6 @@ import { cn } from '@/lib/utils';
 import { logger } from '@/lib/utils/logger';
 import {
   msFromClientX,
-  PREVIEW_FAILURE_COPY,
   peaksToPath,
   percentFromMs,
   WAVEFORM_HEIGHT,
@@ -43,6 +42,32 @@ import {
 } from './audio-waveform-geometry';
 
 type TrimHandle = 'start' | 'end';
+
+export const PREVIEW_FAILURE_COPY: Record<
+  AudioPreviewFailureReason,
+  { readonly title: string; readonly hint: string }
+> = {
+  network: {
+    title: 'Audio preview unavailable',
+    hint: 'The file is still attached — the preview could not be loaded. Check your connection and try again.',
+  },
+  unavailable: {
+    title: 'Audio preview unavailable',
+    hint: 'The file is still attached — the preview could not be loaded.',
+  },
+  permission: {
+    title: 'Preview not permitted',
+    hint: 'Your session does not have access to this file.',
+  },
+  removed: {
+    title: 'File no longer available',
+    hint: 'The source file was removed. Upload a new file to restore the preview.',
+  },
+  unsupported: {
+    title: 'Preview not supported',
+    hint: 'This file cannot be previewed here.',
+  },
+};
 
 export interface AudioWaveformEditorProps {
   readonly audioUrl: string;

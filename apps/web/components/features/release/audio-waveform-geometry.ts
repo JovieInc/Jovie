@@ -3,34 +3,6 @@
  * beside the component so the editor file stays under the company size budget
  * and these helpers stay unit-testable without a canvas.
  */
-import type { AudioPreviewFailureReason } from '@/lib/audio/decode-waveform-peaks';
-
-export const PREVIEW_FAILURE_COPY: Record<
-  AudioPreviewFailureReason,
-  { readonly title: string; readonly hint: string }
-> = {
-  network: {
-    title: 'Audio preview unavailable',
-    hint: 'The file is still attached — the preview could not be loaded. Check your connection and try again.',
-  },
-  unavailable: {
-    title: 'Audio preview unavailable',
-    hint: 'The file is still attached — the preview could not be loaded.',
-  },
-  permission: {
-    title: 'Preview not permitted',
-    hint: 'Your session does not have access to this file.',
-  },
-  removed: {
-    title: 'File no longer available',
-    hint: 'The source file was removed. Upload a new file to restore the preview.',
-  },
-  unsupported: {
-    title: 'Preview not supported',
-    hint: 'This file cannot be previewed here.',
-  },
-};
-
 export const WAVEFORM_WIDTH = 1000;
 export const WAVEFORM_HEIGHT = 56;
 
