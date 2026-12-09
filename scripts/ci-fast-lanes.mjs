@@ -700,7 +700,7 @@ export const SOURCE_GUARDS = Object.freeze([
     id: 'jump-policy-pin',
     command: 'cd scripts && node --test invariants/jump-policy-pin.test.mjs',
     inputs:
-      /(?:^\.github\/workflows\/merge-queue-green-enroll\.yml$|^scripts\/invariants\/jump-policy-pin\.(?:json|test\.mjs)$|^scripts\/lib\/main-red-eject\.mjs$|^scripts\/lib\/wins-ledger\.mjs$|^scripts\/lanes\/bindings\.py$|^scripts\/lanes\/priority_admission\.py$|^\.github\/MERGE_QUEUE\.md$)/u,
+      /(?:^\.github\/workflows\/merge-queue-green-enroll\.yml$|^scripts\/invariants\/jump-policy-pin\.(?:json|test\.mjs)$|^scripts\/lib\/compounding-queue-jump\.mjs$|^scripts\/lib\/__tests__\/compounding-queue-jump\.test\.mjs$|^scripts\/lib\/main-red-eject\.mjs$|^scripts\/lib\/wins-ledger\.mjs$|^scripts\/lanes\/bindings\.py$|^scripts\/lanes\/priority_admission\.py$|^\.github\/MERGE_QUEUE\.md$|^canon\/MERGE_QUEUE_STEWARD\.md$)/u,
     prOnly: false,
   }),
   Object.freeze({
@@ -1027,6 +1027,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/design-write-swarm/design-write-swarm.test.mjs',
   'scripts/hostops/pen-files-worker/src/index.test.mjs',
   'scripts/runner-pool-routing.test.mjs',
+  'scripts/lib/__tests__/shipping-custody-hosted-runner.test.mjs',
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
@@ -1487,6 +1488,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/seo-certify-workflow-contract.test.mjs',
   'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs',
   'scripts/lib/__tests__/manual-queue-jumps.test.mjs',
+  'scripts/lib/__tests__/compounding-queue-jump.test.mjs',
   'scripts/lib/__tests__/shipping-slo-collector.test.mjs',
   'scripts/lib/__tests__/shipping-slo-ranked-intake.test.mjs',
   'scripts/lib/__tests__/shipping-slo.test.mjs',
@@ -1645,7 +1647,7 @@ const LANES = [
     id: 'design-governance-enforcement',
     name: 'Design governance enforcement',
     nextLocalCommand:
-      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise',
+      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:layout-skeleton',
     run: runDesignGovernanceEnforcement,
   },
   {

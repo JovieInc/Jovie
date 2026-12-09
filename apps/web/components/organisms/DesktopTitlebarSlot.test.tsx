@@ -1,3 +1,4 @@
+import '../../tests/unit/components/organisms/DesktopTitlebar.test-mocks';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ElectronAPI } from '@/lib/desktop/electron-bridge';

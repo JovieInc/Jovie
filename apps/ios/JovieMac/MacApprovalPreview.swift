@@ -10,6 +10,7 @@ enum MacApprovalNavigationButton: Hashable {
 
 extension EnvironmentValues {
   @Entry var observeMacApprovalNavigationFrame: ((MacApprovalNavigationButton, CGRect) -> Void)? = nil
+  @Entry var observeMacApprovalCardHeight: ((CGFloat) -> Void)? = nil
 }
 
 enum MacApprovalPreviewFixture {
@@ -102,6 +103,7 @@ private struct MacApprovalPresentation: View {
   private let submitDecision: MacApprovalSubmitDecision?
   #if DEBUG
   @Environment(\.observeMacApprovalNavigationFrame) private var observeNavigationFrame
+  @Environment(\.observeMacApprovalCardHeight) private var observeCardHeight
   private var showsFixtureControls = false
   #endif
 
@@ -346,7 +348,9 @@ private struct MacApprovalPresentation: View {
 
   private func approvalCard(_ card: MacApprovalPreviewCard) -> some View {
     VStack(alignment: .leading, spacing: JovieSpacing.large) {
-      MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
+      if let evidenceKey {
+        MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
+      }
       Text(card.question).font(JovieFont.display(size: 22))
       Text(card.recommendation).foregroundStyle(JovieColor.textSecondary)
       approvalDecisionButtons(for: card)
@@ -354,6 +358,11 @@ private struct MacApprovalPresentation: View {
     .padding(JovieSpacing.large)
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.medium))
+    #if DEBUG
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      observeCardHeight?(height)
+    }
+    #endif
     .focusable(state.selected != nil)
     .onKeyPress(.leftArrow) {
       guard state.canMovePrevious else { return .ignored }
