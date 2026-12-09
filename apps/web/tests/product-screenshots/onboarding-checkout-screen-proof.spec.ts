@@ -50,6 +50,7 @@ const viewports = [
   { id: 'desktop', width: 1440, height: 900 },
   { id: 'mobile', width: 390, height: 844 },
   { id: 'mobile-large', width: 430, height: 932 },
+  { id: 'ultrawide', width: 2560, height: 1080 },
 ] as const;
 
 const expectedCheckout = {
@@ -208,7 +209,7 @@ test('emits exact-head onboarding checkout evidence', async ({ page }) => {
   );
 });
 
-test('rejects clipped, overlaid, or misleading checkout renders', async ({
+test('rejects clipped, overlaid, inaccessible, or misleading checkout renders', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 430, height: 932 });
@@ -280,4 +281,65 @@ test('rejects clipped, overlaid, or misleading checkout renders', async ({
   await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
     'must not describe a contradictory profile state'
   );
+
+  const shortMarkup = markup.replace('height: 1000px', 'height: 200px');
+  const upgradeButton = `<button>Upgrade to ${expected.plan}</button>`;
+  const controls = [
+    {
+      name: 'missing upgrade action',
+      broken: shortMarkup.replace(upgradeButton, ''),
+      message: 'Checkout upgrade action is missing',
+    },
+    {
+      name: 'clipped plan heading',
+      broken: shortMarkup.replace(
+        '<h1>',
+        '<h1 style="width:2ch;white-space:nowrap;overflow:hidden">'
+      ),
+      message: 'Checkout has clipped text',
+    },
+    {
+      name: 'keyboard skips the upgrade action',
+      broken: shortMarkup.replace(
+        upgradeButton,
+        upgradeButton.replace('<button>', '<button tabindex="-1">')
+      ),
+      message: 'Tab must reach the upgrade action before the free action',
+    },
+    {
+      name: 'missing keyboard focus indicator',
+      broken: shortMarkup.replace(
+        '</style>',
+        'button:focus { outline: none; box-shadow: none }</style>'
+      ),
+      message: 'Keyboard focus indicator on the upgrade action',
+    },
+    {
+      name: 'wrong amount on the billing line',
+      broken: shortMarkup.replace(expected.price, '$999.00/mo'),
+      message: 'Checkout price or billing interval is incorrect',
+    },
+    {
+      name: 'false billing claim despite the correct price',
+      broken: shortMarkup.replace(
+        '</main>',
+        "<p>After your trial, you'll be charged.</p></main>"
+      ),
+      message: 'Checkout contains a forbidden billing claim',
+    },
+  ];
+  for (const control of controls) {
+    await test.step(control.name, async () => {
+      await page.setContent(control.broken);
+      await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
+        control.message
+      );
+      await page.setContent(shortMarkup);
+      const valid = await assertRenderedCheckout(page, expected);
+      expect(valid.keyboard.tabOrder).toEqual([
+        `Upgrade to ${expected.plan}`,
+        expected.skipAction,
+      ]);
+    });
+  }
 });

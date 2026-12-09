@@ -66,7 +66,12 @@ export function verifyCheckoutProducer() {
 export function verifyCheckoutAudit() {
   assert.deepEqual(screenProducer(screenId), { kind: 'proof-route', route });
   const screen = checkout();
-  assert.deepEqual(screen.viewports, ['desktop', 'mobile', 'mobile-large']);
+  assert.deepEqual(screen.viewports, [
+    'desktop',
+    'mobile',
+    'mobile-large',
+    'ultrawide',
+  ]);
   const passingProof = {
     screenId,
     viewports: screen.viewports.map(id => ({
@@ -93,6 +98,6 @@ export function verifyCheckoutAudit() {
       { ...passingProof, viewports: passingProof.viewports.slice(0, 2) },
       screen.viewports
     ),
-    ['viewport mobile-large: unmeasured']
+    ['viewport mobile-large: unmeasured', 'viewport ultrawide: unmeasured']
   );
 }

@@ -97,3 +97,20 @@ When applicable, stories should cover:
 - Interaction-story % (optional): `scripts/visual-quality-metrics.mjs`
 
 See also: `docs/UI_STORY_COVERAGE_ROLLOUT.md` for the shadow audit workflow.
+
+## Checkout evidence for shadow review
+
+Use `web.onboarding-checkout`'s canonical `screen-browser-proof/v1` bundle for
+both deterministic certification and advisory review. Identify the capture by
+the receipt's `headSha`, `artifactDigest`, and viewport `id`; the viewport's
+`finalUrl` and `interaction.viewport` describe the route and CSS-pixel
+placement of the corresponding `screenshots/<id>.png`. The default state is
+the live-profile monthly offer. Compare before/after receipts for the same
+route, state, and viewport. A PR run's raw measurements are not a substitute
+for the canonical producer's SHA and digest binding.
+
+The browser proof gates rendered content and interaction, including pointer
+reachability, keyboard focus, and registered billing claims. Mark live payment
+execution **N/A** for this render-only fixture; mark missing comparable evidence
+or an unrun independent review **unknown**, never pass. Attach advisory results
+through the shared output-quality rubric; they do not change the hard verdict.

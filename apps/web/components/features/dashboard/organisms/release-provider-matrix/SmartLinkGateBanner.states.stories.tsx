@@ -110,6 +110,7 @@ const expectNoUpgrade: NonNullable<Story['play']> = async ({
 };
 
 export const LoadingBillingStatus: Story = {
+  args: meta.args,
   parameters: { billingState: 'loading' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -121,11 +122,13 @@ export const LoadingBillingStatus: Story = {
 };
 
 export const ErrorBillingStatus: Story = {
+  args: meta.args,
   parameters: { billingState: 'error' },
   play: expectNoUpgrade,
 };
 
 export const OfflineBillingStatus: Story = {
+  args: meta.args,
   parameters: { billingState: 'offline' },
   play: expectNoUpgrade,
 };
