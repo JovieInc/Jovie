@@ -27,6 +27,13 @@ describe('parseLinearAsk', () => {
     expect(body.endsWith('…')).toBe(true);
   });
 
+  it('keeps image-bearing pen-draft bodies intact', () => {
+    const draft = `![frame](https://uploads.linear.app/asset/abc.png)\n\n${'detail '.repeat(200)}`;
+    const parsed = parseLinearAsk(draft);
+    expect(parsed.body).toContain('uploads.linear.app');
+    expect(parsed.body.endsWith('…')).toBe(false);
+  });
+
   it('writes an attributable one-line answer comment', () => {
     expect(linearAnswerComment('  OK ')).toBe('Answered in Ovie: OK');
   });

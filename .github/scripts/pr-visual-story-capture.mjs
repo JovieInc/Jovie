@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
-import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
+import {
+  registerDesignReviewInboxStoryRoutes,
+  registerOvieHudInboxStoryRoutes,
+} from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
 const stories = [
@@ -210,25 +213,8 @@ storyRoutes.set(
   '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
 );
 
-const inboxRoute =
-  '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 registerDesignReviewInboxStoryRoutes(storyRoutes);
-
-for (const file of [
-  'app/app/(shell)/admin/inbox/page.tsx',
-  'components/features/admin/hud/OvieInbox.stories.tsx',
-  'components/features/admin/hud/OvieInbox.tsx',
-  'components/features/admin/hud/useOvieInboxDecisions.ts',
-  'lib/hud/linear-actions.ts',
-  'lib/ovie/discuss-decision.ts',
-  'lib/ovie/inbox-decision-request.ts',
-  'lib/ovie/inbox.server.ts',
-  'lib/ovie/inbox.ts',
-  'lib/ovie/read-operator-asks.ts',
-  'lib/ovie/summer-cards.server.ts',
-]) {
-  storyRoutes.set(`apps/web/${file}`, inboxRoute);
-}
+registerOvieHudInboxStoryRoutes(storyRoutes);
 
 // The buyer-check contract and its digest feed the screenshot-backed Inbox card.
 const buyerCheckRoute =

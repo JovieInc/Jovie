@@ -3,6 +3,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import { parseLinearAsk } from '@/lib/ovie/linear-ask';
+import { prepareOperatorInboxBody } from '@/lib/ovie/linear-inbox-body';
+import { PEN_DRAFT_JOV16823_BODY } from '@/lib/ovie/linear-inbox-body.fixtures';
 import { OvieInbox } from './OvieInbox';
 
 const INBOX_KEY = ['ovie', 'inbox'];
@@ -131,4 +134,30 @@ export const PermissionDenied: Story = {
 /** Rtl: right-to-left layout keeps the header and notes field aligned. */
 export const RtlOverflow: Story = {
   decorators: withInbox({ cases: [reviewCase], issues: [] }, 'rtl'),
+};
+
+const penDraftAsk = parseLinearAsk(PEN_DRAFT_JOV16823_BODY);
+
+/** Pen draft approval: inline image via same-origin Linear upload proxy (JOV-16947). */
+export const PenDraftInlineImage: Story = {
+  decorators: withInbox({
+    cases: [
+      {
+        ...reviewCase,
+        id: 'linear:JOV-16823',
+        kind: 'portfolio',
+        source: { system: 'linear', id: 'JOV-16823', revision: null },
+        title: 'Pen draft for approval: chat-pitch-cards',
+        body: prepareOperatorInboxBody(penDraftAsk.body),
+        recommendation:
+          'Open the picture inline, then mark done when approved.',
+        evidence: [
+          'https://linear.app/jovie/issue/JOV-16823',
+          '/api/admin/hud/linear-upload/asset/c4f0f8d0-pen-draft-chat-pitch-cards.png',
+        ],
+        decisionTarget: { kind: 'linear', id: 'JOV-16823' },
+      },
+    ],
+    issues: [],
+  }),
 };

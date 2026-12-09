@@ -27,6 +27,8 @@ interface ChatMarkdownProps {
   readonly isStreaming?: boolean;
   /** Render a prose fragment without Streamdown's paragraph block wrapper. */
   readonly inline?: boolean;
+  /** Optional Streamdown component overrides (e.g. owned `img` rendering). */
+  readonly components?: Components;
 }
 
 /**
@@ -37,6 +39,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   className,
   isStreaming = false,
   inline = false,
+  components: componentOverrides,
 }: ChatMarkdownProps) {
   const [maps, setMaps] = useState<SourceMarkdownMaps | null>(null);
   useEffect(() => {
@@ -48,11 +51,12 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       cancelled = true;
     };
   }, []);
-  const components = maps ? (inline ? maps.inline : maps.block) : undefined;
+  const sourceMaps = maps ? (inline ? maps.inline : maps.block) : undefined;
+  const components = componentOverrides ?? sourceMaps;
   return (
     <div className='contents' data-source-markdown={maps ? 'ready' : 'pending'}>
       <Streamdown
-        key={components ? 'source' : 'plain'}
+        key={components ? 'custom' : 'plain'}
         {...getChatMarkdownStreamdownConfig(isStreaming, className, inline)}
         {...(components ? { components } : {})}
       >

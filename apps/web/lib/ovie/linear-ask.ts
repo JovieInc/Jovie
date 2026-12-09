@@ -15,6 +15,20 @@ const OPTIONS_LINE = /^[ \t]*options[ \t]*:[ \t]*(.+)$/im;
 const MAX_OPTIONS = 4;
 const MAX_OPTION_LENGTH = 40;
 const MAX_BODY_LENGTH = 600;
+/** Pen-draft and other image-bearing asks must not truncate inside image nodes. */
+const MAX_BODY_LENGTH_WITH_IMAGES = 8192;
+
+function linearAskBodyLimit(body: string): number {
+  return /!\[[^\]]*\]\(|<linear-image>/i.test(body)
+    ? MAX_BODY_LENGTH_WITH_IMAGES
+    : MAX_BODY_LENGTH;
+}
+
+function truncateLinearAskBody(body: string): string {
+  const limit = linearAskBodyLimit(body);
+  if (body.length <= limit) return body;
+  return `${body.slice(0, limit - 1).trimEnd()}…`;
+}
 
 export const LINEAR_ANSWER_MAX_LENGTH = 2000;
 
@@ -39,10 +53,7 @@ export function parseLinearAsk(
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   return {
-    body:
-      body.length > MAX_BODY_LENGTH
-        ? `${body.slice(0, MAX_BODY_LENGTH - 1).trimEnd()}…`
-        : body,
+    body: truncateLinearAskBody(body),
     options,
   };
 }

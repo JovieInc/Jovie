@@ -43,6 +43,12 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/operator-inbox-preview.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
+  // Storybook static-build stub under the same URL path (1×1 PNG); not an app surface.
+  'apps/web/public/api/admin/hud/linear-upload/asset/c4f0f8d0-pen-draft-chat-pitch-cards.png',
   // JOV-16981: design review inbox JSON, feedback store, and dispatch return
   // data; the workbench story owns painted pixels.
   'apps/web/app/api/ovie/design-review/route.ts',
