@@ -16,6 +16,8 @@ import {
   navigationInputMethodFromClick,
   startNavigationTelemetry,
 } from '@/lib/tracking/navigation-telemetry';
+import { cn } from '@/lib/utils';
+import { SHELL_RAIL_LABEL } from './rail-motion';
 import { SidebarContext } from './SidebarContext';
 import {
   SIDEBAR_HEADER_ICON_BUTTON_CLASS,
@@ -51,9 +53,12 @@ function isPlainPrimaryClick(
 export function SidebarInboxLink({
   availability,
   qualified = false,
+  textHome = false,
 }: {
   readonly qualified?: boolean;
   readonly availability?: InboxNavigationAvailability;
+  /** When the titlebar owns the bell glyph, keep a text Home entry in the brand row. */
+  readonly textHome?: boolean;
 }) {
   const pathname = normalizeNavigationPathname(usePathname() ?? '');
   const { pendingNavigation, beginPendingNavigation, cancelPendingNavigation } =
@@ -115,18 +120,28 @@ export function SidebarInboxLink({
               ? 'empty'
               : 'unknown'
         }
-        className={SIDEBAR_HEADER_ICON_BUTTON_CLASS}
+        className={
+          textHome
+            ? 'sidebar-pen-header-home-link'
+            : SIDEBAR_HEADER_ICON_BUTTON_CLASS
+        }
         onPointerDown={handlePointerDown}
         onClick={handleClick}
       >
-        <Bell className={SIDEBAR_HEADER_ICON_CLASS} aria-hidden='true' />
-        {pending ? (
-          <span
-            data-inbox-unread='true'
-            aria-hidden='true'
-            className='sidebar-inbox-dot absolute bottom-1 right-1 size-1.5 rounded-full bg-accent'
-          />
-        ) : null}
+        {textHome ? (
+          <span className={cn('truncate', SHELL_RAIL_LABEL)}>Home</span>
+        ) : (
+          <>
+            <Bell className={SIDEBAR_HEADER_ICON_CLASS} aria-hidden='true' />
+            {pending ? (
+              <span
+                data-inbox-unread='true'
+                aria-hidden='true'
+                className='sidebar-inbox-dot absolute bottom-1 right-1 size-1.5 rounded-full bg-accent'
+              />
+            ) : null}
+          </>
+        )}
       </Link>
     </Tooltip>
   );

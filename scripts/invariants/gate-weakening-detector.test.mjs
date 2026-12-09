@@ -150,6 +150,16 @@ describe('JOV-INV-045 gate-weakening detector', () => {
     const moved = { path: 'scripts/invariants/renamed-pin.json', previousPath: pin, before, after: '{"pin":{"maxJumped":9}}\n' };
     assert.deepEqual(evaluateGateWeakening([moved], config).map(item => item.kind), ['jump-policy-changed']);
   });
+  it('reads gate-change overrides from JOVIE_PR_BODY_FILE when no event payload', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gw-body-'));
+    try {
+      const bodyFile = join(dir, 'body.md');
+      writeFileSync(bodyFile, 'gate-change: local preflight override\n');
+      assert.deepEqual(main(['--check'], { GITHUB_EVENT_NAME: 'pull_request', JOVIE_PR_BODY_FILE: bodyFile }, { cwd: root, stdout: { write: () => {} } }), 0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('catches watched pin renames before destination self-path and exclusion dispatch', () => {
     const before = '{"pin":{"maxJumped":2}}\n';
     const scoped = { ...config, scanExclusions: ['scripts/invariants/excluded/'] };
