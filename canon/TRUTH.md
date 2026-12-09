@@ -22,6 +22,8 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Jovie is an always-on marketing department for creators: done-for-you content, not tools to fiddle with.**
   - (paraphrase) turn an artist's existing catalog into always-on growth loops, an AI go-to-market department for creators, with done-for-you content rather than tools to fiddle with — 2026-11-28, founder chat (project memory)
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Jovie turns an artist's existing catalog into always-on growth loops.**
+  - (paraphrase) turn an artist's existing catalog into always-on growth loops — 2026-11-28, founder chat (project memory)
 - **The consumer promise is outcome-first: Jovie has your back. AI is the mechanism, never the headline.**
   - "Jovie has your back." — 2026-08-17, canon/POSITIONING.md (founder-locked)
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
@@ -34,8 +36,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **AI replaces the busywork around the artist, never the artist. Their taste stays the bottleneck.**
   - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
-- **Premium, not consumer: built for detail-obsessed designers and tech-savvy DJs.**
+- **Premium sets the taste and quality bar for the Jovie experience across creative disciplines, including music, modeling, acting, and founding.**
   - "premium not consumer" — 2026-11-28, founder chat (project memory)
+  - (paraphrase) Jovie solves the creator's bandwidth problem; creators keep doing the real thing (music, modelling, acting, founding) while Jovie builds a content universe around them and keeps every channel full — 2026-12-05, founder call (project memory)
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
 
 ## What we will do
@@ -163,6 +166,10 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "one source of truth... shipping them everywhere" — 2026-12-05, founder chat (project memory)
   - "can't be allowed to drift" — 2026-12-05, founder chat (project memory)
   - detail: [canon/SOURCES_OF_TRUTH.md](../canon/SOURCES_OF_TRUTH.md)
+- **Count only plausibly Jovie-attributable artist revenue lift. Link each counted revenue event to a completed, artist-approved Jovie automation within the attribution window. Label proxy inputs and reserve causal claims for holdout evidence. Track the count of overclaimed lift reports as drift. Repair each overclaim by correcting the source metric or claim and republishing the affected reports.**
+  - "plausibly Jovie-attributable" — 2026-06-30, docs/product/revenue-lift-metrics-system.md:48 (source publication date, Jovie PR #12505)
+  - "can't be allowed to drift" — 2026-12-05, founder chat (project memory), recorded in operate.one-source
+  - detail: [docs/product/revenue-lift-metrics-system.md](../docs/product/revenue-lift-metrics-system.md)
 - **Pre-MVP, the unfinished complete Golden Path reports failures without freezing production; its accepted production baseline commissions the release guarantee. Independent correctness and security checks keep blocking.**
   - (paraphrase) Golden Path gates deploys — 2026-11-28, founder chat (project memory)
   - (paraphrase) the problem is golden path is blocking a broken production. because its premvp. so there never was a working flow — 2026-12-06, founder release-policy chat (JOV-7192); supersedes the blanket 2026-11-28 deploy rule

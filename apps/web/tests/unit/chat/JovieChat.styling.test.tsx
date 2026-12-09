@@ -669,7 +669,7 @@ describe('JovieChat styling regressions', () => {
     expect(greeting?.textContent).toMatch(
       /^Good (morning|afternoon|evening), Tim\.$/
     );
-    // Text stays left-aligned; the whole group centers in the usable region.
+    // Text stays left-aligned; the group sits just above the docked composer.
     // Responsive heading leaves room for the next step on short/mobile screens.
     expect(greeting?.className).toContain('text-2xl');
     expect(greeting?.className).toContain('sm:text-3xl');

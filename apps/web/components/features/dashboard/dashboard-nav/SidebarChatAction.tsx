@@ -75,7 +75,7 @@ export function SidebarChatAction({
             data-navigation-item-id='chat'
             data-navigation-pending={pending || undefined}
             className={cn(
-              getSidebarNavRowClassName({ calm: true }),
+              getSidebarNavRowClassName({ calm: true, active: current }),
               SHELL_SIDEBAR_CHAT_COMMAND_SPEC.webPenRowClass
             )}
             onClick={event => {

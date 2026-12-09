@@ -223,8 +223,9 @@ semantic id remains `home`. `/app` still hosts the opportunity / attention
 stack; chrome, breadcrumbs, tab titles, and the header bell all say Home —
 never Inbox, Presence, Profiles, or Library.
 
-- Visible labels: **Home · Identity · Work · Audience**
-  (`primaryNavigation` / `CREATOR_ROOT_LABELS`).
+- Visible labels: **Home · Profile · Work · Audience**
+  (`primaryNavigation` / `CREATOR_ROOT_LABELS`; identity job facet, not the retired
+  **Identity** chrome noun).
 - Stable semantic ids may lag routes only with an explicit compatibility map;
   UI copy never uses `previousLabels`.
 - Capacity: ≤4 roots; More overflow only for `experimental` tier.

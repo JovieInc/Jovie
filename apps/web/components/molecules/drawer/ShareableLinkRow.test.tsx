@@ -78,6 +78,13 @@ describe('ShareableLinkRow', () => {
     expect(copy.className).toContain('[&_svg]:h-3.5');
   });
 
+  it('does not concatenate copy/open labels into visible CopyOpen text', () => {
+    render(
+      <ShareableLinkRow url='https://jov.ie/tim' density='rail' testId='row' />
+    );
+    expect(screen.queryByText(/copy\s*open/i)).toBeNull();
+  });
+
   it('keeps rail links flat with visible copy and open actions', () => {
     render(
       <ShareableLinkRow url='https://jov.ie/tim' density='rail' testId='row' />

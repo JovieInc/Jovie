@@ -954,7 +954,7 @@ export function JovieChat({
                   <ChatEmptyStateComposerRegion
                     stableDocked
                     fullBleed
-                    alignAbove='center'
+                    alignAbove='bottom'
                     above={
                       showEmptyGreeting ? (
                         <ChatEmptyStateGreeting

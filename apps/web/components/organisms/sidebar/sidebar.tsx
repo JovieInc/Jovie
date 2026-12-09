@@ -122,7 +122,7 @@ export const Sidebar = React.forwardRef<
           data-rail-preview={isPreview || undefined}
           data-rail-pinned={pinned}
           className={cn(
-            'group peer relative max-lg:hidden h-full min-h-0 shrink-0 overflow-visible text-sidebar-foreground lg:sticky lg:top-0 lg:z-10',
+            'group peer relative max-lg:hidden h-full min-h-0 min-w-0 shrink-0 overflow-x-clip text-sidebar-foreground lg:sticky lg:top-0 lg:z-10',
             SHELL_RAIL_ALLOCATION
           )}
           id={!isMobile ? 'shell-left-rail' : undefined}
