@@ -29,6 +29,8 @@ import {
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
   UNIT_FLAKY_UPLOAD,
+  UNIT_PLAYWRIGHT_BEFORE,
+  UNIT_PLAYWRIGHT_DETECT,
   UNIT_QUARANTINE,
   UNIT_WEB,
   WEB_RUNNER_GATE,
@@ -49,6 +51,7 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import { assertUnitWebPlaywrightAndFlakySteps } from './source-validation-unit-web-observability.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
@@ -286,6 +289,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
+    UNIT_PLAYWRIGHT_BEFORE,
+    UNIT_PLAYWRIGHT_DETECT,
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
   ]);
@@ -335,6 +340,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
+              name === UNIT_PLAYWRIGHT_DETECT ||
+              name === UNIT_PLAYWRIGHT_BEFORE ||
               name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
@@ -390,11 +397,8 @@ export function assertOriginalJobsRetained(current, baseline) {
 
   const unitSteps = current.jobs.unit.steps;
   const web = unitSteps.find(step => step.name === UNIT_WEB);
-  assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
-  assert.equal(
-    unitSteps.find(step => step.name === UNIT_QUARANTINE)?.if,
-    web?.if
-  );
+  const quarantineStep = unitSteps.find(step => step.name === UNIT_QUARANTINE);
+  assert.equal(quarantineStep?.if, web?.if);
   assert.equal(web?.env?.UNIT_RUNNER, '${{ matrix.shard }}');
   assert.ok(web?.run?.includes('--shard="${UNIT_RUNNER%/*}/3"'));
   const receipt = unitSteps.find(step => step.name === BASE_PROOF);
@@ -456,17 +460,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       'parity tsc restore must run before the typecheck twin'
     );
   }
-  // Observability-only flaky upload (JOV-12621): never blocks Ready.
-  const flaky = unitSteps.find(step => step.name === UNIT_FLAKY_UPLOAD);
-  if (flaky) {
-    assert.match(String(flaky.uses), /^actions\/upload-artifact@[a-f0-9]{40}/);
-    assert.equal(flaky.with?.path, 'apps/web/test-report.*.flaky.json');
-    assert.equal(flaky.with?.['if-no-files-found'], 'ignore');
-    assert.match(String(flaky.with?.name), /^unit-flaky-/);
-    assert.equal(flaky['continue-on-error'], undefined);
-    assert.ok(flaky.if?.includes(WEB_RUNNER_GATE));
-    assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
-  }
+  assertUnitWebPlaywrightAndFlakySteps(unitSteps, quarantineStep);
 
   const coverageSteps = current.jobs.coverage.steps;
   const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);

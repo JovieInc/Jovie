@@ -53,7 +53,13 @@ export function paidTasksWorkspace(page: Page) {
  * The synthetic webhook controls remain in golden-path-billing/canary specs.
  */
 export async function completeCertifiedPaidJourney(
-  context: GoldenPathBillingContext
+  context: GoldenPathBillingContext & {
+    readonly attachArtifact?: (
+      name: string,
+      attachment: { contentType: string; body: string }
+    ) => Promise<void>;
+    readonly onPaidOutcome?: (proof: { taskTitle: string }) => Promise<void>;
+  }
 ) {
   const {
     page,
@@ -132,11 +138,15 @@ export async function completeCertifiedPaidJourney(
           stripeClient,
           appSha: process.env.EXPECTED_COMMIT_SHA,
           deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID,
-          record: receipt =>
-            test.info().attach('stripe-provider-route.json', {
+          record: receipt => {
+            const attachment = {
               contentType: 'application/json',
               body: JSON.stringify(receipt),
-            }),
+            };
+            return context.attachArtifact
+              ? context.attachArtifact('stripe-provider-route.json', attachment)
+              : test.info().attach('stripe-provider-route.json', attachment);
+          },
         });
         try {
           await completeCardPayment(page, TEST_CARD_SUCCESS);
@@ -173,7 +183,7 @@ export async function completeCertifiedPaidJourney(
       }
     );
     const ids = assertOriginalCheckoutProof(proof, expected);
-    await test.info().attach('original-checkout-provider-proof.json', {
+    const data = {
       contentType: 'application/json',
       body: JSON.stringify({
         ...ids,
@@ -191,7 +201,15 @@ export async function completeCertifiedPaidJourney(
         appSha: process.env.EXPECTED_COMMIT_SHA,
         grant: await readGrant(ids.eventId),
       }),
-    });
+    };
+    if (context.attachArtifact) {
+      await context.attachArtifact(
+        'original-checkout-provider-proof.json',
+        data
+      );
+    } else {
+      await test.info().attach('original-checkout-provider-proof.json', data);
+    }
     await step('checkout', 'cone-checkout-success-truthful', async () => {
       await page.goto(
         `${origin}/billing/success?session_id=${checkout.sessionId}`
@@ -317,6 +335,9 @@ export async function completeCertifiedPaidJourney(
         await expectOwnedContext();
       }
     );
+    // Shared recording happens while the same paid actor still owns the
+    // authenticated page, before this helper resets its run-owned fixtures.
+    await context.onPaidOutcome?.({ taskTitle });
   } catch (error) {
     primaryError = error;
     for (const [surface, ids] of Object.entries(PAID_CHECKS)) {

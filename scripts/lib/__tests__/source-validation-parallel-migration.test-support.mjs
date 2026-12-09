@@ -29,6 +29,7 @@ import {
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
   UNIT_FLAKY_UPLOAD,
+  UNIT_PLAYWRIGHT_DETECT,
   UNIT_QUARANTINE,
   UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
@@ -324,7 +325,12 @@ export function normalizeParallelMigration(workflow, options = {}) {
       assert.ok(step.if?.includes(GUARD_ROLE), step.name);
       step.if = step.if.replace(GUARD_ROLE, oldGuard);
     } else if (
-      [UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name)
+      [
+        UNIT_WEB,
+        UNIT_FLAKY_UPLOAD,
+        UNIT_QUARANTINE,
+        UNIT_PLAYWRIGHT_DETECT,
+      ].includes(step.name)
     ) {
       assert.ok(step.if?.includes(GUARD_ROLE), step.name);
       step.if = step.if.replace(GUARD_ROLE, "matrix.shard != '4/4'");
