@@ -63,9 +63,14 @@ type Story = StoryObj<typeof meta>;
 export const Selected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    await expect(canvas.getByTestId('tour-date-entity-header')).toHaveAttribute(
-      'data-layout',
-      'grid'
+    const rail = canvas.getByTestId('tour-date-rail');
+    await expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
+      'Summer Tour 2026'
+    );
+    await expect(canvas.getAllByTestId('stat-tile-value')).toHaveLength(3);
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+      'aria-selected',
+      'true'
     );
     await expect(canvas.getByLabelText('Venue')).toBeVisible();
     await expect(canvas.getByLabelText('Ticket URL')).toBeVisible();

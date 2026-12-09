@@ -1,3 +1,4 @@
+import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
 import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 
 /** One fixed rail width on >= lg; `wide` (documents) is the only variant. */
@@ -16,22 +17,20 @@ export interface EntityRailStat {
   readonly measuredBy: string;
 }
 
+export type EntityRailStatTuple<T> = readonly [T, T, T];
+
 export interface EntityRailEntityConfig {
   readonly label: string;
   /** Ordered tabs; the first tab is always Overview. */
   readonly tabs: readonly EntityRailTab[];
   /** Exactly 3 key stats, ordered. */
-  readonly stats: readonly [EntityRailStat, EntityRailStat, EntityRailStat];
+  readonly stats: EntityRailStatTuple<EntityRailStat>;
 }
 
 function entity(
   label: string,
   tabLabels: readonly string[],
-  ...entries: readonly [
-    readonly [string, string],
-    readonly [string, string],
-    readonly [string, string],
-  ]
+  ...entries: EntityRailStatTuple<readonly [string, string]>
 ): EntityRailEntityConfig {
   const stat = ([label, measuredBy]: readonly [
     string,
@@ -97,7 +96,7 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
   'tour-date': entity(
     'Tour date',
     ['Overview', 'Activity'],
-    ['Tickets clicks', 'smart-link analytics'],
+    [CANONICAL_METRICS.ticket_clicks.label, 'ticket-link analytics'],
     ['Views', 'profile analytics'],
     ['Days to show', 'calendar events']
   ),
