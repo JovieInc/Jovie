@@ -137,6 +137,36 @@ export function sourceShardConfigText(config, manifest) {
   ].join('\n');
 }
 
+const DESIGN_RATCHET_TESTS = new Set([
+  'tests/unit/design-system/arbitrary-values-ratchet.test.ts',
+  'tests/unit/design-system/duplicate-component-names-ratchet.test.ts',
+]);
+
+/** @param {string} gitRoot @param {NodeJS.ProcessEnv} env */
+function hydrateDesignRatchetBase(gitRoot, env) {
+  const options = { cwd: gitRoot, env };
+  const ref = `origin/${env.GITHUB_BASE_REF || 'main'}`;
+  const tip = execFileSync(
+    'git',
+    ['rev-parse', '--verify', `${ref}^{commit}`],
+    options
+  )
+    .toString('utf8')
+    .trim();
+  const fork = execFileSync('git', ['merge-base', tip, 'HEAD'], options)
+    .toString('utf8')
+    .trim();
+  execFileSync(
+    'bash',
+    ['.github/scripts/hydrate-design-ratchet-base.sh', tip, fork],
+    {
+      cwd: gitRoot,
+      env,
+      stdio: 'inherit',
+    }
+  );
+}
+
 /** Native listing is cheap only without --changed. Keep changed selection in
  * the final run, after an exact project-aware partition of those candidates.
  * execute returns the real Vitest subprocess status; any planning error fails.
@@ -179,6 +209,13 @@ export async function runSourceShard(
       root,
       parsed
     );
+    if (
+      manifest.selected.some(record =>
+        DESIGN_RATCHET_TESTS.has(sourceRelativePath(root, record.file))
+      )
+    ) {
+      hydrateDesignRatchetBase(gitRoot, childEnv);
+    }
     const configFile = join(directory, 'shard.config.mts');
     writeFileSync(configFile, sourceShardConfigText(parsed.config, manifest));
     console.log(

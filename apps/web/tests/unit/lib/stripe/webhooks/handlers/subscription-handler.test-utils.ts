@@ -16,6 +16,7 @@ const hoisted = vi.hoisted(() => ({
   mockAttributeLeadPaidConversionByAppUserId: vi.fn(),
   mockExpireReferralOnChurn: vi.fn(),
   mockEnqueuePaidWelcomeAfterEntitlement: vi.fn(),
+  mockNotifySlackUpgrade: vi.fn(),
   mockNotifySlackCancellation: vi.fn(),
   mockAdmitPaidUser: vi.fn(),
 }));
@@ -32,6 +33,7 @@ export const mockAttributeLeadPaidConversionByAppUserId =
 export const mockExpireReferralOnChurn = hoisted.mockExpireReferralOnChurn;
 export const mockEnqueuePaidWelcomeAfterEntitlement =
   hoisted.mockEnqueuePaidWelcomeAfterEntitlement;
+export const mockNotifySlackUpgrade = hoisted.mockNotifySlackUpgrade;
 export const mockNotifySlackCancellation = hoisted.mockNotifySlackCancellation;
 export const mockAdmitPaidUser = hoisted.mockAdmitPaidUser;
 
@@ -120,7 +122,7 @@ vi.mock('@/lib/db/schema/profiles', () => ({
 }));
 
 vi.mock('@/lib/notifications/providers/slack', () => ({
-  notifySlackUpgrade: vi.fn().mockResolvedValue(undefined),
+  notifySlackUpgrade: mockNotifySlackUpgrade,
   notifySlackCancellation: mockNotifySlackCancellation,
 }));
 
@@ -186,6 +188,7 @@ export function setupDefaultMocks() {
   mockInvalidateBillingCache.mockResolvedValue(undefined);
   mockAttributeLeadPaidConversionByAppUserId.mockResolvedValue(undefined);
   mockExpireReferralOnChurn.mockResolvedValue(undefined);
+  mockNotifySlackUpgrade.mockResolvedValue(undefined);
   mockNotifySlackCancellation.mockResolvedValue({ status: 'sent' });
   mockAdmitPaidUser.mockResolvedValue({ admitted: true });
 }

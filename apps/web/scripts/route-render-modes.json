@@ -41,6 +41,14 @@
       "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
       "expiresOn": "2026-12-31"
+    },
+    "/compare": {
+      "owner": "@itstimwhite",
+      "reason": "The /compare hub moved onto the canonical page-spec assembler: published hub copy, explore sibling links, CTA, ItemList JSON-LD, and PageSpecSections markup replace the legacy hero list shell.",
+      "issue": "JOV-7244",
+      "removalCondition": "Remove after the compare hub prerender shrinks (dedupe RSC payload or slim sections) and the route entry is re-baselined at or below the prior 52520-byte budget on main.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48141349343/job/147743539860 measured /compare prerender HTML at 62323 bytes versus the recorded 52520 on main.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
@@ -98,6 +106,7 @@
     "/app/admin/growth/yc-metrics": "dynamic",
     "/app/admin/hud": "dynamic",
     "/app/admin/inbox": "dynamic",
+    "/app/admin/design-review": "dynamic",
     "/app/admin/ingest": "dynamic",
     "/app/admin/integrations": "dynamic",
     "/app/admin/interviews": "dynamic",
@@ -154,9 +163,7 @@
     "/app/dashboard/presence": "dynamic",
     "/app/dashboard/profile": "dynamic",
     "/app/dashboard/release-plan": "dynamic",
-    "/app/dashboard/releases": "dynamic",
     "/app/dashboard/releases/[releaseId]/downloads": "dynamic",
-    "/app/dashboard/releases/[releaseId]/tasks": "dynamic",
     "/app/dashboard/tasks": "dynamic",
     "/app/dashboard/tipping": "dynamic",
     "/app/dashboard/tour-dates": "dynamic",
@@ -227,7 +234,7 @@
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
     "/cli": "static html=87296",
-    "/compare": "static html=52520",
+    "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
     "/content-preview/[versionId]": "dynamic",
     "/demo": "static html=31983",
@@ -257,7 +264,6 @@
     "/exp/component-checker": "dynamic",
     "/exp/dev-overlay": "dynamic",
     "/exp/library-v1": "dynamic",
-    "/exp/page-builder": "dynamic",
     "/exp/right-rail-shotgun": "dynamic",
     "/exp/shell-v1": "dynamic",
     "/ga-consent-init.js": "static",

@@ -2,13 +2,11 @@
 
 // @coverage-via apps/web/tests/unit/components/organisms/UnifiedSidebar.header.test.tsx
 
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { WorkspaceSelector } from '@/components/molecules/WorkspaceSelector';
 import {
   Sidebar,
   SidebarContent,
@@ -33,26 +31,14 @@ import { SidebarDockStatusProvider } from '@/components/shell/sidebar-dock-statu
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
-import type { NavItem } from '@/features/dashboard/dashboard-nav/types';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
-import { APP_SHELL_WORKSPACES } from '@/lib/app-shell/workspaces';
+import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
+import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
-import {
-  OPERATOR_RAIL_PINNED_GROUP_CLASS,
-  resolveOperatorNavGroup,
-  useOperatorGroupOpen,
-} from './operator-nav-group';
-import {
-  isOperatorNavigationHrefActive,
-  OPERATOR_NAV_GROUP_LABEL,
-  OPERATOR_NAV_SECTIONS,
-  type OperatorNavSection,
-} from './operator-navigation';
 import { IdentitySwitcher } from './ProfileSwitcher';
-import { SettingsNavGroup } from './SettingsNavGroup';
 import { SidebarDockBridge } from './SidebarDockBridge';
 import './UnifiedSidebar.css';
 
@@ -75,104 +61,6 @@ export interface UnifiedSidebarProps {
   readonly headerOwnsCollapsedToggle?: boolean;
 }
 
-/**
- * One operator nav group. Tools is collapsed by default (Tim 2026-10-21: Ovie
- * is one Home), remembers the viewer's choice, and is always open while one
- * of its destinations is active so the current page is never hidden.
- */
-function OperatorNavGroup({
-  section,
-  pathname,
-}: Readonly<{
-  readonly section: OperatorNavSection;
-  readonly pathname: string;
-}>) {
-  const queryClient = useQueryClient();
-  const prefetchShipping = (item: NavItem) => {
-    if (item.href !== APP_ROUTES.ADMIN_SHIPPING) return;
-    void import('@/lib/queries/shipping-state')
-      .then(m => queryClient.prefetchQuery(m.shippingStateQueryOptions))
-      .catch(() => undefined); // A missed prefetch must not reload the page.
-  };
-  const { stored, toggle } = useOperatorGroupOpen(section);
-  const { state, isMobile } = useSidebar();
-  const isActive = (item: NavItem) =>
-    isOperatorNavigationHrefActive(pathname, item.href);
-  const { holdsActive, open, items, pinnedInRail } = resolveOperatorNavGroup({
-    collapsible: section.collapsible,
-    items: section.items,
-    isActive,
-    stored,
-    railCollapsed: state === 'closed' && !isMobile,
-  });
-  const groupId = `ov-nav-${section.id}`;
-  return (
-    <div
-      data-testid={`ov-nav-section-${section.id}`}
-      className={cn(pinnedInRail && OPERATOR_RAIL_PINNED_GROUP_CLASS)}
-    >
-      {section.label && section.collapsible ? (
-        <button
-          type='button'
-          className={cn(
-            OPERATOR_NAV_GROUP_LABEL,
-            SHELL_RAIL_LABEL,
-            'flex w-full items-center gap-1 text-left hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
-          )}
-          aria-expanded={open}
-          aria-controls={groupId}
-          disabled={holdsActive}
-          onClick={toggle}
-        >
-          <ChevronRight
-            aria-hidden='true'
-            className={cn(
-              'size-3 transition-transform duration-subtle motion-reduce:transition-none',
-              open && 'rotate-90'
-            )}
-          />
-          {section.label}
-        </button>
-      ) : section.label ? (
-        <span className={cn(OPERATOR_NAV_GROUP_LABEL, SHELL_RAIL_LABEL)}>
-          {section.label}
-        </span>
-      ) : null}
-      <div id={groupId} hidden={!open}>
-        <SettingsNavGroup
-          items={items}
-          pathname={pathname}
-          isItemActive={isActive}
-          onPrefetch={prefetchShipping}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Dedicated operator navigation; customer DashboardNav stays customer-only. */
-function OperatorNavigation({ pathname }: { readonly pathname: string }) {
-  const { state, isMobile } = useSidebar();
-  return (
-    <div className='flex flex-1 flex-col gap-4 overflow-y-auto pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-      <nav aria-label='OV Navigation' className='flex flex-col gap-4'>
-        {OPERATOR_NAV_SECTIONS.map(section => (
-          <OperatorNavGroup
-            key={section.id}
-            section={section}
-            pathname={pathname}
-          />
-        ))}
-      </nav>
-      {/* Dynamic list hrefs stay outside the canonical OV landmark so the
-          registry link set remains exact. */}
-      <div hidden={state === 'closed' && !isMobile}>
-        <OperatorListsNav pathname={pathname} />
-      </div>
-    </div>
-  );
-}
-
 /** Logo (clean header) or back button for settings/library */
 function SidebarHeaderNav({
   headerOwnsCollapsedToggle,
@@ -185,6 +73,7 @@ function SidebarHeaderNav({
   variant = 'jovie',
   routeBackHref = APP_ROUTES.DASHBOARD,
   routeBackLabel = 'Back to App',
+  hidePenSidebarHeader = false,
 }: Readonly<{
   headerOwnsCollapsedToggle: boolean;
   penRail: boolean;
@@ -196,6 +85,7 @@ function SidebarHeaderNav({
   variant?: BrandVariant;
   routeBackHref?: string;
   routeBackLabel?: string;
+  hidePenSidebarHeader?: boolean;
 }>) {
   const { inboxNavigation, selectedProfile } = useDashboardData();
 
@@ -251,14 +141,6 @@ function SidebarHeaderNav({
               </div>
             );
           }
-          if (canSwitchWorkspaces) {
-            return (
-              <WorkspaceSelector
-                currentWorkspaceId={variant === 'ov' ? 'ov' : 'customer'}
-                workspaces={APP_SHELL_WORKSPACES}
-              />
-            );
-          }
           if (hasMultipleIdentities && !isOperatorSection) {
             return <IdentitySwitcher />;
           }
@@ -286,6 +168,7 @@ function SidebarHeaderNav({
         }
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
+        titlebarOwnsBell={hidePenSidebarHeader}
       />
     </div>
   );
@@ -319,6 +202,14 @@ export function UnifiedSidebar({
   const hasMultipleIdentities = identities.length >= 2;
   const penRail =
     !isMobile && !isOperatorSection && !isDemoRoute && !sidebarOverride;
+  const isDesktop = useIsElectronRuntime();
+  const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
+    isDesktop,
+    penRail,
+    isRouteSidebar,
+    isOperatorSection,
+    isDemoRoute,
+  });
 
   const { profileHref } = useProfileData(section !== 'ov');
   const isSidebarCollapsed = sidebarState === 'closed';
@@ -357,7 +248,8 @@ export function UnifiedSidebar({
           // header-height token (founder lock 2026-09-25).
           className={cn(
             'relative justify-center gap-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0',
-            'h-(--app-shell-header-height) shrink-0 py-0.5'
+            'h-(--app-shell-header-height) shrink-0 py-0.5',
+            hidePenSidebarHeader && 'sidebar-pen-electron-titlebar-header'
           )}
         >
           <SidebarHeaderNav
@@ -371,6 +263,7 @@ export function UnifiedSidebar({
             variant={variant}
             routeBackHref={sidebarOverride?.backHref}
             routeBackLabel={sidebarOverride?.backLabel}
+            hidePenSidebarHeader={hidePenSidebarHeader}
           />
         </SidebarHeader>
         {!penRail && (
@@ -419,7 +312,19 @@ export function UnifiedSidebar({
           >
             <SidebarGroupContent className='flex min-h-0 flex-1 flex-col'>
               {section === 'ov' ? (
-                <OperatorNavigation pathname={pathname} />
+                <DashboardNav
+                  penRail={penRail}
+                  headerOwnsInbox={false}
+                  workspace='ov'
+                  operatorLists={
+                    <div
+                      hidden={sidebarState === 'closed' && !isMobile}
+                      data-testid='ov-operator-lists-slot'
+                    >
+                      <OperatorListsNav pathname={pathname} />
+                    </div>
+                  }
+                />
               ) : isInSettings ? (
                 <div
                   className={cn(

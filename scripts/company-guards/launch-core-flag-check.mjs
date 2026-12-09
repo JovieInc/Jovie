@@ -19,9 +19,8 @@
 //   - CI/tooling envs that are not launch/core (PR_BODY_LINT_MODE,
 //     LANES_RELAY_LINEAR).
 //
-// Non-required by design (JOV-13132): this script reports and exits; the
-// workflow hook belongs to Eve Mac/gh. Never weaken or skip an existing
-// check to wire it in, and never promote it to required from this file.
+// The full JOV-13132 inventory reports existing findings. The JOV-16753
+// ratchet blocks added lines only so existing gates can be removed separately.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +30,8 @@ import { resolveBaseRef } from '../lib/git-base-ref.mjs';
 export const LAUNCH_CORE_PREFIXES = Object.freeze([
   'apps/web/app/(home)/',
   'apps/web/app/(auth)/',
+  'apps/web/app/@auth/',
+  'apps/web/app/app/(shell)/settings/billing/',
   'apps/web/app/(marketing)/',
   'apps/web/app/(dynamic)/start/',
   'apps/web/app/[username]/',
@@ -41,6 +42,9 @@ export const LAUNCH_CORE_PREFIXES = Object.freeze([
   'apps/web/app/api/billing/',
   'apps/web/app/api/onboarding/',
   'apps/web/app/api/waitlist/',
+  'apps/web/lib/billing/',
+  'apps/web/lib/onboarding/',
+  'apps/web/lib/profile/',
   'apps/web/components/homepage/',
   'apps/web/components/marketing/',
   'apps/web/components/site/',
@@ -70,7 +74,7 @@ const NOT_SHIPPED =
 
 /** Flag-store and experiment APIs (Statsig/PostHog/LD/GrowthBook-style). */
 const FLAG_LIB =
-  /\b(?:checkGate|useGateValue|useGate|getExperiment|getFeatureGate|getFeatureFlag|useFeatureGate|useFeatureFlag|isFeatureEnabled|featureEnabled|flagEnabled|isFlagOn|featureFlags?|featureGates?|launchdarkly|growthbook|flagsmith|statsig|openfeature)\b/i;
+  /\b(?:checkGate|useGateValue|useGate|getExperiment|getFeatureGate|getFeatureFlag|useFeatureGate|useFeatureFlag|getAppFlagValue|useAppFlag(?:WithLoading)?|isCodeFlagEnabled|checkGates?ForUser|APP_FLAG_DEFAULTS|CODE_FLAGS|FEATURE_FLAGS|isFeatureEnabled|featureEnabled|flagEnabled|isFlagOn|featureFlags?|featureGates?|launchdarkly|growthbook|flagsmith|statsig|openfeature)\b/i;
 
 /** Percentage / bucketed rollout arithmetic. */
 const ROLLOUT =
@@ -81,6 +85,8 @@ const ALLOWLIST =
   /\b\w*[Aa]llow(?:[-_]?[Ll]ist|list)\b|\b\w*[Ww]hite(?:[-_]?[Ll]ist|list)\b/;
 
 /** A runtime environment read. */
+const FEATURE_ENV = /\b(?:NEXT_PUBLIC_)?FEATURE_[A-Z0-9_]+\b/;
+
 const ENV_READ =
   /process\.env(?:\.[A-Z0-9_]+|\[\s*(?:'|")[A-Z0-9_]+(?:'|")\s*\])/;
 
@@ -122,7 +128,8 @@ export function scanLine(line) {
   if (FLAG_LIB.test(text)) hits.push('flag-store-api');
   if (ROLLOUT.test(text)) hits.push('rollout-percentage');
   if (ALLOWLIST.test(text)) hits.push('allowlist-gate');
-  if (ENV_READ.test(text) && CONDITIONAL.test(text)) hits.push('env-toggle');
+  if (ENV_READ.test(text) && (CONDITIONAL.test(text) || FEATURE_ENV.test(text)))
+    hits.push('env-toggle');
   if (GATE_NAME.test(text)) hits.push('flag-identifier');
   if (!hits.length) return null;
   // Name exemptions only rescue lines whose every signal is a name (env read
@@ -238,12 +245,14 @@ function annotate(finding) {
 /**
  * --diff-file <path>  evaluate a unified diff (simulation / offline runs)
  * [--json]            machine-readable findings
+ * [--ratchet]         block additions and grandfather existing lines
  * [<base-ref>]        diff HEAD against <base-ref> (defaults to main)
  *
  * Exit 0 clean, 1 findings, 2 usage or git failure (fails closed).
  */
 export function main(argv = process.argv.slice(2)) {
   const json = argv.includes('--json');
+  const ratchet = argv.includes('--ratchet');
   const diffFlag = argv.indexOf('--diff-file');
   let diffText;
   const root = '.';
@@ -259,12 +268,15 @@ export function main(argv = process.argv.slice(2)) {
   } else {
     let positional;
     for (let i = 0; i < argv.length; i++) {
-      if (i === diffFlag || i === diffFlag + 1 || argv[i] === '--json')
+      if (
+        (diffFlag >= 0 && (i === diffFlag || i === diffFlag + 1)) ||
+        argv[i].startsWith('--')
+      )
         continue;
       positional = argv[i];
       break;
     }
-    const base = positional ?? 'main';
+    const base = positional ?? (process.env.GITHUB_BASE_REF || 'main');
     const ref = resolveBaseRef(root, base);
     if (!ref) {
       console.error(
@@ -272,9 +284,21 @@ export function main(argv = process.argv.slice(2)) {
       );
       return 2;
     }
+    const mergeBase = execFileSync('git', ['merge-base', ref, 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
     diffText = execFileSync(
       'git',
-      ['diff', '--no-color', '--unified=0', ref, 'HEAD'],
+      [
+        'diff',
+        '--no-color',
+        '--no-renames',
+        '--unified=0',
+        mergeBase,
+        'HEAD',
+        '--',
+        'apps/web',
+      ],
       { maxBuffer: 256 * 1024 * 1024 }
     ).toString();
   }
@@ -282,7 +306,7 @@ export function main(argv = process.argv.slice(2)) {
   const findings = added.map(f => ({ ...f }));
   // "Keeps" half: full head-tree scan of touched launch/core files. In
   // diff-file mode there is no tree to read, so only added lines report.
-  if (!diffFileMode) {
+  if (!diffFileMode && !ratchet) {
     for (const [file, lines] of addedLines) {
       const content = loadHeadFile(root, file);
       if (content === null) continue;

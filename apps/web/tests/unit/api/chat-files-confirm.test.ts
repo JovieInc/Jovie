@@ -4,6 +4,7 @@ const hoisted = vi.hoisted(() => ({
   requireAuthMock: vi.fn(),
   getSessionContextMock: vi.fn(),
   verifyFileBlobMock: vi.fn(),
+  createPlaybackMock: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/require-auth', () => ({
@@ -24,6 +25,10 @@ vi.mock('@/lib/media/file-blob-verifier', async () => {
   };
 });
 
+vi.mock('@/lib/chat/video-playback', () => ({
+  createChatVideoPlaybackUrl: hoisted.createPlaybackMock,
+}));
+
 const OWNER = 'clerk_user_123';
 
 async function callRoute(body: unknown) {
@@ -39,6 +44,7 @@ async function callRoute(body: unknown) {
 describe('chat files confirm API (JOV-5872)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    hoisted.createPlaybackMock.mockResolvedValue(null);
     hoisted.requireAuthMock.mockResolvedValue({ userId: OWNER, error: null });
     hoisted.getSessionContextMock.mockResolvedValue({
       profile: { id: 'profile_123' },
@@ -80,6 +86,66 @@ describe('chat files confirm API (JOV-5872)', () => {
     );
   });
 
+  it.each([
+    ['mov', 'video/quicktime'],
+    ['avi', 'video/x-msvideo'],
+  ])(
+    'returns the playback copy for a verified %s upload',
+    async (format, mime) => {
+      const pathname = `jovie/files/chat/${OWNER}/clip.${format}`;
+      const source = {
+        pathname,
+        url: `https://blob.example/${pathname}`,
+        formatId: format,
+        canonicalMimeType: mime,
+      };
+      hoisted.verifyFileBlobMock.mockResolvedValue(source);
+      hoisted.createPlaybackMock.mockResolvedValue(
+        'https://blob.example/clip.mp4'
+      );
+
+      const response = await callRoute({
+        blobPathname: pathname,
+        fileName: `clip.${format}`,
+        fileMimeType: mime,
+      });
+
+      expect(hoisted.createPlaybackMock).toHaveBeenCalledWith(source, OWNER);
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        blobUrl: 'https://blob.example/clip.mp4',
+        contentType: 'video/mp4',
+      });
+    }
+  );
+
+  it('keeps the original attachment when conversion fails', async () => {
+    const pathname = `jovie/files/chat/${OWNER}/clip.avi`;
+    const url = `https://blob.example/${pathname}`;
+    hoisted.verifyFileBlobMock.mockResolvedValue({
+      pathname,
+      url,
+      formatId: 'avi',
+      canonicalMimeType: 'video/x-msvideo',
+    });
+    hoisted.createPlaybackMock.mockRejectedValue(
+      new Error('Encoder timed out')
+    );
+
+    const response = await callRoute({
+      blobPathname: pathname,
+      fileName: 'clip.avi',
+      fileMimeType: 'video/x-msvideo',
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      blobUrl: url,
+      contentType: 'video/x-msvideo',
+    });
+  });
+
   it('maps a magic-byte mismatch to a 400 with the rejection code', async () => {
     const { FileBlobVerificationError } = await vi.importActual<
       typeof import('@/lib/media/file-blob-verifier')
@@ -100,6 +166,7 @@ describe('chat files confirm API (JOV-5872)', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.code).toBe('file.blob_mismatch');
+    expect(hoisted.createPlaybackMock).not.toHaveBeenCalled();
   });
 
   it('rejects a malformed request body before verifying', async () => {

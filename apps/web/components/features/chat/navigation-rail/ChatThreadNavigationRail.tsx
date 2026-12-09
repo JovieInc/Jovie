@@ -16,9 +16,12 @@ export const THREAD_NAV_RAIL_MIN_TURNS = 2;
 
 interface ChatThreadNavigationRailProps {
   readonly messages: readonly ChatNavMessage[];
-  readonly scrollContainerRef: RefObject<HTMLDivElement | null>;
+  readonly scrollContainerRef: RefObject<HTMLElement | null>;
   readonly shouldVirtualizeMessages: boolean;
-  readonly virtualizer: Virtualizer<HTMLDivElement, Element>;
+  readonly virtualizer: Pick<
+    Virtualizer<HTMLElement, Element>,
+    'scrollToIndex'
+  >;
   readonly scopeKey?: string | null;
 }
 

@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@jovie/ui';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { isAppRenderSurfaceId } from './app-render-surfaces';
@@ -19,12 +20,19 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
 
-  it('renders a saved chat turn with a populated revenue tool card', () => {
-    render(<ChatToolResultRenderFixture />);
+  it('renders the Markdoc entity and revenue tool card in the same chat turn', async () => {
+    render(
+      <TooltipProvider>
+        <ChatToolResultRenderFixture />
+      </TooltipProvider>
+    );
     const thread = within(
       screen.getByTestId('chat-tool-result-render-fixture')
     );
     expect(thread.getByText('Show me the revenue trend.')).toBeInTheDocument();
+    expect(await thread.findByTestId('entity-mention-span')).toHaveTextContent(
+      'Northstar Records'
+    );
     const card = within(thread.getByTestId('chat-ops-data-card'));
     expect(card.getByTestId('chat-ops-data-card-hero-delta')).toHaveTextContent(
       '+100%'

@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import type { Virtualizer } from '@tanstack/react-virtual';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TOOL_STATUS_PARTS } from '@/components/jovie/fixtures/tool-status';
@@ -439,5 +439,42 @@ describe('ChatMarkdown element overrides', () => {
     const image = screen.getByTestId('override-image');
     expect(image).toHaveAttribute('alt', 'Proof sheet');
     expect(image).toHaveAttribute('loading', 'lazy');
+  });
+});
+
+describe('assistant Markdoc Markdown fallback', () => {
+  it('renders the same DOM as Streamdown for a tag-free reply', async () => {
+    const content =
+      '## Today\n\n- **Release notes**\n- [Dashboard](/dashboard)\n\n![Cover](/cover.png)';
+    const assistant = render(<AssistantMessageText content={content} />);
+    const direct = render(<ChatMarkdown content={content} />);
+    await waitFor(() => {
+      expect(
+        assistant.container.querySelector('[data-source-markdown="ready"]')
+      ).toBeTruthy();
+      expect(assistant.container.innerHTML).toBe(direct.container.innerHTML);
+      expect(
+        assistant.container.querySelector('img[src="/cover.png"]')
+      ).toBeTruthy();
+    });
+  });
+
+  it('strips unknown markers and keeps HTML and unsafe URL filtering', async () => {
+    const { container } = render(
+      <AssistantMessageText
+        content={
+          '{% foo %}**Fallback**\n\n<img src="/x" onerror="bad()">\n\n[Unsafe](javascript:bad){% /foo %}'
+        }
+      />
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector('[data-source-markdown="ready"]')
+      ).toBeTruthy();
+      expect(container.textContent).toContain('Fallback');
+      expect(container.textContent).not.toContain('{%');
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    });
   });
 });

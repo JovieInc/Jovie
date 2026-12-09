@@ -314,17 +314,6 @@ jobs:
           detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; staging shipped, production holds until a clean run."
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-      - name: Report the Lighthouse dashboard queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
-        uses: ./.github/actions/report-outcome
-        with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Lighthouse (dashboard gate)') && 'failure' || 'success' }}
-          fingerprint: merge-queue-advisory-lighthouse-dashboard
-          detail: "Lighthouse (dashboard gate) failed in the merge queue for ${{ github.sha }}; staging shipped anyway."
-          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
-          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-          setup-node: 'false'
-
   # Manual diagnostics retain the secretless routing observer, but no automated
   # CI event consumes its output while fixed unit capacity is quarantined.
   ci-unit-runner-route:
@@ -969,6 +958,9 @@ jobs:
         run: |
           node --run agent-context:check
           node --run agent-context:test
+      - name: Record agent PR first-attempt invariant scan
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'cursor/')
+        run: node --run agent-context:first-attempt || true
       - name: Classify CI risk
         id: classify
         shell: bash
@@ -1997,6 +1989,11 @@ jobs:
       - name: Check desktop bundle budget before merge
         if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
         run: pnpm --filter @jovie/desktop run test:bundle-size
+      - name: Verify Jovie iOS App Store submission guards
+        if: ${{ matrix.shard == 2 }}
+        run: |
+          node .github/scripts/check-app-store-submit-hold.mjs
+          node --test .github/scripts/check-app-store-submit-hold.test.mjs
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -4714,10 +4711,11 @@ jobs:
   ci-lighthouse-dashboard-pr:
     name: Lighthouse (dashboard gate)
     needs: [ci-path-changes, neon-db, ci-build-public]
-    # Launch gate (JOV-6002): blocking on the merge-group combined head when
-    # launch-gate paths change; manual dispatch keeps deep-evidence runs.
+    # Launch gate (JOV-6002): runs on main after merge and on manual dispatch.
+    # It is not on the merge-group path (JOV-17045): PR Ready must not wait on
+    # this lane, and merge-group runs must end near PR Ready green.
     # neon-db and ci-build-public are dispatch-only needs, so they may be
-    # skipped on merge_group — a failure still blocks the job.
+    # skipped — a failure still blocks the job.
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -4728,7 +4726,8 @@ jobs:
       (
         github.event_name == 'workflow_dispatch' ||
         (
-          github.event_name == 'merge_group' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
           needs.ci-path-changes.outputs.run_golden_path == 'true'
         )
       )
@@ -4767,10 +4766,8 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
-        with:
-          prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && needs.neon-db.result == 'success' }}
 
-      # Relative budgets compile the merge-group base in this workspace, then
+      # Relative budgets compile the previous main commit in this workspace, then
       # head. Restore the read-only Turbopack cache first so both compiles
       # start warm (writer: next-build-cache-warm.yml; this job never saves).
       # Head's compile starts only after the workspace is back on the exact
@@ -4805,7 +4802,7 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         run: bash .github/scripts/lighthouse-build-baseline.sh build
         env:
-          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          BASE_SHA: ${{ github.event.before }}
           BASELINE_DIR: ${{ runner.temp }}/lighthouse-baseline
           NEXT_IGNORE_ESLINT: '1'
           NEXT_IGNORE_TYPECHECK: '1'
@@ -5030,6 +5027,32 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.NEON_API_KEY }}" \
             -H "Content-Type: application/json" \
             "https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}/branches/${{ steps.neon-branch.outputs.branch_id }}"
+
+  lighthouse-dashboard-main-advisory:
+    name: Lighthouse dashboard advisory report
+    needs: [ci-lighthouse-dashboard-pr]
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.ci-lighthouse-dashboard-pr.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Report Lighthouse dashboard post-merge lane
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ needs.ci-lighthouse-dashboard-pr.result == 'success' && 'success' || 'failure' }}
+          fingerprint: merge-queue-advisory-lighthouse-dashboard
+          detail: "Lighthouse (dashboard gate) post-merge on ${{ github.sha }} (${{ needs.ci-lighthouse-dashboard-pr.result }}); production still fail-closed via production-controller."
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'
 
   ci-lighthouse-onboarding-pr:
     name: Lighthouse (onboarding gate)
@@ -7221,11 +7244,12 @@ jobs:
   ci-merge-group-ready:
     name: ${{ github.event_name == 'merge_group' && 'PR Ready' || 'PR Ready (merge-group inactive)' }}
     # DB-risk heads reuse expiring Neon; browser preview lanes remain manual/post-merge.
-    # Wave 1 (CI-36): Storybook + MG Lighthouse stay scheduled but are not in
-    # this fan-in. Prod stay fail-closed: LH via production-controller
-    # lighthouse-ci → Production Verified (high); Storybook via MG workflow
-    # conclusion → main-queue-provenance → Main Release Ready fallback
-    # (no continue-on-error on those jobs).
+    # Wave 1 (CI-36): Storybook stays scheduled on merge_group but is not in
+    # this fan-in. Lighthouse (dashboard gate) moved to main push (JOV-17045).
+    # Prod stay fail-closed: LH via production-controller lighthouse-ci →
+    # Production Verified (high); Storybook via MG workflow conclusion →
+    # main-queue-provenance → Main Release Ready fallback (no continue-on-error
+    # on those jobs).
     needs:
       [
         ci-path-changes,

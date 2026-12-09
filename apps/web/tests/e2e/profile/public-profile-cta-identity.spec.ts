@@ -133,7 +133,7 @@ test.describe('Public profile CTA and identity evidence', () => {
         await expect(
           surface
             .getByRole('navigation', { name: 'Profile Navigation' })
-            .getByRole('button', { name: 'Home', exact: true })
+            .getByRole('link', { name: 'Home', exact: true })
         ).toHaveAttribute('aria-current', 'page');
       } else {
         const identity = page.getByTestId('profile-identity-header');
@@ -222,10 +222,10 @@ test.describe('Public profile CTA and identity evidence', () => {
         });
         await expect(navigation).toBeVisible();
         await expect(
-          navigation.getByRole('button', { name: 'Events', exact: true })
+          navigation.getByRole('link', { name: 'Events', exact: true })
         ).toHaveCount(0);
         await expect(
-          navigation.getByRole('button', { name: 'Home', exact: true })
+          navigation.getByRole('link', { name: 'Home', exact: true })
         ).toHaveAttribute('aria-current', 'page');
         const overview = surface.getByTestId('profile-desktop-home-overview');
         await expect(overview).toBeVisible();

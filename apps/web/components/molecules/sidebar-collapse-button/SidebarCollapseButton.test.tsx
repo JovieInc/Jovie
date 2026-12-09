@@ -1,11 +1,13 @@
+import { TooltipShortcut } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 vi.mock('@jovie/ui', async importOriginal => ({
   ...(await importOriginal<typeof import('@jovie/ui')>()),
-  TooltipShortcut: ({ children }: { readonly children: React.ReactNode }) =>
-    children,
+  TooltipShortcut: vi.fn(
+    ({ children }: { readonly children: React.ReactNode }) => children
+  ),
 }));
 
 const sidebar = vi.hoisted(() => ({ isPreview: false }));
@@ -47,6 +49,14 @@ describe('SidebarCollapseButton', () => {
     expect(button.className).not.toContain('rounded-md');
     expect(button.className).not.toContain('hover:border-default');
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps the collapse tooltip label without a keyboard hint', () => {
+    render(<SidebarCollapseButton />);
+    expect(vi.mocked(TooltipShortcut).mock.lastCall?.[0]).toMatchObject({
+      label: 'Collapse sidebar',
+      shortcut: undefined,
+    });
   });
 
   it('shows the panel glyph from Pen while pinned, never a pin-off mark', () => {

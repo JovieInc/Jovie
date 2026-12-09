@@ -1,6 +1,8 @@
+import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIO_LINK_ACTIVATION_WINDOW_DAYS } from '@/lib/distribution/instagram-activation';
+import { mockCounterWrites } from './visit-counter-fixture';
 
 const mockPublicVisitLimiterGetStatus = vi.hoisted(() => vi.fn());
 const mockPublicVisitLimiterLimit = vi.hoisted(() => vi.fn());
@@ -21,6 +23,12 @@ const mockRecordAudienceEvent = vi.hoisted(() =>
 const mockShouldExcludeSelfByProfileId = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/rate-limit', () => ({
+  trackingClicksLimiter: {
+    limit: vi.fn().mockResolvedValue({ success: true }),
+  },
+  trackingIpClicksLimiter: {
+    limit: vi.fn().mockResolvedValue({ success: true }),
+  },
   publicVisitLimiter: {
     getStatus: mockPublicVisitLimiterGetStatus,
     limit: mockPublicVisitLimiterLimit,
@@ -91,6 +99,7 @@ vi.mock('@/lib/analytics/self-exclusion', () => ({
 }));
 
 const { POST } = await import('@/app/api/audience/visit/route');
+const { POST: trackClick } = await import('@/app/api/track/route');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -589,60 +598,51 @@ describe('POST /api/audience/visit', () => {
     expect(mockRecordAudienceEvent).not.toHaveBeenCalled();
   });
 
-  it('increments daily_profile_views only after a non-bot member visit is recorded', async () => {
-    mockDbSelect.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi
-            .fn()
-            .mockResolvedValue([{ id: 'profile_123', isPublic: true }]),
-        }),
+  it('records one daily profile view and N clicks for a visit followed by N clicks', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 0, max: 12 }), async clickCount => {
+        const profileId = '123e4567-e89b-12d3-a456-426614174000';
+        const writes = mockCounterWrites(
+          mockDbSelect,
+          mockWithSystemIngestionSession,
+          profileId
+        );
+
+        const visit = await POST(
+          new NextRequest('http://localhost/api/audience/visit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ profileId }),
+          })
+        );
+        expect(visit.status).toBe(200);
+        for (let i = 0; i < clickCount; i += 1) {
+          const click = await trackClick(
+            new NextRequest('http://localhost/api/track', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Cookie:
+                  'jv_cc={"essential":true,"analytics":false,"marketing":false}',
+              },
+              body: JSON.stringify({
+                handle: 'artist123',
+                linkType: 'listen',
+                target: 'https://open.spotify.com/artist/example',
+              }),
+            })
+          );
+          expect(click.status).toBe(200);
+        }
+
+        expect(writes).toEqual([
+          'audience_member',
+          'view',
+          ...Array.from({ length: clickCount }, () => 'click'),
+        ]);
       }),
-    });
-
-    const writeOrder: string[] = [];
-    mockWithSystemIngestionSession.mockImplementation(async callback => {
-      const mockInsert = vi.fn().mockImplementation(() => ({
-        values: vi.fn().mockImplementation((value: Record<string, unknown>) => {
-          if (value.type === 'anonymous') {
-            writeOrder.push('audience_member');
-          }
-          if (typeof value.viewCount === 'number') {
-            writeOrder.push('daily_profile_views');
-          }
-          return {
-            onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
-            onConflictDoNothing: vi.fn().mockReturnValue({
-              returning: vi.fn().mockResolvedValue([{ id: 'inserted_member' }]),
-            }),
-          };
-        }),
-      }));
-
-      await callback({
-        select: vi.fn().mockReturnValue({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        }),
-        insert: mockInsert,
-      });
-    });
-
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
-
-    const response = await POST(request);
-
-    expect(response.status).toBe(200);
-    expect(writeOrder).toEqual(['audience_member', 'daily_profile_views']);
+      { examples: [[3]], numRuns: 20 }
+    );
   });
 
   it('does not increment daily_profile_views for bot traffic', async () => {

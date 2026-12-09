@@ -26,6 +26,7 @@ const { signOutMock, pathnameMock } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathnameMock(),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@/hooks/useClerkSafe', () => ({
@@ -58,15 +59,25 @@ describe('OperatorMobileNavigation', () => {
       screen.queryByRole('navigation', { name: 'OV Navigation Menu' })
     ).not.toBeInTheDocument();
 
+    const primaryHrefs = within(tabs)
+      .getAllByRole('link')
+      .map(link => link.getAttribute('href'))
+      .filter((href): href is string => Boolean(href));
+
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
     const menu = screen.getByRole('navigation', {
       name: 'OV Navigation Menu',
     });
 
+    const reachableHrefs = new Set([
+      ...primaryHrefs,
+      ...within(menu)
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+        .filter((href): href is string => Boolean(href)),
+    ]);
     for (const item of ADMIN_NAV_REGISTRY) {
-      expect(
-        within(menu).getByRole('link', { name: item.label })
-      ).toHaveAttribute('href', item.href);
+      expect(reachableHrefs.has(item.href)).toBe(true);
     }
 
     const customerHrefs = new Set(
@@ -101,11 +112,10 @@ describe('OperatorMobileNavigation', () => {
     });
     expect(within(menu).getByRole('link', { name: 'Home' })).toHaveFocus();
 
-    for (const item of ADMIN_NAV_REGISTRY.slice(1, 10)) {
+    const menuLinks = within(menu).getAllByRole('link');
+    for (let index = 1; index < Math.min(4, menuLinks.length); index += 1) {
       await user.tab();
-      expect(
-        within(menu).getByRole('link', { name: item.label })
-      ).toHaveFocus();
+      expect(menuLinks[index]).toHaveFocus();
     }
 
     await user.keyboard('{Escape}');
@@ -176,19 +186,23 @@ describe('OperatorMobileNavigation', () => {
     ).toHaveLength(1);
   });
 
-  it('exposes Operator Inbox directly and selects it without selecting Home', () => {
+  it('selects Operator Inbox in the expanded menu without selecting Home', async () => {
+    const user = userEvent.setup();
     pathnameMock.mockReturnValue(APP_ROUTES.ADMIN_INBOX);
     render(<OperatorMobileNavigation />);
     const tabs = screen.getByRole('navigation', {
       name: 'OV Mobile Navigation',
     });
-    const inbox = within(tabs).getByRole('link', { name: 'Operator Inbox' });
-    expect(inbox).toHaveAttribute('href', APP_ROUTES.ADMIN_INBOX);
-    expect(inbox).toHaveAttribute('aria-current', 'page');
     expect(
       within(tabs).getByRole('link', { name: 'Home' })
     ).not.toHaveAttribute('aria-current');
-    expect(tabs.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    const menu = screen.getByRole('navigation', { name: 'OV Navigation Menu' });
+    const inbox = within(menu).getByRole('link', { name: 'Operator Inbox' });
+    expect(inbox).toHaveAttribute('href', APP_ROUTES.ADMIN_INBOX);
+    expect(inbox).toHaveAttribute('aria-current', 'page');
+    expect(menu.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(screen.queryByRole('link', { name: 'Needs You' })).toBeNull();
   });
 

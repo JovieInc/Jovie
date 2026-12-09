@@ -12,6 +12,22 @@ import { tmpdir } from 'node:os';
 import { relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from './lib/child-process.mjs';
+import {
+  assertReferenceContract,
+  COVERAGE_MAP_PATH,
+  DENIED_VERCEL_SKILLS,
+  IMPORT_HAZARD_PATTERNS,
+  REQUIRED_COVERAGE_MAP_PHRASES,
+  REQUIRED_EXECUTED_SKILL_OVERLAYS,
+  REQUIRED_FIND_SKILL_PHRASES,
+  REQUIRED_HANDBOOK_PINS,
+  REQUIRED_OVERLAY_PHRASES,
+  RUNTIME_MAIN_FETCH,
+  VERCEL_LABS_PINS_PATH,
+  WEB_INTERFACE_GAPS_PATH,
+} from './skill-packs/contract.mjs';
+
+export { DENIED_VERCEL_SKILLS } from './skill-packs/contract.mjs';
 
 /** Path segments that host adapters dump duplicate SKILL.md into. */
 export const ADAPTER_SKILL_SEGMENTS = Object.freeze([
@@ -39,123 +55,6 @@ export const APPROVED_VERCEL_SKILLS = Object.freeze({
     skillPath: 'skills/react-best-practices/SKILL.md',
     source: 'vercel-labs/agent-skills',
   }),
-});
-
-const REQUIRED_FIND_SKILL_PHRASES = [
-  'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1',
-  '--owner <owner>',
-  '--skill <exact-skill> --agent claude-code codex -y',
-  'Never use `--global` or `-g`',
-  'Treat `npx skills check` and `npx skills update` as',
-  'Do not use `npx skills add <source> --help`',
-  'vercel-cli-with-tokens',
-  'deploy-to-vercel',
-  'react-native-skills',
-  'react-view-transitions',
-  'writing-guidelines',
-  'Observability Plus',
-  'docs/agent-context/vercel-agent-skills-coverage.md',
-];
-
-const REQUIRED_OVERLAY_PHRASES = [
-  '### Jovie Overrides for Installed Vercel Skills',
-  'use TanStack Query',
-  'Route application calls through `apps/web/lib/ai/sdk.ts`',
-  'boolean-prop guidance as an API-design heuristic',
-  'inline hydration scripts or `suppressHydrationWarning`',
-  'docs/agent-context/vercel-agent-skills-coverage.md',
-  'Observability Plus',
-  'vercel-cli-with-tokens',
-];
-
-export const DENIED_VERCEL_SKILLS = Object.freeze([
-  'vercel-cli-with-tokens',
-  'deploy-to-vercel',
-  'react-native-skills',
-  'vercel-react-native-skills',
-  'react-view-transitions',
-  'vercel-react-view-transitions',
-  'writing-guidelines',
-  'web-design-guidelines',
-  'vercel-optimize',
-]);
-
-const COVERAGE_MAP_PATH = 'docs/agent-context/vercel-agent-skills-coverage.md';
-const VERCEL_LABS_PINS_PATH = 'docs/vendor/vercel-labs/pins.json';
-const WEB_INTERFACE_GAPS_PATH =
-  '.agents/skills/gstack/design-review/references/web-interface-gaps.md';
-
-const REQUIRED_COVERAGE_MAP_PHRASES = [
-  'JOV-6188',
-  'vercel-cli-with-tokens',
-  'deploy-to-vercel',
-  'react-native-skills',
-  'react-view-transitions',
-  'writing-guidelines',
-  'Observability Plus',
-  'Tim-gated',
-  'vercel-react-best-practices',
-  'vercel-composition-patterns',
-  'PUBLIC_SKILL_REGISTRY',
-];
-
-const REQUIRED_HANDBOOK_PINS = [
-  'vercel-labs/web-interface-guidelines',
-  'vercel-labs/writing-guidelines',
-];
-
-const IMPORT_HAZARD_PATTERNS = [
-  {
-    id: 'swr-import',
-    re: /\bfrom\s+['"]swr(?:\/[^'"]*)?['"]|\bfrom\s+['"]@vercel\/swr['"]|\buseSWR(?:Mutation|Subscription)?\b/,
-    message: 'imported skill must not introduce SWR; Jovie uses TanStack Query',
-  },
-  {
-    id: 'printenv-token',
-    re: /printenv\s+VERCEL_TOKEN|grep\s+['"]?VERCEL_TOKEN|grep\s+.*\.env.*VERCEL_TOKEN|VERCEL_TOKEN=\$\(printenv/,
-    message: 'imported skill must not printenv/grep VERCEL_TOKEN from .env',
-  },
-  {
-    id: 'skip-url-verify',
-    re: /skip(?:ping)?\s+(?:deployment\s+)?URL\s+verif|do not verify (?:the )?(?:deployment )?URL|bypass(?:es)? (?:deployment )?URL verif/i,
-    message: 'imported skill must not bypass deployment URL verification',
-  },
-  {
-    id: 'enable-observability-plus',
-    re: /Enable Observability Plus|enable Observability Plus|Observability Plus.{0,40}(?:turn on|enable|upgrade|paid)/i,
-    message:
-      'imported skill must not enable Observability Plus or paid Vercel products',
-  },
-  {
-    id: 'override-design-rules',
-    re: /(?:override|supersede|replace)\s+(?:DESIGN\.md|design-canonical|Jovie design)/i,
-    message: 'imported skill must not override Jovie design rules',
-  },
-  {
-    id: 'expand-task-scope',
-    re: /Implement \*\*all\*\* applicable patterns|do not ask which issues to fix/i,
-    message:
-      'imported skill must not expand task scope beyond the assigned candidate',
-  },
-];
-
-const RUNTIME_MAIN_FETCH =
-  /raw\.githubusercontent\.com\/vercel-labs\/(?:web-interface-guidelines|writing-guidelines)\/main\/command\.md/;
-
-const REQUIRED_EXECUTED_SKILL_OVERLAYS = Object.freeze({
-  'ai-sdk': [
-    '## Jovie Repository Override',
-    '`apps/web/package.json`',
-    'Do not install or upgrade `ai`',
-    '`apps/web/lib/ai/sdk.ts`',
-  ],
-  'vercel-react-best-practices': [
-    '## Jovie Repository Override',
-    'use TanStack Query',
-    'Do not introduce SWR',
-    'Do not add inline hydration scripts',
-    '`suppressHydrationWarning`',
-  ],
 });
 
 export function collectAdapterSkillMarkdown(root) {
@@ -582,6 +481,7 @@ export function evaluateSkillGovernance({ root = process.cwd() } = {}) {
   assertDesignGapFold(root, errors);
   assertNoRuntimeMainFetches(root, errors);
   assertImportHazards(root, lock, errors);
+  assertReferenceContract({ root, lock, computeSkillFolderHash }, errors);
 
   return errors;
 }
@@ -591,9 +491,14 @@ export const GOVERNED_PATH_PREFIXES = Object.freeze([
   '.claude/skills/',
   '.agents/skills/',
   '.claude/rules/gstack.md',
+  'AGENTS.md',
   'skills-lock.json',
   COVERAGE_MAP_PATH,
+  'docs/agent-context/LIBRARY_DOCS.md',
+  'docs/agent-context/vercel-ecosystem',
+  'docs/vendor/vercel/',
   'docs/vendor/vercel-labs/',
+  'scripts/skill-packs/',
   'scripts/skill-governance-guard',
 ]);
 

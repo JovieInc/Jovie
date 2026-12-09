@@ -3,9 +3,7 @@ import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useSidebar } from '@/components/shell/SidebarContext';
 import { APP_ROUTES } from '@/constants/routes';
-import { NEW_CHAT_REQUESTED_EVENT } from '@/lib/chat/new-chat-intent';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
   mockUseChatConversationsQuery,
@@ -36,28 +34,28 @@ function readWebSource(sourcePath: string): string {
   return readFileSync(resolve(webRoot, sourcePath), 'utf8');
 }
 
-function CollapseFixture() {
-  const { toggleSidebar } = useSidebar();
-  return (
-    <button type='button' onClick={toggleSidebar}>
-      Toggle Fixture Rail
-    </button>
-  );
-}
+describe('shell sidebar IA workspace', () => {
+  it('exposes ov-shell-nav when workspace is ov', () => {
+    renderDashboardNav({ renderFn: render, workspace: 'ov' });
+    expect(screen.getByTestId('ov-shell-nav')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-nav')).not.toBeInTheDocument();
+  });
+});
 
 describe('Linear-scale density (founder lock 2026-09-25)', () => {
-  it('retains creation and destination order when the shared header owns Home', () => {
+  it('retains ship rail order when the shared header owns Home (JOV-16959)', () => {
     renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
     const destinations = Array.from(
       document.querySelectorAll('[data-navigation-item-id]')
     ).map(element => element.getAttribute('data-navigation-item-id'));
     expect(destinations).toEqual([
-      'chat',
+      'home',
+      'tasks',
       'library',
       'audience',
       'presence',
-      'tasks',
     ]);
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 });
 
@@ -68,29 +66,6 @@ describe('DashboardNav route warming', () => {
     resetDashboardNavTestMocks();
   });
 
-  it.each([false, true])(
-    'starts a fresh chat only for same-tab activation (header owns inbox: %s)',
-    headerOwnsInbox => {
-      const requested = vi.fn();
-      globalThis.addEventListener(NEW_CHAT_REQUESTED_EVENT, requested);
-      try {
-        renderDashboardNav({ renderFn: render, headerOwnsInbox });
-        const newChat = screen.getByRole('link', { name: 'New Chat' });
-        fireEvent.click(newChat, { metaKey: true });
-        fireEvent.click(newChat, { ctrlKey: true });
-        fireEvent.click(newChat, { shiftKey: true });
-        expect(requested).not.toHaveBeenCalled();
-
-        fireEvent.click(newChat, { detail: 0 });
-        expect(requested).toHaveBeenCalledTimes(1);
-        fireEvent.click(newChat, { detail: 1 });
-        expect(requested).toHaveBeenCalledTimes(2);
-      } finally {
-        globalThis.removeEventListener(NEW_CHAT_REQUESTED_EVENT, requested);
-      }
-    }
-  );
-
   it('does not fetch sidebar history when the Chat header owns history', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
     renderDashboardNav({ renderFn: render });
@@ -100,7 +75,7 @@ describe('DashboardNav route warming', () => {
     });
   });
 
-  it('keeps history out of Settings while preserving New Chat on Work', () => {
+  it('keeps history out of Settings and on Work without a sidebar chat row', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.SETTINGS);
     const settings = renderDashboardNav({ renderFn: render });
     expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
@@ -110,7 +85,7 @@ describe('DashboardNav route warming', () => {
     expect(
       screen.getByRole('button', { name: 'Chat History' })
     ).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('link', { name: 'New Chat' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
   it('leaves home attention to the brand row and retains destinations', () => {
@@ -138,29 +113,21 @@ describe('DashboardNav route warming', () => {
       headerOwnsInbox: true,
     });
     expect(document.querySelector('[data-inbox-attention]')).toBeNull();
-    // The header bell is the Home entry, so the rail's Home row goes too;
-    // every other destination is retained.
-    expect(destinations()).toEqual(
-      retained.filter(destination => destination.href !== APP_ROUTES.DASHBOARD)
+    expect(screen.getByRole('link', { name: /^Home$/ })).toHaveAttribute(
+      'href',
+      APP_ROUTES.DASHBOARD
     );
-    expect(
-      screen.queryByRole('link', { name: /^Home$/ })
-    ).not.toBeInTheDocument();
-    expect(document.querySelector('[data-sidebar-search-divider]')).toBeNull();
+    expect(document.querySelector('[data-sidebar-search-slot]')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
-  it('gives New Chat a labeled row on the icon column when the header owns Home and search', () => {
+  it('omits the sidebar command slot when the header owns Home and inbox', () => {
     renderDashboardNav({
       renderFn: render,
       headerOwnsInbox: true,
     });
-    // The command slot used to hold a lone "+" here, leaving an empty row.
     expect(document.querySelector('[data-sidebar-search-slot]')).toBeNull();
-    const createSection = document.querySelector('[data-nav-section="create"]');
-    expect(createSection).toBeInTheDocument();
-    const newChat = screen.getByRole('link', { name: 'New Chat' });
-    expect(createSection).toContainElement(newChat);
-    expect(newChat).toHaveTextContent('New Chat');
+    expect(document.querySelector('[data-nav-section="create"]')).toBeNull();
   });
 
   it('keeps the divider when a search surface precedes navigation actions', () => {
@@ -177,50 +144,25 @@ describe('DashboardNav route warming', () => {
   it('does not full-prefetch customer routes on mount', () => {
     renderDashboardNav({
       renderFn: render,
+      headerOwnsInbox: true,
     });
 
-    for (const label of ['New Chat', 'Work', 'Audience', 'Profile', 'Tasks']) {
+    for (const label of ['Home', 'Work', 'Audience', 'Profile', 'Tasks']) {
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'data-prefetch',
         'false'
       );
     }
     // Exact "Home" is the nav row only; the rail bell uses a qualified name.
-    const homeLinks = screen.getAllByRole('link', { name: /^Home$/ });
-    expect(homeLinks).toHaveLength(1);
-    for (const link of homeLinks) {
-      expect(link).toHaveAttribute('data-prefetch', 'false');
-    }
-    const attention = document.querySelector('[data-inbox-attention]');
-    expect(attention).toHaveAttribute('data-prefetch', 'false');
+    expect(screen.getByRole('link', { name: /^Home$/ })).toHaveAttribute(
+      'data-prefetch',
+      'false'
+    );
     for (const label of ['Library', 'Links', 'Contacts', 'Calendar']) {
       expect(
         screen.queryByRole('link', { name: label })
       ).not.toBeInTheDocument();
     }
-  });
-
-  it('acknowledges New Chat immediately while retaining authenticated content', () => {
-    mockUsePathname.mockReturnValue(APP_ROUTES.DASHBOARD);
-    renderDashboardNav({
-      renderFn: render,
-      children: (
-        <main data-testid='authenticated-route-content'>Current route</main>
-      ),
-    });
-
-    const newChat = screen.getByRole('link', { name: 'New Chat' });
-    newChat.addEventListener('click', event => event.preventDefault());
-    fireEvent.click(newChat);
-
-    expect(newChat).toHaveAttribute('aria-busy', 'true');
-    expect(newChat).toHaveAttribute('data-navigation-item-id', 'chat');
-    expect(newChat).toHaveAttribute('data-navigation-pending', 'true');
-    expect(newChat).toHaveClass('size-6', 'opacity-70');
-    expect(newChat.parentElement).toHaveAttribute('data-sidebar-search-slot');
-    expect(screen.getByTestId('authenticated-route-content')).toHaveTextContent(
-      'Current route'
-    );
   });
 
   it('acknowledges a sidebar destination on click without changing row geometry', () => {
@@ -261,7 +203,7 @@ describe('DashboardNav route warming', () => {
     }
   });
 
-  it.each(['chat', 'home'] as const)(
+  it.each(['home'] as const)(
     'clears a stalled %s acknowledgment and accepts a retry without replacing the source content',
     itemId => {
       vi.useFakeTimers();
@@ -293,8 +235,8 @@ describe('DashboardNav route warming', () => {
 
   it('clears a pending acknowledgment immediately when connectivity is lost', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.DASHBOARD);
-    renderDashboardNav({ renderFn: render });
-    const link = screen.getByRole('link', { name: 'New Chat' });
+    renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
+    const link = screen.getByRole('link', { name: 'Work' });
     link.addEventListener('click', event => event.preventDefault());
     fireEvent.click(link);
     expect(link).toHaveAttribute('aria-busy', 'true');
@@ -356,101 +298,6 @@ describe('DashboardNav route warming', () => {
     ).toHaveAccessibleName('Home — notifications');
   });
 
-  // JOV-6181: the rail's New Chat affordance must never carry the terminal
-  // label fade — on the compact create treatment it sheared the trailing "t"
-  // ("Chat" -> "Cha") with rail space free. The canonical rail renders the
-  // action icon-only inside the search slot; this walks the real production
-  // tree so any future labelled New Chat row stays unmasked.
-  it('keeps the New Chat affordance unmasked in the production rail', () => {
-    const { container } = renderDashboardNav({ renderFn: render });
-
-    const newChatAction = screen.getByRole('link', { name: 'New Chat' });
-    expect(newChatAction).toBeInTheDocument();
-    expect(newChatAction).toHaveAttribute('aria-label', 'New Chat');
-    expect(newChatAction.className).toContain('focus-visible:ring-inset');
-    expect(newChatAction.closest('nav')?.className).not.toContain(
-      'transform-gpu'
-    );
-    expect(newChatAction.closest('nav')?.className).toContain('overflow-clip');
-    expect(newChatAction.closest('nav')?.className).toContain(
-      'overflow-anchor-none'
-    );
-    const commandSlot = newChatAction.closest('[data-sidebar-search-slot]');
-    expect(commandSlot?.className).toContain('lg:overflow-hidden');
-    // The slot sits on the sidebar column: no private margin beside nav rows.
-    expect(commandSlot?.className).not.toMatch(/(^|\s)mx-\d/);
-
-    const nav = container.querySelector('nav');
-    expect(nav).not.toBeNull();
-    for (const el of Array.from(nav?.querySelectorAll('*') ?? [])) {
-      if (el.textContent?.trim() === 'New Chat') {
-        expect(el.className).not.toContain('mask-image');
-      }
-    }
-  });
-
-  it('retains New Chat while secondary commands leave collapsed keyboard and AX navigation', () => {
-    const view = renderDashboardNav({
-      renderFn: render,
-      sidebarProps: { defaultOpen: false },
-      navChildren: <button type='button'>Search fixture</button>,
-    });
-    const create = view.getByRole('link', { name: 'New Chat' });
-    expect(create.closest('[inert], [aria-hidden="true"]')).toBeNull();
-    expect(view.queryByRole('button', { name: 'Search fixture' })).toBeNull();
-    const secondary = view.container.querySelector(
-      '[data-sidebar-search-slot] > [inert]'
-    );
-    expect(secondary).toHaveAttribute('aria-hidden', 'true');
-    expect(
-      secondary?.querySelector('[data-navigation-item-id="home"]')
-    ).not.toBeNull();
-  });
-
-  it('keeps the one canonical action at the top in expanded and compact modes', () => {
-    const view = renderDashboardNav({ renderFn: render });
-    const expanded = screen.getByRole('link', { name: 'New Chat' });
-    expect(expanded).toHaveAttribute('href', APP_ROUTES.CHAT);
-    expect(expanded.parentElement).toHaveAttribute('data-sidebar-search-slot');
-    expect(
-      document.querySelector(
-        '[data-sidebar-search-slot] a[aria-label="New Chat"]'
-      )
-    ).toBe(expanded);
-    expect(
-      screen.queryByRole('button', { name: 'Filter Unread Chats' })
-    ).toBeNull();
-    view.unmount();
-    renderDashboardNav({
-      renderFn: render,
-      sidebarProps: { defaultOpen: false },
-    });
-    const compact = screen.getByRole('link', { name: 'New Chat' });
-    expect(compact.closest('[data-sidebar-search-slot]')).not.toBeNull();
-    expect(compact).toHaveAttribute('href', expanded.getAttribute('href'));
-  });
-
-  it('preserves the mounted action and focus through sidebar changes', () => {
-    renderDashboardNav({ renderFn: render, children: <CollapseFixture /> });
-    const create = screen.getByRole('link', { name: 'New Chat' });
-    create.focus();
-    expect(create).toHaveFocus();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Toggle Fixture Rail' })
-    );
-    const compact = screen.getByRole('link', { name: 'New Chat' });
-    expect(compact.closest('[data-sidebar-search-slot]')).not.toBeNull();
-    expect(compact).toBe(create);
-    expect(compact).toHaveFocus();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Toggle Fixture Rail' })
-    );
-    const expanded = screen.getByRole('link', { name: 'New Chat' });
-    expect(expanded.parentElement).toHaveAttribute('data-sidebar-search-slot');
-    expect(expanded).toBe(create);
-    expect(expanded).toHaveFocus();
-  });
-
   it('imports sidebar chrome from the modular sidebar specifier', () => {
     const source = readWebSource(
       'components/features/dashboard/dashboard-nav/DashboardNav.tsx'
@@ -460,20 +307,21 @@ describe('DashboardNav route warming', () => {
   });
 });
 
-it('keeps Home alongside the three workspace destinations on the Pen rail', async () => {
+it('keeps direct Chat access above the existing Pen rail destinations', () => {
   renderDashboardNav({
     renderFn: render,
     headerOwnsInbox: true,
     penRail: true,
   });
-  // The Chat row loads with the Pen rail, not with the shared shell.
-  await screen.findByRole('link', { name: 'Chat' });
+  expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute(
+    'href',
+    APP_ROUTES.CHAT
+  );
   expect(
     screen
       .getAllByRole('link')
       .map(link => link.getAttribute('data-navigation-item-id'))
-  ).toEqual(['chat', 'home', 'library', 'audience', 'presence', 'tasks']);
-  // Search lives in the top bar (HeaderSearchField), not the sidebar.
+  ).toEqual(['chat', 'home', 'tasks', 'library', 'audience', 'presence']);
   expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });

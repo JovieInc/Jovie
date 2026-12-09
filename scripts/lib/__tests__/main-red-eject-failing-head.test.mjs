@@ -306,7 +306,10 @@ describe('wake fan-out wiring (2026-10-31 installation 112037986 exhaustion)', (
       'auto-ready-agent-drafts.yml',
       "branches-ignore: [main, 'gh-readonly-queue/**']",
     ],
-    ['fleet-rules-evidence.yml', "branches-ignore: ['gh-readonly-queue/**']"],
+    [
+      'fleet-rules-ready-rerun.yml',
+      "branches-ignore: ['gh-readonly-queue/**']",
+    ],
     ['lane-fix-relay.yml', "branches-ignore: ['gh-readonly-queue/**']"],
   ])('%s filters wakes by head branch', (file, line) => {
     expect(wf(file)).toContain(line);

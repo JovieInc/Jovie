@@ -11,7 +11,8 @@ interface StreamdownMockProps {
   readonly children?: React.ReactNode;
 }
 
-vi.mock('streamdown', () => ({
+vi.mock('streamdown', async importOriginal => ({
+  ...(await importOriginal<typeof import('streamdown')>()),
   Streamdown: ({ children, ...props }: StreamdownMockProps) =>
     React.createElement(
       'div',

@@ -42,6 +42,7 @@ jobs:
       due: ${{ steps.due.outputs.due }}
       bucket: ${{ steps.bucket.outputs.bucket }}
       reason: ${{ steps.launch.outputs.reason }}
+      launches: ${{ steps.launch.outputs.launches }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,6 +106,7 @@ jobs:
           WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           DREAM_REASON: ${{ github.event_name == 'workflow_dispatch' && 'manual' || needs.gate.outputs.reason }}
+          DREAM_LAUNCHES: ${{ github.event_name == 'push' && needs.gate.outputs.launches || '[]' }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           # A missing credential is a visible failure, never a silent skip.

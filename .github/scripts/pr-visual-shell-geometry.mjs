@@ -12,7 +12,9 @@ const SELECTORS = {
     '[data-testid="settings-shell-content"] h1',
     '[data-testid="chat-empty-state-greeting-text"]',
   ],
-  content: ['[data-testid="app-shell-scroll"]'],
+  // Measure the shared wrapper before route padding. Table surfaces
+  // intentionally remove the inline inset from their scrolling content.
+  content: ['[data-app-shell-content-inset="true"]'],
   primaryAction: [
     '[data-shell-primary-action] :is(button, a[href], [role="button"])',
     '[data-testid="settings-shell-content"] div:has(> h1) :is(button, a[href], [role="button"])',
@@ -112,6 +114,39 @@ const METRICS = {
   contentLeft: screen => screen.boxes.content?.x,
 };
 
+/**
+ * Landmarks every captured app screen must expose at each viewport. The
+ * mobile sidebar is a hidden drawer and the primary action is an optional
+ * hidden control, so they are never required: a null there is recorded, not
+ * drift. A null on a required landmark IS drift — parity across screens is
+ * measured, never assumed from empty captures (JOV-16595).
+ */
+export const REQUIRED_LANDMARKS = Object.freeze({
+  desktop: ['sidebar', 'header', 'title', 'content'],
+  mobile: ['header', 'title', 'content'],
+});
+
+/**
+ * Parity verdict for a capture, from per-viewport coverage (and, at the
+ * report level, the app scope): 'measured' = every captured viewport compared
+ * two populated same-mode screens; 'unproven' = app screens were in scope but
+ * fewer than two populated screens exist, so silence would be a vacuous pass;
+ * 'not-applicable' = no app screens were captured or requested.
+ *
+ * @param {{
+ *   coverage?: Record<string, { status?: string }>,
+ *   appScope?: { requested?: number, captured?: number },
+ * }} [params]
+ */
+export function parityVerdict({ coverage = {}, appScope } = {}) {
+  const statuses = Object.values(coverage).map(info => info?.status);
+  if (statuses.length === 0)
+    return (appScope?.requested ?? 0) > 0 ? 'unproven' : 'not-applicable';
+  return statuses.every(status => status === 'compared')
+    ? 'measured'
+    : 'unproven';
+}
+
 /** Pairwise comparisons keep the result independent of route selection order. */
 export function compareShellGeometry(screens) {
   const drift = [];
@@ -120,6 +155,17 @@ export function compareShellGeometry(screens) {
       a.viewport.localeCompare(b.viewport) || a.route.localeCompare(b.route)
   );
   for (const [index, screen] of sorted.entries()) {
+    for (const landmark of REQUIRED_LANDMARKS[screen.viewport] ?? []) {
+      if (!screen.boxes?.[landmark]) {
+        drift.push({
+          viewport: screen.viewport,
+          routes: [screen.route],
+          metric: `${landmark}.requiredMissing`,
+          values: [null],
+          delta: null,
+        });
+      }
+    }
     for (const [landmark, box] of Object.entries(screen.boxes)) {
       if (!box) continue;
       const delta = Math.abs(box.x - 4 * Math.round(box.x / 4));
@@ -153,7 +199,39 @@ export function compareShellGeometry(screens) {
       }
     }
   }
-  return { ok: drift.length === 0, drift };
+  // Per-viewport comparability: pairwise parity only means something between
+  // two populated same-mode screens. Fewer than two populated screens is
+  // insufficient coverage, never a passing parity result.
+  const coverage = Object.fromEntries(
+    [...new Set(sorted.map(screen => screen.viewport))].sort().map(viewport => {
+      const captured = sorted.filter(screen => screen.viewport === viewport);
+      const populated = captured.filter(screen =>
+        (REQUIRED_LANDMARKS[viewport] ?? []).every(
+          landmark => screen.boxes?.[landmark]
+        )
+      );
+      return [
+        viewport,
+        {
+          captured: captured.length,
+          populated: populated.length,
+          status:
+            populated.length >= 2
+              ? 'compared'
+              : captured.length === 0
+                ? 'absent'
+                : 'insufficient',
+        },
+      ];
+    })
+  );
+  const parity = parityVerdict({ coverage });
+  return {
+    ok: parity !== 'unproven' && drift.length === 0,
+    parity,
+    drift,
+    coverage,
+  };
 }
 
 export async function writeShellGeometry({
@@ -173,17 +251,37 @@ export async function writeShellGeometry({
       // paths. They do not export shell landmark geometry.
       pen: { status: 'no Pen measurement' },
     }));
+  // Requested vs captured app routes: app routes in scope with zero captured
+  // app screens must never read as a clean parity report.
+  const appScope = {
+    requested: new Set(
+      captures
+        .filter(capture => String(capture.route).startsWith('/app/'))
+        .map(capture => capture.route)
+    ).size,
+    captured: new Set(
+      screens
+        .filter(screen => String(screen.route).startsWith('/app/'))
+        .map(screen => screen.route)
+    ).size,
+  };
+  const { drift, coverage } = compareShellGeometry(screens);
+  const parity = parityVerdict({ coverage, appScope });
   await writeFile(
     join(outDir, 'shell-geometry.json'),
     JSON.stringify(
       {
         schema: 'jovie.shell-geometry/v1',
-        enforcement: 'report-only',
+        enforcement: 'ratchet',
         sourceSha: exactHead,
         browser: { name: 'chromium', version: browserVersion },
         viewports,
         screens,
-        ...compareShellGeometry(screens),
+        appScope,
+        parity,
+        ok: parity !== 'unproven' && drift.length === 0,
+        drift,
+        coverage,
       },
       null,
       2

@@ -7,8 +7,10 @@ export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
   'apps/web/components/jovie/components/ChatOpsDataCard.tsx',
   'apps/web/components/jovie/tool-ui.stories.tsx',
   'apps/web/components/jovie/tool-ui.tsx',
+  'apps/web/lib/chat/markdoc.ts',
   'apps/web/lib/chat/tool-events.ts',
   'apps/web/lib/chat/tool-ui-registry.ts',
+  'apps/web/lib/markdown/streamdown-config.ts',
   'apps/web/lib/ovie/ops-card.ts',
   'apps/web/lib/ovie/summer-chart-cards.server.ts',
   'apps/web/lib/ovie/summer-chart-cards.ts',
@@ -35,6 +37,9 @@ export const FLEET_ROOM_CAPTURE_FILES = new Set([
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
   '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
+  'apps/web/components/features/dashboard/organisms/LiquidGlassMenu.tsx',
+  'apps/web/components/features/opportunity-inbox/HomeSetupComplete.tsx',
+  'apps/web/components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
@@ -72,4 +77,12 @@ export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
+]);
+
+export const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
+  'apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
+  'apps/web/lib/release-tasks/types.ts',
+  'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);

@@ -4,7 +4,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { formatPenRefs, main, resolvePenRefs } from './pen-refs.mjs';
+import {
+  exitCodeForPenRefsResult,
+  formatPenRefs,
+  includesHomepagePenCustodyContext,
+  main,
+  resolvePenRefs,
+} from './pen-refs.mjs';
 
 const sha = buf => createHash('sha256').update(buf).digest('hex');
 
@@ -87,7 +93,11 @@ test('changed home source resolves the locked, hash-verified still', () => {
   assert.equal(gate.locked, true);
   assert.equal(gate.stills[0].ok, true);
   assert.ok(r.refs.some(x => x.kind === 'golden-path' && x.nodeId === 'cukwe'));
-  assert.match(formatPenRefs(r), /Open every still above/);
+  assert.equal(includesHomepagePenCustodyContext(r), true);
+  const text = formatPenRefs(r);
+  assert.match(text, /Optional: open stills/);
+  assert.match(text, /jovie-homepage-live\.pen/);
+  assert.match(text, /\bcukwe\b/);
 });
 
 test('an edited still fails closed as broken', () => {
@@ -123,6 +133,13 @@ test('a route with no locked design is unlocked, never silently ok', () => {
     resolvePenRefs({ bindings, goldenPath, surfaces: ['nope'], root }).verdict,
     'unlocked'
   );
+});
+
+test('unlocked exits 0 unless --require-lock', () => {
+  const unlocked = { verdict: 'unlocked' };
+  assert.equal(exitCodeForPenRefsResult(unlocked), 0);
+  assert.equal(exitCodeForPenRefsResult(unlocked, true), 2);
+  assert.equal(exitCodeForPenRefsResult({ verdict: 'broken' }, true), 1);
 });
 
 test('nothing UI-bound changed is ok', () => {
