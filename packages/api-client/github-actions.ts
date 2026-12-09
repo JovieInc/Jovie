@@ -62,6 +62,11 @@ export function createGitHubActionsClient({
   ...options
 }: ActionsOptions) {
   let remainingWaitMs = maxWaitMs;
+  const waitForRetry = async (ms: number) => {
+    remainingWaitMs -= ms;
+    if (ms >= 1000) onWait?.(ms);
+    await sleep(ms);
+  };
   const github = createGitHubClient({
     ...options,
     now,
@@ -72,9 +77,7 @@ export function createGitHubActionsClient({
           retryAt: now() + ms,
         });
       }
-      remainingWaitMs -= ms;
-      if (ms >= 1000) onWait?.(ms);
-      await sleep(ms);
+      await waitForRetry(ms);
     },
   });
   const request = (
@@ -102,19 +105,34 @@ export function createGitHubActionsClient({
     if (response.status !== 302 || !location) return null;
     const url = new URL(location);
     if (url.protocol !== 'https:' || url.username || url.password) return null;
-    const archive = await transport(url, {
-      redirect: 'error',
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!archive.ok || !archive.body) return null;
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    for await (const chunk of archive.body) {
-      size += chunk.length;
-      if (size > 64 * 1024) return null;
-      chunks.push(chunk);
+    for (const delay of [0, 1000, 3000]) {
+      if (delay > remainingWaitMs) break;
+      if (delay) await waitForRetry(delay);
+      try {
+        const archive = await transport(url, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (archive.status >= 500) {
+          await archive.body?.cancel();
+          continue;
+        }
+        if (!archive.ok || !archive.body) return null;
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        for await (const chunk of archive.body) {
+          size += chunk.length;
+          if (size > 64 * 1024) return null;
+          chunks.push(chunk);
+        }
+        return Buffer.concat(chunks);
+      } catch {
+        continue;
+      }
     }
-    return Buffer.concat(chunks);
+    throw new ApiError('exhausted', 'github', 'artifact storage unavailable', {
+      failure: 'transient',
+    });
   }
 
   return { request, downloadArtifact };

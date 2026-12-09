@@ -134,6 +134,39 @@ function fakeGitHub(respond, options = {}) {
   };
 }
 
+test('signed download retries transport without spending more GitHub REST calls', async () => {
+  const { calls, verify } = fakeGitHub(({ path }, count) => {
+    if (path === '/signed' && count === 1) throw new Error('connection reset');
+    if (path === '/signed' && count === 2)
+      return new Response(null, { status: 503 });
+  });
+  assert.equal(await verify(), 0);
+  const storage = calls.filter(call => call.path === '/signed');
+  assert.deepEqual(
+    storage.map(call => call.at - storage[0].at),
+    [0, 1000, 4000]
+  );
+  assert.ok(storage.every(call => !call.headers.has('authorization')));
+  assert.equal(
+    calls.filter(call => call.path === 'artifacts/86/zip').length,
+    1
+  );
+});
+
+test('signed storage outage defers, but missing storage evidence fails', async () => {
+  const outage = fakeGitHub(
+    ({ path }) =>
+      path === '/signed' ? new Response(null, { status: 503 }) : null,
+    { maxWaitMs: 1000 }
+  );
+  assert.equal(await outage.verify(), 76);
+  assert.equal(outage.calls.filter(call => call.path === '/signed').length, 2);
+  const missing = fakeGitHub(({ path }) =>
+    path === '/signed' ? new Response(null, { status: 404 }) : null
+  );
+  assert.equal(await missing.verify(), 1);
+});
+
 test('one dispatch, one status read, one receipt listing and one download API call on a fast run', async () => {
   const { calls, verify } = fakeGitHub();
   assert.equal(await verify(), 0);
