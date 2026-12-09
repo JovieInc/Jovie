@@ -115,16 +115,19 @@ test('CI-exempt branches and authors are exempt locally', () => {
 
 test('end to end: stacked branch counts only against its parent when JOVIE_PR_BASE is set', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-size-local-'));
+  const {
+    GITHUB_EVENT_PATH: _eventPath,
+    GITHUB_BASE_REF: _baseRef,
+    ...baseEnv
+  } = process.env;
   const env = {
-    ...process.env,
+    ...baseEnv,
     GIT_AUTHOR_NAME: 't',
     GIT_AUTHOR_EMAIL: 't@example.com',
     GIT_COMMITTER_NAME: 't',
     GIT_COMMITTER_EMAIL: 't@example.com',
     JOVIE_PR_SIZE_GH: '0',
   };
-  delete env.GITHUB_EVENT_PATH;
-  delete env.GITHUB_BASE_REF;
   const git = (...a) =>
     execFileSync(
       'git',
