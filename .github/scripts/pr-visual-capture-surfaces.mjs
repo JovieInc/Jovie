@@ -21,6 +21,7 @@ import {
   FACE_APPROVALS_CAPTURE_ROUTE,
 } from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
+import { marketingLandingCaptureRoute } from './pr-visual-marketing-landing-capture.mjs';
 import {
   NATIVE_UI_FILE,
   nativeVisualSurfacesForFile,
@@ -68,8 +69,6 @@ const VALUES_CAPTURE_FILES = new Set([
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
-const BOOK_FILE =
-  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
@@ -454,7 +453,8 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
+    else if (marketingLandingCaptureRoute(file))
+      routes.add(marketingLandingCaptureRoute(file));
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))

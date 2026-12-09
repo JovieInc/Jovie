@@ -1,15 +1,5 @@
 // @coverage-via apps/web/tests/unit/pay/pay-landing-system-b-source.test.tsx
 import {
-  Calendar,
-  Mail,
-  MapPin,
-  QrCode,
-  Scan,
-  Send,
-  Store,
-  Users,
-} from 'lucide-react';
-import {
   MarketingContainer,
   MarketingHero,
   MarketingPageShell,
@@ -97,19 +87,16 @@ function TipsHero() {
 
 const STEPS = [
   {
-    icon: QrCode,
     title: 'Get your QR code',
     description:
       'We generate a unique QR code linked to your Jovie profile. Print it for a tip jar, a counter, or a table, anywhere someone is ready to pay you.',
   },
   {
-    icon: Scan,
     title: 'They scan and pay',
     description:
       'Someone scans the code, pays in seconds, and lands on your profile. No app download required. Works with any phone camera.',
   },
   {
-    icon: Mail,
     title: "You get their email, they get what's next",
     description:
       'You capture their contact info. They get an automatic thank-you with links to whatever you want them to see next.',
@@ -152,11 +139,7 @@ function HowItWorksSection() {
                 {/* Order is carried by the <ol>; the count stays in the DOM for
                     assistive tech and is never visible text. */}
                 <span className='sr-only'>Step {i + 1}</span>
-                <step.icon
-                  className='h-6 w-6 text-secondary-token'
-                  aria-hidden='true'
-                />
-                <h3 className='mt-5 text-balance text-lg font-medium tracking-tight text-primary-token'>
+                <h3 className='text-balance text-lg font-medium tracking-tight text-primary-token'>
                   {step.title}
                 </h3>
                 <p className='mt-3 text-sm leading-relaxed text-secondary-token'>
@@ -177,22 +160,19 @@ function HowItWorksSection() {
 
 const BENEFITS = [
   {
-    icon: Users,
-    title: 'Every payment becomes a contact',
+    title: 'Give fans a way to support you',
     description:
-      'Stop losing people after the moment passes. Every payment automatically captures their contact info so you can keep the conversation going.',
+      'Share your Jovie QR code or profile. Fans can open your Venmo link or, where available, tip by card.',
   },
   {
-    icon: Send,
-    title: 'Auto thank-you with your links',
+    title: 'Thank-you links you choose',
     description:
-      'The moment they pay, they receive a personalized thank-you with links to whatever matters most, your music, your site, or your next release.',
+      'When you set it up, supporters can get a thank-you with links to your music, site, or next release.',
   },
   {
-    icon: MapPin,
-    title: 'See who paid you and where',
+    title: 'Simple handoff',
     description:
-      'Track every payment by location and time. Know which places and moments bring in your biggest supporters.',
+      'One QR or profile link at the counter or on stage. No extra app for them to install.',
   },
 ] as const;
 
@@ -231,11 +211,7 @@ function BenefitsSection() {
                 key={benefit.title}
                 className='homepage-surface-card flex flex-col rounded-[1rem] p-7'
               >
-                <benefit.icon
-                  className='h-5 w-5 text-secondary-token'
-                  aria-hidden='true'
-                />
-                <h3 className='mt-5 text-base font-medium tracking-tight text-primary-token'>
+                <h3 className='text-balance text-base font-medium tracking-tight text-primary-token'>
                   {benefit.title}
                 </h3>
                 <p className='mt-3 text-sm leading-relaxed text-secondary-token'>
@@ -256,13 +232,13 @@ function BenefitsSection() {
 
 const USE_CASES = [
   // ui-casing-allow: marketing display label
-  { icon: Store, label: 'Market stalls' },
+  'Market stalls',
   // ui-casing-allow: marketing display label
-  { icon: Users, label: 'Service providers' },
+  'Service providers',
   // ui-casing-allow: marketing display label
-  { icon: Calendar, label: 'Live events' },
+  'Live events',
   // ui-casing-allow: marketing display label
-  { icon: Scan, label: 'Pop-up shops' },
+  'Pop-up shops',
 ] as const;
 
 function SocialProofSection() {
@@ -294,22 +270,16 @@ function SocialProofSection() {
             </div>
           </div>
 
-          <div className='homepage-section-stack grid grid-cols-2 gap-4 sm:grid-cols-4'>
-            {USE_CASES.map(uc => (
-              <div
-                key={uc.label}
-                className='homepage-surface-card flex flex-col items-center gap-3 rounded-[1rem] p-6'
+          <ul className='homepage-section-stack grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2'>
+            {USE_CASES.map(label => (
+              <li
+                key={label}
+                className='border-t border-subtle pt-3 text-sm font-medium text-primary-token'
               >
-                <uc.icon
-                  className='h-5 w-5 text-secondary-token'
-                  aria-hidden='true'
-                />
-                <span className='text-sm font-medium text-primary-token'>
-                  {uc.label}
-                </span>
-              </div>
+                {label}
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </MarketingContainer>
     </section>
