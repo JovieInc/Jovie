@@ -138,6 +138,16 @@ export function resolvePenRefs({
   return { schema: PEN_REFS_SCHEMA, verdict, refs, missing, broken };
 }
 
+/** Homepage Pen custody note when merge-gate or golden-path refs touch `/`. */
+export function includesHomepagePenCustodyContext(result) {
+  return result.refs.some(
+    ref =>
+      (ref.kind === 'merge-gate' && ref.route === '/') ||
+      (ref.kind === 'golden-path' &&
+        (ref.surface === 'landing/homepage' || ref.nodeId === 'cukwe'))
+  );
+}
+
 export function formatPenRefs(result) {
   const lines = [];
   if (result.refs.length === 0 && result.missing.length === 0)
@@ -183,6 +193,14 @@ export function formatPenRefs(result) {
       'No locked Pen design for affected routes. Invariants-first code may proceed;',
       'use --require-lock to fail closed for parity-only work.'
     );
+  if (includesHomepagePenCustodyContext(result)) {
+    lines.push(
+      '',
+      'Homepage Pen custody: edit jovie-homepage-live.pen (profile jovie-canonical).',
+      'DSC-19 target frame cukwe: docs/design-system/pen-accepted/homepage.json + golden-path still.',
+      'Pen Diff merge-gate stills: home-canonical-v3 in pen-bindings.json until Tim re-locks after hero ship.'
+    );
+  }
   return lines.join('\n');
 }
 

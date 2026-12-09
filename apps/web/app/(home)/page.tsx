@@ -174,6 +174,8 @@ function HomePageShell({ children }: { readonly children: React.ReactNode }) {
   );
 }
 
+/** marketing-assembler:marketing-page */
+
 /**
  * The homepage leads with "Make your work easy to find." (Tim, 2026-11-29;
  * ICP agnostic like every general page) and tells one editorial story: the profile at

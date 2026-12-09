@@ -73,12 +73,12 @@ export const CANONICAL_WEB_SURFACE_OWNERSHIP = {
   },
   'dashboard-releases': {
     liveSourcePaths: [
-      'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
-      'apps/web/app/app/(shell)/dashboard/releases/ReleasesPageClient.tsx',
+      'apps/web/app/app/(shell)/library/page.tsx',
+      'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
       'apps/web/app/app/(shell)/dashboard/releases/ReleaseCatalogPageClient.tsx',
       'apps/web/components/features/demo/DemoReleasesExperience.tsx',
     ],
-    requiredTokens: ['ShellReleasesView', 'ReleasesPageClient'],
+    requiredTokens: ['ShellReleasesView', 'ReleaseCatalogPageClient'],
     forbiddenTokens: [],
     registryOwnerNeedle: 'ShellReleasesView',
     moleculeOwners: ['ShellReleasesView'],

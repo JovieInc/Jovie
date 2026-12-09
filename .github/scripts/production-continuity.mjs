@@ -4,20 +4,21 @@ import { appendFileSync } from 'node:fs';
 import { appendFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { readJson as readObservedJson } from '../../scripts/lib/github-json-read.mjs';
+import { prodDeployPausedSkipFromEnv } from './prod-deploy-paused-env.mjs';
+import { continuityEndpointObservations } from './prod-deploy-paused-observation.mjs';
 import { readMainArrival } from './production-continuity-arrival.mjs';
+import {
+  DEFAULT_TARGETS,
+  parseTargets,
+} from './production-continuity-targets.mjs';
+
+export {
+  DEFAULT_TARGETS,
+  parseTargets,
+} from './production-continuity-targets.mjs';
 
 export const CONTINUITY_SCHEMA = 'jovie-production-continuity/v1';
 export const DEFAULT_TIMEOUT_MS = 10_000;
-export const DEFAULT_TARGETS = Object.freeze([
-  {
-    id: 'jovie-production',
-    url: 'https://jov.ie/api/health/build-info',
-  },
-  {
-    id: 'summer-production',
-    url: 'https://summer.jov.ie/runtime/v1/health',
-  },
-]);
 
 const exactMoney = value =>
   Number.isFinite(value) && value >= 0 ? Number(value) : null;
@@ -433,12 +434,20 @@ export async function observeProductionContinuity({
   fetchImpl = fetch,
   freshness = null,
   now = new Date(),
+  prodDeployPaused = false,
   targets = DEFAULT_TARGETS,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
-  const observations = await Promise.all([
-    ...targets.map(target => observeTarget(target, { fetchImpl, timeoutMs })),
-    ...(freshness
+  const endpointObservations = await continuityEndpointObservations({
+    prodDeployPaused,
+    targets,
+    fetchImpl,
+    timeoutMs,
+    observeTarget,
+  });
+  const observations = [
+    ...endpointObservations,
+    ...(freshness && !prodDeployPaused
       ? [
           observeProductionFreshness({
             ...freshness,
@@ -448,8 +457,9 @@ export async function observeProductionContinuity({
           }),
         ]
       : []),
-  ]);
-  return aggregateContinuity(observations, { now });
+  ];
+  const resolved = await Promise.all(observations);
+  return aggregateContinuity(resolved, { now });
 }
 
 /**
@@ -615,6 +625,7 @@ export async function runCli({
   const repository = env.GITHUB_REPOSITORY?.trim() ?? '';
   const result = await observeProductionContinuity({
     fetchImpl,
+    prodDeployPaused: prodDeployPausedSkipFromEnv(env),
     freshness: repository
       ? {
           repository,
@@ -672,20 +683,5 @@ if (
       `production-continuity: ${error instanceof Error ? error.message : String(error)}\n`
     );
     process.exitCode = 1;
-  });
-}
-
-export function parseTargets(values) {
-  if (values.length === 0) return DEFAULT_TARGETS;
-  return values.map(value => {
-    const separator = value.indexOf('=');
-    if (separator <= 0)
-      throw new Error('--target must be formatted id=https://url');
-    const id = value.slice(0, separator);
-    const url = value.slice(separator + 1);
-    if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
-      throw new Error('continuity targets must use HTTPS');
-    }
-    return { id, url };
   });
 }

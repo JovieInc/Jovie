@@ -12,7 +12,9 @@ const SELECTORS = {
     '[data-testid="settings-shell-content"] h1',
     '[data-testid="chat-empty-state-greeting-text"]',
   ],
-  content: ['[data-testid="app-shell-scroll"]'],
+  // Measure the shared wrapper before route padding. Table surfaces
+  // intentionally remove the inline inset from their scrolling content.
+  content: ['[data-app-shell-content-inset="true"]'],
   primaryAction: [
     '[data-shell-primary-action] :is(button, a[href], [role="button"])',
     '[data-testid="settings-shell-content"] div:has(> h1) :is(button, a[href], [role="button"])',

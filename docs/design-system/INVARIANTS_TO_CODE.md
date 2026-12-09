@@ -34,6 +34,22 @@ Use Pen when Tim or an issue asks for art-direction reps, when syncing a
   [`DATA_BACKED_SHIP_PATH.md`](./DATA_BACKED_SHIP_PATH.md) — never ship canvas
   blobs through the merge queue.
 
+## Shell search focus (composite fields)
+
+Toolbar and filter-dropdown search must not stack a border **and** a
+`focus-visible:ring` on the same control. One `CompositeField` frame owns focus;
+the inner text control is `HostDrawnInput` (no standalone `Input`, no raw
+`<input>` with ring utilities).
+
+| Surface | Owner | Guard |
+|---|---|---|
+| Toolbar inline search | `AppSearchField` | `app-search-field-composite-contract.test.ts` (shipped #28239) |
+| Filter submenu search | `FilterSearchInput` | `filter-search-input-composite-contract.test.ts` |
+| Header / command palette | `HeaderSearchSurface`, `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
+
+Work list/footer jank ratchets live in sibling PR #28242 — do not duplicate
+that table here.
+
 ## Summer lane (do not duplicate here)
 
 The fifteen **design-system audit invariants** under parent

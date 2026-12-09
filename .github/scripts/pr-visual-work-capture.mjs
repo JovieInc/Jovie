@@ -1,3 +1,7 @@
+import {
+  FACE_APPROVALS_CAPTURE_FILES,
+  FACE_APPROVALS_CAPTURE_ROUTE,
+} from './pr-visual-face-approvals.mjs';
 /**
  * Work page capture: /app/library reads a database the secretless capture
  * runs without, so the Work page's own source renders the real LibrarySurface
@@ -113,6 +117,13 @@ const WORK_INSPECTOR_STATES = new Map([
  * source. `requiredState` names an inspector state the capture cannot show.
  */
 export function workCaptureRouting(file, changedFiles = []) {
+  if (
+    file === 'apps/web/components/features/library/WorkInspectorActions.tsx' &&
+    changedFiles.some(path => FACE_APPROVALS_CAPTURE_FILES.has(path))
+  ) {
+    return { route: FACE_APPROVALS_CAPTURE_ROUTE };
+  }
+
   if (
     file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
     // The shared loader is covered here when it ships together with the

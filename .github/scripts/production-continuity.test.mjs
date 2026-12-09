@@ -96,6 +96,23 @@ describe('production continuity classification', () => {
     assert.throws(() => continuityIncidentKey({ schema: 'old-wire/v0' }));
   });
 
+  it('skips prod HTTP when deploy pause skip is engaged', async () => {
+    const requested = [];
+    const result = await observeProductionContinuity({
+      prodDeployPaused: true,
+      fetchImpl: async url => {
+        requested.push(String(url));
+        return new Response('{}', { status: 200 });
+      },
+    });
+    assert.equal(requested.length, 0);
+    assert.equal(result.status, 'unhealthy');
+    assert.deepEqual(result.affectedTargets, [
+      'jovie-production',
+      'summer-production',
+    ]);
+  });
+
   it('isolates a network failure to its target', async () => {
     const result = await observeProductionContinuity({
       fetchImpl: async url => {

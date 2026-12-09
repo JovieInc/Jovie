@@ -1,7 +1,6 @@
 // The 404 page has no fixture route: it is what an unknown path renders, with
-// HTTP 404. These two paths reach each not-found boundary without a database
-// read, and no real page or profile can ever own them. Only they may answer
-// 404; every other capture route must still answer 2xx.
+// HTTP 404. The retired editor falls through to the streaming public
+// not-found boundary, which can commit HTTP 200 before the miss resolves.
 
 // demo/showcase/[surface] calls notFound() for an id outside
 // DEMO_SHOWCASE_SURFACE_IDS, so this renders app/not-found.tsx.
@@ -12,8 +11,19 @@ export const NOT_FOUND_CAPTURE_ROUTE =
 export const PROFILE_NOT_FOUND_CAPTURE_ROUTE =
   '/visual-review-not-found-overlong-handle';
 
+export const RETIRED_EDITOR_CAPTURE_ROUTE = '/exp/page-builder';
+
 const BOTH = [NOT_FOUND_CAPTURE_ROUTE, PROFILE_NOT_FOUND_CAPTURE_ROUTE];
 const NOT_FOUND_ROUTES_BY_FILE = new Map([
+  ['apps/web/app/exp/page-builder/page.tsx', [RETIRED_EDITOR_CAPTURE_ROUTE]],
+  [
+    'apps/web/app/exp/page-builder/PageBuilderClient.tsx',
+    [RETIRED_EDITOR_CAPTURE_ROUTE],
+  ],
+  [
+    'apps/web/app/exp/page-builder/page-builder.css',
+    [RETIRED_EDITOR_CAPTURE_ROUTE],
+  ],
   ['apps/web/app/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
   // Re-exports app/not-found.tsx, so the root capture renders it exactly.
   ['apps/web/app/[username]/[slug]/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
@@ -32,12 +42,13 @@ export function routeNotFoundSurface(file, routes) {
 }
 
 export function isNotFoundCaptureRoute(route) {
-  return BOTH.includes(route);
+  return route === RETIRED_EDITOR_CAPTURE_ROUTE || BOTH.includes(route);
 }
 
 /**
  * Throws unless the navigation answered the route's expected status: exactly
- * 404 on a not-found capture route, and 2xx on every other route.
+ * 404 on boundary fixtures (or 200 on the retired streaming route), and 2xx
+ * on every other route. The painted boundary is verified separately.
  * @param {string} route
  * @param {{ ok(): boolean, status(): number } | null | undefined} response
  */
@@ -45,7 +56,10 @@ export function assertCaptureResponse(route, response) {
   const status = response?.status() ?? 'unknown';
   if (!isNotFoundCaptureRoute(route)) {
     if (!response?.ok()) throw new Error(`HTTP ${status}`);
-  } else if (status !== 404) {
+  } else if (
+    status !== 404 &&
+    !(route === RETIRED_EDITOR_CAPTURE_ROUTE && status === 200)
+  ) {
     throw new Error(`HTTP ${status}; expected HTTP 404`);
   }
 }
@@ -81,6 +95,14 @@ export async function assertNotFoundSurface(page, { timeout = 30_000 } = {}) {
 /** Verify the painted surface after checking the HTTP status. */
 export async function assertCaptureSurface(page, route, pageText) {
   if (isNotFoundCaptureRoute(route)) {
+    if (
+      route === RETIRED_EDITOR_CAPTURE_ROUTE &&
+      new URL(page.url()).pathname !== route
+    ) {
+      throw new Error(
+        'Retired editor redirected instead of rendering the not-found boundary'
+      );
+    }
     await assertNotFoundSurface(page);
     return;
   }

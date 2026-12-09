@@ -21,6 +21,16 @@ describe('Ovie OAuth issuer secret resolution', () => {
     }
   );
 
+  it('fails closed in production outside Vercel when the secret is unset', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', undefined);
+    vi.stubEnv('BETTER_AUTH_SECRET', undefined);
+
+    expect(() => getOvieOAuthIssuer()).toThrow(
+      'BETTER_AUTH_SECRET is required for Ovie OAuth'
+    );
+  });
+
   it('uses configured signing material in deployed environments', () => {
     const secret = 's'.repeat(32);
     vi.stubEnv('VERCEL_ENV', 'preview');

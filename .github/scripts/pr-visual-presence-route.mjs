@@ -6,6 +6,14 @@
  */
 export const PRESENCE_CONNECTIONS_CAPTURE_ROUTE =
   '/renders/surfaces/presence-connections';
+const PROFILE_PAY_CAPTURE_ROUTE =
+  '/iframe.html?id=profile-payview--card-checkout-available&viewMode=story';
+const PROFILE_PAY_CAPTURE_FILES = new Set([
+  'apps/web/app/api/tips/create-checkout/route.ts',
+  'apps/web/components/features/profile/views/PayView.tsx',
+  'apps/web/components/features/profile/views/PayView.stories.tsx',
+]);
+
 const PROFILE_RAIL_LINKS_CAPTURE_ROUTE =
   '/iframe.html?id=features-dashboard-profilecontactsidebar-profileraildetails--links-only&viewMode=story';
 const PROFILE_RAIL_LINKS_STORY =
@@ -30,6 +38,9 @@ const SHARED_PROFILE_LINK_DEPENDENCIES = new Set([
 
 /** Capture both consumers of shared URL detection and the public result of saved links. */
 export function profileLinkRoutes(file, publicProfileRoute) {
+  if (PROFILE_PAY_CAPTURE_FILES.has(file)) {
+    return [publicProfileRoute, PROFILE_PAY_CAPTURE_ROUTE];
+  }
   if (
     file === PROFILE_RAIL_LINKS_STORY ||
     file === 'apps/web/lib/utils/social-platform.ts'

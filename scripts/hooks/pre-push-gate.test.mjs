@@ -34,7 +34,15 @@ test('pre-push-gate.sh is executable and documents escape hatch', () => {
   chmodSync(gateScript, 0o755);
 });
 
-test('pre-push-gate.sh skips when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
+test('pre-push-gate.sh skips slow checks when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
+  const source = readFileSync(gateScript, 'utf8');
+  const top = source.split('\nrun_lint() {', 1)[0];
+  const size = top.indexOf('node scripts/hooks/pr-size-local.mjs');
+  const company = top.indexOf('bash scripts/hooks/company-size-local.sh');
+  const skip = top.indexOf('if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]');
+  assert.ok(size >= 0 && company >= 0 && skip >= 0, top);
+  assert.ok(size < skip && company < skip, 'size checks must precede the skip');
+
   const result = runGate(['lint'], { JOVIE_SKIP_PRE_PUSH_GATE: '1' });
   const output = `${result.stdout}\n${result.stderr}`;
 
@@ -76,8 +84,6 @@ test('publication remains policy gated without running affected tests', () => {
   assert.match(publication, /scan-secrets\.sh publication origin\/main/);
   assert.match(publication, /policy-gate-liveness\.mjs/);
   assert.match(publication, /node scripts\/company-guards\/size\.mjs/);
-  assert.match(publication, /node scripts\/hooks\/pr-size-local\.mjs/);
-  assert.match(publication, /bash scripts\/hooks\/company-size-local\.sh/);
   assert.doesNotMatch(publication, /automation-verify|run_affected/);
   assert.match(publication, /bash scripts\/hooks\/biome-pre-push\.sh/);
   assert.doesNotMatch(publication, /typecheck|coverage|biome check \./);
@@ -87,8 +93,6 @@ test('affected pushes run the company size ratchet before heavier checks', () =>
   const source = readFileSync(gateScript, 'utf8');
   const affected = source.split('run_affected() {', 2)[1].split('\n}', 1)[0];
   assert.match(affected, /node scripts\/company-guards\/size\.mjs/);
-  assert.match(affected, /node scripts\/hooks\/pr-size-local\.mjs/);
-  assert.match(affected, /bash scripts\/hooks\/company-size-local\.sh/);
   assert.match(
     affected,
     /node scripts\/company-guards\/size\.mjs[\s\S]*run_lint/
@@ -147,6 +151,15 @@ for (const linkedWorktree of [false, true]) {
         path.join(parentHooks, 'resolve-repo-node.sh')
       );
       copyFileSync(path.join(repoRoot, '.nvmrc'), path.join(parent, '.nvmrc'));
+      writeFileSync(
+        path.join(parentHooks, 'pr-size-local.mjs'),
+        'process.exit(0)\n'
+      );
+      writeFileSync(
+        path.join(parentHooks, 'company-size-local.sh'),
+        '#!/usr/bin/env bash\nexit 0\n',
+        { mode: 0o755 }
+      );
       const bin = path.join(root, 'bin');
       mkdirSync(bin);
       writeFileSync(

@@ -142,12 +142,6 @@ export function CapabilityEvidenceMatrix({
         <div className='flex flex-wrap gap-3 text-2xs font-medium'>
           <a
             className='text-secondary-token hover:text-primary-token'
-            href={APP_ROUTES.ADMIN_FEATURES}
-          >
-            Feature registry →
-          </a>
-          <a
-            className='text-secondary-token hover:text-primary-token'
             href={APP_ROUTES.ADMIN_RELEASES}
           >
             Release entities →

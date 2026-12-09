@@ -7,12 +7,12 @@
   {
     "file": ".claude/rules/auth.md",
     "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "75c6e6ebb898dfa5265b39f4a57844cd1c0fd0452adf105262e244e008650936"
+    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
   },
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "1446014ed54249c991905ac56b9551be78a2f9fa86b2d569f1db048c5bda50e7"
+    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f0601db128861684e7e5defaaaa541e9d7e0a34d9ea119ccdbeb7cc025bffeae"
+    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -51,7 +51,7 @@
       "canon/automation-registry.jsonl",
       "docs/metrics/**"
     ],
-    "bodySha256": "75f921f49b129ee4392c581b6997613dc262552ffa97a50893d4b45916d49496"
+    "bodySha256": "bc263b56178ed1bb8b5c36418ab8eb9e7c2159f64af9519a04d39f567d13a8d2"
   },
   {
     "file": ".claude/rules/external-apis.md",
@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "9605aa195a54a7b0d7ba13f83df86d3ec3d5688270f949ff22380830a7fb917d"
+    "bodySha256": "adaface3a5013d47ea7f48a477a7198d10b7034463a3200a96fac292887d955e"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -181,7 +181,7 @@
       "docs/PR_FLOW.md",
       "RELEASE_CHECKLIST.md"
     ],
-    "bodySha256": "80d7ea292f2ae0af266621829cfeec6f11e16f98c7c4716b3523cc81be168fad"
+    "bodySha256": "3c60b55343b4b0aab5f3a4f04ad7b0a3b74467e48321a748a5cc05c3222c55b3"
   },
   {
     "file": ".claude/rules/security.md",

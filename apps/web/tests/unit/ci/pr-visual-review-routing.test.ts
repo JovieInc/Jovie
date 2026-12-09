@@ -92,7 +92,7 @@ function fixture(
   } else if (change === 'photos') {
     write(
       source,
-      'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+      'apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift',
       'struct PhotoSwipeView {}\n'
     );
   } else if (change === 'native') {
