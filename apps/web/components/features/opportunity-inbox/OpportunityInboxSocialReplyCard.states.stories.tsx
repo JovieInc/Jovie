@@ -61,17 +61,12 @@ export const ErrorActionBusy: Story = {
   args: { isRevising: true },
 };
 
-/** Partial: a reply without a source URL, type label or execution state. */
+/** Partial: a reply the platform returned without a permalink to cite. */
 export const PartialWithoutSource: Story = {
   args: {
     card: {
       ...card,
-      socialReply: {
-        ...socialReply,
-        sourceUrl: null,
-        typeLabel: null,
-        executionState: null,
-      } as typeof socialReply,
+      socialReply: { ...socialReply, sourceUrl: null },
     },
   },
 };

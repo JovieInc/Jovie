@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import type { ReleaseFaceApprovalsProps } from './ReleaseFaceApprovals';
 import { ReleaseFaceApprovals } from './ReleaseFaceApprovals';
 
 const meta = {
@@ -9,10 +10,10 @@ const meta = {
   args: {
     initialFaces: { approved: [], unapproved: [] },
     initialRevision: 0,
-    save: async ({ revision }) => ({
-      ok: true as const,
+    save: (async ({ revision }: { revision: number }) => ({
+      ok: true,
       revision: revision + 1,
-    }),
+    })) as ReleaseFaceApprovalsProps['save'],
   },
   decorators: [
     function FaceApprovalsFrameDecorator(Story) {

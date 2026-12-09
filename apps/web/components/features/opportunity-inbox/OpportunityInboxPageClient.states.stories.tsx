@@ -3,9 +3,12 @@ import {
   DASHBOARD_FIXTURE_PROFILE_ID,
   withDashboardProviders,
 } from '@/.storybook/dashboard-fixtures';
+import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
 import { OpportunityInboxPageClient } from './OpportunityInboxPageClient';
 
-const card = (overrides: Record<string, unknown> = {}) => ({
+const card = (
+  overrides: Partial<OpportunityInboxCardViewModel> = {}
+): OpportunityInboxCardViewModel => ({
   id: 'card-state',
   sourceKind: 'test.suggestion',
   signalType: 'other' as const,
@@ -43,8 +46,8 @@ export const ErrorInboxUnavailable: Story = {
       cards: [],
       emptyActionCards: [],
       availability: {
-        suggestedActions: 'unavailable',
-        tourDates: 'unavailable',
+        suggestedActions: 'unknown',
+        tourDates: 'unknown',
       },
     },
     profileId: DASHBOARD_FIXTURE_PROFILE_ID,
@@ -83,7 +86,7 @@ export const OfflinePartialRead: Story = {
       cards: [card()],
       emptyActionCards: [],
       availability: {
-        suggestedActions: 'unavailable',
+        suggestedActions: 'unknown',
         tourDates: 'available',
       },
     },
@@ -100,7 +103,7 @@ export const PermissionDeniedNotRequested: Story = {
       cards: [],
       emptyActionCards: [],
       availability: {
-        suggestedActions: 'not_requested',
+        suggestedActions: 'unknown',
         tourDates: 'not_requested',
       },
     },
