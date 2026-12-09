@@ -837,6 +837,7 @@
   "scripts/test-performance-profiler.test.ts",
   "scripts/vercel-build-source-closure.test.mjs",
   "scripts/verify-db-migrations.test.ts",
+  "scripts/verify-node-environment-candidates.test.ts",
   "scripts/vitest-phase-timing-reporter.test.ts",
   "tests/app/",
   "tests/bench/",
