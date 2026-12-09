@@ -56,6 +56,9 @@ const meta = {
   args: {
     categories,
     headerLabel: 'Filter Releases',
+    // The stories hold the menu open for capture; a modal Radix menu
+    // ARIA-hides the canvas behind it (axe aria-hidden-focus).
+    modal: false,
   },
 } satisfies Meta<typeof TypedTableFilterDropdown>;
 

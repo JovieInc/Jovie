@@ -73,7 +73,7 @@ export function runProofReuse({
         jobs:
           unitJobs ??
           Array.from({ length: 8 }, (_, index) => ({
-            name: `Affected Unit Tests (${index + 1}/8)`,
+            name: `Affected Source Contracts (${index + 1}/8)`,
             conclusion: unitJobConclusion,
             steps: [
               {
