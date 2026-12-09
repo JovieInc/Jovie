@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OpportunityInboxSocialReplyCard } from './OpportunityInboxSocialReplyCard';
 
 const CARD: OpportunityInboxCardViewModel = {
@@ -196,5 +197,36 @@ describe('OpportunityInboxSocialReplyCard text contrast contract (JOV-8873)', ()
     expect(source).toContain(
       'inline-flex min-h-6 items-center text-secondary-token text-2xs underline'
     );
+  });
+});
+
+describe('OpportunityInboxSocialReplyCard certificate', () => {
+  it('keeps the review card and its revision field axe-clean', async () => {
+    const { container } = render(
+      <OpportunityInboxSocialReplyCard
+        card={CARD}
+        onApprove={vi.fn()}
+        onDismiss={vi.fn()}
+        onRevise={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Revise' }));
+    expect(screen.getByLabelText('Revision feedback for Jovie')).toBeEnabled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps the busy review card axe-clean', async () => {
+    const { container } = render(
+      <OpportunityInboxSocialReplyCard
+        card={CARD}
+        onApprove={vi.fn()}
+        onDismiss={vi.fn()}
+        onRevise={vi.fn()}
+        isApproving
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeDisabled();
+    await expectNoA11yViolations(container);
   });
 });
