@@ -4,7 +4,12 @@
  * `compounding` PRs sort ahead of `priority:marketing` on roster sweeps and may
  * pass `jump: true` on native admission when eligibility passes and the hourly
  * budget allows it.
+ *
+ * Company-guards pin bumps (`compounding/ci-pin-*`) sort ahead of other
+ * compounding work and may jump even when the hourly compounding cap is full.
  */
+
+import { isCiPinBumpPr } from './ci-pin-bump.mjs';
 
 export const MARKETING_LABEL = 'priority:marketing';
 export const COMPOUNDING_LABEL = 'compounding';
@@ -36,11 +41,12 @@ export function hasLabel(pr, name) {
 }
 
 export function isCompoundingPr(pr) {
-  return hasLabel(pr, COMPOUNDING_LABEL);
+  return hasLabel(pr, COMPOUNDING_LABEL) || isCiPinBumpPr(pr);
 }
 
 /** Lower sorts earlier on roster sweeps. */
 export function intakePriorityRank(pr) {
+  if (isCiPinBumpPr(pr)) return -1;
   if (isCompoundingPr(pr)) return 0;
   if (hasLabel(pr, MARKETING_LABEL)) return 1;
   return 2;
@@ -146,6 +152,17 @@ export function compoundingJumpEligible({
   if (!isCompoundingPr(pr)) {
     return { eligible: false, reason: 'not-compounding' };
   }
+  const entries = queueEntries ?? [];
+  if (isCiPinBumpPr(pr)) {
+    if (entries.length === 0) {
+      return { eligible: true, reason: 'ci-pin-empty-queue' };
+    }
+    const pinSelf = entries.find(entry => entry.number === pr.number);
+    if (pinSelf?.position === 1) {
+      return { eligible: false, reason: 'already-head' };
+    }
+    return { eligible: true, reason: 'ci-pin-priority' };
+  }
   if (
     !forceJump &&
     !hasLabel(pr, REVERT_LABEL) &&
@@ -153,7 +170,6 @@ export function compoundingJumpEligible({
   ) {
     return { eligible: false, reason: 'jump-cap-exhausted' };
   }
-  const entries = queueEntries ?? [];
   const self = entries.find(entry => entry.number === pr.number);
   if (self?.position === 1) {
     return { eligible: false, reason: 'already-head' };
