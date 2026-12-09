@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +9,7 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_PLAYLIST_FALLBACK,
 } from '@/components/features/home/homepage-profile-preview-fixture';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PlaylistDetailContent } from './PlaylistDetailContent';
 import {
   PLAYLIST_DETAIL_STORY_PLAYLIST,
@@ -123,19 +125,38 @@ describe('PlaylistDetailContent', () => {
 });
 
 describe('PlaylistDetailContent contrast (JOV-8873)', () => {
-  it('raises secondary copy to white/60 and underlines the curator link', () => {
+  it('keeps secondary copy on the secondary token and underlines the curator link', () => {
     render(
       <PlaylistDetailContent
         playlist={PLAYLIST_DETAIL_STORY_PLAYLIST}
         tracks={PLAYLIST_DETAIL_STORY_TRACKS}
       />
     );
-    expect(screen.getByText(/Curated by/)).toHaveClass('text-white/60');
+    expect(screen.getByText(/Curated by/)).toHaveClass('text-secondary-token');
     expect(screen.getByRole('link', { name: 'Jovie' })).toHaveClass(
-      'underline'
+      'underline',
+      'text-secondary-token'
     );
     expect(
       screen.getByRole('link', { name: 'Discover More Playlists' })
-    ).toHaveClass('text-white/60');
+    ).toHaveClass('text-secondary-token');
+  });
+});
+
+describe('PlaylistDetailContent accessibility', () => {
+  it('has no axe violations and keeps its actions keyboard reachable', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PlaylistDetailContent
+        playlist={PLAYLIST_DETAIL_STORY_PLAYLIST}
+        tracks={PLAYLIST_DETAIL_STORY_TRACKS}
+      />
+    );
+
+    await expectNoA11yViolations(container);
+
+    await user.tab();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toHaveAccessibleName('Jovie');
   });
 });

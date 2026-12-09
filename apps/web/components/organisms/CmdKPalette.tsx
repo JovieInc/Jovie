@@ -209,12 +209,16 @@ export function CmdKPalette({
   const paletteDescriptionId = `${generatedListId}-description`;
 
   // Reset when closing so the next open starts clean.
-  useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setSelectedIndex(0);
-    }
-  }, [open]);
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        setQuery('');
+        setSelectedIndex(0);
+      }
+      onOpenChange(nextOpen);
+    },
+    [onOpenChange]
+  );
 
   useLayoutEffect(() => {
     if (presentation === 'dialog' && open) inputRef.current?.focus();
@@ -303,7 +307,10 @@ export function CmdKPalette({
     }
   }, [flatItems.length, selectedIndex]);
 
-  const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
+  const handleClose = useCallback(
+    () => handleOpenChange(false),
+    [handleOpenChange]
+  );
 
   const commitIndex = useCallback(
     (idx: number) => {
@@ -571,7 +578,7 @@ export function CmdKPalette({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent variant='fullscreen' hideClose testId='cmdk-full-page'>
         <DialogPrimitive.Title className='sr-only'>
           Command palette

@@ -18,6 +18,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 import { CmdKPalette } from './CmdKPalette';
 
@@ -719,5 +720,12 @@ describe('CmdKPalette', () => {
     expect(onAdditionalSelect).toHaveBeenCalledWith('attach-files');
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('CmdKPalette accessibility', () => {
+  it('has no axe violations in the main-plane presentation', async () => {
+    const { container } = render(<MainPlaneHarness />);
+    await expectNoA11yViolations(container);
   });
 });
