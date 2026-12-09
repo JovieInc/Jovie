@@ -50,6 +50,16 @@ export const StreamedPlaceholder: Story = {
   args: { framePlaceholder: true },
 };
 
+/** Warm client navigation keeps the live frame landmark (MDF-004). */
+export const WarmNavigationLiveFrame: Story = {
+  args: {
+    framePlaceholder: false,
+    children: (
+      <ShellContent label='Warm navigation keeps the live shell frame' />
+    ),
+  },
+};
+
 export const PreviewPanelOpen: Story = {
   args: {
     previewPanelDefaultOpen: true,

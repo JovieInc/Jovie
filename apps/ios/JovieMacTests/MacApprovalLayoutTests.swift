@@ -37,7 +37,7 @@ final class MacApprovalEvidenceSlotTests: XCTestCase {
 #if DEBUG
 @MainActor
 final class MacApprovalTraversalTests: XCTestCase {
-  func testNextApprovalKeepsItsPositionAcrossEvidenceStates() async throws {
+  func testNavigationButtonsKeepTheirPositionsAcrossEvidenceStates() async throws {
     for page in [MacApprovalPreview.Page.home, .inbox] {
       for size in [NSSize(width: 1200, height: 760), NSSize(width: 640, height: 480)] {
         let state = MacApprovalPreviewFixture.seeded(.ovie)
@@ -47,19 +47,21 @@ final class MacApprovalTraversalTests: XCTestCase {
         )
         let evidence = MacApprovalEvidence()
         await evidence.display(key) { _ in try MacApprovalEvidenceFixture.png() }
-        let image = try await approvalNavigationFrame(
+        let image = try await approvalNavigationFrames(
           page: page, size: size, state: state, evidence: evidence
         )
         state.move(by: 1)
-        let text = try await approvalNavigationFrame(
+        let text = try await approvalNavigationFrames(
           page: page, size: size, state: state, evidence: evidence
         )
         state.move(by: -1)
+        let corruptImage = Data("invalid PNG".utf8)
         let broken = MacApprovalEvidence()
-        await broken.display(key) { _ in throw CocoaError(.fileReadCorruptFile) }
-        let fallback = try await approvalNavigationFrame(
+        await broken.display(key) { _ in corruptImage }
+        XCTAssertEqual(broken.phase(for: key), .unavailable)
+        let fallback = try await approvalNavigationFrames(
           page: page, size: size, state: state, evidence: broken,
-          readEvidence: { _ in throw CocoaError(.fileReadCorruptFile) }
+          readEvidence: { _ in corruptImage }
         )
         let scenario = "\(page.rawValue) at \(size.width) × \(size.height)"
         XCTAssertEqual(image, text, scenario)
@@ -71,11 +73,11 @@ final class MacApprovalTraversalTests: XCTestCase {
         }
         state.receive(.init(workspace: .ovie, sequence: 2, pending: startingCards + added))
         state.select("card-9")
-        let singleDigit = try await approvalNavigationFrame(
+        let singleDigit = try await approvalNavigationFrames(
           page: page, size: size, state: state, evidence: evidence
         )
         state.move(by: 1)
-        let doubleDigit = try await approvalNavigationFrame(
+        let doubleDigit = try await approvalNavigationFrames(
           page: page, size: size, state: state, evidence: evidence
         )
         XCTAssertEqual(image, singleDigit, scenario)
@@ -84,34 +86,37 @@ final class MacApprovalTraversalTests: XCTestCase {
     }
   }
 
-  private func approvalNavigationFrame(
+  private func approvalNavigationFrames(
     page: MacApprovalPreview.Page, size: NSSize, state: MacApprovalPreviewState, evidence: MacApprovalEvidence,
     readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data = { _ in
       try MacApprovalEvidenceFixture.png()
     }
-  ) async throws -> CGRect {
+  ) async throws -> [MacApprovalNavigationButton: CGRect] {
     let bounds = NSRect(origin: .zero, size: size)
     let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     defer { window.close() }
-    let measured = expectation(description: "Next approval frame")
-    var frame: CGRect?
+    let measured = expectation(description: "Both approval navigation button frames")
+    measured.expectedFulfillmentCount = 2
+    var frames: [MacApprovalNavigationButton: CGRect] = [:]
     let host = NSHostingView(
       rootView: MacApprovalPreview(state: state, page: page, evidence: evidence, readEvidence: readEvidence)
         .frame(width: size.width, height: size.height)
-        .environment(\.observeMacApprovalNextFrame, { nextFrame in
-          guard !nextFrame.isEmpty else { return }
-          if frame == nil { measured.fulfill() }
-          frame = nextFrame
+        .environment(\.observeMacApprovalNavigationFrame, { button, frame in
+          guard !frame.isEmpty else { return }
+          if frames.updateValue(frame, forKey: button) == nil { measured.fulfill() }
         })
     )
     window.contentView = host
     host.layoutSubtreeIfNeeded()
     host.displayIfNeeded()
     await fulfillment(of: [measured], timeout: 1)
-    let actual = try XCTUnwrap(frame)
-    XCTAssertTrue(bounds.contains(actual))
-    return actual
+    let previous = try XCTUnwrap(frames[.previous])
+    let next = try XCTUnwrap(frames[.next])
+    XCTAssertTrue(bounds.contains(previous))
+    XCTAssertTrue(bounds.contains(next))
+    XCTAssertFalse(previous.intersects(next))
+    return frames
   }
 }
 #endif

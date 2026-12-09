@@ -157,3 +157,15 @@ export const ErrorThumbnail: Story = {
     },
   },
 };
+
+export const ErrorUnavailable: Story = {
+  args: {
+    data: {
+      kind: 'release',
+      id: 'rel_missing',
+      label: 'Unavailable reference',
+    },
+    state: 'unavailable',
+    variant: 'transcript',
+  },
+};
