@@ -61,17 +61,24 @@ export const RtlOverflow: Story = {
  */
 export const EscapeCloses: Story = {
   render: function EscapeClosesStory(args) {
-    const [moment, setMoment] = useState<DemoMoment | null>(
-      args.moment ?? null
-    );
+    const [moment, setMoment] = useState<DemoMoment | null>(null);
     return (
-      <ReleaseMomentDrawer
-        moment={moment}
-        onClose={() => {
-          args.onClose();
-          setMoment(null);
-        }}
-      />
+      <>
+        <button
+          type='button'
+          data-testid='open-moment'
+          onClick={() => setMoment(args.moment ?? null)}
+        >
+          Open moment
+        </button>
+        <ReleaseMomentDrawer
+          moment={moment}
+          onClose={() => {
+            args.onClose();
+            setMoment(null);
+          }}
+        />
+      </>
     );
   },
 };
