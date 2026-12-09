@@ -10,15 +10,16 @@
  *   description to prevent XSS via crafted artist content in og:title etc.
  * - Missing / unpublished profiles return intentional, non-leaking metadata
  *   (PROFILE_NOT_FOUND_METADATA or PROFILE_ERROR_METADATA).
- * - OG image is provided by the co-located `opengraph-image.tsx` via the
- *   Next.js App Router file convention; this builder does not need to emit an
- *   images array for the root profile route.
  */
 
 import type { Metadata } from 'next';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
+import {
+  buildOgImageMetadata,
+  PROFILE_OG_ALT,
+} from '@/lib/share/og-image-metadata';
 import type { CreatorProfile } from '@/types/db';
 import { getPublicProfileRobots } from './public-profile-indexing-policy';
 import { isUnclaimedStructuredCreditProfile } from './unclaimed-artist-profile';
@@ -197,6 +198,10 @@ export function buildPublicProfileMetadata(
     APP_NAME;
 
   const canonicalUrl = buildProfileCanonicalUrl(profile);
+  const image = buildOgImageMetadata(
+    PROFILE_OG_ALT,
+    profile.username_normalized ?? profile.username.toLowerCase()
+  );
   const socialTitle = `${artistName} | ${APP_NAME}`;
   const description = buildProfileDescription(
     artistName,
@@ -249,6 +254,7 @@ export function buildPublicProfileMetadata(
       url: canonicalUrl,
       siteName: APP_NAME,
       locale: 'en_US',
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
@@ -256,6 +262,7 @@ export function buildPublicProfileMetadata(
       description,
       creator: COMPANY_IDENTITY.xHandle,
       site: COMPANY_IDENTITY.xHandle,
+      images: [image],
     },
     other: {
       ...(profile.is_verified && { 'profile:verified': 'true' }),

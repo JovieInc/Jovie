@@ -31,8 +31,10 @@ test('public metadata cache paths preserve the release OG capture route', () => 
     'apps/web/lib/cache/index.ts',
     'apps/web/lib/cache/tags.ts',
     'apps/web/lib/featured-creators.ts',
+    'apps/web/lib/share/og-image-metadata.ts',
   ];
-  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
+  const releaseImage =
+    'apps/web/app/[username]/[slug]/opengraph-image/route.tsx';
   const originalRoute = routeChangedFiles([releaseImage]);
   assert.equal(originalRoute.shouldReview, true);
   assert.deepEqual(

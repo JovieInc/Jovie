@@ -12,12 +12,9 @@ import {
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
 } from '@/lib/validation/username-core';
-import { getContentBySlug, getCreatorByUsername } from './_lib/data';
+import { getContentBySlug, getCreatorByUsername } from '../_lib/data';
 
 export const runtime = 'nodejs';
-export const alt = 'Release share card on Jovie with artwork, title and artist';
-export const size = OG_SIZE;
-export const contentType = 'image/png';
 
 const HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -42,11 +39,10 @@ async function resolvePublicRelease(username: string, slug: string) {
   return { creator, content };
 }
 
-export default async function Image({
-  params,
-}: {
-  params: Promise<{ username: string; slug: string }>;
-}) {
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ username: string; slug: string }> }
+) {
   const { username, slug } = await params;
   let resolved: Awaited<ReturnType<typeof resolvePublicRelease>> = null;
   let status = 200;
@@ -67,7 +63,7 @@ export default async function Image({
   try {
     font = await loadSatoshiFont();
   } catch {
-    return new Response('Preview not ready — try again', {
+    return new Response('Preview not ready. Try again.', {
       status: 503,
       headers: HEADERS,
     });
@@ -113,7 +109,7 @@ export default async function Image({
       image,
     }),
     {
-      ...size,
+      ...OG_SIZE,
       status,
       ...(status === 200 ? {} : { headers: HEADERS }),
       fonts: [{ name: 'Satoshi', data: font, weight: 700, style: 'normal' }],

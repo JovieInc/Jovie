@@ -9,7 +9,7 @@ import { resolveAppPath } from '@/lib/filesystem-paths';
 import { fetchWithTimeoutResponse } from '@/lib/queries/fetch';
 
 export const STORY_SIZE = { width: 1080, height: 1920 } as const;
-export const OG_SIZE = { width: 1200, height: 630 } as const;
+export { OG_SIZE } from './og-image-metadata';
 
 /** Dark theme for share images (matches retargeting ad creative THEME.dark) */
 export const THEME = {

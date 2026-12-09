@@ -17,9 +17,6 @@ import {
 export const runtime = 'nodejs';
 // An old image URL must check current publication, including after revocation.
 export const revalidate = 0;
-export const alt = 'Artist profile card on Jovie with photo and name';
-export const size = OG_SIZE;
-export const contentType = 'image/png';
 
 const HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -43,11 +40,10 @@ async function resolvePublicProfile(username: string) {
   return profile && isPublicProfilePublished(profile.isPublic) ? profile : null;
 }
 
-export default async function Image({
-  params,
-}: {
-  params: Promise<{ username: string }>;
-}) {
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ username: string }> }
+) {
   const { username } = await params;
   let profile: Awaited<ReturnType<typeof resolvePublicProfile>> = null;
   let status = 200;
@@ -65,7 +61,7 @@ export default async function Image({
   try {
     font = await loadSatoshiFont();
   } catch {
-    return new Response('Preview unavailable', {
+    return new Response('Preview not ready. Try again.', {
       status: 503,
       headers: HEADERS,
     });
@@ -74,7 +70,9 @@ export default async function Image({
   const fullName = profile
     ? sanitizeMetadataText(profile.displayName) ||
       sanitizeMetadataText(profile.username)
-    : 'Profile unavailable';
+    : status === 404
+      ? 'Profile not found'
+      : 'Could not load profile';
   // Extreme display names use their exact public handle instead of clipping
   // words or shrinking below chat legibility. Page metadata keeps the full name.
   const publicHandle = sanitizeMetadataText(
@@ -93,7 +91,7 @@ export default async function Image({
       image,
     }),
     {
-      ...size,
+      ...OG_SIZE,
       status,
       headers: HEADERS,
       fonts: [{ name: 'Satoshi', data: font, weight: 700, style: 'normal' }],

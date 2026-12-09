@@ -29,7 +29,7 @@ vi.mock('next/og', () => ({
   },
 }));
 
-import Image from './opengraph-image';
+import { GET } from './opengraph-image/route';
 
 function renderedText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -44,8 +44,11 @@ function renderedText(node: ReactNode): string {
   return renderedText(element.props.children);
 }
 
-function render(username = 'maya-vale', slug = 'midnight-signal') {
-  return Image({ params: Promise.resolve({ username, slug }) });
+function render(username = 'maya-vale', slug = 'midnight-signal', query = '') {
+  return GET(
+    new Request(`https://jov.ie/${username}/${slug}/opengraph-image${query}`),
+    { params: Promise.resolve({ username, slug }) }
+  );
 }
 
 const RELEASE_CONTENT = {
@@ -94,16 +97,19 @@ describe('release share image disclosure', () => {
     expect(options).toMatchObject({ status: 404 });
   });
 
-  it('renders the release title, artist byline and display URL', async () => {
-    await render();
-    const [node, options] = mocks.response.mock.calls[0];
-    const text = renderedText(node);
-    expect(text).toContain('Midnight Signal');
-    expect(text).toContain('by Maya Vale');
-    expect(text).toContain('jov.ie/maya-vale/midnight-signal');
-    expect(options).toMatchObject({ status: 200 });
-    expect(options).not.toHaveProperty('headers');
-  });
+  it.each(['', '?ef5bef23c3fe5485'])(
+    'renders the release title, artist byline and display URL (query: %s)',
+    async query => {
+      await render('maya-vale', 'midnight-signal', query);
+      const [node, options] = mocks.response.mock.calls[0];
+      const text = renderedText(node);
+      expect(text).toContain('Midnight Signal');
+      expect(text).toContain('by Maya Vale');
+      expect(text).toContain('jov.ie/maya-vale/midnight-signal');
+      expect(options).toMatchObject({ status: 200 });
+      expect(options).not.toHaveProperty('headers');
+    }
+  );
 
   it('renders without artwork for mystery releases, never revealing the title', async () => {
     mocks.content.mockResolvedValue({
