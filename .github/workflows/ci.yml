@@ -3035,20 +3035,15 @@ jobs:
 
       - name: Reject inert database test evidence
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true') }}
-        working-directory: apps/web
+        env:
+          INTEGRATION_OUTCOME: ${{ steps.integration-tests.outcome }}
+          MIGRATION_OUTCOME: ${{ steps.migration-upgrade.outcome }}
         run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const report = fs.readFileSync('test-report.db-integration.junit.xml', 'utf8');
-          const tests = (report.match(/<testcase\b/g) || []).length;
-          const skipped = (report.match(/<skipped\b/g) || []).length;
-          if (tests === 0 || skipped > 0 || !report.includes('RLS access control')) {
-            console.error(`Database certification is inert: tests=${tests}, skipped=${skipped}, rls=${report.includes('RLS access control')}`);
-            process.exit(1);
-          }
-          console.log(`Database certification executed ${tests} tests with zero skips.`);
-          NODE
-          test "${{ steps.integration-tests.outcome }} ${{ steps.migration-upgrade.outcome }}" = "success success" || { echo "::error::Database assertions or prior-release compatibility failed"; exit 1; }
+          set -euo pipefail
+          node scripts/ci/database-certification-evidence.mjs \
+            --junit apps/web/test-report.db-integration.junit.xml \
+            --integration-outcome "$INTEGRATION_OUTCOME" \
+            --migration-outcome "$MIGRATION_OUTCOME"
 
       - name: Upload database certification evidence
         if: ${{ always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true')) }}
