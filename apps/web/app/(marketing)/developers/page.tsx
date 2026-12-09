@@ -266,7 +266,7 @@ export default function DevelopersPage() {
             >
               <h2
                 id='developer-changelog-heading'
-                className='text-balance text-2xl font-semibold tracking-tight text-primary-token'
+                className='text-balance truncate text-2xl font-semibold tracking-tight text-primary-token'
               >
                 {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
                 API and tool updates
