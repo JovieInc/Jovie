@@ -9,23 +9,13 @@ name: Visual & A11y Tests
 # stays Storybook-only to avoid double Neon/build cost. It is deep evidence, so
 # source PRs and main releases never wait on it.
 on:
-  # Shared render inputs refresh the existing capture job. The older matrix
-  # keeps its eligibility; new inputs do not fan out to sixteen shards.
+  # Push only on render/visual inputs (ci-visual-path-changes still diffs
+  # eligibility). The old apps/web/** + packages/** filter fired on almost
+  # every main merge and spent ~214k Linux min/mo, mostly on story-evidence
+  # capture after failing a11y shards.
   push:
     branches: [main]
     paths:
-      - 'apps/web/**'
-      - '!apps/web/app/api/**'
-      - 'apps/web/app/api/images/upload/lib/blob-upload.ts'
-      - 'apps/web/app/api/images/upload/lib/constants.ts'
-      - '!apps/web/app/actions/**'
-      - '!apps/web/tests/**'
-      - 'apps/web/tests/fixtures/**'
-      - '!apps/web/docs/**'
-      - '!apps/web/**/__tests__/**'
-      - '!apps/web/**/*.test.*'
-      - '!apps/web/**/*.spec.*'
-      - '!apps/web/**/*.md'
       - 'apps/web/components/**'
       - 'apps/web/.storybook/**'
       - 'apps/web/app/globals.css'
@@ -34,8 +24,9 @@ on:
       - 'apps/web/postcss.config.*'
       - 'apps/web/vitest.config.storybook.mts'
       - 'apps/web/package.json'
+      - 'apps/web/app/api/images/upload/lib/blob-upload.ts'
+      - 'apps/web/app/api/images/upload/lib/constants.ts'
       - 'packages/ui/**'
-      - 'packages/**'
       - 'patches/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -59,16 +50,18 @@ on:
       - 'scripts/lib/component-story-receipts.mjs'
       - 'scripts/lib/component-render-inputs.mjs'
       - 'scripts/lib/component-render-closure.mjs'
+  repository_dispatch:
+    types: [clock_visual_a11y]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One audit runs at a time and the newest main push waits behind it, so a
-# busy main still finishes an audit instead of cancelling each one.
+# Supersede stale main pushes: each run bills every matrix shard through the
+# timeout. Cancel in-progress work when a newer qualifying head lands.
 concurrency:
   group: visual-a11y-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 jobs:
   ci-visual-path-changes:
@@ -134,7 +127,7 @@ jobs:
     # failure. Sixteen fresh browsers (~75 files each) keep each run well
     # under the observed failure point.
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
@@ -205,9 +198,18 @@ jobs:
     # evidence, keeps every receipt whose closure did not change, and plans
     # shards only for the rest. Hosted only: Storybook never builds or runs
     # on gem, and the producer refuses any runner that is not GitHub-hosted.
+    # When the Storybook axe lane ran and failed, do not spend ~20 capture
+    # shards re-proving receipts — the failure is already actionable.
     name: Plan Story Evidence
-    needs: [ci-visual-path-changes]
-    if: ${{ needs.ci-visual-path-changes.outputs.has_render_changes == 'true' }}
+    needs: [ci-visual-path-changes, storybook-a11y]
+    if: >-
+      ${{ always() &&
+      needs.ci-visual-path-changes.outputs.has_render_changes == 'true' &&
+      (
+        needs.ci-visual-path-changes.outputs.has_visual_changes != 'true' ||
+        needs.storybook-a11y.result == 'success' ||
+        needs.storybook-a11y.result == 'skipped'
+      ) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:

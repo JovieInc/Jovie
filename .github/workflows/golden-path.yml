@@ -13,8 +13,8 @@ name: Golden Path
 # golden-path-nightly.yml dispatches this workflow on quiet days.
 
 on:
-  push:
-    branches: [main]
+  # golden-path-nightly.yml dispatches this lane on a daily clock (JOV-6920).
+  # Push-to-main duplicated the ~12m journey on every merge (JOV-16161 / JOV-17166).
   workflow_dispatch:
     inputs:
       enforce_visual_review:
@@ -44,7 +44,7 @@ jobs:
     # produce the artifact, but it cannot start staging.
     # The journey builds its own real-auth artifact; nothing else in main CI
     # depends on it.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:

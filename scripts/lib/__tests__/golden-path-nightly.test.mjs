@@ -122,7 +122,7 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
     const golden = workflow('golden-path.yml').jobs['ci-golden-path'];
     expect(golden.needs).toBeUndefined();
     expect(golden.if).toContain("github.event_name == 'workflow_dispatch'");
-    expect(golden.if).toContain("github.ref == 'refs/heads/main'");
+    expect(golden.if).not.toContain("github.event_name == 'push'");
     expect(workflow('ci.yml').jobs['ci-golden-path']).toBeUndefined();
     expect(
       golden.steps.some(s => s.name === 'Build real-Clerk golden-path artifact')
