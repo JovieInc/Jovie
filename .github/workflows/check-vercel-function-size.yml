@@ -77,6 +77,10 @@ jobs:
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'true'
+      # blob:none leaves symlink paths absent until explicitly checked out; Vercel
+      # export and materialize-vercel-static need apps/web/public/product-screenshots.
+      - name: Checkout product-screenshot export links
+        run: git checkout HEAD -- apps/web/public/product-screenshots
       - name: Build and measure function sizes
         working-directory: apps/web
         timeout-minutes: 15
@@ -190,6 +194,9 @@ jobs:
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'true'
+      - name: Checkout product-screenshot export links
+        if: steps.surfaces.outputs.applicable == 'true'
+        run: git checkout HEAD -- apps/web/public/product-screenshots
       - name: Build and measure function sizes
         if: steps.surfaces.outputs.applicable == 'true'
         working-directory: apps/web
