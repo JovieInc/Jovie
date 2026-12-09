@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import {
   buildCapabilityCandidate,
   CAPABILITY_CANDIDATE_ADAPTER_REVISION,
@@ -26,8 +26,9 @@ function verified<T>(value: T) {
   } as const;
 }
 
-const read = resolveCapabilityContract('public-music-identity')!;
-const release = resolveCapabilityContract('release-launch')!;
+const read = resolveCapabilityContract('public-music-identity');
+const release = resolveCapabilityContract('release-launch');
+if (!read || !release) throw new Error('Missing canonical proof capabilities');
 const profile = {
   id: 'review-fixture',
   revision: 1,
@@ -151,7 +152,9 @@ describe('channel compatibility for canonical capabilities', () => {
       target,
       at
     );
-    expect(result.compatibility?.status).toBe('transformation_required');
+    expect(result.compatibility?.status).toBe(
+      'compatible_after_transformation'
+    );
     expect(result.candidate).toBeNull();
     const lossy = {
       ...textProfile,
@@ -166,12 +169,12 @@ describe('channel compatibility for canonical capabilities', () => {
     });
   });
 
-  it('blocks a product policy change presented with the old declaration digest', () => {
+  it('blocks a capability version change presented with the old digest', () => {
     const tampered = {
       ...read,
-      productPolicy: {
-        ...read.productPolicy,
-        publication: 'unlisted' as const,
+      declaration: {
+        ...read.declaration,
+        version: read.declaration.version + 1,
       },
     };
     expect(compileCapabilityCompatibility(tampered, profile, at)).toMatchObject(
@@ -188,6 +191,26 @@ describe('channel compatibility for canonical capabilities', () => {
     expect(revised.capabilityRevisionDigest).not.toBe(
       read.capabilityRevisionDigest
     );
+  });
+
+  it('blocks product entitlements with no verified channel binding', () => {
+    const contract = {
+      ...read,
+      productPolicy: {
+        ...read.productPolicy,
+        entitlementKeys: ['canAccessMerchCreation'] as const,
+      },
+    };
+    expect(
+      compileCapabilityCompatibility(
+        { ...contract, ...digestCapabilityContract(contract) },
+        profile,
+        at
+      )
+    ).toMatchObject({
+      status: 'blocked',
+      reasons: ['product_entitlement_binding_unavailable'],
+    });
   });
 
   it('does not infer runtime transport availability or allow a different schema dialect', () => {
@@ -271,7 +294,8 @@ describe('deterministic private capability candidates', () => {
       profile,
       target,
       at
-    ).candidate!;
+    ).candidate;
+    assert(first, 'Expected a candidate for the canonical read');
     const equivalent = {
       ...profile,
       policies: Object.fromEntries(
@@ -287,6 +311,7 @@ describe('deterministic private capability candidates', () => {
     expect(first.bytes).not.toContain(target.targetProviderAccount);
     expect(first.bytes).not.toContain(target.targetProviderOrganization);
     expect(JSON.parse(first.bytes)).toMatchObject({
+      capabilityVersion: read.declaration.version,
       tool: {
         reference: { kind: 'public_read', id: 'music.resolve', version: 1 },
         effect: 'read',
@@ -306,7 +331,8 @@ describe('deterministic private capability candidates', () => {
       profile,
       otherTarget,
       at
-    ).candidate!;
+    ).candidate;
+    assert(rebound, 'Expected a candidate for the second target');
     expect(rebound.bytes).toBe(first.bytes);
     expect(rebound.bindingDigest).not.toBe(first.bindingDigest);
     const revised = buildCapabilityCandidate(
@@ -314,7 +340,8 @@ describe('deterministic private capability candidates', () => {
       { ...profile, revision: 2 },
       target,
       at
-    ).candidate!;
+    ).candidate;
+    assert(revised, 'Expected a candidate for the second profile revision');
     expect(revised.binding.artifactSha256).not.toBe(
       first.binding.artifactSha256
     );
