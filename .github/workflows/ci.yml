@@ -71,7 +71,7 @@ env:
   CF_TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && secrets.CF_TURBO_CACHE_RW_TOKEN || secrets.CF_TURBO_CACHE_RO_TOKEN }}
   CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
   # JOV-2497: four-slot cross-PR pool caps Neon branch *creation* (one endpoint per branch).
-  # Only jobs that call neon-create-branch-with-retry use the pool — artifact consumers
+  # Only jobs that call neon-create-branch-with-retry use the pool — branch consumers
   # (Lighthouse/A11y/Mobile Overflow) reuse neon-db and must NOT share the pool or
   # sibling matrix jobs cancel each other within the same workflow run.
   # Pool groups use literal job IDs because github.job is only populated inside runner
@@ -2917,6 +2917,7 @@ jobs:
       cancel-in-progress: false
     outputs:
       branch_name: ${{ steps.sanitize-branch.outputs.name }}
+      branch_id: ${{ steps.create-branch.outputs.branch_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -3062,13 +3063,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Persist Neon DB connection artifact
-        if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
-        env:
-          BRANCH_NAME: ${{ steps.sanitize-branch.outputs.name }}
-          CONNECTION_FILE: ${{ steps.create-branch.outputs.connection_file }}
-        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/write-neon-connection-receipt.sh"
-
       - name: Emit preview-env admission receipt
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
         env:
@@ -3091,14 +3085,6 @@ jobs:
             --cleanup-proof "Branch absent from the Neon project branch inventory" \
             --cost-budget "One Neon branch with at most 2h of endpoint compute per dispatch" \
             --out "$RUNNER_TEMP/preview-env-admission-neon.json"
-
-      - name: Upload Neon DB connection artifact
-        if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /tmp/neon-db-artifact/connection.json
-          retention-days: 1
 
   drizzle-migration-guard:
     name: Migration Guard
@@ -3186,23 +3172,16 @@ jobs:
           echo "Deep evidence runs through an explicit workflow dispatch."
           exit 0
 
-      - name: Download Neon DB connection artifact
-        if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-drizzle-neon-db-url
         if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'false'
 
       - name: Export DATABASE_URL
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -4265,24 +4244,15 @@ jobs:
       - name: Run static mobile overflow guard
         run: pnpm --filter=@jovie/web run mobile-overflow:guard
 
-      - name: Download Neon DB connection artifact
-        # Reuse the shared ephemeral branch from neon-db instead of DATABASE_URL_MAIN.
-        # Screenshot/UI-only PRs still need seeded profile fixtures for Playwright.
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
-        # Use only the ephemeral branch credentials from the neon-db artifact.
-        # Injecting DATABASE_URL_MAIN passwords onto an ephemeral host causes
-        # password-auth retry storms during migrate/seed and SSR profile reads.
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-mobile-overflow-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         run: echo "DATABASE_URL=${{ steps.resolve-mobile-overflow-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"
@@ -4475,27 +4445,15 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
-        # Reuse the shared ephemeral branch from neon-db instead of DATABASE_URL_MAIN.
-        # Screenshot/UI-only PRs still need seeded profile fixtures for shard-0 Playwright.
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
-        # Prefer ephemeral branch host from neon-db artifact. credential_source
-        # only fills missing username/password components (Neon project roles
-        # share passwords) — it never rewrites the ephemeral host. This recovers
-        # when GITHUB_OUTPUT/artifact handoff strips credentials.
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-lighthouse-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         run: echo "DATABASE_URL=${{ steps.resolve-lighthouse-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"
@@ -5109,23 +5067,16 @@ jobs:
         if: steps.lighthouse-identity.outputs.available == 'true'
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
-        # Reuse the shared ephemeral branch from neon-db to avoid parallel endpoint limits.
-        # neon-db is dispatch-only; merge-group runs fall back to DATABASE_URL_MAIN.
-        if: steps.lighthouse-identity.outputs.available == 'true' && (needs.ci-path-changes.outputs.run_neon == 'true' && needs.neon-db.result == 'success')
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: steps.lighthouse-identity.outputs.available == 'true' && (needs.ci-path-changes.outputs.run_neon == 'true' && needs.neon-db.result == 'success')
         id: resolve-onboarding-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         if: steps.lighthouse-identity.outputs.available == 'true' && (needs.ci-path-changes.outputs.run_neon == 'true' && needs.neon-db.result == 'success')
@@ -5192,7 +5143,7 @@ jobs:
 
   ci-lighthouse-admin-pr:
     name: Lighthouse (admin manual)
-    # Reuse the shared neon-db artifact when run_neon=true; non-DB admin PRs read DATABASE_URL_MAIN.
+    # Reuse the shared neon-db branch when run_neon=true; non-DB admin PRs read DATABASE_URL_MAIN.
     needs: [ci-path-changes, neon-db, ci-build-public]
     if: ${{ needs.ci-path-changes.result == 'success' && github.event_name == 'workflow_dispatch' && needs.neon-db.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -5207,21 +5158,16 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
-        if: needs.ci-path-changes.outputs.run_neon == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: needs.ci-path-changes.outputs.run_neon == 'true'
         id: resolve-admin-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         if: needs.ci-path-changes.outputs.run_neon == 'true'
@@ -5301,21 +5247,16 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
-        if: needs.ci-path-changes.outputs.run_neon == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: needs.ci-path-changes.outputs.run_neon == 'true'
         id: resolve-chat-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         if: needs.ci-path-changes.outputs.run_neon == 'true'
@@ -5402,21 +5343,16 @@ jobs:
           echo "Skipping DB migrate check: no DB/schema/migration paths were changed."
           exit 0
 
-      - name: Download Neon DB connection artifact
-        if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-pr-neon-db-url
         if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'false'
 
       - name: Export DATABASE_URL (ephemeral branch)
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -6171,26 +6107,16 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
 
-      - name: Download Neon DB connection artifact
-        # Reuse the shared ephemeral branch from neon-db instead of creating a
-        # second branch (avoids duplicate Neon branches and flaky third-party
-        # action downloads on this job).
-        if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: steps.check_changes.outputs.run_full_ci == 'true'
         id: resolve-a11y-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL (ephemeral branch)
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -6318,23 +6244,15 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
-      - name: Download Neon DB connection artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-        continue-on-error: true
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-a11y-authed-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
-        continue-on-error: true
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL
         if: steps.resolve-a11y-authed-neon-db-url.outputs.database_url != ''
@@ -6448,21 +6366,16 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
 
-      - name: Download Neon DB connection artifact
-        if: steps.check_changes.outputs.run_full_ci == 'true' && needs.neon-db.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: steps.check_changes.outputs.run_full_ci == 'true' && needs.neon-db.result == 'success'
         id: resolve-e2e-smoke-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'false'
 
       - name: Export DATABASE_URL (shared ephemeral branch)
         if: steps.check_changes.outputs.run_full_ci == 'true' && needs.neon-db.result == 'success'
@@ -6761,23 +6674,16 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Download Neon DB connection artifact
-        if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-e2e-migrate-neon-db-url
         if: steps.check_changes.outputs.run_full_ci == 'true'
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'false'
 
       - name: Export DATABASE_URL
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -6820,7 +6726,7 @@ jobs:
     env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true' }
     strategy:
       fail-fast: true
-      # Run all four E2E shards concurrently; each reuses the shared Neon artifact.
+      # Run all four E2E shards concurrently; each reuses the shared Neon branch.
       max-parallel: 4
       matrix:
         shard: [1, 2, 3, 4]
@@ -6839,26 +6745,20 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Download Neon DB connection artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-e2e-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'false'
 
       - name: Export DATABASE_URL
         run: |
           echo "DATABASE_URL=${{ steps.resolve-e2e-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"
-          echo "RESOLVED_DB_SOURCE=neon-artifact" >> "$GITHUB_ENV"
+          echo "RESOLVED_DB_SOURCE=neon-branch" >> "$GITHUB_ENV"
 
       - name: Fail if Neon DB URL is missing (E2E)
         run: |
@@ -7969,21 +7869,15 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
-      - name: Download Neon DB connection artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/neon-db-connection
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         id: resolve-smoke-neon-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/neon-db-connection/connection.json
-          candidate_json_key: db_url_pooled
-          fallback_json_key: db_url
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+          branch_id: ${{ needs.neon-db.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: ci
+          pooled: 'true'
 
       - name: Export DATABASE_URL
         run: echo "DATABASE_URL=${{ steps.resolve-smoke-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"

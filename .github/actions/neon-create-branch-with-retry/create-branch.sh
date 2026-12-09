@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 : "${NEON_API_KEY:?NEON_API_KEY is required}"
 : "${NEON_PROJECT_ID:?NEON_PROJECT_ID is required}"
@@ -64,14 +65,13 @@ else
       | .id
     ' | head -1)"
   else
-    printf '%s\n%s\n' "$CREATE_JSON" "$CREATE_ERROR"
+    printf '%s\n' "$CREATE_ERROR" >&2
     exit 1
   fi
 fi
 
 if [ -z "$RESOLVED_BRANCH_NAME" ]; then
   echo "Neon branch create response missing branch metadata."
-  echo "$CREATE_JSON"
   exit 1
 fi
 
@@ -101,7 +101,17 @@ if [ -z "$DB_URL" ] || [ -z "$DB_URL_POOLED" ]; then
   exit 1
 fi
 
-# File-based handoff (authoritative for artifact consumers)
+# Register masks before any later step can expand the runner-local outputs.
+for url in "$DB_URL" "$DB_URL_POOLED"; do
+  password="$(node -e 'process.stdout.write(decodeURIComponent(new URL(require("node:fs").readFileSync(0, "utf8").trim()).password))' <<< "$url")"
+  if [[ -z "$password" || "$password" == *$'\n'* || "$password" == *$'\r'* ]]; then
+    echo "Unexpected Neon password format" >&2
+    exit 1
+  fi
+  printf '::add-mask::%s\n' "${url//%/%25}" "${password//%/%25}"
+done
+
+# This connection file is local to the creating job.
 printf '%s' "$BRANCH_ID" > "$CONNECTION_DIR/branch_id"
 printf '%s' "$RESOLVED_BRANCH_NAME" > "$CONNECTION_DIR/branch_name"
 printf '%s' "$DB_URL" > "$CONNECTION_DIR/db_url"
