@@ -115,6 +115,14 @@ gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
 passes, run `pnpm design:shell-ia:update` to remove its entry. The command
 rejects growth.
 
+Mobile web gives vertical scrolling and horizontally scrollable regions
+priority over shell navigation. Controls that own a horizontal drag declare
+`data-shell-swipe-exclude` on their gesture region. The narrow canvas does not
+resize when a pane opens. The authenticated shell fixture shows the
+[main canvas](../screenshots/jov-16664/mobile-main.png),
+[open sidebar](../screenshots/jov-16664/mobile-sidebar.png), and
+[open right rail](../screenshots/jov-16664/mobile-right-rail.png).
+
 ## Media deck and playback
 
 Tim White, 2026-12-05 (voice): media is a big part of Jovie, so it looks
@@ -215,8 +223,9 @@ semantic id remains `home`. `/app` still hosts the opportunity / attention
 stack; chrome, breadcrumbs, tab titles, and the header bell all say Home —
 never Inbox, Presence, Profiles, or Library.
 
-- Visible labels: **Home · Identity · Work · Audience**
-  (`primaryNavigation` / `CREATOR_ROOT_LABELS`).
+- Visible labels: **Home · Profile · Work · Audience**
+  (`primaryNavigation` / `CREATOR_ROOT_LABELS`; identity job facet, not the retired
+  **Identity** chrome noun).
 - Stable semantic ids may lag routes only with an explicit compatibility map;
   UI copy never uses `previousLabels`.
 - Capacity: ≤4 roots; More overflow only for `experimental` tier.

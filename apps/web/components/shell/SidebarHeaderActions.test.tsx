@@ -143,6 +143,18 @@ describe('SidebarHeaderActions', () => {
       electron.value = false;
     }
   });
+
+  it('omits the inbox bell on Electron pen rails because the titlebar owns it', () => {
+    electron.value = true;
+    try {
+      renderActions({ penRail: true });
+      expect(
+        screen.queryByRole('link', { name: /^Home — / })
+      ).not.toBeInTheDocument();
+    } finally {
+      electron.value = false;
+    }
+  });
 });
 
 it('moves search out of the Pen header while keeping the bell and toggle', () => {

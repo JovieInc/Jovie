@@ -135,7 +135,7 @@ export const RULES = [
   {
     id: 'FS-010',
     severity: 'error',
-    rule: "Reshoot, don't grade: no colour filters, blends or !important colour overrides on finished UI. Fix the colour at its source (DS token, component or Pen frame) and rebuild the screen.",
+    rule: "Reshoot, don't grade: no colour filters, blends or !important colour overrides on finished UI. Fix the colour at its source (DS token, component or Pen frame) and rebuild the screen. A taste failure blocks shipping the affected output. Drafting and creative iteration can continue.",
     // A custom property is the token source itself, where a fix belongs.
     test: line =>
       !/^\s*--[\w-]+\s*:/.test(line) &&

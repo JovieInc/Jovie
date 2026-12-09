@@ -5,7 +5,45 @@ const editorRoute =
 const undoRoute =
   '/iframe.html?id=dashboard-opportunity-inbox-tour-date-recovery--keyboard-undo&viewMode=story';
 
+const trackInspectorRoute =
+  '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story';
+const trackDetailRoute =
+  '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
+
 export const interactionStoryRoutes = [
+  [
+    'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
+    '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
+  ],
+  ...[
+    'ReleaseTableSubheader.tsx',
+    'ReleaseTableSubheader.states.stories.tsx',
+  ].map(file => [
+    `apps/web/components/features/dashboard/organisms/release-provider-matrix/${file}`,
+    '/iframe.html?id=dashboard-releasetable-releasetablesubheader-states--long-content-many-releases&viewMode=story',
+  ]),
+  [
+    'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
+    '/iframe.html?id=features-opportunityinbox-opportunityinboxtourdaterow--pending&viewMode=story',
+  ],
+  [
+    'apps/web/lib/app-shell/mobile-swipe-target.ts',
+    '/iframe.html?id=organisms-authshell--mobile-three-screen&viewMode=story',
+  ],
+  ...[
+    'components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+    'components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts',
+    'components/organisms/release-sidebar/TrackMetaSummary.tsx',
+    'components/organisms/release-sidebar/TrackSidebar.tsx',
+    'components/organisms/release-sidebar/track-provider-confidence.ts',
+    'components/organisms/release-sidebar/useTrackTagEditor.ts',
+    'components/shell/InlineEditRow.tsx',
+    'lib/discography/track-tags.ts',
+  ].map(file => [`apps/web/${file}`, trackInspectorRoute]),
+  ...[
+    'components/organisms/release-sidebar/TrackDetailPanel.tsx',
+    'components/organisms/release-sidebar/TrackDetailPanel.states.stories.tsx',
+  ].map(file => [`apps/web/${file}`, trackDetailRoute]),
   ...[
     'components/organisms/RichTextEditor.module.css',
     'components/organisms/RichTextEditor.stories.tsx',
@@ -20,4 +58,28 @@ export const interactionStoryRoutes = [
     'components/features/opportunity-inbox/OpportunityInboxPageClient.undo.stories.tsx',
     'lib/queries/useTourDateReviewMutations.ts',
   ].map(file => [`apps/web/${file}`, undoRoute]),
+  ...['.tsx', '.stories.tsx', '.states.stories.tsx'].map(extension => [
+    `apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceAlertsCell${extension}`,
+    '/iframe.html?id=dashboard-organisms-dashboardaudiencetable-cells-audiencealertscell-states--long-content-all-channels&viewMode=story',
+  ]),
+  ...[
+    ['AudienceTypeBadge', 'audiencetypebadge--spotify'],
+    ['AudienceTouringBadge', 'audiencetouringbadge--default'],
+    ['AudienceUserCell', 'audienceusercell--bot'],
+  ].flatMap(([component, story]) =>
+    ['.tsx', '.stories.tsx'].map(extension => [
+      `apps/web/components/organisms/table/atoms/${component}${extension}`,
+      `/iframe.html?id=organisms-table-atoms-${story}&viewMode=story`,
+    ])
+  ),
+  [
+    'apps/web/components/features/admin/SpotifyAccountIdentity.tsx',
+    '/iframe.html?id=features-admin-spotifyaccountidentity--display-name&viewMode=story',
+  ],
+  ...['AdminWaitlistTableUnified.tsx', 'utils/column-renderers.tsx'].map(
+    file => [
+      `apps/web/components/features/admin/waitlist-table/${file}`,
+      '/iframe.html?id=admin-tables-waitlist--identity-links&viewMode=story',
+    ]
+  ),
 ];

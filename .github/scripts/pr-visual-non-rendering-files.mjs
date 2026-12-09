@@ -2,11 +2,15 @@
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -16,7 +20,9 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
+  ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
+  ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
@@ -26,10 +32,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
+  ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
-  // JOV-16788: launch event mapping returns revision data without rendering.
+  // Release policy, revision events, and rights planning return data without markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
+  'apps/web/lib/release-rights/plan.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
   // markup. The voice-gateway unit suite verifies their behavior.
   'apps/web/lib/voice-gateway/navigation-request.ts',
@@ -73,6 +82,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
+  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
@@ -209,7 +221,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Local-dev session reset: a JSON route that clears cookies, no markup.
   'apps/web/app/api/dev/clear-session/route.ts',
   // The local dev toolbar and its admin toggle are unmounted and deleted. They
   // only ever painted under `next dev`, never in a capture build, and leave no
@@ -284,14 +295,6 @@ export const NON_RENDERING_FILES = new Set([
   // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // Provider catalog import and release SQL writes (JOV-14403).
-  'apps/web/lib/discography/apple-music-catalog.ts',
-  'apps/web/lib/discography/apple-music-import.ts',
-  'apps/web/lib/discography/spotify-import.ts',
-  'apps/web/lib/discography/spotify-release-identity.server.ts',
-  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
-  'apps/web/lib/discography/provider-links.ts',
-  'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
@@ -301,6 +304,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
   // Repository guidance; no rendered route or application import consumes it.
+  'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
@@ -470,26 +474,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
-  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
-  // server-side identity/grant store. Nothing renders them until the releases
-  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
-  'apps/web/lib/db/schema/work-access.ts',
-  'apps/web/lib/works/collaboration-policy.ts',
-  'apps/web/lib/works/shared-works.server.ts',
-  'apps/web/lib/works/work-identity.server.ts',
-  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
-  'apps/web/lib/claim/claim-verification.server.ts',
-  // Pure claim/payment/proof records; their transition tests prove behavior.
-  'apps/web/lib/claim/claim-verification.ts',
-  'apps/web/lib/claim/reach-hold.ts',
-  'apps/web/lib/claim/reach-recheck-queue.server.ts',
-  'apps/web/lib/claim/reach-recheck.server.ts',
-  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
-  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
-  'apps/web/lib/ingestion/processor.ts',
-  'apps/web/lib/ingestion/scheduler.ts',
-  'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...PIPELINE_BACKEND_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);

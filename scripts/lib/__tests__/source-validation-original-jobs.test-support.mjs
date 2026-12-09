@@ -4,7 +4,9 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -303,7 +305,10 @@ export function assertOriginalJobsRetained(current, baseline) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
-        ? normalizeReadyWidening(current.jobs[id], job, keep)
+        ? normalizeFleetEvidenceLookupFailure(
+            normalizeReadyWidening(current.jobs[id], job, keep),
+            job
+          )
         : current.jobs[id];
     const left =
       id === 'unit'
@@ -377,7 +382,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition),
+        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

@@ -1902,6 +1902,7 @@ jobs:
           PROD_CERT_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: |
           # Preserve the real failed walk in its receipt. Admission is decided
           # by the policy gate, so an uncommissioned journey cannot make the

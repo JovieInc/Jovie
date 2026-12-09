@@ -1,8 +1,60 @@
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 
-export function resolveStoryCaptureRoute(file) {
-  return (
-    storyCaptureRoute(file) ??
-    storyCaptureRoute(file.replace(/\.stories\.tsx$/, '.tsx'))
-  );
+const adminStoryRoutes = new Map([
+  [
+    'apps/web/app/app/(shell)/admin/features/page.tsx',
+    'admin-feature-flags-retirement--retired',
+  ],
+  [
+    'apps/web/components/features/admin/FeatureFlagsRetirement.tsx',
+    'admin-feature-flags-retirement--retired',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/product/page.tsx',
+    'admin-product-evidence-content--observed',
+  ],
+  [
+    'apps/web/components/features/admin/ProductEvidenceContent.tsx',
+    'admin-product-evidence-content--observed',
+  ],
+]);
+
+const releaseTasksDirectory =
+  'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
+const artworkFaceReviewStory =
+  'dashboard-release-tasks-releasetaskpage--artwork-face-review';
+const artworkFaceReviewFiles = new Set([
+  'apps/web/app/api/canvas/generate/route.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.stories.tsx',
+  'apps/web/lib/chat/release-writes.ts',
+  'apps/web/lib/services/canvas/artwork-face-clearance.ts',
+  'apps/web/lib/services/canvas/artwork-face-review.ts',
+  'apps/web/lib/services/canvas/service.ts',
+  ...[
+    'ArtworkFaceReviewPanel.tsx',
+    'LazyArtworkFaceReview.tsx',
+    'ReleaseTasksRoute.tsx',
+    'artwork-face-review-action.ts',
+    'release-tasks-data.ts',
+  ].map(file => releaseTasksDirectory + '/' + file),
+]);
+
+export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (artworkFaceReviewFiles.has(file))
+    return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
+  // A track-tag change exercises TrackViewModel through the Library inspector.
+  // Other edits to this shared catalog contract still capture the release demo.
+  if (
+    file === 'apps/web/lib/discography/types.ts' &&
+    changedFiles.includes('apps/web/lib/discography/track-tags.ts')
+  ) {
+    return storyCaptureRoute(
+      'apps/web/components/organisms/release-sidebar/TrackSidebar.tsx'
+    );
+  }
+  const component = file.replace(/\.stories\.tsx$/, '.tsx');
+  const adminStory = adminStoryRoutes.get(component);
+  if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
+  return storyCaptureRoute(file) ?? storyCaptureRoute(component);
 }

@@ -27,6 +27,7 @@ export const iosPushDevices = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull(),
+    approvalPublicKey: text('approval_public_key'),
     encryptedToken: text('encrypted_token').notNull(),
     environment: text('environment').notNull(),
     lastRegisteredAt: timestamp('last_registered_at', { withTimezone: true })

@@ -7,7 +7,6 @@ import { metadata as apiVersioningMetadata } from '@/app/(marketing)/api-version
 import { metadata as cardMetadata } from '@/app/(marketing)/card/page';
 import { metadata as changelogMetadata } from '@/app/(marketing)/changelog/page';
 import { metadata as cliMetadata } from '@/app/(marketing)/cli/page';
-import { metadata as compareMetadata } from '@/app/(marketing)/compare/page';
 import { metadata as connectorMetadata } from '@/app/(marketing)/developers/agents/page';
 import { metadata as developersMetadata } from '@/app/(marketing)/developers/page';
 import { metadata as downloadMetadata } from '@/app/(marketing)/download/page';
@@ -17,6 +16,7 @@ import { metadata as pricingLayoutMetadata } from '@/app/(marketing)/pricing/lay
 import { metadata as pricingMetadata } from '@/app/(marketing)/pricing/page';
 import { metadata as productMetadata } from '@/app/(marketing)/product/page';
 import { APP_NAME } from '@/constants/app';
+import { PAGE_SPEC_SEED_DEFAULTS } from '@/data/marketing/pageSpecSeeds';
 import {
   applyRootTitleTemplate,
   documentTitle,
@@ -79,7 +79,9 @@ describe('marketing document titles', () => {
 
   it('names Jovie once in tool-specific and other marketing titles', () => {
     const resolved = [
-      applyRootTitleTemplate(compareMetadata.title),
+      applyRootTitleTemplate(
+        documentTitle(PAGE_SPEC_SEED_DEFAULTS.compare.meta.title)
+      ),
       applyRootTitleTemplate(alternativesMetadata.title),
       applyRootTitleTemplate(cliMetadata.title),
       applyRootTitleTemplate(integrationsMetadata.title),

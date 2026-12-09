@@ -291,8 +291,6 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/dashboard/profile/page.tsx',
   'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
   'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx',
-  'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx',
-  'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tipping/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tour-dates/page.tsx',
@@ -468,17 +466,6 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
       conceptId: '/app/dashboard/releases/[releaseId]/downloads',
       redirectTo: null,
     },
-  // Thin delegate to the canonical ReleaseTasksRoute component.
-  'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx': {
-    conceptId: '/app/releases/[releaseId]/tasks',
-    redirectTo: null,
-  },
-  // Thin delegate to the shared ReleasesRoute; canonical design lives on the
-  // library releases view (/app/releases redirects there).
-  'apps/web/app/app/(shell)/dashboard/releases/page.tsx': {
-    conceptId: '/app/library',
-    redirectTo: null,
-  },
   'apps/web/app/app/(shell)/dashboard/tasks/page.tsx': {
     conceptId: '/app/tasks',
     redirectTo: '/app/tasks',
