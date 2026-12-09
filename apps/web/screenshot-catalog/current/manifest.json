@@ -33,23 +33,6 @@
     "publicExportPath": "release-landing-desktop.png"
   },
   {
-    "id": "release-landing-mobile",
-    "title": "Release Landing Mobile",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "canonicalSurfaceId": "release-landing",
-    "canonicalSurfaceLabel": "Release Landing",
-    "canonicalSurfaceReviewRoute": "/demo/showcase/release-landing",
-    "route": "/demo/showcase/release-landing",
-    "viewport": "mobile",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-30T05:49:16.237Z",
-    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
-    "imagePath": "release-landing-mobile.png",
-    "publicExportPath": "release-take-me-over-phone.png"
-  },
-  {
     "id": "artist-spec-audience-quality-desktop",
     "title": "Artist Spec — Audience Quality",
     "group": "marketing",
@@ -488,6 +471,23 @@
     "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
     "imagePath": "release-presave-mobile.png",
     "publicExportPath": "release-deep-end-phone.png"
+  },
+  {
+    "id": "release-landing-mobile",
+    "title": "Release Landing Mobile",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "canonicalSurfaceId": "release-landing",
+    "canonicalSurfaceLabel": "Release Landing",
+    "canonicalSurfaceReviewRoute": "/demo/showcase/release-landing",
+    "route": "/demo/showcase/release-landing",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-11-30T05:49:16.237Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
+    "imagePath": "release-landing-mobile.png",
+    "publicExportPath": "release-take-me-over-phone.png"
   },
   {
     "id": "release-tasks-desktop",
