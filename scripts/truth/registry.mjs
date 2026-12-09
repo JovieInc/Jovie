@@ -150,6 +150,21 @@ function appliesNorthStarCorrection(base, head) {
   );
 }
 
+// JOV-17084: correct the success test using the quote already cited on main.
+function appliesValueTestCorrection(base, head) {
+  const [quote] = base.words;
+  return (
+    base.id === 'horizon.value-test' &&
+    base.statement ===
+      'Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.' &&
+    base.words.length === 1 &&
+    quote.verbatim &&
+    quote.date === '2026-12-05' &&
+    JSON.stringify(head) ===
+      JSON.stringify({ ...base, statement: `Success test: “${quote.text}”` })
+  );
+}
+
 // The "never averaged" ratchet, checked against the base branch.
 export function compareToBase(base, head) {
   const errors = [];
@@ -178,7 +193,8 @@ export function compareToBase(base, head) {
       !(latest(h.words) > latest(b.words)) &&
       !appliesIncomeShareCorrection(b, h) &&
       !appliesLaunchFlagCorrection(b, h) &&
-      !appliesNorthStarCorrection(b, h)
+      !appliesNorthStarCorrection(b, h) &&
+      !appliesValueTestCorrection(b, h)
     )
       errors.push(
         `${b.id}: founder line changed without newer founder words (add a words item dated after ${latest(b.words)})`
