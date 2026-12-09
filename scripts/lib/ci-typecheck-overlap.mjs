@@ -24,6 +24,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WEB_TEST_TYPECHECK_HEAP_MB } from './web-test-selectors.mjs';
 
 /** GitHub-hosted `ubuntu-latest`: 4 vCPU / 16 GB. */
 export const RUNNER_MEMORY_MB = 16 * 1024;
@@ -63,7 +64,10 @@ export function typecheckHeapCeilingsMb() {
   }
   return /** @type {Record<'web' | 'tests' | 'stories', number>} */ ({
     web: heapOf(scripts[LANE_SCRIPTS.web]),
-    tests: heapOf(scripts[LANE_SCRIPTS.tests]),
+    tests: Math.max(
+      heapOf(scripts[LANE_SCRIPTS.tests]),
+      WEB_TEST_TYPECHECK_HEAP_MB
+    ),
     stories: heapOf(scripts[LANE_SCRIPTS.stories]),
   });
 }
