@@ -36,13 +36,19 @@ import { evaluatePrSizePolicy } from '../lib/pr-size-guard-policy.mjs';
 const say = msg => console.error(`[pr-size/local] ${msg}`);
 
 /** @param {NodeJS.ProcessEnv} env */
-function readEventBaseRef(env) {
+function readEventPullRequestBase(env) {
   const path = env.GITHUB_EVENT_PATH;
   if (!path) return null;
   try {
     const event = JSON.parse(readFileSync(path, 'utf8'));
-    const ref = event.pull_request?.base?.ref;
-    return typeof ref === 'string' && ref.length > 0 ? ref : null;
+    const base = event.pull_request?.base;
+    if (!base || typeof base.ref !== 'string' || base.ref.length === 0)
+      return null;
+    const sha =
+      typeof base.sha === 'string' && /^[0-9a-f]{40}$/i.test(base.sha)
+        ? base.sha
+        : null;
+    return { ref: base.ref, sha };
   } catch {
     return null;
   }
@@ -177,18 +183,25 @@ export function main({ cwd = process.cwd(), env = process.env } = {}) {
   if (!root) return 0;
   const branch = git(['branch', '--show-current'], root) ?? '';
   const pr = readOpenPr(root);
+  const eventBase = readEventPullRequestBase(env);
   const baseName =
     pr?.base ??
     env.JOVIE_PR_BASE ??
-    readEventBaseRef(env) ??
+    eventBase?.ref ??
     env.GITHUB_BASE_REF ??
     'main';
-  const baseRef =
+  let baseRef =
     git(
       ['rev-parse', '--verify', '--quiet', `origin/${baseName}^{commit}`],
       root
     ) ??
     git(['rev-parse', '--verify', '--quiet', `${baseName}^{commit}`], root);
+  if (!baseRef && eventBase?.sha) {
+    baseRef = git(
+      ['rev-parse', '--verify', '--quiet', `${eventBase.sha}^{commit}`],
+      root
+    );
+  }
   if (!baseRef) {
     say(
       `cannot resolve base "${baseName}"; fetch it to check locally (CI enforces)`

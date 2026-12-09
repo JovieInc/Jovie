@@ -123,6 +123,8 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
     GIT_COMMITTER_EMAIL: 't@example.com',
     JOVIE_PR_SIZE_GH: '0',
   };
+  delete env.GITHUB_EVENT_PATH;
+  delete env.GITHUB_BASE_REF;
   const git = (...a) =>
     execFileSync(
       'git',
