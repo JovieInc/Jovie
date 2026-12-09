@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-review.mjs';
 import {
+  adminStateStories,
   certStateStories,
   certStateStoryAliases,
 } from '../../../.github/scripts/pr-visual-story-capture-cert-states.mjs';
@@ -42,6 +43,25 @@ const dsc02Unsupported = [
 
 const specimen = 'apps/web/components/features/dev/NoirIonSpecimen.tsx';
 
+// The eight identifiers the dsc-01 slice D Rendered UI job reported at
+// f4e7e1e061 (run 48258005000, job 148147374192).
+const dsc01dUnsupported = [
+  'apps/web/components/features/admin/ProductEvidenceContent.states.stories.tsx',
+  'apps/web/components/features/admin/certifications/CertificationWalkthrough.states.stories.tsx',
+  'apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx',
+  'apps/web/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.states.stories.tsx',
+  'apps/web/components/features/admin/growth-board/GrowthBoard.states.stories.tsx',
+  'apps/web/components/features/admin/hud/OvieComposerDock.states.stories.tsx',
+  'apps/web/components/features/admin/layout/AdminQueryTabsSelect.states.stories.tsx',
+  'apps/web/components/features/dashboard/atoms/CopyLinkInput.states.stories.tsx',
+];
+
+const allEntries = [
+  ...certStateStories,
+  ...certStateStoryAliases,
+  ...adminStateStories,
+];
+
 describe('certification order state stories route to rendered evidence', () => {
   it('routes every dsc-02 surface except the unstated dev specimen', () => {
     const routing = routeChangedFiles(dsc02Unsupported);
@@ -57,16 +77,23 @@ describe('certification order state stories route to rendered evidence', () => {
     ]);
   });
 
-  it.each(
-    [...certStateStories, ...certStateStoryAliases].map(([file, entry]) => [
-      file,
-      routeFor(file, entry),
-    ])
-  )('captures %s through its own story', (file, route) => {
-    const routing = routeChangedFiles([file]);
+  it('routes every dsc-01 slice D admin surface without a public lookalike', () => {
+    const routing = routeChangedFiles(dsc01dUnsupported);
     expect(routing.missingCoverage).toBeUndefined();
-    expect(routing.routes).toEqual([route]);
+    expect(routing.routes).toHaveLength(7);
+    for (const route of routing.routes) {
+      expect(route.startsWith('/iframe.html?id=')).toBe(true);
+    }
   });
+
+  it.each(allEntries.map(([file, entry]) => [file, routeFor(file, entry)]))(
+    'captures %s through its own story',
+    (file, route) => {
+      const routing = routeChangedFiles([file]);
+      expect(routing.missingCoverage).toBeUndefined();
+      expect(routing.routes).toEqual([route]);
+    }
+  );
 
   it('derives each registered id from the story title and state it names', () => {
     const sanitize = value =>

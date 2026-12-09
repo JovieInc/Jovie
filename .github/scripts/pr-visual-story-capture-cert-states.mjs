@@ -107,6 +107,47 @@ const certStateStories = [
   ],
 ];
 
+// dsc-01 slice D (book + admin): the same state-story shape on operator
+// surfaces. These stories own their fixtures, so the capture stays inside the
+// story contract and never asks the lane to mount a protected admin route.
+const adminStateStories = [
+  [
+    'apps/web/components/features/admin/ProductEvidenceContent.states.stories.tsx',
+    'admin-product-evidence-content-states--long-content',
+  ],
+  [
+    'apps/web/components/features/admin/certifications/CertificationWalkthrough.states.stories.tsx',
+    'features-admin-certifications-certificationwalkthrough-states--long-content',
+  ],
+  // The walkthrough has no other story; the state story is its only evidence.
+  [
+    'apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx',
+    'features-admin-certifications-certificationwalkthrough-states--long-content',
+  ],
+  [
+    'apps/web/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.states.stories.tsx',
+    'features-admin-designreviewinbox-designreviewinboxworkbench-states--long-content',
+  ],
+  [
+    'apps/web/components/features/admin/growth-board/GrowthBoard.states.stories.tsx',
+    'admin-growth-board-states--long-content',
+  ],
+  // The dock's state story carries only refusal states; the composed dock is
+  // the pending-decision story the component already routes to.
+  [
+    'apps/web/components/features/admin/hud/OvieComposerDock.states.stories.tsx',
+    'features-admin-hud-oviecomposerdock--pending',
+  ],
+  [
+    'apps/web/components/features/admin/layout/AdminQueryTabsSelect.states.stories.tsx',
+    'features-admin-layout-adminquerytabsselect-states--long-content',
+  ],
+  [
+    'apps/web/components/features/dashboard/atoms/CopyLinkInput.states.stories.tsx',
+    'dashboard-atoms-copylinkinput-states--partial-display-value',
+  ],
+];
+
 // Components whose only state story is the companion above.
 const certStateStoryAliases = [
   [
@@ -132,9 +173,13 @@ const certStateStoryAliases = [
 ];
 
 export function registerCertStateStoryRoutes(storyRoutes) {
-  for (const [file, id] of [...certStateStories, ...certStateStoryAliases]) {
+  for (const [file, id] of [
+    ...certStateStories,
+    ...certStateStoryAliases,
+    ...adminStateStories,
+  ]) {
     storyRoutes.set(file, story(id));
   }
 }
 
-export { certStateStories, certStateStoryAliases };
+export { adminStateStories, certStateStories, certStateStoryAliases };
