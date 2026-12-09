@@ -24,10 +24,9 @@ const SOURCE_ROUTES = new Map([
     `${ROOT}dashboard-audience-table/AudienceTableSubheader.stories.tsx`,
     [audience],
   ],
-  [
-    `${ROOT}contacts-table/ContactsTable.tsx`,
-    [CONTACTS_CAPTURE_ROUTE, contactsLoading],
-  ],
+  // Populated contacts evidence lives on /app/contacts. Loading chrome is
+  // certified via ContactsTable.stories and ContactsTableSkeleton demo routes.
+  [`${ROOT}contacts-table/ContactsTable.tsx`, [CONTACTS_CAPTURE_ROUTE]],
   [`${ROOT}contacts-table/ContactsTable.stories.tsx`, [contactsLoading]],
   [
     `${ROOT}contacts-table/ContactsTable.states.stories.tsx`,
@@ -176,9 +175,7 @@ export async function preparePeopleCapture(
         : route === contactsLoading
           ? 'contacts-table'
           : 'contacts-table-loading';
-  // The auth shell can keep a CSS-hidden route tree mounted; scope to the
-  // visible fixture so capture does not latch onto a chrome-only shell.
-  const root = page.locator(`[data-testid="${target}"]:visible`).first();
+  const root = page.getByTestId(target).filter({ visible: true }).first();
   await root.waitFor({ state: 'visible', timeout });
   if (viewport === 'mobile' && [audience, audienceLoading].includes(route)) {
     const toolbar = await measureAudienceToolbar(page, timeout);
@@ -197,16 +194,7 @@ export async function preparePeopleCapture(
       toolbar,
     };
   }
-  if (route === contactsLoading) {
-    await page
-      .locator('[data-testid="contacts-toolbar-count-skeleton"]:visible')
-      .first()
-      .waitFor({ state: 'visible', timeout });
-  }
-  const table = page
-    .locator(`[data-testid="${target}"]:visible table:visible`)
-    .first();
-  await table.waitFor({ state: 'visible', timeout });
+  const table = root.getByRole('table').filter({ visible: true }).first();
   const geometry = await measurePrimaryPeopleRows(table, timeout);
   return { state: STATES.get(route), ...geometry };
 }
