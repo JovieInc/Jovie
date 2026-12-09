@@ -9,7 +9,7 @@ import {
 } from './provider-outcome';
 
 /**
- * The one boundary every public provider read crosses: bounded timeout, abort
+ * The one boundary every public read crosses: bounded timeout, abort
  * propagation, egress budget, coalescing, TTL replay, and a classification
  * that keeps an outage out of "no such track".
  */
