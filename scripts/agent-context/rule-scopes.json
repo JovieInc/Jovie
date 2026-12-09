@@ -181,7 +181,7 @@
       "docs/PR_FLOW.md",
       "RELEASE_CHECKLIST.md"
     ],
-    "bodySha256": "80d7ea292f2ae0af266621829cfeec6f11e16f98c7c4716b3523cc81be168fad"
+    "bodySha256": "3c60b55343b4b0aab5f3a4f04ad7b0a3b74467e48321a748a5cc05c3222c55b3"
   },
   {
     "file": ".claude/rules/security.md",

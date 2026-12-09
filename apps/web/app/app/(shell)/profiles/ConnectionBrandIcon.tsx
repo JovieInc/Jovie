@@ -11,7 +11,9 @@ import {
   getPlatformIconMetadata,
   SocialIcon,
 } from '@/components/atoms/SocialIcon';
+import { SocialIconRowMark } from '@/components/atoms/SocialIconRowMark';
 import { getPresencePlatformLabel } from '@/lib/profile-surfaces/presence-identity';
+import { shouldUseSocialIconRowMark } from '@/lib/social-icons/row-mark';
 import { cn } from '@/lib/utils';
 import type { ProfileWorkspaceRow } from './data';
 import { PresencePlatformGlyph } from './PresenceIdentityPhoto';
@@ -75,6 +77,10 @@ export function ConnectionBrandIcon({
       />
     );
   }
+  if (shouldUseSocialIconRowMark(row.platform)) {
+    return <SocialIconRowMark platform={row.platform} className={className} />;
+  }
+
   const metadata = getPlatformIconMetadata(row.platform);
   if (!metadata) {
     // JOV-7140: a platform with no published brand glyph gets its initial,
