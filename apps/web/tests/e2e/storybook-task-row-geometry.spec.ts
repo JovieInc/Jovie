@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { registerTasksWorkspaceChecks } from './helpers/tasks-workspace-storybook';
 
 const STORY_ID = 'dashboard-tasks-taskdatatable--multiline-task-rows';
 const VIEWPORTS = [
@@ -389,3 +390,5 @@ test('keeps default table cell content at its canonical single-line height', asy
   );
   expect(cellHeight).toBe(32);
 });
+
+registerTasksWorkspaceChecks();
