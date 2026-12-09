@@ -148,6 +148,19 @@ const adminStateStories = [
   ],
 ];
 
+// dsc-01 slice E (auth shell): the Google mark is an anonymous brand asset, so
+// its own story is the whole evidence and it crosses no protected boundary.
+const authStateStories = [
+  [
+    'apps/web/components/features/auth/atoms/AuthGoogleIcon.tsx',
+    'auth-authgoogleicon--full-color',
+  ],
+  [
+    'apps/web/components/features/auth/atoms/AuthGoogleIcon.stories.tsx',
+    'auth-authgoogleicon--full-color',
+  ],
+];
+
 // Components whose only state story is the companion above.
 const certStateStoryAliases = [
   [
@@ -193,9 +206,15 @@ export function registerCertStateStoryRoutes(storyRoutes) {
     ...certStateStories,
     ...certStateStoryAliases,
     ...adminStateStories,
+    ...authStateStories,
   ]) {
     storyRoutes.set(file, story(id));
   }
 }
 
-export { adminStateStories, certStateStories, certStateStoryAliases };
+export {
+  adminStateStories,
+  authStateStories,
+  certStateStories,
+  certStateStoryAliases,
+};
