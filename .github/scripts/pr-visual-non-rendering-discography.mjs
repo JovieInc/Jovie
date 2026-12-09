@@ -10,9 +10,11 @@ export const DISCOGRAPHY_DATA_FILES = [
   'apps/web/lib/discography/provider-isrc-lookups.ts',
   // Resolver provider boundary (TIM-11): egress budget, coalescing, TTL replay
   // and the error envelope. Every consuming surface keeps its own capture route.
+  'apps/web/lib/rate-limit/provider-egress-limiters.ts',
+  'apps/web/lib/music-resolver/in-house-contracts.ts',
   'apps/web/lib/music-resolver/provider-outcome.ts',
-  'apps/web/lib/music-resolver/provider-cache.ts',
-  'apps/web/lib/music-resolver/provider-fetch.ts',
+  'apps/web/lib/music-resolver/provider-read.ts',
+  'apps/web/lib/music-resolver/public-schemas.ts',
   'apps/web/lib/music-resolver/catalog-upc-sources.ts',
   'apps/web/lib/music-resolver/in-house.ts',
   'apps/web/lib/music-resolver/resolution-result.ts',
