@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  HostDrawnTextarea,
   PlainButton,
   UserAvatar,
 } from '@jovie/ui';
@@ -936,19 +937,22 @@ function TaskTitleEditor({
     });
 
   return (
-    <div ref={containerRef} className='relative min-w-0'>
-      <textarea
+    <div
+      ref={containerRef}
+      className='relative min-w-0 text-[1.75rem] font-semibold leading-[1.15] text-primary-token'
+      data-testid='task-title-editor'
+    >
+      <HostDrawnTextarea
         ref={textareaRef}
         value={value}
         rows={1}
         aria-label='Task Title'
         onChange={event => onChange(event.target.value)}
         placeholder={COPY_FALLBACKS.task}
-        className='w-full resize-none rounded-md border-0 bg-transparent px-0 py-0 text-[1.75rem] font-semibold leading-[1.15] tracking-normal text-primary-token outline-none placeholder:text-[color-mix(in_oklab,var(--text-tertiary)_80%,transparent)] transition-colors duration-fast focus:outline-none! focus-visible:ring-0! focus:shadow-none! focus-visible:bg-[color-mix(in_oklab,var(--linear-border-focus)_16%,transparent)]'
+        className='w-full resize-none'
         style={{
           height: measuredHeight,
           overflowY: isAtMaxHeight ? 'auto' : 'hidden',
-          boxShadow: 'none',
         }}
       />
       <div
