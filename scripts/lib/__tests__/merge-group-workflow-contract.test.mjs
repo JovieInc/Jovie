@@ -1050,7 +1050,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-build-layout');
     expect(aggregate).toContain('ci-build-ovie');
     expect(aggregate).toContain('ci-typecheck-ovie');
-    // Wave 1: Storybook + MG Lighthouse off MG PR Ready fan-in.
+    // Wave 1: Storybook off MG PR Ready fan-in; dashboard Lighthouse is main-only (JOV-17045).
     expect(aggregate).not.toContain('ci-storybook-surfaces');
     expect(aggregate).not.toContain('ci-lighthouse-dashboard-pr');
     expect(aggregate).not.toContain('ci-lighthouse-onboarding-pr');
@@ -4944,6 +4944,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(hold).toContain('permission-pull-requests: write');
     expect(hold).toContain('permission-statuses: write');
     expect(hold).not.toContain('permission-merge-queues:');
+    expect(ENROLL).not.toMatch(/permission-merge-queues:/);
     expect(hold).not.toContain('permission-administration:');
     expect(hold).toContain('Resource not accessible by integration');
     expect(hold).toContain('not in queue');

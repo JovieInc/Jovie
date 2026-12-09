@@ -70,4 +70,26 @@ describe('useCheckoutConfirmation', () => {
     unmount();
     expect(signal?.aborted).toBe(true);
   });
+
+  it('does not confirm a receipt without settled payment and plan', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          status: 'confirmed',
+          paymentStatus: null,
+          plan: null,
+        }),
+      }))
+    );
+    const { result } = renderHook(() =>
+      useCheckoutConfirmation('cs_incomplete')
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.receipt.status).not.toBe('confirmed');
+  });
 });

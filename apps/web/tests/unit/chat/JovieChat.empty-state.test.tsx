@@ -313,7 +313,18 @@ describe('JovieChat empty state', () => {
     );
     expect(queryByText("What's next?")).toBeNull();
     expect(getByTestId('chat-empty-state-centered-composer')).toBeTruthy();
+    const greetingGroup = getByTestId(
+      'chat-empty-state-greeting-region'
+    ).closest('[data-empty-chat-suggestions]');
+    expect(greetingGroup?.className).toContain('mt-auto');
+    expect(greetingGroup?.className).not.toContain('my-auto');
+    // MDF-020: `min-h-full` would stretch the group over the canvas, leaving
+    // the greeting at the canvas top instead of just above the dock.
+    expect(greetingGroup?.className).not.toContain('min-h-full');
     expect(getByTestId('chat-message-scroll').className).toContain('pt-0');
+    expect(getByTestId('chat-message-scroll').className).toContain(
+      'max-lg:pb-2'
+    );
     // JOV-7150: the greeting sentence is the only surface above the composer —
     // no What's New card, no starter actions, no prompt rails.
     expect(queryByTestId('feature-intro-card')).toBeNull();

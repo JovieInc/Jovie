@@ -112,25 +112,13 @@ describe('WaitlistPage', () => {
     expect(mockGetWaitlistAccess).not.toHaveBeenCalled();
   });
 
-  test('renders the anonymous entry during the DB-less public route smoke', async () => {
+  test('hands DB-less public route smoke to Pro claim without resolving auth', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
-    mockRedirect.mockClear();
-    mockNotFound.mockClear();
-    mockResolveUserState.mockClear();
-
-    // One front door (Tim, 2026-11-09): the DB-less smoke runtime resolves
-    // the visitor DB-free first and, with signup open, hands off to /start
-    // exactly like prod.
-    mockResolveUserState.mockResolvedValue({
-      state: CanonicalUserState.UNAUTHENTICATED,
-      context: {},
-    });
+    vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'false');
 
     await expect(WaitlistPage()).rejects.toThrow('NEXT_REDIRECT');
-    expect(mockResolveUserState).toHaveBeenCalledWith({
-      createDbUserIfMissing: false,
-    });
-    expect(mockRedirect).toHaveBeenCalledWith('/start');
+    expect(mockResolveUserState).not.toHaveBeenCalled();
+    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith('/claim?plan=pro');
   });
 
   test('renders the waitlist receipt without reading waitlist when the gate is off (JOV-6449)', async () => {

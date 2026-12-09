@@ -18,33 +18,32 @@ export function HomeSetupComplete() {
   return (
     <section
       aria-labelledby='home-chat-heading'
-      className='w-full max-w-xl space-y-8'
+      className='w-full space-y-8'
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='complete'
     >
       <header className='space-y-2'>
-        <h1
+        <h2
           id='home-chat-heading'
           className='text-balance text-lg font-semibold text-primary-token'
         >
           Plan Your Next Release
-        </h1>
+        </h2>
         <p className='text-pretty text-sm text-secondary-token'>
           Start with what you’re releasing, when it’s coming out, and what you
           need help with.
         </p>
       </header>
       <Button asChild variant='primary'>
-        <Link href={APP_ROUTES.CHAT}>Start A Chat</Link>
+        <Link href={APP_ROUTES.CHAT}>Start Chat</Link>
       </Button>
       <div>
-        <Link
-          href={`${APP_ROUTES.DASHBOARD}?view=done`}
-          className='focus-ring-themed inline-flex min-h-12 items-center rounded-md text-app text-secondary-token hover:text-primary-token'
-        >
-          View Completed Work
-        </Link>
+        <Button asChild variant='link' size='sm'>
+          <Link href={`${APP_ROUTES.DASHBOARD}?view=done`}>
+            View Completed Work
+          </Link>
+        </Button>
       </div>
     </section>
   );
