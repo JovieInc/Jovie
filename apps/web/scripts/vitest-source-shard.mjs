@@ -10,12 +10,16 @@ import {
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVitest } from 'vitest/node';
 import {
   CI_RESERVED_MS,
   loadDurations,
   partitionByDuration,
 } from './vitest-duration-sequencer.mjs';
-import { sourceRelativePath } from './vitest-source-shard-config.mjs';
+import {
+  sourceRelativePath,
+  VITEST_SOURCE_MAX_FILES_PER_SHARD,
+} from './vitest-source-shard-config.mjs';
 
 const UNSUPPORTED =
   /^--(?:related|coverage(?:\.[^=]+)?|typecheck(?:\.[^=]+)?|last-?failed|lastFailed|sinceLastRun|since-last-run|watch|standalone|mergeReports|merge-reports|clearCache|clear-cache|listTags|list-tags|filesOnly|files-only|json)(?:=|$)/u;
@@ -44,8 +48,6 @@ export function sourceShardArgs(args) {
         run.push(`${key}=${value}`);
         list.push(`${key}=${value}`);
       } else {
-        // The fast config inspects the original bare --changed argument.
-        // Preserve its spelling as well as its value and CLI precedence.
         run.push(...(arg.includes('=') ? [arg] : [arg, value]));
       }
     } else {
@@ -59,13 +61,137 @@ export function sourceShardArgs(args) {
   if (!shard || index < 1 || index > count || count > 64) {
     throw new Error('Source shards require a bounded index/count shard.');
   }
-  if (!/^[a-f\d]{40}$/u.test(values.get('--changed') ?? '')) {
+  const changedBase = values.get('--changed') ?? '';
+  if (!/^[a-f\d]{40}$/u.test(changedBase)) {
     throw new Error('Source shards require an exact changed-base commit.');
   }
   if (!values.has('--config')) {
     throw new Error('Source shards require an explicit original config.');
   }
-  return { index, count, config: resolve(values.get('--config')), run, list };
+  return {
+    index,
+    count,
+    changedBase,
+    config: resolve(values.get('--config')),
+    run,
+    list,
+  };
+}
+
+export function countUniqueSourceFiles(records, root) {
+  const files = new Set();
+  for (const record of records) {
+    files.add(sourceRelativePath(root, record.file));
+  }
+  return files.size;
+}
+
+/**
+ * Expand the virtual shard count when duration partitions would exceed the per-
+ * worker file cap. The union across all workers stays the changed candidate set.
+ * @param {number} uniqueFiles
+ * @param {number} workerCount
+ * @param {number} maxFilesPerShard
+ */
+export function effectiveSourceShardCount(
+  uniqueFiles,
+  workerCount,
+  maxFilesPerShard = VITEST_SOURCE_MAX_FILES_PER_SHARD
+) {
+  if (
+    !Number.isFinite(uniqueFiles) ||
+    !Number.isFinite(workerCount) ||
+    !Number.isFinite(maxFilesPerShard) ||
+    uniqueFiles < 0 ||
+    workerCount < 1 ||
+    maxFilesPerShard < 1
+  ) {
+    throw new Error('Invalid source shard cap inputs.');
+  }
+  const balanced = Math.ceil(uniqueFiles / workerCount);
+  if (balanced <= maxFilesPerShard) return workerCount;
+  return Math.min(64, Math.ceil(uniqueFiles / maxFilesPerShard));
+}
+
+/**
+ * @param {number} workerIndex 1-based hosted worker index
+ * @param {number} workerCount hosted worker count
+ * @param {number} effectiveCount virtual partition count
+ */
+export function workerVirtualShardIndices(
+  workerIndex,
+  workerCount,
+  effectiveCount
+) {
+  if (
+    workerIndex < 1 ||
+    workerIndex > workerCount ||
+    effectiveCount < 1 ||
+    workerCount < 1
+  ) {
+    throw new Error('Invalid worker/virtual shard mapping.');
+  }
+  const indices = [];
+  for (let virtual = 1; virtual <= effectiveCount; virtual++) {
+    if ((virtual - 1) % workerCount === workerIndex - 1) indices.push(virtual);
+  }
+  return indices;
+}
+
+/** @param {string[]} runArgs */
+export function runArgsWithoutChanged(runArgs) {
+  const stripped = [];
+  for (let index = 0; index < runArgs.length; index++) {
+    const arg = runArgs[index];
+    if (arg === '--changed') {
+      const next = runArgs[index + 1];
+      if (next && !next.startsWith('--')) index++;
+      continue;
+    }
+    if (arg.startsWith('--changed=')) continue;
+    stripped.push(arg);
+  }
+  return stripped;
+}
+
+/**
+ * @param {readonly {file: string, projectName: string}[]} records
+ * @param {string} root
+ * @param {string} config
+ * @param {string} changedBase
+ * @param {NodeJS.ProcessEnv} env
+ */
+export async function filterChangedCandidates(
+  records,
+  root,
+  config,
+  changedBase,
+  env
+) {
+  const ctx = await createVitest(
+    {
+      root,
+      config,
+      run: false,
+      watch: false,
+      changed: changedBase,
+      passWithNoTests: true,
+      fsModuleCache: false,
+    },
+    { ...env }
+  );
+  try {
+    const relevant = new Set(
+      (await ctx.getRelevantTestSpecifications()).map(
+        spec => `${spec.moduleId}\0${spec.project.name}`
+      )
+    );
+    return records.filter(record =>
+      relevant.has(`${record.file}\0${record.projectName}`)
+    );
+  } finally {
+    await ctx.close();
+  }
 }
 
 export function planSourceShard(
@@ -96,8 +222,6 @@ export function planSourceShard(
     candidates.set(key, { file: record.file, projectName: record.projectName });
     groups.set(file, (groups.get(file) ?? 0) + 1);
   }
-  // A file shared by multiple projects stays together. Its cost includes
-  // every project instance; no project can disappear behind global filters.
   const costs = new Map(
     [...groups].map(([file, instances]) => [
       file,
@@ -167,9 +291,9 @@ function hydrateDesignRatchetBase(gitRoot, env) {
   );
 }
 
-/** Native listing is cheap only without --changed. Keep changed selection in
- * the final run, after an exact project-aware partition of those candidates.
- * execute returns the real Vitest subprocess status; any planning error fails.
+/** List globally, narrow to the exact changed graph, partition, then run the
+ * narrowed include set without a second `--changed` pass (parallel workers stay
+ * enabled). Virtual shards spill when a partition would exceed the file cap.
  */
 export async function runSourceShard(
   args,
@@ -177,8 +301,6 @@ export async function runSourceShard(
   { cwd = process.cwd(), env = process.env } = {}
 ) {
   const parsed = sourceShardArgs(args);
-  // The selector belongs to this wrapper, not nested test:fast commands that
-  // test files may launch. Keep every other caller-provided environment value.
   const childEnv = { ...env };
   delete childEnv.VITEST_SOURCE_PREPARTITION;
   const root = realpathSync(cwd);
@@ -188,6 +310,10 @@ export async function runSourceShard(
       encoding: 'utf8',
       env: childEnv,
     }).trim()
+  );
+  const maxFilesPerShard = Number(
+    childEnv.VITEST_SOURCE_MAX_FILES_PER_SHARD ??
+      VITEST_SOURCE_MAX_FILES_PER_SHARD
   );
   const directory = mkdtempSync(join(tmpdir(), 'jovie-vitest-source-'));
   try {
@@ -204,35 +330,60 @@ export async function runSourceShard(
     );
     if (listed !== 0)
       throw new Error(`Vitest candidate discovery failed (${listed}).`);
-    const manifest = planSourceShard(
-      JSON.parse(readFileSync(listFile, 'utf8')),
+    const allRecords = JSON.parse(readFileSync(listFile, 'utf8'));
+    const changedRecords = await filterChangedCandidates(
+      allRecords,
       root,
-      parsed
+      parsed.config,
+      parsed.changedBase,
+      childEnv
     );
-    if (
-      manifest.selected.some(record =>
-        DESIGN_RATCHET_TESTS.has(sourceRelativePath(root, record.file))
-      )
-    ) {
-      hydrateDesignRatchetBase(gitRoot, childEnv);
+    const uniqueFiles = countUniqueSourceFiles(changedRecords, root);
+    const effectiveCount = effectiveSourceShardCount(
+      uniqueFiles,
+      parsed.count,
+      maxFilesPerShard
+    );
+    const virtualIndices = workerVirtualShardIndices(
+      parsed.index,
+      parsed.count,
+      effectiveCount
+    );
+    let exitCode = 0;
+    for (const virtualIndex of virtualIndices) {
+      const manifest = planSourceShard(changedRecords, root, {
+        index: virtualIndex,
+        count: effectiveCount,
+      });
+      if (
+        manifest.selected.some(record =>
+          DESIGN_RATCHET_TESTS.has(sourceRelativePath(root, record.file))
+        )
+      ) {
+        hydrateDesignRatchetBase(gitRoot, childEnv);
+      }
+      const configFile = join(
+        directory,
+        `shard.${virtualIndex}-${effectiveCount}.config.mts`
+      );
+      writeFileSync(configFile, sourceShardConfigText(parsed.config, manifest));
+      console.log(
+        `[source-vitest-shard] worker=${parsed.index}/${parsed.count} shard=${virtualIndex}/${effectiveCount} changedCandidates=${changedRecords.length} uniqueFiles=${uniqueFiles} selected=${manifest.selected.length} cap=${maxFilesPerShard} manifest=${manifest.digest}`
+      );
+      const run = runArgsWithoutChanged(parsed.run).map(arg =>
+        arg.startsWith('--config=') ? `--config=${configFile}` : arg
+      );
+      const status = await execute(run, {
+        ...childEnv,
+        VITEST_JUNIT_OUTPUT_FILE:
+          env.VITEST_JUNIT_OUTPUT_FILE ??
+          (virtualIndices.length === 1
+            ? `test-report.${parsed.index}-${parsed.count}.junit.xml`
+            : `test-report.${parsed.index}-${parsed.count}.${virtualIndex}-${effectiveCount}.junit.xml`),
+      });
+      if (status !== 0) exitCode = status;
     }
-    const configFile = join(directory, 'shard.config.mts');
-    writeFileSync(configFile, sourceShardConfigText(parsed.config, manifest));
-    console.log(
-      `[source-vitest-shard] shard=${parsed.index}/${parsed.count} candidates=${manifest.candidates} files=${manifest.files} selected=${manifest.selected.length} manifest=${manifest.digest}`
-    );
-    // Replace the wrapper's one original --config; a duplicate CLI config is
-    // ambiguous. Empty shards retain include:[] and still use Vitest's normal
-    // no-affected-tests result/reporters rather than an empty command success.
-    const run = parsed.run.map(arg =>
-      arg.startsWith('--config=') ? `--config=${configFile}` : arg
-    );
-    return await execute(run, {
-      ...childEnv,
-      VITEST_JUNIT_OUTPUT_FILE:
-        env.VITEST_JUNIT_OUTPUT_FILE ??
-        `test-report.${parsed.index}-${parsed.count}.junit.xml`,
-    });
+    return exitCode;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

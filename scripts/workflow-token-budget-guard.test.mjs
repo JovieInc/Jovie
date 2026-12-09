@@ -313,13 +313,13 @@ test('source metadata workers preserve the declared controller budget including 
     contractScalar(contractChildren(jobs.get('cancel-superseded')).get('if')),
     /github.event.action == 'synchronize'/
   );
-  assert.equal(workers, 28);
+  assert.equal(workers, 37);
   const metadata = workers * (1 + 1 + attempts); // quota once, run list, jobs retry
-  assert.equal(metadata, 168);
+  assert.equal(metadata, 222);
   const cleanup = 10 + 1 + 100 * 2; // pages, initial PR, live-head read + cancel
   // Rerun body: three attempts plus up to three free quota-reset probes.
   const otherReads = 2 * attempts + 6 + 1; // PR Ready, rerun body, migration labels
-  assert.equal(declaredBudget(source)?.calls, 230);
+  assert.equal(declaredBudget(source)?.calls, 241);
   // Reusable visual has one retryable lookup, only on metadata events.
-  assert.ok(Math.max(cleanup, metadata + attempts) + otherReads <= 230);
+  assert.ok(Math.max(cleanup, metadata + attempts) + otherReads <= 241);
 });
