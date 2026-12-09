@@ -34,8 +34,7 @@ export interface LibraryAddVersionProps {
 
 type Notice = { readonly tone: 'quiet' | 'error'; readonly text: string };
 
-const ROW_CLASS =
-  'group flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs text-secondary-token transition-colors duration-subtle hover:bg-surface-1 hover:text-primary-token focus-visible:bg-surface-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:opacity-60';
+const ROW_CLASS = 'flex w-full items-center';
 
 function hasFiles(event: DragEvent<HTMLElement>): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
@@ -147,8 +146,9 @@ export function LibraryAddVersion({
     return (
       <div className='mt-1 space-y-1' data-testid='library-add-version'>
         {fileInput}
-        <button
-          type='button'
+        <Button
+          variant='link'
+          size='sm'
           disabled={disabled}
           tabIndex={tabIndex}
           onClick={() => inputRef.current?.click()}
@@ -164,11 +164,7 @@ export function LibraryAddVersion({
             setDragging(false);
             pickFile(event.dataTransfer.files?.[0]);
           }}
-          className={cn(
-            'press',
-            ROW_CLASS,
-            dragging && 'bg-surface-1 text-primary-token'
-          )}
+          className={ROW_CLASS}
           data-testid='library-add-version-row'
           data-active={dragging ? 'true' : 'false'}
         >
@@ -176,11 +172,13 @@ export function LibraryAddVersion({
             className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
             aria-hidden='true'
           />
-          <span className='min-w-0 flex-1 truncate text-left'>Add Version</span>
-          <span className='shrink-0 text-2xs text-tertiary-token'>
+          <span className='ml-2 min-w-0 flex-1 truncate text-left'>
+            Add Version
+          </span>
+          <span className='ml-2 shrink-0 text-2xs text-tertiary-token'>
             Drop Audio
           </span>
-        </button>
+        </Button>
         {noticeLine}
       </div>
     );
