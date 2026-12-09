@@ -961,6 +961,22 @@ Needs-human, obsolete and ladder-exhausted share one PR comment marked
 Escalating, ladder-exhausted and surfaced PRs count toward the terminal cap (`slots × 4`)
 via `lane-fix-escalating` / `lane-fix-exhausted`.
 
+The existing `gem:lanes-tick` runs escalation reconciliation when due (by default every
+1,800 seconds). The six-hour progress window uses the newest timestamp from the exact current
+head commit, pending escalation, or rung for that head. Labels, comments, and other heads do
+not restart it. `updatedAt` is a fallback only when the head is valid and those timestamps are
+unavailable. A failed labeled-PR read does not advance the reconcile stamp; missing head
+identity, unreadable commit data, or a nonempty commit list that does not contain the head
+leaves that PR untouched and records the reason in the stamp.
+
+For a reconciliation repair, verify red/green with the existing
+`lanes-selftest-changed-tests` guard and `scripts/tests/test_escalation_reconcile.py`. To close
+the runtime ticket, match the installed Gem bundle digest/source revision and the PR's current
+head to the action in `runs/escalation-reconcile.jsonl`. For a bot-touched stalled head,
+require `progressAgeS` with a current-head `progressSource` (not `updatedAt`) and the applied
+`disposition` within one due interval of eligibility. The next ordinary reconcile stamp must
+confirm no repeat or error.
+
 Non-PR intake files one Linear issue immediately (JOV-13077, Tim 2026-11-19: Linear is the
 single source of truth): one issue per fingerprint, labeled `remediation`, `agent-ready` and
 `ws:ci` / `ws:release-deploy` / `ws:reliability`, created through the deterministic-UUID
