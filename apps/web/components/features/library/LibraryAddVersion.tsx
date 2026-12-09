@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  Button,
-  HostDrawnInput,
-  Input,
-  NativeSelect,
-  PlainButton,
-} from '@jovie/ui';
+import { Button, HostDrawnInput, Input, NativeSelect } from '@jovie/ui';
 import type { QueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
 import { type DragEvent, useId, useRef, useState } from 'react';
@@ -153,7 +147,8 @@ export function LibraryAddVersion({
     return (
       <div className='mt-1 space-y-1' data-testid='library-add-version'>
         {fileInput}
-        <PlainButton
+        <button
+          type='button'
           disabled={disabled}
           tabIndex={tabIndex}
           onClick={() => inputRef.current?.click()}
@@ -185,7 +180,7 @@ export function LibraryAddVersion({
           <span className='shrink-0 text-2xs text-tertiary-token'>
             Drop Audio
           </span>
-        </PlainButton>
+        </button>
         {noticeLine}
       </div>
     );
