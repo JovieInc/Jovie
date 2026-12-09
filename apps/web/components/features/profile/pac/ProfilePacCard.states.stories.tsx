@@ -17,6 +17,7 @@ const meta = {
       title: 'Never Say A Word',
       slug: 'never-say-a-word',
       artworkUrl: '/art.jpg',
+      previewUrl: '/preview.mp3',
     },
   },
 } satisfies Meta<typeof ProfilePacCard>;
@@ -55,7 +56,12 @@ export const ErrorSubmitFailed: Story = {
 /** Partial: a release without artwork or a preview URL. */
 export const PartialReleaseNoArt: Story = {
   args: {
-    release: { title: 'Never Say A Word', slug: 'never-say-a-word' },
+    release: {
+      title: 'Never Say A Word',
+      slug: 'never-say-a-word',
+      artworkUrl: null,
+      previewUrl: null,
+    },
   },
 };
 
@@ -67,6 +73,7 @@ export const LongContentReleaseTitle: Story = {
         'Never Say A Word (Anniversary Deluxe Edition With The Unreleased Session Tapes)',
       slug: 'never-say-a-word',
       artworkUrl: '/art.jpg',
+      previewUrl: '/preview.mp3',
     },
   },
 };
@@ -87,6 +94,7 @@ export const RtlArabic: Story = {
       title: 'لا تقل كلمة',
       slug: 'never-say-a-word',
       artworkUrl: '/art.jpg',
+      previewUrl: '/preview.mp3',
     },
   },
   decorators: [
