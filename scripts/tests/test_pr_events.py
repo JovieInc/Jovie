@@ -40,11 +40,14 @@ PROVIDERS = {"devin": {"slots": 4}, "codex": {"slots": 3}, "claude": {"enabled":
              "hyperagent": {"enabled": False}}
 NOW = 2_000_000_000.0
 
+_gh_shell_stack = []
+
 
 class Shell:
     """Canned `gh`: routes by argv prefix, records every call."""
     def __init__(self, routes=None):
         self.routes, self.calls = routes or {}, []
+        _gh_shell_stack.append(self)
 
     def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False):
         self.calls.append(args)
@@ -64,6 +67,26 @@ class Shell:
 
     def made(self, *prefix):
         return [call for call in self.calls if tuple(call[:len(prefix)]) == prefix]
+
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from apiclient.gh import run_gh as _real_run_gh  # noqa: E402
+
+
+def _bridge_run_gh(args, **kwargs):
+    if _gh_shell_stack:
+        cp = _gh_shell_stack[-1](["gh", *args])
+        return {
+            "code": cp.returncode,
+            "stdout": getattr(cp, "stdout", "") or "",
+            "stderr": getattr(cp, "stderr", "") or "",
+        }
+    return _real_run_gh(args, **kwargs)
+
+
+def _bridge_run_gh_when_shell_active():
+    """Route budgeted label DELETEs through the active Shell fixture."""
+    return patch("apiclient.gh.run_gh", side_effect=_bridge_run_gh)
 
 
 def fake_lane(shell, claimed=False):
@@ -386,6 +409,14 @@ class ParkedRequeueTest(unittest.TestCase):
 
 
 class RelayTest(unittest.TestCase):
+    def setUp(self):
+        self._run_gh_bridge = _bridge_run_gh_when_shell_active()
+        self._run_gh_bridge.start()
+
+    def tearDown(self):
+        self._run_gh_bridge.stop()
+        _gh_shell_stack.clear()
+
     def test_empty_ci_association_resolves_one_exact_same_repo_head_then_deduplicates(self):
         sha = "a" * 40
         workflow = {"event": "pull_request", "conclusion": "failure", "head_sha": sha,
@@ -708,6 +739,52 @@ class RelayTest(unittest.TestCase):
                                                                      created="2026-11-29T06:48:54Z")})
         self.assertEqual(events.relay("workflow_run", {"workflow_run": run}, ejected, set()), [],
                          "an eject receipt on the new head still owns it")
+
+    def test_clear_stale_queue_poison_drops_labels_when_this_head_has_not_earned_poison(self):
+        removal = {"__typename": "RemovedFromMergeQueueEvent", "createdAt": "2033-05-18T03:32:20Z",
+                   "reason": "failed_checks"}
+        lifted = {"__typename": "UnlabeledEvent", "label": {"name": "queue-poison"}}
+
+        def commit(oid, parents=1):
+            return {"__typename": "PullRequestCommit",
+                    "commit": {"oid": oid, "parents": {"totalCount": parents}}}
+
+        def eject_page(nodes):
+            return {"data": {"repository": {"pullRequest": {"headRefOid": "h1", "state": "OPEN",
+                "timelineItems": {"nodes": nodes,
+                                  "pageInfo": {"hasPreviousPage": False, "startCursor": None}}}}}}
+
+        view = pr(branch="cursor/fix", sha="h1", merge="CLEAN",
+                  labels=["queue-poison", "lane-fix-dequeued"], state="OPEN")
+        required = [{"__typename": "CheckRun", "name": name, "conclusion": "SUCCESS",
+                     "completedAt": "2033-05-18T03:00:00Z"}
+                    for name in ("PR Ready", "Migration Guard", "Fork PR Gate", "PR Size Guard",
+                                 "Company guards")]
+
+        def graphql_route(args):
+            query = args[args.index("-f") + 1] if "-f" in args else ""
+            if "timelineItems" in query and "REMOVED_FROM_MERGE_QUEUE_EVENT" in query:
+                return eject_page([commit("old"), removal, removal, lifted, commit("h1"), removal])
+            return {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
+                "statusCheckRollup": {"contexts": {"nodes": required}}}}]}}}}}
+
+        shell = Shell({("gh", "pr", "view"): view, ("gh", "api", "graphql"): graphql_route})
+        self.assertTrue(events.clear_stale_queue_poison(5, view, NOW, shell))
+        self.assertEqual(set(tuple(call) for call in shell.made("gh", "api", "-X", "DELETE")),
+                         {("gh", "api", "-X", "DELETE", f"repos/{events.REPO}/issues/5/labels/queue-poison"),
+                          ("gh", "api", "-X", "DELETE",
+                           f"repos/{events.REPO}/issues/5/labels/lane-fix-dequeued")})
+
+        def hot_graphql(args):
+            query = args[args.index("-f") + 1] if "-f" in args else ""
+            if "timelineItems" in query and "REMOVED_FROM_MERGE_QUEUE_EVENT" in query:
+                return eject_page([commit("h1"), removal, removal])
+            return {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
+                "statusCheckRollup": {"contexts": {"nodes": required}}}}]}}}}}
+
+        hot = Shell({("gh", "pr", "view"): view, ("gh", "api", "graphql"): hot_graphql})
+        self.assertFalse(events.clear_stale_queue_poison(5, view, NOW, hot))
+        self.assertEqual(hot.made("gh", "api", "-X", "DELETE"), [])
 
     def test_label_episode_query_is_structurally_valid(self):
         # JOV-8492: an unbalanced brace in the provenance query is rejected by GitHub's GraphQL
