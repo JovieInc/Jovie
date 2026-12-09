@@ -209,7 +209,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     presentationOnly: true,
   });
   assert.equal(fixture.actions.length, 1);
-  assert.match(fixture.actions[0], /matching-row/);
+  assert.match(fixture.actions[0], /#main-content .*matching-row/);
   assert.equal(fixture.dispatched.length, 0);
   assert.equal(fixture.guards.length, 0);
   assert.equal(fixture.realCameraCalls(), 0);
@@ -219,6 +219,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     { missing: 'matching-row' },
     { missing: 'tasks-workspace' },
     { missing: 'data-interactive-ready' },
+    { missing: '#main-content' },
   ]) {
     await assert.rejects(
       prepareLaunchCapture(pageFixture(options).page, TASKS_CAPTURE_ROUTE),

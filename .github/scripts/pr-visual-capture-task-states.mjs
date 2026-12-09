@@ -12,7 +12,7 @@ const STUDIO_TITLE = 'Task recording preview';
 async function preparePopulatedTasks(page, timeout) {
   const workspace = visible(
     page.locator(
-      '[data-testid="tasks-workspace"][data-interactive-ready="true"]'
+      '#main-content [data-testid="tasks-workspace"][data-interactive-ready="true"]'
     )
   );
   await workspace.waitFor({ state: 'visible', timeout });
@@ -25,7 +25,7 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await row.waitFor({ state: 'visible', timeout });
   await row.click({ timeout });
-  const title = visible(page.getByLabel(/^Task title$/i));
+  const title = visible(workspace.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
   if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)
     throw new Error('Selected task detail did not match its populated row');
