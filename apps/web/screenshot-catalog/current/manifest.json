@@ -43,7 +43,7 @@
     "route": "/demo/showcase/release-landing",
     "viewport": "mobile",
     "theme": "dark",
-    "consumers": ["admin", "investor-ready"],
+    "consumers": ["admin", "marketing-export", "investor-ready"],
     "capturedAt": "2026-11-30T05:49:16.237Z",
     "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "release-landing-mobile.png",

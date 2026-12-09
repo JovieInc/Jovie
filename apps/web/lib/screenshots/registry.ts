@@ -215,14 +215,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       publicExportPath: 'release-landing-desktop.png',
     },
     {
-      id: 'release-landing-mobile',
-      title: 'Release Landing Mobile',
-      route: '/demo/showcase/release-landing',
-      waitFor: '[data-testid="demo-showcase-release-landing"]',
-      viewport: 'mobile',
-      publicExportPath: 'release-take-me-over-phone.png',
-    },
-    {
       id: 'artist-spec-audience-quality-desktop',
       title: 'Artist Spec — Audience Quality',
       route: '/demo/showcase/settings?capture=quality',
@@ -421,6 +413,14 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       waitFor: '[data-testid="demo-showcase-release-presave"]',
       viewport: 'mobile',
       publicExportPath: 'release-deep-end-phone.png',
+    },
+    {
+      id: 'release-landing-mobile',
+      title: 'Release Landing Mobile',
+      route: '/demo/showcase/release-landing',
+      waitFor: '[data-testid="demo-showcase-release-landing"]',
+      viewport: 'mobile',
+      publicExportPath: 'release-take-me-over-phone.png',
     },
     {
       id: 'release-tasks-desktop',
