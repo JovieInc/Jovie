@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { z } from 'zod';
 import type { AccessPolicy } from '@/lib/api/route-pipeline';
 import {
   APPROVAL_CONTRACT,
@@ -172,6 +173,9 @@ export function mobileDesignFrame(
 }
 
 export function isNativeDecisionSupported(item: QueuedApproval): boolean {
+  if (item.workspace === 'customer' && item.source === 'profile-approval') {
+    return z.uuid().safeParse(item.sourceRef).success;
+  }
   return (
     item.workspace === 'ov' &&
     item.source === 'summer' &&

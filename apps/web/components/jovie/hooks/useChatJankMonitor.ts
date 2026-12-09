@@ -96,7 +96,7 @@ export type UseChatJankMonitorOptions = {
    */
   subscribeStuckToBottom?: (listener: () => void) => () => void;
   getStuckToBottom?: () => boolean;
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
+  scrollContainerRef: React.RefObject<HTMLElement | null>;
   enabled?: boolean;
   /** Override the default emit (track + logger) for tests. */
   emit?: (event: JankEventName, payload: JankPayload) => void;

@@ -31,6 +31,9 @@ export const STAGING_BUILD_INFO_URL =
   'https://staging.jov.ie/api/health/build-info';
 const SHA = /^[0-9a-f]{40}$/;
 const ID = /^[1-9][0-9]*$/;
+// Project in gh before the run listing reaches Node's subprocess buffer.
+const SUCCESSOR_RUN_FIELDS =
+  '{workflow_runs: [.workflow_runs[] | {id, run_attempt, head_sha, head_branch, path, conclusion}]}';
 
 /** How long main has carried commits production lacks; unknown counts as stale. */
 export function productionStaleness({
@@ -187,7 +190,8 @@ export function resolveNonWebSupersession({
     const runs = attempt(
       () =>
         api(
-          `repos/${repository}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100`
+          `repos/${repository}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100`,
+          SUCCESSOR_RUN_FIELDS
         )?.workflow_runs
     );
     const candidates = (Array.isArray(runs) ? runs : [])
@@ -255,8 +259,11 @@ function run(args) {
 
 export function runCli(env = process.env) {
   const hold = env.GH_API_HOLD_SCRIPT;
-  const api = route =>
-    JSON.parse(run(hold ? ['bash', hold, 'api', route] : ['gh', 'api', route]));
+  const api = (route, fields) => {
+    const args = ['api', route];
+    if (fields) args.push('--jq', fields);
+    return JSON.parse(run(hold ? ['bash', hold, ...args] : ['gh', ...args]));
+  };
   const fetchJson = url =>
     JSON.parse(
       run([

@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { decideQueuedProfileApproval } from '@/lib/approvals/profile-approval-decision.server';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
-import {
-  decideProfileApproval,
-  revokeProfileApproval,
-} from '@/lib/team/approvals';
+import { revokeProfileApproval } from '@/lib/team/approvals';
 import { approvalFailureStatus, handleApprovalsError } from '../route.shared';
 
 export const runtime = 'nodejs';
@@ -39,10 +37,11 @@ export async function POST(req: Request, context: RouteContext) {
         );
       }
 
-      const result = await decideProfileApproval(tx, {
+      const result = await decideQueuedProfileApproval(tx, {
         approvalId: id,
         actorUserId: appUserId,
-        decision: parsed.data.decision,
+        decision: parsed.data.decision === 'approved' ? 'approve' : 'reject',
+        origin: { via: 'web' },
         reason: parsed.data.reason,
       });
       if (!result.ok) {

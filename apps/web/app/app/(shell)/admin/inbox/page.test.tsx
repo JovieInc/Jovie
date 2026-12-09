@@ -46,6 +46,14 @@ describe('guarded Ovie Operator Inbox destination', () => {
     expect(metadata.title).toBe('Operator Inbox | Ovie');
   });
 
+  it('links to the design review inbox without changing the Summer queue', async () => {
+    const { default: InboxPage } = await import('./page');
+    render(await InboxPage({ searchParams: Promise.resolve({}) }));
+    expect(
+      screen.getByRole('link', { name: 'Design Review Inbox' })
+    ).toHaveAttribute('href', '/app/ov/design-review');
+  });
+
   it('renders the pilot workbench when pilot=1', async () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({ pilot: '1' }) }));

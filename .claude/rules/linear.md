@@ -6,6 +6,28 @@ paths: ["scripts/backlog-orchestrator/**", "scripts/lanes/**", "docs/PR_FLOW.md"
 
 How agents claim, transition, and finish Linear-tracked work without colliding with each other.
 
+## Task routing and blocked handoffs
+
+Jovie company work uses Linear for intake, ownership, delegation, status,
+artifacts, blockers, and follow-up. Reconcile the existing issue before
+creating or dispatching work. Keep one accountable owner and continue in
+that issue's thread through the [fleet bus](../../canon/FLEET.md#fleet-bus).
+
+Authentication, publishing, tool, or runtime failures do not change the
+task's classification, tracker, or owner. Record the non-secret blocker,
+prepared artifacts and exact source heads, remaining checks, and next
+accountable action on the existing Linear issue. Continue independent
+authorized work and use the existing company handoff path.
+
+Do not create a Roma task, duplicate, or execution relay for company work
+unless Tim explicitly requests that route for this work. Tool availability
+and a blocked company execution path are not routing authorization.
+
+Personal and mixed requests remain private under
+[PRIVATE_WORKFLOWS.md](../../scripts/backlog-orchestrator/PRIVATE_WORKFLOWS.md).
+Only an authorized company-only implementation slice enters Linear; private
+financial facts, credentials, and raw conversation context stay private.
+
 ## Linear team creation
 
 Use the existing JOV, LYB, and SYM teams. For new product or repository

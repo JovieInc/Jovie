@@ -121,9 +121,9 @@ is owned by the lanes fix loop, not this monitor.
 
 ## Synthetic Monitoring
 
-The `synthetic-monitoring.yml` workflow runs production canaries against jov.ie at `17 */6 * * *` UTC plus manual dispatch.
+The `synthetic-monitoring.yml` workflow is available via manual dispatch while its JOV-16969 production schedule and scheduled heartbeat checks are paused.
 
-JOV-6813's dead-man check runs in the existing Automation Liveness backstop
+When scheduled monitoring is active, JOV-6813's dead-man check runs in the existing Automation Liveness backstop
 (about every 25 minutes, driven by Production Continuity Guard; no new cron).
 It reads scheduled `main` runs and the **Production Synthetic Tests** job for
 the current attempt. A missed heartbeat after seven hours (six-hour interval

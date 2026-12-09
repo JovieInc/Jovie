@@ -217,6 +217,7 @@ export const SwipeToReveal = memo(function SwipeToReveal({
       <div
         className={cn('relative z-10 bg-surface-1', contentClassName)}
         style={style}
+        data-shell-swipe-exclude=''
         {...handlers}
       >
         {children}

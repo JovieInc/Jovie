@@ -86,6 +86,7 @@ export async function checkSummerEvePin(
     ...ACCEPT,
     headers: {
       ...ACCEPT.headers,
+      'user-agent': 'JovieCI/1.0 (summer-eve-pin)',
       ...(input.identityToken
         ? { authorization: `Bearer ${input.identityToken}` }
         : {}),

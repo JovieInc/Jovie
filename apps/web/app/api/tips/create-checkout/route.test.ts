@@ -5,18 +5,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   select: vi.fn(),
+  eq: vi.fn(),
   flag: vi.fn(),
   rateLimit: vi.fn(),
   retrieve: vi.fn(),
   create: vi.fn(),
 }));
 
-vi.mock('drizzle-orm', () => ({ eq: vi.fn() }));
+vi.mock('drizzle-orm', () => ({ eq: mocks.eq }));
 vi.mock('@/lib/db/schema/profiles', () => ({
   creatorProfiles: {
     id: 'id',
     displayName: 'displayName',
     username: 'username',
+    usernameNormalized: 'usernameNormalized',
     isPublic: 'isPublic',
     stripeAccountId: 'stripeAccountId',
     stripePayoutsEnabled: 'stripePayoutsEnabled',
@@ -68,7 +70,8 @@ const profileId = '123e4567-e89b-12d3-a456-426614174000';
 const publicProfile = {
   id: profileId,
   displayName: 'Artist',
-  username: 'artist',
+  username: 'ArTiSt',
+  usernameNormalized: 'artist',
   isPublic: true,
   stripeAccountId: 'acct_123',
   stripePayoutsEnabled: true,
@@ -118,11 +121,15 @@ describe('/api/tips/create-checkout', () => {
 
   it('resolves an eligible public artist by handle for the mobile Pay drawer', async () => {
     const response = await GET(
-      new NextRequest('https://jov.ie/api/tips/create-checkout?handle=artist')
+      new NextRequest('https://jov.ie/api/tips/create-checkout?handle=ARTist')
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ available: true, profileId });
     expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(mocks.eq).toHaveBeenCalledWith(
+      'usernameNormalized',
+      publicProfile.usernameNormalized
+    );
   });
 
   it('refuses checkout when the creator cannot receive the payment', async () => {
@@ -276,7 +283,27 @@ describe('/api/tips/create-checkout', () => {
           transfer_data: { destination: 'acct_123' },
           application_fee_amount: 30,
         }),
-      })
+      }),
+      { idempotencyKey: expect.stringMatching(/^tip-checkout:/) }
     );
+  });
+
+  it('reuses a Stripe key for a retried attempt and separates distinct tips', async () => {
+    const payload = {
+      profileId,
+      handle: 'artist',
+      amountCents: 1000,
+      attemptId: profileId,
+    };
+    await POST(request('POST', payload));
+    await POST(request('POST', payload));
+    await POST(request('POST', { ...payload, amountCents: 2000 }));
+    await POST(request('POST', { ...payload, attemptId: undefined }));
+
+    const keys = mocks.create.mock.calls.map(
+      ([, options]) => options.idempotencyKey
+    );
+    expect(keys[0]).toBe(keys[1]);
+    expect(new Set(keys).size).toBe(3);
   });
 });

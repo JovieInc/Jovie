@@ -52,8 +52,8 @@ describe('synthetic smartlink click exclusion contract', () => {
     expect(source).toContain('isBot: clickClassification.isBot');
     expect(
       source,
-      'synthetic clicks must not write daily profile views'
-    ).toContain('!clickClassification.isBot');
+      'the click route must not write daily profile views'
+    ).not.toContain('writeDailyProfileViews');
   });
 
   it('synthetic clicks never inflate the public social link click counter', () => {

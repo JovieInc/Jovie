@@ -1,7 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ListAction, OvList } from '@/lib/ovie/lists/model';
+import {
+  type ListAction,
+  type OvList,
+  suggestionPrecision,
+} from '@/lib/ovie/lists/model';
 import type {
   ListCreator,
   ListDetail,
@@ -112,14 +116,48 @@ export function useOvieListActionsMutation() {
           body: JSON.stringify({ actions: input.actions }),
         }
       ),
-    onSuccess: ({ list }) => {
-      queryClient.setQueryData<ListDetail>(
-        queryKeys.admin.lists.detail(list.id),
-        current => (current ? { ...current, list } : current)
-      );
+    onSuccess: async ({ list }) => {
+      const detailKey = queryKeys.admin.lists.detail(list.id);
+      if (queryClient.getQueryData<ListDetail>(detailKey)) {
+        await queryClient.cancelQueries({ queryKey: detailKey, exact: true });
+      }
+
+      const current = queryClient.getQueryData<ListDetail>(detailKey);
+      const refreshes = [
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.lists.sidebar(),
+        }),
+        // Edits can change which rows belong to any cross-list smart view.
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.lists.views(),
+        }),
+      ];
+
+      if (current) {
+        const knownIds = new Set([
+          ...current.list.members.map(member => member.creatorId),
+          ...current.creators.map(creator => creator.id),
+        ]);
+        const needsCreatorProfiles = list.members.some(
+          member => !knownIds.has(member.creatorId)
+        );
+
+        queryClient.setQueryData<ListDetail>(detailKey, {
+          ...current,
+          list,
+          precision: suggestionPrecision(list),
+        });
+
+        // PATCH returns list state only. Fetch profiles for newly added rows.
+        if (needsCreatorProfiles) {
+          refreshes.push(
+            queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
+          );
+        }
+      }
+
+      await Promise.all(refreshes);
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.lists.all() }),
   });
 }
 

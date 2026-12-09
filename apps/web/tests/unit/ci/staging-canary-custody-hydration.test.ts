@@ -58,6 +58,8 @@ function journeyEnvironment(runnerTemp: string) {
     '${{ secrets.DOPPLER_TOKEN_STG }}': 'fixture-staging-token',
     '${{ secrets.STRIPE_SECRET_KEY }}': 'fixture-stripe-key',
     '${{ secrets.STRIPE_WEBHOOK_SECRET }}': 'fixture-webhook-key',
+    '${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}':
+      'price_fixture',
   };
   const env = Object.fromEntries(
     Object.entries(journey.env ?? {}).map(([name, value]) => [

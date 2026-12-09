@@ -1,17 +1,13 @@
 'use client';
 
-import {
-  Button,
-  INSET_PANEL_ICON_COLUMN,
-  INSET_PANEL_ROW_LAYOUT,
-} from '@jovie/ui';
-import { ChevronsUpDown } from 'lucide-react';
+import { INSET_PANEL_ICON_COLUMN, INSET_PANEL_ROW_LAYOUT } from '@jovie/ui';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   SHELL_RAIL_ICON_BOX,
   SHELL_RAIL_STAGE,
 } from '@/components/shell/rail-motion';
 import { cn } from '@/lib/utils';
+import { Icon } from '../../atoms/Icon';
 import { Avatar } from '../../molecules/Avatar/Avatar';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 import type { UserButtonProps } from './types';
@@ -62,7 +58,7 @@ export function UserButtonLoadingPlaceholder({
       >
         <span className='sidebar-footer-identity'>
           <BrandLogo
-            size='control'
+            size='compact'
             className='sidebar-footer-mark'
             aria-hidden
           />
@@ -138,50 +134,103 @@ export function UserButtonTriggerAvatar({
   );
 }
 
-/** Returns the native button directly so CommonDropdown can attach its trigger props. */
-export function renderFooterAccountTrigger({
+export function getFooterAccountTriggerProps({
   displayName,
-  userInitials,
+  userImageUrl,
   footerStatus,
   dockStatus,
 }: Readonly<{
   displayName: string;
-  userInitials: string;
+  userImageUrl?: string;
   footerStatus: NonNullable<UserButtonProps['footerStatus']>;
   dockStatus: UserButtonProps['dockStatus'];
 }>) {
-  return (
-    <Button
-      type='button'
-      variant='ghost'
-      size='sm'
-      aria-label={[
-        footerStatus.label,
-        `${displayName} account`,
-        dockStatus?.label,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-      data-sidebar-footer-trigger=''
-      data-communicating={Boolean(footerStatus.label) || undefined}
-      data-restoring={footerStatus.restoring || undefined}
-      className='w-full justify-start'
-    >
-      <span className='sidebar-footer-account'>
-        <span className='sidebar-footer-identity' aria-hidden='true'>
-          <BrandLogo
-            size='control'
-            className='sidebar-footer-mark'
-            aria-hidden
-          />
-          <span className='sidebar-footer-initials'>{userInitials}</span>
-          {dockStatus?.badges}
+  return {
+    'aria-label': [footerStatus.label, 'Open user menu', dockStatus?.label]
+      .filter(Boolean)
+      .join(' · '),
+    'data-sidebar-footer-trigger': '',
+    'data-communicating': Boolean(footerStatus.label) || undefined,
+    className: 'sidebar-footer-account',
+    children: (
+      <span className='sidebar-footer-identity' aria-hidden='true'>
+        <span className='sidebar-footer-mark inline-flex'>
+          <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
         </span>
-        <span className='sidebar-footer-name truncate'>
-          {footerStatus.label ?? displayName}
-        </span>
-        <ChevronsUpDown className='sidebar-footer-chevron' aria-hidden='true' />
+        {dockStatus?.badges}
       </span>
-    </Button>
-  );
+    ),
+  };
+}
+
+export function getNamedAccountTriggerProps({
+  userImageUrl,
+  displayName,
+  userInitials,
+  calm,
+  dockStatus,
+  isMenuOpen,
+}: Readonly<{
+  userImageUrl?: string;
+  displayName: string;
+  userInitials: string;
+  calm: boolean;
+  dockStatus: UserButtonProps['dockStatus'];
+  isMenuOpen: boolean;
+}>) {
+  return {
+    className: cn(
+      'relative group/user-button flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+      SHELL_RAIL_ICON_BOX,
+      // name only (no workspace subtitle line). The 44px touch target is
+      // an invisible hit container, not the visible row height (DS
+      // Foundation V1 touch-target rule) — enlarge before:, not h-8.
+      // nav icon column and the name starts on the nav label edge.
+      calm &&
+        'relative h-8 px-0 gap-2 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2'
+    ),
+    children: (
+      <>
+        {dockStatus ? (
+          <span className='sr-only'>Open user menu · {dockStatus.label} </span>
+        ) : null}
+        {dockStatus?.badges}
+        <UserButtonTriggerAvatar
+          calm={calm}
+          src={userImageUrl}
+          name={displayName || userInitials}
+          alt={displayName || 'User avatar'}
+        />
+        <div
+          data-user-button-display-name
+          className={cn('min-w-0 flex-1', SHELL_RAIL_STAGE)}
+        >
+          <p
+            title={displayName}
+            className={cn(
+              'truncate text-sidebar-item-foreground',
+              calm
+                ? 'text-(length:--text-2xs) font-semibold'
+                : 'text-app font-normal'
+            )}
+          >
+            {displayName}
+          </p>
+        </div>
+        <Icon
+          name='ChevronRight'
+          data-user-button-chevron
+          data-state={isMenuOpen ? 'open' : 'closed'}
+          className={cn(
+            'size-3 text-sidebar-item-icon transition duration-subtle motion-reduce:transition-none',
+            SHELL_RAIL_STAGE,
+            isMenuOpen
+              ? '-rotate-90 opacity-100'
+              : 'opacity-0 group-hover/user-button:opacity-100 group-focus-visible/user-button:opacity-100'
+          )}
+          aria-hidden='true'
+        />
+      </>
+    ),
+  };
 }

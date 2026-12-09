@@ -87,6 +87,7 @@ function SidebarDockBridgeInner({
   userId,
   collapsed,
   penRail = false,
+  canSwitchWorkspaces = false,
   showEditorial = true,
   profileHref,
   fetchImpl = fetch,
@@ -99,6 +100,7 @@ function SidebarDockBridgeInner({
   readonly userState?: WhatsNewUserState;
   readonly collapsed: boolean;
   readonly penRail?: boolean;
+  readonly canSwitchWorkspaces?: boolean;
   readonly showEditorial?: boolean;
   readonly profileHref?: string;
   /** Where the O leads: the main chat page of the current workspace. */
@@ -174,6 +176,18 @@ function SidebarDockBridgeInner({
 
   const updating =
     updateControlKind === 'checking' || updateControlKind === 'downloading';
+  const renderAccount = (
+    status: NonNullable<ComponentProps<typeof UserButton>['footerStatus']>
+  ) => (
+    <UserButton
+      showUserInfo
+      footerStatus={status}
+      canSwitchWorkspaces={canSwitchWorkspaces}
+      dockStatus={showEditorial ? dockStatus : undefined}
+      profileHref={profileHref}
+      settingsHref={APP_ROUTES.SETTINGS}
+    />
+  );
   return (
     <>
       <SidebarDock
@@ -224,19 +238,7 @@ function SidebarDockBridgeInner({
           variant={variant}
           href={oHref}
           collapsed={collapsed}
-          account={
-            penRail
-              ? status => (
-                  <UserButton
-                    showUserInfo
-                    footerStatus={status}
-                    dockStatus={showEditorial ? dockStatus : undefined}
-                    profileHref={profileHref}
-                    settingsHref={APP_ROUTES.SETTINGS}
-                  />
-                )
-              : undefined
-          }
+          account={penRail ? renderAccount : undefined}
           inert={oState.sidebarInert}
           player={
             nowPlaying
@@ -265,6 +267,9 @@ function SidebarDockBridgeInner({
           <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
         ) : null}
       </div>
+      {!penRail && (
+        <div className='sidebar-identity-footer'>{renderAccount({})}</div>
+      )}
     </>
   );
 }

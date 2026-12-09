@@ -164,7 +164,10 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
     assert.match(vsMain.stderr, /set JOVIE_PR_BASE=<parent>/);
     const vsParent = run({ JOVIE_PR_BASE: 'parent' });
     assert.equal(vsParent.status, 0, vsParent.stderr);
-    assert.equal(run({ JOVIE_PR_SIZE_LOCAL: '0' }).status, 0);
+    // Dec 7: the kill switch no longer skips the cap; the over-cap child still blocks.
+    const killSwitch = run({ JOVIE_PR_SIZE_LOCAL: '0' });
+    assert.equal(killSwitch.status, 1, killSwitch.stderr);
+    assert.match(killSwitch.stderr, /no longer skips/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

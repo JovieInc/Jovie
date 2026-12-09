@@ -57,7 +57,9 @@
     "note": "watch is direction-blind on purpose: tightening the pin also needs the documented override",
     "paths": [
       "scripts/invariants/jump-policy-pin.json",
-      "scripts/invariants/jump-policy-pin.test.mjs"
+      "scripts/invariants/jump-policy-pin.test.mjs",
+      "scripts/lib/compounding-queue-jump.mjs",
+      "scripts/lib/__tests__/compounding-queue-jump.test.mjs"
     ],
     "guardId": "jump-policy-pin"
   }

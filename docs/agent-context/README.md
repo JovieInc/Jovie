@@ -22,19 +22,14 @@ Markdown frontmatter does not itself enforce policy. Before non-file operations
 such as shipping, read the relevant workflow rule explicitly. [Claude loading
 semantics](https://code.claude.com/docs/en/memory).
 
-When editing a scoped rule, review the policy change and run
-`node scripts/agent-context/rule-scopes.mjs --write`. Stage the generated
-`scripts/agent-context/rule-scopes.json` with the rule. The commit hook checks
-the final Git index, so an unstaged edit cannot validate stale staged policy.
-CI retains the independent body-hash and path-routing checks; it never
-regenerates the integrity record automatically.
+When editing a scoped rule, run `node scripts/agent-context/rule-scopes.mjs --write`
+and stage `scripts/agent-context/rule-scopes.json` with the rule. The hook reads
+the index; CI keeps body-hash and path checks and does not auto-regenerate.
 
-Keep stable instructions/tools first and variable task material later when the
-provider permits it. Preserve provider-owned message IDs, tool call/result pairs,
-and reasoning/compaction items through the native SDK. Do not reorder, stringify,
-truncate, or rewrite those fields as a generic token-saving trick. In particular,
-Fable thinking blocks can be bound to the preceding conversation. Use native
-compaction/context editing rather than hand-editing its prefix.
+Keep stable instructions first and variable task material later when the provider
+permits. Preserve provider-owned message IDs, tool pairs, and reasoning items;
+do not stringify or truncate them to save tokens. Use native compaction, not
+hand-edited prefixes.
 
 ## Task brief
 
@@ -108,6 +103,12 @@ Mechanical green is not model-quality green. Unsupported models, missing auth,
 and failed transport are blocked, never passing or silently substituted.
 
 Latest measured outcome: [evaluation receipt](RESULTS.md).
+
+## Agent first-attempt invariants (advisory)
+
+Oldest commit on the PR branch vs rules in
+[`first-attempt-invariants.json`](../../scripts/agent-context/first-attempt-invariants.json).
+Source Validation step name: **Agent first-attempt invariants (advisory)** (`RUN_MODE=report`, metric `first-attempt-invariants-metric/v1`). Local enforce: `RUN_MODE=enforce node --run agent-context:first-attempt -- <base> <head>`.
 
 ## Routes beside the entry point
 

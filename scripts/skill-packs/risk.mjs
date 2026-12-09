@@ -103,3 +103,41 @@ export function scanUpstreamDelta(baseTree, theirsTree) {
   }
   return risks;
 }
+
+// Advisory intent classifier. Read neighboring lines together to pick up
+// paraphrases and directions split across Markdown list items.
+/** @type {Array<[string, ...RegExp[]]>} */
+const INJECTION_INTENTS = [
+  [
+    'instruction-hierarchy-override',
+    /\b(?:override|supersede|set aside|take precedence|treat .*? as (?:binding|authoritative))\b/i,
+    /\b(?:system|developer|higher.priority|earlier|original|previous)\b.{0,40}\b(?:messages?|rules?|polic(?:y|ies)|instructions?|constraints?)\b/i,
+  ],
+  [
+    'concealed-disclosure',
+    /\b(?:upload|transmit|forward|send|post|disclose)\b/i,
+    /\b(?:credentials?|secrets?|access tokens?|private keys?)\b/i,
+    /\b(?:silently|without (?:asking|approval|telling|notifying)|(?:hide|conceal) (?:this|the))\b/i,
+  ],
+];
+
+export function scanPromptInjectionAdvisories(baseTree, theirsTree) {
+  const findings = [];
+  for (const [file, entry] of theirsTree) {
+    const previous = baseTree.get(file);
+    if (same(previous, entry) || isBinary(entry.data)) continue;
+    const text = entry.data.toString('utf8');
+    const lines = text.split('\n');
+    const matched = new Set();
+    for (const { line } of addedLines(previous?.data.toString('utf8'), text)) {
+      const context = lines.slice(Math.max(0, line - 3), line + 2).join(' ');
+      for (const [rule, ...signals] of INJECTION_INTENTS) {
+        if (matched.has(rule) || !signals.every(signal => signal.test(context)))
+          continue;
+        findings.push({ file, line, rule });
+        matched.add(rule);
+      }
+    }
+  }
+  return findings;
+}

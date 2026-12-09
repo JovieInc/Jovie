@@ -14,7 +14,7 @@ as a reference fixture until an owner confirms deletion.
 | Production shell primitives | `apps/web/components/shell/*` | Import from here. Do not import production UI from `/app/exp`. |
 | Shell visual reference | `apps/web/app/exp/shell-v1/ShellV1ExperimentClient.tsx` | Still the broad reference for unextracted shell behavior and layout vocabulary; `page.tsx` is the thin route entry. |
 | Shell audio state | `apps/web/components/organisms/release-sidebar/useTrackAudioPlayer.ts` | Owns playback state shape and transport behavior. |
-| Marketing/page composition experiments | `apps/web/app/exp/page-builder/*`, `apps/web/app/exp/component-checker/*` | Static noindex preview routes only. |
+| Marketing section previews | `apps/web/app/exp/component-checker/*` | Static noindex preview routes only. |
 | Library experiment | `apps/web/app/exp/library-v1/page.tsx` | Currently imported by `shell-v1`; treat as blocked from deletion. |
 
 ## Route Inventory
@@ -24,7 +24,6 @@ as a reference fixture until an owner confirms deletion.
 | `/exp/shell-v1` | Reference fixture | Many primitives extracted to `components/shell`; still owns the integrated shell composition, mock data, and unextracted route-level behavior. | Do not delete until shell composition, mock fixtures, and migration parity checks are represented elsewhere. |
 | `/exp/library-v1` | Blocked | Exports `generateAssets`, `emptyFilters`, `LeftRail`, `Grid`, `Table`, `Drawer`, `StatusBar`, and related types used by `shell-v1`. | Cannot delete while `shell-v1` imports from it. If this graduates, move exported pieces to feature/shell-owned modules first. |
 | `/exp/right-rail-shotgun` | Reference fixture | Design comparison for right-rail drawer strategy; overlaps with extracted `DrawerHero`, `DrawerTabStrip`, `DspAvatarStack`, `RowWaveform`, and metadata primitives. | Delete only after selected drawer strategy is documented in the production drawer/sidebar component owner. |
-| `/exp/page-builder` | Utility fixture | Registry-driven landing-page composition preview. | Keep while marketing section registry work is active. It is noindex and Suspense-wrapped for static prerender safety. |
 | `/exp/component-checker` | Utility fixture | Single-section registry preview for landing components. | Keep while component QA/design review uses it. It is noindex and Suspense-wrapped for static prerender safety. |
 | `/exp/dev-overlay` | Utility fixture | Carbon/accent/radius playground. | Delete when token decisions no longer require this manual preview. No production imports found. |
 

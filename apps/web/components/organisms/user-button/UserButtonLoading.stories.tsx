@@ -1,9 +1,12 @@
+import { PlainButton } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import {
   BillingLoadingRow,
+  getFooterAccountTriggerProps,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
+import '../../shell/SidebarOPresence.css';
 
 /** The account button's placeholders at the width of the open sidebar. */
 const meta = {
@@ -37,6 +40,18 @@ export const LoadingAvatarOnlyLight: Story = {
 /** The billing row in the open menu while the plan loads. */
 export const LoadingBillingRow: Story = { render: () => <BillingLoadingRow /> };
 /** The trigger avatar with no image falls back to initials. */
+export const PartialFooterAvatar: Story = {
+  render: () => (
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim White',
+        footerStatus: {},
+        dockStatus: undefined,
+      })}
+    />
+  ),
+};
+
 export const EmptyNoImage: Story = {
   render: () => (
     <UserButtonTriggerAvatar

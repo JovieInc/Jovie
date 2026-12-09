@@ -1,0 +1,20 @@
+{
+  "_comment": "JOV-16595 shrink-only ratchet over rendered app-shell drift measured by the PR visual capture (.github/scripts/pr-visual-shell-geometry.mjs). The PR Visual Review gate (.github/scripts/pr-visual-shell-geometry-gate.mjs) fails when any metric's drift-finding count exceeds its floor. Cross-route parity metrics (pairwise 1px agreement and 4px left-edge grid) are armed at floor 0: CI captures measure no cross-route pairs today, so any measured drift is new drift. Landmark-population metrics (requiredMissing, coverage) are seeded null = advisory until the shell fleet slices (JOV-16948) capture populated same-mode screens and arm numeric floors. Lower a floor by fixing the shell primitive (never per page, ASR-058), then run `node .github/scripts/pr-visual-shell-geometry-gate.mjs --update`; raising a floor needs `--allow-raise '<justification>'`.",
+  "floors": {
+    "content.leftGrid": 0,
+    "content.requiredMissing": null,
+    "contentLeft": 0,
+    "header.leftGrid": 0,
+    "header.requiredMissing": null,
+    "headerHeight": 0,
+    "primaryAction.leftGrid": 0,
+    "sidebar.leftGrid": 0,
+    "sidebar.requiredMissing": null,
+    "sidebarWidth": 0,
+    "title.leftGrid": 0,
+    "title.requiredMissing": null,
+    "titleBaseline": 0,
+    "coverage.desktop": null,
+    "coverage.mobile": null
+  }
+}

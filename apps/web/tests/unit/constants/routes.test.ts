@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_ROUTES,
   buildLyricsRoute,
+  buildReleaseDownloadsRoute,
   buildReleaseTasksRoute,
   buildSpotifyCatalogConnectionRoute,
   isDemoRoutePath,
@@ -66,7 +67,7 @@ describe('buildReleaseTasksRoute', () => {
 describe('Spotify catalog connection route', () => {
   it('builds the releases route that opens Spotify catalog connection', () => {
     expect(buildSpotifyCatalogConnectionRoute()).toBe(
-      '/app/dashboard/releases?connect=spotify'
+      '/app/library?view=releases&connect=spotify'
     );
   });
 
@@ -113,4 +114,10 @@ describe('isDemoRoutePath', () => {
     expect(isDemoRoutePath('/onboarding')).toBe(false);
     expect(isDemoRoutePath(null)).toBe(false);
   });
+});
+
+it('links directly to the release downloads workspace', () => {
+  expect(buildReleaseDownloadsRoute('release one')).toBe(
+    '/app/dashboard/releases/release%20one/downloads'
+  );
 });
