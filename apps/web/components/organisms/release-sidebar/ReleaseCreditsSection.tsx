@@ -68,14 +68,18 @@ export function ReleaseCreditsSection({
         <Skeleton height='h-3' className='w-40' />
       </div>
     );
-    if (variant === 'flat') return skeleton;
-    return (
-      <DrawerSurfaceCard
-        className={cn(LINEAR_SURFACE.drawerCardSm, 'overflow-hidden')}
-        testId='release-credits-card'
+    return variant === 'flat' ? (
+      skeleton
+    ) : (
+      <div
+        className={cn(
+          LINEAR_SURFACE.drawerCardSm,
+          'overflow-hidden rounded-lg border border-subtle bg-surface-1 p-3'
+        )}
+        data-testid='release-credits-card'
       >
-        <div className='p-3'>{skeleton}</div>
-      </DrawerSurfaceCard>
+        {skeleton}
+      </div>
     );
   }
 
