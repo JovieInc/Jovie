@@ -176,11 +176,7 @@
   padding: var(--space-1);
   border: 1px solid var(--homepage-r2-screen-edge);
   border-radius: var(--radius-full);
-  background: color-mix(
-    in srgb,
-    var(--color-bg-surface-token) 82%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--color-bg-surface-1) 82%, transparent);
   box-shadow: var(--homepage-r2-screen-shadow);
 }
 
