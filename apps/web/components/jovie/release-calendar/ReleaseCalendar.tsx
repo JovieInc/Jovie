@@ -82,8 +82,28 @@ export function ReleaseCalendar({
 }: ReleaseCalendarProps) {
   const weeks = useMemo(() => buildWeeks(plan), [plan]);
   const [movedSlug, setMovedSlug] = useState<string | null>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const calendarRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const weekRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const movedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isEmpty = plan.length === 0;
+  const needsScrollTabStop = isEmpty && hasOverflow;
+
+  useEffect(() => {
+    const calendar = calendarRef.current;
+    const track = trackRef.current;
+    if (!isEmpty || !calendar || !track) return;
+
+    const measure = () =>
+      setHasOverflow(calendar.scrollWidth > calendar.clientWidth);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(calendar);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [isEmpty]);
 
   useEffect(() => {
     const handle = () => {
@@ -122,12 +142,16 @@ export function ReleaseCalendar({
 
   return (
     <ContentSurfaceCard
+      ref={calendarRef}
       surface='table'
       data-testid='release-calendar'
+      role={needsScrollTabStop ? 'region' : undefined}
+      aria-label={needsScrollTabStop ? 'Release calendar' : undefined}
+      tabIndex={needsScrollTabStop ? 0 : undefined}
       className='overflow-x-auto'
     >
       <LayoutGroup>
-        <div className='flex min-w-max gap-3 p-4'>
+        <div ref={trackRef} className='flex min-w-max gap-3 p-4'>
           {weeks.map(week => (
             <div
               key={week.friday}
