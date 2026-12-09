@@ -14,6 +14,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'https://staging.jov.ie',
+    trace: process.env.CI ? 'off' : 'on-first-retry',
     actionTimeout: 30_000,
     navigationTimeout: 60_000,
     extraHTTPHeaders: {
