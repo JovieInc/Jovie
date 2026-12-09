@@ -200,7 +200,7 @@ describe('O guard: one transport', () => {
     // transport. No other live file may mount it.
     expect(
       filesWith(/import[^;]*\bSidebarBottomNowPlaying(Bridge)?\b/, live)
-    ).toEqual(['components/shell/SidebarOPresence.tsx']);
+    ).toEqual(['components/shell/SidebarOPresencePenAccount.tsx']);
   });
 });
 

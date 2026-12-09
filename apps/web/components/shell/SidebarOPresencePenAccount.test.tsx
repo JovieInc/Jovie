@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SidebarOPresencePenAccount } from './SidebarOPresencePenAccount';
 
 describe('SidebarOPresencePenAccount', () => {
-  it('renders the footer account rail seam rows', () => {
-    render(
+  it('renders the footer account rail seam rows', async () => {
+    const { container } = render(
       <SidebarOPresencePenAccount
         footerRef={createRef()}
         href='/app/chat'
@@ -27,5 +28,6 @@ describe('SidebarOPresencePenAccount', () => {
 
     expect(document.querySelector('[data-sidebar-footer-row]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Open Chat' })).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });

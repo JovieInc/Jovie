@@ -21,8 +21,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithAccount: Story = {
-  render: () => (
+function PenAccountFixture({ name }: { readonly name: string }) {
+  return (
     <SidebarOPresencePenAccount
       footerRef={createRef()}
       href='/app/chat'
@@ -50,9 +50,31 @@ export const WithAccount: Story = {
           className='sidebar-footer-account h-(--app-shell-sidebar-row-height) w-full gap-x-(--app-shell-sidebar-icon-gap) px-(--app-shell-sidebar-inset) grid-cols-(--app-shell-sidebar-nav-grid) grid'
         >
           <span className='sidebar-footer-mark inline-flex' data-seam='' />
-          <span className='truncate text-2xs'>Tim White</span>
+          <span className='truncate text-2xs'>{name}</span>
         </button>
       )}
     />
+  );
+}
+
+export const WithAccount: Story = {
+  render: () => <PenAccountFixture name='Tim White' />,
+};
+
+export const LongContent: Story = {
+  render: () => (
+    <PenAccountFixture name='Timothy Montgomery-Whitefield the Third' />
+  ),
+};
+
+export const PermissionDenied: Story = {
+  render: () => <PenAccountFixture name='Viewer (read only)' />,
+};
+
+export const RtlOverflow: Story = {
+  render: () => (
+    <div dir='rtl'>
+      <PenAccountFixture name='טים וייט' />
+    </div>
   ),
 };
