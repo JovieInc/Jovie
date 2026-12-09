@@ -55,8 +55,17 @@ def _sweep_locked(state, run, now: float | None, repo: str) -> dict:
     out = {"seen": [], "dequeued": [], "requested": [], "errors": []}
     try:
         data = json.loads(_gh(run, "api", "graphql", "-f", f"query={QUERY}", "-f", f"o={owner}", "-f", f"r={name}"))
-        entries = ((((data.get("data") or {}).get("repository") or {}).get("mergeQueue") or {}).get("entries") or {}).get("nodes") or []
-    except (RuntimeError, ValueError) as error:
+        if not isinstance(data, dict) or data.get("errors"):
+            raise ValueError("incomplete merge queue response")
+        entries = data["data"]["repository"]["mergeQueue"]["entries"]["nodes"]
+        # Only a complete read can clear prior dwell. Validate before any dispatch.
+        if not isinstance(entries, list) or any(
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("pullRequest"), dict)
+            for entry in entries
+        ):
+            raise ValueError("incomplete merge queue entries")
+    except (RuntimeError, ValueError, KeyError, TypeError) as error:
         out["errors"].append(f"read: {error}")
         return out
     try:
