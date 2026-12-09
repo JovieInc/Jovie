@@ -11,10 +11,8 @@ import {
   isEditableFocused,
   prefersReducedMotion,
 } from '@/components/organisms/o-presence/floating-composer';
-import {
-  SIDEBAR_O_PRESENCE_TEST_ID,
-  SidebarOPresenceAccountFooter,
-} from '@/components/shell/SidebarOPresenceAccountFooter';
+import { SIDEBAR_O_PRESENCE_TEST_ID } from '@/components/shell/SidebarOPresenceAccountFooter';
+import { SidebarOPresencePenAccount } from '@/components/shell/SidebarOPresencePenAccount';
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
@@ -45,13 +43,6 @@ const SidebarONowPlayingMark = dynamic(
       />
     ),
   }
-);
-
-// The footer's player row ships only with a track, like the stroke engine.
-const SidebarBottomNowPlaying = dynamic(() =>
-  import('./SidebarBottomNowPlaying').then(mod => ({
-    default: mod.SidebarBottomNowPlaying,
-  }))
 );
 
 type OStrokePose = NonNullable<OStrokeProps['pose']>;
@@ -247,71 +238,18 @@ export function SidebarOPresence({
 
   if (account) {
     return (
-      <div
-        data-sidebar-o-presence=''
-        data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
-        data-updating={revealed ? 'true' : undefined}
-        data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
-        data-state={
-          visiblePlayer ? (inert ? 'reserved' : 'visible') : undefined
-        }
-        aria-hidden={inert || undefined}
-        inert={inert || undefined}
-      >
-        <SidebarOPresenceAccountFooter
-          footerRef={footerRef}
-          href={href}
-          glyph={glyph}
-          visiblePlayer={
-            visiblePlayer ? (
-              <SidebarBottomNowPlaying
-                footer
-                track={{
-                  trackTitle: visiblePlayer.title,
-                  artistName: visiblePlayer.artist,
-                  artworkUrl: visiblePlayer.artworkUrl,
-                }}
-                collapsed={collapsed}
-                isPlaying={visiblePlayer.isPlaying}
-                onPlay={visiblePlayer.onToggle}
-                onExpand={visiblePlayer.onExpand}
-                onDismiss={
-                  visiblePlayer.onDismiss &&
-                  (() => {
-                    const moveFocus = footerRef.current?.contains(
-                      document.activeElement
-                    );
-                    visiblePlayer.onDismiss?.();
-                    if (moveFocus)
-                      requestAnimationFrame(() => {
-                        footerRef.current
-                          ?.querySelector<HTMLElement>(
-                            '[data-sidebar-footer-trigger]'
-                          )
-                          ?.focus();
-                      });
-                  })
-                }
-              />
-            ) : null
-          }
-          account={account({
-            label: revealed
-              ? 'Syncing…'
-              : showUpdate
-                ? painted?.label
-                : undefined,
-            update: showUpdate && painted ? painted : undefined,
-          })}
-          statusLabel={
-            revealed
-              ? 'Syncing'
-              : showUpdate && painted
-                ? `Updated: ${painted.label}`
-                : ''
-          }
-        />
-      </div>
+      <SidebarOPresencePenAccount
+        footerRef={footerRef}
+        href={href}
+        glyph={glyph}
+        visiblePlayer={visiblePlayer}
+        collapsed={collapsed}
+        inert={inert}
+        revealed={revealed}
+        showUpdate={showUpdate}
+        painted={painted}
+        account={account}
+      />
     );
   }
 
