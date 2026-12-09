@@ -10,7 +10,6 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  HostDrawnTextarea,
   PlainButton,
   UserAvatar,
 } from '@jovie/ui';
@@ -938,7 +937,7 @@ function TaskTitleEditor({
 
   return (
     <div ref={containerRef} className='relative min-w-0'>
-      <HostDrawnTextarea
+      <textarea
         ref={textareaRef}
         value={value}
         rows={1}

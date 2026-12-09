@@ -1,6 +1,5 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
 import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
@@ -79,7 +78,7 @@ export function PrimaryPill({
   }
 
   return (
-    <PlainButton
+    <button
       type={type}
       onClick={onClick}
       disabled={disabled}
@@ -87,6 +86,6 @@ export function PrimaryPill({
       aria-label={ariaLabel}
     >
       {content}
-    </PlainButton>
+    </button>
   );
 }
