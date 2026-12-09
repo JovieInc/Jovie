@@ -74,12 +74,19 @@ export { baseRefCandidates, changedFiles, resolveBaseRef };
 
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
+import {
+  hostSlotted,
+  typecheckCommand,
+  typecheckTargets,
+} from './lib/preflight-typecheck.mjs';
+import { resolvePreflightPhaseConcurrency } from './lib/preflight-typecheck-budget.mjs';
+
+export { hostSlotted, typecheckTargets };
+
 import { remoteHint } from './lib/remote-hint.mjs';
 
 const SELF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HEAP_MB = process.env.JOVIE_PREFLIGHT_HEAP_MB || '4096';
-// The web program needs more than the default (4096 OOMs); CI uses 8192.
-const WEB_HEAP_MB = process.env.JOVIE_PREFLIGHT_WEB_HEAP_MB || '8192';
 const CONCURRENCY = Number(process.env.JOVIE_PREFLIGHT_JOBS || 3);
 
 /** Guards too slow for a local pass; CI still runs them (use --thorough). */
@@ -515,66 +522,6 @@ export function formatChangedFiles(cwd, base, env) {
   );
 }
 
-/** Workspace packages whose typecheck the diff touches. */
-export function typecheckTargets(files, cwd) {
-  const out = new Set();
-  for (const f of files) {
-    // scripts/ is checkJs (typecheck:scripts), so .mjs/.js count there.
-    const ext = /^scripts\//.test(f.filename)
-      ? /\.(?:tsx?|mts|cts|mjs|js)$/
-      : /\.(?:tsx?|mts|cts)$/;
-    if (f.status === 'removed' || !ext.test(f.filename)) continue;
-    const isTest = /\.(?:test|spec)\.[^/]+$|\/tests?\//.test(f.filename);
-    const web = f.filename.startsWith('apps/web/');
-    if (web) {
-      out.add(isTest ? 'web-tests' : 'web');
-      if (!isTest) {
-        // App, test and story projects have separate includes. Prop changes
-        // can break stories even when both the app and test projects compile.
-        out.add('web-tests');
-        out.add('web-stories');
-        out.add('pkg:@jovie/ovie');
-      }
-    } else if (/^scripts\//.test(f.filename)) out.add('scripts');
-    else {
-      let dir = path.dirname(f.filename);
-      while (dir && dir !== '.') {
-        const pj = path.join(cwd, dir, 'package.json');
-        if (existsSync(pj)) {
-          const pkg = JSON.parse(readFileSync(pj, 'utf8'));
-          if (pkg.scripts?.typecheck && pkg.name) out.add(`pkg:${pkg.name}`);
-          break;
-        }
-        dir = path.dirname(dir);
-      }
-    }
-  }
-  return [...out];
-}
-
-/**
- * Gem's host semaphore (scripts/typecheck-slot.mjs, GEM_TYPECHECK_SLOTS from environment.d) for
- * preflight's heavy checks. Unset off Gem, so CI and laptops run the command untouched.
- * 2026-11-02: every agent's pre-push preflight ran tsc and vitest outside the slot (only
- * apps/web's own `typecheck` script used it), load reached 25-40 on 16 cores and autoscale
- * halved the Codex lanes.
- */
-export function hostSlotted(command) {
-  return `node scripts/typecheck-slot.mjs -- bash -c '${command.replace(/'/g, `'\\''`)}'`;
-}
-
-function typecheckCommand(target, cwd) {
-  const cap = `NODE_OPTIONS=--max-old-space-size=${target.startsWith('web') ? WEB_HEAP_MB : HEAP_MB}`;
-  if (target === 'web')
-    return `cd apps/web && ${cap} pnpm exec node ../../scripts/typecheck-singleflight.mjs -- tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo`;
-  if (target === 'web-tests')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-tests.mjs`;
-  if (target === 'web-stories')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-stories.mjs`;
-  if (target === 'scripts') return `${cap} pnpm typecheck:scripts`;
-  return `${cap} pnpm --filter ${target.slice(4)} run typecheck`;
-}
-
 export async function main({
   argv = process.argv.slice(2),
   env = process.env,
@@ -836,12 +783,12 @@ export async function main({
 
   // Typecheck affected packages only, heap capped.
   if (args.typecheck)
-    for (const t of typecheckTargets(files, cwd))
+    for (const t of typecheckTargets(files, cwd, { thorough: args.thorough }))
       add(
         `tsc:${t}`,
         `typecheck ${t}`,
         async () => {
-          const r = await sh(hostSlotted(typecheckCommand(t, cwd)), {
+          const r = await sh(hostSlotted(typecheckCommand(t)), {
             cwd,
             env: childEnv,
             timeoutMs: 900_000,
@@ -897,7 +844,8 @@ export async function main({
         results.push({ ...c, ...r, status });
       }
     };
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    const workers = resolvePreflightPhaseConcurrency(phase, queue, CONCURRENCY);
+    await Promise.all(Array.from({ length: workers }, worker));
     if (phase === 0 && args.write) {
       // Recompute after generators so newly written outputs are included too.
       await formatChangedFiles(cwd, baseRef, childEnv);

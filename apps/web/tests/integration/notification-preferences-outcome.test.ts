@@ -17,9 +17,16 @@ import { setupDatabaseBeforeAll } from '../setup-db';
  */
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/env-server', () => ({
-  env: { RESEND_API_KEY: 'test-resend-key-for-outcome' },
-}));
+vi.mock('@/lib/env-server', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/env-server')>();
+  return {
+    ...actual,
+    env: {
+      ...actual.env,
+      RESEND_API_KEY: 'test-resend-key-for-outcome',
+    },
+  };
+});
 vi.mock('@/lib/error-tracking', () => ({
   captureError: vi.fn(),
   captureWarning: vi.fn(),
