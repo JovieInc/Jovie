@@ -56,36 +56,38 @@ export function visionReviewer() {
   )
     throw new Error('Codex ChatGPT subscription unavailable; no images sent');
   const transport = subscriptionVisionTransport({
-    spawnImpl: (_bin, [command, ...args], options) =>
-      spawnSync(
-        bin,
-        [
-          command,
-          '--ignore-user-config',
-          '--disable',
-          'plugins',
-          '--disable',
-          'remote_plugin',
-          '--disable',
-          'apps',
-          '--ephemeral',
-          '-c',
-          'model_provider="openai"',
-          '-c',
-          'forced_login_method="chatgpt"',
-          '-c',
-          'approval_policy="never"',
-          '-c',
-          'model_reasoning_effort="low"',
-          ...args,
-        ],
-        { ...options, env, timeout: 30_000 }
-      ),
+    env,
+    codexBin: bin,
+    timeoutMs: 30_000,
+    codexArgs: [
+      '--ignore-user-config',
+      '--disable',
+      'plugins',
+      '--disable',
+      'remote_plugin',
+      '--disable',
+      'apps',
+      '--ephemeral',
+      '-c',
+      'model_provider="openai"',
+      '-c',
+      'forced_login_method="chatgpt"',
+      '-c',
+      'approval_policy="never"',
+      '-c',
+      'model_reasoning_effort="low"',
+    ],
   });
   return {
     model,
     review: (path, context) =>
-      reviewImage(path, { model, context, strict: true, transport }),
+      reviewImage(path, {
+        model,
+        context,
+        strict: true,
+        transport: request =>
+          transport({ ...request, images: [...request.images] }),
+      }),
   };
 }
 
