@@ -741,13 +741,13 @@ def test_ci_route_is_trusted_secretless_bounded_and_nonblocking() -> None:
     assert 'degrade pending "current exact heartbeat' in query
     assert "for ((attempt = 1; attempt <= POLL_ATTEMPTS; attempt++))" in awaiter
     assert 'if [[ "$probe_state" != "pending" ]]' in awaiter
-    assert "needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]" in units
-    assert "ci-unit-runner-route" not in units
-    assert _HOSTED_RUNS_ON.search(units)
-    assert "runs-on: jovie-runner" not in units
+    assert "ci-unit-runner-route" in units
+    assert "needs.ci-unit-runner-route.outputs.runner_class == 'fixed'" in units
     assert "vars.CI_UNIT_RUNNER" not in units
-    assert "max-parallel: 120" in units
-    assert "all five named" in units
+    assert "needs.ci-unit-runner-route.outputs.unit_max_parallel" in units
+    assert "unit-runner-warm-canary-gate.mjs" in route
+    assert "[ \"$WARM_GATE\" = 'open' ]" in route
+    assert "named warm-canary" in units
 
 
 def test_merge_group_allocates_no_fixed_runner_probe() -> None:
@@ -774,8 +774,8 @@ def test_merge_group_allocates_no_fixed_runner_probe() -> None:
     assert "gh workflow run" not in heartbeat
     assert "actions: write" not in heartbeat
     assert "GH_TOKEN" not in heartbeat
-    assert "if: github.event_name == 'workflow_dispatch'" in route
-    assert "github.event_name == 'merge_group'" not in route
+    assert "github.event_name == 'merge_group'" in route
+    assert "workflow_dispatch" in route
     assert "actions: write" not in route
     assert "/dispatches" not in route
     assert "gh workflow run" not in route

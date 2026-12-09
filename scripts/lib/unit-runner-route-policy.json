@@ -1,0 +1,21 @@
+{
+  "schema": "jovie-unit-runner-route-policy/v1",
+  "contractVersion": 1,
+  "phase": 1,
+  "hostedRunnerLabel": "ubuntu-24.04",
+  "fixedRunnerLabel": "jovie-runner",
+  "hostedMaxParallel": 120,
+  "fixedMaxParallel": 10,
+  "warmCanaryReceiptMaxAgeSeconds": 3600,
+  "requiredDistinctWarmCanaryRunners": 5,
+  "warmCanaryRunnerNamePattern": "^jovie-eph-",
+  "namedWarmCanaryServices": [
+    "jovie-eph-1",
+    "jovie-eph-2",
+    "jovie-eph-3",
+    "jovie-eph-4",
+    "jovie-eph-5"
+  ],
+  "heartbeatWorkflow": "runner-heartbeat.yml",
+  "heartbeatJobName": "Self-hosted runner heartbeat"
+}
