@@ -45,6 +45,9 @@ export function PrimaryPill({
         href={href}
         prefetch={false}
         className={profilePillClassName({ tone, shape })}
+        data-profile-pill=''
+        data-tone={tone}
+        data-shape={shape}
         onClick={onClick}
         aria-label={ariaLabel}
       >
@@ -60,6 +63,9 @@ export function PrimaryPill({
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
         className={profilePillClassName({ tone, shape })}
+        data-profile-pill=''
+        data-tone={tone}
+        data-shape={shape}
         onClick={onClick}
         aria-label={ariaLabel}
       >
