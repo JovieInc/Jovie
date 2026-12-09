@@ -208,6 +208,7 @@
     "evals:live:http:model-error": "doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run evals:live:http:model-error",
     "evals:disambiguation": "node --test scripts/evals/disambiguation-replay.test.mjs",
     "evals:management-judgment": "node scripts/evals/management-judgment.test.mjs",
+    "eyes:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eyes/check.mjs",
     "test:web": "doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test",
     "test:web:changed": "doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test -- --changed",
     "test:web:watch": "doppler run --project jovie-web --config dev -- pnpm --filter @jovie/web run test:watch",
