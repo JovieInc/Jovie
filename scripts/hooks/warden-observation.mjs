@@ -185,30 +185,36 @@ export function emit(dir, event) {
       readFileSync(file, 'utf8'),
       manifest
     );
-    const timings = computeStageTimings(events, manifest, {
-      sources: { 'local-review-events': { ok: true, rejected } },
-    });
     const observations = events.map(row => row.observation).filter(Boolean);
-    timings.localReview = {
-      n: observations.length,
-      outcomes: Object.fromEntries(
-        [...new Set(observations.map(row => row.outcome))].map(outcome => [
-          outcome,
-          observations.filter(row => row.outcome === outcome).length,
-        ])
-      ),
-      completedReviews: observations.filter(row => row.reviewCompleted).length,
-      reusedReviews: observations.filter(row => row.reusedFrom).length,
-      missing: Object.fromEntries(
-        [
-          'knownCostUsd',
-          'runtimeReportedCostUsd',
-          'requestedModelsWithUsage',
-          'modelActuallyAttempted',
-          'findingCount',
-          'resultProof',
-        ].map(key => [key, observations.filter(row => row[key] == null).length])
-      ),
+    const timings = {
+      ...computeStageTimings(events, manifest, {
+        sources: { 'local-review-events': { ok: true, rejected } },
+      }),
+      localReview: {
+        n: observations.length,
+        outcomes: Object.fromEntries(
+          [...new Set(observations.map(row => row.outcome))].map(outcome => [
+            outcome,
+            observations.filter(row => row.outcome === outcome).length,
+          ])
+        ),
+        completedReviews: observations.filter(row => row.reviewCompleted)
+          .length,
+        reusedReviews: observations.filter(row => row.reusedFrom).length,
+        missing: Object.fromEntries(
+          [
+            'knownCostUsd',
+            'runtimeReportedCostUsd',
+            'requestedModelsWithUsage',
+            'modelActuallyAttempted',
+            'findingCount',
+            'resultProof',
+          ].map(key => [
+            key,
+            observations.filter(row => row[key] == null).length,
+          ])
+        ),
+      },
     };
     writeFileSync(
       join(dir, 'stage-timings-latest.json'),
