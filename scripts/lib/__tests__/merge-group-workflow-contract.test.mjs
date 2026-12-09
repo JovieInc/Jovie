@@ -3569,6 +3569,7 @@ ${selectedGateScript}`,
       )
       .sort();
     expect(mergeGroupWorkflows).toEqual([
+      'check-vercel-function-size.yml',
       'ci.yml',
       'company-guards.yml',
       'merge-group-proof-shadow.yml',

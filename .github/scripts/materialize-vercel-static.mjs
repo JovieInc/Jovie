@@ -10,7 +10,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // A Git LFS pointer is a small text file that names the real object. CI
@@ -81,18 +81,40 @@ export function materializeStatic(root) {
           ) {
             throw new Error('Static link does not match public export');
           }
+        } else if (publicStat?.isFile()) {
+          target = realpathSync(publicFile);
         } else {
-          // Arbitrary missing targets are never repaired by filename alone.
-          target = realpathSync(path);
+          // Vercel relocates symlinks; blob:none CI may omit apps/web/public
+          // paths until lfs-pull + checkout. Resolve through the link text,
+          // then the screenshot catalog basename (never arbitrary names).
+          const linkText = readlinkSync(path);
+          const relUnderStatic = relative(resolve(output, 'static'), path);
+          const publicDir = resolve(
+            root,
+            'apps/web/public',
+            dirname(relUnderStatic)
+          );
+          const fromPublic = resolve(publicDir, linkText);
+          try {
+            target = realpathSync(fromPublic);
+          } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            target = realpathSync(
+              resolve(
+                root,
+                'apps/web/screenshot-catalog/current',
+                basename(path)
+              )
+            );
+          }
         }
         inside(root, target);
-        const allowedRoots = publicStat?.isSymbolicLink()
-          ? ['apps/web/public', 'apps/web/screenshot-catalog/current']
-          : [
-              'apps/web/public',
-              'apps/web/.next/static',
-              '.vercel/output/static',
-            ];
+        const allowedRoots = [
+          'apps/web/public',
+          'apps/web/screenshot-catalog/current',
+          'apps/web/.next/static',
+          '.vercel/output/static',
+        ];
         if (
           !allowedRoots.some(name =>
             target.startsWith(`${resolve(root, name)}${sep}`)
