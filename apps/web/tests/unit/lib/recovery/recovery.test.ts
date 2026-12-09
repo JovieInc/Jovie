@@ -35,7 +35,11 @@ import { createLedger } from '@/lib/recovery/ledger';
 import { decide, type StalledUser } from '@/lib/recovery/policy';
 import type { KnownBadFlowFix } from '@/lib/recovery/registry';
 import { buildRecoveryReport } from '@/lib/recovery/report';
-import { type RunnerDeps, runRecovery } from '@/lib/recovery/runner';
+import {
+  buildApprovalCard,
+  type RunnerDeps,
+  runRecovery,
+} from '@/lib/recovery/runner';
 
 const fix: KnownBadFlowFix = {
   id: 'f1',
@@ -149,7 +153,7 @@ describe('runRecovery', () => {
     expect(cards[0]).toContain('Hey Sam,');
     expect(cards[0]).not.toContain('sam@mailbox-demo.com');
   });
-  it('sends after approval, once, and auto-sends the class afterwards', async () => {
+  it('requires separate approval for each recovery email', async () => {
     const { d, sent, status } = deps();
     status.v = 'approved';
     expect((await runRecovery(d)).sent).toBe(1);
@@ -159,9 +163,35 @@ describe('runRecovery', () => {
       users: [user({ userId: 'u2', email: 'lee@mailbox-demo.com' })],
       cardStatus: async () => 'none' as const,
     };
-    expect((await runRecovery(second)).sent).toBe(1); // template class approved
-    expect(sent).toHaveLength(2);
+    const result = await runRecovery(second);
+    expect(result.cardsFiled).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(sent).toHaveLength(1);
   });
+  it.each([
+    { email: 'new@mailbox-demo.com' },
+    { readyUrl: 'https://jov.ie/claim/updated' },
+  ])(
+    'requires fresh approval after a recipient or message change (%j)',
+    async changes => {
+      const original = user();
+      const approvedKey = buildApprovalCard(
+        original,
+        fix,
+        original.readyUrl ?? ''
+      ).idempotencyKey;
+      const { d, sent } = deps(
+        {
+          cardStatus: async key => (key === approvedKey ? 'approved' : 'none'),
+        },
+        [user(changes)]
+      );
+
+      expect(await runRecovery(d)).toMatchObject({ cardsFiled: 1, sent: 0 });
+      expect(sent).toEqual([]);
+    }
+  );
+
   it('holds sends without a postal address', async () => {
     const { d, sent, status } = deps({ mailingAddress: null });
     status.v = 'approved';

@@ -242,14 +242,14 @@ describe('marketing route health contract', () => {
         allowsAuthShell: false,
         requiresSharedChrome: true,
       },
-      {
-        glob: 'waitlist/page.tsx',
-        path: '/waitlist',
+      ...['waitlist', 'waitlist/invite'].map(route => ({
+        glob: `${route}/page.tsx`,
+        path: `/${route}`,
         expected: 'redirect',
-        allowedFinalPaths: ['/start'],
-        allowsAuthShell: true,
+        allowedFinalPaths: ['/claim'],
+        allowsAuthShell: false,
         requiresSharedChrome: false,
-      },
+      })),
       ...['/demo/video', '/demovideo'].map(path => ({
         glob: `(marketing)${path}/page.tsx`,
         path,
@@ -263,8 +263,8 @@ describe('marketing route health contract', () => {
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
       ['/support', '[data-testid="marketing-section-hero"]', '/support'],
-      // One front door: /waitlist capture follows the redirect to /start.
-      ['/waitlist', '[data-testid="onboarding-chat"]', '/start'],
+      ['/waitlist', '[data-testid="claim-page"]', '/claim'],
+      ['/waitlist/invite', '[data-testid="claim-page"]', '/claim'],
     ] as const) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === url)
@@ -388,7 +388,7 @@ describe('marketing route health contract', () => {
       entry =>
         entry.status === 'active' &&
         ((entry.healthCheck?.expected ?? 'page') === 'page' ||
-          // Declared app-route recoveries (/waitlist -> /start) are captured.
+          // Declared app-route recoveries (/waitlist -> /claim) are captured.
           entry.healthCheck?.destinationIsAppRoute === true) &&
         !entry.url.includes('*') &&
         entry.url !== '/renders' &&

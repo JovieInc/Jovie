@@ -47,6 +47,7 @@ export const REDIRECT_ALIASES = Object.freeze({
   '/app/dashboard/catalog-scan': '/app/presence',
   '/app/dashboard/contacts': '/app/settings/contacts',
   '/app/dashboard/insights': '/app/insights',
+  '/app/insights': '/app/contacts',
   '/app/dashboard/library': '/app/library',
   '/app/dashboard/links': '/app/links',
   '/app/dashboard/presence': '/app/presence',

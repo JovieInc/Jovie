@@ -25,6 +25,7 @@ interface EntityChipProps {
   readonly data: EntityChipData;
   /** `input` is the composer density (28px); `transcript` sits in a bubble (24px). */
   readonly variant?: 'input' | 'transcript';
+  readonly state?: 'ready' | 'unavailable';
   /** Marks chip atomic for contenteditable: sets contentEditable="false" + data attributes so input handlers can detect it. */
   readonly isInputChip?: boolean;
   /** Receives the click so a keyboard removal (detail 0) can move focus on. */
@@ -46,6 +47,7 @@ interface EntityChipProps {
 export function EntityChip({
   data,
   variant = 'input',
+  state = 'ready',
   isInputChip = false,
   onRemove,
   removeLabel,
@@ -56,7 +58,10 @@ export function EntityChip({
   const label = data.label.trim() || kindLabel;
   const KindIcon = ENTITY_KIND_ICON[data.kind];
   const showImage =
-    Boolean(data.thumbnail) && group !== 'events' && !imageFailed;
+    state === 'ready' &&
+    Boolean(data.thumbnail) &&
+    group !== 'events' &&
+    !imageFailed;
   const inputChipAttributes = isInputChip
     ? {
         contentEditable: false,
@@ -67,7 +72,10 @@ export function EntityChip({
       }
     : {};
   const accentStyle = {
-    '--jovie-entity-accent': `var(${ENTITY_KIND_ACCENT_VAR[data.kind]})`,
+    '--jovie-entity-accent':
+      state === 'unavailable'
+        ? 'var(--system-b-entity-neutral-accent)'
+        : `var(${ENTITY_KIND_ACCENT_VAR[data.kind]})`,
   } as CSSProperties;
 
   return (
@@ -78,6 +86,7 @@ export function EntityChip({
       data-testid='entity-chip'
       data-entity-kind={data.kind}
       data-entity-group={group}
+      data-entity-state={state}
       data-entity-variant={variant}
       title={`${kindLabel}: ${label}`}
     >

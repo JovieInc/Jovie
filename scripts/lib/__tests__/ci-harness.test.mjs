@@ -286,11 +286,8 @@ describe('ci-harness manifest', () => {
       expect(controller).toContain("github.event_name == 'workflow_dispatch'");
       expect(controller).not.toContain("github.event_name == 'pull_request'");
     }
-    // JOV-6002: launch-gate paths select merge-group-only Lighthouse checks.
-    for (const jobId of [
-      'ci-lighthouse-dashboard-pr',
-      'ci-lighthouse-onboarding-pr',
-    ]) {
+    // JOV-6002 golden-path onboarding on merge_group; dashboard on main (JOV-17045).
+    for (const jobId of ['ci-lighthouse-onboarding-pr']) {
       const job = extractWorkflowJobBlock(workflow, jobId);
       const controller = job.slice(0, job.indexOf('    steps:'));
       expect(controller).toContain("github.event_name == 'merge_group'");

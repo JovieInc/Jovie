@@ -19,6 +19,13 @@ const adminStoryRoutes = new Map([
   ],
 ]);
 
+const audienceInsightsStory =
+  'features-dashboard-audience-audienceinsightsview--default';
+const audienceInsightsFiles = new Set([
+  'apps/web/components/features/dashboard/audience/AudienceInsightsView.tsx',
+  'apps/web/components/features/dashboard/audience/AudienceInsightsView.stories.tsx',
+]);
+
 const releaseTasksDirectory =
   'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
 const artworkFaceReviewStory =
@@ -41,6 +48,8 @@ const artworkFaceReviewFiles = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (audienceInsightsFiles.has(file))
+    return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
   // A track-tag change exercises TrackViewModel through the Library inspector.

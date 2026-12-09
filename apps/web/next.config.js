@@ -80,9 +80,9 @@ const nextConfig = {
   outputFileTracingRoot: isVercelPreview
     ? undefined
     : path.join(__dirname, '../../'),
-  // Include only runtime files that NFT cannot infer, such as chat catalogs
-  // and the encoder binary used by attachment confirmation.
-  // scripts/stage-runtime-data.mjs stages monorepo inputs inside apps/web.
+  // Include only runtime files that NFT cannot infer: chat catalogs and the
+  // compressed encoder payload only /api/chat/files/confirm expands, staged by
+  // scripts/stage-runtime-data.mjs and scripts/stage-chat-ffmpeg.mjs.
   outputFileTracingIncludes: {
     '/app/admin/growth': ['runtime-data/canon/growth-loops.jsonl'],
     '/*': [

@@ -7,12 +7,19 @@ name: Summer PR No-Stall
 # Summer standing reclaim for orphaned open PRs. Classifies admission deadlocks
 # (ready + lane-fix-red + idle) and empty-bumps a bounded set so queue-breaker
 # can release and Merge Queue Green Enroll can reconsider. Never pushes main.
-# Event path: main push (backstop for missed owner-IDLE). Manual dispatch for
-# Summer/operator. Not a Cursor Project.
+# Event path: main push (backstop for missed owner-IDLE), Source Validation
+# success on a PR head (deterministic wake after checks green), and manual
+# dispatch. Runs only on ubuntu-24.04 — Gem offline must not block custody.
+# Stale queue-poison clearing stays in lane relay + merge-queue green enroll
+# (PR #28351).
 
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ['Source Validation']
+    branches-ignore: [main, 'gh-readonly-queue/**']
+    types: [completed]
   workflow_dispatch:
     inputs:
       apply:
@@ -38,12 +45,16 @@ permissions:
   actions: read
 
 concurrency:
-  group: summer-pr-no-stall
-  cancel-in-progress: false
+  group: summer-pr-no-stall-${{ (github.event_name == 'workflow_run' && format('sv-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id)) || 'global' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 jobs:
   reclaim:
     name: Classify and reclaim orphans
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -99,26 +110,24 @@ jobs:
           if [ "$inventory_status" -ne 0 ] && [ "$inventory_status" -ne 75 ]; then
             exit "$inventory_status"
           fi
+          reclaimable="$(jq '[.actionable[] | select(.class=="admission-deadlock" or .class=="ready-unenrolled" or .class=="draft-green-stale")] | length' "$RUNNER_TEMP/no-stall.json")"
           deadlocks="$(jq '[.actionable[] | select(.class=="admission-deadlock")] | length' "$RUNNER_TEMP/no-stall.json")"
+          echo "reclaimable=$reclaimable" >> "$GITHUB_OUTPUT"
           echo "deadlocks=$deadlocks" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Summer no-stall::open=$(jq -r .openCount "$RUNNER_TEMP/no-stall.json") actionable=$(jq -r '.actionable|length' "$RUNNER_TEMP/no-stall.json") deadlocks=$deadlocks"
+          echo "::notice title=Summer no-stall::open=$(jq -r .openCount "$RUNNER_TEMP/no-stall.json") actionable=$(jq -r '.actionable|length' "$RUNNER_TEMP/no-stall.json") reclaimable=$reclaimable deadlocks=$deadlocks"
 
       # App token: GITHUB_TOKEN pushes do not start workflows. Same pattern as
       # node-runtime-freshness / green-enroll (Jovie Bot installation).
       - name: Generate Jovie Bot token
         id: app-token
-        if: >-
-          (github.event_name == 'push' || inputs.apply) &&
-          steps.inventory.outputs.deadlocks != '0'
+        if: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.apply)) && steps.inventory.outputs.reclaimable != '0' }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
 
-      - name: Apply empty-head bumps (bounded)
-        if: >-
-          (github.event_name == 'push' || inputs.apply) &&
-          steps.inventory.outputs.deadlocks != '0'
+      - name: Apply reclaim actions (bounded)
+        if: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.apply)) && steps.inventory.outputs.reclaimable != '0' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
@@ -136,7 +145,7 @@ jobs:
       # Old-PR rule (Tim 2026-11-22, JOV-INV-011 v5): one last repair try at 7 days, close at 10.
       - name: Generate Jovie Bot token for the old-PR rule
         id: age-token
-        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.apply) }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.apply)) }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
@@ -145,7 +154,7 @@ jobs:
       # github-token-budget: 0 calls/run - the old-PR rule uses the Jovie Bot token: 2 list pages,
       # then at most 3 calls per last try (5) and 1 per close (15)
       - name: Apply the old-PR rule (bounded)
-        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.apply) }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.apply)) }}
         env:
           GH_TOKEN: ${{ steps.age-token.outputs.token }}
           GH_REPO: ${{ github.repository }}

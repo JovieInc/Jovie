@@ -19,7 +19,7 @@ const OPEN_PULLS_QUERY = `query($owner: String!, $repo: String!, $first: Int!, $
       totalCount
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title isDraft headRefName updatedAt url mergeable mergeStateStatus isCrossRepository
+        number title isDraft headRefName headRefOid updatedAt url mergeable mergeStateStatus isCrossRepository
         labels(first: 50) { nodes { name } pageInfo { hasNextPage } }
         autoMergeRequest { enabledAt }
         headRepository { nameWithOwner }
