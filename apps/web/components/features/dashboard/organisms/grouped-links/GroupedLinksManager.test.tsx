@@ -19,10 +19,12 @@ vi.mock('@/features/dashboard/molecules/universal-link-input', () => ({
     onAdd,
     onChatSubmit,
     prefillUrl,
+    voiceInputEnabled,
   }: {
     readonly onAdd: (link: DetectedLink) => void;
     readonly onChatSubmit?: (message: string) => void;
     readonly prefillUrl?: string;
+    readonly voiceInputEnabled?: boolean;
   }) => (
     <div>
       <label>
@@ -35,6 +37,7 @@ vi.mock('@/features/dashboard/molecules/universal-link-input', () => ({
       >
         Add link
       </button>
+      {voiceInputEnabled && <button type='button'>Start voice input</button>}
       <button type='button' onClick={() => onChatSubmit?.('Plan my release')}>
         Send chat
       </button>
@@ -120,6 +123,9 @@ describe('GroupedLinksManager', () => {
       screen.getByRole('region', { name: 'Links Manager' })
     ).toBeInTheDocument();
     expect(screen.getByText('Add your first link')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Start voice input' })
+    ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 
@@ -135,6 +141,9 @@ describe('GroupedLinksManager', () => {
       await screen.findByRole('list', { name: 'Your links' })
     ).toHaveTextContent('Instagram');
     expect(screen.queryByText('Add your first link')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Start voice input' })
+    ).toBeEnabled();
   });
 
   it('keeps typed input across a parent rerender and Escape', async () => {
@@ -206,6 +215,9 @@ describe('GroupedLinksManager', () => {
       screen.getByText('What other profiles do you have?')
     ).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Your links' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Start voice input' })
+    ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 
