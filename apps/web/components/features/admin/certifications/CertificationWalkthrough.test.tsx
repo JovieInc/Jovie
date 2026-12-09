@@ -13,6 +13,7 @@ import {
   fixtureRow,
 } from '@/lib/ovie/certifications/fixtures';
 import type { OvieCertificationRow } from '@/lib/ovie/certifications/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { CertificationWalkthrough } from './CertificationWalkthrough';
 
 const target = {
@@ -321,5 +322,12 @@ describe('CertificationWalkthrough', () => {
       screen.getByText('Live dictation is not supported in this browser.')
     ).toBeInTheDocument();
     expect(mocks.transcriber.start).not.toHaveBeenCalled();
+  });
+
+  it('has no a11y violations on the open walkthrough', async () => {
+    renderWalkthrough();
+    await expectNoA11yViolations(
+      screen.getByTestId('certification-walkthrough')
+    );
   });
 });

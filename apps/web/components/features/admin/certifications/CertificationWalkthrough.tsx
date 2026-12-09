@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import { overlayClassName } from '@jovie/ui/lib/overlay-styles';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AlertTriangle, Mic, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -76,34 +77,44 @@ export function CertificationWalkthrough({
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
-  // Open a fresh review bound to the row's digest at open time; reopening
-  // after a new revision binds the new digest, never a stale one.
+  // The review session is bound to the opened row's digest, never to a
+  // render-time row object. Reacting to the session key (closed, opening,
+  // open on a row) instead of the row identity means a query refresh that
+  // swaps the row object keeps the in-progress review and its dictation
+  // instead of resetting them.
+  const rowRef = useRef(row);
   useEffect(() => {
-    if (open && row) {
-      // Query refreshes replace the row object every minute. Preserve the
-      // in-progress review even if selection changes. A different subject or
-      // digest is stale; opening context never retargets prepared comments.
-      if (activeRowIdRef.current !== null) return;
+    rowRef.current = row;
+  }, [row]);
+  const sessionKey = open ? (row ? 'open:row' : 'open:pending') : 'closed';
+
+  useEffect(() => {
+    if (sessionKey === 'open:pending') return;
+    if (sessionKey === 'open:row') {
+      const live = rowRef.current;
+      if (!live) return;
+      // Reopening after a new revision binds the new digest, never a stale
+      // one; opening context never retargets prepared comments.
       transcriberRef.current?.cancel();
       transcriberRef.current = null;
       setDictating(false);
-      activeRowIdRef.current = row.id;
-      setReview(createWalkthroughReview(row));
+      activeRowIdRef.current = live.id;
+      setReview(createWalkthroughReview(live));
       setMediaState('loading');
       setDecisionError(null);
       setPlaybackRate(1);
       setFinished(false);
       setDictationError(null);
       transcriptRef.current = '';
-    } else if (!open) {
-      transcriberRef.current?.cancel();
-      transcriberRef.current = null;
-      activeRowIdRef.current = null;
-      setDictating(false);
-      setReview(null);
-      setFinished(false);
+      return;
     }
-  }, [open, row]);
+    transcriberRef.current?.cancel();
+    transcriberRef.current = null;
+    activeRowIdRef.current = null;
+    setDictating(false);
+    setReview(null);
+    setFinished(false);
+  }, [sessionKey]);
 
   const playbackAnchor = useCallback((): WalkthroughPlaybackAnchor => {
     const video = videoRef.current;
@@ -220,7 +231,7 @@ export function CertificationWalkthrough({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className='fixed inset-0 z-modal bg-black/52' />
+        <DialogPrimitive.Overlay className={overlayClassName} />
         <DialogPrimitive.Content
           data-testid='certification-walkthrough'
           className='fixed inset-2 z-modal flex flex-col overflow-hidden rounded-(--system-b-radius-panel) border border-default bg-surface-elevated sm:inset-4'
@@ -271,7 +282,9 @@ export function CertificationWalkthrough({
                     key={`${review?.rowId}:${review?.evidenceDigest}`}
                     src={artifact.href}
                     alt={artifact.label}
-                    className='max-h-full max-w-full object-contain'
+                    width={1600}
+                    height={900}
+                    className='aspect-video max-h-full max-w-full object-contain'
                     data-testid='walkthrough-image'
                     onLoad={() => setMediaState('ready')}
                     onError={() => setMediaState('error')}
@@ -304,7 +317,7 @@ export function CertificationWalkthrough({
               ) : null}
               {artifact?.kind === 'video' ? (
                 <div
-                  className='flex items-center justify-center gap-1 border-t border-white/10 py-1.5'
+                  className='flex items-center justify-center gap-1 border-t border-subtle py-1.5'
                   role='toolbar'
                   aria-label='Review Speed'
                 >
@@ -328,7 +341,7 @@ export function CertificationWalkthrough({
             </div>
 
             <aside className='flex max-h-1/2 w-full shrink-0 flex-col border-t border-(--app-shell-frame-seam) sm:max-h-none sm:w-80 sm:border-t-0 sm:border-l'>
-              <div className='border-b border-(--app-shell-frame-seam) p-3'>
+              <div className='p-3'>
                 <Button
                   type='button'
                   size='sm'
@@ -371,10 +384,7 @@ export function CertificationWalkthrough({
                   const text = item.text;
                   const key = item.id;
                   return (
-                    <li
-                      key={key}
-                      className='rounded-md border border-subtle px-2 py-1.5'
-                    >
+                    <li key={key} className='rounded-md px-2 py-1.5'>
                       <span className='text-2xs tabular-nums text-tertiary-token'>
                         {formatPlaybackTime(seconds)}
                         {isFinding && item.ambiguous ? ' · ambiguous' : ''}
@@ -393,7 +403,7 @@ export function CertificationWalkthrough({
                 ) : null}
               </ol>
 
-              <div className='space-y-2 border-t border-(--app-shell-frame-seam) p-3'>
+              <div className='space-y-2 p-3'>
                 {!proofReady ? (
                   <p role='status' className='text-xs text-secondary-token'>
                     {!artifact

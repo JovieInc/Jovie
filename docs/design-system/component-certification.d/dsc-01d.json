@@ -1,0 +1,108 @@
+{
+  "waivers": {
+    "apps/web/components/features/admin/FeatureFlagsRetirement.tsx": {
+      "long-content": "The notice renders one fixed sentence with no props, no collection and no user content, so there is no longer copy to demonstrate.",
+      "rtl-overflow": "The notice is one hard-coded English paragraph whose direction comes from the document; it owns no directional layout or truncation that an RTL story could show."
+    },
+    "apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx": {
+      "offline": "The walkthrough reads no network state of its own. When the proof media cannot be fetched it renders the same 'Proof could not load' notice whether the cause is a dropped connection or a missing artifact, already covered by ErrorProofUnavailable.",
+      "permission-denied": "Founder certification has no permission gate beyond admin route access, which runs before this dialog mounts. The detector matched ARIA role attributes on the alert, status and toolbar elements, not a permission branch."
+    },
+    "apps/web/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.tsx": {
+      "offline": "Every read failure, including a dropped connection, renders the same role=alert notice from the query error; the workbench has no separate offline branch to demonstrate.",
+      "permission-denied": "Access is enforced by the admin route guard before the workbench mounts; an unauthenticated read is the same error notice as any failed read, and the workbench holds no role or entitlement branch."
+    },
+    "apps/web/components/features/admin/growth-board/GrowthBoard.tsx": {
+      "offline": "The board renders rows passed by its caller and reads no network state of its own; a missing feed arrives as empty or unmeasured rows, both already stories (Empty and PartialUnmeasured), and offline has no distinct rendering."
+    },
+    "apps/web/components/features/admin/hud/OvieComposerDock.tsx": {
+      "offline": "The dock only reaches its refetch-failure branch from a background refetch of the shared inbox query, which no user action and no static story can trigger deterministically. A failed decision is covered by ErrorDecisionNotRecorded and access denial by PermissionDeniedNoOperatorAccount."
+    },
+    "apps/web/components/features/dashboard/atoms/CopyLinkInput.tsx": {
+      "error": "A clipboard rejection is caught and logged; the field has no error branch to render, and the copy control keeps its idle label."
+    }
+  },
+  "gates": {
+    "apps/web/components/features/admin/FeatureFlagsRetirement.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/ProductEvidenceContent.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/growth-board/GrowthBoard.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/hud/OvieComposerDock.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/admin/layout/AdminQueryTabsSelect.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/book/BookLandingPage.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/dashboard/atoms/CopyLinkInput.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  }
+}

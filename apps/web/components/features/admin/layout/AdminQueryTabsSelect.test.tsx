@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AdminQueryTabsSelect } from './AdminQueryTabsSelect';
 
 const nav = vi.hoisted(() => ({
@@ -40,5 +41,19 @@ describe('AdminQueryTabsSelect', () => {
     expect(nav.push).toHaveBeenCalledExactlyOnceWith(
       '/app/admin/system?tab=memory&panel=1'
     );
+  });
+
+  it('has no a11y violations as a toolbar select', async () => {
+    const { container } = render(
+      <AdminQueryTabsSelect
+        param='tab'
+        value='roster'
+        options={[
+          { value: 'roster', label: 'Roster' },
+          { value: 'memory', label: 'Memory' },
+        ]}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });
