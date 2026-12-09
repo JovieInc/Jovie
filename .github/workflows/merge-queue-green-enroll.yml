@@ -131,6 +131,7 @@ jobs:
             packages/api-client
             scripts/merge-group-failure-hold.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
@@ -231,6 +232,7 @@ jobs:
             packages/api-client
             scripts/merge-group-failure-hold.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs

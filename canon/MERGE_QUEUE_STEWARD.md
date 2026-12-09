@@ -95,6 +95,7 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | Pre-push parity gap | `scripts/lib/source-validation-manifest.mjs`, run by pre-push | #24046 |
 | Load-sensitive timeout | Per-test timeout or cheaper fixture, assertions unchanged | #24077 (ci-fast-lanes Mac discovery) |
 | Staged bundle reads an unshipped file | Self-contained test or `RELEASE_EXTRAS` | #23706 fix 048709a4 |
+| Structural Node assertion inherited from an earlier tree | First-failure hold requires one Node test frame whose failing line is added by the identical test-file patch in the exact source PR and its synthetic group; an unproven base, ambiguous frame, or missing diff does not authorize mutation | TIM-183: inherited `pre-push-gate.test.mjs` failure on Jovie#28560 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.
 Check first whether `queue-drift-guards.json` already covers the signal;
@@ -110,9 +111,17 @@ What the machines already do, so the steward does not repeat it:
 - `merge-group-failure-hold` classifies each failed group (`deterministic-source`,
   `retryable-product`, `transient-infrastructure`, `base-branch`, `unclassified`), holds
   culprits, retries bounded infrastructure failures once, and uses ahead-run attribution.
+  For structural Node assertions, a matched diff is a first-failure proof for this
+  narrow automated path. Otherwise investigate and reproduce; do not hold the
+  front PR based on a structural step name or repeat count.
 - `main-red-eject` reverts a named culprit (Main Health or merge groups) and dequeues a failing head
   when main is green; victim re-arm and green-head
-  re-enrollment put non-culprits back.
+  re-enrollment put non-culprits back. It and the lanes repeat breaker defer
+  structural shard failures to the exact-head hold rather than independently
+  dequeuing a potentially innocent entry. If the hold token cannot dequeue, it
+  leaves a bot-authored proof on the exact synthetic SHA, bound to the source
+  SHA and failed run. Main Red Eject can consume that proof on its next wake
+  only while the same entry, source and synthetic SHA are still at the front.
 - Shrink-only baselines pass when debt is removed, so a fix never needs a baseline edit to stay
   green in a group. Nothing lowers them automatically yet: run `node scripts/baselines-tighten.mjs`
   when a check prints a "baseline can be tightened" notice.
