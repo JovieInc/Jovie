@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { captureError } from '@/lib/error-tracking';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.mts';
 import { logger } from '@/lib/utils/logger';
 
 export const revalidate = 3600;
@@ -44,10 +48,13 @@ export async function GET(
       );
     }
 
-    const profile = await getCreatorProfileWithLinks(username);
+    const profile = isPrivateLaunchFixtureHandle(username)
+      ? null
+      : await getCreatorProfileWithLinks(username);
 
     if (
       !profile?.isPublic ||
+      profile.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
       shouldHideTestProfileFromDirectUrl({
         handle: username,
         ownerEmail: profile.userEmail,

@@ -1,8 +1,16 @@
+export const PRIVATE_LAUNCH_FIXTURE_HANDLE = 'jovie-synthetic-launch';
+
 export const PRIVATE_LAUNCH_FIXTURE = Object.freeze({
   email: 'launch-cert+synthetic-launch@jov.ie',
-  handle: 'jovie-synthetic-launch',
+  handle: PRIVATE_LAUNCH_FIXTURE_HANDLE,
   profileId: 'fe2cf132-d042-4fc5-acef-36ccb3a4e939',
 });
+
+export function isPrivateLaunchFixtureHandle(
+  handle: string | null | undefined
+): boolean {
+  return handle?.toLowerCase() === PRIVATE_LAUNCH_FIXTURE_HANDLE;
+}
 
 export function isPrivateLaunchFixture(
   profile: {

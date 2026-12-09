@@ -8,6 +8,10 @@ import { loadSatoshiFont, OG_SIZE } from '@/lib/share/image-utils';
 import { renderProfileShareCard } from '@/lib/share/profile-card';
 import { loadProfileShareImage } from '@/lib/share/profile-image';
 import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.mts';
+import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
@@ -28,7 +32,8 @@ async function resolvePublicProfile(username: string) {
     username.length < USERNAME_MIN_LENGTH ||
     username.length > USERNAME_MAX_LENGTH ||
     !USERNAME_PATTERN.test(username) ||
-    isReservedUsername(username)
+    isReservedUsername(username) ||
+    isPrivateLaunchFixtureHandle(username)
   ) {
     return null;
   }
@@ -36,11 +41,16 @@ async function resolvePublicProfile(username: string) {
   if (decision.action === 'not_found') return null;
   const canonicalUsername =
     decision.action === 'redirect' ? decision.handle : username;
+  if (isPrivateLaunchFixtureHandle(canonicalUsername)) return null;
   const profile = await getProfileWithLinks(canonicalUsername, {
     skipCache: true,
     throwOnError: true,
   });
-  return profile && isPublicProfilePublished(profile.isPublic) ? profile : null;
+  return profile &&
+    profile.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
+    isPublicProfilePublished(profile.isPublic)
+    ? profile
+    : null;
 }
 
 export default async function Image({

@@ -13,11 +13,13 @@
  */
 
 import { ADMITTED_CANARY_FIXTURE } from '@/lib/synthetic/admitted-canary-fixture';
+import { PRIVATE_LAUNCH_FIXTURE_HANDLE } from '@/lib/synthetic/private-launch-fixture.mts';
 
 export type PublicProfileIdentityExclusionReason =
   | 'claim_flow_fixture'
   | 'fabricated_identity_fixture'
   | 'legacy_claim_fixture'
+  | 'private_launch_fixture'
   | 'production_canary'
   | 'qa_auth_fixture'
   | 'screen_cert_fixture'
@@ -38,6 +40,7 @@ const EXCLUDED_HANDLES_BY_REASON = {
     'edgecase-long',
   ],
   legacy_claim_fixture: ['testartist'],
+  private_launch_fixture: [PRIVATE_LAUNCH_FIXTURE_HANDLE],
   // The admitted canary's handle is created only by its reconciler; reserving
   // it keeps every general create/rename/ingestion path off it.
   production_canary: [

@@ -10,6 +10,10 @@ import {
   isTestProfileDirectUrlExempt,
   shouldHideTestProfileFromDirectUrl,
 } from '@/lib/profile/test-profile-policy';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.mts';
 
 function hasSyntheticTestFlag(settings: unknown): boolean {
   return (
@@ -25,6 +29,7 @@ export function isCreatorRowPubliclyVisible(row: {
   readonly settings?: unknown;
   readonly ownerEmail?: string | null;
 }): boolean {
+  if (isPrivateLaunchFixtureHandle(row.handle)) return false;
   if (!isPublicProfilePublished(row.isPublic)) return false;
   if (isOpaqueInternalProfileHandle(row.handle)) return false;
   if (
@@ -50,6 +55,7 @@ export async function readPublicCreatorVisibilityByUsername(
   readonly id: string;
   readonly isClaimed: boolean | null;
 } | null> {
+  if (isPrivateLaunchFixtureHandle(usernameNormalized)) return null;
   const [row] = await db
     .select({
       id: creatorProfiles.id,
@@ -66,6 +72,7 @@ export async function readPublicCreatorVisibilityByUsername(
 
   if (
     !row ||
+    row.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
     !isCreatorRowPubliclyVisible({
       handle: row.usernameNormalized,
       isPublic: row.isPublic,
@@ -87,6 +94,7 @@ export async function readPublicCreatorVisibilityById(
   readonly usernameNormalized: string;
   readonly isClaimed: boolean;
 } | null> {
+  if (profileId === PRIVATE_LAUNCH_FIXTURE.profileId) return null;
   const [row] = await db
     .select({
       id: creatorProfiles.id,

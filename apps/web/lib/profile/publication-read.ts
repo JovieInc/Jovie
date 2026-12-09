@@ -1,4 +1,8 @@
 import { neon } from '@neondatabase/serverless';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.mts';
 import { isPublicProfilePublished } from './public-profile-access';
 
 /**
@@ -16,13 +20,19 @@ export async function readProfilePublished(
     timeoutMs = PUBLICATION_READ_TIMEOUT_MS,
   }: { databaseUrl?: string; timeoutMs?: number } = {}
 ): Promise<boolean> {
+  if (isPrivateLaunchFixtureHandle(username)) return false;
   if (!databaseUrl) throw new Error('DATABASE_URL is not configured');
   const sql = neon(databaseUrl, {
     fetchOptions: { signal: AbortSignal.timeout(timeoutMs) },
   });
   const rows = (await sql.query(
-    'select is_public from creator_profiles where username_normalized = $1 limit 1',
+    'select id, is_public from creator_profiles where username_normalized = $1 limit 1',
     [username]
-  )) as Array<{ is_public: unknown }>;
-  return rows.length > 0 && isPublicProfilePublished(rows[0]?.is_public);
+  )) as Array<{ id: string; is_public: unknown }>;
+  const row = rows[0];
+  return (
+    !!row &&
+    row.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
+    isPublicProfilePublished(row.is_public)
+  );
 }

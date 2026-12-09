@@ -7,6 +7,7 @@ import {
 } from '@/lib/profile/public-profile-indexing-policy';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
 import { getProfileByUsername } from '@/lib/services/profile';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -34,7 +35,11 @@ export async function GET(
 
   const profile = await getProfileByUsername(username);
 
-  if (!profile || !isPublicProfilePublished(profile.isPublic)) {
+  if (
+    !profile ||
+    profile.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
+    !isPublicProfilePublished(profile.isPublic)
+  ) {
     return new NextResponse('Not found', {
       status: 404,
       headers: PUBLIC_PROFILE_DISCOVERY_EXCLUSION_HEADERS,

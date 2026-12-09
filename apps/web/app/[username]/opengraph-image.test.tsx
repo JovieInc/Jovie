@@ -30,6 +30,7 @@ vi.mock('next/og', () => ({
   },
 }));
 
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
 import Image from './opengraph-image';
 
 function renderedText(node: ReactNode): string {
@@ -67,6 +68,29 @@ beforeEach(() => {
 });
 
 describe('profile share image disclosure', () => {
+  it.each([PRIVATE_LAUNCH_FIXTURE.handle, 'old-launch-handle'])(
+    'does not disclose the launch fixture at a formerly handed-out image URL: %s',
+    async handle => {
+      const launch = PRIVATE_LAUNCH_FIXTURE.handle;
+      mocks.profile.mockResolvedValue({
+        isPublic: true,
+        displayName: 'Retained fixture payload',
+        username: launch,
+        usernameNormalized: launch,
+      });
+      if (handle !== launch)
+        mocks.opaque.mockResolvedValue({ action: 'redirect', handle: launch });
+      await render(handle);
+      const [node, options] = mocks.response.mock.calls[0];
+      expect(renderedText(node)).not.toContain('Retained fixture payload');
+      expect(options).toMatchObject({
+        status: 404,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+      expect(mocks.profile).not.toHaveBeenCalled();
+    }
+  );
+
   it.each([
     null,
     {

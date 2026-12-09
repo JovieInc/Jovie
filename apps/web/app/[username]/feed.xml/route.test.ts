@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
 
 const hoisted = vi.hoisted(() => ({
   getProfileByUsername: vi.fn(),
@@ -34,6 +35,28 @@ describe('GET /[username]/feed.xml', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(hoisted.getProfileByUsername).not.toHaveBeenCalled();
   });
+
+  it.each([PRIVATE_LAUNCH_FIXTURE.handle, 'old-launch-handle'])(
+    'does not expose a retained public fixture at %s',
+    async username => {
+      hoisted.getProfileByUsername.mockResolvedValue({
+        id: PRIVATE_LAUNCH_FIXTURE.profileId,
+        username,
+        displayName: 'Retained fixture payload',
+        isPublic: true,
+      });
+      const { GET } = await import('./route');
+      const response = await GET(
+        new Request(`https://jov.ie/${username}/feed.xml`),
+        { params: Promise.resolve({ username }) }
+      );
+      expect(response.status).toBe(404);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('x-robots-tag')).toContain('noindex');
+      expect(await response.text()).not.toContain('Retained fixture payload');
+      expect(hoisted.getCachedPublicReleasesForProfile).not.toHaveBeenCalled();
+    }
+  );
 
   it('returns 404 when the profile is missing or private', async () => {
     const { GET } = await import('./route');
