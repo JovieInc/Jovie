@@ -807,6 +807,21 @@ jobs:
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
+      - name: Verify changed Chrome extension
+        if: (matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"
+          changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"
+          if [[ -z "$changed" ]]; then exit 0; fi
+          pnpm --filter @jovie/extension-contracts typecheck
+          pnpm --filter @jovie/extension typecheck
+          pnpm --filter @jovie/extension lint
+          pnpm --filter @jovie/extension build
+          pnpm --filter @jovie/extension test
       - name: Verify changed CLI publication behavior
         if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
