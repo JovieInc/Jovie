@@ -122,6 +122,8 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
     GIT_COMMITTER_NAME: 't',
     GIT_COMMITTER_EMAIL: 't@example.com',
     JOVIE_PR_SIZE_GH: '0',
+    // A CI runner exports the real PR payload; this fixture is its own repo.
+    GITHUB_EVENT_PATH: '',
   };
   const git = (...a) =>
     execFileSync(
