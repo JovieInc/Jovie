@@ -112,6 +112,13 @@ describe('SettingsNavigation', () => {
       screen.queryByRole('button', { name: 'Sign Out' })
     ).not.toBeInTheDocument();
   });
+  it('keeps sign out separated from the editorial footer slot', () => {
+    renderNav();
+    expect(screen.getByRole('button', { name: 'Sign Out' })).toHaveClass(
+      'mt-2'
+    );
+  });
+
   it('keeps logout reachable by keyboard even when search has no matching settings', async () => {
     signOutMock.mockClear();
     renderNav();

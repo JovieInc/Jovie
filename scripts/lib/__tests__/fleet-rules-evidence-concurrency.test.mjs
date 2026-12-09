@@ -11,6 +11,18 @@ const file = resolve(
   '../../../.github/workflows/fleet-rules-evidence.yml'
 );
 const workflow = load(readFileSync(file, 'utf8'));
+// #D2 (2026-12-08): recovery is the hop's job, not a second evidence run per
+// Source Validation run. The evidence workflow keeps only its PR-event run.
+const hop = load(
+  readFileSync(
+    resolve(
+      import.meta.dirname,
+      '../../../.github/workflows/fleet-rules-ready-rerun.yml'
+    ),
+    'utf8'
+  )
+);
+const recovery = hop.jobs.recover;
 
 // Evaluate the group expression the way Actions would, for two events.
 function group(prNumber, headSha) {
@@ -34,15 +46,24 @@ test('evidence runs for different heads of one PR never share a concurrency grou
   assert.match(String(workflow.concurrency.group), /pull_request\.head\.sha/);
 });
 
-test('the re-run job re-runs a cancelled evidence run for the head, capped by attempt', () => {
-  const run = workflow.jobs.rerun.steps.map(s => s.run ?? '').join('\n');
+test('the evidence workflow never triggers on Source Validation completion', () => {
+  assert.equal(workflow.on.workflow_run, undefined);
+  assert.equal(workflow.jobs.rerun, undefined);
+  assert.deepEqual(hop.on.workflow_run.workflows, [
+    'Fleet Rules Evidence',
+    'Source Validation',
+  ]);
+});
+
+test('the recovery job re-runs a cancelled evidence run for the head, capped by attempt', () => {
+  const run = recovery.steps.map(s => s.run ?? '').join('\n');
   assert.match(run, /"\$concl" = cancelled/);
   assert.match(run, /rerun_evidence rerun "cancelled fleet evidence run"/);
   assert.match(run, /"\$attempt" -lt 3/);
   assert.match(run, /sort_by\(\[\.created_at, \.id\]\)/);
 });
 
-const rerunStep = workflow.jobs.rerun.steps.find(step =>
+const rerunStep = recovery.steps.find(step =>
   step.name?.startsWith('Re-run PR Ready')
 ).run;
 
