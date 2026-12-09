@@ -5,7 +5,9 @@ import { fn } from 'storybook/test';
 import {
   DEMO_MOMENTS,
   type DemoMoment,
+  generateDemoPlan,
 } from '@/lib/release-planning/demo-plan';
+import { ReleaseCalendar } from './ReleaseCalendar';
 import { ReleaseMomentDrawer } from './ReleaseMomentDrawer';
 
 /**
@@ -79,6 +81,33 @@ export const EscapeCloses: Story = {
           }}
         />
       </>
+    );
+  },
+};
+
+/**
+ * The shipping wiring from the release-plan page: the calendar opens the
+ * drawer for the clicked moment and Escape returns focus to that moment.
+ */
+export const CalendarMomentFocusReturn: Story = {
+  render: function CalendarMomentFocusReturnStory(args) {
+    const [plan, setPlan] = useState<DemoMoment[]>(() => generateDemoPlan());
+    const [selected, setSelected] = useState<DemoMoment | null>(null);
+    return (
+      <div className='min-h-96 bg-surface-page p-3'>
+        <ReleaseCalendar
+          plan={plan}
+          onPlanChange={setPlan}
+          onMomentClick={moment => setSelected(moment)}
+        />
+        <ReleaseMomentDrawer
+          moment={selected}
+          onClose={() => {
+            args.onClose();
+            setSelected(null);
+          }}
+        />
+      </div>
     );
   },
 };
