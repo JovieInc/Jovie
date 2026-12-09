@@ -9,6 +9,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   getPublicCommercialFooterColumn,
+  MARKETING_BRAND_LINK,
   MARKETING_DEVELOPER_LINK,
   MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
@@ -275,14 +276,21 @@ export function MarketingFooter({
             {new Date().getFullYear()} Jovie Technology Inc.
           </span>
           <div className='mf-baseband__meta'>
-            {isMinimal ? (
-              <nav
-                aria-label='Resources'
-                className='flex flex-wrap items-center gap-6'
-              >
+            <nav
+              aria-label='Resources'
+              className='flex flex-wrap items-center gap-6'
+            >
+              {isMinimal ? (
                 <FooterLink link={MARKETING_DEVELOPER_LINK} />
-              </nav>
-            ) : null}
+              ) : null}
+              <Link
+                href={MARKETING_BRAND_LINK.href}
+                prefetch={false}
+                className={footerLegalLinkClassName}
+              >
+                {MARKETING_BRAND_LINK.label}
+              </Link>
+            </nav>
             <FooterLegalNav links={legalLinks} />
             <MarketingFooterControls enabled={isThemeRoute(pathname ?? '')} />
           </div>

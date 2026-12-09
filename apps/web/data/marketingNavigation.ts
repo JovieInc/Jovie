@@ -21,6 +21,11 @@ export interface MarketingFooterColumn {
   readonly links: readonly MarketingFooterLink[];
 }
 
+export const MARKETING_BRAND_LINK: MarketingFooterLink = {
+  href: APP_ROUTES.BRAND,
+  label: 'Brand',
+};
+
 export const MARKETING_DEVELOPER_LINK: MarketingFooterLink = {
   href: APP_ROUTES.DEVELOPERS,
   label: 'Developers',
