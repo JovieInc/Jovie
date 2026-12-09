@@ -1247,6 +1247,13 @@
       "when": 1796725795229,
       "tag": "0198_ios_approval_public_key",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1796751326130,
+      "tag": "0199_release_face_approvals",
+      "breakpoints": true
     }
   ]
 }

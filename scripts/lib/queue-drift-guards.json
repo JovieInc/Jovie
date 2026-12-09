@@ -17,6 +17,13 @@
       "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-route-source-invariants.test.ts"
     },
     {
+      "id": "marketing-assembler-bespoke",
+      "baseline": "apps/web/tests/unit/marketing/marketing-assembler-bespoke.baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-assembler-registry.test.ts",
+      "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-assembler-registry.test.ts"
+    },
+    {
       "id": "offer-claims",
       "baseline": "scripts/invariants/offer-claims/baseline.json",
       "semantic": "shrink-only",

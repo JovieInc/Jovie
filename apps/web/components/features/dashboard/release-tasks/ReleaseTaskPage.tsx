@@ -22,6 +22,7 @@ interface ReleaseTaskPageProps {
   readonly releaseId: string;
   readonly releaseTitle: string;
   readonly releaseDate?: Date | string | null;
+  readonly faceApprovals?: ReactNode;
   readonly artworkFaceReview?: ReactNode;
   readonly showMetadataAgentPanel?: boolean;
 }
@@ -74,6 +75,7 @@ export function ReleaseTaskPage({
   releaseId,
   releaseTitle,
   releaseDate,
+  faceApprovals,
   artworkFaceReview,
   showMetadataAgentPanel = false,
 }: ReleaseTaskPageProps) {
@@ -106,6 +108,8 @@ export function ReleaseTaskPage({
       }
     >
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-3 sm:px-4 lg:px-5'>
+        {faceApprovals}
+
         {showMetadataAgentPanel ? (
           <MetadataAgentPanel
             profileId={profileId}

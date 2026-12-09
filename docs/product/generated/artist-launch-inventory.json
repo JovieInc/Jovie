@@ -7086,6 +7086,13 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/face-approval-actions.ts",
+      "kind": "action",
+      "export": "saveFaceApprovals",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx",
       "kind": "page",
       "route": "/app/releases/[releaseId]/tasks",
