@@ -11,6 +11,10 @@ import {
   isEditableFocused,
   prefersReducedMotion,
 } from '@/components/organisms/o-presence/floating-composer';
+import {
+  SIDEBAR_O_PRESENCE_TEST_ID,
+  SidebarOPresenceAccountFooter,
+} from '@/components/shell/SidebarOPresenceAccountFooter';
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
@@ -52,7 +56,7 @@ const SidebarBottomNowPlaying = dynamic(() =>
 
 type OStrokePose = NonNullable<OStrokeProps['pose']>;
 
-export const SIDEBAR_O_PRESENCE_TEST_ID = 'sidebar-o-presence';
+export { SIDEBAR_O_PRESENCE_TEST_ID } from '@/components/shell/SidebarOPresenceAccountFooter';
 export const SIDEBAR_O_STATUS_TEST_ID = 'sidebar-o-status';
 
 /** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
@@ -214,6 +218,7 @@ export function SidebarOPresence({
   }, [settling]);
   const glyph = (
     <span
+      data-seam=''
       data-o-glyph=''
       data-attending={attending ? 'true' : undefined}
       data-settling={settling ? 'true' : undefined}
@@ -225,7 +230,8 @@ export function SidebarOPresence({
       className='sidebar-o-glyph flex items-center justify-center'
     >
       <BrandLogo
-        size='chrome'
+        size={account ? 'compact' : 'chrome'}
+        className={account ? 'size-(--app-shell-sidebar-icon-size)' : undefined}
         tone='auto'
         variant={variant}
         rounded
@@ -241,46 +247,44 @@ export function SidebarOPresence({
 
   if (account) {
     return (
-      <div
-        ref={footerRef}
-        data-sidebar-o-presence=''
-        data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
-        data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
-        data-sidebar-footer-row=''
-        className='sidebar-identity-footer'
-      >
-        {visiblePlayer ? (
-          <SidebarBottomNowPlaying
-            footer
-            track={{
-              trackTitle: visiblePlayer.title,
-              artistName: visiblePlayer.artist,
-              artworkUrl: visiblePlayer.artworkUrl,
-            }}
-            collapsed={collapsed}
-            isPlaying={visiblePlayer.isPlaying}
-            onPlay={visiblePlayer.onToggle}
-            onExpand={visiblePlayer.onExpand}
-            onDismiss={
-              visiblePlayer.onDismiss &&
-              (() => {
-                const moveFocus = footerRef.current?.contains(
-                  document.activeElement
-                );
-                visiblePlayer.onDismiss?.();
-                if (moveFocus)
-                  requestAnimationFrame(() => {
-                    footerRef.current
-                      ?.querySelector<HTMLElement>(
-                        '[data-sidebar-footer-trigger]'
-                      )
-                      ?.focus();
-                  });
-              })
-            }
-          />
-        ) : null}
-        {account({
+      <SidebarOPresenceAccountFooter
+        footerRef={footerRef}
+        href={href}
+        glyph={glyph}
+        visiblePlayer={
+          visiblePlayer ? (
+            <SidebarBottomNowPlaying
+              footer
+              track={{
+                trackTitle: visiblePlayer.title,
+                artistName: visiblePlayer.artist,
+                artworkUrl: visiblePlayer.artworkUrl,
+              }}
+              collapsed={collapsed}
+              isPlaying={visiblePlayer.isPlaying}
+              onPlay={visiblePlayer.onToggle}
+              onExpand={visiblePlayer.onExpand}
+              onDismiss={
+                visiblePlayer.onDismiss &&
+                (() => {
+                  const moveFocus = footerRef.current?.contains(
+                    document.activeElement
+                  );
+                  visiblePlayer.onDismiss?.();
+                  if (moveFocus)
+                    requestAnimationFrame(() => {
+                      footerRef.current
+                        ?.querySelector<HTMLElement>(
+                          '[data-sidebar-footer-trigger]'
+                        )
+                        ?.focus();
+                    });
+                })
+              }
+            />
+          ) : null
+        }
+        account={account({
           label: revealed
             ? 'Syncing…'
             : showUpdate
@@ -288,14 +292,14 @@ export function SidebarOPresence({
               : undefined,
           update: showUpdate && painted ? painted : undefined,
         })}
-        <span role='status' className='sr-only'>
-          {revealed
+        statusLabel={
+          revealed
             ? 'Syncing'
             : showUpdate && painted
               ? `Updated: ${painted.label}`
-              : ''}
-        </span>
-      </div>
+              : ''
+        }
+      />
     );
   }
 
