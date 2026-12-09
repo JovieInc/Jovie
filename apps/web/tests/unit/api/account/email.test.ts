@@ -21,12 +21,19 @@ vi.mock('drizzle-orm', () => ({
   eq: vi.fn(),
 }));
 
-vi.mock('@/lib/auth/session', () => ({
-  withDbSession: vi.fn(
-    async (callback: (userId: string) => Promise<Response>) =>
-      callback('user_123')
-  ),
-}));
+const mockWithDbSession = vi.hoisted(() =>
+  vi.fn(async (callback: (userId: string) => Promise<Response>) =>
+    callback('user_123')
+  )
+);
+
+vi.mock('@/lib/auth/session', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/auth/session')>();
+  return {
+    ...actual,
+    withDbSession: mockWithDbSession,
+  };
+});
 
 vi.mock('@/lib/rate-limit', () => ({
   checkAccountEmailRateLimit: mockCheckAccountEmailRateLimit,
@@ -64,6 +71,20 @@ describe('POST /api/account/email', () => {
     });
     mockRateLimitHeaders.mockReturnValue({});
     dbMock.limit.mockResolvedValue([{ id: 'user_123' }]);
+  });
+
+  it('returns 401 when the session is not authenticated', async () => {
+    const { UnauthorizedSessionError } = await import('@/lib/auth/session');
+    mockWithDbSession.mockRejectedValueOnce(new UnauthorizedSessionError());
+
+    const request = new NextRequest('http://localhost/api/account/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'artist@example.com' }),
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(401);
   });
 
   it('returns 400 for invalid payloads', async () => {
