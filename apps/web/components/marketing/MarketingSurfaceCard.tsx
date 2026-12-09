@@ -33,22 +33,23 @@ export interface MarketingSurfaceCardProps {
 
 const VARIANT_CLASS_NAMES: Record<MarketingSurfaceVariant, string> = {
   floating:
-    'border-white/12 bg-[linear-gradient(180deg,rgba(19,21,29,0.98),rgba(12,13,20,0.94))] shadow-[0_36px_110px_rgba(0,0,0,0.48),0_12px_32px_rgba(0,0,0,0.28)]',
+    'border-glass-edge bg-gradient-to-b from-(--color-bg-surface-2) to-(--color-bg-page) shadow-xl',
   panel:
-    'border-white/10 bg-[linear-gradient(180deg,rgba(18,20,27,0.96),rgba(11,13,18,0.94))] shadow-[0_28px_90px_rgba(0,0,0,0.38),0_8px_24px_rgba(0,0,0,0.24)]',
+    'border-subtle bg-gradient-to-b from-(--color-bg-surface-3) to-(--color-bg-page) shadow-lg',
   'phone-inset':
-    'border-white/14 bg-[linear-gradient(180deg,rgba(17,18,24,0.98),rgba(9,10,15,0.98))] shadow-[0_30px_90px_rgba(0,0,0,0.48),0_10px_30px_rgba(0,0,0,0.28)]',
+    'border-glass-edge bg-gradient-to-b from-(--color-bg-surface-2) to-(--color-bg-base) shadow-xl',
   'product-callout': 'border-subtle bg-surface-0 shadow-card',
 };
 
-const GLOW_CLASS_NAMES: Record<MarketingGlowTone, string> = {
-  violet:
-    'bg-[radial-gradient(circle_at_top,rgba(129,140,248,0.24),transparent_58%)]',
-  blue: 'bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.18),transparent_58%)]',
-  teal: 'bg-[radial-gradient(circle_at_top,color-mix(in_oklab,var(--color-accent-teal)_16%,transparent),transparent_58%)]',
-  amber:
-    'bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.18),transparent_58%)]',
-  none: '',
+const glowImage = (token: string, strength: number) =>
+  `radial-gradient(circle at top, color-mix(in oklab, var(${token}) ${strength}%, transparent), transparent 58%)`;
+
+const GLOW_STYLES: Record<MarketingGlowTone, { backgroundImage?: string }> = {
+  violet: { backgroundImage: glowImage('--color-accent-purple', 22) },
+  blue: { backgroundImage: glowImage('--color-accent-blue', 18) },
+  teal: { backgroundImage: glowImage('--color-accent-teal', 16) },
+  amber: { backgroundImage: glowImage('--color-accent-orange', 18) },
+  none: {},
 };
 
 export function MarketingSurfaceCard({
@@ -87,20 +88,18 @@ export function MarketingSurfaceCard({
     >
       <div
         aria-hidden='true'
-        className={cn(
-          'pointer-events-none absolute inset-0',
-          GLOW_CLASS_NAMES[glowTone]
-        )}
+        className='pointer-events-none absolute inset-0'
+        style={GLOW_STYLES[glowTone]}
       />
       {resolvedChrome === 'framed' ? (
         <>
           <div
             aria-hidden='true'
-            className='pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent)]'
+            className='pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-on-media/50 to-transparent'
           />
           <div
             aria-hidden='true'
-            className='pointer-events-none absolute inset-px rounded-[inherit] border border-white/6'
+            className='pointer-events-none absolute inset-px rounded-[inherit] border border-subtle'
           />
         </>
       ) : null}
@@ -147,7 +146,7 @@ export function MarketingSurfaceCard({
 
       <div
         aria-hidden='true'
-        className='pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),transparent_24%,transparent_74%,rgba(0,0,0,0.18))]'
+        className='pointer-events-none absolute inset-0 bg-gradient-to-b from-on-media/5 via-transparent via-25% to-ink-on-media/20'
       />
     </div>
   );

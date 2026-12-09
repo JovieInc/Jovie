@@ -41,7 +41,7 @@ export function ReleaseCreditsDialog({
         <section key={group.role} aria-labelledby={`credits-${group.role}`}>
           <h3
             id={`credits-${group.role}`}
-            className='text-muted-foreground/85 text-2xs font-semibold uppercase tracking-[0.14em]'
+            className='text-secondary-token text-2xs font-semibold tracking-[0.14em]'
           >
             {group.label}
           </h3>
@@ -105,7 +105,7 @@ export function ReleaseCreditsDialog({
                 </SheetDescription>
               </div>
             </SheetHeader>
-            <div className='mt-4 rounded-xl bg-white/5 p-4 ring-1 ring-inset ring-white/[0.06]'>
+            <div className='mt-4 rounded-xl bg-surface-0 p-4 ring-1 ring-inset ring-subtle'>
               {content}
             </div>
           </SheetContent>
@@ -124,7 +124,7 @@ export function ReleaseCreditsDialog({
             View all credited collaborators for this release
           </DialogDescription>
           <DialogBody className='mt-2'>
-            <div className='rounded-xl bg-white/5 p-4 ring-1 ring-inset ring-white/[0.06]'>
+            <div className='rounded-xl bg-surface-0 p-4 ring-1 ring-inset ring-subtle'>
               {content}
             </div>
           </DialogBody>

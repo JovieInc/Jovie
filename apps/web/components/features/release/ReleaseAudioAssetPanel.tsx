@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ProgressBar } from '@jovie/ui';
+import { Button, HostDrawnInput, ProgressBar } from '@jovie/ui';
 import { uploadPresigned } from '@vercel/blob/client';
 import { FileAudio2, Upload } from 'lucide-react';
 import {
@@ -305,17 +305,21 @@ export function ReleaseAudioAssetPanel({
             {uploadRejection.message}
           </p>
           <div className='mt-2 flex flex-wrap items-center gap-2'>
-            <button
+            <Button
               type='button'
+              variant='secondary'
+              size='sm'
               onClick={() => handleRejectionCta(uploadRejection)}
-              className='focus-ring-themed rounded-md border border-subtle bg-surface-1 px-2 py-1 text-2xs font-medium text-primary-token transition-colors duration-subtle hover:bg-surface-0'
+              className='focus-ring-themed border border-subtle bg-surface-1 px-2 py-1 text-2xs font-medium text-primary-token hover:bg-surface-0'
               data-testid='upload-rejection-cta'
             >
               {uploadRejection.cta.label}
-            </button>
+            </Button>
             {uploadRejection.code === 'audio.supported_types' ? (
-              <button
+              <Button
                 type='button'
+                variant='ghost'
+                size='sm'
                 onClick={() =>
                   handleRequestType({
                     ...uploadRejection,
@@ -325,11 +329,11 @@ export function ReleaseAudioAssetPanel({
                     },
                   })
                 }
-                className='focus-ring-themed rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
+                className='focus-ring-themed px-2 py-1 text-2xs font-medium text-secondary-token hover:text-primary-token'
                 data-testid='upload-request-type-cta'
               >
                 Request This Type
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -346,8 +350,9 @@ export function ReleaseAudioAssetPanel({
     const formats = SUPPORTED_AUDIO_FORMAT_LABELS.join(', ');
     return (
       <div data-testid={dropzoneTestId}>
-        <button
+        <Button
           type='button'
+          variant='secondary'
           onClick={openFilePicker}
           onDragEnter={event => {
             event.preventDefault();
@@ -385,15 +390,15 @@ export function ReleaseAudioAssetPanel({
           <span className='mt-1 text-2xs leading-4 text-tertiary-token'>
             {formats}. Max 150 MB.
           </span>
-        </button>
-        <input
+        </Button>
+        <HostDrawnInput
           ref={inputRef}
           type='file'
           accept={AUDIO_FILE_ACCEPT}
           onChange={handleInputChange}
           disabled={!isEditable || isUploading}
           tabIndex={disabledTabIndex}
-          className='sr-only'
+          visuallyHidden
           aria-label={`Upload audio for ${releaseTitle}`}
         />
         {uploadFeedback}
@@ -434,14 +439,14 @@ export function ReleaseAudioAssetPanel({
           </Button>
         ) : null}
       </div>
-      <input
+      <HostDrawnInput
         ref={inputRef}
         type='file'
         accept={AUDIO_FILE_ACCEPT}
         onChange={handleInputChange}
         disabled={!isEditable || isUploading}
         tabIndex={disabledTabIndex}
-        className='sr-only'
+        visuallyHidden
         aria-label={`Replace audio for ${releaseTitle}`}
       />
 

@@ -40,7 +40,6 @@ import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { ReleasesView } from '@/features/profile/views/ReleasesView';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
-import { formatEventDateParts } from '@/lib/events/date';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -67,6 +66,12 @@ import type { PressPhoto } from '@/types/press-photos';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
+import {
+  formatDay,
+  formatMonth,
+  formatReleaseMeta,
+  ticketLinkLabel,
+} from './profile-desktop-format';
 import {
   DESKTOP_PROFILE_DESTINATION_ICONS,
   desktopProfileDestinationActivation,
@@ -148,65 +153,6 @@ interface ProfileDesktopSurfaceProps {
   readonly hideJovieBranding?: boolean;
 }
 
-function toDateValue(value: Date | string | null | undefined) {
-  if (!value) return null;
-
-  if (value instanceof Date) {
-    const next = new Date(value);
-    return Number.isNaN(next.getTime()) ? null : next;
-  }
-
-  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const next = dateOnlyMatch
-    ? new Date(
-        Number(dateOnlyMatch[1]),
-        Number(dateOnlyMatch[2]) - 1,
-        Number(dateOnlyMatch[3])
-      )
-    : new Date(value);
-
-  return Number.isNaN(next.getTime()) ? null : next;
-}
-
-function formatMonth(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return formatEventDateParts({ startDate: date, timezone })?.month ?? 'Soon';
-}
-
-function formatDay(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return (
-    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
-  );
-}
-
-// JOV-4429: each Tickets link needs a unique accessible name — tour lists
-// often reuse one ticketing URL for every date, which otherwise renders as
-// a duplicate CTA cluster to assistive tech and the copy-regression guard.
-function ticketLinkLabel(tourDate: TourDateViewModel) {
-  return `Tickets for ${tourDate.venueName} on ${formatMonth(tourDate.startDate, tourDate.timezone)} ${formatDay(tourDate.startDate, tourDate.timezone)}`;
-}
-
-function formatReleaseMeta(
-  releaseType: string | null | undefined,
-  releaseDate: string | Date | null | undefined
-) {
-  const year = toDateValue(releaseDate)?.getFullYear();
-  const normalizedType =
-    !releaseType || releaseType.length === 0
-      ? 'Release'
-      : releaseType
-          .replaceAll('_', ' ')
-          .replace(/^./, value => value.toUpperCase());
-
-  return [normalizedType, year].filter(Boolean).join(' • ');
-}
-
 function DesktopSurfaceCard({
   title,
   actionLabel,
@@ -230,24 +176,26 @@ function DesktopSurfaceCard({
       className={cn(
         flat
           ? 'min-w-0 px-1'
-          : 'min-w-0 rounded-2xl border border-white/6 bg-white/[0.025] p-5',
+          : 'min-w-0 rounded-2xl border border-subtle bg-on-media/3 p-5',
         className
       )}
       data-testid={testId}
     >
       <div className='mb-4 flex items-center justify-between gap-4'>
-        <h2 className='text-base font-semibold tracking-tighter text-white dark:text-white'>
+        <h2 className='text-base font-semibold tracking-tighter text-on-media'>
           {title}
         </h2>
         {actionLabel && onAction ? (
-          <button
+          <Button
             type='button'
+            variant='ghost'
+            size='sm'
             onClick={onAction}
-            className='inline-flex min-h-11 items-center gap-1.5 text-app font-medium tracking-[-0.015em] text-white/56 transition-colors duration-subtle hover:text-white'
+            className='inline-flex min-h-11 items-center gap-1.5 text-app font-medium tracking-[-0.015em] text-on-media/60 hover:bg-on-media/8 hover:text-on-media'
           >
             <span>{actionLabel}</span>
             <ChevronRight className='h-4 w-4' />
-          </button>
+          </Button>
         ) : null}
       </div>
       {children}
@@ -263,19 +211,19 @@ function EventRow({
   return (
     <div
       className={cn(
-        'grid items-center bg-white/[0.025]',
+        'grid items-center bg-on-media/3',
         large
           ? 'grid-cols-[68px_minmax(0,1fr)_auto] gap-4 rounded-3xl px-4 py-3'
           : 'grid-cols-[52px_minmax(0,1fr)_auto] gap-3 rounded-2xl px-3 py-2'
       )}
     >
-      <div className='rounded-xl border border-white/10 bg-white/[0.07] px-2 py-2 text-center'>
-        <div className='text-3xs font-semibold tracking-wide text-white/58'>
+      <div className='rounded-xl border border-subtle bg-on-media/8 px-2 py-2 text-center'>
+        <div className='text-3xs font-semibold tracking-wide text-on-media/60'>
           {formatMonth(tourDate.startDate, tourDate.timezone)}
         </div>
         <div
           className={cn(
-            'mt-1 font-semibold leading-none tracking-[-0.05em] text-white dark:text-white',
+            'mt-1 font-semibold leading-none tracking-[-0.05em] text-on-media',
             large ? 'text-2xl' : 'text-xl'
           )}
         >
@@ -285,13 +233,13 @@ function EventRow({
       <div className='min-w-0'>
         <p
           className={cn(
-            'truncate font-medium tracking-[-0.03em] text-white dark:text-white',
+            'truncate font-medium tracking-[-0.03em] text-on-media',
             large ? 'text-xl' : 'text-lg'
           )}
         >
           {tourDate.venueName}
         </p>
-        <p className='flex items-center gap-2 truncate text-sm text-white/48'>
+        <p className='flex items-center gap-2 truncate text-sm text-on-media/50'>
           {large ? <MapPin className='h-4 w-4 shrink-0' /> : null}
           <span className='truncate'>{place}</span>
         </p>
@@ -300,7 +248,7 @@ function EventRow({
         <a
           href={tourDate.ticketUrl}
           aria-label={ticketLinkLabel(tourDate)}
-          className='inline-flex h-11 items-center rounded-full border border-white/12 px-3 text-xs font-medium text-white/82 transition-colors duration-subtle hover:bg-white/[0.04]'
+          className='inline-flex h-11 items-center rounded-full border border-glass-edge px-3 text-xs font-medium text-on-media/85 transition-colors duration-subtle hover:bg-on-media/5'
         >
           Tickets
         </a>
@@ -321,22 +269,24 @@ function SideRailRow({
   onClick: React.MouseEventHandler<HTMLButtonElement>;
 }>) {
   return (
-    <button
+    <Button
       type='button'
+      variant='tertiary'
+      size='sm'
       onClick={onClick}
       data-testid={testId}
-      className='group flex min-h-14 w-full items-center justify-between gap-4 rounded-xl px-1 py-3 text-left transition-colors duration-subtle hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+      className='group flex min-h-14 w-full items-center justify-between gap-4 rounded-xl px-1 py-3 text-left transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
     >
       <span className='min-w-0'>
-        <span className='block truncate text-mid font-semibold tracking-[-0.015em] text-white dark:text-white'>
+        <span className='block truncate text-mid font-semibold tracking-[-0.015em] text-on-media'>
           {title}
         </span>
-        <span className='block truncate text-xs leading-5 text-white/48'>
+        <span className='block truncate text-xs leading-5 text-on-media/50'>
           {subtitle}
         </span>
       </span>
-      <ChevronRight className='size-4 shrink-0 text-white/40' aria-hidden />
-    </button>
+      <ChevronRight className='size-4 shrink-0 text-on-media/40' aria-hidden />
+    </Button>
   );
 }
 
@@ -344,7 +294,7 @@ function EmptySurfaceBlock({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className='flex min-h-14 items-center rounded-2xl bg-white/[0.025] px-4 py-3 text-sm leading-6 text-white/54'>
+    <div className='flex min-h-14 items-center rounded-2xl bg-on-media/3 px-4 py-3 text-sm leading-6 text-on-media/55'>
       {children}
     </div>
   );
@@ -614,13 +564,23 @@ export function ProfileDesktopSurface({
               />
             ) : (
               <div
-                className='h-full w-full bg-[radial-gradient(circle_at_44%_18%,rgba(255,255,255,0.08),transparent_30%),linear-gradient(145deg,#20242c_0%,#11141a_46%,#050608_100%)]'
+                className='h-full w-full'
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle at 44% 18%, color-mix(in oklab, var(--color-on-media) 8%, transparent), transparent 30%), linear-gradient(145deg, var(--color-bg-surface-3) 0%, var(--color-bg-surface-1) 46%, var(--color-bg-page) 100%)',
+                }}
                 aria-hidden='true'
               />
             )}
           </div>
-          <div className='absolute inset-0 bg-[linear-gradient(180deg,rgba(5,6,8,0.14)_0%,rgba(7,8,10,0.38)_42%,rgba(7,8,10,0.98)_100%)]' />
-          <div className='absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_22%)]' />
+          <div className='absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/40 via-45% to-transparent' />
+          <div
+            className='absolute inset-0'
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at top, color-mix(in oklab, var(--color-on-media) 6%, transparent), transparent 22%)',
+            }}
+          />
           <div className='@container relative z-10 flex h-full flex-col justify-between p-7'>
             <div aria-hidden='true' />
             <div className='space-y-5'>
@@ -628,7 +588,7 @@ export function ProfileDesktopSurface({
                 <Link
                   href={profileHref}
                   data-testid='profile-header'
-                  className='inline-flex min-w-0 max-w-full items-start gap-2 rounded-md text-[clamp(2.5rem,16cqi,5.75rem)] font-semibold leading-[0.92] tracking-[-0.06em] text-white dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                  className='inline-flex min-w-0 max-w-full items-start gap-2 rounded-md text-[clamp(2.5rem,16cqi,5.75rem)] font-semibold leading-[0.92] tracking-[-0.06em] text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
                 >
                   <span className='min-w-0 line-clamp-2 wrap-anywhere'>
                     {artist.name}
@@ -642,15 +602,15 @@ export function ProfileDesktopSurface({
                     />
                   ) : null}
                 </Link>
-                <p className='line-clamp-2 max-w-[34rem] text-base leading-8 text-white/76'>
+                <p className='line-clamp-2 max-w-[34rem] text-base leading-8 text-on-media/80'>
                   {heroSubtitle}
                 </p>
               </div>
 
               <div className='flex flex-wrap items-center gap-2.5'>
                 {primaryActionElement}
-                <span className='inline-flex h-9 items-center gap-2 rounded-full border border-white/12 bg-white/8 px-3 text-xs font-semibold tracking-tight text-white/82'>
-                  <span className='h-1.5 w-1.5 rounded-full bg-white/52' />
+                <span className='inline-flex h-9 items-center gap-2 rounded-full border border-glass-edge bg-glass-surface px-3 text-xs font-semibold tracking-tight text-on-media/85'>
+                  <span className='h-1.5 w-1.5 rounded-full bg-on-media/50' />
                   <span>{statusPill.label}</span>
                 </span>
               </div>
@@ -670,7 +630,7 @@ export function ProfileDesktopSurface({
                         href={href}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='inline-flex h-11 w-11 items-center justify-center text-white/78 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] transition-colors duration-subtle hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                        className='inline-flex h-11 w-11 items-center justify-center text-on-media/80 drop-shadow-lg transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
                         aria-label={publicLinkAriaLabel(
                           artist.name,
                           link.platform,
@@ -721,7 +681,7 @@ export function ProfileDesktopSurface({
                         ? `/${artist.handle}/${release.slug}`
                         : undefined
                     }
-                    className='flex items-center gap-3 rounded-2xl bg-white/[0.025] px-3 py-2 transition-colors duration-subtle hover:bg-white/[0.04]'
+                    className='flex items-center gap-3 rounded-2xl bg-on-media/3 px-3 py-2 transition-colors duration-subtle hover:bg-on-media/5'
                   >
                     <div className='relative h-11 w-11 overflow-hidden rounded-xl'>
                       <ImageWithFallback
@@ -734,10 +694,10 @@ export function ProfileDesktopSurface({
                       />
                     </div>
                     <div className='min-w-0'>
-                      <p className='truncate text-base font-medium tracking-[-0.03em] text-white dark:text-white'>
+                      <p className='truncate text-base font-medium tracking-[-0.03em] text-on-media'>
                         {release.title}
                       </p>
-                      <p className='truncate text-app text-white/44'>
+                      <p className='truncate text-app text-on-media/45'>
                         {formatReleaseMeta(
                           release.releaseType,
                           release.releaseDate
@@ -782,7 +742,7 @@ export function ProfileDesktopSurface({
       >
         <div
           className={cn(
-            'min-w-0 divide-y divide-white/8',
+            'min-w-0 divide-y divide-subtle',
             !showUpdatesSideRailCard && 'hidden'
           )}
           data-testid='profile-desktop-alerts-card'
@@ -804,10 +764,10 @@ export function ProfileDesktopSurface({
           {showArtistEmailRow ? (
             <div className='flex items-center justify-between gap-4 px-1 py-3'>
               <div className='min-w-0'>
-                <p className='text-sm font-medium text-white/84'>
+                <p className='text-sm font-medium text-on-media/85'>
                   Artist Emails
                 </p>
-                <p className='text-xs leading-5 text-white/48'>
+                <p className='text-xs leading-5 text-on-media/50'>
                   Occasional emails from {artist.name}.
                 </p>
               </div>
@@ -840,7 +800,7 @@ export function ProfileDesktopSurface({
     >
       <DesktopSurfaceCard title='Latest Release'>
         <div className='space-y-4'>
-          <div className='relative aspect-square overflow-hidden rounded-3xl border border-white/8'>
+          <div className='relative aspect-square overflow-hidden rounded-3xl border border-subtle'>
             <DesktopSurfaceImage
               src={latestVisibleRelease?.artworkUrl}
               alt={latestVisibleRelease?.title ?? artist.name}
@@ -850,10 +810,10 @@ export function ProfileDesktopSurface({
             />
           </div>
           <div>
-            <p className='text-xl font-semibold tracking-[-0.03em] text-white dark:text-white'>
+            <p className='text-xl font-semibold tracking-[-0.03em] text-on-media'>
               {latestVisibleRelease?.title ?? 'Latest release'}
             </p>
-            <p className='mt-1 text-sm text-white/48'>
+            <p className='mt-1 text-sm text-on-media/50'>
               {formatReleaseMeta(
                 latestVisibleRelease?.releaseType,
                 latestVisibleRelease?.releaseDate
@@ -1022,7 +982,7 @@ export function ProfileDesktopSurface({
                 variant='pearlQuiet'
                 aria-hidden={!showBackChevron}
                 className={cn(
-                  'profile-top-chrome-icon text-white dark:text-white',
+                  'profile-top-chrome-icon text-on-media',
                   !showBackChevron && 'invisible'
                 )}
                 ariaLabel='Back'
@@ -1031,7 +991,7 @@ export function ProfileDesktopSurface({
               </IconButton>
             ) : null}
             <nav
-              className='flex min-w-0 items-center gap-1 rounded-full bg-black/24 p-1 backdrop-blur-xl'
+              className='flex min-w-0 items-center gap-1 rounded-full bg-ink-on-media/20 p-1 backdrop-blur-xl'
               aria-label='Profile Navigation'
               data-public-profile-nav={visiblePrimaryTabs
                 .map(destination => destination.id)
@@ -1050,12 +1010,12 @@ export function ProfileDesktopSurface({
                     )}
                     data-testid={`profile-primary-tab-${tab.id}`}
                     className={cn(
-                      'inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-3 text-app font-medium tracking-tight transition-colors duration-subtle active:bg-white/[0.08]',
+                      'inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-3 text-app font-medium tracking-tight transition-colors duration-subtle active:bg-on-media/8',
                       // Ring on keyboard focus only (:focus-visible), never after a click.
                       'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent [&:focus:not(:focus-visible)]:shadow-none',
                       isActive
-                        ? 'text-white dark:text-white'
-                        : 'text-white/50 hover:text-white/78'
+                        ? 'text-on-media'
+                        : 'text-on-media/50 hover:text-on-media/80'
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
@@ -1063,7 +1023,7 @@ export function ProfileDesktopSurface({
                       aria-hidden='true'
                       className={cn(
                         'h-4 w-4 shrink-0 transition-colors duration-subtle',
-                        isActive && 'text-white dark:text-white'
+                        isActive && 'text-on-media'
                       )}
                     />
                     <span>{tab.label}</span>
@@ -1073,9 +1033,11 @@ export function ProfileDesktopSurface({
             </nav>
           </div>
 
-          <button
-            type='button'
+          <IconButton
             ref={menuButtonRef}
+            variant='pearl'
+            size='xl'
+            ariaLabel='Menu'
             onClick={() => {
               if (drawerOpen) {
                 onDrawerOpenChange(false);
@@ -1086,15 +1048,13 @@ export function ProfileDesktopSurface({
             }}
             aria-haspopup='menu'
             aria-expanded={drawerOpen && overlaysEnabled}
-            className='inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/28 text-white dark:text-white backdrop-blur-xl transition-colors duration-subtle hover:bg-black/44'
-            aria-label='Menu'
           >
             <MoreHorizontal className='h-5 w-5' />
-          </button>
+          </IconButton>
         </div>
 
         <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
-          <div className='pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),transparent_34%)]' />
+          <div className='pointer-events-none absolute inset-0 bg-gradient-to-b from-on-media/3 to-transparent to-35%' />
           <div
             // The document scrolls at desktop widths (globals.css md+ unlock),
             // so this pane must chain overscroll to the page — `overscroll-contain`

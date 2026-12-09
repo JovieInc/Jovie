@@ -2,7 +2,7 @@
 
 // @coverage-via apps/web/tests/unit/chat/ChatInput.test.tsx
 
-import { Button } from '@jovie/ui';
+import { Button, HostDrawnTextarea } from '@jovie/ui';
 import { FileAudio2, Paperclip } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -1361,8 +1361,7 @@ function InputRow({
             <ChipTray chips={chips} onRemoveAt={onRemoveChipAt} />
           ) : null}
 
-          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: combobox ARIA attributes are only rendered while `role='combobox'` is set (picker open). */}
-          <textarea
+          <HostDrawnTextarea
             ref={internalTextareaRef}
             value={value}
             onChange={e => onChange(e.target.value)}

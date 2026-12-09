@@ -120,7 +120,7 @@ export function ReleasesView({
 
   return (
     <div
-      className='border-y border-white/[0.075] [contain:layout_style]'
+      className='border-y border-subtle [contain:layout_style]'
       data-testid='profile-mode-drawer-releases'
     >
       {visibleReleases.map((release, index) => {
@@ -138,7 +138,7 @@ export function ReleasesView({
           <div key={release.id}>
             {showHeader ? (
               <div
-                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-white/28'
+                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-on-media/30'
                 data-testid='release-year-header'
               >
                 {year}
@@ -160,14 +160,14 @@ export function ReleasesView({
                   is_latest: index === 0,
                 })
               }
-              className='group flex min-h-16 items-center gap-3 border-t border-white/[0.075] px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+              className='group flex min-h-16 items-center gap-3 border-t border-subtle px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
             >
               <ViewTransition
                 name={releaseCoverTransitionName(release.slug)}
                 share='jovie-morph'
                 default='none'
               >
-                <ArtworkFrame size={44} className='h-11 w-11 bg-white/[0.04]'>
+                <ArtworkFrame size={44} className='h-11 w-11 bg-on-media/5'>
                   {/* Artwork is decorative: the link's accessible name comes from the
                     visible title + meta text (WCAG 2.5.3 label-in-name). */}
                   <ImageWithFallback
@@ -185,23 +185,23 @@ export function ReleasesView({
 
               <div className='min-w-0 flex-1 space-y-px'>
                 <div className='flex min-w-0 items-center gap-1.5'>
-                  <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-white dark:text-white'>
+                  <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-on-media'>
                     {release.title}
                   </span>
                   {index === 0 ? (
-                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-white dark:bg-surface-1 px-1.5 text-3xs font-semibold tracking-normal text-black dark:text-white'>
+                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-btn-primary px-1.5 text-3xs font-semibold tracking-normal text-btn-primary-foreground'>
                       Latest
                     </span>
                   ) : null}
                   {release.releaseType === 'music_video' ? (
-                    <span className='inline-flex h-4 shrink-0 items-center rounded-full border border-white/8 bg-white/[0.04] px-1.5 text-3xs font-semibold tracking-normal text-white/64'>
+                    <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-on-media/5 px-1.5 text-3xs font-semibold tracking-normal text-on-media/65'>
                       Video
                     </span>
                   ) : null}
                 </div>
                 {/* white/42 falls under WCAG AA on dark profile surfaces; white/64
                     (already used by the Video badge above) clears 4.5:1. */}
-                <p className='truncate text-2xs font-medium tracking-tight text-white/64'>
+                <p className='truncate text-2xs font-medium tracking-tight text-on-media/65'>
                   {meta}
                 </p>
               </div>

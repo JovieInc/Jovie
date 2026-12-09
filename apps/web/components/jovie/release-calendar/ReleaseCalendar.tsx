@@ -139,7 +139,7 @@ export function ReleaseCalendar({
               className='flex w-44 shrink-0 flex-col gap-2'
             >
               <div className='flex items-baseline justify-between border-b border-(--linear-border-subtle) pb-1'>
-                <span className='text-xs font-semibold uppercase tracking-wide text-(--linear-text-secondary)'>
+                <span className='text-xs font-semibold tracking-wide text-(--linear-text-secondary)'>
                   {formatShort(week.friday)}
                 </span>
                 <span className='text-3xs text-(--linear-text-tertiary)'>
@@ -174,7 +174,7 @@ export function ReleaseCalendar({
                         layout: { duration: 0.5, ease: 'easeInOut' },
                       }}
                     >
-                      <span className='text-3xs font-semibold uppercase tracking-wide opacity-80'>
+                      <span className='text-3xs font-semibold tracking-wide opacity-80'>
                         {MOMENT_LABEL[moment.momentType]}
                       </span>
                       <span className='font-medium leading-snug'>
@@ -186,7 +186,7 @@ export function ReleaseCalendar({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
                           data-testid={`release-calendar-moved-badge-${moment.slug}`}
-                          className='absolute -right-1 -top-2 rounded-full border border-(--color-border-subtle) bg-surface-2 px-2 py-0.5 text-3xs font-semibold text-secondary-token'
+                          className='absolute -right-1 -top-2 rounded-full bg-surface-2 px-2 py-0.5 text-3xs font-semibold text-secondary-token shadow-sm'
                         >
                           Moved
                         </motion.span>

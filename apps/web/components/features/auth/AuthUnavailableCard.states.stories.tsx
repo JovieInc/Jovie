@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type React from 'react';
 import { AuthUnavailableCard } from './AuthUnavailableCard';
 
 /**

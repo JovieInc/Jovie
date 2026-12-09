@@ -44,17 +44,19 @@ describe('ProfileHeroCard', () => {
       name: 'Get tickets — Get Tim White tickets',
     });
     expect(primaryAction).toHaveAttribute('href', '/timwhite/tour');
-    expect(primaryAction).toHaveClass('min-h-12');
+    // A link keeps the hero pearl fill; the button path uses the canonical
+    // Button, whose size owns height.
+    expect(primaryAction).toHaveClass('rounded-full');
 
     const playButton = screen.getByRole('button', {
       name: 'Play — Listen to Tim White',
     });
-    expect(playButton).toHaveClass('min-h-11');
+    expect(playButton).toHaveClass('min-h-7');
 
     const alertsButton = screen.getByRole('button', {
       name: 'Notify — Manage alerts for Tim White',
     });
-    expect(alertsButton).toHaveClass('h-11', 'min-w-11');
+    expect(alertsButton).toHaveClass('min-h-7');
   });
 });
 

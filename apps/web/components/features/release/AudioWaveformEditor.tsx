@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/components/features/release/ReleaseAudioAssetPanel.test.tsx
 
+import { Button, IconButton } from '@jovie/ui';
 import { Loader2, Pause, RotateCcw } from 'lucide-react';
 import {
   type PointerEvent as ReactPointerEvent,
@@ -32,70 +33,16 @@ import {
 import { formatTime } from '@/lib/format-time';
 import { cn } from '@/lib/utils';
 import { logger } from '@/lib/utils/logger';
+import {
+  msFromClientX,
+  PREVIEW_FAILURE_COPY,
+  peaksToPath,
+  percentFromMs,
+  WAVEFORM_HEIGHT,
+  WAVEFORM_WIDTH,
+} from './audio-waveform-geometry';
 
 type TrimHandle = 'start' | 'end';
-
-const PREVIEW_FAILURE_COPY: Record<
-  AudioPreviewFailureReason,
-  { readonly title: string; readonly hint: string }
-> = {
-  network: {
-    title: 'Audio preview unavailable',
-    hint: 'The file is still attached — the preview could not be loaded. Check your connection and try again.',
-  },
-  unavailable: {
-    title: 'Audio preview unavailable',
-    hint: 'The file is still attached — the preview could not be loaded.',
-  },
-  permission: {
-    title: 'Preview not permitted',
-    hint: 'Your session does not have access to this file.',
-  },
-  removed: {
-    title: 'File no longer available',
-    hint: 'The source file was removed. Upload a new file to restore the preview.',
-  },
-  unsupported: {
-    title: 'Preview not supported',
-    hint: 'This file cannot be previewed here.',
-  },
-};
-
-const WAVEFORM_WIDTH = 1000;
-const WAVEFORM_HEIGHT = 56;
-
-function peaksToPath(peaks: readonly number[]): string {
-  const stride = WAVEFORM_WIDTH / peaks.length;
-  const centerY = WAVEFORM_HEIGHT / 2;
-  const amplitude = WAVEFORM_HEIGHT / 2 - 2;
-  const top: string[] = [];
-  const bottom: string[] = [];
-
-  peaks.forEach((peak, index) => {
-    const x = index * stride;
-    const half = peak * amplitude;
-    top.push(
-      `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${(centerY - half).toFixed(2)}`
-    );
-    bottom.push(`L ${x.toFixed(2)} ${(centerY + half).toFixed(2)}`);
-  });
-
-  return `${top.join(' ')} ${[...bottom].reverse().join(' ')} Z`;
-}
-
-function percentFromMs(ms: number, durationMs: number): number {
-  if (durationMs <= 0) return 0;
-  return Math.max(0, Math.min(100, (ms / durationMs) * 100));
-}
-
-function msFromClientX(
-  clientX: number,
-  rect: DOMRect,
-  durationMs: number
-): number {
-  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-  return Math.round(ratio * durationMs);
-}
 
 export interface AudioWaveformEditorProps {
   readonly audioUrl: string;
@@ -374,16 +321,18 @@ export function AudioWaveformEditor({
           {copy.hint}
         </p>
         {previewError === 'network' || previewError === 'unavailable' ? (
-          <button
+          <Button
             type='button'
+            variant='secondary'
+            size='sm'
             onClick={handleRetryPreview}
             disabled={disabled}
-            className='focus-ring-themed mt-2 inline-flex h-11 items-center gap-1.5 rounded-md border border-subtle bg-surface-1 px-3 text-2xs font-medium text-primary-token transition-colors duration-subtle hover:bg-surface-2 disabled:opacity-60'
+            className='mt-2'
             data-testid='audio-preview-retry'
           >
-            <RotateCcw className='h-3 w-3' aria-hidden='true' />
-            Retry preview
-          </button>
+            <RotateCcw className='mr-1.5 h-3 w-3' aria-hidden='true' />
+            Retry Preview
+          </Button>
         ) : null}
       </div>
     );
@@ -392,8 +341,9 @@ export function AudioWaveformEditor({
   return (
     <div className='space-y-3' data-testid='audio-waveform-editor'>
       <div className='flex items-center justify-between gap-2'>
-        <button
-          type='button'
+        <IconButton
+          variant='outline'
+          size='md'
           onClick={() => {
             handleTogglePlayback().catch(() => {});
           }}
@@ -401,17 +351,13 @@ export function AudioWaveformEditor({
           aria-label={
             isPlaying ? 'Pause waveform preview' : 'Play waveform preview'
           }
-          className={cn(
-            'inline-flex h-8 w-8 items-center justify-center rounded-md border border-subtle bg-surface-1 text-primary-token transition-[background-color,border-color] duration-subtle hover:border-default hover:bg-surface-2',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--linear-border-focus)/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--app-shell-content-surface)'
-          )}
         >
           {isPlaying ? (
             <Pause className='h-3.5 w-3.5' strokeWidth={2.5} />
           ) : (
             <PlayIcon size={14} strokeWidth={2.5} />
           )}
-        </button>
+        </IconButton>
         <div className='min-w-0 text-right text-2xs text-tertiary-token tabular-nums'>
           <span>{formatTime(currentTimeMs / 1000)}</span>
           <span className='mx-1 text-quaternary-token'>/</span>
@@ -451,9 +397,21 @@ export function AudioWaveformEditor({
                   x2='100%'
                   y2='0%'
                 >
-                  <stop offset='0%' stopColor='rgb(168 85 247 / 0.85)' />
-                  <stop offset='55%' stopColor='rgb(236 72 153 / 0.85)' />
-                  <stop offset='100%' stopColor='rgb(59 130 246 / 0.85)' />
+                  <stop
+                    offset='0%'
+                    stopColor='var(--color-accent-purple)'
+                    stopOpacity={0.85}
+                  />
+                  <stop
+                    offset='55%'
+                    stopColor='var(--color-accent-pink)'
+                    stopOpacity={0.85}
+                  />
+                  <stop
+                    offset='100%'
+                    stopColor='var(--color-accent-blue)'
+                    stopOpacity={0.85}
+                  />
                 </linearGradient>
                 <clipPath id={`wave-played-${uid}`}>
                   <rect
@@ -464,7 +422,11 @@ export function AudioWaveformEditor({
                   />
                 </clipPath>
               </defs>
-              <path d={waveformPath} fill='rgb(148 163 184 / 0.28)' />
+              <path
+                d={waveformPath}
+                fill='var(--color-text-tertiary-token)'
+                fillOpacity={0.35}
+              />
               <path
                 d={waveformPath}
                 fill={`url(#wave-fill-${uid})`}
@@ -475,35 +437,39 @@ export function AudioWaveformEditor({
             {snippet ? (
               <>
                 <div
-                  className='pointer-events-none absolute inset-y-0 bg-cyan-400/10'
+                  className='pointer-events-none absolute inset-y-0 bg-accent-blue/10'
                   style={{
                     left: `${snippetStartPercent}%`,
                     right: `${100 - snippetEndPercent}%`,
                   }}
                 />
-                <button
+                <Button
                   type='button'
+                  variant='secondary'
+                  size='icon-xs'
                   aria-label='Adjust Snippet Start'
                   onPointerDown={handleHandlePointerDown('start')}
                   onPointerMove={handleHandlePointerMove}
                   onPointerUp={handleHandlePointerUp}
-                  className='absolute top-1 bottom-1 z-10 w-2 -translate-x-1/2 rounded-full border border-cyan-300/80 bg-cyan-400 shadow-[0_0_0_1px_rgba(15,23,42,0.35)]'
+                  className='absolute top-1 bottom-1 z-10 w-2 -translate-x-1/2'
                   style={{ left: `${snippetStartPercent}%` }}
                 />
-                <button
+                <Button
                   type='button'
+                  variant='secondary'
+                  size='icon-xs'
                   aria-label='Adjust Snippet End'
                   onPointerDown={handleHandlePointerDown('end')}
                   onPointerMove={handleHandlePointerMove}
                   onPointerUp={handleHandlePointerUp}
-                  className='absolute top-1 bottom-1 z-10 w-2 -translate-x-1/2 rounded-full border border-cyan-300/80 bg-cyan-400 shadow-[0_0_0_1px_rgba(15,23,42,0.35)]'
+                  className='absolute top-1 bottom-1 z-10 w-2 -translate-x-1/2'
                   style={{ left: `${snippetEndPercent}%` }}
                 />
               </>
             ) : null}
 
             <div
-              className='pointer-events-none absolute inset-y-0 w-px bg-white/80'
+              className='pointer-events-none absolute inset-y-0 w-px bg-on-media/80'
               style={{ left: `${playheadPercent}%` }}
             />
           </>
@@ -516,17 +482,18 @@ export function AudioWaveformEditor({
             Snippet: {formatSnippetRange(snippet.startMs, snippet.endMs)}
           </p>
           {onSaveSnippet ? (
-            <button
+            <Button
               type='button'
+              variant='secondary'
+              size='sm'
               onClick={() => {
                 handleSaveSnippet().catch(() => {});
               }}
               disabled={disabled || isSaving}
-              className='inline-flex h-7 items-center rounded-md border border-subtle bg-surface-1 px-2.5 text-2xs font-medium text-primary-token transition-[background-color,border-color] duration-subtle hover:border-default hover:bg-surface-2 disabled:opacity-60'
               data-testid='audio-snippet-save'
             >
               {isSaving ? 'Saving…' : 'Save snippet'}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
