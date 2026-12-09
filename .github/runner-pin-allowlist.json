@@ -15,7 +15,6 @@
     "ci-shard-contract-canary.yml#contract-adapter",
     "ci.yml#ci-merge-group-workspace",
     "ci.yml#main-queue-provenance",
-    "ci.yml#ci-unit-runner-route",
     "ci.yml#ci-lockfile-preflight",
     "ci.yml#ci-merge-group-admission",
     "ci.yml#ci-merge-group-supersede",

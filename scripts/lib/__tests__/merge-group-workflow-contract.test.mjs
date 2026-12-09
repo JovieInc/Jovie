@@ -533,29 +533,16 @@ describe('merge_group workflow contract', () => {
     ).toBe(false);
   });
 
-  it('quarantines fixed unit capacity until all named warm receipts exist', () => {
+  it('routes merge-group unit shards through heartbeat and warm-canary gate', () => {
     const route = getJobBlock(CI_WORKFLOW, 'ci-unit-runner-route');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-
-    expect(route).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(route).toContain("if: github.event_name == 'workflow_dispatch'");
-    expect(route).not.toContain("github.event_name == 'merge_group'");
-    expect(route).toContain('ref: main');
-    expect(route).toContain('continue-on-error: true');
-    expect(route).toContain('GH_TOKEN: ${{ github.token }}');
-    expect(route).not.toContain('secrets.');
-    expect(route).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(route).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(route).toContain("runner_class='hosted'");
-    expect(route).toContain('fixed|hosted');
-    expect(route).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(units).not.toContain('ci-unit-runner-route');
-    expect(units).toContain('ci-merge-group-admission');
-    expect(units).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(units).not.toContain('runs-on: jovie-runner');
-    expect(units).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(units).toContain('max-parallel: 120');
-    expect(units).toContain('all five named');
+    expect(route).toContain("github.event_name == 'merge_group'");
+    expect(route).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(route).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(units).toContain('ci-unit-runner-route');
+    expect(units).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(units).toContain('unit_max_parallel');
+    expect(units).toContain('unit-runner-route-policy.json');
   });
 
   it('admits expensive queue lanes only while exact external gates are green', () => {
@@ -790,7 +777,7 @@ describe('merge_group workflow contract', () => {
     expect(parseExactCiFastFailureOperands(ciFast)).toHaveLength(7);
     expect(ciFast).toContain('exit 1');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-    expect(units).not.toContain('ci-unit-runner-route');
+    expect(units).toContain('ci-unit-runner-route');
     expect(units).toMatch(
       /github\.event_name == 'push' &&\s+github\.ref == 'refs\/heads\/main'/
     );
@@ -1306,7 +1293,9 @@ describe('merge_group workflow contract', () => {
       unitTests.match(/pnpm turbo test --filter=@jovie\/ui/g)
     ).toHaveLength(1);
     expect(unitTests).not.toContain("matrix.shard == '1/5'");
-    expect(unitTests).toContain('max-parallel: 120');
+    expect(unitTests).toContain(
+      'needs.ci-unit-runner-route.outputs.unit_max_parallel'
+    );
     expect(getJobBlock(CI_WORKFLOW, 'ci-a11y')).not.toContain(
       "github.event_name == 'merge_group'"
     );

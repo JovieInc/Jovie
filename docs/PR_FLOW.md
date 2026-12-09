@@ -376,9 +376,13 @@ architecture labels, machine labels). Never add GitHub-hosted labels such as
 `ubuntu-latest`, `macos-latest`, or `windows-latest` to self-hosted runners: that
 routes ordinary hosted-runner jobs onto local machines with different toolchains.
 The merge-group unit route runs on hosted capacity and selects `jovie-runner`
-only from fresh successful Runner Heartbeat evidence. Stale, malformed,
-timed-out, or API-uncertain evidence succeeds with `ubuntu-latest`; the hosted
-`runner-health-monitor` is observer-only and never mutates routing variables.
+only when Runner Heartbeat is fresh **and** all five named warm-canary service
+receipts are present (`scripts/lib/unit-runner-route-policy.json`,
+`scripts/lib/unit-runner-warm-canary-gate.mjs`). Stale, malformed, timed-out,
+API-uncertain heartbeat evidence, or a closed warm-canary gate routes unit shards
+to `ubuntu-24.04` with full hosted parallelism; fixed routing caps parallel unit
+shards at ten. The hosted `runner-health-monitor` is observer-only and never
+mutates routing variables.
 
 ## What broke on 2026-06-22
 

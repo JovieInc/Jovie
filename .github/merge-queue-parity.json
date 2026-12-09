@@ -59,6 +59,13 @@
       "expiresOn": "2027-02-09"
     },
     {
+      "job": "ci.yml#ci-unit-runner-route",
+      "kind": "combined-head",
+      "reason": "Selects hosted versus fixed unit capacity for this exact combined-head CI run from heartbeat and warm-canary evidence; PR paths route unit work inside Source Validation instead.",
+      "createdOn": "2026-12-08",
+      "expiresOn": "2027-03-08"
+    },
+    {
       "job": "ci.yml#ci-path-changes",
       "kind": "combined-head",
       "reason": "Selects lanes from the combined diff against current main; the PR selects its own lanes inside Source Validation.",

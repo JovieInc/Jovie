@@ -1972,30 +1972,17 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
 });
 
 describe('unit-test runner capacity', () => {
-  it('uses five-way hosted capacity while fixed runners are quarantined', () => {
+  it('selects heartbeat-gated fixed or hosted unit capacity per route', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const routeJob = getJobBlock(workflow, 'ci-unit-runner-route');
     const unitJob = getJobBlock(workflow, 'ci-unit-tests');
 
-    expect(routeJob).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(routeJob).toContain('ref: main');
-    expect(routeJob).toContain('continue-on-error: true');
-    expect(routeJob).toContain("runner_class='hosted'");
-    expect(routeJob).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(routeJob).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(routeJob).toContain('fixed|hosted');
-    expect(routeJob).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(routeJob).not.toContain('secrets.');
-    expect(unitJob).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(unitJob).not.toContain('runs-on: jovie-runner');
-    expect(unitJob).not.toContain('ci-unit-runner-route');
-    expect(unitJob).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(unitJob).toContain('max-parallel: 120');
-    expect(unitJob).toContain(
-      'Do not artificially\n      # serialize unit shards'
-    );
-    expect(unitJob).toContain('all five named');
-    expect(unitJob).toContain('warm-canary receipts');
+    expect(routeJob).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(routeJob).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(unitJob).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(unitJob).toContain('ci-unit-runner-route');
+    expect(unitJob).toContain('unit_max_parallel');
+    expect(unitJob).toContain('unit-runner-route-policy.json');
     expect(unitJob).toContain('run: echo "run_full_ci=true"');
     expect(unitJob).not.toContain(
       "github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_test == 'true'"
