@@ -22,6 +22,7 @@ on:
   workflow_run:
     workflows: ['Staging Controller', 'Production Controller']
     types: [completed]
+    branches: [main]
 
 permissions:
   contents: read

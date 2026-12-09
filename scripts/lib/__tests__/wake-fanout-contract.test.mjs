@@ -97,27 +97,14 @@ test('Merge Queue Green Enroll does not wake on pull_request_target synchronize'
 
 test('Merge Queue Green Enroll ignores main-branch workflow_run completions', () => {
   const text = read('merge-queue-green-enroll.yml');
-  // Staged landing (2026-11-19 bookkeeping-noop audit): agent tokens cannot
-  // write .github/workflows, so the branches-ignore filter ships as a staged
-  // diff for a workflows-capable writer (Tim / the Mac gh lane). While the
-  // filter is absent this test stays dormant — CI on main pushes is the only
-  // main-branch completion class of the three subscribed workflows, and it
-  // can never reach a real-work job here. Once the filter lands it must keep
-  // ignoring main; deleting the filter while the audit marker stays re-reddens.
   const block = text.match(
     /\n {2}workflow_run:\n {4}workflows: \[(.*?)\]\n {4}types: \[(.*?)\]\n(?: {4}#.*\n)* {4}branches-ignore: \[(.*?)\]/
   );
-  if (block) {
-    assert.ok(
-      block[3].split(',').some(x => x.trim().replace(/^'|'$/g, '') === 'main'),
-      'main is ignored'
-    );
-  } else {
-    assert.ok(
-      !text.includes('~38/day, 2026-11-19 audit'),
-      'branches-ignore was removed but the 2026-11-19 audit marker stays: restore the main-branch filter'
-    );
-  }
+  assert.ok(block, 'workflow_run branches-ignore filter exists');
+  assert.ok(
+    block[3].split(',').some(x => x.trim().replace(/^'|'$/g, '') === 'main'),
+    'main is ignored'
+  );
 });
 
 test('Merge Queue Green Enroll keeps every real-work trigger path', () => {
@@ -210,8 +197,9 @@ test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', (
   assert.ok(block, 'workflow_run subscription list exists');
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['CI', 'Main Health']
+    ['Main Health', 'CI']
   );
+  assert.match(text, /branches: \[main, 'gh-readonly-queue\/\*\*'\]/);
   assert.match(
     text,
     /repository_dispatch:\n    types: \[clock_main_red_eject\]/
