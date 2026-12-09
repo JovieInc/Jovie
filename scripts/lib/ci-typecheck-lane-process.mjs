@@ -49,11 +49,7 @@ export function laneResult({ code, signal, stdout, stderr, command }) {
  * @param {(line: string) => void} [log]
  * @returns {string} the line, or an empty string for another group
  */
-export function noteLaneOverlap(
-  selectedLanes,
-  typecheckIds,
-  log = console.log
-) {
+export function laneNote(selectedLanes, typecheckIds, log = console.log) {
   const selectedIds = selectedLanes.map(lane => lane.id);
   if (!selectedIds.some(id => typecheckIds.includes(id))) return '';
   const line = `[ci-fast] typecheck lanes: ${typecheckOverlapReason()}`;

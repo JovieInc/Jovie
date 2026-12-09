@@ -35,10 +35,7 @@ import {
   lanesCoverageRun,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-import {
-  laneResult,
-  noteLaneOverlap,
-} from './lib/ci-typecheck-lane-process.mjs';
+import { laneNote, laneResult } from './lib/ci-typecheck-lane-process.mjs';
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 
 export {
@@ -3362,7 +3359,7 @@ async function main() {
     selectedLanes = selectCiFastLaneShard(selectedLanes, selection.shard);
 
     const started = new Map();
-    noteLaneOverlap(selectedLanes, LANE_GROUPS.typecheck);
+    laneNote(selectedLanes, LANE_GROUPS.typecheck);
     if (shouldOverlapTypecheckLanes()) {
       for (const lane of selectedLanes.filter(l =>
         LANE_GROUPS.typecheck.includes(l.id)
