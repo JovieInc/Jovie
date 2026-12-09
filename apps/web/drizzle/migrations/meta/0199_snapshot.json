@@ -1,5 +1,5 @@
 {
-  "id": "56bf54c7-3971-4937-89c7-9e7b0240a11b",
+  "id": "930900ee-eec9-40ca-a01e-dfde0c62716c",
   "prevId": "76ea7422-c2ad-4b48-9198-cf7b2ef270b3",
   "version": "7",
   "dialect": "postgresql",
@@ -8112,12 +8112,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "attachments": {
-          "name": "attachments",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "tool_calls": {
           "name": "tool_calls",
@@ -35988,6 +35982,58 @@
           "value": "\"release_email_monthly_usage\".\"period_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.release_face_approvals": {
+      "name": "release_face_approvals",
+      "schema": "",
+      "columns": {
+        "release_id": {
+          "name": "release_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "faces": {
+          "name": "faces",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "release_face_approvals_release_id_discog_releases_id_fk": {
+          "name": "release_face_approvals_release_id_discog_releases_id_fk",
+          "tableFrom": "release_face_approvals",
+          "tableTo": "discog_releases",
+          "columnsFrom": [
+            "release_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.release_merge_events": {

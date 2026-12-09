@@ -2362,6 +2362,7 @@ describe('source-read guard selection', () => {
       id => id !== 'art-direction' || guards.includes(id)
     );
     expect(picked).toEqual([
+      ...(path.startsWith('apps/web/') ? ['launch-core-flag-ratchet'] : []),
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
@@ -2668,6 +2669,20 @@ describe('source-read guard selection', () => {
       }
       if (guard.id === 'script-contracts') {
         expect(guard.command).toContain('/lib/script-contract-affected.mjs');
+        continue;
+      }
+      if (guard.id === 'launch-core-flag-ratchet') {
+        expect(guard.prOnly).toBe(true);
+        expect(guard.command).toContain('launch-core-flag-check.mjs --ratchet');
+        expect(
+          readFileSync(
+            join(
+              REPO_ROOT,
+              'apps/web/tests/unit/ci/launch-core-flag-check.test.ts'
+            ),
+            'utf8'
+          )
+        ).toContain('prelaunch ratchet');
         continue;
       }
       if (guard.id === 'golden-path-commissioning-transition') {

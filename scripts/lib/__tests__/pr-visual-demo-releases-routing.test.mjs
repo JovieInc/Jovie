@@ -86,3 +86,28 @@ describe('discography visual routing', () => {
     ).toMatchObject({ shouldReview: true, routes: ['/'] });
   });
 });
+
+describe('release rights visual routing', () => {
+  const files = [
+    'apps/web/lib/release-rights/plan.ts',
+    'apps/web/lib/release-rights/plan.test.ts',
+  ];
+
+  it('recognizes the release rights planner as non-rendering', () => {
+    expect(routeChangedFiles(files)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('fails closed for unregistered UI beside the planner', () => {
+    const file = 'apps/web/lib/release-rights/Preview.tsx';
+    expect(routeChangedFiles([...files, file])).toMatchObject({
+      shouldReview: true,
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});

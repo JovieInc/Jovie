@@ -1251,8 +1251,15 @@
     {
       "idx": 178,
       "version": "7",
-      "when": 1796736212005,
-      "tag": "0199_chat_message_attachments",
+      "when": 1796751326130,
+      "tag": "0199_release_face_approvals",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1796751326131,
+      "tag": "0200_chat_message_attachments",
       "breakpoints": true
     }
   ]

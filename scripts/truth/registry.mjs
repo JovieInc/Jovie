@@ -109,6 +109,62 @@ function appliesIncomeShareCorrection(base, head) {
   );
 }
 
+// JOV-16774: restore the exact founder words already cited on main.
+function appliesLaunchFlagCorrection(base, head) {
+  const quote = {
+    text: 'No feature flags on launch or core work until real people have completed golden tasks.',
+    verbatim: true,
+    date: '2026-11-19',
+    where: 'canon/OPERATING_SYSTEM.md EVENT',
+  };
+  return (
+    base.id === 'wont.flags-prelaunch' &&
+    base.statement ===
+      'No feature flags on launch or core work before launch: changes ship live or stay a draft.' &&
+    JSON.stringify(base.words) === JSON.stringify([quote]) &&
+    JSON.stringify(head) === JSON.stringify({ ...base, statement: quote.text })
+  );
+}
+
+// JOV-16830: the walk-away test was already cited in the founder evidence.
+function appliesNorthStarCorrection(base, head) {
+  const statement =
+    "Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.";
+  return (
+    base.id === 'identity.north-star' &&
+    base.statement === statement &&
+    latest(base.words) === '2026-12-05' &&
+    base.words.some(
+      word =>
+        word.text === 'as soon as I walk away' &&
+        word.verbatim &&
+        word.date === '2026-12-05'
+    ) &&
+    JSON.stringify(head) ===
+      JSON.stringify({
+        ...base,
+        statement:
+          statement +
+          ' The test is whether that work keeps moving “as soon as I walk away,” in Tim’s words.',
+      })
+  );
+}
+
+// JOV-17084: correct the success test using the quote already cited on main.
+function appliesValueTestCorrection(base, head) {
+  const [quote] = base.words;
+  return (
+    base.id === 'horizon.value-test' &&
+    base.statement ===
+      'Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.' &&
+    base.words.length === 1 &&
+    quote.verbatim &&
+    quote.date === '2026-12-05' &&
+    JSON.stringify(head) ===
+      JSON.stringify({ ...base, statement: `Success test: “${quote.text}”` })
+  );
+}
+
 // The "never averaged" ratchet, checked against the base branch.
 export function compareToBase(base, head) {
   const errors = [];
@@ -135,7 +191,10 @@ export function compareToBase(base, head) {
     if (
       changed &&
       !(latest(h.words) > latest(b.words)) &&
-      !appliesIncomeShareCorrection(b, h)
+      !appliesIncomeShareCorrection(b, h) &&
+      !appliesLaunchFlagCorrection(b, h) &&
+      !appliesNorthStarCorrection(b, h) &&
+      !appliesValueTestCorrection(b, h)
     )
       errors.push(
         `${b.id}: founder line changed without newer founder words (add a words item dated after ${latest(b.words)})`

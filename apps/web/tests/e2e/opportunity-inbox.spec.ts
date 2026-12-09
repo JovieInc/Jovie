@@ -45,7 +45,7 @@ test.describe('Opportunity Inbox', () => {
         0
       );
       await expect(
-        emptyState.getByRole('link', { name: 'Start A Chat' })
+        emptyState.getByRole('link', { name: 'Start Chat' })
       ).toHaveAttribute('href', APP_ROUTES.CHAT);
       if (
         (await emptyState.getAttribute('data-home-setup-state')) === 'complete'

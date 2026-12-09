@@ -14,6 +14,7 @@ struct LibrarySurfaceView: View {
   @State private var photoSwipe = PhotoSwipeModel()
   @State private var localVideoAssets: [LibraryAsset] = []
   @State private var openCollection: LibraryCollection?
+  @State private var groupByRecordingDay = false
 
   private var catalogAssets: [LibraryAsset] {
     LibraryFeed.matching(
@@ -23,10 +24,10 @@ struct LibrarySurfaceView: View {
   }
 
   private var collections: [LibraryCollection] {
-    LibraryFeed.matchingCollections(
-      LibraryFeed.collections(from: localVideoAssets),
-      query: query
-    )
+    let groups = groupByRecordingDay
+      ? LibraryFeed.dailyVlogCollections(from: localVideoAssets)
+      : LibraryFeed.collections(from: localVideoAssets)
+    return LibraryFeed.matchingCollections(groups, query: query)
   }
 
   var body: some View {
@@ -38,7 +39,14 @@ struct LibrarySurfaceView: View {
           collectionHeader(openCollection)
         } else {
           homeSwitcher
-          if home != .photos {
+          if home == .collections {
+            HStack(spacing: 0) {
+              searchField
+              LibraryCollectionGroupingMenu(groupByRecordingDay: $groupByRecordingDay)
+                .padding(.trailing, JovieSpacing.large)
+                .padding(.bottom, JovieSpacing.small)
+            }
+          } else if home != .photos {
             searchField
           }
           if home == .catalog {
@@ -68,7 +76,7 @@ struct LibrarySurfaceView: View {
   private var listBody: some View {
     Group {
       if let openCollection {
-        takeList(openCollection.items)
+        takeList(openCollection)
       } else {
         switch home {
         case .catalog:
@@ -197,10 +205,12 @@ struct LibrarySurfaceView: View {
     }
   }
 
-  @ViewBuilder
-  private func takeList(_ items: [LibraryAsset]) -> some View {
-    let visible = LibraryFeed.matching(items, query: query)
-    assetList(visible, emptyTitle: "No takes in this collection.")
+  private func takeList(_ collection: LibraryCollection) -> some View {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let items = !trimmed.isEmpty && collection.name.localizedCaseInsensitiveContains(trimmed)
+      ? collection.items
+      : LibraryFeed.matching(collection.items, query: query)
+    return assetList(items, emptyTitle: "No takes in this collection.")
   }
 
   private var collectionList: some View {
@@ -208,14 +218,16 @@ struct LibrarySurfaceView: View {
       if collections.isEmpty {
         emptyState(
           title: "No collections yet.",
-          detail: "A script and the takes that match it land here together."
+          detail: groupByRecordingDay
+            ? "Saved vlog takes appear here by recording day."
+            : "A script and the takes that match it land here together."
         )
       } else {
         ScrollView {
           LazyVStack(spacing: 0) {
             ForEach(collections) { collection in
               Button {
-                if collection.items.count == 1, let only = collection.items.first {
+                if !groupByRecordingDay, collection.items.count == 1, let only = collection.items.first {
                   onSelectAsset(only)
                 } else {
                   openCollection = collection
@@ -359,45 +371,6 @@ private struct LibraryAssetRow: View {
 
   private var coverSymbol: String {
     asset.type.coverSymbol
-  }
-}
-
-private struct LibraryCollectionRow: View {
-  let collection: LibraryCollection
-
-  var body: some View {
-    HStack(spacing: JovieSpacing.medium) {
-      RoundedRectangle(cornerRadius: 4, style: .continuous)
-        .fill(JovieColor.surface2)
-        .frame(width: 48, height: 32)
-        .overlay {
-          Image(systemName: "square.stack")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(JovieColor.textTertiary)
-        }
-      VStack(alignment: .leading, spacing: 2) {
-        Text(collection.name)
-          .font(JovieFont.body(size: 16, weight: .medium))
-          .foregroundStyle(JovieColor.textPrimary)
-          .lineLimit(1)
-        Text(collection.subtitle)
-          .font(JovieFont.body(size: 12))
-          .foregroundStyle(JovieColor.textTertiary)
-      }
-      Spacer(minLength: 0)
-      Text("\(collection.count)")
-        .font(JovieFont.body(size: 13))
-        .foregroundStyle(JovieColor.textTertiary)
-    }
-    .padding(.horizontal, JovieSpacing.large)
-    .padding(.vertical, 11)
-    .overlay(alignment: .bottom) {
-      Rectangle()
-        .fill(JovieColor.borderSubtle)
-        .frame(height: 1)
-        .padding(.leading, 76)
-    }
-    .accessibilityLabel("\(collection.name), \(collection.subtitle)")
   }
 }
 

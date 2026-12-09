@@ -25,6 +25,22 @@ test('iOS telemetry and its unit suites leave real native views subject to captu
   ]);
 });
 
+test('vlog recording-day changes require their native Work capture', () => {
+  for (const file of [
+    'apps/ios/Jovie/App/AppRouteManifest.swift',
+    'apps/ios/Jovie/Features/Library/LibraryCollectionControls.swift',
+  ]) {
+    const routing = routeChangedFiles([file]);
+    assert.deepEqual(
+      routing.nativeScreens,
+      ['ios-library-recording-day'],
+      file
+    );
+    assert.equal(routing.missingCoverage, undefined);
+    assert.deepEqual(routing.routes, []);
+  }
+});
+
 // Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
 const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/actions/fleet/dispatcher.ts',
@@ -237,6 +253,16 @@ test('iOS app Swift selects native screenshots without starting browser capture'
     'ios-shell',
   ]);
   assert.equal(result.missingCoverage, undefined);
+});
+
+test('vlog collaboration changes require a capture of the invitation sheet', () => {
+  const routing = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/VlogCollaborationSheet.swift',
+  ]);
+  assert.equal(routing.shouldReview, true);
+  assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
+  assert.deepEqual(routing.routes, []);
+  assert.equal(routing.missingCoverage, undefined);
 });
 
 test('Calendar changes select the native screenshot without a browser route', () => {

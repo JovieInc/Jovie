@@ -23,14 +23,23 @@ const FOUNDER_FUNNEL_FILES = [
 // unsupported surface.
 describe('app render fixture routing', () => {
   it.each([
-    'apps/web/app/api/chat/conversations/[id]/route.ts',
-    'apps/web/lib/chat/conversation-queries.ts',
-    'apps/web/lib/chat/turns.ts',
-    'apps/web/lib/db/schema/chat.ts',
-    'apps/web/lib/queries/useChatMutations.ts',
-  ])('captures a populated chat for %s', file => {
-    const plan = routeChangedFiles([file]);
-    expect(plan.routes).toEqual(['/renders/surfaces/chat-tool-result']);
+    [
+      'SpotifyAccountIdentity.tsx',
+      'features-admin-spotifyaccountidentity--display-name',
+    ],
+    [
+      'waitlist-table/AdminWaitlistTableUnified.stories.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+    [
+      'waitlist-table/utils/column-renderers.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+  ])('routes admin %s to a populated story', (file, story) => {
+    const plan = routeChangedFiles([
+      `apps/web/components/features/admin/${file}`,
+    ]);
+    expect(plan.routes).toEqual([`/iframe.html?id=${story}&viewMode=story`]);
     expect(plan.missingCoverage).toBeUndefined();
   });
 
