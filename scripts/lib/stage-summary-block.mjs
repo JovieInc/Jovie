@@ -1,6 +1,6 @@
 /** Compact stage summary block for shipping-slo-latest and lanes gist. */
 
-/** @param {import('./stage-events.mjs').StageTimings} timings */
+/** @param {ReturnType<import('./stage-events.mjs').computeStageTimings>} timings */
 export function buildStageSummary(timings) {
   const stage7d = [];
   for (const [type, entity] of Object.entries(timings.entities))
