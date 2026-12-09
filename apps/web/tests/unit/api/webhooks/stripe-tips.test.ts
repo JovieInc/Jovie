@@ -8,7 +8,7 @@ import {
   mockLoggerWarn,
   mockMarkNeedsReconciliation,
   mockProcessTipCompleted,
-} from './stripe-tips.test-setup';
+} from './stripe-tips.test-setup.spec';
 
 function makeRequest(body = '{}') {
   return new Request('https://example.com/api/webhooks/stripe-tips', {

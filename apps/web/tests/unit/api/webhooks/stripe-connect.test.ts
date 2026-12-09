@@ -4,7 +4,7 @@ import {
   mockConstructEvent,
   mockDbUpdate,
   mockLoggerWarn,
-} from './stripe-connect.test-setup';
+} from './stripe-connect.test-setup.spec';
 
 function mockUpdateReturning(
   rows: Array<{ id: string }> = [{ id: 'profile_1' }]

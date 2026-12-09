@@ -8,7 +8,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { and, sql as drizzleSql, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
@@ -261,8 +261,9 @@ async function loadStripeWebhookEventRow(
   return existingEvent ?? null;
 }
 
-export async function beginStripeWebhookLedger(
-  event: Stripe.Event
+async function beginStripeWebhookLedgerWithStaleMs(
+  event: Stripe.Event,
+  options: { staleProcessingMs: number; raceErrorMessage: string }
 ): Promise<BeginStripeWebhookLedgerResult> {
   const inserted = await insertStripeWebhookEventRow(event);
   let webhookRecordId: string;
@@ -272,9 +273,7 @@ export async function beginStripeWebhookLedger(
   } else {
     const existing = await loadStripeWebhookEventRow(event.id);
     if (!existing) {
-      throw new Error(
-        'Stripe webhook record disappeared after conflict — possible data race'
-      );
+      throw new Error(options.raceErrorMessage);
     }
     if (existing.processedAt) {
       return { status: 'already_processed' };
@@ -282,8 +281,10 @@ export async function beginStripeWebhookLedger(
     webhookRecordId = existing.id;
   }
 
-  const leaseCutoff = new Date(Date.now() - STRIPE_WEBHOOK_PROCESSING_LEASE_MS);
   const leaseStartedAt = new Date();
+  const staleBefore = new Date(
+    leaseStartedAt.getTime() - options.staleProcessingMs
+  );
   const [claimedRecord] = await withSystemIngestionSession(tx =>
     tx
       .update(stripeWebhookEvents)
@@ -295,7 +296,7 @@ export async function beginStripeWebhookLedger(
           isNull(stripeWebhookEvents.processedAt),
           or(
             isNull(stripeWebhookEvents.processingStartedAt),
-            lt(stripeWebhookEvents.processingStartedAt, leaseCutoff)
+            lt(stripeWebhookEvents.processingStartedAt, staleBefore)
           )
         )
       )
@@ -314,52 +315,23 @@ export async function beginStripeWebhookLedger(
   };
 }
 
+export async function beginStripeWebhookLedger(
+  event: Stripe.Event
+): Promise<BeginStripeWebhookLedgerResult> {
+  return beginStripeWebhookLedgerWithStaleMs(event, {
+    staleProcessingMs: STRIPE_WEBHOOK_PROCESSING_LEASE_MS,
+    raceErrorMessage:
+      'Stripe webhook record disappeared after conflict — possible data race',
+  });
+}
+
 export async function beginMerchStripeWebhookLedger(
   event: Stripe.Event
 ): Promise<BeginStripeWebhookLedgerResult> {
-  const inserted = await insertStripeWebhookEventRow(event);
-  let webhookRecordId: string;
-
-  if (inserted) {
-    webhookRecordId = inserted.id;
-  } else {
-    const existing = await loadStripeWebhookEventRow(event.id);
-    if (!existing) {
-      throw new Error('Stripe merch webhook record disappeared after conflict');
-    }
-    if (existing.processedAt) {
-      return { status: 'already_processed' };
-    }
-    webhookRecordId = existing.id;
-  }
-
-  const now = new Date();
-  const staleBefore = new Date(now.getTime() - MERCH_STALE_PROCESSING_CLAIM_MS);
-  const [claimed] = await withSystemIngestionSession(tx =>
-    tx
-      .update(stripeWebhookEvents)
-      .set({ processingStartedAt: now })
-      .where(
-        and(
-          eq(stripeWebhookEvents.id, webhookRecordId),
-          eq(stripeWebhookEvents.stripeEventId, event.id),
-          isNull(stripeWebhookEvents.processedAt),
-          drizzleSql`(${stripeWebhookEvents.processingStartedAt} IS NULL OR ${stripeWebhookEvents.processingStartedAt} < ${staleBefore})`
-        )
-      )
-      .returning({ id: stripeWebhookEvents.id })
-  );
-
-  if (!claimed) {
-    return { status: 'processing_in_flight' };
-  }
-
-  return {
-    status: 'ready',
-    webhookRecordId,
-    leaseStartedAt: now,
-    inserted: Boolean(inserted),
-  };
+  return beginStripeWebhookLedgerWithStaleMs(event, {
+    staleProcessingMs: MERCH_STALE_PROCESSING_CLAIM_MS,
+    raceErrorMessage: 'Stripe merch webhook record disappeared after conflict',
+  });
 }
 
 export async function releaseStripeWebhookLease(params: {
