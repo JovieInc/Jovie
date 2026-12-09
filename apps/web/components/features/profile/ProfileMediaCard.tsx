@@ -301,10 +301,6 @@ function CardAction({
     action.disabled &&
       'cursor-not-allowed bg-on-media/12 text-on-media/45 hover:bg-btn-primary'
   );
-  const buttonClassName = cn(
-    'w-full',
-    action.showChevron ? 'justify-between' : 'justify-center'
-  );
 
   if (action.disabled || (!action.href && !action.onClick)) {
     return (
@@ -350,7 +346,7 @@ function CardAction({
       size={compact ? 'sm' : 'md'}
       onClick={action.onClick}
       aria-label={action.ariaLabel}
-      className={buttonClassName}
+      className={action.showChevron ? 'w-full justify-between' : 'w-full'}
     >
       {content}
     </Button>
