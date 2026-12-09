@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { laneResult, noteLaneOverlap } from '../ci-typecheck-lane-process.mjs';
+import { laneNote, laneResult } from '../ci-typecheck-lane-process.mjs';
 import {
   overlapFitsRunnerMemory,
   RUNNER_MEMORY_MB,
@@ -231,13 +231,11 @@ describe('lane process reporting', () => {
   it('notes the concurrency decision only for a typecheck group run', () => {
     const lines = [];
     expect(
-      noteLaneOverlap([{ id: 'biome' }], TYPECHECK_LANES, line =>
-        lines.push(line)
-      )
+      laneNote([{ id: 'biome' }], TYPECHECK_LANES, line => lines.push(line))
     ).toBe('');
     expect(lines).toEqual([]);
     expect(
-      noteLaneOverlap(
+      laneNote(
         [{ id: 'typecheck' }, { id: 'structural' }],
         TYPECHECK_LANES,
         line => lines.push(line)
