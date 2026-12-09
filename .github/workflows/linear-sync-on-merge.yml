@@ -77,6 +77,7 @@ jobs:
             .github/scripts/gh-api-hold.sh
             .github/ci-harness/manifest.json
             .github/scripts/production-marker-state.mjs
+            .github/scripts/production-config-generation.mjs
             .github/scripts/production-controller-attempt-identity.mjs
             scripts/lib/linear-sync-on-merge.mjs
             scripts/lib/linear-conflict-holds.mjs

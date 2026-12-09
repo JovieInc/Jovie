@@ -1370,6 +1370,7 @@ nodes:
       - Production Continuity Guard
       - Production Release
     triggeringStateTransition:
+      - workflow_dispatch
       - workflow_run
     terminalReceipt: job:heal-interrupted-marker
     jobCount: 16

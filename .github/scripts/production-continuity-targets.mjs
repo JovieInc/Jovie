@@ -23,3 +23,24 @@ export function parseTargets(values, defaultTargets = DEFAULT_TARGETS) {
     return { id, url };
   });
 }
+
+export function parseCliArgs(argv) {
+  const args = { targets: [], output: null, githubOutput: null };
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    const value = argv[index + 1];
+    if (flag === '--target' && value) {
+      args.targets.push(value);
+      index += 1;
+    } else if (flag === '--output' && value) {
+      args.output = value;
+      index += 1;
+    } else if (flag === '--github-output' && value) {
+      args.githubOutput = value;
+      index += 1;
+    } else {
+      throw new Error(`unsupported production continuity argument: ${flag}`);
+    }
+  }
+  return args;
+}

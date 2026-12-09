@@ -327,10 +327,30 @@ export function runStagingReleaseSource(env = process.env) {
   );
   try {
     const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
+    const api = route => JSON.parse(command(['gh', 'api', route]));
+    let trigger = event.workflow_run;
+    if (env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+      const { expected_sha: sha, staging_run_id: stagingRun } =
+        event.inputs ?? {};
+      requireEvidence(
+        env.GITHUB_REF === 'refs/heads/main' &&
+          sha === env.GITHUB_SHA &&
+          SHA.test(sha) &&
+          ID.test(stagingRun ?? ''),
+        'config release dispatch must name its exact main SHA and staging run'
+      );
+      trigger = api(
+        `repos/${env.GITHUB_REPOSITORY}/actions/runs/${stagingRun}`
+      );
+      requireEvidence(
+        String(trigger.id) === stagingRun,
+        'dispatch staging run mismatch'
+      );
+    }
     const result = resolveStagingReleaseSource({
       repository: env.GITHUB_REPOSITORY,
-      trigger: event.workflow_run,
-      api: route => JSON.parse(command(['gh', 'api', route])),
+      trigger,
+      api,
       readArtifact: (id, name) => {
         const zip = join(directory, `${id}.zip`);
         writeFileSync(
@@ -348,6 +368,11 @@ export function runStagingReleaseSource(env = process.env) {
         return JSON.parse(command(['unzip', '-p', zip, name]));
       },
     });
+    if (env.GITHUB_EVENT_NAME === 'workflow_dispatch')
+      requireEvidence(
+        result.sha === env.GITHUB_SHA && result.eligible,
+        'dispatch staging proof is not for the requested main SHA'
+      );
     appendFileSync(
       env.GITHUB_OUTPUT,
       `ci=${JSON.stringify(result.ci)}\neligible=${result.eligible}\nstaging_artifact_id=${result.stagingArtifactId}\n`
@@ -355,7 +380,7 @@ export function runStagingReleaseSource(env = process.env) {
     // Every later controller job keys on `eligible`; say why, so a skipped
     // release is never silent (2026-10-20: superseded staging generations
     // skipped production with no logged reason).
-    const decision = describeReleaseSource(result, event.workflow_run);
+    const decision = describeReleaseSource(result, trigger);
     console.log(`::notice::${decision}`);
     if (env.GITHUB_STEP_SUMMARY) {
       appendFileSync(

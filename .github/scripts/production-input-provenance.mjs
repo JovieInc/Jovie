@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isConfigGeneration } from './production-config-generation.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const jsonDigest = value => digest(JSON.stringify(value));
@@ -366,11 +367,17 @@ function writeReceipt(path, payload) {
 }
 
 export function captureInputs(root, expectedSha, output, sbomPath, runner) {
+  const configGeneration = runner?.configGeneration;
+  check(
+    !configGeneration || isConfigGeneration(configGeneration),
+    'Invalid config generation'
+  );
   const source = sourceSnapshot(root, expectedSha);
   return writeReceipt(output, {
     schema: 'jovie.production-inputs/v1',
     contract: certificationContract,
     phase: 'before-build',
+    ...(configGeneration ? { configGeneration } : {}),
     source,
     supplyChain: supplyChainSnapshot(root, sbomPath, runner),
   });
@@ -405,6 +412,9 @@ export function captureArtifact(
     schema: 'jovie.production-inputs/v1',
     contract: certificationContract,
     phase: 'before-deploy',
+    ...(before.configGeneration
+      ? { configGeneration: before.configGeneration }
+      : {}),
     source,
     artifact,
     supplyChain: before.supplyChain,
@@ -451,7 +461,9 @@ export function bindDeployment(
   check(
     deployment.meta?.githubCommitSha === expectedSha &&
       deployment.meta?.jovieInputReceipt === receipt.digest &&
-      deployment.meta?.jovieArtifactDigest === receipt.artifact.digest,
+      deployment.meta?.jovieArtifactDigest === receipt.artifact.digest &&
+      (deployment.meta?.jovieConfigGeneration ?? null) ===
+        (receipt.configGeneration ?? null),
     'Deployment provenance mismatch'
   );
   return writeReceipt(output, {
@@ -459,6 +471,9 @@ export function bindDeployment(
     contract: certificationContract,
     phase: 'deployment-bound',
     sourceSha: expectedSha,
+    ...(receipt.configGeneration
+      ? { configGeneration: receipt.configGeneration }
+      : {}),
     inputReceiptDigest: receipt.inputReceiptDigest,
     artifactReceiptDigest: receipt.digest,
     artifactDigest: receipt.artifact.digest,
@@ -479,28 +494,13 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [phase, output, prior] = process.argv.slice(2);
-  const root = process.cwd(),
-    sha = process.env.EXPECTED_SHA;
-  if (phase === 'sbom') generateSbom(root, sha, output);
-  else if (phase === 'inputs')
-    captureInputs(root, sha, output, prior, {
-      os: process.env.RUNNER_OS,
-      arch: process.env.RUNNER_ARCH,
-      name: process.env.RUNNER_NAME,
-      environment: process.env.RUNNER_ENVIRONMENT,
-      image: process.env.RUNNER_IMAGE ?? process.env.ImageOS,
-    });
-  else if (phase === 'artifact') {
-    const receipt = captureArtifact(root, sha, prior, output, process.argv[5]);
-    process.stdout.write(receipt.digest + ' ' + receipt.artifact.digest + '\n');
-  } else if (phase === 'bind')
-    bindDeployment(
-      root,
-      sha,
-      prior,
-      JSON.parse(readFileSync(0, 'utf8')),
-      output
-    );
-  else throw new Error('Expected sbom, inputs, artifact or bind phase');
+  const { runInputProvenanceCli } = await import(
+    './production-input-provenance-cli.mjs'
+  );
+  runInputProvenanceCli({
+    generateSbom,
+    captureInputs,
+    captureArtifact,
+    bindDeployment,
+  });
 }

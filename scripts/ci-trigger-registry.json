@@ -116,7 +116,7 @@
     "product-crawl.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "production-continuity.yml": {"runsPerMergedPr":5.1,"triggers":["push","repository_dispatch:clock_production_continuity","schedule","workflow_dispatch","workflow_run:Production Controller","workflow_run:Staging Controller"]},
     "production-controller-health.yml": {"runsPerMergedPr":0,"triggers":["schedule","workflow_dispatch"]},
-    "production-controller.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_run:Staging Controller"]},
+    "production-controller.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:Staging Controller"]},
     "production-marker-recovery.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "production-release.yml": {"runsPerMergedPr":0,"triggers":["workflow_call"]},
     "public-app-certification.yml": {"runsPerMergedPr":4.4,"triggers":["pull_request","push"]},

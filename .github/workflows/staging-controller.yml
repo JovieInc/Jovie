@@ -130,6 +130,7 @@ jobs:
           sparse-checkout: |
             .github/scripts/staging-lane-carryover.mjs
             .github/scripts/staging-identity-read.sh
+            .github/scripts/production-config-generation.mjs
             scripts/lib/production-lane-range.mjs
             scripts/lib/exact-github-listing.mjs
             scripts/lib/product-lane-classifier.mjs

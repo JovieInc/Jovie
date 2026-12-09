@@ -7,7 +7,7 @@ name: Production Controller
 #   evidence can prove whether a newer generation is already queued.
 # revisit-trigger: Revisit when main and FIFO state are carried on the
 #   workflow_run event payload or the controller moves to webhook dispatch.
-run-name: Production Controller ${{ github.event.workflow_run.display_title }}
+run-name: Production Controller ${{ github.event.workflow_run.display_title || inputs.expected_sha }}
 
 on:
   # Successful staging completion carries the original exact CI attempt.
@@ -16,6 +16,25 @@ on:
     workflows: [Staging Controller]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact current main SHA
+        required: true
+        type: string
+      config_generation:
+        description: Approved provider revision (v followed by updatedAt milliseconds)
+        required: true
+        type: string
+      reason:
+        description: Trigger for the forward release
+        required: true
+        type: choice
+        options: [rotation, rebuild]
+      staging_run_id:
+        description: Successful Staging Controller run carrying exact main source evidence
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -31,7 +50,7 @@ concurrency:
 jobs:
   release-source:
     name: Bind completed staging to source CI
-    if: ${{ github.event.workflow_run.event == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event.workflow_run.event == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.PRODUCTION_CONFIG_GENERATION_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {actions: read, contents: read}
@@ -39,10 +58,13 @@ jobs:
       ci: ${{ steps.source.outputs.ci }}
       eligible: ${{ steps.source.outputs.eligible }}
       staging_artifact_id: ${{ steps.source.outputs.staging_artifact_id }}
+      config_generation: ${{ steps.config.outputs.generation }}
     steps:
       - name: Mint read-only Jovie Bot token for release reads
         id: read-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        env:
+          INPUT_PERMISSION-VARIABLES: ${{ vars.PRODUCTION_CONFIG_GENERATION_ENABLED == 'true' && 'read' || '' }}
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -51,12 +73,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: .github/scripts/staging-release-source.mjs
+          sparse-checkout: |
+            .github/scripts/staging-release-source.mjs
+            .github/scripts/production-config-generation.mjs
+            packages/api-client
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with: {node-version: 24.24.0}
+      - name: Admit the approved production config generation
+        id: config
+        if: ${{ vars.PRODUCTION_CONFIG_GENERATION_ENABLED == 'true' }}
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          CONFIG_GENERATION: ${{ inputs.config_generation }}
+          CONFIG_REASON: ${{ inputs.reason }}
+        run: node .github/scripts/production-config-generation.mjs admit
       - id: source
+        if: ${{ vars.PRODUCTION_CONFIG_GENERATION_ENABLED != 'true' || steps.config.outputs.generation != '' }}
         env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}"}
         run: node .github/scripts/staging-release-source.mjs
   # Event-driven supersession, with no wait: main itself is the
@@ -109,6 +143,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           EXPECTED_SHA: ${{ fromJSON(needs.release-source.outputs.ci).head_sha }}
+          CONFIG_REASON: ${{ inputs.reason }}
           REPOSITORY: ${{ github.repository }}
           # Starvation bound for the forward-only lineage gate: once main has
           # carried unshipped commits this long, an in-flight ancestor
@@ -187,6 +222,10 @@ jobs:
             exit 1
           }
           if [ "$current_main_sha" != "$EXPECTED_SHA" ]; then
+            if [ -n "${CONFIG_REASON:-}" ]; then
+              record_receipt "superseded" "dispatch no longer names current main" "$current_main_sha" 0 "dispatch the current tuple"
+              exit 0
+            fi
             # Forward-only lineage: yield to a generation already queued
             # behind this one, even past PRODUCTION_STARVATION_SECONDS —
             # a still-queued generation costs seconds to yield, so a stale
@@ -332,7 +371,9 @@ jobs:
       contents: read
       actions: read
     outputs:
-      authorized: ${{ steps.authorize.outputs.authorized }}
+      config_generation: ${{ needs.release-source.outputs.config_generation }}
+      marker_key: ${{ steps.authorize.outputs.marker_key }}
+      authorized: ${{ steps.authorize.outputs.authorized == 'true' && (needs.release-source.outputs.config_generation == '' || steps.claim-config.outputs.available == 'true') }}
       is_current: ${{ steps.authorize.outputs.is_current }}
       source_ci_run_id: ${{ steps.authorize.outputs.source_ci_run_id }}
       source_ci_run_attempt: ${{ steps.authorize.outputs.source_ci_run_attempt }}
@@ -435,6 +476,7 @@ jobs:
           EXPECTED_SHA: ${{ fromJSON(needs.release-source.outputs.ci).head_sha }}
           REPOSITORY: ${{ github.repository }}
           EXACT_STAGING_ARTIFACT_ID: ${{ needs.release-source.outputs.staging_artifact_id }}
+          CONFIG_GENERATION: ${{ needs.release-source.outputs.config_generation }}
           TRIGGER_RUN_ID: ${{ fromJSON(needs.release-source.outputs.ci).id }}
           TRIGGER_RUN_ATTEMPT: ${{ fromJSON(needs.release-source.outputs.ci).run_attempt }}
           TRIGGER_WORKFLOW_ID: ${{ fromJSON(needs.release-source.outputs.ci).workflow_id }}
@@ -469,6 +511,11 @@ jobs:
             exit 1
           }
           echo "expected_sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
+          echo "marker_key=$EXPECTED_SHA${CONFIG_GENERATION:+-$CONFIG_GENERATION}" >> "$GITHUB_OUTPUT"
+          marker_args=()
+          if [ -n "$CONFIG_GENERATION" ]; then
+            marker_args+=(--config-generation "$CONFIG_GENERATION")
+          fi
           [[ "$TRIGGER_RUN_ID" =~ ^[1-9][0-9]*$ ]] &&
             [[ "$TRIGGER_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] &&
             [[ "$TRIGGER_WORKFLOW_ID" =~ ^[1-9][0-9]*$ ]] &&
@@ -528,6 +575,7 @@ jobs:
           }
           controller_workflow_id="$(jq -r '.id' <<<"$controller_workflow_json")"
           marker_state_json="$(node .github/scripts/production-marker-state.mjs \
+            "${marker_args[@]}" \
             --sha "$EXPECTED_SHA" \
             --repo "$REPOSITORY" \
             --controller-workflow-id "$controller_workflow_id" \
@@ -546,6 +594,14 @@ jobs:
           case "$marker_state" in
             verified)
               marker_deployment_id="$(jq -r '.deploymentId // ""' <<<"$marker_state_json")"
+              if [ -n "$CONFIG_GENERATION" ]; then
+                live_id="$(curl --fail --silent --show-error --max-time 15 "$PRODUCTION_BUILD_INFO_URL" | \
+                  jq -er --arg sha "$EXPECTED_SHA" 'select(.commitSha == $sha) | .deploymentId | select(test("^dpl_[A-Za-z0-9]+$"))')"
+                [ "$marker_deployment_id" = "$live_id" ] || {
+                  echo "::error::Current tuple marker does not own the live deployment; requires incident review."
+                  exit 1
+                }
+              fi
               if [ "$marker_deployment_id" = "not-applicable" ]; then
                 node .github/scripts/assert-live-production-bind.mjs --main-sha "$EXPECTED_SHA"
               fi
@@ -558,6 +614,10 @@ jobs:
               exit 0
               ;;
             recovery_available)
+              if [ -n "$CONFIG_GENERATION" ]; then
+                echo "::error::Interrupted config generation requires exact deployment review; legacy recovery cannot certify it."
+                exit 1
+              fi
               if [ "${GITHUB_RUN_ATTEMPT}" != "2" ] ||
                 [ "$(jq -r '.controllerRun // 0' <<<"$marker_state_json")" != "${GITHUB_RUN_ID}" ] ||
                 [ "$marker_reason" != "current_recovery_attempt_requires_lease" ]; then
@@ -697,6 +757,16 @@ jobs:
               exit 1
             }
             lane_range_mode=range
+            deployed_config_generation=""
+            if [ -n "$CONFIG_GENERATION" ]; then
+              deployed_config_marker="$(node .github/scripts/production-marker-state.mjs \
+                --config-generation "$CONFIG_GENERATION" --sha "$deployed_sha" \
+                --repo "$REPOSITORY" --controller-workflow-id "$controller_workflow_id")"
+              if jq -e --arg id "$(jq -r '.deploymentId // empty' <<<"$build_info_json")" \
+                '.state == "verified" and .deploymentId == $id' <<<"$deployed_config_marker" >/dev/null; then
+                deployed_config_generation="$CONFIG_GENERATION"
+              fi
+            fi
             if [ "$marker_recovery" = true ] && [ "$deployed_sha" = "$EXPECTED_SHA" ]; then
               # Attempt 1 can promote the exact build before its durable marker is
               # uploaded. The actor-bound recovery proof above authorizes attempt
@@ -704,16 +774,23 @@ jobs:
               # marker to prove itself.
               lane_range_mode=marker-recovery
               echo "::notice::Recovering the exact current production receipt after alias promotion."
+            elif [ -n "$deployed_config_generation" ]; then
+              deployed_marker_state=verified
             else
+              base_args=(--release-base "$EXPECTED_SHA")
+              if [ -n "$CONFIG_GENERATION" ] && [ "$deployed_sha" = "$EXPECTED_SHA" ]; then
+                base_args=()
+              fi
               deployed_marker_json="$(node .github/scripts/production-marker-state.mjs \
                 --sha "$deployed_sha" \
                 --repo "$REPOSITORY" \
                 --controller-workflow-id "$controller_workflow_id" \
-                --release-base "$EXPECTED_SHA")" || exit 1
+                "${base_args[@]}")" || exit 1
               deployed_marker_state="$(jq -r '.state // empty' <<<"$deployed_marker_json")"
             fi
 
             lane_range_json="$RUNNER_TEMP/production-lane-range.json"
+            export CONFIG_GENERATION DEPLOYED_CONFIG_GENERATION="$deployed_config_generation"
             node scripts/lib/production-lane-range.mjs \
               --repo "$REPOSITORY" \
               --deployed-sha "$deployed_sha" \
@@ -889,8 +966,35 @@ jobs:
             echo "Authorized production from exact CI run $source_run_id attempt $source_run_attempt over deployed range $deployed_sha..$EXPECTED_SHA (Web=$run_web bind=$web_bind_reason)."
             exit 0
 
+      - name: Deduplicate the production build for this tuple
+        id: claim-config
+        if: ${{ steps.authorize.outputs.authorized == 'true' && needs.release-source.outputs.config_generation != '' }}
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          MARKER_KEY: ${{ steps.authorize.outputs.marker_key }}
+          ATTEMPT_KIND: ${{ inputs.reason == 'rebuild' && 'rebuild' || 'release' }}
+        run: |
+          set -euo pipefail
+          key="production-config-attempt-$ATTEMPT_KIND-$MARKER_KEY"
+          count="$(node packages/api-client/cli.ts gh --priority deploy -- api \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key&per_page=1" --jq '.total_count')"
+          [[ "$count" =~ ^[0-9]+$ ]]
+          if [ "$count" != 0 ]; then
+            echo "::notice::This config tuple already claimed a $ATTEMPT_KIND attempt; not starting another build."
+            exit 0
+          fi
+          printf '%s\n' "$key" > "$RUNNER_TEMP/production-config-claim.txt"
+          printf 'available=true\nkey=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Preserve the serialized config build claim
+        if: ${{ steps.claim-config.outputs.available == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.claim-config.outputs.key }}
+          path: ${{ runner.temp }}/production-config-claim.txt
+          if-no-files-found: error
+          retention-days: 90
       - name: Preserve cumulative production lane evidence
-        if: ${{ steps.authorize.outputs.authorized == 'true' }}
+        if: ${{ steps.authorize.outputs.authorized == 'true' && (needs.release-source.outputs.config_generation == '' || steps.claim-config.outputs.available == 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: production-lane-range-${{ steps.authorize.outputs.expected_sha }}-${{ github.run_attempt }}
@@ -934,6 +1038,8 @@ jobs:
       id-token: write
     with:
       expected_sha: ${{ needs.authorize-production.outputs.expected_sha }}
+      config_generation: ${{ needs.authorize-production.outputs.config_generation }}
+      config_reason: ${{ inputs.reason }}
       release_mode: production
       predecessor_sha: ${{ needs.authorize-production.outputs.deployed_sha }}
       staging_verified: ${{ needs.authorize-production.outputs.staging_verified == 'true' }}
@@ -1510,6 +1616,15 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Exact production deployment and every required post-deploy probe completed."
 
+      - name: Recheck production config before verification receipt
+        if: ${{ steps.verify.outputs.canonical_verified == 'true' && needs.authorize-production.outputs.config_generation != '' }}
+        uses: ./.github/actions/check-production-config
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          generation: ${{ needs.authorize-production.outputs.config_generation }}
+          reason: ${{ inputs.reason }}
+        id: verify-config
       - name: Finalize exact current release generation
         id: finalize
         if: ${{ always() && needs.production-release.outputs.superseded_before_promotion != 'true' && (steps.current.outputs.is_current == 'true' || steps.verify.outputs.canonical_verified == 'true') }}
@@ -1517,6 +1632,8 @@ jobs:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           EXPECTED_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
           DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
+          CONFIG_GENERATION: ${{ needs.authorize-production.outputs.config_generation }}
+          CONFIG_VERIFIED: ${{ steps.verify-config.outcome }}
           AUTH_SMOKE_STATUS: ${{ needs.ci-post-deploy-auth-smoke.outputs.auth_smoke_status }}
           RUN_WEB: ${{ needs.authorize-production.outputs.run_web }}
           SELECTED_LANES: ${{ needs.authorize-production.outputs.selected_lanes }}
@@ -1528,6 +1645,10 @@ jobs:
         run: |
           set -euo pipefail
           echo "verified=false" >> "$GITHUB_OUTPUT"
+          if [ -n "$CONFIG_GENERATION" ] && [ "$CONFIG_VERIFIED" != "success" ]; then
+            echo "::error::Refusing to write a marker for an unverified production config generation."
+            exit 1
+          fi
           superseded_after_public_bind=false
           RELEASE_LANE="${RELEASE_LANE:-high}" CERTIFICATION_REQUIRED="${CERTIFICATION_REQUIRED:-false}"
           AUTH_SMOKE_STATUS="${AUTH_SMOKE_STATUS:-not-required}"
@@ -1624,6 +1745,7 @@ jobs:
             jq -n \
               --arg sha "$EXPECTED_SHA" \
               --arg deployment_id "$DEPLOYMENT_ID" \
+              --arg config_generation "${CONFIG_GENERATION:-}" \
               --arg controller_run "${{ github.run_id }}" \
               --arg controller_attempt "${{ github.run_attempt }}" \
               --arg auth_smoke "$AUTH_SMOKE_STATUS" \
@@ -1633,7 +1755,7 @@ jobs:
               --arg terminal_reason "$terminal_reason" \
               --slurpfile fleet "$RUNNER_TEMP/release-lineage/fleet-admission.json" \
               --slurpfile releasePolicy "$RUNNER_TEMP/release-risk-receipt.json" \
-              '{sha: $sha, deploymentId: $deployment_id, deploymentBaseSha: $deployed_sha, webEvidenceSha: $web_evidence_sha, selectedLanes: (if $lanes == "none" then [] else ($lanes | split(",")) end), controllerRun: $controller_run, controllerAttempt: $controller_attempt, authSmoke: $auth_smoke, terminalReason: $terminal_reason, fleetAdmission: $fleet[0].scopedAdmission, releasePolicy: $releasePolicy[0]}' \
+              '{sha: $sha, deploymentId: $deployment_id, deploymentBaseSha: $deployed_sha, webEvidenceSha: $web_evidence_sha, selectedLanes: (if $lanes == "none" then [] else ($lanes | split(",")) end), controllerRun: $controller_run, controllerAttempt: $controller_attempt, authSmoke: $auth_smoke, terminalReason: $terminal_reason, fleetAdmission: $fleet[0].scopedAdmission, releasePolicy: $releasePolicy[0]} + (if $config_generation == "" then {} else {configGeneration: $config_generation} end)' \
               > "$RUNNER_TEMP/production-generation-verified.json"
             test -s "$RUNNER_TEMP/production-generation-verified.json" || {
               echo "::error::Verified marker write-through produced an empty file."
@@ -1649,7 +1771,7 @@ jobs:
         if: ${{ steps.finalize.outputs.verified == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ needs.authorize-production.outputs.marker_recovery == 'true' && format('production-generation-verified-recovery-{0}', needs.authorize-production.outputs.expected_sha) || format('production-generation-verified-{0}', needs.authorize-production.outputs.expected_sha) }}
+          name: ${{ needs.authorize-production.outputs.marker_recovery == 'true' && format('production-generation-verified-recovery-{0}', needs.authorize-production.outputs.marker_key) || format('production-generation-verified-{0}', needs.authorize-production.outputs.marker_key) }}
           path: |
             ${{ runner.temp }}/production-generation-verified.json
             ${{ runner.temp }}/release-risk-receipt.json
@@ -1778,7 +1900,7 @@ jobs:
           node-version-file: .nvmrc
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.authorize-production.outputs.marker_recovery == 'true' && format('production-generation-verified-recovery-{0}', needs.authorize-production.outputs.expected_sha) || format('production-generation-verified-{0}', needs.authorize-production.outputs.expected_sha) }}
+          name: ${{ needs.authorize-production.outputs.marker_recovery == 'true' && format('production-generation-verified-recovery-{0}', needs.authorize-production.outputs.marker_key) || format('production-generation-verified-{0}', needs.authorize-production.outputs.marker_key) }}
           path: ${{ runner.temp }}/changelog-marker
       - name: Generate existing release-writer token
         id: changelog-token
@@ -1999,7 +2121,7 @@ jobs:
         remediation-post-deploy-smoke,
         remediation-auth-smoke,
       ]
-    if: ${{ always() && needs.production-verified.outputs.verified == 'true' }}
+    if: ${{ always() && needs.production-verified.outputs.verified == 'true' && needs.authorize-production.outputs.config_generation == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

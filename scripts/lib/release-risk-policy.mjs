@@ -74,6 +74,7 @@ export function buildReleaseRiskReceipt(input) {
     throw new Error('rangeRisk is not bound to the exact lineage SHA');
   if (risk.risk_level !== 'unknown') {
     risk.risk_level = maxLevel(risk.risk_level, rangeRisk.level);
+    if (input.requiresConfigBind) risk.risk_level = 'high';
   }
   risk.requires_smoke ||= rangeRisk.requiresSmoke;
   risk.requires_preview ||= rangeRisk.requiresPreview;
@@ -237,6 +238,7 @@ function runCli(args) {
     // The planner also requires Web to bind an operations/native-only main
     // head to production. Product-lane selection alone loses that requirement.
     deployableWeb: range.runWeb,
+    requiresConfigBind: range.requiresConfigBind === true,
     mergeAt: arg(args, 'merge-at'),
   });
   writeFileSync(out, `${JSON.stringify(receipt, null, 2)}\n`);
