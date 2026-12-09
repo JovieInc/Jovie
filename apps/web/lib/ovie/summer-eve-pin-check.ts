@@ -19,6 +19,7 @@ const ACCEPT = {
 
 export type SummerEvePinCheckInput = {
   token?: string;
+  identityToken?: string;
   /** Present only so a deprecation notice can be logged. Never requested. */
   deprecatedOrigin?: string;
   /** Present only so a deprecation notice can be logged. Never compared. */
@@ -81,7 +82,16 @@ export async function checkSummerEvePin(
     '/runtime/v1/identity',
     SUMMER_PRODUCTION.productionOrigin
   );
-  const liveResult = await load(fetchImpl, identityUrl, ACCEPT);
+  const liveResult = await load(fetchImpl, identityUrl, {
+    ...ACCEPT,
+    headers: {
+      ...ACCEPT.headers,
+      'user-agent': 'JovieCI/1.0 (summer-eve-pin)',
+      ...(input.identityToken
+        ? { authorization: `Bearer ${input.identityToken}` }
+        : {}),
+    },
+  });
   if ('message' in liveResult) {
     return fail(
       `${SUMMER_PRODUCTION.productionOrigin} runtime identity was unreachable`
@@ -159,6 +169,43 @@ export function parseSummerPinCheckArgs(argv: readonly string[]): {
   return parsed;
 }
 
+async function readWorkflowIdentityToken(
+  env: NodeJS.ProcessEnv,
+  fetchImpl: typeof fetch
+): Promise<string | undefined> {
+  const requestUrl = env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const bearer = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!requestUrl || !bearer) return undefined;
+  const url = new URL(requestUrl);
+  if (
+    url.protocol !== 'https:' ||
+    !url.hostname.endsWith('.actions.githubusercontent.com') ||
+    url.port ||
+    url.username ||
+    url.password
+  )
+    throw new Error('Unexpected GitHub OIDC endpoint');
+  url.searchParams.set(
+    'audience',
+    `${SUMMER_PRODUCTION.productionOrigin}/runtime/v1/identity`
+  );
+  const response = await fetchImpl(url, {
+    headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  const { body } = await readJson(response);
+  const token = recordOf(body)?.value;
+  if (
+    !response.ok ||
+    typeof token !== 'string' ||
+    token.length < 20 ||
+    token.length > 8192
+  )
+    throw new Error('GitHub OIDC token unavailable');
+  return token;
+}
+
 export async function main(
   argv: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
@@ -178,6 +225,7 @@ export async function main(
     deprecatedDeploymentId:
       env.OVIE_SUMMER_EVE_EXPECTED_DEPLOYMENT_ID ?? fromFile.deploymentId,
     token: env.SUMMER_PIN_CHECK_VERCEL_TOKEN,
+    identityToken: await readWorkflowIdentityToken(env, fetchImpl),
     fetchImpl,
   });
 }

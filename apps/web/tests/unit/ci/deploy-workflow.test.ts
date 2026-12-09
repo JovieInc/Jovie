@@ -44,7 +44,7 @@ function isTrustedGateToolingCheckout(step: CheckoutStep): boolean {
   return (
     step.with?.ref === '${{ job.workflow_sha }}' &&
     step.with?.repository === '${{ job.workflow_repository }}' &&
-    step.with?.path === 'promotion-gate-tooling' &&
+    /^(promotion|staging)-gate-tooling$/.test(step.with?.path ?? '') &&
     step.with?.['persist-credentials'] === false
   );
 }
@@ -3260,24 +3260,26 @@ describe('CI E2E smoke workflow', () => {
     const signInFulfillIndex = authHelper.indexOf(
       'await route.fulfill({ response, body })'
     );
-    const navigationArmIndex = goldenPathSpec.indexOf(
-      'const automaticStartNavigationPromise = page.waitForURL('
-    );
     const claimArmIndex = goldenPathSpec.indexOf(
       'const claimResponsePromise = page.waitForResponse('
     );
     const otpSubmitIndex = goldenPathSpec.indexOf(
       'await preparedAuth.submit()'
     );
+    const handoffIndex = goldenPathSpec.indexOf('toHaveURL(');
     const disposeIndex = goldenPathSpec.indexOf('await preparedAuth.dispose()');
     expect(routeFetchIndex).toBeGreaterThan(-1);
     expect(prepareAppUserIndex).toBeGreaterThan(routeFetchIndex);
     expect(signInFulfillIndex).toBeGreaterThan(prepareAppUserIndex);
-    expect(navigationArmIndex).toBeGreaterThan(-1);
-    expect(navigationArmIndex).toBeLessThan(otpSubmitIndex);
-    expect(claimArmIndex).toBeGreaterThan(navigationArmIndex);
     expect(claimArmIndex).toBeLessThan(otpSubmitIndex);
+    // The post-claim handoff is the journey contract (useOnboardingClaim).
+    expect(handoffIndex).toBeGreaterThan(otpSubmitIndex);
+    expect(handoffIndex).toBeLessThan(disposeIndex);
     expect(disposeIndex).toBeGreaterThan(otpSubmitIndex);
+    expect(goldenPathSpec).toContain(
+      'url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT'
+    );
+    expect(goldenPathSpec).not.toContain("url.pathname === '/start'");
     expect(goldenPathSpec).toContain(
       'without racing the start-route auth gate'
     );

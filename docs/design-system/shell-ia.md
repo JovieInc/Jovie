@@ -42,20 +42,21 @@ What this means for every change made now, before the full language ships:
 | Surface | Shell (mounted once by the layout) | Navigation source | Page header |
 |---|---|---|---|
 | App (Jovie creator) | `AuthShell` → `AppShellFrame` | `primaryNavigation` (dashboard-nav/config.ts) | `DashboardHeader` breadcrumb |
-| Ovie (operator) | Same `AuthShell`, `ov` workspace mode | `OPERATOR_NAV_ITEMS` (operator-navigation.ts) | `DashboardHeader` breadcrumb |
+| Ovie (operator) | Same `AuthShell`, `ov` workspace mode | `lib/app-shell/sidebar-ia.ts` (shared with Jovie) | `DashboardHeader` breadcrumb |
 | Public profile | `ProfileShell` | `PUBLIC_PROFILE_NAVIGATION` (lib/profile/route-config.ts) | Profile identity block |
 | Smart link | `ProfileDrawerShell` (release landing) | None, one action per page | Release identity block |
 | Marketing | `PublicPageShell` with `MarketingHeader`/`MarketingFooter` | Site-chrome content record (`lib/content-records/site-chrome.ts`) | Page-spec hero (#23600) |
 
 Jovie and Ovie are one shell with two workspaces (`lib/app-shell/workspaces.ts`).
-An improvement to a shell owner lands in both. Ovie diverges only in nav
-content (`navigationDivergenceReason: 'operator-capabilities'`).
+An improvement to a shell owner lands in both. Primary sidebar slots are
+shared (`sidebar-ia.ts`); Ovie resolves different hrefs on the same structure.
+Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 
 ## App shell anatomy (Jovie and Ovie)
 
 ```
 ┌ rail (sidebar) ──┐┌ canvas ─────────────────────────────────────┐
-│ O · bell · search││ header: breadcrumb (page name) · actions    │
+│ O · bell         ││ header: title (left) · search (center) · actions │
 │ New chat         ││ toolbar: sub-nav (start) · ≤1 primary (end) │
 │ primary nav (≤4) ││                                             │
 │ threads          ││ content (one surface, shell-owned canvas)   │
@@ -69,6 +70,23 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 - **Header.** `DashboardHeader` owns the page name. Content never repeats it
   (`.claude/rules/ui.md`, no duplicate titles). The breadcrumb name must equal
   the active rail label (owner: #22986 / #23183).
+- **Top-bar search (`search-centered-top`).** The one shell search control lives
+  in `DashboardHeader`, horizontally dead center of the header row on every Jovie
+  and Ovie route (including Tasks). It never sits left-aligned in the header or
+  duplicates in the sidebar pen header. Owner: `DashboardHeader` +
+  `AuthShell` `searchSurface`; guard:
+  `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
+  toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
+  `HostDrawnInput` only (never the standalone `Input` inside the frame). The
+  container owns the single radius-following focus ring; the inner control paints
+  no border or ring (`min-w-0 flex-1` so query text is not clipped in tight
+  toolbars). Guard:
+  `apps/web/tests/unit/design-system/app-search-field-composite-contract.test.ts`.
+- **Filter dropdown search (`FilterSearchInput`).** Submenu filter search uses
+  `CompositeField` + `HostDrawnInput` (`surface='field'`, `shape='md'`) — not a
+  raw `<input>` with both `focus-visible:border-*` and `focus-visible:ring-*`.
+  Guard: `apps/web/tests/unit/design-system/filter-search-input-composite-contract.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.
@@ -96,6 +114,14 @@ touch-handler wiring. A new app directory requires a registry entry. Existing
 gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
 passes, run `pnpm design:shell-ia:update` to remove its entry. The command
 rejects growth.
+
+Mobile web gives vertical scrolling and horizontally scrollable regions
+priority over shell navigation. Controls that own a horizontal drag declare
+`data-shell-swipe-exclude` on their gesture region. The narrow canvas does not
+resize when a pane opens. The authenticated shell fixture shows the
+[main canvas](../screenshots/jov-16664/mobile-main.png),
+[open sidebar](../screenshots/jov-16664/mobile-sidebar.png), and
+[open right rail](../screenshots/jov-16664/mobile-right-rail.png).
 
 ## Media deck and playback
 
@@ -172,8 +198,11 @@ Motion tokens and rules live in `.claude/rules/motion.md`. Shell additions:
 ## IA across surfaces
 
 - **App and Ovie.** Home first (what matters, then what is blocked on you, in
-  flight, done today, releases). Four Jovie roots: **Home**, Identity, Work,
-  Audience. Ovie: Home plus Operator Inbox and one collapsed Tools group.
+  flight, done today, releases). Four shared primary slots: **Home**, Work,
+  Audience, Profile (`lib/app-shell/sidebar-ia.ts`). Jovie hrefs stay on creator
+  routes; Ovie mirrors the same labels onto company routes. Follow-up below:
+  **Tasks** (Jovie) or **Operator Inbox** (Ovie). Deeper operator destinations
+  live in the command palette (`ADMIN_NAV_REGISTRY`), not duplicated in the rail.
 - **Public profile.** One right thing per visitor. Destinations come only from
   `PUBLIC_PROFILE_NAVIGATION` (Home, Music, Events, About).
 - **Smart link.** One release, one primary action, no site nav.
@@ -194,8 +223,9 @@ semantic id remains `home`. `/app` still hosts the opportunity / attention
 stack; chrome, breadcrumbs, tab titles, and the header bell all say Home —
 never Inbox, Presence, Profiles, or Library.
 
-- Visible labels: **Home · Identity · Work · Audience**
-  (`primaryNavigation` / `CREATOR_ROOT_LABELS`).
+- Visible labels: **Home · Profile · Work · Audience**
+  (`primaryNavigation` / `CREATOR_ROOT_LABELS`; identity job facet, not the retired
+  **Identity** chrome noun).
 - Stable semantic ids may lag routes only with an explicit compatibility map;
   UI copy never uses `previousLabels`.
 - Capacity: ≤4 roots; More overflow only for `experimental` tier.
@@ -245,6 +275,29 @@ invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../
   the live admission lists, or stay labeled non-customer demos outside customer
   IA claims. Parallel `SETTINGS_SECTIONS` inventories are drift.
 
+## Primary focus after navigation (JOV-16975)
+
+After client-side shell navigation, `AuthShell` focuses each route's declared
+**primary-focus target** when policy allows. This is **not** focus-return after
+modals (owned under JOV-16948 audit / Summer) and does **not** change focus-ring
+tokens or `focus-ring-themed` usage.
+
+- Registry: `apps/web/data/surfaceIa/registry.json` → `primaryFocus` (route →
+  target id).
+- Resolver and hook: `lib/app-shell/primary-focus-registry.ts`,
+  `useAppShellPrimaryFocus`.
+- DOM: `data-primary-focus-target="<id>"` on the focusable control.
+- Never autofocus `data-destructive` controls.
+- Skip text fields on coarse pointer (no unasked mobile keyboard per HIG).
+- Focus uses `preventScroll` for reduced-motion-friendly behavior.
+
+| Route | `primaryFocusTarget` | Owner |
+|---|---|---|
+| `/app/chat` (prefix) | `chat-composer-input` | `chat-composer-copy` → `ChatInput` textarea |
+
+Reference: `G then T` → `/app/chat` → composer is `document.activeElement`
+(guardrail in `useAppShellPrimaryFocus.test.tsx`).
+
 ## Guardrails
 
 `JOV-INV-047` (`pnpm design:shell-ia:check`) enforces this page:
@@ -257,6 +310,8 @@ invent a fourth Profile taxonomy. Vocabulary: [`docs/marketing/LANGUAGE.md`](../
    with `pnpm design:shell-ia:update`.
 4. Ad-hoc sub-navigation (a plate-rail segment control in an app route) is
    ratcheted the same way.
+5. Primary-focus registry targets are present in their owner sources and stay
+   wired in `primary-focus-registry.ts`.
 
 It extends the layout guard (`scripts/layout-guard-pen-contracts.mjs`) import
 walker and sits beside the ui-feel ratchet and the art-direction invariants. It

@@ -1,5 +1,8 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
+import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
 const stories = [
   [
@@ -74,6 +77,14 @@ const stories = [
     'dashboard-organisms-liquidglassmenu-states--long-content-labels',
   ],
   [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
+    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.stories.tsx',
+    'dashboard-releases-releasefilterdropdown--keyboard-focus',
+  ],
+  [
     'dashboard/organisms/SettingsTouringSection.tsx',
     'dashboard-organisms-settingstouringsection-states--partial',
   ],
@@ -139,9 +150,16 @@ const stories = [
     'features-onboarding-message-recovery-row--retry-after-wait',
   ],
 ];
-// Route pages and fan-facing templates outside components/features, keyed by
-// repo path; their stories live in apps/web/.storybook/stories.
+// Stories outside components/features, keyed by repository path.
 const pageStories = [
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
+  [
+    'apps/web/components/molecules/filters/TableFilterDropdown.stories.tsx',
+    'molecules-filters-tablefilterdropdown--keyboard-focus',
+  ],
   [
     'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
     'internal-chatuiplayground--catalog',
@@ -175,18 +193,8 @@ storyRoutes.set(
   storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
-const richTextEditorRoute =
-  '/iframe.html?id=organisms-richtexteditor--document&viewMode=story';
-for (const file of [
-  'components/organisms/RichTextEditor.module.css',
-  'components/organisms/RichTextEditor.stories.tsx',
-  'components/organisms/RichTextEditor.tsx',
-  'lib/rich-text/document.ts',
-  'lib/rich-text/editor-commands.ts',
-  'lib/rich-text/extensions.ts',
-]) {
-  storyRoutes.set(`apps/web/${file}`, richTextEditorRoute);
-}
+for (const [file, route] of interactionStoryRoutes)
+  storyRoutes.set(file, route);
 
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
@@ -197,8 +205,15 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
 }
 
+storyRoutes.set(
+  'apps/web/lib/queries/useOvieListsQuery.ts',
+  '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
+);
+
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+registerDesignReviewInboxStoryRoutes(storyRoutes);
+
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
@@ -291,18 +306,16 @@ for (const file of [
   storyRoutes.set(file, chartConsumersRoute);
 }
 
-// The company Growth Board uses an operator-only route. Render its populated
-// read-only state at both capture viewports using the same table component.
-const growthBoardRoute =
-  '/iframe.html?id=admin-growth-board--desktop&viewMode=story';
+const faceApprovalTaskStory =
+  '/iframe.html?id=features-dashboard-release-tasks-releasetaskrow--face-approval-review&viewMode=story';
 for (const file of [
-  'apps/web/app/app/(shell)/admin/growth/page.tsx',
-  'apps/web/components/features/admin/growth-board/GrowthBoard.tsx',
-  'apps/web/components/features/admin/growth-board/GrowthBoard.stories.tsx',
-  'apps/web/lib/growth/company-board.server.ts',
+  'apps/web/lib/release-tasks/default-template.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskRow.stories.tsx',
 ]) {
-  storyRoutes.set(file, growthBoardRoute);
+  storyRoutes.set(file, faceApprovalTaskStory);
 }
+
+registerGrowthStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =
@@ -332,6 +345,11 @@ for (const file of [
     '/iframe.html?id=shell-audiobar--volume&viewMode=story'
   );
 }
+
+storyRoutes.set(
+  'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
+  '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
+);
 
 const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
 const documentsStory =

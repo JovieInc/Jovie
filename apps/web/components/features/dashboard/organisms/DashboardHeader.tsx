@@ -35,8 +35,6 @@ export interface DashboardHeaderProps {
   readonly className?: string;
 }
 
-const MOBILE_HEADER_PADDING = 'px-4 pb-2 pt-3';
-
 function HeaderTitle({
   usesSectionTitleLayout,
   currentLabel,
@@ -127,8 +125,8 @@ export function DashboardHeader({
           data-electron-drag-region='true'
           className={cn(
             'relative flex w-full items-center gap-2',
-            MOBILE_HEADER_PADDING,
-            'sm:h-(--app-shell-header-height) sm:px-(--app-shell-header-padding-x) sm:py-0'
+            'h-(--app-shell-header-height) min-h-(--app-shell-header-height)',
+            'px-4 py-0 sm:px-(--app-shell-header-padding-x)'
           )}
         >
           {leading ? (
@@ -151,11 +149,11 @@ export function DashboardHeader({
             </div>
           ) : null}
           <div
-            className='flex min-w-0 flex-1 items-center gap-2 tracking-[-0.012em]'
+            className='relative flex min-w-0 flex-1 items-center gap-2 tracking-[-0.012em]'
             data-search-active={isSearchActive ? 'true' : 'false'}
           >
             <div
-              className='order-first flex min-w-0 flex-1 items-center gap-2'
+              className='flex min-w-0 flex-1 items-center gap-2 sm:max-w-1/2'
               data-testid='dashboard-header-title-slot'
             >
               {commandPaletteHeader ? (
@@ -175,15 +173,18 @@ export function DashboardHeader({
               )}
             </div>
             {showInlineSearch ? (
-              <div className='ml-auto flex min-w-0 shrink-0 items-center justify-start p-0.5 max-sm:w-app-control-sm sm:ml-1.5'>
-                {searchSurface}
+              <div
+                data-testid='dashboard-header-search-slot'
+                data-search-centered-top='true'
+                className='pointer-events-none absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center p-0.5 max-sm:w-app-control-sm'
+              >
+                <div className='pointer-events-auto flex items-center justify-center'>
+                  {searchSurface}
+                </div>
               </div>
             ) : null}
-            {/* The control must remain visually after title/search even if a
-                caller's wrapper changes DOM order. Its fixed footprint prevents
-                search or rail state from shifting the workspace title. */}
             <div
-              className='order-last flex h-7 w-7 shrink-0 items-center justify-center'
+              className='ml-auto flex h-7 w-7 shrink-0 items-center justify-center'
               data-testid='dashboard-header-rail-slot'
             >
               {railToggle}
@@ -193,8 +194,8 @@ export function DashboardHeader({
             <div
               data-shell-primary-action=''
               className={cn(
-                'ml-auto flex items-center gap-1',
-                'max-sm:[&_button]:h-8 max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-4 max-sm:[&_button>svg]:w-4'
+                'ml-auto flex shrink-0 items-center gap-1',
+                'max-sm:[&_button]:h-app-control-sm max-sm:[&_button]:max-h-app-control-sm max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-3.5 max-sm:[&_button>svg]:w-3.5'
               )}
             >
               {action}

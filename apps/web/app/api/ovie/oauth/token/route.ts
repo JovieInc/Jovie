@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getOvieOAuthIssuer, ovieIssuerSecret } from '@/lib/ovie/mcp/oauth';
+import { OvieOAuthStorageUnavailableError } from '@/lib/ovie/mcp/oauth-grant-store';
+import { getDurableOvieOAuthIssuer } from '@/lib/ovie/mcp/oauth-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,11 +11,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     : ((await request.json().catch(() => ({}))) as Record<string, string>);
 
   const grantType = params.grant_type ?? 'authorization_code';
-  const issuer = getOvieOAuthIssuer(ovieIssuerSecret());
+  const issuer = getDurableOvieOAuthIssuer();
 
   try {
     if (grantType === 'refresh_token') {
-      const issued = issuer.refreshAccessToken({
+      const issued = await issuer.refreshAccessToken({
         refreshToken: params.refresh_token ?? '',
         clientId: params.client_id ?? '',
       });
@@ -26,7 +27,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         { status: 400 }
       );
     }
-    const issued = issuer.exchangeToken({
+    const issued = await issuer.exchangeToken({
       clientId: params.client_id ?? '',
       redirectUri: params.redirect_uri ?? '',
       code: params.code ?? '',
@@ -34,6 +35,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
     return NextResponse.json(issued);
   } catch (error) {
+    if (error instanceof OvieOAuthStorageUnavailableError) {
+      return NextResponse.json(
+        { error: 'temporarily_unavailable' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: 'invalid_grant', error_description: String(error) },
       { status: 400 }

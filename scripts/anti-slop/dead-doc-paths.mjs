@@ -9,11 +9,20 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeSkillFolderHash } from '../skill-governance-guard.mjs';
+import {
+  assertReferenceContract,
+  REFERENCE_PACKS,
+} from '../skill-packs/contract.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '../..');
 export const BASELINE_PATH = join(HERE, 'dead-doc-paths.baseline.json');
 const DOC = /^(?:docs|canon|\.claude\/rules)\/.+\.md$|^[^/]+\.md$/u;
+const OWNED_ROUTER = '.claude/skills/vercel-ecosystem/SKILL.md';
+const UPSTREAM_ROOTS = Object.values(REFERENCE_PACKS).map(
+  pack => `${pack.localPath}/`
+);
 /** Dated history, not instructions: old paths there are expected. */
 const HISTORY = /(?:^|\/)CHANGELOG\.md$/u;
 const LINK = /\]\(([^)\s]+)\)/gu;
@@ -53,6 +62,25 @@ export function deadRefs(root, file, text) {
   return dead;
 }
 
+function verifiedUpstreamReferences(root) {
+  try {
+    const lock = JSON.parse(
+      readFileSync(join(root, 'skills-lock.json'), 'utf8')
+    );
+    const errors = assertReferenceContract({
+      root,
+      lock,
+      computeSkillFolderHash,
+    });
+    // Upstream examples and relative links describe their source repository.
+    // Exempt only the exact pinned roots after provenance, hashes and scope
+    // pass. Invalid or missing configuration leaves every file checked.
+    return errors.length === 0 ? UPSTREAM_ROOTS : [];
+  } catch {
+    return [];
+  }
+}
+
 export function scan(root = REPO_ROOT) {
   const files = execFileSync('git', ['ls-files', '-z'], {
     cwd: root,
@@ -60,9 +88,17 @@ export function scan(root = REPO_ROOT) {
     maxBuffer: 256 * 1024 * 1024,
   })
     .split('\0')
-    .filter(file => DOC.test(file) && !HISTORY.test(file));
+    .filter(
+      file => (DOC.test(file) || file === OWNED_ROUTER) && !HISTORY.test(file)
+    );
+  const upstream = files.some(file =>
+    UPSTREAM_ROOTS.some(prefix => file.startsWith(prefix))
+  )
+    ? verifiedUpstreamReferences(root)
+    : [];
   const counts = {};
   for (const file of files) {
+    if (upstream.some(prefix => file.startsWith(prefix))) continue;
     let text;
     try {
       text = readFileSync(join(root, file), 'utf8');

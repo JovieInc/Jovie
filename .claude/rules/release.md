@@ -191,13 +191,14 @@ When evidence is incomplete, keep remediation running until the relevant machine
    A PR the queue ejected for failed checks must not be re-enqueued at the same
    head: push a repair first. Re-enqueuing a rejected head poisons and rebuilds
    every merge group behind it (JOV-6620).
-   Never pass `jump: true` to `enqueuePullRequest`, and never dequeue and
-   re-enqueue to change a PR's position. A jump restarts every merge group
-   already building, so its CI starts over. On 2026-10-31, agents jumped 8
-   `compounding` PRs in 24 minutes and no group finished in that window. Only
-   `merge-queue-green-enroll.yml` jumps, under its `MAX_JUMPED` and
-   `JUMP_BATCH_S` limits. If a fix has to land first, ask the queue owner;
-   do not jump it yourself.
+   Never pass `jump: true` to `enqueuePullRequest` yourself, and never dequeue
+   and re-enqueue to change a PR's position. A jump restarts merge groups already
+   building, so CI starts over. On 2026-10-31, unbounded agent jumps stalled the
+   queue. Only `merge-queue-green-enroll.yml` may jump, under
+   `scripts/lib/compounding-queue-jump.mjs` (`MAX_JUMPED` 2 per `JUMP_BATCH_S`
+   3600s, anti-starvation, eligibility checks; `main-red-revert` exempt from the
+   cap). If a fix has to land first, label it `compounding` and let Green Enroll
+   admit it; do not jump it yourself.
    Do not wait for the retired Auto-Enroll controller. GitHub owns required
    checks, native queue groups, and final merge; do not bypass them.
    Do not add, read, or retain the retired `merge-queue` label; authoritative

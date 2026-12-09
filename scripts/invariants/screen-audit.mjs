@@ -21,7 +21,9 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { upsertLinearIssueByTitleFingerprint } from '../lib/linear-issue-intake.mjs';
 import {
   readAssuranceMatrix,
   uiEvidenceRequirements,
@@ -333,18 +335,46 @@ async function main() {
     process.stdout.write(`${JSON.stringify(plans, null, 2)}\n`);
     return;
   }
-  const { upsertLinearIssueByTitleFingerprint } = await import(
-    '../lib/linear-issue-intake.mjs'
-  );
+  await fileScreenAuditFindings(plans);
+}
+
+const MAX_LINEAR_COOLDOWN_WAIT_MS = 5 * 60_000;
+
+/**
+ * @param {ReturnType<typeof remediationPlans>} plans
+ * @param {{
+ *   upsert?: (input: ReturnType<typeof remediationPlans>[number] & {createStateName: string, reopenTerminal: boolean}) => Promise<{ok: boolean, reason?: string, resetAt?: number}>,
+ *   now?: () => number,
+ *   wait?: (ms: number) => Promise<void>,
+ * }} [options]
+ */
+export async function fileScreenAuditFindings(
+  plans,
+  {
+    upsert = upsertLinearIssueByTitleFingerprint,
+    now = Date.now,
+    wait = delay,
+  } = {}
+) {
+  let retried = false;
   for (const plan of plans) {
-    const result = await upsertLinearIssueByTitleFingerprint({
-      ...plan,
-      createStateName: 'Todo',
-      reopenTerminal: true,
-    });
-    if (!result?.ok)
+    const input = { ...plan, createStateName: 'Todo', reopenTerminal: true };
+    let result = await upsert(input);
+    if (result.reason === 'linear_rate_limited' && !retried) {
+      const waitMs = Math.max(0, (result.resetAt ?? NaN) - now());
+      // Keep one bounded wait per sweep and honor Linear's reset deadline.
+      if (waitMs <= MAX_LINEAR_COOLDOWN_WAIT_MS) {
+        retried = true;
+        console.log(
+          `[screen-audit] ${plan.fingerprint}: Linear rate limited, retrying in ${waitMs} ms`
+        );
+        await wait(waitMs);
+        result = await upsert(input);
+      }
+    }
+    if (!result.ok)
       throw new Error(
-        `${plan.fingerprint}: ${result?.reason || 'linear_upsert_failed'}`
+        `${plan.fingerprint}: ${result.reason || 'linear_upsert_failed'}`
       );
     console.log(`[screen-audit] filed ${plan.fingerprint}`);
   }

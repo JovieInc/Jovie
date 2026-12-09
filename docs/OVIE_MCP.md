@@ -19,13 +19,13 @@ Test: unauthenticated `initialize` -> 401; an OAuth founder bearer can list and 
 
 ## OAuth TTLs and refresh (MCP clients)
 
-Discovery at `/.well-known/oauth-authorization-server/api/ovie/oauth` advertises `grant_types_supported: authorization_code` and `refresh_token`.
+Discovery at `/.well-known/oauth-authorization-server/api/ovie/oauth` advertises `grant_types_supported: authorization_code` and `refresh_token`, plus the `/api/ovie/oauth/revoke` revocation endpoint.
 
 | Token | TTL | Notes |
 |-------|-----|--------|
 | Access | 1 hour | HMAC-signed bearer; same shape as lander tokens |
-| Refresh | 30 days | HMAC-signed; **rotates on every refresh** |
-| Auth code | 5 minutes | Single PKCE exchange |
+| Refresh | 30 days | HMAC-signed; **rotates on every refresh**; predecessor reuse revokes the family |
+| Auth code | 5 minutes | Single, durably consumed PKCE exchange |
 
 **Root cause of 15-minute disconnects:** access tokens previously expired in 15 minutes with no `refresh_token` grant, so ChatGPT and Cursor MCP clients could not renew and fell back to manual `mcp_auth`.
 
@@ -36,7 +36,17 @@ Discovery at `/.well-known/oauth-authorization-server/api/ovie/oauth` advertises
 3. Before access expiry, `POST /api/ovie/oauth/token` with `grant_type=refresh_token`, `refresh_token`, and `client_id` (form-urlencoded or JSON, same as code exchange).
 4. Response includes a new `access_token`, a **new** `refresh_token`, and `expires_in` (3600). Replace the stored refresh token with the rotated value.
 
-Founder gate is unchanged: only founders receive codes and tokens; refresh claims require `admin: true`.
+Founder gate is unchanged: only founders receive codes and tokens. User refreshes recheck the current database admin role before atomically rotating the durable family. Secret-minted offline grants are explicitly machine-scoped.
+
+To disconnect a client, `POST /api/ovie/oauth/revoke` with its `token` and `client_id` (form-urlencoded or JSON). Revocation invalidates the complete refresh-token family and returns the same success response for active, stale, or unknown tokens.
+
+### Reauthorize older grants
+
+Refresh tokens issued before rotation was enabled return `invalid_grant` on the
+next refresh. Reconnect the MCP integration and complete founder OAuth again to
+obtain a new token pair. For a client configured with an offline bootstrap grant,
+mint a new pair using the command below and replace the client's stored
+credentials.
 
 ### Cursor cloud agents and ChatGPT
 

@@ -28,6 +28,8 @@ export interface SidebarHeaderActionsProps {
   readonly showActions: boolean;
   readonly headerOwnsCollapsedToggle: boolean;
   readonly inboxNavigation?: InboxNavigationAvailability;
+  /** Electron Pen rail: inbox bell is on DesktopTitlebar; keep a text Home link here. */
+  readonly titlebarOwnsBell?: boolean;
 }
 
 /**
@@ -41,28 +43,38 @@ export function SidebarHeaderActions({
   showActions,
   headerOwnsCollapsedToggle,
   inboxNavigation,
+  titlebarOwnsBell = false,
 }: SidebarHeaderActionsProps) {
   const isDesktop = useIsElectronRuntime();
   const { state, isMobile, isPreview, open: pinned } = useSidebar();
   const chromeHidden = state === 'closed' && !isMobile;
 
+  const bellInTitlebar = penRail && isDesktop;
+  const showSidebarInbox = showActions && (!bellInTitlebar || titlebarOwnsBell);
+
   return (
     <>
-      {showActions ? (
+      {showSidebarInbox ? (
         <RailStagedContent
           hidden={chromeHidden}
           className={cn(
             'flex shrink-0 items-center',
             SIDEBAR_HEADER_ACTIONS_GAP_CLASS,
-            penRail && 'sidebar-pen-header-bell'
+            penRail &&
+              (titlebarOwnsBell
+                ? 'sidebar-pen-header-home'
+                : 'sidebar-pen-header-bell')
           )}
           data-sidebar-header-actions='true'
         >
           <SidebarInboxLink
             availability={inboxNavigation}
             qualified={penRail}
+            textHome={titlebarOwnsBell}
           />
-          {penRail ? null : <HeaderSearchSurfaceFromContext compact />}
+          {penRail || titlebarOwnsBell ? null : (
+            <HeaderSearchSurfaceFromContext compact />
+          )}
         </RailStagedContent>
       ) : null}
       {isDesktop ? null : (

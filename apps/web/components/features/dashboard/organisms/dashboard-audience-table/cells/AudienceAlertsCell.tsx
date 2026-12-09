@@ -2,10 +2,9 @@
 
 // @coverage-via apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceAlertsCell.test.tsx
 
-import { Bell } from 'lucide-react';
+import { StackableBadgeGroup } from '@jovie/ui';
+import { Bell, Mail, MessageSquare } from 'lucide-react';
 import { memo } from 'react';
-import { Tooltip } from '@/components/shell/Tooltip';
-import { cn } from '@/lib/utils';
 import type { AudienceAlertChannel, AudienceMember } from '@/types';
 
 export interface AudienceAlertsCellProps {
@@ -18,26 +17,11 @@ const CHANNEL_LABEL: Record<AudienceAlertChannel, string> = {
   push: 'Web push',
 };
 
-const CHANNEL_LETTER: Record<AudienceAlertChannel, string> = {
-  sms: 'S',
-  email: 'E',
-  push: 'W',
-};
-
-function ChannelChip({ channel }: { readonly channel: AudienceAlertChannel }) {
-  const label = `${CHANNEL_LABEL[channel]} alerts active`;
-  return (
-    <Tooltip label={label} side='top'>
-      <span
-        className='inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-success/20 text-3xs font-bold tabular-nums tracking-tight text-success ring-1 ring-inset ring-success/40'
-        aria-label={label}
-        role='img'
-      >
-        {CHANNEL_LETTER[channel]}
-      </span>
-    </Tooltip>
-  );
-}
+const CHANNEL_MARK = {
+  sms: MessageSquare,
+  email: Mail,
+  push: Bell,
+} satisfies Record<AudienceAlertChannel, typeof Bell>;
 
 /**
  * Renders the audience member's alert state, sourced from denormalized
@@ -55,20 +39,31 @@ export const AudienceAlertsCell = memo(function AudienceAlertsCell({
     return <span className='sr-only'>No alerts</span>;
   }
 
-  const tooltip = `Alerts on: ${channels.map(c => CHANNEL_LABEL[c]).join(', ')}`;
+  const label = `Alerts on: ${channels.map(channel => CHANNEL_LABEL[channel]).join(', ')}`;
 
   return (
-    <output className='inline-flex items-center gap-1' aria-label={tooltip}>
-      <Tooltip label={tooltip} side='top'>
-        <Bell
-          className={cn('h-3.5 w-3.5 text-success fill-success/30')}
-          strokeWidth={2}
-          aria-hidden='true'
-        />
-      </Tooltip>
-      {channels.map(channel => (
-        <ChannelChip key={channel} channel={channel} />
-      ))}
-    </output>
+    <StackableBadgeGroup
+      ariaLabel={label}
+      title={label}
+      maxVisible={2}
+      onClick={event => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('button, [role="dialog"]')
+        ) {
+          event.stopPropagation();
+        }
+      }}
+      onKeyDown={event => event.stopPropagation()}
+      className='w-full'
+      items={channels.map(channel => {
+        const Mark = CHANNEL_MARK[channel];
+        return {
+          id: channel,
+          label: CHANNEL_LABEL[channel],
+          icon: <Mark className='size-3' />,
+        };
+      })}
+    />
   );
 });

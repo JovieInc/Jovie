@@ -66,7 +66,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   resolve-target:
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' }}
     name: Resolve landed production target
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -843,7 +852,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: node scripts/lib/prod-cert-preview-target.mjs
 
   # Checkout's Stripe TEST route has a fixed staging URL. Both certification
@@ -949,7 +958,7 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           GOLDEN_PATH_REQUIRED: '1'
           GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
           FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
@@ -1082,7 +1091,7 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           GOLDEN_PATH_REQUIRED: '1'
           GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
           FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
@@ -1666,6 +1675,18 @@ jobs:
           fi
           exit "$status"
 
+      - name: Record production Pen eval cases
+        if: ${{ !cancelled() }}
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: |
+          receipt="${RUNNER_TEMP}/pen-golden-path/receipt.json"
+          certification="${RUNNER_TEMP}/prod-cert-receipts.json"
+          if [ -s "$receipt" ] && [ -s "$certification" ]; then
+            node scripts/design/pen-eval-ledger.mjs "$receipt" "$certification" \
+              "$EXPECTED_COMMIT_SHA" "${RUNNER_TEMP}/pen-eval-ledger.jsonl"
+          fi
+
       # Design loop stage 2b: the top surface with no locked Pen frame becomes a
       # redesign request folder (docs/design-system/DESIGN_LOOP.md). Files only:
       # the Pen driver on the Mac takes it under its own writer lease.
@@ -1688,6 +1709,7 @@ jobs:
           path: |
             ${{ runner.temp }}/prod-cert-receipts.json
             ${{ runner.temp }}/design-loop-queue.json
+            ${{ runner.temp }}/pen-eval-ledger.jsonl
             ${{ runner.temp }}/design-loop/
           retention-days: 30
           if-no-files-found: ignore
@@ -1758,7 +1780,7 @@ jobs:
   remediation:
     name: File post-deploy probe remediation
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true') }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -1817,7 +1839,7 @@ jobs:
   notify-failure:
     name: Alert on post-deploy probe failure
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -103,7 +103,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'sources-of-truth',
     name: 'sources-of-truth map',
     command: 'node scripts/sources-of-truth.mjs',
-    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md)|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
+    when: /^(?:canon\/(?:sources-of-truth\.json|SOURCES_OF_TRUTH\.md|PRODUCT\.md$|POSITIONING\.md$)|docs\/PRODUCT_CAPABILITIES\.md$|\.claude\/rules\/source-of-truth\.md|scripts\/(?:lib\/)?sources-of-truth|apps\/web\/lib\/(?:config\/plan-prices|entitlements\/registry|analytics\/data-retention)|ops\/registry\/)/,
     covers: ['scripts/sources-of-truth.mjs'],
   },
   {
@@ -225,6 +225,10 @@ export const NOT_LOCAL = Object.freeze([
       'needs the merged tree; agent-context guard covers the size locally',
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
+  {
+    match: 'node scripts/agent-context/first-attempt-invariants.mjs',
+    reason: 'advisory PR event metric; agent-context tests exercise it locally',
+  },
   {
     match: 'design-frontend-skill-check',
     reason: 'needs the trusted base ref; ships with design changes in CI',

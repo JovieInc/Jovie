@@ -84,7 +84,7 @@ export interface ToolOutputWithAction {
 
 export function isNextStepPayload(
   output: unknown
-): output is NextStepCardPayload {
+): output is NextStepCardPayload & { readonly claimHandle?: string } {
   return (
     typeof output === 'object' &&
     output !== null &&

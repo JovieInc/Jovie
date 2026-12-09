@@ -24,6 +24,8 @@ export const NARROWED_LOCAL = Object.freeze({
     note: 'contracts whose files or direct importers changed; full list deferred to CI',
     deferredToCi:
       'script-contracts full list (CI structural lane runs every contract)',
+    // Large PR branches can touch 100+ contract files; Aff vitest needs headroom.
+    timeoutMs: 900_000,
   },
 });
 

@@ -32,7 +32,7 @@ export function SkipToContent({
         // Visible when focused
         'focus:not-sr-only',
         // Styling when visible
-        'focus:fixed focus:left-4 focus:top-4 focus:z-50',
+        'focus:fixed focus:left-4 focus:top-4 focus:z-skip-link',
         'focus:rounded-md focus:bg-surface-1 focus:px-4 focus:py-2',
         'focus:text-sm focus:text-primary-token focus:shadow-lg',
         'focus-visible:ring-2 focus-visible:ring-accent',

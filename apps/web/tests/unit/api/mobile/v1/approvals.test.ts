@@ -1,9 +1,16 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as GET_EVIDENCE } from '@/app/api/mobile/v1/approvals/[id]/evidence/route';
 import { GET } from '@/app/api/mobile/v1/approvals/route';
 import { APPROVAL_CONTRACT } from '@/lib/approvals/contract';
 import type { QueuedApproval } from '@/lib/approvals/queue';
+import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
+import {
+  summerCardId,
+  summerCardRevision,
+} from '@/lib/ovie/summer-card-digest';
+import type { SummerCard } from '@/lib/ovie/summer-cards';
 
 const mocks = vi.hoisted(() => ({
   resolveProfile: vi.fn(),
@@ -11,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   authorizeFounder: vi.fn(),
   assertPrivacyUnlocked: vi.fn(),
   listOpen: vi.fn(),
+  getSummerCard: vi.fn(),
+  readDesignCandidateImage: vi.fn(),
   captureError: vi.fn(),
 }));
 
@@ -23,6 +32,12 @@ vi.mock('@/lib/ovie/summer-founder-auth', () => ({
 }));
 vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { listOpen: mocks.listOpen },
+}));
+vi.mock('@/lib/ovie/summer-cards.server', () => ({
+  getSummerCard: mocks.getSummerCard,
+}));
+vi.mock('@/lib/ovie/design-candidates.server', () => ({
+  readDesignCandidateImage: mocks.readDesignCandidateImage,
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
 vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
@@ -79,6 +94,13 @@ describe('GET /api/mobile/v1/approvals', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.authorizeFounder.mockReturnValue('forbidden');
     mocks.listOpen.mockResolvedValue([]);
+    vi.spyOn(approvalQueue, 'refill').mockResolvedValue({
+      ran: true,
+      opened: 0,
+      closed: 0,
+      issues: [],
+      failedSources: [],
+    });
   });
 
   it('reads the authenticated recipient and returns only public contract fields in queue order', async () => {
@@ -88,7 +110,6 @@ describe('GET /api/mobile/v1/approvals', () => {
     const request = makeRequest();
     const response = await GET(request);
     const body = await response.json();
-
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('no-store');
     const sessionRequest = mocks.resolveProfile.mock.calls[0]?.[0] as Request;
@@ -97,6 +118,10 @@ describe('GET /api/mobile/v1/approvals', () => {
       'Bearer test-session'
     );
     expect(sessionRequest.headers.has('cookie')).toBe(false);
+    expect(approvalQueue.refill).toHaveBeenCalledExactlyOnceWith(
+      { workspace: 'customer', recipientUserId: 'creator-1' },
+      { force: true }
+    );
     expect(mocks.listOpen).toHaveBeenCalledExactlyOnceWith({
       workspace: 'customer',
       recipientUserId: 'creator-1',
@@ -119,7 +144,6 @@ describe('GET /api/mobile/v1/approvals', () => {
       expect(item).not.toHaveProperty('leaseExpiresAt');
     }
   });
-
   it('refuses browser-only requests before resolving a mobile session', async () => {
     const request = new NextRequest('https://jov.ie/api/mobile/v1/approvals', {
       headers: { Cookie: 'unrelated=browser' },
@@ -211,6 +235,29 @@ describe('GET /api/mobile/v1/approvals', () => {
     }
   );
 
+  it('keeps Pen candidates visible but exposes no native decision action', async () => {
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.listOpen.mockResolvedValue([
+      {
+        ...approval,
+        workspace: 'ov',
+        recipientUserId: 'ov:founder',
+        source: 'summer',
+        payload: {
+          kind: 'taste',
+          idempotencyKey: 'design-loop_promotion_candidate',
+        },
+      },
+    ]);
+    const response = await GET(makeRequest('ov'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      pendingCount: 1,
+      items: [{ id: approval.id, availableDecisions: [] }],
+    });
+  });
+
   it('projects only validated founder image paths through the existing protected route', async () => {
     const buyerScreenshot = {
       screenId: 'web/home',
@@ -286,5 +333,168 @@ describe('GET /api/mobile/v1/approvals', () => {
       error: 'Approvals unavailable',
     });
     expect(mocks.captureError).toHaveBeenCalledOnce();
+  });
+});
+
+describe('GET /api/mobile/v1/approvals/[id]/evidence', () => {
+  const id = '6a08f69d-c445-4e8c-b7dd-f7c73ed2c863';
+  const idempotencyKey = 'design-loop_promotion_candidate';
+  const sourceRef = summerCardId(idempotencyKey);
+  const frame = 'frame-0123456789abcdef';
+  const ref = `https://jov.ie/api/ovie/design-candidates/promotion/candidate/${frame}`;
+  const card = {
+    id: sourceRef,
+    idempotencyKey,
+    kind: 'taste',
+    product: 'jov',
+    title: approval.title,
+    body: 'Review the Pen frame.',
+    recommendation: approval.recommendation,
+    defaultIfSilent: null,
+    recipient: null,
+    amountUsd: null,
+    evidence: [ref],
+    status: 'pending',
+    comment: null,
+    createdAt: approval.createdAt,
+    decidedAt: null,
+    decideBy: '2026-12-08T00:00:00.000Z',
+    defaultDecision: 'reject',
+    resolution: null,
+    feedback: [],
+    feedbackAt: null,
+  } satisfies SummerCard;
+  const revision = summerCardRevision(card);
+  const item: QueuedApproval = {
+    ...approval,
+    id,
+    workspace: 'ov',
+    recipientUserId: 'ov:founder',
+    source: 'summer',
+    sourceRef,
+    revision,
+    payload: card,
+  };
+
+  function read({
+    workspace = 'ov',
+    itemId = id,
+    version = revision,
+    bearer = true,
+  } = {}) {
+    return GET_EVIDENCE(
+      new NextRequest(
+        `https://jov.ie/api/mobile/v1/approvals/${itemId}/evidence?workspace=${workspace}&revision=${version}`,
+        { headers: bearer ? { Authorization: 'Bearer test-session' } : {} }
+      ),
+      { params: Promise.resolve({ id: itemId }) }
+    );
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.resolveProfile.mockResolvedValue({
+      ok: true,
+      context: { clerkUserId: 'founder', sessionId: 'native-session-1' },
+    });
+    mocks.isAdmin.mockResolvedValue(true);
+    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.listOpen.mockResolvedValue([item]);
+    mocks.getSummerCard.mockResolvedValue(card);
+  });
+
+  it('projects a read-only card and streams only its synthetic private PNG without caching', async () => {
+    const list = await GET(makeRequest('ov'));
+    const body = await list.json();
+    expect(body.items[0]).toMatchObject({
+      id,
+      revision,
+      hasProtectedDesignFrame: true,
+      protectedScreenshotPath: null,
+      availableDecisions: [],
+    });
+    expect(JSON.stringify(body)).not.toContain(ref);
+    expect(mocks.readDesignCandidateImage).not.toHaveBeenCalled();
+
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD1sAAAAASUVORK5CYII=',
+      'base64'
+    );
+    mocks.readDesignCandidateImage.mockResolvedValue({
+      stream: new Blob([png]).stream(),
+    });
+    const response = await read();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(png);
+    expect(mocks.listOpen).toHaveBeenLastCalledWith({
+      workspace: 'ov',
+      recipientUserId: 'ov:founder',
+    });
+    expect(mocks.readDesignCandidateImage).toHaveBeenCalledExactlyOnceWith(
+      'promotion',
+      'candidate',
+      frame
+    );
+  });
+
+  it('denies missing bearer, another admin, locked sessions and the customer workspace before a queue read', async () => {
+    expect((await read({ bearer: false })).status).toBe(401);
+    mocks.authorizeFounder.mockReturnValueOnce('forbidden');
+    expect((await read()).status).toBe(403);
+    mocks.assertPrivacyUnlocked.mockRejectedValueOnce(
+      new OviePrivacyLockError('PRIVACY_UNLOCK_REQUIRED', 'Unlock Ovie.')
+    );
+    expect((await read()).status).toBe(403);
+    expect((await read({ workspace: 'customer' })).status).toBe(404);
+    expect(mocks.listOpen).not.toHaveBeenCalled();
+    expect(mocks.readDesignCandidateImage).not.toHaveBeenCalled();
+  });
+
+  it('denies mismatched items, recipient, workspace, closed state and stale revisions', async () => {
+    expect(
+      (await read({ itemId: '7a08f69d-c445-4e8c-b7dd-f7c73ed2c863' })).status
+    ).toBe(404);
+    expect((await read({ version: '0'.repeat(32) })).status).toBe(404);
+    for (const outOfScope of [
+      { ...item, recipientUserId: 'another-recipient' },
+      { ...item, workspace: 'customer' },
+      { ...item, state: 'superseded' },
+    ]) {
+      mocks.listOpen.mockResolvedValueOnce([outOfScope]);
+      expect((await read()).status).toBe(404);
+    }
+    mocks.getSummerCard.mockResolvedValueOnce({ ...card, status: 'approved' });
+    expect((await read()).status).toBe(404);
+    expect(mocks.readDesignCandidateImage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ref.replace('jov.ie', 'example.test'),
+    ref.replace('/candidate/', '/held-out/'),
+    ref.replace('/frame-', '/render-'),
+    `${ref}?token=held-out`,
+  ])(
+    'denies a held-out evidence ref (%s) without reading Blob',
+    async heldOut => {
+      const payload = { ...card, evidence: [heldOut] };
+      const version = summerCardRevision(payload);
+      mocks.listOpen.mockResolvedValue([
+        { ...item, revision: version, payload },
+      ]);
+      mocks.getSummerCard.mockResolvedValue(payload);
+      expect((await read({ version })).status).toBe(404);
+      expect(mocks.readDesignCandidateImage).not.toHaveBeenCalled();
+    }
+  );
+
+  it('denies a queued frame ref that is absent from the current source', async () => {
+    const unrelatedRef = ref.replace(frame, 'frame-fedcba9876543210');
+    mocks.listOpen.mockResolvedValue([
+      { ...item, payload: { ...card, evidence: [unrelatedRef] } },
+    ]);
+    expect((await read()).status).toBe(404);
+    expect(mocks.readDesignCandidateImage).not.toHaveBeenCalled();
   });
 });

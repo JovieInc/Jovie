@@ -5,10 +5,7 @@ import {
   canonicalSidebarNavigation,
   primaryNavigation,
 } from '@/components/features/dashboard/dashboard-nav/config';
-import {
-  OPERATOR_NAV_ITEMS,
-  OPERATOR_NAV_SECTIONS,
-} from '@/components/organisms/operator-navigation';
+import { OPERATOR_NAV_ITEMS } from '@/components/organisms/operator-navigation';
 import {
   ADMIN_NAV_REGISTRY,
   ADMIN_PRIMARY_WORKSPACE_IDS,
@@ -17,6 +14,12 @@ import {
 } from '@/constants/admin-navigation';
 import { APP_ROUTES } from '@/constants/routes';
 import { resolveAppShellModeFromPathname } from '@/lib/app-shell/mode';
+import {
+  resolveShellSidebarCanonicalNavigation,
+  resolveShellSidebarFollowUpNavigation,
+  SHELL_SIDEBAR_PRIMARY_SLOT_IDS,
+  shellSidebarIaStructure,
+} from '@/lib/app-shell/sidebar-ia';
 
 const DASHBOARD_NAV_ROOT = resolve(
   process.cwd(),
@@ -64,29 +67,31 @@ describe('exclusive customer vs OV navigation', () => {
     expect(customerHrefs.filter(href => adminHrefs.includes(href))).toEqual([]);
   });
 
-  it('renders OV nav as the admin registry only', () => {
-    expect(OPERATOR_NAV_ITEMS.map(item => item.href)).toEqual(adminHrefs);
-    expect(OPERATOR_NAV_ITEMS.map(item => item.label)).toEqual(
-      ADMIN_NAV_REGISTRY.map(item => item.label)
+  it('mirrors shell sidebar primary slots between customer and OV', () => {
+    const customerStructure = shellSidebarIaStructure('customer');
+    const ovStructure = shellSidebarIaStructure('ov');
+
+    expect(customerStructure.primary).toEqual(ovStructure.primary);
+    expect(customerStructure.primary).toEqual(SHELL_SIDEBAR_PRIMARY_SLOT_IDS);
+    expect(
+      resolveShellSidebarCanonicalNavigation('ov').map(item => item.id)
+    ).toEqual([...SHELL_SIDEBAR_PRIMARY_SLOT_IDS]);
+  });
+
+  it('keeps OV shell destinations off the customer href set', () => {
+    const ovShellHrefs = [
+      ...resolveShellSidebarCanonicalNavigation('ov'),
+      ...resolveShellSidebarFollowUpNavigation('ov'),
+    ].map(item => item.href);
+
+    expect(ovShellHrefs.filter(href => customerHrefs.includes(href))).toEqual(
+      []
     );
     expect(
       OPERATOR_NAV_ITEMS.map(item => item.href).filter(href =>
         customerHrefs.includes(href)
       )
     ).toEqual([]);
-  });
-
-  it("labels the second operator group Company (Tim's swipe, 2026-10-25), keeping its stable id", () => {
-    expect(
-      OPERATOR_NAV_SECTIONS.map(section => [section.id, section.label])
-    ).toEqual([
-      ['home', null],
-      ['business', 'Company'],
-      ['tools', 'Tools'],
-    ]);
-    expect(OPERATOR_NAV_SECTIONS.map(section => section.label)).not.toContain(
-      'Business'
-    );
   });
 
   it('keeps five daily destinations primary with Company and Tools collapsed', () => {

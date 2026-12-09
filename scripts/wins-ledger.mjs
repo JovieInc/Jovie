@@ -3,6 +3,7 @@
 //   validate                 schema + duplicate check
 //   summary [--json]         counts by status and the weekly metric
 //   ingest --pr N [--repo R] append a win from a merged PR "## Win" section
+//   ingest-merge-event       consume an authenticated GitHub pull_request payload from stdin
 //   sync                     refresh PR mergedAt from GitHub
 //   rollup [--write]         weekly investor rollup (docs/metrics/wins-weekly.json)
 //   due                      merged wins still waiting on their after-value
@@ -34,6 +35,7 @@ import {
   measureDueWins,
   parseSummerRuns,
 } from './lib/wins-measure/index.mjs';
+import { ingestWinsMergeEvent } from './lib/wins-merge-event.mjs';
 import {
   listWinsFromStore,
   mergeWins,
@@ -41,6 +43,7 @@ import {
   putMeasureReportToStore,
   putWinsMetricsToStore,
   putWinToStore,
+  WinsStoreUnavailableError,
 } from './lib/wins-store.mjs';
 
 const HEADER = readFileSync(WINS_PATH, 'utf8').split('\n')[0];
@@ -106,6 +109,20 @@ function writeSummary(wins, argv, io) {
 
 export async function main(argv, io = console) {
   const [cmd] = argv;
+  if (cmd === 'ingest-merge-event') {
+    try {
+      io.log(
+        JSON.stringify(
+          await ingestWinsMergeEvent(JSON.parse(readFileSync(0, 'utf8')))
+        )
+      );
+      return 0;
+    } catch (error) {
+      if (!(error instanceof WinsStoreUnavailableError)) throw error;
+      io.error(JSON.stringify({ error: error.code }));
+      return 75;
+    }
+  }
   // receipt/summer-verify --store must merge runtime-store overlays first:
   // measure-due receipts live only in the store, and a ledger-only overwrite
   // would erase them.
@@ -348,7 +365,7 @@ export async function main(argv, io = console) {
     return 0;
   }
   io.error(
-    'usage: wins-ledger.mjs validate|summary|ingest|sync|rollup|due|measure-due|summer-verify|notify|receipt'
+    'usage: wins-ledger.mjs validate|summary|ingest|ingest-merge-event|sync|rollup|due|measure-due|summer-verify|notify|receipt'
   );
   return 2;
 }

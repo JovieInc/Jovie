@@ -71,6 +71,44 @@ const response = (cases: readonly OvieInboxCase[]) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Ovie Inbox', () => {
+  it('clears cached approvals and count when refresh loses operator access', async () => {
+    let operatorAllowed = true;
+    const fetcher = vi.fn(async (url: string) => {
+      if (url === '/api/ovie/inbox') {
+        return operatorAllowed
+          ? response([
+              item,
+              { ...item, id: 'summer:two', title: 'Second decision' },
+            ])
+          : new Response(null, { status: 403 });
+      }
+      return new Response(null, { status: 403 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <OvieInbox caseId={item.id} showQueue />
+      </QueryClientProvider>
+    );
+
+    await screen.findByRole('button', { name: 'Approve' });
+    await userEvent.click(screen.getByText('Browse open cases'));
+    expect(screen.getByRole('list', { name: 'Open Cases' })).toBeVisible();
+    operatorAllowed = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('list', { name: 'Open Cases' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Approve' })
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it('keeps the optional buyer note off ordinary Summer cards', async () => {
     mount(response([item]));
     await screen.findByRole('button', { name: 'Approve' });

@@ -107,6 +107,7 @@ export const APP_ROUTES = {
   ADMIN_OPERATIONS: '/app/ov/operations',
   ADMIN_NEEDS_YOU: '/app/ov/needs-you',
   ADMIN_INBOX: '/app/ov/inbox',
+  ADMIN_DESIGN_REVIEW: '/app/ov/design-review',
   ADMIN_SHIPPING: '/app/ov/shipping',
   ADMIN_PEOPLE: '/app/ov/people',
   ADMIN_GROWTH: '/app/ov/growth',
@@ -166,7 +167,6 @@ export const APP_ROUTES = {
   // System
   UNAVAILABLE: '/unavailable',
   USER_CREATION_ERROR: '/error/user-creation-failed',
-  DESIGN_STUDIO: '/exp/page-builder',
   /** Signed, noindex preview of one content-record version (no auth). */
   CONTENT_PREVIEW: '/content-preview',
   /** Admin Ops HUD — shipper status, KPIs, and live metrics (admin-gated). */
@@ -304,8 +304,7 @@ export function buildSpotifyCatalogConnectionRoute(): string {
     [SPOTIFY_CATALOG_CONNECTION_PARAM]: SPOTIFY_CATALOG_CONNECTION_VALUE,
   });
 
-  // The Spotify connection dialog is still owned by the shell releases route.
-  return `${APP_ROUTES.DASHBOARD_RELEASES}?${params.toString()}`;
+  return `${buildLibraryViewRoute('releases')}&${params.toString()}`;
 }
 
 export function shouldOpenSpotifyCatalogConnection(
@@ -371,7 +370,7 @@ export function buildReleaseTasksRoute(releaseId: string): string {
 }
 
 export function buildReleaseDownloadsRoute(releaseId: string): string {
-  return `${APP_ROUTES.RELEASES}/${encodeURIComponent(releaseId)}/downloads`;
+  return `${APP_ROUTES.DASHBOARD_RELEASES}/${encodeURIComponent(releaseId)}/downloads`;
 }
 
 /** Earnings settings live on the profile pay tab. Shortcuts should open this, not the legacy earnings redirect. */

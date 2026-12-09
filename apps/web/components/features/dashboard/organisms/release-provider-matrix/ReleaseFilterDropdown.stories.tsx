@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ReleaseFilterDropdown } from './ReleaseFilterDropdown';
 
@@ -51,3 +52,28 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const KeyboardFocus: Story = {
+  parameters: { layout: 'fullscreen' },
+  args: {
+    filters: {
+      releaseTypes: ['album'],
+      popularity: ['low'],
+      labels: [
+        'شركة التسجيلات المستقلة Independent Recording Company International Distribution',
+      ],
+    },
+  },
+  render: function KeyboardFocus(args) {
+    const [filters, setFilters] = useState(args.filters);
+    return (
+      <div className='w-full max-w-xl p-4'>
+        <ReleaseFilterDropdown
+          {...args}
+          filters={filters}
+          onFiltersChange={setFilters}
+        />
+      </div>
+    );
+  },
+};

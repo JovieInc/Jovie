@@ -132,7 +132,9 @@ describe('DashboardHeader', () => {
     const searchButton = screen.getByRole('button', { name: 'Search chats' });
 
     expect(title).toHaveClass('min-w-0', 'truncate');
-    expect(searchButton.parentElement).toHaveClass('max-sm:w-app-control-sm');
+    expect(
+      searchButton.closest('[data-testid="dashboard-header-search-slot"]')
+    ).toHaveClass('max-sm:w-app-control-sm');
     expect(
       container.querySelectorAll('[data-testid="dashboard-header"] h1')
     ).toHaveLength(1);
@@ -194,8 +196,11 @@ describe('DashboardHeader', () => {
     const slot = screen.getByTestId('dashboard-header-rail-slot');
     const titleSlot = screen.getByTestId('dashboard-header-title-slot');
     expect(slot).toHaveClass('h-7', 'w-7', 'shrink-0');
-    expect(slot).toHaveClass('order-last');
-    expect(titleSlot).toHaveClass('order-first', 'flex-1');
+    expect(titleSlot).toHaveClass('flex-1');
+    expect(screen.getByTestId('dashboard-header-search-slot')).toHaveAttribute(
+      'data-search-centered-top',
+      'true'
+    );
     expect(slot).toContainElement(
       screen.getByRole('button', { name: 'Show artist profile' })
     );
@@ -248,9 +253,16 @@ describe('DashboardHeader', () => {
     expect(
       container.querySelector('.sm\\:px-\\(--app-shell-header-padding-x\\)')
     ).not.toBeNull();
-    // Layout is unchanged — the desktop row keeps the canonical header height.
-    expect(
-      container.querySelector('.sm\\:h-\\(--app-shell-header-height\\)')
-    ).not.toBeNull();
+  });
+
+  it('applies the canonical header height on the row at every breakpoint', () => {
+    const { container } = render(
+      <DashboardHeader breadcrumbs={[{ label: 'Audience' }]} />
+    );
+
+    const row = container.querySelector('[data-testid="dashboard-header-row"]');
+    expect(row?.className).toContain('h-(--app-shell-header-height)');
+    expect(row?.className).toContain('min-h-(--app-shell-header-height)');
+    expect(row?.className).not.toContain('pt-3');
   });
 });

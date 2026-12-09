@@ -29,7 +29,7 @@ const baseMember: AudienceMember = {
 };
 
 describe('AudienceAlertsCell', () => {
-  it('hides the bell when no active alerts exist', () => {
+  it('hides the alert stack when no active alerts exist', () => {
     render(
       <AudienceAlertsCell
         member={{
@@ -44,7 +44,7 @@ describe('AudienceAlertsCell', () => {
     expect(screen.getByText('No alerts')).toBeInTheDocument();
   });
 
-  it('hides the bell when contact values exist but no confirmed alerts', () => {
+  it('hides the alert stack when contact values exist but no confirmed alerts', () => {
     // Phone/email presence must NOT imply SMS/email alerts.
     render(
       <AudienceAlertsCell
@@ -60,7 +60,7 @@ describe('AudienceAlertsCell', () => {
     expect(screen.queryByLabelText(/Alerts on:/i)).not.toBeInTheDocument();
   });
 
-  it('renders bell + chips for each active channel', () => {
+  it('names the confirmed alert channels in the stack', () => {
     render(
       <AudienceAlertsCell
         member={{
@@ -71,11 +71,11 @@ describe('AudienceAlertsCell', () => {
       />
     );
     expect(screen.getByLabelText(/Alerts on: SMS, Email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/SMS alerts active/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Email alerts active/i)).toBeInTheDocument();
+    expect(screen.getByText('SMS')).toBeInTheDocument();
+    expect(screen.getByText('Email')).toBeInTheDocument();
   });
 
-  it('renders W chip for web push alerts', () => {
+  it('labels web push alerts', () => {
     render(
       <AudienceAlertsCell
         member={{
@@ -86,7 +86,7 @@ describe('AudienceAlertsCell', () => {
       />
     );
     expect(
-      screen.getByLabelText(/Web push alerts active/i)
+      screen.getByRole('group', { name: 'Alerts on: Web push' })
     ).toBeInTheDocument();
   });
 });

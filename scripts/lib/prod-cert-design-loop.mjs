@@ -104,10 +104,10 @@ Production golden-path certification, "looks good" lens, served build \`${sha}\`
 ${rows.join('\n')}
 ${matching.length ? `\nMatching: ${matching.join(', ')}.\n` : ''}
 ## Why it matters
-Pen is the master design (DESIGN.md). A green step ships; its look is fixed right after, without blocking deploys.
+Ship invariants-first (\`docs/design-system/INVARIANTS_TO_CODE.md\`). A green functional step ships; optional look parity runs after, without blocking deploys.
 
 ## The loop
-Follow docs/design-system/PEN_MATCH_LOOP.md: load the locked frame with \`pnpm design:pen-refs\`, fix one surface per PR, prove the match with \`pnpm design:pen-diff\` before publishing, and never promote a change that lowers another surface's match. A surface with no locked frame goes to Tim as a lock request, not a code guess.
+When bindings exist, follow docs/design-system/PEN_MATCH_LOOP.md: \`pnpm design:pen-refs --require-lock\`, one surface per PR, \`pnpm design:pen-diff\` for parity fixes. Surfaces without a lock: track in Linear; do not block invariant-first code on Pen.
 
 ## Acceptance criteria or triage question
 Every surface above matches its locked Pen frame. The next production certification run where every judged surface passes \`pen.matches-production\` closes this issue.

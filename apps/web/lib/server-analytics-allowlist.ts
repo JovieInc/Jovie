@@ -74,7 +74,7 @@ export const ENUM_PROPERTY_VALUES: Readonly<
 > = {
   card_placement: new Set(LIMITED_DROP_CARD_PLACEMENTS),
   channel: new Set(['email', 'sms']),
-  client: new Set(['web', 'ios', 'electron']),
+  client: new Set(['web', 'ios', 'macos', 'electron']),
   contract_version: new Set([LIMITED_DROP_FUNNEL_CONTRACT_VERSION]),
   intent: new Set(['sign_in', 'sign_up']),
   method: new Set(['email_link', 'dashboard', 'api', 'dropdown']),

@@ -46,3 +46,18 @@ export const MultiDisc: Story = {
     trackNumber: 5,
   },
 };
+
+export const Editable: Story = {
+  args: {
+    variant: 'drawer',
+    editor: {
+      tags: {
+        artists: { value: ['Maya Vale'], source: 'file_tags' },
+        genre: { value: 'House', source: 'apple_music' },
+        bpm: { value: 124, source: 'measured' },
+        key: { value: 'C minor', source: 'user' },
+      },
+      commit: () => undefined,
+    },
+  },
+};

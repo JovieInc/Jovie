@@ -3,6 +3,15 @@ import Network
 import SwiftUI
 
 #if DEBUG
+enum MacApprovalNavigationButton: Hashable {
+  case previous
+  case next
+}
+
+extension EnvironmentValues {
+  @Entry var observeMacApprovalNavigationFrame: ((MacApprovalNavigationButton, CGRect) -> Void)? = nil
+}
+
 enum MacApprovalPreviewFixture {
   @MainActor
   static func seeded(_ workspace: MobileWorkspaceMode) -> MacApprovalPreviewState {
@@ -49,11 +58,13 @@ struct MacApprovalPreview: View {
     state: MacApprovalPreviewState,
     page: Page = .home,
     readApprovals: @escaping @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation,
-    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data
+    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data,
+    submitDecision: MacApprovalSubmitDecision? = nil
   ) {
     owner = ObjectIdentifier(state)
     presentation = MacApprovalPresentation(
-      state: state, page: page, readApprovals: readApprovals, readEvidence: readEvidence
+      state: state, page: page, readApprovals: readApprovals, readEvidence: readEvidence,
+      submitDecision: submitDecision
     )
   }
 
@@ -88,7 +99,9 @@ private struct MacApprovalPresentation: View {
   @State private var drafts: [MobileWorkspaceMode: String] = [:]
   private let readApprovals: @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation
   private let readEvidence: @MainActor (MacApprovalEvidenceKey) async throws -> Data
+  private let submitDecision: MacApprovalSubmitDecision?
   #if DEBUG
+  @Environment(\.observeMacApprovalNavigationFrame) private var observeNavigationFrame
   private var showsFixtureControls = false
   #endif
 
@@ -97,13 +110,15 @@ private struct MacApprovalPresentation: View {
     page: Page = .home,
     evidence: MacApprovalEvidence? = nil,
     readApprovals: @escaping @MainActor (MobileWorkspaceMode) async throws -> MacApprovalPreviewObservation,
-    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data
+    readEvidence: @escaping @MainActor (MacApprovalEvidenceKey) async throws -> Data,
+    submitDecision: MacApprovalSubmitDecision? = nil
   ) {
     _state = State(initialValue: state)
     _evidence = State(initialValue: evidence ?? MacApprovalEvidence())
     _page = State(initialValue: page)
     self.readApprovals = readApprovals
     self.readEvidence = readEvidence
+    self.submitDecision = submitDecision
   }
 
   #if DEBUG
@@ -143,9 +158,9 @@ private struct MacApprovalPresentation: View {
           #endif
         }
         HStack {
-          Text(statusText)
+          Text(state.decisionError ?? (state.isDeciding ? "Recording decision…" : statusText))
           Spacer()
-          if state.status == .stale || state.status == .unavailable {
+          if state.status == .stale || state.status == .unavailable || state.status == .restricted {
             Button("Retry", action: refreshApprovals)
               .buttonStyle(.plain)
           }
@@ -154,11 +169,8 @@ private struct MacApprovalPresentation: View {
         .foregroundStyle(JovieColor.textSecondary)
         .frame(height: 22)
         if page == .home {
-          ScrollView {
-            approvalCard
-              .frame(maxWidth: 620)
-              .frame(maxWidth: .infinity, alignment: .center)
-          }
+          approvalDetails
+            .frame(maxWidth: .infinity)
           VStack(alignment: .leading, spacing: JovieSpacing.small) {
             Text("Local draft")
               .font(JovieFont.body(size: 12))
@@ -192,12 +204,13 @@ private struct MacApprovalPresentation: View {
                       )
                   }
                   .buttonStyle(.plain)
+                  .disabled(state.isDeciding)
                   .accessibilityAddTraits(card.id == state.selectedID ? .isSelected : [])
                 }
               }
             }
             .frame(minWidth: 165, idealWidth: 260, maxWidth: 320)
-            ScrollView { approvalCard.frame(maxWidth: 620) }
+            approvalDetails
           }
         }
       }
@@ -219,7 +232,10 @@ private struct MacApprovalPresentation: View {
     .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
       if state.needsForegroundRefresh() { refreshApprovals() }
     }
-    .onDisappear { state.cancelRefresh() }
+    .onDisappear {
+      state.cancelRefresh()
+      state.cancelDecision()
+    }
     .task {
       #if DEBUG
       guard !showsFixtureControls else { return }
@@ -295,54 +311,48 @@ private struct MacApprovalPresentation: View {
     .accessibilityAddTraits(page == destination ? .isSelected : [])
   }
 
-  private var approvalCard: some View {
-    VStack(alignment: .leading, spacing: JovieSpacing.large) {
-      ZStack {
-        JovieColor.surface2
-        if let evidenceKey, let bitmap = evidence.image(for: evidenceKey) {
-          Image(bitmap, scale: 1, label: Text("Approval screenshot"))
-            .resizable()
-            .scaledToFit()
-        } else if let evidenceKey, evidence.phase(for: evidenceKey) == .loading {
-          Label("Loading image", systemImage: "photo")
-            .foregroundStyle(JovieColor.textSecondary)
-        } else if state.selected != nil {
-          Label("Image unavailable", systemImage: "photo")
-            .foregroundStyle(JovieColor.textSecondary)
-        }
-      }
-      .frame(height: 182)
-      .clipShape(RoundedRectangle(cornerRadius: JovieRadius.medium))
+  private var approvalDetails: some View {
+    VStack(alignment: .leading, spacing: JovieSpacing.small) {
       if let card = state.selected {
-        Text(card.question).font(JovieFont.display(size: 22))
-        Text(card.recommendation).foregroundStyle(JovieColor.textSecondary)
-        HStack {
-          Button("Previous approval", systemImage: "chevron.left") { state.move(by: -1) }
-            .labelStyle(.iconOnly)
-            .disabled(!state.canMovePrevious)
-          Text("\((state.selectedIndex ?? 0) + 1) of \(state.cards.count)")
-            .monospacedDigit()
-          Button("Next approval", systemImage: "chevron.right") { state.move(by: 1) }
-            .labelStyle(.iconOnly)
-            .disabled(!state.canMoveNext)
-          Spacer()
-          #if DEBUG
-          if showsFixtureControls {
-            Button("Reject") {}
-              .disabled(true)
-              .accessibilityHint("Decisions are unavailable in the fixture.")
-            Button("Approve") {}
-              .disabled(true)
-              .accessibilityHint("Decisions are unavailable in the fixture.")
-          }
-          #endif
-        }
-      } else {
-        Text(statusText).font(JovieFont.display(size: 22))
+        approvalNavigation.padding(.horizontal, JovieSpacing.large)
+        ScrollView { approvalCard(card) }
       }
     }
+    .frame(maxWidth: 620, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private var approvalNavigation: some View {
+    HStack(spacing: JovieSpacing.small) {
+      Button("Previous approval", systemImage: "chevron.left") { state.move(by: -1) }
+        .labelStyle(.iconOnly)
+        .disabled(!state.canMovePrevious)
+      #if DEBUG
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+          observeNavigationFrame?(.previous, frame)
+        }
+      #endif
+      Button("Next approval", systemImage: "chevron.right") { state.move(by: 1) }
+        .labelStyle(.iconOnly)
+        .disabled(!state.canMoveNext)
+      #if DEBUG
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+          observeNavigationFrame?(.next, frame)
+        }
+      #endif
+      Text("\((state.selectedIndex ?? 0) + 1) of \(state.cards.count)")
+        .monospacedDigit()
+    }
+  }
+
+  private func approvalCard(_ card: MacApprovalPreviewCard) -> some View {
+    VStack(alignment: .leading, spacing: JovieSpacing.large) {
+      MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
+      Text(card.question).font(JovieFont.display(size: 22))
+      Text(card.recommendation).foregroundStyle(JovieColor.textSecondary)
+      approvalDecisionButtons(for: card)
+    }
     .padding(JovieSpacing.large)
-    .frame(maxWidth: .infinity, minHeight: 322, alignment: .topLeading)
+    .frame(maxWidth: .infinity, alignment: .topLeading)
     .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.medium))
     .focusable(state.selected != nil)
     .onKeyPress(.leftArrow) {
@@ -364,6 +374,36 @@ private struct MacApprovalPresentation: View {
     )
   }
 
+  @ViewBuilder
+  private func approvalDecisionButtons(for card: MacApprovalPreviewCard) -> some View {
+    if let submitDecision, !card.availableDecisions.isEmpty {
+      HStack {
+        ForEach([MacApprovalDecision.reject, .approve], id: \.self) { decision in
+          if card.availableDecisions.contains(decision) {
+            Button(decision == .approve ? "Approve" : "Reject") {
+              state.decide(decision, for: card, using: submitDecision)
+            }
+            .disabled(state.isDeciding || state.status != .current)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+    #if DEBUG
+    if showsFixtureControls {
+      HStack {
+        Button("Reject") {}
+          .disabled(true)
+          .accessibilityHint("Decisions are unavailable in the fixture.")
+        Button("Approve") {}
+          .disabled(true)
+          .accessibilityHint("Decisions are unavailable in the fixture.")
+      }
+      .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+    #endif
+  }
+
   private var statusText: String {
     switch state.status {
     case .loading: "Loading approvals"
@@ -371,6 +411,7 @@ private struct MacApprovalPresentation: View {
     case .refreshing: state.cards.isEmpty ? "No pending approvals" : "\(state.cards.count) pending"
     case .stale: "Showing last loaded approvals"
     case .unavailable: "Approvals unavailable"
+    case .restricted: "Access to approvals is restricted"
     }
   }
 

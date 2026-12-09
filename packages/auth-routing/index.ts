@@ -1,4 +1,23 @@
-export const AUTH_CLIENTS = ['web', 'ios', 'electron'] as const;
+import {
+  buildIosAuthCompleteUrl,
+  buildMacosAuthCompleteUrl,
+  buildUrlWithCodeAndState,
+  IOS_AUTH_COMPLETE_SCHEME,
+  isValidNativeAttempt,
+  MACOS_AUTH_COMPLETE_SCHEME,
+  NATIVE_HANDBACK_BOUNCE_PATHS,
+  requireNativeAttempt,
+} from './native-handback';
+
+export {
+  buildIosAuthCompleteUrl,
+  buildIosUniversalAuthCompleteUrl,
+  buildMacosAuthCompleteUrl,
+  isValidNativeAttempt,
+  NATIVE_HANDBACK_BOUNCE_PATHS,
+} from './native-handback';
+
+export const AUTH_CLIENTS = ['web', 'ios', 'macos', 'electron'] as const;
 export type AuthClient = (typeof AUTH_CLIENTS)[number];
 
 export const AUTH_INTENTS = [
@@ -33,10 +52,6 @@ export type NavigationDisposition =
 
 export const AUTH_STATE_PARAM = 'auth_state';
 export const AUTH_CALLBACK_PATH = '/auth/callback';
-export const NATIVE_HANDBACK_BOUNCE_PATHS = {
-  ios: '/auth/ios/complete',
-  electron: '/auth/native-return',
-} as const satisfies Record<NativeAuthClient, string>;
 
 export interface AuthStartUrlInput {
   readonly baseUrl: string;
@@ -111,15 +126,12 @@ export interface AuthAnalyticsEventPayload {
 
 const AUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const NATIVE_EXCHANGE_TTL_MS = 5 * 60 * 1000;
-const IOS_AUTH_COMPLETE_URL = 'ie.jov.jovie://auth/complete';
-const IOS_AUTH_COMPLETE_SCHEME = 'ie.jov.jovie';
 const DEFAULT_ELECTRON_AUTH_COMPLETE_PROTOCOL = 'jovie';
 const ELECTRON_AUTH_COMPLETE_PROTOCOLS = [
   'jovie',
   'jovie-staging',
   'jovie-local',
 ] as const;
-const IOS_UNIVERSAL_AUTH_COMPLETE_PATH = NATIVE_HANDBACK_BOUNCE_PATHS.ios;
 const DEFAULT_DOCS_URL = 'https://docs.jov.ie';
 const LOOPBACK_HANDBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 export const DESKTOP_LOOPBACK_COMPLETE_PATH = '/auth/complete';
@@ -142,6 +154,7 @@ const RETURN_BLOCKED_PREFIXES = [
 const CLIENT_RETURN_PREFIXES = {
   web: ['/app', '/start', '/waitlist', '/onboarding', '/billing'],
   ios: ['/app'],
+  macos: ['/app'],
   electron: ['/app', '/start', '/onboarding', '/billing'],
 } as const satisfies Record<AuthClient, readonly string[]>;
 
@@ -224,25 +237,6 @@ export function isAuthIntent(value: unknown): value is AuthIntent {
   return (
     typeof value === 'string' && AUTH_INTENTS.includes(value as AuthIntent)
   );
-}
-
-/** Optional iOS correlation only; state, PKCE and one-time codes remain authority. */
-export function isValidNativeAttempt(
-  client: unknown,
-  value: unknown
-): value is string | undefined {
-  return (
-    value === undefined ||
-    (client === 'ios' &&
-      typeof value === 'string' &&
-      value.length === 43 &&
-      /^[A-Za-z0-9_-]{43}$/.test(value))
-  );
-}
-
-function requireNativeAttempt(client: AuthClient, value: unknown): void {
-  if (!isValidNativeAttempt(client, value))
-    throw new Error('Invalid native_attempt');
 }
 
 function matchesPathPrefix(pathname: string, prefix: string): boolean {
@@ -401,48 +395,6 @@ export function createAuthStateRecord(input: {
   };
 }
 
-function buildUrlWithCodeAndState(
-  baseUrl: string,
-  input: {
-    readonly code: string;
-    readonly state: string;
-    readonly desktopFlow?: string | null;
-    readonly nativeAttempt?: string;
-  }
-): string {
-  requireNativeAttempt('ios', input.nativeAttempt);
-  const url = new URL(baseUrl);
-  if (input.nativeAttempt !== undefined) {
-    url.searchParams.set('native_attempt', input.nativeAttempt);
-  }
-  url.searchParams.set('code', input.code);
-  url.searchParams.set('state', input.state);
-  if (input.desktopFlow) {
-    url.searchParams.set('desktop_flow', input.desktopFlow);
-  }
-  return url.toString();
-}
-
-export function buildIosAuthCompleteUrl(input: {
-  readonly nativeAttempt?: string;
-  readonly code: string;
-  readonly state: string;
-}): string {
-  return buildUrlWithCodeAndState(IOS_AUTH_COMPLETE_URL, input);
-}
-
-export function buildIosUniversalAuthCompleteUrl(input: {
-  readonly nativeAttempt?: string;
-  readonly origin: string;
-  readonly code: string;
-  readonly state: string;
-}): string {
-  return buildUrlWithCodeAndState(
-    new URL(IOS_UNIVERSAL_AUTH_COMPLETE_PATH, input.origin).toString(),
-    input
-  );
-}
-
 export function buildNativeHandbackBouncePath(input: {
   readonly nativeAttempt?: string;
   readonly client: NativeAuthClient;
@@ -463,7 +415,8 @@ export function buildNativeHandbackBouncePath(input: {
         state: input.state,
         desktopFlow: input.client === 'electron' ? input.desktopFlow : null,
         nativeAttempt: input.nativeAttempt,
-      }
+      },
+      input.client
     )
   );
   if (input.client === 'electron' && input.desktopFlow && input.returnCode) {
@@ -536,7 +489,10 @@ export function isAllowlistedNativeHandbackUrl(urlString: string): boolean {
   if (!parsed) return false;
 
   const protocol = parsed.protocol.replace(/:$/, '');
-  if (protocol === IOS_AUTH_COMPLETE_SCHEME) {
+  if (
+    protocol === IOS_AUTH_COMPLETE_SCHEME ||
+    protocol === MACOS_AUTH_COMPLETE_SCHEME
+  ) {
     return parsed.host === 'auth' && parsed.pathname === '/complete';
   }
 
@@ -557,6 +513,7 @@ export function isAllowlistedNativeHandbackUrl(urlString: string): boolean {
 
   return (
     parsed.pathname === NATIVE_HANDBACK_BOUNCE_PATHS.ios ||
+    parsed.pathname === NATIVE_HANDBACK_BOUNCE_PATHS.macos ||
     parsed.pathname === NATIVE_HANDBACK_BOUNCE_PATHS.electron
   );
 }
@@ -621,6 +578,17 @@ export function resolveAuthCallback(input: {
 
   if (!input.exchangeCode) {
     throw new Error('Native auth callback requires an exchange code');
+  }
+
+  if (stateRecord.client === 'macos') {
+    return {
+      client: 'macos',
+      redirectUrl: buildMacosAuthCompleteUrl({
+        code: input.exchangeCode,
+        state: stateRecord.state,
+        nativeAttempt: stateRecord.nativeAttempt,
+      }),
+    };
   }
 
   if (stateRecord.client === 'ios') {
@@ -731,6 +699,9 @@ export function validateNativeExchange(input: {
     return { ok: false, reason: 'wrong_attempt' };
   }
 
+  if (input.client === 'macos' && !input.record.codeChallenge) {
+    return { ok: false, reason: 'wrong_verifier' };
+  }
   if (input.record.codeChallenge) {
     if (!input.codeVerifier) return { ok: false, reason: 'wrong_verifier' };
     const challenge = input.createCodeChallenge(input.codeVerifier);

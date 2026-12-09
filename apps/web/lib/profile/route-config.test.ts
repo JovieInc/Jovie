@@ -245,10 +245,10 @@ describe('getRouteConfigForMode', () => {
 // ---------------------------------------------------------------------------
 
 describe('resolveActiveTab', () => {
-  it('profile mode → "profile" tab', () => {
-    expect(resolveActiveTab('profile')).toBe('profile');
-    expect(resolveActiveTab(null)).toBe('profile');
-    expect(resolveActiveTab(undefined)).toBe('profile');
+  it('derives Home from the profile route without browser state', () => {
+    const mode = new URLSearchParams('source=cert').get('mode');
+    for (const value of [mode, 'profile', undefined])
+      expect(resolveActiveTab(value)).toBe('profile');
   });
 
   it('listen mode → "listen" tab', () => {

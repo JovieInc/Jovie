@@ -278,17 +278,20 @@ describe('PublicPageShell', () => {
     pathnameRef.current = '/';
   });
 
-  it('renders the skip-to-content link by default and can disable it', () => {
+  it('provides a focusable destination when the skip link is enabled', () => {
     const { unmount } = render(<PublicPageShell>body</PublicPageShell>);
     expect(
       screen.getByRole('link', { name: 'Skip to content' })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
     unmount();
 
     render(<PublicPageShell skipToContent={false}>body</PublicPageShell>);
     expect(
       screen.queryByRole('link', { name: 'Skip to content' })
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveAttribute('tabindex');
   });
 });
 

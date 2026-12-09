@@ -52,7 +52,7 @@ for (const theme of ['dark', 'light']) {
       1
     );
     await expect(nav.locator('[data-navigation-item-id="home"]')).toHaveCount(
-      0
+      1
     );
     const work = nav
       .getByRole('link', { name: 'Work', exact: true })
@@ -62,7 +62,7 @@ for (const theme of ['dark', 'light']) {
     const create = nav.getByRole('link', { name: 'Chat', exact: true });
     await expect(create).toHaveCount(1);
     await expect(create).toHaveAttribute('href', '/app/chat');
-    expect((await create.boundingBox())!.height).toBe(44);
+    expect((await create.boundingBox())!.height).toBe(row!.height);
     await create.focus();
     await expect(create).toBeFocused();
     await create.press('ArrowRight');
@@ -118,7 +118,7 @@ async function readSidebarAnchors(
     }
     const rail = document.querySelector('[data-shell-rail-motion="left"]');
     const brand = rail?.querySelector<HTMLElement>(
-      '[data-sidebar-o-presence] [data-brand-variant]'
+      '.sidebar-footer-mark, [data-sidebar-o-presence] [data-brand-variant]'
     );
     const header = rail?.querySelector('[data-sidebar="header"]');
     const footer = rail?.querySelector(
@@ -158,9 +158,9 @@ async function readSidebarAnchors(
     return {
       railWidth: rail.getBoundingClientRect().width,
       brandY: brandBox.top + brandBox.height / 2,
-      // AskJovieMark intentionally rests at 60% opacity. Ancestor staging
+      // The account avatar intentionally rests at 38% opacity. Ancestor staging
       // must never fade it below that visible resting treatment.
-      brandPainted: painted && opacity >= 0.5 && brandBox.width > 0,
+      brandPainted: painted && opacity >= 0.37 && brandBox.width > 0,
       headerBottom: header.getBoundingClientRect().bottom,
       footerTop: footer.getBoundingClientRect().top,
       accountTop: accountBox.top,
@@ -423,7 +423,8 @@ for (const history of ['composed-history', 'composed-empty-history']) {
       }
       await historyPanel.press('Escape');
       const box = await create.boundingBox();
-      expect(box!.height).toBe(44);
+      const work = nav.locator('[data-navigation-item-id="library"]');
+      expect(box!.height).toBe((await work.boundingBox())!.height);
       await page.screenshot({
         path: testInfo.outputPath(`${history}-${theme}-expanded.png`),
       });
