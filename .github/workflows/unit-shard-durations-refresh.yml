@@ -2,13 +2,11 @@ name: Unit shard durations refresh
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: TimWhite
-# necessary-trust-boundary: Nightly read of green merge-group Unit Tests job logs regenerates tests/unit-shard-durations.json and opens a jovie-bot PR when the map drifts; it never merges or changes shard counts.
+# necessary-trust-boundary: Read of green merge-group Unit Tests job logs regenerates tests/unit-shard-durations.json and opens a jovie-bot PR when the map drifts; it never merges or changes shard counts. Nightly dispatch is owned by ci-duration-ratchet.yml (JOV-INV-042: no new GitHub cron).
 # removal-trigger: Remove when merge-group unit shards publish timing receipts natively and structural excludes stay in sync without a committed map.
 # github-token-budget: 120 calls/run - merge-group workflow runs listing plus up to ~112 unit-test job logs per night
 
 on:
-  schedule:
-    - cron: '40 7 * * *'
   workflow_dispatch:
 
 permissions:
@@ -105,7 +103,7 @@ jobs:
             scripts/lib
             scripts/remediation-signal-intake.mjs
       - name: Report nightly unit-shard map refresh outcome
-        if: always() && github.event_name == 'schedule'
+        if: always()
         uses: ./.github/actions/report-outcome
         with:
           fingerprint: workflow-unit-shard-durations-refresh-scheduled

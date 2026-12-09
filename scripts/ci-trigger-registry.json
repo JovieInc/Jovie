@@ -30,7 +30,7 @@
     "chat-media-prod-smoke.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "cheap-fixer.yml": {"runsPerMergedPr":0,"triggers":["workflow_call"]},
     "ci-duration-ratchet.yml": {"runsPerMergedPr":0.1,"triggers":["push","schedule","workflow_dispatch"]},
-    "unit-shard-durations-refresh.yml": {"runsPerMergedPr":0,"triggers":["schedule","workflow_dispatch"]},
+    "unit-shard-durations-refresh.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "ci-shard-contract-canary.yml": {"runsPerMergedPr":0,"triggers":["pull_request"]},
     "ci.yml": {"runsPerMergedPr":3.4,"triggers":["merge_group:checks_requested","push","workflow_dispatch"]},
     "claim-checkout-dogfood.yml": {"runsPerMergedPr":5.3,"triggers":["workflow_run:Golden Path Nightly","workflow_run:Staging Controller"]},

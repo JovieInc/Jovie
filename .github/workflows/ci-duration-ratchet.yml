@@ -4,7 +4,7 @@ name: CI Duration Ratchet
 # accountable-writer: TimWhite
 # necessary-trust-boundary: The existing hosted clock checks the read-only Shipping SLO receipt and fleet fan-out budgets, and attributes unattended failures to their original probe for remediation. It never modifies CI admission or release authority.
 # removal-trigger: Remove this clock when the Shipping SLO publisher and native workflow health evidence enforce receipt freshness, dev-loop and fan-out checks and publish probe-specific outcomes.
-# github-token-budget: 201 calls/run - one unchanged-SHA read, plus at most ~200 total_count and skipped-run reads by the fan-out budget job (scripts/ci-trigger-budget.mjs) once a night
+# github-token-budget: 202 calls/run - one unchanged-SHA read, plus at most ~200 total_count and skipped-run reads by the fan-out budget job (scripts/ci-trigger-budget.mjs) once a night, plus one workflow_dispatch for unit-shard-durations-refresh
 
 # Nightly freshness and p95 guard over Shipping SLO's canonical gate evidence.
 # Dev-loop latency and workflow fan-out are independently measured here.
@@ -166,6 +166,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/ci-trigger-budget.mjs
+
+  unit-shard-durations-refresh:
+    name: Dispatch unit-shard duration refresh
+    if: github.event_name == 'schedule'
+    needs: [measure, fan-out-budget]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            packages/api-client
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Dispatch unit shard duration map refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node packages/api-client/cli.ts gh --priority repair -- api \
+            -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/unit-shard-durations-refresh.yml/dispatches" \
+            -f ref=main
 
   # JOV-14467: each red probe owns its repair. Only the same probe's
   # completed evidence may resolve it; push doesn't run the nightly probes.
