@@ -1054,7 +1054,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/preflight-step-control.test.mjs',
   'scripts/installation-budget-sentinel.test.mjs',
   'scripts/layout-guard-pen-contracts.test.mjs',
-  'scripts/invariants/shell-ia.test.mjs', // JOV-INV-047 shell+IA registry.
+  'scripts/invariants/shell-ia.test.mjs scripts/invariants/shared-ci-pin.test.mjs', // JOV-INV-047, JOV-INV-049
   'scripts/ci-rounds-report.test.mjs',
   'scripts/preflight-changed.test.mjs',
   'scripts/preflight-process-timeout.test.mjs',
