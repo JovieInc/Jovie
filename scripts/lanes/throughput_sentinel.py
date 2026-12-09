@@ -44,6 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from atomic_state import atomic_write_text
+from ci_pin_backstop import backstop_ci_pin_wake
 
 IDLE_LOG = "idle-exits.jsonl"
 IDLE_LOG_KEEP_S = 2 * 3600
@@ -248,15 +249,13 @@ QUEUE_STARVED_S = 600          # depth <= 1 with CLEAN unqueued PRs for longer t
 # merged 2 min later while the previous merge was 108 min old).
 QUEUE_STALL_P50_MIN = 30.0
 QUEUE_STARVED_DEPTH = 1
-# Dwell SLOs (p95 seconds a PR sits in one supply state before it moves). CLEAN-unqueued is the one
-# Green Enroll owns: one 10-minute backstop sweep plus its 200 s budget.
+# Dwell SLOs (p95 seconds in each supply state). CLEAN-unqueued: Green Enroll plus backstop.
 SUPPLY_DWELL_SLO_S = {"CLEAN-unqueued": 900, "DIRTY": 6 * 3600, "BLOCKED": 12 * 3600}
 SUPPLY_DWELL_MIN_PRS = 3
 ADMIT_STATES = frozenset({"CLEAN", "HAS_HOOKS", "UNSTABLE"})
 BACKSTOP_ENROLL_AFTER_S, BACKSTOP_ENROLL_EVERY_S = 600, 600
 BACKSTOP_FILE, ENROLL_WORKFLOW = "green-enroll-backstop.json", "merge-queue-green-enroll.yml"
 REARM_CONTEXT = "jovie-queue-victim-rearm/v1"  # scripts/merge-group-victim-rearm.mjs
-
 
 def _pct(values: list, q: float):
     values = sorted(values)
@@ -276,7 +275,7 @@ def _supply_blockers() -> frozenset:
 SUPPLY_QUERY = """query($owner:String!,$repo:String!,$after:String){repository(owner:$owner,name:$repo){
 mergeQueue(branch:"main"){entries{totalCount}}
 pullRequests(states:OPEN,first:100,after:$after,baseRefName:"main"){pageInfo{hasNextPage endCursor}
-nodes{number isDraft isInMergeQueue isCrossRepository mergeStateStatus createdAt headRefOid labels(first:30){nodes{name}}}}}}"""
+nodes{number isDraft isInMergeQueue isCrossRepository mergeStateStatus createdAt headRefName headRefOid labels(first:30){nodes{name}}}}}}"""
 
 
 def sample_supply_flow(state: Path, now: float, run=None, repo: str = REPO) -> tuple[dict | None, str | None]:
@@ -333,7 +332,8 @@ def sample_supply_flow(state: Path, now: float, run=None, repo: str = REPO) -> t
             before = previous.get(str(node["number"])) or {}
             same = before.get("bucket") == bucket and before.get("head") == node.get("headRefOid")
             since = before["since"] if same and isinstance(before.get("since"), (int, float)) else now
-            prs[str(node["number"])] = {"bucket": bucket, "head": node.get("headRefOid"), "since": since}
+            prs[str(node["number"])] = {"bucket": bucket, "head": node.get("headRefOid"),
+                                          "headRef": node.get("headRefName"), "since": since}
             dwell.setdefault(bucket, []).append(now - since)
             if bucket == "queued" and before.get("bucket") == "CLEAN-unqueued" and before.get("head") == node.get("headRefOid"):
                 left_clean.append(now - before["since"])
@@ -399,11 +399,12 @@ def remediation_liveness(state: Path, supply: dict | None, now: float, run=None,
 
 
 def backstop_enroll(state: Path, supply: dict | None, now: float, run=None, repo: str = REPO) -> dict | None:
-    """Lanes-tick backstop for a lost Green Enroll wake (JOV-INV-042 keeps admission off cron, so the
-    clock lives here): when a CLEAN unqueued PR has waited BACKSTOP_ENROLL_AFTER_S, dispatch the
-    workflow's roster sweep, at most once per BACKSTOP_ENROLL_EVERY_S. Returns the receipt."""
+    """Lost-wake backstop: ci-pin jump wake, then roster sweep after BACKSTOP_ENROLL_AFTER_S."""
     if not supply or not isinstance(supply.get("observedAt"), (int, float)) or now - supply["observedAt"] > 900:
         return None
+    run = run or _budgeted_gh
+    if (ci_pin := backstop_ci_pin_wake(supply, now, run, repo)):
+        return ci_pin
     waits = [now - row["since"] for row in (supply.get("prs") or {}).values()
              if row.get("bucket") == "CLEAN-unqueued" and isinstance(row.get("since"), (int, float))]
     if not waits or max(waits) < BACKSTOP_ENROLL_AFTER_S:
@@ -415,7 +416,6 @@ def backstop_enroll(state: Path, supply: dict | None, now: float, run=None, repo
         last = {}
     if isinstance(last.get("at"), (int, float)) and 0 <= now - last["at"] < BACKSTOP_ENROLL_EVERY_S:
         return last
-    run = run or _budgeted_gh
     try:
         done = run(["workflow", "run", ENROLL_WORKFLOW, "-R", repo, "--ref", "main"], capture_output=True, text=True, timeout=60)
         receipt = {"at": now, "waiting": len(waits), "oldestS": round(max(waits)), "ok": done.returncode == 0,

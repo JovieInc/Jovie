@@ -73,7 +73,7 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
-      # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
+      # github-token-budget: 5 calls/run - pin drift (3 GitHub API reads) plus in-flight grace (graphql + contents)
       - name: Run guards
         id: guards
         env:
@@ -104,4 +104,18 @@ jobs:
       - name: Pin drift
         env:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
-        run: exit "${DRIFT_STATUS:?missing pin drift result}"
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GITHUB_EVENT_PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          status="${DRIFT_STATUS:?missing pin drift result}"
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if node scripts/company-guards/pin-drift-inflight-grace.mjs; then
+            echo "::notice title=Pin drift deferred::In-flight compounding/ci-pin bump PR will refresh the pin; merge_group still requires the landed pin."
+            exit 0
+          fi
+          exit "$status"
