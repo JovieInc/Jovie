@@ -2,6 +2,7 @@ import type { StorybookConfig } from '@storybook/nextjs-vite';
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { applyStorybookLinearUploadStub } from './linear-upload-image-stub.mjs';
 import { FULL_CATALOG_STORIES, LIVE_CERT_STORIES } from './story-catalog.ts';
 
 const require = createRequire(import.meta.url);
@@ -621,7 +622,7 @@ export default client;
       },
     };
 
-    return config;
+    return applyStorybookLinearUploadStub(config);
   },
 };
 
