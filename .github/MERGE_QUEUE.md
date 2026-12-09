@@ -254,8 +254,11 @@ GitHub owns queue membership, combined-head checks, and merge ordering. A
 one-shot `gh pr merge --auto --match-head-commit` request is not a queue receipt;
 read `mergeQueueEntry` before claiming admission.
 
-Green Enroll appends entries through native admission. Keep the queue in FIFO
-order, including PRs labeled `compounding`. Green Enroll warns and saves a
+Green Enroll appends entries through native admission. Ordinary product PRs stay
+FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
+`jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
+`MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
+head, main-red revert exempt from the cap). Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.

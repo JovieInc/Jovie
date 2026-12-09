@@ -109,6 +109,8 @@ export default async function AppShellLayout({
 
     const audioPlayer = <PersistentAudioBarLazy />;
     const cookieStore = await cookieStorePromise;
+    const sidebarDefaultOpen =
+      cookieStore.get('sidebar:state')?.value !== 'false';
 
     // Pick the route-specific skeleton main slot.
     const routeMain = resolveShellRouteSkeleton(loadingPathname);
@@ -148,6 +150,7 @@ export default async function AppShellLayout({
             userId={auth.userId}
             pathname={pathname}
             mode={mode}
+            sidebarDefaultOpen={sidebarDefaultOpen}
           >
             {children}
           </DashboardShellContent>

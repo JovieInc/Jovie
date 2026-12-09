@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
@@ -31,29 +31,8 @@ vi.mock('@/lib/queries', () => ({
   usePricingOptionsQuery: () => checkout.pricing,
 }));
 beforeEach(() => vi.clearAllMocks());
-
-vi.mock('motion/react', () => ({
-  AnimatePresence: ({ children }: { readonly children: ReactNode }) => (
-    <>{children}</>
-  ),
-  motion: {
-    div: ({
-      children,
-      initial: _initial,
-      animate: _animate,
-      exit: _exit,
-      layout: _layout,
-      transition: _transition,
-      ...props
-    }: ComponentProps<'div'> & {
-      readonly initial?: unknown;
-      readonly animate?: unknown;
-      readonly exit?: unknown;
-      readonly layout?: unknown;
-      readonly transition?: unknown;
-    }) => <div {...props}>{children}</div>,
-  },
-}));
+// Exercise the real exit lifecycle instead of the shared Motion stub.
+vi.unmock('motion/react');
 
 const uploadingFile: PendingFile = {
   id: 'uploading-file',
@@ -151,20 +130,39 @@ describe('ChatUploadManifest', () => {
     expect(screen.getByText('Upload needs attention')).toBeInTheDocument();
   });
 
-  it('ignores exiting rows when choosing the next focus target', async () => {
+  it('makes a removed row inert while its exit animation runs', () => {
+    const onRemove = vi.fn();
     const onEmptyFocus = vi.fn();
-    const { container } = renderManifest({ files: [readyFile], onEmptyFocus });
-    // AnimatePresence retains a removed row during its exit animation.
-    const exiting = document.createElement('button');
-    exiting.dataset.removeFile = 'already-removed';
-    container
-      .querySelector('.system-b-chat-upload-manifest-list')
-      ?.append(exiting);
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Remove cover-art.png' })
+    const { rerender } = renderManifest({ onRemove, onEmptyFocus });
+    const removed = screen.getByRole('button', {
+      name: 'Remove festival-master.wav',
+    });
+    const row = removed.closest('.system-b-chat-upload-manifest-row');
+    removed.focus();
+    fireEvent.click(removed);
+    expect(onRemove).toHaveBeenCalledWith(uploadingFile.id);
+    const successor = screen.getByRole('button', {
+      name: 'Remove cover-art.png',
+    });
+    expect(successor).toHaveFocus();
+
+    rerender(
+      <ChatUploadManifest
+        files={[readyFile]}
+        aggregate={{ total: 1, done: 1, overallPct: 100, speed: '—', eta: '—' }}
+        isUploading={false}
+        onRemove={onRemove}
+        onEmptyFocus={onEmptyFocus}
+      />
     );
+
+    expect(row).toBeInTheDocument();
+    expect(row).toHaveAttribute('inert');
+    expect(successor).toHaveFocus();
+
+    fireEvent.click(successor);
+    expect(onRemove).toHaveBeenLastCalledWith(readyFile.id);
     expect(onEmptyFocus).toHaveBeenCalledOnce();
-    expect(exiting).not.toHaveFocus();
   });
 
   it('restores composer focus when the last row is removed', async () => {

@@ -92,16 +92,25 @@ ${clientTail ?? ''}`
     expect(verdict).not.toMatch(/GH_READ_TOKEN="\$GH_TOKEN"/);
   });
 
-  it('the workflow mints an Actions-read App token for the evidence job and the re-run hop', () => {
-    const workflow = read('.github/workflows/fleet-rules-evidence.yml');
-    expect(workflow.match(/permission-actions: read/g)).toHaveLength(2);
-    expect(workflow).toContain(
-      'GH_READ_TOKEN: ${{ steps.fleet-token.outputs.token }}'
+  it('the evidence job and every re-run hop mint an Actions-read App token', () => {
+    const evidence = read('.github/workflows/fleet-rules-evidence.yml');
+    const hop = read('.github/workflows/fleet-rules-ready-rerun.yml');
+    expect(evidence.match(/permission-actions: read/g)).toHaveLength(1);
+    expect(evidence).toContain(
+      'FLEET_TOKEN: ${{ steps.fleet-token.outputs.token }}'
     );
-    expect(workflow).not.toMatch(/GH_READ_TOKEN:\s*\$\{\{\s*github\.token/);
+    // One mint per hop job (`rerun-ready` and `recover`).
+    expect(hop.match(/permission-actions: read/g)).toHaveLength(2);
+    expect(
+      hop.match(
+        /GH_READ_TOKEN: \$\{\{ steps\.fleet-token\.outputs\.token \}\}/g
+      )
+    ).toHaveLength(2);
+    expect(hop).not.toMatch(/GH_READ_TOKEN:\s*\$\{\{\s*github\.token/);
     // The hop's lookup goes through ghr (App token); only the POSTs use ghx directly.
-    expect(workflow).toMatch(/latest="\$\(ghr api /);
-    expect(workflow).not.toMatch(/latest="\$\(ghx api /);
+    expect(hop).toMatch(/latest="\$\(ghr api /);
+    expect(hop).not.toMatch(/latest="\$\(ghx api /);
+    expect(evidence).not.toMatch(/latest="\$\(ghx api /);
   });
 });
 
