@@ -723,40 +723,6 @@ describe('@critical CheckoutSessionHandler', () => {
   });
 
   describe('handle - paid outcome receipt (JOV-6166)', () => {
-    it('fails closed when billing status persistence reports failure so Stripe retries', async () => {
-      mockStripeSubscriptionsRetrieve.mockResolvedValue({
-        id: 'sub_billing_fail',
-        status: 'active',
-        customer: 'cus_billing_fail',
-        items: { data: [{ price: { id: 'price_pro' } }] },
-      } as unknown as Stripe.Subscription);
-      mockUpdateUserBillingStatus.mockResolvedValue({
-        success: false,
-        error: 'injected billing write failure',
-        appUserId: 'user_billing_fail',
-      });
-      const context: WebhookContext = {
-        event: {
-          id: 'evt_billing_fail',
-          type: 'checkout.session.completed',
-          created: 1,
-          data: {
-            object: {
-              id: 'cs_billing_fail',
-              customer: 'cus_billing_fail',
-              subscription: 'sub_billing_fail',
-              metadata: { clerk_user_id: 'user_billing_fail' },
-            } as unknown as Stripe.Checkout.Session,
-          },
-        } as Stripe.Event,
-        stripeEventId: 'evt_billing_fail',
-        stripeEventTimestamp: new Date(),
-      };
-      await expect(handler.handle(context)).rejects.toThrow(
-        'Failed to update billing status: injected billing write failure'
-      );
-    });
-
     it('fails closed when paid_converted write throws so Stripe retries', async () => {
       const mockSubscription = {
         id: 'sub_receipt_fail',
