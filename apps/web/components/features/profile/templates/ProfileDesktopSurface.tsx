@@ -186,15 +186,9 @@ function DesktopSurfaceCard({
           {title}
         </h2>
         {actionLabel && onAction ? (
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            onClick={onAction}
-            className='inline-flex min-h-11 items-center gap-1.5 text-app font-medium tracking-[-0.015em] text-on-media/60 hover:bg-on-media/8 hover:text-on-media'
-          >
+          <Button type='button' variant='ghost' size='sm' onClick={onAction}>
             <span>{actionLabel}</span>
-            <ChevronRight className='h-4 w-4' />
+            <ChevronRight className='ml-1.5 h-4 w-4' />
           </Button>
         ) : null}
       </div>
@@ -275,17 +269,22 @@ function SideRailRow({
       size='sm'
       onClick={onClick}
       data-testid={testId}
-      className='group flex min-h-14 w-full items-center justify-between gap-4 rounded-xl px-1 py-3 text-left transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+      className='group w-full'
     >
-      <span className='min-w-0'>
-        <span className='block truncate text-mid font-semibold tracking-[-0.015em] text-on-media'>
-          {title}
+      <span className='flex min-h-14 w-full items-center justify-between gap-4 text-left'>
+        <span className='min-w-0'>
+          <span className='block truncate text-mid font-semibold tracking-[-0.015em] text-on-media'>
+            {title}
+          </span>
+          <span className='block truncate text-xs leading-5 text-on-media/50'>
+            {subtitle}
+          </span>
         </span>
-        <span className='block truncate text-xs leading-5 text-on-media/50'>
-          {subtitle}
-        </span>
+        <ChevronRight
+          className='size-4 shrink-0 text-on-media/40'
+          aria-hidden
+        />
       </span>
-      <ChevronRight className='size-4 shrink-0 text-on-media/40' aria-hidden />
     </Button>
   );
 }
@@ -514,7 +513,6 @@ export function ProfileDesktopSurface({
             })}
         variant='primary'
         size='marketing'
-        className='gap-2 px-4'
       >
         {primaryAction.href ? (
           <a href={primaryAction.href}>{primaryActionContent}</a>
@@ -981,10 +979,9 @@ export function ProfileDesktopSurface({
                 size='xl'
                 variant='pearlQuiet'
                 aria-hidden={!showBackChevron}
-                className={cn(
-                  'profile-top-chrome-icon text-on-media',
-                  !showBackChevron && 'invisible'
-                )}
+                className={
+                  showBackChevron ? 'profile-top-chrome-icon' : 'invisible'
+                }
                 ariaLabel='Back'
               >
                 <ChevronLeft className='h-5 w-5' />
