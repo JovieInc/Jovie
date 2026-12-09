@@ -2,6 +2,10 @@
  * Observe consecutive production deployments stuck in Vercel ERROR with the
  * same errorCode (JOV-17156 / JOV-7973).
  */
+// api-budget: vercel-api 3/hr - one production deployments list per twenty-minute error-streak observer
+import { ApiError, createApiClient } from '../../packages/api-client/client.ts';
+import { providerSpec } from '../../packages/api-client/contract.ts';
+import { hashCredential } from '../../packages/api-client/store.ts';
 
 /**
  * @param {Record<string, unknown>} receipt
@@ -32,25 +36,46 @@ export async function observeVercelProductionErrorStreak(
   if (!resolvedProjectId)
     return { ok: false, reason: 'vercel-project-id-missing' };
 
-  const url = new URL('https://api.vercel.com/v6/deployments');
-  url.searchParams.set('projectId', String(resolvedProjectId));
-  url.searchParams.set('target', 'production');
-  url.searchParams.set('limit', '25');
+  const spec = providerSpec('vercel');
+  const query = new URLSearchParams({
+    projectId: String(resolvedProjectId),
+    target: 'production',
+    limit: '25',
+  });
+  const deploymentsUrl = `https://${spec.hosts[0]}${spec.pathPrefix ?? ''}v6/deployments?${query}`;
+  const client = createApiClient({
+    provider: 'vercel',
+    credential: hashCredential('vercel', authToken),
+    authorize: headers => {
+      headers.set('authorization', `Bearer ${authToken}`);
+    },
+    fetch: fetchImpl,
+  });
 
   let response;
   try {
-    response = await fetchImpl(url, {
-      headers: { Authorization: `Bearer ${authToken}` },
+    response = await client.request({
+      url: deploymentsUrl,
+      method: 'GET',
+      priority: 'repair',
+      write: false,
+      idempotent: true,
+      timeoutMs: 15_000,
+      maxAttempts: 2,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError && error.status) {
+      return {
+        ok: false,
+        reason: `vercel-deployments-http-${error.status}`,
+      };
+    }
     return { ok: false, reason: 'vercel-deployments-transport' };
   }
-  if (!response.ok)
-    return { ok: false, reason: `vercel-deployments-http-${response.status}` };
 
   let body;
   try {
-    body = await response.json();
+    body = response.json();
   } catch {
     return { ok: false, reason: 'vercel-deployments-json' };
   }
