@@ -25,6 +25,7 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/chat/types.ts',
+  'apps/web/lib/eval/turn-outcome.ts',
   // JOV-16524: Gateway attribution, probes and structured generation.
   'apps/web/lib/ai/sdk.ts',
   'apps/web/lib/ai/telemetry.ts',

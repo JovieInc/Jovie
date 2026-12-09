@@ -12,6 +12,8 @@
  * production turn, and in the daily transcript judge. No model call.
  */
 
+import { hasMerchDesignPreview } from '../merch/design-preview';
+
 export const ACTION_INTENTS = ['merch', 'task', 'release', 'bio'] as const;
 export type ActionIntent = (typeof ACTION_INTENTS)[number];
 
@@ -135,11 +137,8 @@ function hasRealOutcome(event: TurnToolEvent): boolean {
   switch (event.toolName) {
     case 'createMerch':
     case 'previewMerchOptions': {
-      // Persisted outputs over the storage cap are summarized; only a large
-      // (rendered) result gets truncated, so truncation implies designs.
-      if (output.truncated === true) return true;
       const designs = output.designs;
-      return Array.isArray(designs) && designs.length > 0;
+      return Array.isArray(designs) && designs.some(hasMerchDesignPreview);
     }
     case 'manageTasks': {
       const intent = event.input?.intent ?? output.intent;
