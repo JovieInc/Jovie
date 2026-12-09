@@ -2,10 +2,8 @@ import { computeRatePercent } from '@/lib/analytics/metrics';
 
 export const SUCCESSOR_POLICY = {
   status: 'draft-pending-tim-confirmation',
-  coveredModels: [
-    'zai/glm-5.3-flash',
-    '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-  ],
+  coveredModelFamilies: ['zai:glm-flash', 'deepseek:flash'],
+  modelFamilyMap: 'ops/registry/capacity.json#modelFamilies.families',
   maxBlendedDeltaPercent: 5,
   flagTo: 'Tim',
 } as const;
@@ -21,6 +19,7 @@ export type UsageMix = {
 };
 
 export type SuccessorProposal = {
+  currentModelFamily: string;
   currentModelId: string;
   currentPricing?: ModelPricing | null;
   successor?: {
@@ -75,13 +74,13 @@ function refuse(reason: string, deltaPercent: number | null = null) {
 }
 
 export function evaluateSuccessor(proposal: SuccessorProposal) {
-  const { currentModelId, currentPricing, successor, usage } = proposal;
+  const { currentModelFamily, currentPricing, successor, usage } = proposal;
   if (
-    !SUCCESSOR_POLICY.coveredModels.includes(
-      currentModelId as (typeof SUCCESSOR_POLICY.coveredModels)[number]
+    !SUCCESSOR_POLICY.coveredModelFamilies.includes(
+      currentModelFamily as (typeof SUCCESSOR_POLICY.coveredModelFamilies)[number]
     ) ||
     !successor?.modelId.trim() ||
-    successor.modelId === currentModelId
+    successor.modelId === proposal.currentModelId
   ) {
     return { action: 'ignore' } as const;
   }

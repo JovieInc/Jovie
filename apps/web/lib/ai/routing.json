@@ -204,10 +204,8 @@
   "successorPolicy": {
     "status": "draft-pending-tim-confirmation",
     "rule": "Switch only to a clear successor with blended input/output cost at or below the current cost plus the configured maximum delta. The rule and 5% threshold are PENDING TIM CONFIRMATION.",
-    "coveredModels": [
-      "zai/glm-5.3-flash",
-      "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
-    ],
+    "coveredModelFamilies": ["zai:glm-flash", "deepseek:flash"],
+    "modelFamilyMap": "ops/registry/capacity.json#modelFamilies.families",
     "maxBlendedDeltaPercent": 5,
     "pricingCheckRequired": true,
     "missingOrFailedPricingAction": "refuse-and-flag",
