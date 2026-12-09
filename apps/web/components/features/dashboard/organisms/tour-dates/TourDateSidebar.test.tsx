@@ -127,6 +127,39 @@ describe('TourDateSidebar', () => {
     );
   });
 
+  it('mounts the canonical rail and keeps draft edits across its ordered tabs', async () => {
+    const user = userEvent.setup();
+    render(ui(tourDate));
+    const rail = screen.getByTestId('tour-date-rail');
+    expect(rail.querySelector('[data-layout="chrome"]')).toHaveClass(
+      'min-h-(--app-shell-header-height)'
+    );
+    expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
+      'Summer Tour 2026'
+    );
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+      'Overview',
+      'Activity',
+    ]);
+    const stats = screen.getAllByTestId('stat-tile-value');
+    expect(stats).toHaveLength(3);
+    for (const stat of stats) expect(stat).toHaveTextContent('Not measured');
+    expect(
+      rail.querySelector('[data-slot="entity-rail-properties"]')
+    ).toHaveTextContent('The Wiltern');
+    const venue = screen.getByLabelText('Venue', { exact: true });
+    await user.clear(venue);
+    await user.type(venue, 'Example Hall');
+    await user.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(screen.getByTestId('entity-rail-activity-feed')).toHaveTextContent(
+      'No activity yet.'
+    );
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(screen.getByLabelText('Venue', { exact: true })).toHaveValue(
+      'Example Hall'
+    );
+  });
+
   it('keeps typed text across a parent re-render and saves it', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
