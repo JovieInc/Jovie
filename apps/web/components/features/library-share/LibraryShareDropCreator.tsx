@@ -440,6 +440,7 @@ export function LibraryShareDropCreator({
       </div>
       <div className='mt-4 flex items-center gap-2'>
         <Button
+          variant='primary'
           disabled={loading || title.trim().length === 0 || selectedCount === 0}
           onClick={() => {
             handleCreate().catch(() => {});

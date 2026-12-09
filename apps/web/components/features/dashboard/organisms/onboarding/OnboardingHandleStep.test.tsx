@@ -55,7 +55,7 @@ describe('OnboardingHandleStep keyboard focus', () => {
     await user.tab();
     const submit = screen.getByRole('button', { name: 'Continue' });
     expect(submit).toHaveFocus();
-    // Button owns the ring: the same focus-visible token ring the pill uses.
+    // Button owns the ring: the DS Button paints the focus-visible token ring.
     expect(submit).toHaveClass('focus-visible:ring-focus');
     await user.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledOnce();

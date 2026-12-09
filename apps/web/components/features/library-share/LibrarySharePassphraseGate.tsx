@@ -77,7 +77,12 @@ export function LibrarySharePassphraseGate({
             {error}
           </p>
         ) : null}
-        <Button type='submit' className='w-full' disabled={loading}>
+        <Button
+          type='submit'
+          variant='primary'
+          disabled={loading}
+          className='w-full'
+        >
           {loading ? 'Unlocking…' : 'Unlock drop'}
         </Button>
       </form>
