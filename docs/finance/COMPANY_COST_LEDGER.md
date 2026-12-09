@@ -16,7 +16,7 @@
 | `apps/web/lib/ovie/lyb-mrr.ts` (`jovie.lyb-daily-mrr/v1`, RevenueCat) | — | Pattern for verified-MRR provenance (state: fresh/stale/unavailable/unreconciled, single-point parse, freshness deadline). Same shape reused for `CostLedgerRevenue`. |
 | `apps/web/lib/finance/metric-contracts.ts` | JOV-4616 | Formula/window registry for burn/runway wording. Company ledger mirrors its "metric id + definition version" provenance contract but does not share its owner-scoped storage. |
 | `apps/web/lib/hud/ai-ops.ts` | JOV-4207 | Provider ops status surface; evidence for account health where it already reads GitHub/Hermes state. |
-| `canon/FLEET.md` scoreboard ($935/mo known floor, $0 cash/MRR as of 2026-08-17) | — | Founder-confirmed baseline = `manual` authority, freshness-dated. Never hardcoded into code. |
+| Private finance ledger | — | Date founder-confirmed estimates and record them as `manual` evidence. |
 
 ## Source-authority matrix
 
@@ -58,8 +58,7 @@ distinguishes `settled` from `mixed`/`projected`.
 - **OpenAI/Codex accounts:** per-account rows; usage/banked/reset come from
   the capacity horizon (`runtime-telemetry`), not a second scrape.
 - **HyperAgent / Cloudflare credits:** `vendor-billing-api`/`account-page`
-  reads only; no balance is ever hardcoded (the "$7k/$10k" figures are
-  founder recollections until measured).
+  reads only. Never hardcode a balance. Verify it with the provider.
 - **RevenueCat (LYB MRR):** options-endpoint day resolution; single-point
   parse; freshness deadline 36h.
 
