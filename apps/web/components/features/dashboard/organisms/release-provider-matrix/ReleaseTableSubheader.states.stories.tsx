@@ -113,6 +113,11 @@ export const LongContentManyReleases: Story = {
     releases: longReleases,
     allReleases: longReleases,
     selectedIds: new Set(longReleases.map(release => release.id)),
+    filters: {
+      releaseTypes: ['album'],
+      popularity: ['low'],
+      labels: [`${LONG_LABEL} 1`],
+    },
   },
   decorators: [withNarrowColumn],
   play: async ({ canvasElement }) => {

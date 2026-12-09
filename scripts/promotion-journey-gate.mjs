@@ -4,6 +4,7 @@
 //   override: override --candidate <sha> --approver <name> --reason <text> [--issue JOV-n] --out receipt.json
 // Exit 0 = pass or audited manual override; exit 1 = blocked.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { readCommissioningPolicy } from './lib/golden-path-commissioning.mjs';
 import {
   createRecoveryOverride,
   evaluatePromotion,
@@ -36,6 +37,7 @@ if (sub === 'override') {
     evidence: opts.evidence.map(readJson),
     override: opts.override ? readJson(opts.override) : null,
     now,
+    commissioning: readCommissioningPolicy(opts['commissioning-policy']),
   });
   if (opts.out) writeFileSync(opts.out, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));

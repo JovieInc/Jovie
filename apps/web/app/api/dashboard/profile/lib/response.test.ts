@@ -67,7 +67,7 @@ describe('finalizeProfileResponse cache invalidation', () => {
     expect(invalidateProfileCache).toHaveBeenCalledExactlyOnceWith(
       'sameartist'
     );
-    expect(invalidateHomepageCache).toHaveBeenCalledOnce();
+    expect(invalidateHomepageCache).not.toHaveBeenCalled();
     expect(invalidateUsernameChange).not.toHaveBeenCalled();
     expect(invalidateReleaseCaches).toHaveBeenCalledExactlyOnceWith(
       '11111111-1111-4111-8111-111111111111',

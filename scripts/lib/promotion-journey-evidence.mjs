@@ -2,7 +2,7 @@
 // release-integrity repair 2, founder decision 2026-10-21).
 //
 // A candidate whose range artifact (`jovie.release-range-risk/v1`) affects
-// a golden-path consequence, or is unknown, may be promoted only with successful,
+// a golden-path consequence, or is unknown, requires (once commissioned) successful,
 // exact-candidate evidence for BOTH the auth and billing journeys, produced by
 // a run that actually executed them. Never counted: dispatch success, skipped
 // tests, mocked providers, expired quarantine exclusions, exit-0 placeholders,
@@ -25,12 +25,19 @@
 // Pre-promotion gating lives here. Post-deploy smoke/recovery is separate
 // (production-controller). The only bypass is a MANUAL recovery override
 // receipt with a named human approver and reason; it is never automatic.
+// Before the complete E2E guarantee is commissioned, this qualification reports
+// its failures as uncommissioned. Independent correctness gates are unchanged.
+
+import {
+  commissioningProblem,
+  qualificationIsUncommissioned,
+} from './golden-path-commissioning.mjs';
 
 export const EVIDENCE_SCHEMA = 'jovie.journey-evidence/v1';
 export const OVERRIDE_SCHEMA = 'jovie.promotion-recovery-override/v1';
 export const GATE_SCHEMA = 'jovie.promotion-journey-gate/v1';
 export const JOURNEY_POLICY_VERSION =
-  'jovie.promotion-journey-policy/2026-11-28.1';
+  'jovie.promotion-journey-policy/2026-12-06.1';
 export const REQUIRED_JOURNEYS = ['auth', 'billing'];
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 export const OVERRIDE_TTL_MS = 60 * 60 * 1000;
@@ -124,6 +131,14 @@ export function journeysRequired(range) {
         row.level === 'medium' &&
         isJourneyFreeUiPath(row.path)
     )
+  );
+}
+
+// The legacy auth/billing receipts qualify one combined E2E spec. Independent
+// auth, billing, security and migration checks are outside this policy.
+export function blockingJourneyEvidenceRequired(range, commissioning) {
+  return (
+    journeysRequired(range) && !qualificationIsUncommissioned(commissioning)
   );
 }
 
@@ -236,7 +251,7 @@ export function createRecoveryOverride({
 }
 
 /**
- * @returns {{schema, decision: 'pass'|'blocked'|'override', required: boolean,
+ * @returns {{schema, decision: 'pass'|'blocked'|'override'|'uncommissioned', required: boolean,
  *   reasons: string[], perJourney: Record<string,string[]>, candidateSha, override?}}
  */
 export function evaluatePromotion({
@@ -244,6 +259,7 @@ export function evaluatePromotion({
   evidence = [],
   now = new Date(),
   override = null,
+  commissioning = undefined,
 }) {
   const nowMs = now.getTime();
   const candidateSha = range?.candidateSha ?? null;
@@ -252,7 +268,36 @@ export function evaluatePromotion({
     policyVersion: JOURNEY_POLICY_VERSION,
     candidateSha,
     evaluatedAt: now.toISOString(),
+    ...(commissioning === undefined
+      ? {}
+      : { qualificationState: commissioning?.state ?? 'invalid' }),
   };
+  const policyProblem =
+    commissioning === undefined ? null : commissioningProblem(commissioning);
+  if (policyProblem)
+    return {
+      ...base,
+      decision: 'blocked',
+      required: true,
+      reasons: [`commissioning: ${policyProblem}`],
+      perJourney: {},
+    };
+  // Report-only qualification never waives exact release identity.
+  if (
+    qualificationIsUncommissioned(commissioning) &&
+    (range?.schema !== 'jovie.release-range-risk/v1' ||
+      !SHA.test(String(candidateSha)) ||
+      !SHA.test(String(range?.baseDeployedSha ?? '')))
+  )
+    return {
+      ...base,
+      decision: 'blocked',
+      required: true,
+      reasons: [
+        'release range is not bound to an exact deployed and candidate SHA',
+      ],
+      perJourney: {},
+    };
   if (!journeysRequired(range)) {
     return {
       ...base,
@@ -296,6 +341,14 @@ export function evaluatePromotion({
   );
   if (reasons.length === 0)
     return { ...base, decision: 'pass', required: true, reasons, perJourney };
+  if (qualificationIsUncommissioned(commissioning))
+    return {
+      ...base,
+      decision: 'uncommissioned',
+      required: false,
+      reasons,
+      perJourney,
+    };
   if (override) {
     const problems = validateOverride(override, candidateSha, nowMs);
     if (problems.length === 0) {

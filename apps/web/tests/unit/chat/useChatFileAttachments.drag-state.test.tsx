@@ -6,6 +6,10 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  resumeFileConfirmation,
+  uploadGenericAttachment,
+} from '@/components/jovie/hooks/chat-file-uploads';
 import { useChatFileAttachments } from '@/components/jovie/hooks/useChatFileAttachments';
 
 vi.mock('@/hooks/useJovieAuth', () => ({
@@ -14,7 +18,11 @@ vi.mock('@/hooks/useJovieAuth', () => ({
 
 const uploadMock = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/blob/upload-presigned-lazy', () => ({
-  uploadPresignedLazy: uploadMock,
+  uploadPresignedLazy: async (...args: unknown[]) => {
+    const result = uploadMock(...args);
+    if (result instanceof Error) throw result;
+    return result;
+  },
 }));
 
 function DragHarness({
@@ -45,6 +53,123 @@ describe('useChatFileAttachments drag state (JOV-5413)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('retries only verification of the same blob and ignores duplicate retry activation', async () => {
+    uploadMock.mockResolvedValue({
+      pathname: 'chat/user-1/notes.txt',
+      url: 'https://example.test/notes.txt',
+    });
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'Unavailable' }), { status: 503 })
+      )
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            blobUrl: 'https://example.test/notes.txt',
+            contentType: 'text/plain',
+          })
+        )
+      );
+    vi.stubGlobal('fetch', request);
+    const { result } = renderHook(() =>
+      useChatFileAttachments({ onError: vi.fn() })
+    );
+    await act(async () =>
+      result.current.addFiles([
+        new File(['notes'], 'notes.txt', { type: 'text/plain' }),
+      ])
+    );
+    const id = result.current.pendingFiles[0].id;
+    expect(result.current.pendingFiles[0].status).toBe('failed');
+    expect(result.current.pendingFiles[0].confirmationRetry).toBeDefined();
+    await act(async () => {
+      result.current.retryFile(id);
+      result.current.retryFile(id);
+    });
+    expect(result.current.pendingFiles[0]).toMatchObject({
+      id,
+      status: 'ready',
+    });
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[0][1].body).toBe(request.mock.calls[1][1].body);
+  });
+
+  it('releases an image preview if verification is aborted', async () => {
+    const controller = new AbortController();
+    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    vi.stubGlobal('fetch', async () => {
+      controller.abort();
+      throw new DOMException('Aborted', 'AbortError');
+    });
+    const update = vi.fn();
+    await resumeFileConfirmation(
+      'image',
+      {
+        blobPathname: 'chat/user-1/art.png',
+        fileName: 'art.png',
+        fileMimeType: 'image/png',
+        previewUrl: 'blob:preview',
+      },
+      update,
+      controller.signal
+    );
+    expect(revoke).toHaveBeenCalledWith('blob:preview');
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      'image',
+      expect.objectContaining({ status: 'processing' })
+    );
+  });
+
+  it('does not offer retry for permission failures', async () => {
+    uploadMock.mockResolvedValue({
+      pathname: 'chat/user-1/notes.txt',
+      url: 'https://example.test/notes.txt',
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 })
+        )
+    );
+    const { result } = renderHook(() =>
+      useChatFileAttachments({ onError: vi.fn() })
+    );
+    await act(async () =>
+      result.current.addFiles([
+        new File(['notes'], 'notes.txt', { type: 'text/plain' }),
+      ])
+    );
+    expect(result.current.pendingFiles[0]).toMatchObject({
+      status: 'failed',
+      confirmationRetry: undefined,
+    });
+    await act(async () =>
+      result.current.retryFile(result.current.pendingFiles[0].id)
+    );
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer verification retry for an uncertain upload failure', async () => {
+    uploadMock.mockReturnValue(new TypeError('Network failure'));
+    const update = vi.fn();
+    await uploadGenericAttachment(
+      new File(['notes'], 'notes.txt', { type: 'text/plain' }),
+      'file-1',
+      update,
+      'user-1',
+      new AbortController().signal
+    );
+    expect(update).toHaveBeenLastCalledWith('file-1', {
+      status: 'failed',
+      error: 'Network failure',
+    });
   });
 
   it('keeps aggregate identity on unrelated renders but updates for pending files and quota', async () => {

@@ -282,7 +282,6 @@ no literal `fetch` call for their paths.
 | `/api/canvas/generate` | POST | Better Auth | Generate share canvas |
 | `/api/create-tip-intent` | POST | Public | Create Stripe tip intent |
 | `/api/creator` | GET | Better Auth | Get current creator profile |
-| `/api/featured-creators` | GET | Public | Featured creators list |
 | `/api/feedback` | POST | Better Auth | Submit feedback |
 | `/api/max-access-request` | POST | Better Auth | Request Max plan features |
 | `/api/handle/check` | GET | Better Auth | Check handle availability |
@@ -294,7 +293,6 @@ no literal `fetch` call for their paths.
 | `/api/referrals/code` | GET/POST | Better Auth | Get/create referral code |
 | `/api/referrals/stats` | GET | Better Auth | Referral stats |
 | `/api/report` | POST | Public | Submit abuse/security report (rate-limited) |
-| `/api/revalidate/featured-creators` | POST | Internal | Revalidate featured cache |
 | `/api/suggestions` | GET | Better Auth | Profile suggestions |
 | `/api/suggestions/avatars/[id]/dismiss` | POST | Better Auth | Dismiss avatar suggestion |
 | `/api/suggestions/avatars/[id]/select` | POST | Better Auth | Select avatar suggestion |

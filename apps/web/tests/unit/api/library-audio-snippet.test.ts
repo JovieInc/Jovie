@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -48,18 +49,6 @@ vi.mock('@/lib/db', () => ({
   db: {
     update: hoisted.updateMock,
   },
-}));
-
-vi.mock('@/lib/db/schema/content', () => ({
-  discogRecordings: {
-    id: 'recording.id',
-    creatorProfileId: 'recording.creatorProfileId',
-  },
-}));
-
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn(),
-  eq: vi.fn(),
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -139,15 +128,13 @@ describe('library audio snippet API', () => {
       'profile_123',
       'https://cdn.example.com/preview.mp3'
     );
-    expect(hoisted.updateSetMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metadata: expect.objectContaining({
-          audioSnippet: expect.objectContaining({
-            startMs: 12_000,
-            endMs: 42_000,
-          }),
-        }),
-      })
+    const metadata = hoisted.updateSetMock.mock.calls[0]?.[0].metadata;
+    const patch = new PgDialect().sqlToQuery(metadata);
+    expect(patch.sql).toContain(
+      `coalesce("discog_recordings"."metadata", '{}'::jsonb) ||`
     );
+    expect(JSON.parse(String(patch.params[0]))).toEqual({
+      audioSnippet: expect.objectContaining({ startMs: 12_000, endMs: 42_000 }),
+    });
   });
 });

@@ -1,185 +1,99 @@
 # Vercel agent-skills coverage map
 
-Owner: ops. Issue: JOV-6188. Reviewed: 2026-09-12.
+Owner: engineering. JOV-16937. Reviewed: 2026-12-07.
+This supersedes the September JOV-6188 assessment. Exact source refs, directory
+hashes and dispositions are in `scripts/skill-packs/catalogs.json`; admitted
+source pins, content hashes and update scopes are in
+`scripts/skill-packs/packs.json`.
 
-Source review of [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)
-`063bee94c3f4df8453406c830b0a7df0f2860278` against Jovie `main`. Installed keep
-pins stay at `f8a72b9603728bb92a217a879b7e62e43ad76c81`. This map is the
-rule-level owner for adopt / fold / exclude. Already-covered rules remain
-references only.
+Read [the ecosystem guide](vercel-ecosystem.md) through the shared
+`vercel-ecosystem` skill before loading upstream guidance. That guide owns
+Jovie's task, version, credential, deployment, design and spending overrides.
 
-gbrain-unavailable at review time; owners below are from repo evidence
-(`skills-lock.json`, `.claude/rules/gstack.md`, design and performance skills).
+## Requested repository: every current skill
 
-## Catalog
-
-| Upstream skill | Disposition | Jovie owner |
+| Upstream directory | Disposition | Canonical Jovie entry |
 |---|---|---|
-| `react-best-practices` | KEEP reference | `vercel-react-best-practices` + Jovie overlays |
-| `composition-patterns` | KEEP reference | `vercel-composition-patterns` + Jovie overlays |
-| `ai-sdk` (`vercel-labs/ai`, formerly `use-ai-sdk`) | KEEP | `ai-sdk` + `apps/web/lib/ai/sdk.ts` |
-| `vercel-optimize` | FOLD scanner-only specialization | `jovie-performance-hardening` / `/perf-loop` |
-| `web-design-guidelines` | FOLD uncovered checks | `/design-canonical` then `/design-review` |
-| `writing-guidelines` | EXCLUDE product skill | pinned handbook only; `canon/VOICE.md` |
-| `vercel-cli-with-tokens` | REJECT | `/ship`, Doppler, existing Vercel link |
-| `deploy-to-vercel` | REJECT (claimable) | `/ship`, `docs/PR_FLOW.md` |
-| `react-native-skills` | REJECT | `.claude/rules/ios.md`, `.claude/rules/macos.md` |
-| `react-view-transitions` | DEFER unscoped | `design-canonical` `MOTION_INTENSITY` |
+| `react-best-practices` | Keep | `vercel-react-best-practices`, both resolvers |
+| `composition-patterns` | Keep | `vercel-composition-patterns`, both resolvers |
+| `vercel-optimize` | Adopt investigation guidance | On-demand reference within `jovie-performance-hardening`; no second scanner/collector installation |
+| `web-design-guidelines` | Fold into design review | Current pinned handbook; `design-canonical` then `design-review` |
+| `writing-guidelines` | Technical docs reference | Pinned local handbook; Jovie voice wins |
+| `react-view-transitions` | Named interaction only | On-demand after installed-version and reduced-motion checks |
+| `react-native-skills` | Exclude for current stack | SwiftUI iOS and Electron desktop; reconsider for a React Native/Expo project |
+| `deploy-to-vercel` | Exclude | Broad staging, generic latest deployment and skipped verification conflict with `/ship` |
+| `vercel-cli-with-tokens` | Exclude | Prints token values and greps secret files; use scoped Doppler and official CLI guidance |
 
-Allowlist deny is enforced by `pnpm run skill-governance:check`.
+The upstream README omits `vercel-cli-with-tokens`; discovery uses actual
+`SKILL.md` directories. Exclusions retain reviewed hashes so upstream changes
+can be reconsidered.
 
-## KEEP: `react-best-practices` (pin `f8a72b9`)
+## Next.js and the rest of Vercel
 
-Already-covered. Do not re-home these rules. Jovie overlays stay: TanStack
-Query, measure through `jovie-performance-hardening`, tenant-safe caches, no
-inline hydration scripts / `suppressHydrationWarning` without CSP tests.
+`vercel/next.js` owns seven current workflow skills: performance, bundle
+analysis, the development loop, Cache Components adoption/optimization and
+Partial Prefetching adoption/optimization. All seven are available as pinned
+references, updated from stable release tags. Framework API knowledge comes
+from the affected application's installed `next/dist/docs`; the retired
+`vercel-labs/next-skills` source is not installed.
 
-| Upstream rule | Owner | Note |
-|---|---|---|
-| `async-cheap-condition-before-await` | `vercel-react-best-practices` | reference |
-| `async-defer-await` | `vercel-react-best-practices` | reference |
-| `async-parallel` | `vercel-react-best-practices` | reference |
-| `async-dependencies` | `vercel-react-best-practices` | reference |
-| `async-api-routes` | `vercel-react-best-practices` | reference |
-| `async-suspense-boundaries` | `vercel-react-best-practices` | reference |
-| `bundle-barrel-imports` | `vercel-react-best-practices` | reference |
-| `bundle-analyzable-paths` | `vercel-react-best-practices` | reference |
-| `bundle-dynamic-imports` | `vercel-react-best-practices` | reference |
-| `bundle-defer-third-party` | `vercel-react-best-practices` | reference |
-| `bundle-conditional` | `vercel-react-best-practices` | reference |
-| `bundle-preload` | `vercel-react-best-practices` | reference |
-| `server-auth-actions` | `vercel-react-best-practices` + `.claude/rules/auth.md` | reference |
-| `server-cache-react` | `vercel-react-best-practices` | reference |
-| `server-cache-lru` | `vercel-react-best-practices` | tenant-safe overlay |
-| `server-dedup-props` | `vercel-react-best-practices` | reference |
-| `server-hoist-static-io` | `vercel-react-best-practices` | reference |
-| `server-no-shared-module-state` | `vercel-react-best-practices` | tenant-safe overlay |
-| `server-serialization` | `vercel-react-best-practices` | reference |
-| `server-parallel-fetching` | `vercel-react-best-practices` | reference |
-| `server-parallel-nested-fetching` | `vercel-react-best-practices` | reference |
-| `server-after-nonblocking` | `vercel-react-best-practices` | reference |
-| `client-swr-dedup` | overlay only | Do not introduce SWR |
-| `client-event-listeners` | `vercel-react-best-practices` | no SWR subscription |
-| `client-passive-event-listeners` | `vercel-react-best-practices` | reference |
-| `client-localstorage-schema` | `vercel-react-best-practices` | reference |
-| `rerender-*` (15 rules) | `vercel-react-best-practices` | reference |
-| `rendering-hydration-no-flicker` | overlay | no inline hydration scripts |
-| `rendering-hydration-suppress-warning` | overlay | tests required |
-| remaining `rendering-*` / `js-*` / `advanced-*` | `vercel-react-best-practices` | reference |
+The official `vercel/vercel-plugin` catalog has 41 reviewed top-level entries.
+Its 38 nonduplicate entries are available as Markdown references. React,
+AI SDK and Eve route to existing canonical skills. This covers platform/CLI,
+deployment, CI, cache, tracing, metrics, security, storage, backend, durable
+workflows, queues, schedules, sandbox, managed connections and agent guidance.
+See the ecosystem guide for exact names, prerequisites and paths.
 
-## KEEP: `composition-patterns` (pin `f8a72b9`)
+No native plugin hooks, commands, MCP configuration or executables are imported.
+One short router loads relevant references on demand. The `eve` skill and
+router are identical on Claude and Codex. Engineering guidance is not copied
+into Eve customer-facing agents or subagents; their mounts have separate owners.
 
-Already-covered. Boolean-prop guidance is an API-design heuristic, not a ban.
-`DESIGN.md` wins for UI taste.
+## Corrections to the previous assessment
 
-| Upstream rule | Owner | Note |
-|---|---|---|
-| `architecture-avoid-boolean-props` | overlay | heuristic, not a ban |
-| `architecture-compound-components` | `vercel-composition-patterns` | reference |
-| `state-decouple-implementation` | `vercel-composition-patterns` | reference |
-| `state-context-interface` | `vercel-composition-patterns` | reference |
-| `state-lift-state` | `vercel-composition-patterns` | reference |
-| `patterns-explicit-variants` | `vercel-composition-patterns` | reference |
-| `patterns-children-over-render-props` | `vercel-composition-patterns` | reference |
-| `react19-no-forwardref` | `vercel-composition-patterns` | reference |
+- Older pins do not prove stale content. The incumbent freshness run reported
+  React, composition and Eve content unchanged under their tracked paths.
+- Current `web-design-guidelines` bundles its handbook. The old mutable-main
+  fetch finding no longer applies. Jovie's canonical local handbook is
+  independently pinned and update-managed.
+- `writing-guidelines` still requests a mutable-main fetch. The ecosystem
+  overlay routes to the pinned local writing handbook instead.
+- Observability Plus enablement is a Tim-gated spending decision. Authorized
+  reads of an already enabled product are allowed. Check actual project access;
+  do not infer it from the old audit. Missing route evidence means no invented
+  route rankings or savings claims.
+- Vendor instructions to provision first, print secrets, source dotenv as shell,
+  put credentials in argv, add CI/schedulers, bypass sandbox limits or upgrade
+  dependencies do not override Jovie's current scope and policies.
 
-## KEEP: `ai-sdk`
+## Existing canonical overlays
 
-Existing skill. Route application calls through `apps/web/lib/ai/sdk.ts`. Do
-not install or upgrade `ai` unless the task is dependency work.
+React rules retain TanStack Query and existing server contracts. Cross-request
+caches preserve tenant and authorization boundaries. Performance claims need
+baseline and same-method remeasurement. Inline hydration scripts and
+`suppressHydrationWarning` require existing CSP/hydration/layout evidence.
+Boolean-prop guidance is a heuristic; capability, accessibility and
+controlled-state booleans remain valid. AI SDK calls keep
+`apps/web/lib/ai/sdk.ts`, gateway routing, cost controls and eval contracts.
 
-## `vercel-optimize` review
-
-Do **not** install the skill, its scripts, or its outbound collector.
-
-### Scripts and outbound ops
-
-| Surface | Audit | Disposition |
-|---|---|---|
-| `scripts/collect-signals.mjs` | `vercel metrics`, `vercel usage`, `vercel contract`, `vercel api` | EXCLUDE. Outbound account reads. |
-| `scripts/scan-codebase.mjs` | AST scanners, no Vercel auth | FOLD traffic-independent items only |
-| `scripts/gate-investigations.mjs` | ranks by route metrics | EXCLUDE. Needs Observability Plus |
-| `scripts/deep-dive.mjs` | follow-up `vercel metrics` | EXCLUDE |
-| `lib/vercel.mjs` | CLI wrapper, `--scope` | EXCLUDE as a runner; FOLD targeting safety |
-| `lib/observation-safety.mjs` | holds unverified WAF/Bot claims | FOLD principle: no unverified platform recs |
-| `references/docs-library.json` | versioned citation allow-list | EXCLUDE (not wired) |
-
-### Project / team targeting
-
-Useful specialization folded into `jovie-performance-hardening`:
-
-- Require an explicit project and team (`VERCEL_PROJECT_ID` + `VERCEL_ORG_ID`
-  or a reviewed `.vercel/project.json`).
-- Do not infer scope from `vercel whoami`.
-- Stop on `PROJECT_SCOPE_UNRESOLVED` / `SCOPE_UNRESOLVED` / `PROJECT_SCOPE_MISMATCH`.
-- Never put tokens in shell commands (`--token`, `VERCEL_TOKEN=...`,
-  `Authorization: Bearer`).
-
-### Observability
-
-**HARD GATE:** do not enable Observability Plus, Speed Insights Plus, Web
-Analytics Plus, or any paid Vercel product. Spend is Tim-gated.
-
-| Path | Disposition |
-|---|---|
-| Route-level metric gates (`slow_route`, `uncached_route`, `cold_start`, `route_errors`, `isr_overrevalidation`, `middleware_heavy`, `cwv_poor`, `platform_bot_protection`) | Tim-gated exclusion. Requires Observability Plus. Do not wire on. |
-| `references/observability-plus.md` "Enable and re-run" | Tim-gated exclusion. Do not present as an agent action. |
-| `--continue-without-observability` scanner-only | Allowed as a local hunt-list idea only. Not a second skill. |
-| Fluid Compute / BotID / WAF paid add-ons | Tim-gated exclusion |
-
-### Folded scanner-only specialization
-
-These enter the existing performance hunt list. They still need a baseline and
-same-method remeasure. They do not authorize repo-wide anti-pattern greps.
-
-- Production source maps
-- Unoptimized `next/image`
-- Large static assets in `public/`
-- Over-broad middleware matchers
-- `force-dynamic` on routes that can be static
-- Candidate-bound file reads (inspect only files implicated by a measured bottleneck)
-- Cost claims use magnitude, never invented `$N/mo`
-
-## `web-design-guidelines`
-
-The upstream skill fetches mutable `main`. That fetch is forbidden. The
-handbook is pinned at
-`docs/vendor/vercel-labs/web-interface-guidelines/command.md`.
-
-Uncovered checks (forms / overflow / media / l10n / browser / a11y gaps) are
-folded into
+`DESIGN.md`, `design-canonical` and `canon/VOICE.md` remain authoritative.
+Uncovered UI checks remain folded through
 `.agents/skills/gstack/design-review/references/web-interface-gaps.md`.
-One canonical path: `/design-canonical` then `/design-review`. No parallel
-skill authority.
+Writing style and View Transitions never authorize product-wide changes.
 
-Already covered in existing Phase 3 categories (references only):
-focus-visible, `prefers-reduced-motion`, `transition: all`,
-transform/opacity-only motion, truncation, lazy images + dimensions,
-`safe-area-inset`, `user-scalable=no`, hover/focus/disabled, WCAG contrast,
-empty/error/loading states.
+## Inheritance and discovery
 
-## Explicit REJECT
+The registered Node Runtime Freshness workflow is the update owner. It
+refreshes admitted packs by three-way merge, tracks the three official
+catalogs and updates the existing UI/writing handbooks. Exact source pins,
+local integrity hashes, resolver parity and explicit scopes are checked.
+Safe admitted updates proceed through normal CI and merge checks. New names,
+removed/changed exclusions, moved paths, conflicts, executable changes and
+source errors produce machine review/repair receipts through the same job.
+They do not silently activate unknown capabilities.
 
-| Skill | Why |
-|---|---|
-| `vercel-cli-with-tokens` | `printenv VERCEL_TOKEN`, greps `.env`, skips deployment URL verification |
-| `deploy-to-vercel` | Claimable no-auth upload; "do not curl/fetch the deployed URL" |
-| `react-native-skills` | Expo / Reanimated / FlashList. Jovie mobile is SwiftUI iOS + Electron Mac |
-| Unscoped `react-view-transitions` | "Implement all applicable patterns" authorizes app-wide animation. Defer until a named interaction. Never authorize app-wide animation |
-| `writing-guidelines` as a product skill | Optional docs-only later. Preserve Jovie voice |
-
-## Product catalog (out of scope)
-
-Do not edit `PUBLIC_SKILL_REGISTRY` / `SKILL_REGISTRY`, `skills_catalog`,
-featured-vs-silent product catalog, chat tool inventory, or
-`apps/web/lib/agents/registry.ts`. JOV-6188 is engineering agent-skills
-governance only.
-
-## Rails
-
-Protect JovieInc/Jovie#17453. HOLD #17156. Leave #17511 and #17521. No Tim
-merge-queue enroll. No Observability Plus spend.
-
-Deferred candidates (do not implement in this PR):
-- JOV-6193 writing-guidelines docs-only pin promotion
-- JOV-6194 scoped react-view-transitions for a named interaction
+Roll back by reverting the bump commit. `previousRef` retains the prior pin;
+`skill-pack-freshness` is the runtime receipt. Package upgrades and production
+adoption keep their separate qualification paths. This does not edit
+`PUBLIC_SKILL_REGISTRY`, `SKILL_REGISTRY`, `skills_catalog`, artist chat tools
+or the product agent registry.

@@ -146,12 +146,16 @@ function hasPlatformLink(
 }
 
 export async function buildExtensionSummary(params: {
+  subject: string;
   pageUrl: string;
   pageTitle: string | null;
 }): Promise<ExtensionSummaryResponse> {
   const url = new URL(params.pageUrl);
   const supportedPage = classifyPage(url);
-  const session = await getSessionContext({ requireProfile: true });
+  const session = await getSessionContext({
+    clerkUserId: params.subject,
+    requireProfile: true,
+  });
   const profile = session.profile;
 
   if (!profile) {
@@ -168,6 +172,7 @@ export async function buildExtensionSummary(params: {
 
   if (!supportedPage) {
     return {
+      subject: params.subject,
       status: 'unsupported',
       context,
       shellCopy: getShellCopy('unsupported', 'unsupported', displayName),
@@ -369,6 +374,7 @@ export async function buildExtensionSummary(params: {
 
   if (!suggestion) {
     return {
+      subject: params.subject,
       status: 'no_match',
       context,
       shellCopy: getShellCopy('no_match', supportedPage.kind, displayName),
@@ -379,6 +385,7 @@ export async function buildExtensionSummary(params: {
   }
 
   return {
+    subject: params.subject,
     status: 'ready',
     context,
     shellCopy: getShellCopy('ready', supportedPage.kind, displayName),

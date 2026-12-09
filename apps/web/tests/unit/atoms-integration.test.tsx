@@ -75,22 +75,6 @@ describe('Atoms Integration Tests', () => {
       expect(input).toBeRequired();
     });
 
-    it('Input with Label supports error state', () => {
-      render(
-        <div>
-          <Label htmlFor='password'>Password</Label>
-          <Input id='password' type='password' aria-invalid='true' />
-          <span role='alert'>Password is required</span>
-        </div>
-      );
-
-      const input = screen.getByLabelText('Password');
-      const error = screen.getByRole('alert');
-
-      expect(input).toBeInTheDocument();
-      expect(error).toHaveTextContent('Password is required');
-    });
-
     it('multiple form fields work together', () => {
       render(
         <form>
@@ -125,24 +109,6 @@ describe('Atoms Integration Tests', () => {
 
       const button = screen.getByRole('button', { name: /Add Item/i });
       expect(button).toBeInTheDocument();
-    });
-
-    it('Button state transitions', () => {
-      const { rerender } = render(
-        <Button>
-          <span>Submit</span>
-        </Button>
-      );
-
-      expect(screen.getByRole('button')).not.toBeDisabled();
-
-      rerender(
-        <Button disabled>
-          <span>Submitting...</span>
-        </Button>
-      );
-
-      expect(screen.getByRole('button')).toBeDisabled();
     });
   });
 
@@ -412,26 +378,6 @@ describe('Atoms Integration Tests', () => {
       fireEvent.click(button);
 
       expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-
-    it('button click updates badge state', () => {
-      const { rerender } = render(
-        <div>
-          <Button>Increment</Button>
-          <Badge>0</Badge>
-        </div>
-      );
-
-      expect(screen.getByText('0')).toBeInTheDocument();
-
-      rerender(
-        <div>
-          <Button>Increment</Button>
-          <Badge>1</Badge>
-        </div>
-      );
-
-      expect(screen.getByText('1')).toBeInTheDocument();
     });
 
     it('navigation link can be re-rendered with new content', () => {

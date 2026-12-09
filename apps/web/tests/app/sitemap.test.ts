@@ -1,23 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  collectSitemapInventoryViolations,
-  type SitemapManifestRoute,
-} from '@/lib/seo/sitemap-publication';
+import { collectSitemapInventoryViolations } from '@/lib/seo/sitemap-publication';
+
+const { simulateDataCache, env, connection } = vi.hoisted(() => ({
+  simulateDataCache: {
+    enabled: false,
+    value: undefined as unknown,
+    options: undefined as unknown,
+  },
+  env: { DATABASE_URL: 'postgres://test' as string | undefined },
+  connection: vi.fn(async () => {}),
+}));
 
 vi.mock('next/cache', () => ({
-  unstable_cache: (callback: () => Promise<unknown>) => callback,
-}));
-
-vi.mock('@/constants/app', () => ({
-  APP_NAME: 'Jovie',
-  BASE_URL: 'https://jov.ie',
-}));
-
-vi.mock('@/lib/env-server', () => ({
-  env: {
-    DATABASE_URL: 'postgres://test',
+  unstable_cache: (
+    callback: () => Promise<unknown>,
+    _key: string[],
+    options: unknown
+  ) => {
+    simulateDataCache.options = options;
+    return async () => {
+      if (!simulateDataCache.enabled) return callback();
+      simulateDataCache.value ??= JSON.parse(JSON.stringify(await callback()));
+      return simulateDataCache.value;
+    };
   },
 }));
+
+vi.mock('next/server', () => ({ connection }));
+
+vi.mock('@/lib/env-server', () => ({ env }));
 
 const getBlogPosts = vi.fn();
 vi.mock('@/lib/blog/getBlogPosts', async importOriginal => {
@@ -137,6 +148,12 @@ vi.mock('@sentry/nextjs', () => ({
 
 describe('sitemap', () => {
   beforeEach(() => {
+    env.DATABASE_URL = 'postgres://test';
+    simulateDataCache.enabled = false;
+    simulateDataCache.value = undefined;
+    whereMock.mockReset().mockResolvedValue([]);
+    selectMock.mockClear();
+    connection.mockClear();
     getChangelogReleases.mockResolvedValue([
       {
         version: '26.8.0',
@@ -404,8 +421,8 @@ describe('sitemap', () => {
       dynamic,
       revalidate,
     } = await import('../../app/sitemap');
-    expect(dynamic).toBe('force-dynamic');
-    expect(revalidate).toBe(0);
+    expect(dynamic).toBe('auto');
+    expect(revalidate).toBe(3600);
     expect(JSON.stringify(await sitemap())).not.toContain('hidden-choice');
   });
 
@@ -738,6 +755,44 @@ describe('sitemap', () => {
     }
   });
 
+  it.each(['missing database URL', 'failed database query'])(
+    'retries after %s and caches the recovered public catalog',
+    async failure => {
+      simulateDataCache.enabled = true;
+      const { default: sitemap } = await import('../../app/sitemap');
+      if (failure === 'missing database URL') {
+        env.DATABASE_URL = undefined;
+      } else {
+        whereMock.mockRejectedValueOnce(new Error('database unavailable'));
+      }
+
+      const playlistUrl = 'https://jov.ie/playlists/public-mix';
+      const fallback = await sitemap();
+      expect(fallback.map(entry => entry.url)).not.toContain(playlistUrl);
+      expect(connection).toHaveBeenCalledOnce();
+
+      env.DATABASE_URL = 'postgres://test';
+      whereMock
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { slug: 'public-mix', updatedAt: new Date('2026-01-01') },
+        ]);
+      selectMock.mockClear();
+      const recovered = await sitemap();
+      expect(
+        recovered.find(entry => entry.url === playlistUrl)?.lastModified
+      ).toEqual(new Date('2026-01-01'));
+      expect(await sitemap()).toEqual(recovered);
+      expect(selectMock).toHaveBeenCalledTimes(4);
+      expect(simulateDataCache.options).toEqual({
+        tags: ['sitemap-catalog'],
+        revalidate: 3600,
+      });
+    }
+  );
+
   it('does not resurrect unpublished or QA identities when the catalog is unavailable', async () => {
     getBlogPosts.mockResolvedValue([]);
     whereMock.mockRejectedValue(new Error('database unavailable'));
@@ -749,95 +804,5 @@ describe('sitemap', () => {
     expect(urls).not.toContain('https://jov.ie/unpublished-band');
     expect(urls).not.toContain('https://jov.ie/tmoc0g1x9dwmk71');
     expect(urls.some(url => /\/tmoc[0-9a-z]{10,}/.test(url))).toBe(false);
-  });
-});
-
-describe('sitemap publication inventory fixtures (JOV-6263)', () => {
-  const generatedAt = new Date('2026-09-16T20:30:02.784Z');
-  const manifest: SitemapManifestRoute[] = [
-    { url: '/smart-links', status: 'active', recipeId: 'feature' },
-    { url: '/artist-profiles', status: 'active', recipeId: 'artist-lp' },
-  ];
-  const hubs = [
-    { url: 'https://jov.ie/artist-profiles' },
-    { url: 'https://jov.ie/smart-links' },
-  ];
-
-  it('flags an omitted commercial page, QA identity, and request-time lastmod', () => {
-    expect(
-      collectSitemapInventoryViolations(hubs.slice(0, 1), { manifest })
-    ).toContain('omitted commercial page: /smart-links');
-    expect(
-      collectSitemapInventoryViolations(
-        [...hubs, { url: 'https://jov.ie/tmoc0g1x9dwmk71' }],
-        { manifest }
-      )
-    ).toContain('QA identity included: /tmoc0g1x9dwmk71');
-    expect(
-      collectSitemapInventoryViolations(
-        [...hubs, { url: 'https://jov.ie/tmoc0g1x9dwmk71/nested' }],
-        { manifest }
-      )
-    ).toContain('QA identity included: /tmoc0g1x9dwmk71/nested');
-    expect(
-      collectSitemapInventoryViolations(
-        [{ ...hubs[0], lastModified: generatedAt }, hubs[1]],
-        { generatedAt, manifest }
-      )
-    ).toContain('request-time lastmod on unchanged page: /artist-profiles');
-  });
-
-  it('flags gone and alias public roots if they leak into the sitemap', () => {
-    expect(
-      collectSitemapInventoryViolations(
-        [
-          { url: 'https://jov.ie/artist-profiles' },
-          { url: 'https://jov.ie/smart-links' },
-          { url: 'https://jov.ie/music' },
-          { url: 'https://jov.ie/privacy' },
-        ],
-        { manifest }
-      )
-    ).toEqual(
-      expect.arrayContaining([
-        'non-indexable public url: /music',
-        'non-indexable public url: /privacy',
-      ])
-    );
-  });
-
-  it('rejects non-canonical origins and malformed sitemap URLs', () => {
-    const invalidUrls = [
-      '/artist-profiles',
-      'not a URL',
-      'http://jov.ie/artist-profiles',
-      'https://jov.ievil/artist-profiles',
-      'https://user@jov.ie/artist-profiles',
-      'https://jov.ie:8443/artist-profiles',
-      'https://jov.ie:443/artist-profiles',
-      'https://jov.ie/artist-profiles?source=test',
-      'https://jov.ie/artist-profiles#section',
-    ];
-
-    const violations = collectSitemapInventoryViolations(
-      invalidUrls.map(url => ({ url })),
-      { manifest: [] }
-    );
-
-    for (const url of invalidUrls) {
-      expect(violations).toContain(`non-canonical url: ${url}`);
-    }
-  });
-
-  it('flags repeated normalized sitemap paths', () => {
-    expect(
-      collectSitemapInventoryViolations(
-        [
-          { url: 'https://jov.ie/artist-profiles' },
-          { url: 'https://jov.ie/artist-profiles' },
-        ],
-        { manifest: [] }
-      )
-    ).toContain('duplicate sitemap url: /artist-profiles');
   });
 });

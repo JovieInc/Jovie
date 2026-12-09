@@ -223,7 +223,6 @@ export function TableFilterDropdown<T extends string = string>({
               (isOpen || hasAnyFilter) && PAGE_TOOLBAR_ACTION_ACTIVE_CLASS,
               buttonClassName
             )}
-            inert={isOpen}
             aria-pressed={isOpen || hasAnyFilter}
           >
             <Icon
@@ -248,7 +247,6 @@ export function TableFilterDropdown<T extends string = string>({
           TOOLBAR_MENU_CONTENT_CLASS,
           'flex min-w-60 max-w-[calc(100vw-16px)] flex-col'
         )}
-        onCloseAutoFocus={event => event.preventDefault()}
       >
         {categories.length === 0 ? (
           // dead-end-ok: empty-state announcement row, not a user control
@@ -271,10 +269,7 @@ export function TableFilterDropdown<T extends string = string>({
             <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
             <DropdownMenuItem
               className={TOOLBAR_MENU_ITEM_CLASS}
-              onSelect={event => {
-                event.preventDefault();
-                onClearAll();
-              }}
+              onSelect={onClearAll}
             >
               <ToolbarMenuRow
                 leadingVisual={

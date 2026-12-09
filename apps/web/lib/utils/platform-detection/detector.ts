@@ -5,6 +5,7 @@
 
 import { normalizeUrl } from './normalizer';
 import { DOMAIN_PATTERNS, PLATFORMS } from './registry';
+import { isSubsUrl, normalizeSubsProfile } from './subs';
 import type { DetectedLink, PlatformInfo } from './types';
 import { getValidationError, validateUrl } from './validator';
 
@@ -101,10 +102,15 @@ export function detectPlatform(
   url: string,
   creatorName?: string
 ): DetectedLink {
-  const normalizedUrl = normalizeUrl(url);
+  const subsProfile = normalizeSubsProfile(url);
+  const normalizedUrl = subsProfile ?? normalizeUrl(url);
 
   // Find matching platform
-  const detectedPlatform = findPlatformByHost(normalizedUrl);
+  const detectedPlatform = subsProfile
+    ? PLATFORMS.subs
+    : isSubsUrl(normalizedUrl)
+      ? null
+      : findPlatformByHost(normalizedUrl);
 
   // If no known platform matched, mark as unrecognized (website fallback removed)
   if (!detectedPlatform) {
@@ -142,7 +148,9 @@ export function detectPlatform(
 
 export function detectPlatformByHost(url: string): PlatformInfo | null {
   try {
-    return findPlatformByHost(normalizeUrl(url));
+    if (normalizeSubsProfile(url)) return PLATFORMS.subs;
+    const normalizedUrl = normalizeUrl(url);
+    return isSubsUrl(normalizedUrl) ? null : findPlatformByHost(normalizedUrl);
   } catch {
     return null;
   }
@@ -219,7 +227,7 @@ export function canonicalIdentity(
       identity = `beatport:${parts[0]}:${parts.at(-1)}`;
     }
     // Social platforms with username as first segment
-    else if (['instagram', 'twitter', 'tiktok'].includes(platformId)) {
+    else if (['instagram', 'twitter', 'tiktok', 'subs'].includes(platformId)) {
       identity = getSocialPlatformIdentity(platformId, parts);
     }
     // YouTube with multiple URL formats

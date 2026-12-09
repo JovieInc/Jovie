@@ -81,7 +81,6 @@ export interface SidebarOPlayer {
 export interface SidebarFooterAccountStatus {
   readonly label?: string;
   readonly update?: SidebarOUpdate;
-  readonly restoring?: boolean;
 }
 
 /** The O as the floating composer's control (S4): it opens and closes it. */
@@ -239,10 +238,6 @@ export function SidebarOPresence({
 
   const footerRef = useRef<HTMLDivElement>(null);
   const visiblePlayer = account && !inert ? player : undefined;
-  const [hasPaintedPlayback, setHasPaintedPlayback] = useState(false);
-  useEffect(() => {
-    if (visiblePlayer) setHasPaintedPlayback(true);
-  }, [visiblePlayer]);
 
   if (account) {
     return (
@@ -284,17 +279,15 @@ export function SidebarOPresence({
               })
             }
           />
-        ) : (
-          account({
-            label: revealed
-              ? 'Syncing…'
-              : showUpdate
-                ? painted?.label
-                : undefined,
-            update: showUpdate && painted ? painted : undefined,
-            restoring: hasPaintedPlayback,
-          })
-        )}
+        ) : null}
+        {account({
+          label: revealed
+            ? 'Syncing…'
+            : showUpdate
+              ? painted?.label
+              : undefined,
+          update: showUpdate && painted ? painted : undefined,
+        })}
         <span role='status' className='sr-only'>
           {revealed
             ? 'Syncing'

@@ -26,6 +26,8 @@ import {
 } from './mailbox-sweep.ts';
 import { backoffFor, isOpen, Outbox, type RecipientStatus } from './outbox.ts';
 
+import { signedSummerDelivery } from './summer-delivery.ts';
+
 export type { Liveness } from './mailbox-liveness.ts';
 
 const SWEEP_MS = 5 * 60_000;
@@ -489,25 +491,12 @@ export class Mailbox extends DurableObject<Env> {
       .filter(m => m.kind !== 'probe');
     let failures = Number(this.store.getMeta('webhookFailures') ?? 0);
     for (const message of batch) {
-      const payload = JSON.stringify(project(message));
-      const ts = String(Math.floor(Date.now() / 1000));
-      const signature = await hmac(
-        secret,
-        `${ts}|${message.id}|${message.sha256}`
-      );
       let status = 0;
       try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Mesh-Timestamp': ts,
-            'X-Mesh-Id': message.id,
-            'X-Mesh-Signature': signature,
-          },
-          body: payload,
-          signal: AbortSignal.timeout(10_000),
-        });
+        const response = await fetch(
+          url,
+          await signedSummerDelivery(url, secret, project(message))
+        );
         status = response.status;
       } catch {
         status = 0;
@@ -552,22 +541,4 @@ export class Mailbox extends DurableObject<Env> {
       );
     else if (remaining) this.outbox.reschedule('webhook', Date.now() + 1_000);
   }
-}
-
-async function hmac(secret: string, text: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    new TextEncoder().encode(text)
-  );
-  return [...new Uint8Array(signature)]
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
 }

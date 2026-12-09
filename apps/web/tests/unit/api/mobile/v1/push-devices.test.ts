@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
@@ -73,6 +74,45 @@ describe('/api/mobile/v1/push-devices', () => {
       environment: 'sandbox',
       timezone: 'America/Los_Angeles',
     });
+  });
+
+  it('passes a valid P-256 registration key to the device writer', async () => {
+    const { PUT } = await routeModulePromise;
+    const approvalPublicKey = createECDH('prime256v1')
+      .generateKeys()
+      .toString('base64url');
+
+    const response = await PUT(
+      makeRequest('PUT', {
+        token,
+        environment: 'sandbox',
+        timezone: 'America/Los_Angeles',
+        approvalPublicKey,
+      })
+    );
+
+    expect(response.status).toBe(204);
+    expect(hoisted.registerIosPushDeviceMock).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'app-user-uuid', approvalPublicKey })
+    );
+  });
+
+  it.each([
+    'not-a-public-key',
+    Buffer.concat([Buffer.from([4]), Buffer.alloc(64)]).toString('base64url'),
+  ])('rejects invalid P-256 registration keys', async approvalPublicKey => {
+    const { PUT } = await routeModulePromise;
+    const response = await PUT(
+      makeRequest('PUT', {
+        token,
+        environment: 'sandbox',
+        timezone: 'America/Los_Angeles',
+        approvalPublicKey,
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(hoisted.registerIosPushDeviceMock).not.toHaveBeenCalled();
   });
 
   it('rejects malformed APNs tokens', async () => {

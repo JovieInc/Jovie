@@ -10,31 +10,36 @@
         "id": "entry",
         "kind": "entry",
         "surface": "ios",
-        "oracle": "A first-time visitor sees the native Jovie sign-in screen and can start browser authentication; unavailable and cancelled states offer recovery."
+        "oracle": "A first-time visitor sees the native Jovie sign-in screen and can start browser authentication; unavailable and cancelled states offer recovery.",
+        "oraclePattern": "(?=.*\\bYour Music, One Link\\b)(?=.*\\bContinue to Jovie\\b)"
       },
       {
         "id": "signup",
         "kind": "signup",
         "surface": "ios",
-        "oracle": "The canary completes browser PKCE authentication and the native token exchange returns the same signed-in user, never another account or fixture identity."
+        "oracle": "The canary completes browser PKCE authentication and the native token exchange returns the same signed-in user, never another account or fixture identity.",
+        "oraclePattern": "\\bSend sign-in code\\b"
       },
       {
         "id": "onboarding",
         "kind": "onboarding",
         "surface": "ios",
-        "oracle": "The canary completes required profile setup natively and its own handle and artist data appear in the app; a web-only detour or generic placeholder fails."
+        "oracle": "The canary completes required profile setup natively and its own handle and artist data appear in the app; a web-only detour or generic placeholder fails.",
+        "oraclePattern": "(?=.*\\bFinish Your Profile\\b)(?=.*\\bPublic handle\\b)"
       },
       {
         "id": "first-value",
         "kind": "first-value",
         "surface": "ios",
-        "oracle": "The native profile and library show the canary's own artist and releases; opening a release preserves identity and gives a working next action without errors or quota walls."
+        "oracle": "The native profile and library show the canary's own artist and releases; opening a release preserves identity and gives a working next action without errors or quota walls.",
+        "oraclePattern": "(?=.*\\bLibrary\\b)(?=.*\\b(?:release|track|song)\\b)"
       },
       {
         "id": "paid-conversion",
         "kind": "paid-conversion",
         "surface": "ios",
-        "oracle": "The canary's Settings billing handoff shows the canonical Artist Presence price, test-mode checkout completes, and the same account's paid entitlement is reflected after returning to the native app."
+        "oracle": "The canary's Settings billing handoff shows the canonical Artist Presence price, test-mode checkout completes, and the same account's paid entitlement is reflected after returning to the native app.",
+        "oraclePattern": "(?=.*\\bArtist Presence\\b)(?=.*\\b12\\b)"
       }
     ],
     "flows": { "ios": "canon/certification/flows/jovie-ios.mjs" },

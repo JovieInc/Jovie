@@ -27,7 +27,7 @@ overrides:
   fast-xml-parser@^5.10.1: 5.12.1
   minimatch@^3.0.4: 4.2.5
   vercel@59.23.2>@vercel/fun: 1.4.1
-  glob@>=13.0.5 <=14.0.5: 14.0.6
+  glob@>=9.0.0 <=14.0.5: 14.0.6
 
 patchedDependencies:
   '@mapbox/node-pre-gyp@2.0.3':

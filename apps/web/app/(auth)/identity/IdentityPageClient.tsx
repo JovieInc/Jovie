@@ -1,12 +1,11 @@
 'use client';
 
-import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { AuthAppleIcon } from '@/components/features/auth/atoms';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthLayout } from '@/features/auth';
+import { AuthProviderButtonSlot } from '@/features/auth/AuthProviderButtons';
 import { authClient } from '@/lib/auth/client';
 
 export function IdentityPageClient() {
@@ -15,11 +14,13 @@ export function IdentityPageClient() {
   const productName = clientId?.startsWith('logyourbody')
     ? 'LogYourBody'
     : 'your account';
+  const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const oauthAttemptRef = useRef(0);
 
   useEffect(() => {
+    setHydrated(true);
     const restoreSignInAction = (event: PageTransitionEvent) => {
       if (event.persisted) {
         oauthAttemptRef.current += 1;
@@ -64,19 +65,16 @@ export function IdentityPageClient() {
             Use your Apple ID for a fast, private sign in.
           </p>
         </div>
-        <Button
-          type='button'
-          disabled={pending}
+        <AuthProviderButtonSlot
+          provider='apple'
+          disabled={!hydrated}
+          pending={pending}
           onClick={signInWithApple}
-          className='focus-ring-themed flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary-token px-5 font-medium text-inverse disabled:opacity-50'
-        >
-          <AuthAppleIcon className='h-5 w-5' />
-          {pending ? 'Opening Apple…' : 'Continue with Apple'}
-        </Button>
+        />
 
-        <div className='min-h-5 text-center' aria-live='polite'>
+        <div className='min-h-8 text-center' aria-live='polite'>
           {error ? (
-            <p className='text-sm text-error' role='alert'>
+            <p className='text-sm text-error-text' role='alert'>
               {error}
             </p>
           ) : null}
@@ -85,14 +83,14 @@ export function IdentityPageClient() {
           By continuing, you agree to the{' '}
           <Link
             href={APP_ROUTES.LEGAL_TERMS}
-            className='underline underline-offset-2'
+            className='focus-ring-themed rounded-sm underline underline-offset-2'
           >
             Terms
           </Link>{' '}
           and{' '}
           <Link
             href={APP_ROUTES.LEGAL_PRIVACY}
-            className='underline underline-offset-2'
+            className='focus-ring-themed rounded-sm underline underline-offset-2'
           >
             Privacy Policy
           </Link>

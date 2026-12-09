@@ -51,7 +51,7 @@ const TABLE_STYLES_PATH = join(
  * Text tiers follow the product-token semantics documented in DESIGN.md
  * (Noir Ion table): tertiary = muted, quaternary = tertiary anchor.
  */
-const TOKEN_MAP = {
+export const TOKEN_MAP = {
   'surface.canvas': '--noir-ion-canvas',
   'surface.shell': '--noir-ion-shell',
   'surface.panel': '--noir-ion-card',

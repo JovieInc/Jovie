@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -35,11 +42,17 @@ const items: readonly MediaCanvasItem[] = [
   { kind: 'image', src: '/c.png', alt: 'Last capture' },
 ];
 
-function Harness({ start }: { readonly start: number | null }) {
+function Harness({
+  start,
+  gallery = items,
+}: {
+  readonly start: number | null;
+  readonly gallery?: readonly MediaCanvasItem[];
+}) {
   const [index, setIndex] = useState<number | null>(start);
   return (
     <MediaCanvasViewer
-      items={items}
+      items={gallery}
       index={index}
       onIndexChange={setIndex}
       onClose={() => setIndex(null)}
@@ -90,6 +103,79 @@ describe('MediaCanvasViewer', () => {
       key: 'Escape',
     });
     expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
+  });
+
+  it('reveals the current thumbnail and displays the actual gallery count', () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const gallery = Array.from(
+      { length: 17 },
+      (_, index): MediaCanvasItem => ({
+        kind: 'image',
+        src: `/artwork-${index + 1}.png`,
+        alt: `Artwork ${index + 1}`,
+      })
+    );
+
+    try {
+      render(<Harness gallery={gallery} start={14} />);
+      const currentThumb = () =>
+        within(
+          screen.getByRole('region', { name: 'Media Thumbnails' })
+        ).getByRole('button', { current: true });
+      expect(screen.getByText('15 / 17')).toBeVisible();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 1' }));
+      expect(screen.getByText('1 / 17')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show Artwork 17' }));
+      expect(screen.getByText('17 / 17')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(scrollIntoView.mock.contexts).toContain(currentThumb());
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('fits artwork initially and resets 100% when stepping to another image', async () => {
+    render(<Harness gallery={[items[0], items[2]]} start={0} />);
+
+    const fit = screen.getByRole('button', { name: 'Fit' });
+    const actual = screen.getByRole('button', { name: '100%' });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading artwork');
+    expect(fit).toHaveAttribute('aria-pressed', 'true');
+    expect(actual).toBeDisabled();
+
+    const artwork = screen.getByRole('img', { name: 'First capture' });
+    fireEvent.load(artwork);
+    await waitFor(() => expect(actual).toBeEnabled());
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(actual);
+    expect(actual).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(screen.getByRole('region', { name: 'Artwork at 100%' })).getByRole(
+        'img'
+      )
+    ).toBe(artwork);
+
+    fireEvent.keyDown(actual, { key: 'ArrowRight' });
+    expect(screen.getByRole('img', { name: 'Last capture' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('hides the thumbnail strip for a single asset', () => {
+    render(<Harness gallery={[items[0]]} start={0} />);
+    expect(
+      screen.queryByRole('region', { name: 'Media Thumbnails' })
+    ).toBeNull();
+    expect(screen.getByText('1 / 1')).toBeVisible();
   });
 
   it('stays closed without an index', () => {

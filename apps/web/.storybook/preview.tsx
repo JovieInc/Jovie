@@ -8,6 +8,11 @@ import React from 'react';
 // decorator, so the barrel would bind every receipt to all of @jovie/ui.
 import { FeedbackProvider as ToastProvider } from '../components/feedback/FeedbackProvider';
 import { STORYBOOK_A11Y_PARAMETERS } from '../lib/a11y-gates/wcag-22-aa.ts';
+import {
+  WHATS_NEW_CONTRACT_VERSION,
+  WHATS_NEW_PATH,
+  type WhatsNewFeed,
+} from '../lib/whats-new';
 import { ThemeProvider } from './next-themes-mock';
 import '../app/globals.css';
 
@@ -142,12 +147,20 @@ if (typeof window !== 'undefined') {
         : input instanceof URL
           ? input.href
           : input.url;
-    // Only intercept same-origin /api/* requests; let external APIs through
     const urlObj = new URL(raw, window.location.href);
-    if (
-      urlObj.origin === window.location.origin &&
-      urlObj.pathname.startsWith('/api/')
-    ) {
+    if (urlObj.origin !== window.location.origin) {
+      return originalFetch(input, init);
+    }
+    // Storybook has no Next.js changelog route. Keep shell stories independent
+    // of published releases while exercising the banner's empty-feed state.
+    if (urlObj.pathname === WHATS_NEW_PATH) {
+      return Response.json({
+        version: WHATS_NEW_CONTRACT_VERSION,
+        changelogUrl: new URL('/changelog', urlObj.origin).href,
+        entries: [],
+      } satisfies WhatsNewFeed);
+    }
+    if (urlObj.pathname.startsWith('/api/')) {
       // Per-story API mocks. Some clients (e.g. better-auth's authClient)
       // pin `fetch` at module init, so swapping `globalThis.fetch` inside a
       // story decorator can never reach them. Registering a handler on

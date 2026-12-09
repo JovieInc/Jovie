@@ -7,6 +7,7 @@ const authMocks = vi.hoisted(() => ({
 
 const shareServerMocks = vi.hoisted(() => ({
   loadArtistHandleForProfile: vi.fn(),
+  ownsLibraryShareRelease: vi.fn(),
 }));
 
 const captureErrorMock = vi.hoisted(() => vi.fn());
@@ -15,9 +16,7 @@ vi.mock('@/lib/auth/session', () => ({
   getSessionContext: authMocks.getSessionContext,
 }));
 
-vi.mock('@/lib/library/asset-share.server', () => ({
-  loadArtistHandleForProfile: shareServerMocks.loadArtistHandleForProfile,
-}));
+vi.mock('@/lib/library/asset-share.server', () => shareServerMocks);
 
 vi.mock('@/lib/error-tracking', () => ({
   captureError: captureErrorMock,
@@ -141,10 +140,20 @@ describe('parseLibraryAssetShareRequest', () => {
 });
 
 describe('runLibraryAssetShareMutation (unauthorized short-circuit)', () => {
-  const schema = z.object({ profileId: z.string().uuid() });
+  const schema = z.object({
+    profileId: z.string().uuid(),
+    assetId: z.string(),
+    itemKind: z.literal('release'),
+  });
+  const release = {
+    profileId: OWNED_PROFILE_ID,
+    assetId: 'release-1',
+    itemKind: 'release',
+  } as const;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    shareServerMocks.ownsLibraryShareRelease.mockResolvedValue(true);
   });
 
   it('returns the actor response and never calls mutate when the actor is unauthorized', async () => {
@@ -156,7 +165,7 @@ describe('runLibraryAssetShareMutation (unauthorized short-circuit)', () => {
     const response = await runLibraryAssetShareMutation({
       request: new Request('http://localhost/api/library/asset-share', {
         method: 'POST',
-        body: JSON.stringify({ profileId: OWNED_PROFILE_ID }),
+        body: JSON.stringify(release),
       }),
       clerkUserId: 'clerk_user_1',
       schema,
@@ -184,7 +193,7 @@ describe('runLibraryAssetShareMutation (unauthorized short-circuit)', () => {
     const response = await runLibraryAssetShareMutation({
       request: new Request('http://localhost/api/library/asset-share', {
         method: 'POST',
-        body: JSON.stringify({ profileId: OWNED_PROFILE_ID }),
+        body: JSON.stringify(release),
       }),
       clerkUserId: 'clerk_user_1',
       schema,
@@ -196,7 +205,35 @@ describe('runLibraryAssetShareMutation (unauthorized short-circuit)', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true, share });
-    expect(mutate).toHaveBeenCalledWith({ profileId: OWNED_PROFILE_ID }, 'tim');
+    expect(mutate).toHaveBeenCalledWith(release, 'tim');
+  });
+
+  it('returns 404 when the release is outside the session profile', async () => {
+    authMocks.getSessionContext.mockResolvedValue({
+      profile: { id: OWNED_PROFILE_ID },
+    });
+    shareServerMocks.loadArtistHandleForProfile.mockResolvedValue('tim');
+    shareServerMocks.ownsLibraryShareRelease.mockResolvedValue(false);
+    const mutate = vi.fn();
+    const response = await runLibraryAssetShareMutation({
+      request: new Request('http://localhost/api/library/asset-share', {
+        method: 'POST',
+        body: JSON.stringify(release),
+      }),
+      clerkUserId: 'clerk_user_1',
+      schema,
+      route: '/api/library/asset-share',
+      captureMessage: 'test capture message',
+      errorMessage: 'test error message',
+      mutate,
+    });
+
+    expect(response.status).toBe(404);
+    expect(shareServerMocks.ownsLibraryShareRelease).toHaveBeenCalledWith(
+      OWNED_PROFILE_ID,
+      release.assetId
+    );
+    expect(mutate).not.toHaveBeenCalled();
   });
 
   it('captures the error and returns 500 without leaking internals when mutate throws', async () => {
@@ -209,7 +246,7 @@ describe('runLibraryAssetShareMutation (unauthorized short-circuit)', () => {
     const response = await runLibraryAssetShareMutation({
       request: new Request('http://localhost/api/library/asset-share', {
         method: 'POST',
-        body: JSON.stringify({ profileId: OWNED_PROFILE_ID }),
+        body: JSON.stringify(release),
       }),
       clerkUserId: 'clerk_user_1',
       schema,

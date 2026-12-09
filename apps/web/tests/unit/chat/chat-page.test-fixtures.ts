@@ -35,3 +35,9 @@ export const baseDashboardData: DashboardData = {
     profileIsLive: true,
   },
 };
+
+export const dashboardDataWithoutProfile: DashboardData = {
+  ...baseDashboardData,
+  creatorProfiles: [],
+  selectedProfile: null,
+};

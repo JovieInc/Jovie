@@ -31,6 +31,7 @@ import lifecycle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import autoscale  # noqa: E402  (sibling module of the release)
+import checkout_capacity  # noqa: E402
 import disk_guard  # noqa: E402  (lowest free % across every lanes mount)
 import pr_events  # noqa: E402  (sibling module of the release)
 import design_gate  # noqa: E402  (design-brief admission census)
@@ -666,6 +667,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "mergedWindow": ({k: v for k, v in merged_window.items() if k != "prs"} if merged_window else None),
         "diskFreePct": disk_pct,
         "diskMounts": disk_mounts,
+        "checkoutCapacity": checkout_capacity.observe_if_enabled(),
         "repoHeadroom": repo_headroom.measure(host.repo) if getattr(host, "repo", None) else None,
         **doctor_sweep_hold.observe(state),
         "hudExpected": (state / "hud.expected").exists(), "hudBeatAge": hud_beat,
@@ -1386,7 +1388,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         alerts["started-without-owner"] = (
             f"{owned['overGrace']} started JOV issues have had no live owner past the grace period "
             f"(oldest {round((owned.get('oldestOwnerlessS') or 0) / 3600, 1)}h; unresolved "
-            f"{owned.get('unresolved') or {}}); ownership.reconcile moves them each tick")
+            f"{owned.get('unresolved') or {}}). Issues with unknown post-merge custody need reconciliation.")
     if obs.get("strandedClaims"):
         alerts["stranded-claims"] = (
             f"{len(obs['strandedClaims'])} active claims have had no live lease for over "
@@ -1474,6 +1476,8 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         breakdown = doctor_keys.hold_breakdown(obs.get("sweepSecretHeld"),
                                                obs.get("sweepSecretHeldCoverage"))
         alerts[doctor_sweep_hold.KEY] = f"{hold}; {breakdown}" if breakdown else hold
+    if overflow := checkout_capacity.overflow_alert(obs.get("checkoutCapacity"), previous):
+        alerts[checkout_capacity.OVERFLOW_KEY] = overflow
     if obs.get("diskFreePct") is not None and obs["diskFreePct"] < DISK_CRIT_PCT:
         alerts["disk-critical"] = (f"lanes disk {obs['diskFreePct']}% free ({_lowest_mount(obs)}) even after the disk-pressure "
                                  f"guard swept; ENOSPC imminent — Summer: reclaim space on this host now")

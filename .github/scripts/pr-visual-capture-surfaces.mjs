@@ -5,27 +5,34 @@ import {
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
+  RELEASE_ASSIGNEE_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import {
+  FACE_APPROVALS_CAPTURE_FILES,
+  FACE_APPROVALS_CAPTURE_ROUTE,
+} from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import {
   NATIVE_UI_FILE,
-  nativeVisualSurfaceForFile,
+  nativeVisualSurfacesForFile,
 } from './pr-visual-native-surfaces.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
-  presenceCaptureRoutes,
   profileCaptureRoute,
+  profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
-import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
+import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -62,7 +69,7 @@ const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
-const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
+export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
   '/renders/surfaces/chat-tool-result';
@@ -77,7 +84,7 @@ export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
 export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
-export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
+export const RELEASES_CAPTURE_ROUTE = '/app/library?view=releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
@@ -88,9 +95,6 @@ export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
   '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
-// The public sign-in page renders every apps/web/components/features/auth/
-// component a signed-out visitor sees (form, guard, branding). Capturing it
-// signed out proves the form still renders after an auth-flow change.
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
 export const NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE = '/auth/native-complete';
 export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
@@ -110,10 +114,8 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
 
 const UNIT_TEST_FILE =
-  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
+  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
-// Exact shipped components and their state dependencies; unknown neighbors
-// remain unsupported. These producers certify presentation, not execution.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
@@ -122,6 +124,7 @@ const DASHBOARDS_CAPTURE_FILES = new Set([
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
+  'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx',
   'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx',
@@ -130,8 +133,11 @@ const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/account-read-fixture.server.ts',
 ]);
 const TASKS_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
+  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
@@ -139,8 +145,6 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
 ]);
-// JOV-16085: signed-in Links workspace — Capture changed UI must route these
-// to /app/links instead of unsupported-surface.
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
@@ -156,7 +160,6 @@ const LINKS_CAPTURE_FILES = new Set([
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
 ]);
 const RECORDING_HOST_CAPTURE_FILES = new Set([
@@ -181,14 +184,6 @@ const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
-const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
-  'apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx',
-  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx',
-  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
-  'apps/web/lib/release-tasks/types.ts',
-  'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
-]);
-
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -199,7 +194,6 @@ const DASHBOARD_NAV_FILES = new Set([
 ]);
 const DASHBOARD_NAV_ROW_FILE =
   /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*(?:\.(?:states\.)?stories)?\.tsx$/;
-// Keep these states fail-closed until they have dedicated producers.
 const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/message-text.ts', 'chat-populated-thread'],
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
@@ -226,12 +220,16 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 ]);
 
 const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
-// Exact shipped files, each certified on the one signed-in page it renders.
-/** @type {Array<[Set<string>, string]>} */
+/** @type {Array<[Set<string>, string | string[]]>} */
 const EXACT_CAPTURE_ROUTES = [
+  ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
+  ...WAITLIST_CAPTURE_ROUTES,
   [
-    // Shot specs and their re-rendered manifest render on /artist-profiles.
+    new Set(['apps/web/lib/featureFlags.ts']),
+    ['/artist-profiles', '/solutions/artists'],
+  ],
+  [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
@@ -286,6 +284,14 @@ const EXACT_CAPTURE_ROUTES = [
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
+  [
+    new Set(['apps/web/lib/utils/date-formatting.ts']),
+    [CHAT_TOOL_RESULT_CAPTURE_ROUTE, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
+  ],
+  [
+    new Set(['apps/web/lib/design-studio/registry.tsx']),
+    '/demo/showcase/music-ai-command',
+  ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -296,12 +302,8 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
       'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
       'apps/web/app/l/[code]/page.tsx',
-      // Flag-off claim paints 404; when on it shares release-landing chrome.
-      // Gated 404 proof stays in jovie-link-404-visual.spec.ts.
       'apps/web/app/l/[code]/claim/page.tsx',
-      // JOV-16580: the claim list the claim page renders. Its Storybook
-      // story is the per-state visual proof; this route proves the shared
-      // free-link chrome around it.
+      // Storybook covers the claim list states; this route covers the shared chrome.
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
@@ -325,6 +327,7 @@ const EXACT_CAPTURE_ROUTES = [
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+  [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
 export function routeChangedFiles(files) {
@@ -335,7 +338,7 @@ export function routeChangedFiles(files) {
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
-        nativeVisualSurfaceForFile(file) ||
+        nativeVisualSurfacesForFile(file).length > 0 ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
         /(^|\/)DESIGN\.md$/.test(file))
@@ -351,14 +354,16 @@ export function routeChangedFiles(files) {
   const nativeScreens = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    const nativeScreen = nativeVisualSurfaceForFile(file);
-    if (nativeScreen) {
-      nativeScreens.add(nativeScreen);
+    const fileNativeScreens = nativeVisualSurfacesForFile(file);
+    if (fileNativeScreens.length) {
+      for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = storyCaptureRoute(file);
+    const story = resolveStoryCaptureRoute(file, changed);
     if (story) {
       routes.add(story);
+      if (FACE_APPROVALS_CAPTURE_FILES.has(file))
+        routes.add(FACE_APPROVALS_CAPTURE_ROUTE);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);
@@ -366,9 +371,9 @@ export function routeChangedFiles(files) {
       for (const route of onboarding) routes.add(route);
       continue;
     }
-    const presence = presenceCaptureRoutes(file);
-    if (presence) {
-      for (const route of presence) routes.add(route);
+    const profiles = profileLinkRoutes(file, PUBLIC_PROFILE_CAPTURE_ROUTE);
+    if (profiles) {
+      for (const route of profiles) routes.add(route);
       continue;
     }
     const people = peopleCaptureRoutes(file);
@@ -376,7 +381,6 @@ export function routeChangedFiles(files) {
       for (const route of people) routes.add(route);
       continue;
     }
-    // Both rendered API guides read examples, links, and version from this contract.
     if (file === 'apps/web/lib/api/v1/contract.ts') {
       routes.add('/api-versioning');
       routes.add('/developers');
@@ -384,7 +388,7 @@ export function routeChangedFiles(files) {
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
-      routes.add(exact[1]);
+      for (const route of [exact[1]].flat()) routes.add(route);
       continue;
     }
     const work = workCaptureRouting(file, changed);
@@ -399,8 +403,6 @@ export function routeChangedFiles(files) {
         });
       continue;
     }
-    // Global style sources paint every surface: the public home and the
-    // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
       routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -439,7 +441,6 @@ export function routeChangedFiles(files) {
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
-    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
@@ -468,7 +469,6 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    // DSP image routing decides how profile art is sized and served.
     else if (
       file === 'apps/web/components/molecules/FooterBranding.tsx' ||
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(

@@ -29,10 +29,12 @@ concurrency:
 
 jobs:
   sweep:
+    if: github.ref == 'refs/heads/main'
     name: File returning remediation issues
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      id-token: write
       actions: read
       contents: read
       pull-requests: read
@@ -49,6 +51,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
+
+      - name: Resolve dry run
+        id: mode
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: printf 'dry_run=%s\n' "$DRY_RUN" >> "$GITHUB_OUTPUT"
 
       - name: Generate cross-repository read token
         id: github-read-token
@@ -78,11 +87,6 @@ jobs:
           path: ops-private
           sparse-checkout: jovie-private
           persist-credentials: false
-
-      - name: Resolve dry run
-        id: mode
-        if: github.event_name == 'workflow_dispatch'
-        run: echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
 
       - name: Install whois
         run: command -v whois >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq whois)

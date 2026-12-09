@@ -1,0 +1,17 @@
+{
+  "schema": "jovie.golden-path-commissioning/v1",
+  "qualification": "golden-path-end-to-end",
+  "state": "uncommissioned",
+  "decision": {
+    "authority": "Tim White",
+    "date": "2026-12-06",
+    "reason": "Pre-MVP: the complete Golden Path has never been accepted as a working product guarantee. Keep its failures visible and repair them without using that unfinished qualification to freeze production. Independently established correctness, auth, billing, security, migrations and runtime identity remain blocking.",
+    "workItem": "JOV-7192"
+  },
+  "acceptedBaseline": null,
+  "commissioningCriteria": [
+    "Explicitly accept the complete production product guarantee, with the same exact SHA proven by staging walk, combined journey evidence and a production walk; record the three run URLs, production deployment identity, verifier and acceptance time.",
+    "A one-off green CI run does not commission the guarantee. Acceptance is a normal source-controlled policy change with an accepted-baseline receipt, not an environment toggle.",
+    "After acceptance, the source guard rejects deleting or replacing the baseline or returning to uncommissioned. Scope classification still limits the production journey gate to relevant release ranges."
+  ]
+}

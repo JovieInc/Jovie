@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast local web dev entrypoint with pinned Doppler scope and stable auth bypass defaults.
+# Fast local web dev entrypoint with Vercel Development variables and stable auth bypass defaults.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,8 +52,9 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# Capture loopback REDIS_URL before Doppler replaces the shell environment.
-LOCAL_REDIS_URL="$(node -e '
+# Vercel env run preserves inherited variables, including loopback Redis.
+HAS_LOCAL_REDIS=0
+if node -e '
 const raw = process.env.REDIS_URL || "";
 try {
   const parsed = new URL(raw);
@@ -61,9 +62,12 @@ try {
   const local =
     (parsed.protocol === "redis:" || parsed.protocol === "rediss:") &&
     (host === "localhost" || host === "127.0.0.1" || host === "::1");
-  if (local) process.stdout.write(raw);
+  if (local) process.exit(0);
 } catch {}
-')"
+process.exit(1);
+'; then
+  HAS_LOCAL_REDIS=1
+fi
 
 ENV_UNSET_ARGS=()
 ALLOW_PROD_UPSTASH=0
@@ -75,7 +79,7 @@ if [ "$ALLOW_PROD_UPSTASH" != "1" ] || [ "${JOVIE_DISABLE_REDIS_FOR_EVALS:-0}" =
   ENV_UNSET_ARGS+=(-u UPSTASH_REDIS_REST_URL -u UPSTASH_REDIS_REST_TOKEN)
   if [ "${JOVIE_DISABLE_REDIS_FOR_EVALS:-0}" = "1" ]; then
     echo "Starting dev server with Redis env disabled for isolated evals" >&2
-  elif [ -n "$LOCAL_REDIS_URL" ]; then
+  elif [ "$HAS_LOCAL_REDIS" = "1" ]; then
     echo "Starting dev server with loopback Redis. Production Upstash credentials are unset." >&2
   else
     echo "Starting dev server with the in-memory rate limiter and cache. Production Upstash credentials are unset." >&2
@@ -94,11 +98,7 @@ if [ "${JOVIE_DISABLE_MODEL_KEYS_FOR_EVALS:-0}" = "1" ]; then
   echo "Starting dev server with model provider env disabled for isolated evals" >&2
 fi
 
-DEV_ENV_ARGS=()
-if [ -n "$LOCAL_REDIS_URL" ]; then
-  DEV_ENV_ARGS+=(REDIS_URL="$LOCAL_REDIS_URL")
-fi
-DEV_ENV_ARGS+=(
+DEV_ENV_ARGS=(
   E2E_USE_TEST_AUTH_BYPASS="${E2E_USE_TEST_AUTH_BYPASS:-1}"
   NEXT_PUBLIC_AUTH_MOCK="${NEXT_PUBLIC_AUTH_MOCK:-1}"
   NEXT_PUBLIC_AUTH_PROXY_DISABLED="${NEXT_PUBLIC_AUTH_PROXY_DISABLED:-1}"
@@ -112,11 +112,11 @@ DEV_ENV_ARGS+=(
 # array makes `env` fail before the dev server starts. Only pass -u flags when
 # the array is non-empty.
 if [ "${#ENV_UNSET_ARGS[@]}" -gt 0 ]; then
-  doppler run --project jovie-web --config dev -- env \
+  vercel env run --environment=development -- env \
     "${ENV_UNSET_ARGS[@]}" \
     "${DEV_ENV_ARGS[@]}" >"$LOG_FILE" 2>&1 &
 else
-  doppler run --project jovie-web --config dev -- env \
+  vercel env run --environment=development -- env \
     "${DEV_ENV_ARGS[@]}" >"$LOG_FILE" 2>&1 &
 fi
 DEV_PID=$!

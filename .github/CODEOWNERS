@@ -55,3 +55,17 @@
 /scripts/lib/wins-ledger.mjs @itstimwhite
 /scripts/lanes/bindings.py @itstimwhite
 /scripts/lanes/priority_admission.py @itstimwhite
+
+# Vendored third-party skill packs (JOV-17026)
+/.agents/skills/gstack/ @itstimwhite
+/.agents/skills/ai-sdk/ @itstimwhite
+/.agents/skills/eve/ @itstimwhite
+/.agents/skills/vercel-composition-patterns/ @itstimwhite
+/.agents/skills/vercel-react-best-practices/ @itstimwhite
+/.claude/skills/ai-sdk/ @itstimwhite
+/.claude/skills/eve/ @itstimwhite
+/.claude/skills/lavish/ @itstimwhite
+/.claude/skills/vercel-composition-patterns/ @itstimwhite
+/.claude/skills/vercel-react-best-practices/ @itstimwhite
+/docs/vendor/ @itstimwhite
+/scripts/skill-packs/packs.json @itstimwhite

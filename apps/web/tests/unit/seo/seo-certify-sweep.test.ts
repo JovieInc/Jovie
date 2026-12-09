@@ -41,6 +41,7 @@ function entry(
     bindingEvidence: { status: 'verified', source: 'test' },
     status: 'active',
     specVersion: '1',
+    visualLanguage: 'precision',
     url,
     ...extra,
   };
@@ -373,7 +374,6 @@ describe('certifySweep', () => {
       now: NOW,
       llmsTxt: null,
     });
-    // Both pages render the same title/description from the html() fixture.
     const recordPage = results.find(
       result => result.target.pathname === '/solutions/artists'
     );

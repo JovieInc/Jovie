@@ -5818,10 +5818,10 @@ class DispatchTest(unittest.TestCase):
             path.mkdir(parents=True)
             os.utime(path, (0, 0))
             journal = host.state / "runs/worktree-removals.jsonl"
-
             def shell(args, **kwargs):
                 if args[:3] == ["git", "worktree", "remove"]:
-                    self.assertTrue(journal.exists(), "the receipt precedes the destructive call")
+                    self.assertEqual(json.loads(journal.read_text().splitlines()[-1])["verdict"], "remove-started")
+                    path.rmdir()
                 if args[:2] == ["git", "rev-parse"]:
                     return SimpleNamespace(returncode=0, stdout="a" * 40, stderr="")
                 if args[:2] == ["git", "rev-list"]:
@@ -12672,7 +12672,7 @@ class OnePrPerIssueTest(unittest.TestCase):
                 self.assertEqual(in_flight, frozenset(expected))
                 owner = lane.ownership.owner_of(
                     {"id": "issue-id", "identifier": "JOV-8672", "state": "In Progress", "labels": []},
-                    {"status": "released"}, "ended", open_prs=in_flight, merged=set(), handoffs=set(),
+                    {"status": "released"}, "ended", open_prs=in_flight, handoffs=set(),
                     worktrees=set(), open_children=set(), now=self.NOW)
                 self.assertEqual(owner, "pr" if "JOV-8672" in expected else None)
                 candidate = issue("JOV-8672")

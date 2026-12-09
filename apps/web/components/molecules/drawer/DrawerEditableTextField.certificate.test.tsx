@@ -3,11 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
-const toastError = vi.hoisted(() => vi.fn());
-vi.mock('@/components/feedback', () => ({
-  toast: { error: toastError, success: vi.fn() },
-}));
-
 import { DrawerEditableTextField } from './DrawerEditableTextField';
 
 function Field({
@@ -53,7 +48,7 @@ describe('DrawerEditableTextField certificate', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('reports a rejected save with an error toast', async () => {
+  it('reports a rejected save beside the retained draft', async () => {
     const user = userEvent.setup();
     const onSave = vi
       .fn()
@@ -67,7 +62,9 @@ describe('DrawerEditableTextField certificate', () => {
 
     expect(onSave).toHaveBeenCalledWith('Nova Live');
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Display name could not be saved')
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Display name could not be saved'
+      )
     );
   });
 

@@ -13,7 +13,7 @@ export async function OPTIONS(request: Request) {
 export async function GET(request: Request) {
   const { userId } = await getOptionalAuth();
 
-  return NextResponse.json(getExtensionFlags(Boolean(userId)), {
+  return NextResponse.json(getExtensionFlags(userId), {
     headers: createExtensionCorsHeaders(request, 'GET, OPTIONS'),
   });
 }

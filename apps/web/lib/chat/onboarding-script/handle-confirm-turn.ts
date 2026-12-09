@@ -28,13 +28,14 @@ interface HandleConfirmTurn {
   readonly guardedStep: OnboardingGuardedStep;
 }
 
-function proposeNextStepEvent(decision: AccessDecision) {
+function proposeNextStepEvent(decision: AccessDecision, claimHandle: string) {
   return {
     toolName: 'proposeNextStep',
     input: {},
     output: {
       action: 'propose_next_step',
       decision,
+      claimHandle,
       summary: `Next step: ${decision.kind.replaceAll('_', ' ')}.`,
     },
   };
@@ -93,7 +94,7 @@ export function keepAuthTurnAfterHandleConfirmed(
         summary: `Handle @${handle} confirmed.`,
       },
     },
-    proposeNextStepEvent(decision),
+    proposeNextStepEvent(decision, handle),
   ];
 
   if (decision.kind === 'instant_access') {

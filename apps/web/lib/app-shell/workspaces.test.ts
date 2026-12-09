@@ -89,7 +89,7 @@ describe('app shell workspaces', () => {
     expect(adminIds).toEqual(['customer', 'ov']);
   });
 
-  it('keeps Ovie secondary and limits divergence to typed operator capabilities', () => {
+  it('keeps Ovie secondary with unified shell navigation (JOV-16959)', () => {
     const contract = getAppShellContract({ isAdmin: true });
     const ov = contract.workspaces.find(workspace => workspace.id === 'ov');
 
@@ -99,7 +99,7 @@ describe('app shell workspaces', () => {
       access: 'admin',
       selectedAgent: 'summer',
       dataScope: 'operator',
-      navigationDivergenceReason: 'operator-capabilities',
+      navigationDivergenceReason: null,
     });
   });
 

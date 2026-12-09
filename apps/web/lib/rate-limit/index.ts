@@ -39,6 +39,8 @@ export {
   accountDeleteLimiter,
   accountEmailLimiter,
   accountExportLimiter,
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
   adminCreatorIngestLimiter,
   adminFitScoresLimiter,
   adminImpersonateLimiter,

@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The mounted /artist-profiles route: MarketingPageShell plus ArtistProfileLandingPage wired to production copy and feature flags.',
+          'The mounted /artist-profiles route: MarketingPageShell plus ArtistProfileLandingPage wired to production copy.',
       },
     },
   },

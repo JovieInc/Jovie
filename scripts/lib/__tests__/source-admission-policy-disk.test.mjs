@@ -58,7 +58,7 @@ test('trusted source-read guards reject a deleted test on an old head and execut
       join(bin, 'node'),
       `#!/bin/sh
 case "$*" in
-  *scripts/external-api-guard.mjs*|*scripts/model-id-guard.mjs*|*scripts/metric-owners-guard.mjs*|*scripts/ai-call-guard.mjs*|*scripts/subscription-cli-guard.mjs*|*scripts/price-literal-guard.mjs*|*scripts/wall-clock-test-guard.mjs*|*scripts/hermetic-ci-guard.mjs*|*scripts/lib/script-contract-affected.mjs*)
+  *scripts/external-api-guard.mjs*|*scripts/model-id-guard.mjs*|*scripts/metric-owners-guard.mjs*|*scripts/ai-call-guard.mjs*|*scripts/cost-hotpath-guard.mjs*|*scripts/subscription-cli-guard.mjs*|*scripts/price-literal-guard.mjs*|*scripts/wall-clock-test-guard.mjs*|*scripts/hermetic-ci-guard.mjs*|*scripts/lib/script-contract-affected.mjs*)
     [ "$PWD" = "$SOURCE_CHECKOUT" ] || exit 9
     exit 0 ;;
   scripts/artist-launch-contract.mjs*|*scripts/artist-launch-contract.test.mjs|*scripts/artist-profile-conformance.mjs*|*scripts/artist-profile-conformance.test.mjs|*scripts/invariants/art-direction/*|*scripts/invariants/icp-language/*|*scripts/invariants/copy-leak/*|*scripts/invariants/oasdiff-breaking-change.mjs*|*scripts/invariants/oasdiff-breaking-change.test.mjs*|*scripts/domain-write-guard.mjs*|scripts/test-hygiene.mjs*|*scripts/anti-slop/*)

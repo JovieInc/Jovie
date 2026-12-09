@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { resolveShellSidebarCanonicalNavigation } from '@/lib/app-shell/sidebar-ia';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OperatorMobileNavigation } from './OperatorMobileNavigation';
-import { OPERATOR_NAV_ITEMS } from './operator-navigation';
 
 const { mockPathname, mockSignOut } = vi.hoisted(() => ({
   mockPathname: vi.fn(() => '/'),
@@ -13,6 +13,7 @@ const { mockPathname, mockSignOut } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname(),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@/hooks/useClerkSafe', () => ({
@@ -22,22 +23,21 @@ vi.mock('@/hooks/useClerkSafe', () => ({
 describe('OperatorMobileNavigation', () => {
   beforeEach(() => {
     mockPathname.mockReset();
-    mockPathname.mockReturnValue(
-      OPERATOR_NAV_ITEMS[0]?.href ?? APP_ROUTES.DASHBOARD
-    );
+    mockPathname.mockReturnValue(APP_ROUTES.ADMIN_NOW);
     mockSignOut.mockClear();
   });
 
-  it('renders the first four operator destinations in the bottom bar', async () => {
+  it('renders mirrored shell primaries in the bottom bar', async () => {
     const { container } = render(<OperatorMobileNavigation />);
+    const shellPrimary = resolveShellSidebarCanonicalNavigation('ov');
 
     const nav = screen.getByRole('navigation', {
       name: 'OV Mobile Navigation',
     });
     expect(nav).toBeInTheDocument();
-    for (const item of OPERATOR_NAV_ITEMS.slice(0, 4)) {
+    for (const item of shellPrimary) {
       expect(
-        screen.getAllByRole('link', { name: item.label }).length
+        screen.getAllByRole('link', { name: item.name }).length
       ).toBeGreaterThan(0);
     }
     await expectNoA11yViolations(container);

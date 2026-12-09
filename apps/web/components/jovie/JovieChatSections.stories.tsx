@@ -235,9 +235,9 @@ export const JustAskEmpty: Story = {
   },
 };
 
-export const LoadingSkeleton: Story = {
+export const LoadingSkeleton = {
   render: () => <ChatLoadingConversationSkeleton />,
-};
+} satisfies Story;
 
 export const EmptyJustAsk: Story = {
   args: {
@@ -257,7 +257,7 @@ export const PartialWithoutWelcome: Story = {
   },
 };
 
-export const ErrorInlineRetry: Story = {
+export const ErrorInlineRetry = {
   render: () => (
     <ChatInlineError
       chatError={serverError}
@@ -266,9 +266,9 @@ export const ErrorInlineRetry: Story = {
       isSubmitting={false}
     />
   ),
-};
+} satisfies Story;
 
-export const OfflineInlineRetry: Story = {
+export const OfflineInlineRetry = {
   render: () => (
     <ChatInlineError
       chatError={networkError}
@@ -277,15 +277,15 @@ export const OfflineInlineRetry: Story = {
       isSubmitting={false}
     />
   ),
-};
+} satisfies Story;
 
-export const LongContentCollapsedFailures: Story = {
+export const LongContentCollapsedFailures = {
   render: () => (
     <StoryThread collapsedFailureCount={12} chatError={longError} />
   ),
-};
+} satisfies Story;
 
-export const LockedUploadsOverQuota: Story = {
+export const LockedUploadsOverQuota = {
   render: () => (
     <ChatComposerSurface
       chatInputProps={{
@@ -317,7 +317,7 @@ export const LockedUploadsOverQuota: Story = {
       onExpandManifest={fn()}
     />
   ),
-};
+} satisfies Story;
 
 export const RtlJustAsk: Story = {
   args: {

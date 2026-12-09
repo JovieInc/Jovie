@@ -82,6 +82,31 @@ export const Dashboard: Story = {
   },
 };
 
+export const MobileThreeScreen: Story = {
+  args: {
+    enableMobileSwipe: true,
+    children: (
+      <div className='space-y-4 p-6'>
+        <h1 className='text-lg font-semibold'>Releases</h1>
+        <div data-testid='release-scroller' className='overflow-x-auto'>
+          <ul className='flex w-max gap-3'>
+            {['Recent releases', 'In progress', 'Scheduled', 'Catalog'].map(
+              title => (
+                <li
+                  key={title}
+                  className='min-w-32 rounded-lg bg-surface-1 p-3'
+                >
+                  {title}
+                </li>
+              )
+            )}
+          </ul>
+        </div>
+      </div>
+    ),
+  },
+};
+
 export const StreamedPlaceholder: Story = {
   args: { ...Dashboard.args, framePlaceholder: true },
 };

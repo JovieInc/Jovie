@@ -21,9 +21,6 @@ vi.mock('@/lib/share/image-utils', () => ({
   loadSatoshiFont: mocks.font,
   toDataUrl: mocks.image,
 }));
-vi.mock('next/server', () => ({
-  connection: () => Promise.resolve(undefined),
-}));
 vi.mock('next/og', () => ({
   ImageResponse: class {
     constructor(node: ReactNode, options: unknown) {
@@ -104,10 +101,8 @@ describe('release share image disclosure', () => {
     expect(text).toContain('Midnight Signal');
     expect(text).toContain('by Maya Vale');
     expect(text).toContain('jov.ie/maya-vale/midnight-signal');
-    expect(options).toMatchObject({
-      status: 200,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    expect(options).toMatchObject({ status: 200 });
+    expect(options).not.toHaveProperty('headers');
   });
 
   it('renders without artwork for mystery releases, never revealing the title', async () => {
@@ -129,6 +124,7 @@ describe('release share image disclosure', () => {
     const response = (await render()) as unknown as Response;
     expect(response).toBeInstanceOf(Response);
     expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
   it.each(['not_a_slug!', '../private', 'drop table'])(

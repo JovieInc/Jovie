@@ -150,7 +150,6 @@
   "apps/web/app/desktop-auth/DesktopAuthClient.tsx": 710,
   "apps/web/app/exp/dev-overlay/page.tsx": 615,
   "apps/web/app/exp/library-v1/page.tsx": 2106,
-  "apps/web/app/exp/page-builder/PageBuilderClient.tsx": 819,
   "apps/web/app/exp/right-rail-shotgun/page.tsx": 1120,
   "apps/web/app/exp/shell-v1/ShellV1ExperimentClient.tsx": 6765,
   "apps/web/app/onboarding/actions/connect-spotify.ts": 657,

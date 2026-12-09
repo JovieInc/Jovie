@@ -8,7 +8,12 @@ homepage or authority to change its copy or Pen IDs.
 The homepage stills in `home/<viewport>/<section>.png` are the approved
 homepage v3 (Tim, 2026-11-08 01:43Z, design-approvals receipt
 home-canonical-v3): hero, profile, releases, specs, invite and footer at 1440
-and 390. The page code marks the same sections with `data-pen-section`.
+and 390. The page code marks the same sections with `data-pen-section`. Live
+Pen edits use `jovie-homepage-live.pen` (`jovie-canonical` profile); the
+in-flight DSC-19 hero frame is `cukwe` in
+`docs/design-system/pen-accepted/homepage.json` and the golden-path manifest.
+Re-lock merge-gate stills after that hero ships; until then Pen Diff keeps
+home-canonical-v3 hashes.
 
 Other canonical section stills are not in the repo yet. Provide authorized exports
 locally to qualify comparisons; do not commit native images or upload private

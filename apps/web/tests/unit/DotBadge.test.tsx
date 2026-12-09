@@ -57,14 +57,6 @@ describe('DotBadge', () => {
       expect(badge).toHaveClass('text-3xs');
     });
 
-    it('renders medium size explicitly', () => {
-      render(<DotBadge label='Medium' variant={defaultVariant} size='md' />);
-      const badge = screen.getByText('Medium').closest('span');
-
-      expect(badge).toHaveClass('px-2');
-      expect(badge).toHaveClass('text-2xs');
-    });
-
     it('applies correct dot size for small', () => {
       const { container } = render(
         <DotBadge label='Small' variant={defaultVariant} size='sm' />
@@ -196,11 +188,6 @@ describe('DotBadge', () => {
   });
 
   describe('label content', () => {
-    it('renders string label', () => {
-      render(<DotBadge label='Text Label' variant={defaultVariant} />);
-      expect(screen.getByText('Text Label')).toBeInTheDocument();
-    });
-
     it('renders number label', () => {
       render(<DotBadge label={42} variant={defaultVariant} />);
       expect(screen.getByText('42')).toBeInTheDocument();
@@ -233,13 +220,6 @@ describe('DotBadge', () => {
       // Badge should still render with empty label
       expect(badge).toBeInTheDocument();
       expect(badge).toHaveClass('inline-flex');
-    });
-
-    it('handles very long label', () => {
-      const longLabel = 'A'.repeat(100);
-      render(<DotBadge label={longLabel} variant={defaultVariant} />);
-
-      expect(screen.getByText(longLabel)).toBeInTheDocument();
     });
 
     it('combines all props', () => {

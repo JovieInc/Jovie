@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-assets';
@@ -114,14 +114,16 @@ describe('Work media viewer', () => {
     window.localStorage.clear();
   });
 
-  it('opens the inspector artwork full-canvas and steps through visible media', () => {
+  it('opens the inspector artwork full-canvas and steps through visible media', async () => {
     if (!take) throw new Error('take fixture missing');
     renderLibrary([release, other, youtube, take]);
     const drawer = openInspector('Take Me Over');
 
     expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
 
-    fireEvent.click(drawer.getByRole('button', { name: 'Open artwork' }));
+    const opener = drawer.getByRole('button', { name: 'Open artwork' });
+    opener.focus();
+    fireEvent.click(opener);
 
     const viewer = screen.getByTestId('media-canvas-viewer');
     // Release artwork, its canvas video, the second release and the take;
@@ -142,7 +144,9 @@ describe('Work media viewer', () => {
       'false'
     );
 
-    fireEvent.click(drawer.getByRole('button', { name: 'Open artwork' }));
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    fireEvent.click(opener);
     fireEvent.click(
       within(screen.getByTestId('media-canvas-viewer')).getByRole('button', {
         name: 'Close Viewer',

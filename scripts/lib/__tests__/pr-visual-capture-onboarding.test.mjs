@@ -63,6 +63,10 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
     'apps/web/lib/chat/onboarding-script/respond.ts',
+    'apps/web/lib/chat/onboarding-script/handle-confirm-turn.ts',
+    'apps/web/components/features/onboarding/onboardingChatHelpers.ts',
+    'apps/web/lib/onboarding/claimed-state.ts',
+    'apps/web/lib/onboarding/conversation.server.ts',
     'apps/web/lib/chat/onboarding-script/script.ts',
     'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
@@ -88,6 +92,25 @@ test('captures the native completion route for Mac sign-in changes', () => {
     'apps/web/app/(auth)/auth/native-complete/page.tsx',
   ]);
   assert.deepEqual(result.routes, ['/auth/native-complete']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('captures the Swift Mac handback while keeping the exchange API non-rendering', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/(auth)/auth/macos/complete/page.tsx',
+    'apps/web/app/(auth)/auth/native-return/page.tsx',
+    'apps/web/app/api/auth/native/exchange/route.ts',
+    'apps/web/lib/auth/routing-state.server.ts',
+  ]);
+  assert.deepEqual(result.routes, [
+    '/auth/macos/complete',
+    '/auth/native-return',
+  ]);
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/app/(auth)/auth/native-return/page.tsx'])
+      .routes,
+    ['/auth/native-return']
+  );
   assert.equal(result.missingCoverage, undefined);
 });
 

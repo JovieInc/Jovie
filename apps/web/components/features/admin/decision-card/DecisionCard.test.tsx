@@ -85,6 +85,7 @@ describe('DecisionCard', () => {
   it('renders the decision hierarchy: decision, default and deadline, facts, evidence, actions', () => {
     mount();
     const card = screen.getByTestId('decision-card');
+    expect(card).toHaveAttribute('data-shell-swipe-exclude');
     expect(card).toHaveAccessibleName('Price Artist Presence at $19/mo');
     expect(screen.getByTestId('decision-card-default')).toHaveTextContent(
       'Approves in 31hNew payers only; $12 payers keep $12.'

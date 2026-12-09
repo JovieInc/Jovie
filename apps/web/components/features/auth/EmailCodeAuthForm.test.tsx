@@ -52,7 +52,6 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 const locationAssign = vi.fn();
-
 function renderForm() {
   return render(<EmailCodeAuthForm mode='sign-up' redirectUrl='/start' />);
 }
@@ -179,7 +178,8 @@ describe('EmailCodeAuthForm', () => {
     fireEvent.change(input, { target: { value: '<script>@example.com' } });
     fireEvent.submit(form);
     expect(sendVerificationOtp).not.toHaveBeenCalled();
-
+    const alert = screen.getByRole('alert');
+    expect(form.querySelector('.min-h-8')).toContainElement(alert);
     fireEvent.change(input, { target: { value: 'e2e+jov8342@example.com' } });
     fireEvent.submit(form);
     await waitFor(() => expect(sendVerificationOtp).toHaveBeenCalledTimes(1));

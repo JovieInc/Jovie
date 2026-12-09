@@ -54,14 +54,29 @@ runs:
           echo "turbo-cache: backend=legacy (no Cloudflare credentials)"
           exit 0
         fi
-        code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' \
-          -H "Authorization: Bearer ${CF_TURBO_TOKEN}" \
-          "${CF_TURBO_URL%/}/v8/artifacts/status" || true)
+        turbo_base="${CF_TURBO_URL%/}"
+        code=""
+        for attempt in 1 2 3; do
+          code=$(curl -s -o /dev/null -m 8 -w '%{http_code}' \
+            -H "Authorization: Bearer ${CF_TURBO_TOKEN}" \
+            "${turbo_base}/v8/artifacts/status" || true)
+          if [ "$code" = "200" ]; then
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep "$attempt"
+          fi
+        done
         if [ "$code" != "200" ]; then
-          echo "::warning::Cloudflare Turbo cache probe returned ${code:-none}; using legacy cache."
-          echo "TURBO_CACHE_READ=local:r" >> "$GITHUB_ENV"
-          echo "turbo-cache: backend=legacy (probe ${code:-none})"
-          exit 0
+          health=$(curl -s -o /dev/null -m 5 -w '%{http_code}' \
+            "${turbo_base}/health" || true)
+          if [ "$health" != "200" ]; then
+            echo "::warning::Cloudflare Turbo cache probe returned ${code:-none} (health ${health:-none}); using legacy cache."
+            echo "TURBO_CACHE_READ=local:r" >> "$GITHUB_ENV"
+            echo "turbo-cache: backend=legacy (probe ${code:-none})"
+            exit 0
+          fi
+          echo "::warning::Turbo cache status probe returned ${code:-none}; worker health ok — enabling remote cache."
         fi
         # Signing: artifacts are HMAC-signed with a key every reader and writer
         # holds; unsigned or wrongly-signed artifacts are rejected. Without a

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AppShellFrame } from './AppShellFrame';
 
@@ -10,6 +10,41 @@ const sidebar = (
 );
 
 describe('AppShellFrame certificate', () => {
+  it.each([
+    ['live', false, sidebar, true],
+    ['loading', true, sidebar, false],
+    ['sidebar-free', false, null, false],
+  ] as const)(
+    'scopes the shortcut reveal to the live sidebar (%s)',
+    (_mode, placeholder, frameSidebar, enabled) => {
+      vi.useFakeTimers();
+      try {
+        const { unmount, container } = render(
+          <AppShellFrame
+            placeholder={placeholder}
+            sidebar={frameSidebar}
+            main={<p>Route</p>}
+          />
+        );
+        const content = screen.getByText('Route');
+        expect(fireEvent.keyDown(content, { key: 'p', ctrlKey: true })).toBe(
+          !enabled
+        );
+        act(() => vi.advanceTimersByTime(1500));
+        expect(
+          Boolean(
+            container.querySelector('[data-sidebar-shortcuts="revealed"]')
+          )
+        ).toBe(enabled);
+        fireEvent.keyUp(content, { key: 'p', ctrlKey: true });
+        expect(container.querySelector('[data-sidebar-shortcuts]')).toBeNull();
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('renders the live frame with one main landmark and is axe-clean', async () => {
     const { container } = render(
       <AppShellFrame
@@ -125,5 +160,13 @@ describe('AppShellFrame certificate', () => {
       <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
     );
     expect(container.innerHTML).not.toContain('dev-toolbar');
+  });
+
+  it('clips horizontal overflow on the sidebar mount slot', () => {
+    const { container } = render(
+      <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
+    );
+    const mount = container.querySelector('[data-app-shell-sidebar-mount]');
+    expect(mount).toHaveClass('min-w-0', 'overflow-x-clip');
   });
 });

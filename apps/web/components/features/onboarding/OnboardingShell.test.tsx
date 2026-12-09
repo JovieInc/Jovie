@@ -168,7 +168,7 @@ describe('OnboardingShell status', () => {
     expect(screen.queryByRole('menuitem', { name: 'Start over' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Sign in' })).toHaveAttribute(
       'href',
-      '/signin'
+      '/signin?redirect_url=%2Fstart'
     );
   });
 
@@ -264,7 +264,7 @@ describe('OnboardingShell status', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Profile Conflict' }));
     expect(
       screen.getByRole('link', { name: 'Sign In with Original Account' })
-    ).toHaveAttribute('href', '/signin');
+    ).toHaveAttribute('href', '/signin?redirect_url=%2Fstart');
     expect(
       alert.closest('[data-testid=onboarding-identity-recovery-slot]')
     ).toBeInTheDocument();

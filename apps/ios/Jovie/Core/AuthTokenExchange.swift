@@ -62,7 +62,7 @@ struct NativeAuthExchangeClient: Sendable {
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = try encoder.encode(
       NativeAuthExchangeRequest(
-        client: "ios",
+        client: NativeAuthPlatform.client,
         code: authReturn.code,
         state: authReturn.state,
         codeVerifier: authReturn.codeVerifier,
