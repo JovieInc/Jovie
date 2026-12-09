@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { captureStoryId } from '../../.github/scripts/pr-visual-story-capture.mjs';
 import { reviewImage } from '../../apps/web/lib/agent-os/visual-defects/review-image.ts';
+import capacity from '../../ops/registry/capacity.json' with { type: 'json' };
 import { subscriptionVisionTransport } from '../vision/art-evaluator.mjs';
 
 const LOCAL_ENV_KEYS = [
@@ -30,7 +31,9 @@ const CODEX_MAC =
   '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex';
 
 export function visionReviewer() {
-  const model = process.env.EYES_MODEL ?? 'openai/gpt-6-luna';
+  const model =
+    process.env.EYES_MODEL ??
+    `openai/${capacity.modelFamilies.families['openai:luna'].latest}`;
   if (!/^openai\/[a-z0-9.-]+$/.test(model))
     throw new Error('EYES_MODEL must name an OpenAI Codex subscription model');
   const bin =
