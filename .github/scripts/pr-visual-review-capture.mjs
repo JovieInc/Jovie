@@ -13,6 +13,15 @@ import {
   BILLING_SUCCESS_CAPTURE_ROUTE,
   installBillingSuccessCapture,
 } from './pr-visual-capture-billing-success.mjs';
+import {
+  assertDarkFixture,
+  captureManifest,
+  captureTargets,
+  restrictToSyntheticOrigins,
+  sanitizeRuntimeFailures,
+  warmStorybook,
+  writeEyesCaptures,
+} from './pr-visual-capture-browser.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -33,19 +42,19 @@ import {
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
-import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
+import {
+  applyPeopleCaptureOutcome,
+  preparePeopleCapture,
+} from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
-  CRITICAL_JOURNEY_CAPTURE_SCHEMA,
-  MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
   prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
   sanitizeCaptureText,
-  summarizeScriptedCaptures,
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
 import {
@@ -62,6 +71,8 @@ import { assertWaitlistCapture } from './pr-visual-waitlist-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
+const eyes = process.env.PR_VISUAL_EYES === '1';
+const storyFiles = eyes ? JSON.parse(process.env.PR_VISUAL_STORY_FILES) : [];
 const outDir = process.env.PR_VISUAL_OUT ?? 'pr-visual-artifacts';
 const isExactSha = value =>
   typeof value === 'string' && /^[0-9a-f]{40}$/i.test(value);
@@ -85,73 +96,52 @@ const viewports = {
 };
 const CAPTURE_TIMEOUT_MS = 45_000;
 const CIRCUIT_BREAKER_FAILURES = 2;
-if (!Array.isArray(routes) || routes.length === 0)
+if (!Array.isArray(routes) || (routes.length === 0 && !storyFiles.length))
   throw new Error('No routes supplied');
 if (!exactHead)
   throw new Error('Critical-journey capture requires an exact source SHA');
 
-function sanitizeRuntimeFailures(failures) {
-  return failures.map(failure => ({
-    ...failure,
-    ...(failure.message
-      ? { message: sanitizeCaptureText(failure.message) }
-      : {}),
-    ...(failure.url
-      ? {
-          url: (() => {
-            try {
-              const parsed = new URL(failure.url);
-              return `${parsed.origin}${parsed.pathname}`;
-            } catch {
-              return '[invalid-url]';
-            }
-          })(),
-        }
-      : {}),
-  }));
-}
-
 await mkdir(outDir, { recursive: true });
 const workers = resolveCaptureWorkerCount(process.env.PR_VISUAL_WORKERS);
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(eyes && process.env.EYES_CHROMIUM_PATH
+    ? { executablePath: process.env.EYES_CHROMIUM_PATH }
+    : {}),
+});
 const browserVersion = browser.version();
-const targets = routes.flatMap(route =>
-  Object.entries(viewports).map(([viewportName, viewport]) => ({
-    route,
-    viewportName,
-    viewport,
-  }))
-);
 let failureCount = 0;
 let captures;
 let storybook;
+let missingStories = [];
 try {
-  storybook = await startCaptureStorybook(routes);
-  if (storybook) {
-    const warmup = await browser.newPage();
-    try {
-      await warmup.goto(`${storybook.origin}/iframe.html`, {
-        timeout: 180_000,
-      });
-      await warmup.waitForFunction(
-        () => globalThis.__STORYBOOK_PREVIEW__,
-        null,
-        {
-          timeout: 180_000,
-        }
-      );
-    } finally {
-      await warmup.close();
-    }
-  }
+  storybook = await startCaptureStorybook(routes, {
+    discover: storyFiles.length > 0,
+    managed: eyes,
+  });
+  const selected = captureTargets(
+    routes,
+    storyFiles,
+    viewports,
+    storybook,
+    eyes
+  );
+  missingStories = selected.missingStories;
+  const targets = selected.targets;
+  if (storybook) await warmStorybook(browser, storybook, eyes);
   captures = await runCapturePool(targets, workers, async (target, index) => {
-    const { route, viewportName, viewport } = target;
+    const { route, source, viewportName, viewport } = target;
+    const started = performance.now();
     const sessionId = `context-${String(index + 1).padStart(2, '0')}`;
-    const { artifactPath, outputPath } = buildCaptureArtifactPaths({
+    const paths = buildCaptureArtifactPaths({
       outDir,
       route,
       viewportName,
     });
+    const artifactPath = eyes
+      ? `${index}-${paths.artifactPath}`
+      : paths.artifactPath;
+    const outputPath = eyes ? join(outDir, artifactPath) : paths.outputPath;
     const tracePath = artifactPath.replace(/\.png$/, '.trace.zip');
     const journeyId = resolveCaptureJourneyId(route);
     const storyId = captureStoryId(route);
@@ -167,6 +157,7 @@ try {
     };
     const result = {
       route,
+      ...(eyes ? { source, persona: captureFixturePersona(route) } : {}),
       journeyId,
       viewport: viewportName,
       path: artifactPath,
@@ -184,7 +175,7 @@ try {
       evidence: { screenshot: artifactPath, trace: null },
     };
 
-    if (failureCount >= CIRCUIT_BREAKER_FAILURES) {
+    if (!eyes && failureCount >= CIRCUIT_BREAKER_FAILURES) {
       result.error = `Circuit breaker opened after ${failureCount} scripted capture failures.`;
       return result;
     }
@@ -201,12 +192,16 @@ try {
         serviceWorkers: 'block',
       });
       actions.push('create-isolated-browser-context');
-      await context.tracing.start({
-        screenshots: true,
-        snapshots: true,
-        sources: false,
-      });
-      tracingStarted = true;
+      if (eyes) {
+        await restrictToSyntheticOrigins(context, [baseUrl, storybook?.origin]);
+      } else {
+        await context.tracing.start({
+          screenshots: true,
+          snapshots: true,
+          sources: false,
+        });
+        tracingStarted = true;
+      }
       page = await context.newPage();
       await installAccountCapture(page, route, baseUrl);
       await installSettingsAudienceCapture(page, route);
@@ -215,6 +210,7 @@ try {
       page.on('console', message => {
         if (
           message.type() === 'error' &&
+          !(eyes && message.text().includes('ERR_BLOCKED_BY_CLIENT')) &&
           !isExpectedNotFoundConsoleError(
             route,
             message.text(),
@@ -244,6 +240,7 @@ try {
       const url = expected.toString();
       const persona = captureFixturePersona(route);
       const requiresFixtureAuth = persona !== null;
+      const navigationTimeout = eyes && !storyId ? 120_000 : CAPTURE_TIMEOUT_MS;
       if (persona) {
         actions.push(`bootstrap-${persona}-session`);
         const authEntryUrl = new URL(
@@ -252,7 +249,7 @@ try {
         );
         const authResponse = await context.request.get(
           authEntryUrl.toString(),
-          { maxRedirects: 0, timeout: CAPTURE_TIMEOUT_MS }
+          { maxRedirects: 0, timeout: navigationTimeout }
         );
         if (authResponse.status() !== 303)
           throw new Error(
@@ -270,10 +267,11 @@ try {
           );
       }
       actions.push(`navigate:${route}`);
-      const publicWaitUntil = storyId ? 'domcontentloaded' : 'networkidle';
+      const publicWaitUntil =
+        eyes || storyId ? 'domcontentloaded' : 'networkidle';
       const response = await page.goto(url, {
         waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
-        timeout: CAPTURE_TIMEOUT_MS,
+        timeout: navigationTimeout,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
@@ -362,14 +360,8 @@ try {
         viewport: viewportName,
         timeout: CAPTURE_TIMEOUT_MS,
       });
-      if (peopleState) {
-        actions.push('assert-primary-people-presentation');
-        Object.assign(observed, peopleState, {
-          requiredState: peopleState.state,
-        });
-        result.assertion.expectedOutcome =
-          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
-      }
+      if (peopleState)
+        applyPeopleCaptureOutcome(peopleState, observed, actions, result);
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
@@ -391,11 +383,16 @@ try {
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
         );
-      if (route.startsWith('/app/')) {
+      if (!eyes && route.startsWith('/app/')) {
         result.shellGeometry = await measureShellGeometry(page);
       }
+      if (eyes) await assertDarkFixture(page, expected);
       actions.push('capture-screenshot');
-      await page.screenshot({ path: outputPath, fullPage: true });
+      await page.screenshot(
+        eyes
+          ? { path: outputPath, animations: 'disabled', caret: 'hide' }
+          : { path: outputPath, fullPage: true }
+      );
       result.status = 'captured';
       observed.coverage = 'captured';
     } catch (error) {
@@ -404,9 +401,10 @@ try {
       failureCount += 1;
       failureRecorded = true;
       console.error(`Capture failed ${route} ${viewportName}: ${result.error}`);
-      await page
-        ?.screenshot({ path: outputPath, fullPage: true })
-        .catch(() => undefined);
+      if (!eyes)
+        await page
+          ?.screenshot({ path: outputPath, fullPage: true })
+          .catch(() => undefined);
     } finally {
       observed.finalUrl ||= page?.url() ?? '';
       observed.title ||= (await page?.title().catch(() => '')) ?? '';
@@ -428,11 +426,17 @@ try {
       }
       if (result.status === 'failed' && !failureRecorded) failureCount += 1;
     }
-    return result;
+    return eyes
+      ? { ...result, captureMs: Math.round(performance.now() - started) }
+      : result;
   });
 } finally {
   storybook?.stop();
   await browser.close();
+}
+if (eyes) {
+  await writeEyesCaptures(outDir, missingStories, captures);
+  process.exit(0);
 }
 await writeShellGeometry({
   outDir,
@@ -442,42 +446,17 @@ await writeShellGeometry({
   captures,
 });
 if (!enforceShellGeometryRatchet(outDir)) process.exitCode = 1;
-const summary = summarizeScriptedCaptures(captures);
-const evidenceManifest = {
-  schema: CRITICAL_JOURNEY_CAPTURE_SCHEMA,
-  sourceSha: exactHead,
-  scope: {
-    kind: 'risk-selected-subset',
-    fullInventoryCoverage: false,
-  },
-  artifact: {
-    kind: 'exact-source-head-local-production-build',
-    revision: exactHead,
-    baseUrl,
-  },
-  configuration: {
-    authMode: 'secretless-synthetic',
-    retries: 0,
-    timeoutMs: CAPTURE_TIMEOUT_MS,
-    stepLimit: 6,
-    spendLimitUsd: 0,
-    circuitBreakerFailures: CIRCUIT_BREAKER_FAILURES,
-  },
-  fixture: {
-    revision: exactHead,
-    mutable: false,
-    isolation: 'per-browser-context',
-  },
-  browser: { name: 'chromium', version: browserVersion, viewports },
-  workerCeiling: MAX_CAPTURE_WORKERS,
-  workers,
-  summary,
-  exploratory: { status: 'not-run', findings: [] },
-  semanticReview: { status: 'not-run', observations: [] },
-  routes,
+const evidenceManifest = captureManifest({
+  exactHead,
+  baseUrl,
+  browserVersion,
   viewports,
+  routes,
   captures,
-};
+  workers,
+  timeoutMs: CAPTURE_TIMEOUT_MS,
+  circuitBreakerFailures: CIRCUIT_BREAKER_FAILURES,
+});
 await writeFile(
   join(outDir, 'manifest.json'),
   JSON.stringify(evidenceManifest, null, 2)

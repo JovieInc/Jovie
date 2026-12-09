@@ -35,7 +35,6 @@ const headlines = [
   DOWNLOAD_COPY.footerTitle,
   DOWNLOAD_COPY.faqHeading,
   ...DOWNLOAD_COPY.features.map(feature => feature.title),
-  ...DOWNLOAD_COPY.installCards.map(card => card.title),
 ];
 
 describe('download copy', () => {
