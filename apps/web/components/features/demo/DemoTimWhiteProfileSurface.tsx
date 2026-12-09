@@ -381,7 +381,7 @@ function DemoShowcaseShell({
           <div className='mx-auto max-w-300'>
             <div className='max-w-[42rem]'>
               <p className='text-2xs font-semibold tracking-[0.14em] text-on-media/42 dark:text-on-media/42'>
-                Tim White Showcase
+                Tim White
               </p>
               <h1 className='mt-3 text-balance text-[clamp(2rem,4vw,3.2rem)] font-[630] tracking-[-0.06em] text-on-media dark:text-on-media'>
                 {title}
