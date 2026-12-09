@@ -26,7 +26,10 @@ def iso(epoch):
 
 
 def load_breaker():
-    spec = importlib.util.spec_from_file_location("queue_breaker", ROOT / "scripts/lanes/queue_breaker.py")
+    lanes = ROOT / "scripts/lanes"
+    if str(lanes) not in sys.path:
+        sys.path.insert(0, str(lanes))
+    spec = importlib.util.spec_from_file_location("queue_breaker", lanes / "queue_breaker.py")
     qb = importlib.util.module_from_spec(spec)
     sys.modules["queue_breaker"] = qb
     spec.loader.exec_module(qb)

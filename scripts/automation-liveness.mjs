@@ -16,10 +16,9 @@
  * Usage:
  *   node scripts/automation-liveness.mjs [--output f] [--events f]
  *     [--decisions f] [--previous f] [--file]
- * --export-automations f writes `{automations: [...live entries]}` (each with
- * runsAs) for `pnpm ownership:live --automation-file f`, then exits.
- * --file applies the decisions through scripts/lib/remediation-signal.mjs
- * (needs LINEAR_API_KEY; REMEDIATION_INTAKE_DISABLED=1 skips).
+ * --export-automations f writes `{automations: [...live entries]}` for
+ * `pnpm ownership:live --automation-file f`, then exits.
+ * --file applies decisions via scripts/lib/remediation-signal.mjs.
  */
 import { execFile } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,11 +29,17 @@ import { promisify } from 'node:util';
 import { createApiClient } from '../packages/api-client/client.ts';
 import { createLinearClient } from '../packages/api-client/linear.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
-import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
+import { DERIVED_RECEIPT_OBSERVERS } from './lib/automation-liveness-derived-observers.mjs';
+import { observeGreenToEnqueue } from './lib/automation-liveness-green-enqueue.mjs';
+import {
+  applyMaxUnshippedCommitsPolicy,
+  deferMainRefFailure,
+} from './lib/automation-production-freshness-policy.mjs';
 import {
   evaluateEntry,
   evaluateLiveness,
   isQuotaDeferredRow,
+  isTransientDeferredRow,
   livenessDecisions,
   livenessFingerprint,
   loadRegistry,
@@ -56,16 +61,12 @@ import {
   EX_TEMPFAIL,
   QUOTA_DEFERRED_MARKER,
 } from './lib/github-rate-limit.mjs';
-import {
-  DEFECT_HOLD_CLASSES,
-  queueRemovalHold,
-  readGreenEnqueueCandidates,
-  requiredGreenAt,
-} from './lib/green-enqueue-admission.mjs';
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
 import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
 import * as redGate from './lib/red-monitor-owner-gate.mjs';
+
+export { observeGreenToEnqueue } from './lib/automation-liveness-green-enqueue.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 10_000;
@@ -368,11 +369,13 @@ async function readMainSha(client, repo, headers, apiUrl, readGitTip) {
       `${apiUrl}/repos/${repo}/commits/main`,
       'application/vnd.github.sha'
     );
-    if (response.status !== 200) return failure;
+    if (response.status !== 200) return deferMainRefFailure(failure);
     const sha = shaFromCommitBody(response.text);
-    return SHA_RE.test(sha ?? '') ? { ok: true, sha } : failure;
+    return SHA_RE.test(sha ?? '')
+      ? { ok: true, sha }
+      : deferMainRefFailure(failure);
   } catch {
-    return failure;
+    return deferMainRefFailure(failure);
   }
 }
 
@@ -527,7 +530,14 @@ const FEED_BUDGET_MAX_MINUTES = 24 * 60;
  */
 export async function observeProductionFreshness(receipt, context) {
   const proof = await observeProductionFreshnessProof(receipt, context);
-  if (!proof.ok || !receipt.limitsUrl) return proof;
+  if (!proof.ok) return proof;
+  const capped = applyMaxUnshippedCommitsPolicy(
+    proof,
+    receipt,
+    context.nowMs ?? Date.now()
+  );
+  if (capped !== proof) return capped;
+  if (!receipt.limitsUrl) return proof;
   const feed = await readJson(context.fetchImpl, receipt.limitsUrl);
   const ageS = feed.ok
     ? feed.body?.deployHealth?.limits?.[receipt.repo]?.ageS
@@ -665,96 +675,6 @@ export async function observeLinearTriageDwell(receipt, { linear, nowMs }) {
   };
 }
 
-const ADMISSION_BLOCKING = new Set(ADMISSION_BLOCKING_LABELS);
-const GREEN_TIMING_MAX_PRS = 10;
-
-/**
- * Green -> enqueued dwell (Tim 2026-10-21: a PR whose exact head is
- * required-green is promoted and enqueued on the check event, not on a
- * tick). GitHub's mergeStateStatus already folds in the ruleset's required
- * checks (CLEAN/UNSTABLE/HAS_HOOKS = required green and mergeable), so one
- * cheap list read finds candidates; only ready candidates (capped) pay for a
- * per-head timing read. Proof is "no ready, mergeable, required-green PR sits
- * outside the merge queue", else the earliest such green time. Admission
- * label holds are reported separately, using the writer's shared policy.
- * A head that spent the controller's bounded queue-removal re-admission
- * budget, or was dequeued by a person, is reported as removal-held for the
- * same reason (JOV-8788): it waits for a new head from its owner, not for
- * this automation.
- * Green drafts are counted in the reason; draft promotion is the writer's
- * (JOV-INV-022).
- */
-export async function observeGreenToEnqueue(
-  receipt,
-  { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
-) {
-  if (!token) return { ok: false, reason: 'green-enqueue-token-missing' };
-  const checks = receipt.requiredChecks ?? [];
-  if (!checks.length) return { ok: false, reason: 'required-checks-missing' };
-  const scan = await readGreenEnqueueCandidates(receipt, {
-    fetchImpl,
-    token,
-    nowMs,
-    apiUrl,
-    timeoutMs: TIMEOUT_MS,
-  });
-  if (!scan.ok) return scan;
-  const green = scan.prs;
-  const drafts = green.filter(pr => pr.isDraft).map(pr => pr.number);
-  const waiting = [];
-  const held = [];
-  const labelHeld = [];
-  const removalHeld = [];
-  const ready = [];
-  for (const pr of green.filter(row => !row.isDraft)) {
-    if (
-      pr.labels.nodes.some(label =>
-        ADMISSION_BLOCKING.has(label.name.toLowerCase())
-      )
-    )
-      labelHeld.push(pr.number);
-    else if (queueRemovalHold(pr)) removalHeld.push(pr.number);
-    else ready.push(pr);
-  }
-  for (const pr of ready.slice(0, GREEN_TIMING_MAX_PRS)) {
-    const timing = await requiredGreenAt(receipt.repo, pr.headRefOid, checks, {
-      fetchImpl,
-      token,
-      apiUrl,
-      nowMs,
-    });
-    if (!timing.ok)
-      return {
-        ...timing,
-        reason:
-          ('reason' in timing ? timing.reason : null) ??
-          'green-enqueue-checks-unreadable',
-      };
-    if (timing.greenAt === null) continue;
-    if (DEFECT_HOLD_CLASSES.has(timing.holdClass ?? '')) held.push(pr.number);
-    else waiting.push({ number: pr.number, greenAt: timing.greenAt });
-  }
-  waiting.sort((a, b) => a.greenAt - b.greenAt);
-  const listed = waiting
-    .slice(0, 5)
-    .map(row => `#${row.number}:${Math.round((nowMs - row.greenAt) / 60_000)}m`)
-    .join(',');
-  const reason = `ready-green-unqueued=${waiting.length}[${listed}];draft-green=${drafts.length}[${drafts
-    .slice(0, 8)
-    .map(n => `#${n}`)
-    .join(
-      ','
-    )}];defect-held=${held.length}[${held.map(n => `#${n}`).join(',')}];label-held=${labelHeld.length}[${labelHeld.map(n => `#${n}`).join(',')}];removal-held=${removalHeld.length}[${removalHeld.map(n => `#${n}`).join(',')}]`;
-  if (!waiting.length)
-    return { ok: true, lastProofAt: new Date(nowMs).toISOString(), reason };
-  return {
-    ok: true,
-    lastProofAt: new Date(waiting[0].greenAt).toISOString(),
-    detailOnStale: true,
-    reason,
-  };
-}
-
 export async function observeEntry(entry, context) {
   const receipt = entry.receipt ?? {};
   if (receipt.kind === 'github-workflow')
@@ -769,6 +689,8 @@ export async function observeEntry(entry, context) {
     return observeJsonTimestamp(receipt, context);
   if (receipt.kind === 'production-freshness')
     return observeProductionFreshness(receipt, context);
+  const derivedObserver = DERIVED_RECEIPT_OBSERVERS[receipt.kind];
+  if (derivedObserver) return derivedObserver(receipt, context);
   if (receipt.kind === 'merge-queue-progress')
     return observeMergeQueueProgress(receipt, context);
   if (receipt.kind === 'linear-triage-dwell')
@@ -802,7 +724,16 @@ export async function runLiveness({
 }) {
   const startedAt = new Date(nowMs).toISOString();
   const observations = new Map();
-  const context = { fetchImpl, token, nowMs, githubClient, linear, lsRemote };
+  const context = {
+    fetchImpl,
+    token,
+    nowMs,
+    githubClient,
+    linear,
+    lsRemote,
+    projectId: process.env.VERCEL_PROJECT_ID ?? '',
+    vercelToken: process.env.VERCEL_TOKEN ?? '',
+  };
   for (const entry of registry.entries ?? []) {
     if (entry?.status !== 'live') continue;
     const observed = await observeEntry(entry, context);
@@ -953,7 +884,7 @@ export async function main({
   const decisionPrevious = lostStatePrevious(args, report, previous);
   const decisions = livenessDecisions(report, decisionPrevious);
   const quotaDeferred = report.results
-    .filter(isQuotaDeferredRow)
+    .filter(row => isQuotaDeferredRow(row) || isTransientDeferredRow(row))
     .map(row => row.id);
   const unknownReceipts = report.unmeasured.filter(
     row => row.status === 'unknown'
@@ -997,7 +928,12 @@ export async function main({
   if (args.file && env.REMEDIATION_INTAKE_DISABLED !== '1') {
     const state = { ...decisionPrevious };
     for (const row of report.results) {
-      if (!row.critical || isQuotaDeferredRow(row)) continue;
+      if (
+        !row.critical ||
+        isQuotaDeferredRow(row) ||
+        isTransientDeferredRow(row)
+      )
+        continue;
       const fingerprint = livenessFingerprint(row.id);
       state[fingerprint] = alertStateFor(
         row.status,
@@ -1044,7 +980,7 @@ export async function main({
         'not a silence verdict. The next 20-minute bucket re-reads them.\n'
     );
   process.stdout.write(
-    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row)).map(row => row.id), quotaDeferred, unknownReceipts })}\n`
+    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row) && !isTransientDeferredRow(row)).map(row => row.id), quotaDeferred, unknownReceipts })}\n`
   );
   return full;
 }

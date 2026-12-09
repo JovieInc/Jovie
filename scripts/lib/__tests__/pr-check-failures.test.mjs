@@ -26,12 +26,13 @@ import {
 } from '../pr-check-failures.mjs';
 
 // All-green required contexts; classifyQueueCheckBlockers derives its required
-// set from REQUIRED_MERGE_STATUSES, so every green-head fixture carries all five.
+// set from REQUIRED_MERGE_STATUSES, so every green-head fixture carries all six.
 const REQUIRED_GREEN = Object.freeze([
   { bucket: 'pass', state: 'SUCCESS', name: 'PR Ready' },
   { bucket: 'pass', state: 'SUCCESS', name: 'Migration Guard' },
   { bucket: 'pass', state: 'SUCCESS', name: 'Fork PR Gate' },
   { bucket: 'pass', state: 'SUCCESS', name: 'PR Size Guard' },
+  { bucket: 'pass', state: 'SUCCESS', name: 'check-vercel-function-size' },
   { bucket: 'pass', state: 'SUCCESS', name: 'Company guards' },
 ]);
 
@@ -344,6 +345,11 @@ describe('pr-check-failures', () => {
         { bucket: 'pass', state: 'SUCCESS', name: 'Migration Guard' },
         { bucket: 'fail', state: 'FAILURE', name: 'Fork PR Gate' },
         { bucket: 'pass', state: 'SUCCESS', name: 'PR Size Guard' },
+        {
+          bucket: 'pass',
+          state: 'SUCCESS',
+          name: 'check-vercel-function-size',
+        },
         { bucket: 'pass', state: 'SUCCESS', name: 'Company guards' },
         ...controllerReceipts,
       ])

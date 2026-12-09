@@ -1994,6 +1994,9 @@ jobs:
         run: |
           node .github/scripts/check-app-store-submit-hold.mjs
           node --test .github/scripts/check-app-store-submit-hold.test.mjs
+      - name: Verify Vercel function size guard
+        if: ${{ matrix.shard == 2 }}
+        run: node --test .github/scripts/check-vercel-function-size.test.mjs
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -7113,6 +7116,7 @@ jobs:
             if [ "$i" -eq 3 ]; then exit 1; fi
           done
           node .github/scripts/materialize-vercel-static.mjs
+          node .github/scripts/check-vercel-function-size.mjs --require
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0

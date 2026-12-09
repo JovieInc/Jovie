@@ -16,19 +16,9 @@ sweep releases such a hold itself (`released-superseded`) instead of re-labeling
 later green runs at the same head already superseded. State: queue-breaker.json, log:
 queue-breaker.jsonl. HEADGREEN grouping (live 2026-10-29): only a group head's build gates the merge, so a failed
 build of an entry that is still queued on that same synthetic commit did not eject it and is not counted.
-2026-11-01: merge-group failures are attributed before a trip. A signal that also fails WITHOUT the PR — the same
-failing check and first error line in another PR's group that does not contain it, or on a main-branch CI run — is a
-shared/base-branch failure, never that PR's (main's brand-guard break ejected green queued #24111/#24105/#22252 and
-re-labeled each relay clear until dequeue-held had churned them twice). Shared evidence skips the trip and releases
-an earlier one; unreadable evidence keeps today's behavior. The signal is the top failing test (`FAIL <project> x.test.ts`, the
-failureSignature() token) when the log has one, and >=3 distinct PR groups failing on that same test inside
-SHARED_WINDOW_S is shared on its own; a held PR whose signature is shared is released every sweep, label included,
-with a `released-shared-failure` receipt in the log. 2026-11-11: shared evidence used to stop at "not this PR's
-fault", and remediation classifies main-red as `wait`, so nothing was dispatched to fix main itself: a test that expired
-by the clock on an unchanged main (JOV-8737) failed every group for 8h with zero merges until a chat session noticed.
-`main_poison()` now files one remediation intake per shared signal (POISON_PRS distinct PR groups in SHARED_WINDOW_S) with
-source `merge-group-shared`, which routes to a fix lane like any model-fixable event. All GitHub access goes through
-the injected budgeted gh runner."""
+2026-11-01: failures attributed before a trip; shared signals skip trip/release (`released-shared-failure` log).
+2026-11-11: `main_poison()` files merge-group-shared intake when POISON_PRS groups share a failure (JOV-8737).
+Prod-blocking PRs (label `prod-blocking`) never take `lane-fix-red` (JOV-17156). GitHub via injected budgeted gh."""
 from __future__ import annotations
 
 import json
@@ -40,7 +30,7 @@ from pathlib import Path
 
 WINDOW_S, TRIP_FAILURES, STATE_KEEP_S, MAX_TRIPS_PER_TICK = 3 * 3600, 2, 24 * 3600, 2
 SHARED_WINDOW_S, MAX_SHARED_PEERS, MAX_SHARED_MAIN_RUNS = 6 * 3600, 5, 3
-STATE_FILE, LOG_FILE, HOLD_LABEL = "queue-breaker.json", "queue-breaker.jsonl", "lane-fix-red"
+STATE_FILE, LOG_FILE, HOLD_LABEL, PROD_BLOCKING_LABEL = "queue-breaker.json", "queue-breaker.jsonl", "lane-fix-red", "prod-blocking"
 QUEUE_QUERY = ("query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:\"main\"){entries(first:50)"
                "{nodes{state headCommit{oid} pullRequest{id number headRefOid}}}}}}")
 DEQUEUE = "mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}"
@@ -401,6 +391,13 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
         if len(fails) < TRIP_FAILURES:
             continue
         try:
+            pb_labels = [l.get("name") for l in json.loads(_gh(run, "api", f"repos/{repo}/pulls/{number}")).get("labels") or []]
+        except (RuntimeError, ValueError):
+            pb_labels = []
+        if PROD_BLOCKING_LABEL in pb_labels:
+            out.setdefault("skipped-prod-blocking", []).append(int(number))
+            continue
+        try:
             check = _cached_check(run, repo, max(fails, key=lambda f: f["at"])["id"], cache)
             shared = shared_failure_evidence(run, repo, runs, number, check, now, cache)
             if shared:
@@ -485,6 +482,11 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
                         log.write(json.dumps({"at": now, "pr": int(number), "head": record.get("head"),
                                               "check": record.get("check"), "action": "released-shared-failure",
                                               "label_removed": removed, "shared": shared}) + "\n")
+                elif PROD_BLOCKING_LABEL in labels:
+                    HOLD_LABEL in labels and _gh(run, "api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{HOLD_LABEL}")
+                    saved.pop(number, None)
+                    _gh(run, "api", "-X", "PUT", f"repos/{repo}/pulls/{number}/update-branch")
+                    out.setdefault("released-prod-blocking", []).append(int(number))
                 elif HOLD_LABEL not in labels:
                     _gh(run, "api", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={HOLD_LABEL}")
                     out["reblocked"].append(int(number))

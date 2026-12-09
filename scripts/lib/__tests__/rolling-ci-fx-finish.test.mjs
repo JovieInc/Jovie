@@ -198,7 +198,12 @@ const ruleset = {
       parameters: {
         strict_required_status_checks_policy: false,
         required_status_checks: ['PR Ready', 'Migration Guard']
-          .concat(['Fork PR Gate', 'PR Size Guard', 'Company guards'])
+          .concat([
+            'Fork PR Gate',
+            'PR Size Guard',
+            'check-vercel-function-size',
+            'Company guards',
+          ])
           .map(context => ({ context })),
       },
     },
@@ -233,9 +238,9 @@ const native = () => ({
   successRunId: 901,
   successRunAttempt: 2,
   checks: {
-    total_count: 4,
+    total_count: 5,
     check_runs: ['PR Ready', 'Migration Guard', 'PR Size Guard']
-      .concat(['Company guards'])
+      .concat(['check-vercel-function-size', 'Company guards'])
       .map((name, index) => ({
         id: index + 1,
         name,

@@ -10,7 +10,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // A Git LFS pointer is a small text file that names the real object. CI
@@ -70,29 +70,75 @@ export function materializeStatic(root) {
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
+        const catalogFile = resolve(
+          root,
+          'apps/web/screenshot-catalog/current',
+          basename(path)
+        );
+        const resolveExistingFile = candidate => {
+          try {
+            const resolved = realpathSync(candidate);
+            if (!lstatSync(resolved).isFile()) {
+              throw new Error('Static symlink target must be a file');
+            }
+            return resolved;
+          } catch (error) {
+            if (error.code === 'ENOENT') return null;
+            throw error;
+          }
+        };
         let target;
         if (publicStat?.isSymbolicLink()) {
           // The source export is authoritative even if its relocated relative
           // link happens to resolve to different bytes in the output namespace.
-          target = realpathSync(publicFile);
+          target =
+            resolveExistingFile(publicFile) ?? resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
+          const outputTarget = resolveExistingFile(path);
           if (
             readlinkSync(publicFile) !== readlinkSync(path) &&
-            realpathSync(path) !== target
+            outputTarget !== target
           ) {
             throw new Error('Static link does not match public export');
           }
+        } else if (publicStat?.isFile()) {
+          target = resolveExistingFile(publicFile);
+          if (!target) {
+            throw new Error(
+              `Static file export is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
         } else {
-          // Arbitrary missing targets are never repaired by filename alone.
-          target = realpathSync(path);
+          // Vercel relocates symlinks; blob:none CI may omit apps/web/public
+          // paths until lfs-pull + checkout. Resolve through the link text,
+          // then the screenshot catalog basename (never arbitrary names).
+          const linkText = readlinkSync(path);
+          const relUnderStatic = relative(resolve(output, 'static'), path);
+          const publicDir = resolve(
+            root,
+            'apps/web/public',
+            dirname(relUnderStatic)
+          );
+          target =
+            resolveExistingFile(resolve(publicDir, linkText)) ??
+            resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, path) || path}`
+            );
+          }
         }
         inside(root, target);
-        const allowedRoots = publicStat?.isSymbolicLink()
-          ? ['apps/web/public', 'apps/web/screenshot-catalog/current']
-          : [
-              'apps/web/public',
-              'apps/web/.next/static',
-              '.vercel/output/static',
-            ];
+        const allowedRoots = [
+          'apps/web/public',
+          'apps/web/screenshot-catalog/current',
+          'apps/web/.next/static',
+          '.vercel/output/static',
+        ];
         if (
           !allowedRoots.some(name =>
             target.startsWith(`${resolve(root, name)}${sep}`)

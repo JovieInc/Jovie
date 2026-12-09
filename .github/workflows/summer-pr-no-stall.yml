@@ -110,7 +110,7 @@ jobs:
           if [ "$inventory_status" -ne 0 ] && [ "$inventory_status" -ne 75 ]; then
             exit "$inventory_status"
           fi
-          reclaimable="$(jq '[.actionable[] | select(.class=="admission-deadlock" or .class=="ready-unenrolled" or .class=="draft-green-stale")] | length' "$RUNNER_TEMP/no-stall.json")"
+          reclaimable="$(jq '[.actionable[] | select(.class=="prod-blocking-restack" or .class=="admission-deadlock" or .class=="ready-unenrolled" or .class=="draft-green-stale")] | length' "$RUNNER_TEMP/no-stall.json")"
           deadlocks="$(jq '[.actionable[] | select(.class=="admission-deadlock")] | length' "$RUNNER_TEMP/no-stall.json")"
           echo "reclaimable=$reclaimable" >> "$GITHUB_OUTPUT"
           echo "deadlocks=$deadlocks" >> "$GITHUB_OUTPUT"

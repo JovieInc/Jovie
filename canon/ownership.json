@@ -120,6 +120,8 @@
     {"id": "workflow:pen-token-parity", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-token-parity.yml"},
     {"id": "workflow:pr-size-guard-label-override", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-size-guard-label-override.yml"},
     {"id": "workflow:pr-size-guard", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-size-guard.yml"},
+    {"id": "workflow:check-vercel-function-size", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/check-vercel-function-size.yml"},
+    {"id": "workflow:prod-blocking-shipping-handoff", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/prod-blocking-shipping-handoff.yml"},
     {"id": "workflow:pr-targets-main", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-targets-main.yml"},
     {"id": "workflow:pr-visual-review", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-visual-review.yml"},
     {"id": "workflow:prod-deploy-paused-skip", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/prod-deploy-paused-skip.yml", "note": "Reusable prod-deploy pause gate; skips GitHub-hosted HTTP to jov.ie/summer.jov.ie while Vercel DEPLOYMENT_PAUSED holds."},

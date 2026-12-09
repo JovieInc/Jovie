@@ -252,6 +252,18 @@ nodes:
       - workflow_call
     terminalReceipt: job:fix
     jobCount: 1
+  - name: check-vercel-function-size
+    path: .github/workflows/check-vercel-function-size.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - merge_group
+      - pull_request
+    terminalReceipt: job:source-size
+    jobCount: 2
   - name: CI Duration Ratchet
     path: .github/workflows/ci-duration-ratchet.yml
     active: true
@@ -1371,6 +1383,17 @@ nodes:
       - pull_request
       - push
     terminalReceipt: job:guard
+    jobCount: 1
+  - name: Prod-blocking shipping handoff
+    path: .github/workflows/prod-blocking-shipping-handoff.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:recover
     jobCount: 1
   - name: Prod deploy paused skip
     path: .github/workflows/prod-deploy-paused-skip.yml

@@ -1018,27 +1018,29 @@ describe('dead-man liveness', () => {
     }
   );
 
-  it.each([
-    [{ name: 'AbortError' }, 'transient'],
-    [new Error('connection reset'), 'transient'],
-  ])('keeps a failed main-ref transport red (%j)', async (error, reason) => {
-    const buildFetch = fakeFetch({
-      'jov.ie/api/health/build-info': { commitSha: MAIN },
-    });
-    const { report } = await runLiveness({
-      registry: only('derived:jovie:production-promotion'),
-      nowMs: NOW,
-      fetchImpl: async url => {
-        if (String(url).includes('/git/ref/heads/main')) throw error;
-        return buildFetch(url);
-      },
-    });
-    expect(rowFor(report, 'derived:jovie:production-promotion')).toMatchObject({
-      status: 'unknown',
-      reason: `main-ref-${reason}`,
-    });
-    expect(livenessDecisions(report)[0].action).toBe('red');
-  });
+  it.each([[{ name: 'AbortError' }], [new Error('connection reset')]])(
+    'defers transient main-ref transport without filing red (%j)',
+    async error => {
+      const buildFetch = fakeFetch({
+        'jov.ie/api/health/build-info': { commitSha: MAIN },
+      });
+      const { report } = await runLiveness({
+        registry: only('derived:jovie:production-promotion'),
+        nowMs: NOW,
+        fetchImpl: async url => {
+          if (String(url).includes('/git/ref/heads/main')) throw error;
+          return buildFetch(url);
+        },
+      });
+      expect(
+        rowFor(report, 'derived:jovie:production-promotion')
+      ).toMatchObject({
+        status: 'unknown',
+        reason: 'main-ref-transient',
+      });
+      expect(livenessDecisions(report)).toEqual([]);
+    }
+  );
 
   it.each([
     {},
