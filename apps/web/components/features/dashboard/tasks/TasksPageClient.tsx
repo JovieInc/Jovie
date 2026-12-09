@@ -940,7 +940,6 @@ function TaskTitleEditor({
     <div
       ref={containerRef}
       className='relative min-w-0 text-[1.75rem] font-semibold leading-[1.15] text-primary-token'
-      data-testid='task-title-editor'
     >
       <HostDrawnTextarea
         ref={textareaRef}
