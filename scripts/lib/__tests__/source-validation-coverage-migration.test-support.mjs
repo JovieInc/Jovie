@@ -83,9 +83,16 @@ export function normalizeCoverageMatrix(job) {
     'Build exact PR head',
     'Enforce authed route initial JS budgets',
     'Enforce route render modes and HTML weight',
+    'Enforce serverless function uncompressed size',
     'Certify marketing SEO against prerendered HTML',
   ]) {
     const matches = job.steps.filter(step => step.name === name);
+    if (
+      name === 'Enforce serverless function uncompressed size' &&
+      matches.length === 0
+    ) {
+      continue;
+    }
     assert.equal(matches.length, 1, name);
     const original = `${NOT_REUSED} && steps.scope.outputs.build == 'true'`;
     assert.equal(matches[0].if, `matrix.proof == 'build' && ${original}`, name);

@@ -781,6 +781,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           'Build exact PR head',
           'Enforce authed route initial JS budgets',
           'Enforce route render modes and HTML weight',
+          'Enforce serverless function uncompressed size',
           'Certify marketing SEO against prerendered HTML',
         ];
         let expected = gate;

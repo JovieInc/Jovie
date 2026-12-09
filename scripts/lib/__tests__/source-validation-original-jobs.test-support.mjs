@@ -287,6 +287,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
+    'Enforce serverless function uncompressed size',
     SETUP_PLAYWRIGHT_AFTER_UNITS,
   ]);
   const strip = job => ({
@@ -336,7 +337,9 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
               name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
-          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
+          (id === 'coverage' &&
+            (name === PRODUCT_SCREENSHOTS ||
+              name === 'Enforce serverless function uncompressed size'))) &&
         !kept.length &&
         added.length === 1;
       const intentionalRemoval = isScriptsTypecheckTwinRemoval(
