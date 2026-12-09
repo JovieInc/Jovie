@@ -485,10 +485,10 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     id: 'node-environment-files',
     command:
-      'pnpm --filter @jovie/web exec vitest run --config=vitest.config.ci-contracts.mts tests/unit/ci/node-environment-files.test.ts',
-    // The list, any test file a list entry can name, and the setup/config files the guard pins.
+      'pnpm --filter @jovie/web exec vitest run --config=vitest.config.ci-contracts.mts tests/unit/ci/node-environment-files.test.ts tests/unit/ci/happy-dom-environment-files.test.ts tests/unit/ci/node-environment-dom-free-admission.test.ts',
+    // The lists, shared scan module, admission baseline, and pinned setup/config files.
     inputs:
-      /^apps\/web\/(?:.+\.test\.[cm]?[jt]s|tests\/(?:node-environment-files\.json|setup-optimized\.ts)|vitest\.config\.fast\.mts)$/u,
+      /^apps\/web\/(?:.+\.test\.[cm]?[jt]s|tests\/(?:node-environment-dom-free-off-node-baseline\.json|node-environment-dom-scan\.ts|node-environment-files\.json|happy-dom-environment-files\.json|setup-optimized\.ts)|vitest\.config\.fast\.mts)$/u,
     prOnly: true,
   }),
   Object.freeze({
