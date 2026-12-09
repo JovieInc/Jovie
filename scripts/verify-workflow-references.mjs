@@ -145,7 +145,7 @@ function generatedActionReferences(root, relativeWorkflow, source) {
       step => field(step, 'id') === 'source_guard_merge'
     );
     const guardRole =
-      "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'";
+      "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'";
     const condition = `${guardRole} && (steps.source_guard_merge.outputs.dependency_changed == 'true')`;
     const helper = 'scripts/lib/source-guard-action-snapshot.mjs';
     if (

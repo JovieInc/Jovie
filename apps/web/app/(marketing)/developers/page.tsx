@@ -6,6 +6,7 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { marketingOgImage } from '@/data/marketingOgCards';
+import { MARKETPLACE_LISTINGS_PATH } from '@/lib/agent-distribution/offers';
 import {
   PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
   PUBLIC_ARTIST_API_RATE_LIMIT,
@@ -67,6 +68,11 @@ const RESOURCE_LINKS = [
     label: 'Jovie CLI and MCP server',
     description:
       'Anonymous `jovie` commands for agents: read public profile data and create claimable profiles.',
+  },
+  {
+    href: MARKETPLACE_LISTINGS_PATH,
+    label: 'Marketplace Listings',
+    description: 'See the prepared listings for the Jovie agent connector.',
   },
   {
     href: APP_ROUTES.DEVELOPERS_AGENTS,
