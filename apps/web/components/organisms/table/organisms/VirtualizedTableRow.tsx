@@ -12,7 +12,6 @@ import { ColumnSnapReducedMotionContext } from '../ColumnSnapMotion';
 import { usePrimaryColumnCompacts } from '../column-priority-context';
 import { columnSnapTransition } from '../column-snap';
 import { presets, rowState, tableAlignment } from '../table.styles';
-import { isTableRowEventTarget } from '../utils/tableKeyMap';
 
 /**
  * Props that VirtualizedTableRow manages internally.
@@ -117,12 +116,7 @@ function VirtualizedTableRowComponent<TData extends RowData>({
   });
 
   const handleClick = useCallback(
-    (e: React.MouseEvent<HTMLTableRowElement>) => {
-      if (
-        e.defaultPrevented ||
-        !isTableRowEventTarget(e.target, e.currentTarget)
-      )
-        return;
+    (e: React.MouseEvent) => {
       if (e.shiftKey && onRowShiftClick) {
         e.preventDefault();
         onRowShiftClick(rowIndex, rowData);
@@ -134,14 +128,7 @@ function VirtualizedTableRowComponent<TData extends RowData>({
   );
 
   const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLTableRowElement>) => {
-      if (
-        e.defaultPrevented ||
-        !isTableRowEventTarget(e.target, e.currentTarget)
-      )
-        return;
-      onKeyDown(e, rowIndex, rowData);
-    },
+    (e: React.KeyboardEvent) => onKeyDown(e, rowIndex, rowData),
     [onKeyDown, rowIndex, rowData]
   );
 

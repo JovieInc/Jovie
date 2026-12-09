@@ -2,6 +2,7 @@ export type HorizontalRect = { x: number; width: number; right: number };
 
 export type GridGeometrySnapshot = {
   rowHeight: number;
+  expectedRowHeight: number;
   cells: { name: string; rect: HorizontalRect }[];
   slot: HorizontalRect;
   control: HorizontalRect;
@@ -9,8 +10,6 @@ export type GridGeometrySnapshot = {
 };
 
 export const GRID_GEOMETRY_TOLERANCE_PX = 0.5;
-
-const EXPECTED_ROW_HEIGHT_PX = 32;
 
 type HorizontalDelta = { x: number; width: number };
 type EdgeDelta = { left: number; right: number };
@@ -86,9 +85,9 @@ export function compareGridGeometry(
     phase: 'before' | 'after',
     snapshot: GridGeometrySnapshot
   ): SnapshotDeltas => {
-    const rowHeight = snapshot.rowHeight - EXPECTED_ROW_HEIGHT_PX;
+    const rowHeight = snapshot.rowHeight - snapshot.expectedRowHeight;
     stable(
-      `${phase} row height is not ${EXPECTED_ROW_HEIGHT_PX} px`,
+      `${phase} row height does not match the resolved table row height (${snapshot.expectedRowHeight} px)`,
       rowHeight
     );
 
@@ -166,6 +165,10 @@ export function compareGridGeometry(
   stable(`${targetLabel} inline control width changed`, control.width);
   stable(`${targetLabel} trigger width changed`, triggerWidth);
 
+  stable(
+    'Row height changed while opening actions',
+    after.rowHeight - before.rowHeight
+  );
   const beforeDeltas = compareSnapshot('before', before);
   const afterDeltas = compareSnapshot('after', after);
   return {

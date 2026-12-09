@@ -10,52 +10,6 @@ import { isFormElement } from '@/lib/utils/keyboard';
 
 export { isFormElement } from '@/lib/utils/keyboard';
 
-const ROW_SELECTOR = 'tr, [role~="row"]';
-const ROW_EVENT_OWNER_SELECTOR = [
-  ROW_SELECTOR,
-  'a[href], area[href], button, input, label, select, textarea, summary',
-  'audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])',
-  ...[
-    'button',
-    'checkbox',
-    'combobox',
-    'link',
-    'listbox',
-    'menu',
-    'menubar',
-    'menuitem',
-    'menuitemcheckbox',
-    'menuitemradio',
-    'option',
-    'radio',
-    'scrollbar',
-    'searchbox',
-    'slider',
-    'spinbutton',
-    'switch',
-    'tab',
-    'textbox',
-    'tree',
-    'treeitem',
-  ].map(role => `[role~="${role}"]`),
-].join(', ');
-
-export function isTableRowEventTarget(
-  target: EventTarget | null,
-  row: Element
-): boolean {
-  return (
-    target instanceof Element &&
-    target.closest(ROW_EVENT_OWNER_SELECTOR) === row
-  );
-}
-
-function hasNestedRowControl(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  const row = target.closest(ROW_SELECTOR);
-  return row !== null && !isTableRowEventTarget(target, row);
-}
-
 export type TableNavAction =
   | 'next'
   | 'prev'
@@ -73,7 +27,6 @@ export type TableNavAction =
  *
  * All navigation keys return null when target is a form element
  * so they don't conflict with typing in search inputs.
- * Activation also yields to controls inside rows, including for ambient listeners.
  * Escape is always available for closing drawers/panels.
  */
 export function resolveTableNavAction(
@@ -96,10 +49,10 @@ export function resolveTableNavAction(
     case 'End':
       return 'last';
     case 'Enter':
-      return hasNestedRowControl(target) ? null : 'activate';
+      return 'activate';
     case ' ':
     case 'Spacebar':
-      return hasNestedRowControl(target) ? null : 'toggle';
+      return 'toggle';
     case 'x':
       return 'select';
     default:

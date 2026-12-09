@@ -46,6 +46,9 @@ export async function readGridGeometry(
     }
     const snapshot: GridGeometrySnapshot = {
       rowHeight,
+      expectedRowHeight: Number.parseFloat(
+        getComputedStyle(element).getPropertyValue('--table-row-height')
+      ),
       cells,
       slot: readRect(slot),
       control: readRect(control),

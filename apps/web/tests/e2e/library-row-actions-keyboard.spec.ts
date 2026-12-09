@@ -218,7 +218,7 @@ async function proveActions(
 }
 
 for (const width of WIDTHS) {
-  test.describe(`${width}px dense Library grid`, () => {
+  test.describe(`${width}px Library grid`, () => {
     test.use({ viewport: { width, height: 900 } });
 
     for (const view of ['table', 'list'] as const) {
