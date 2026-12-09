@@ -108,6 +108,7 @@
     "test:seo:ratchet": "vitest run tests/app/robots.test.ts tests/app/sitemap.test.ts tests/app/seo-ratchet.test.ts tests/unit/lib/seo/metadata-contract.test.ts tests/unit/lib/seo/robots-http-guard.test.ts",
     "test:seo:http": "tsx scripts/seo-ratchet-guard.ts",
     "test:quarantine-ledger": "tsx scripts/check-quarantine-ledger.ts",
+    "check:unit-shard-durations": "node scripts/check-unit-shard-durations.mjs",
     "test:reliability-detectors": "tsx scripts/check-reliability-detectors.ts",
     "test:watch": "vitest --config=vitest.config.mts",
     "test:fast": "node scripts/test-fast.mjs",

@@ -165,11 +165,14 @@ async function main(argv) {
       .readdirSync(opt.logs)
       .sort()
       .map(n => fs.readFileSync(path.join(opt.logs, n), 'utf8'));
-    source = { logs: texts.length };
+    source = { refreshedAt: new Date().toISOString(), logs: texts.length };
   } else {
     const fetched = await fetchLogs(opt.runs);
     texts = fetched.logs;
-    source = { mergeGroupRuns: fetched.runIds };
+    source = {
+      refreshedAt: new Date().toISOString(),
+      mergeGroupRuns: fetched.runIds,
+    };
   }
   const knownSet = new Set(known);
   const parsed = texts.map(t => {
