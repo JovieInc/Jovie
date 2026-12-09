@@ -21,7 +21,6 @@ export interface RecoveryRecord {
 const FOREVER_S = 10 * 365 * 24 * 3600;
 const REC = 'recovery:rec:';
 const SLOT = 'recovery:slot:';
-const TEMPLATE = 'recovery:template-approved:';
 const HISTORY = 'recovery:hist:';
 
 export const recordKey = (userId: string, fixId: string) =>
@@ -99,26 +98,6 @@ export function createLedger(backend: RecordBackend) {
 
     async update(record: RecoveryRecord) {
       await backend.set(recordKey(record.userId, record.fixId), record);
-    },
-
-    async isTemplateApproved(templateClass: string) {
-      return (await backend.get(`${TEMPLATE}${templateClass}`)) !== null;
-    },
-
-    /** Records the approval and the card that granted it (the gateway re-checks that card). */
-    async approveTemplate(templateClass: string, now: Date, cardKey?: string) {
-      await backend.set(`${TEMPLATE}${templateClass}`, {
-        approvedAt: now.toISOString(),
-        ...(cardKey && { cardKey }),
-      });
-    },
-
-    /** Idempotency key of the Ovie card that approved this template class. */
-    async templateApprovalKey(templateClass: string): Promise<string | null> {
-      const row = (await backend.get(`${TEMPLATE}${templateClass}`)) as {
-        cardKey?: string;
-      } | null;
-      return row?.cardKey ?? null;
     },
 
     async listRecords(): Promise<RecoveryRecord[]> {

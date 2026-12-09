@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UIMessage } from 'ai';
@@ -258,4 +261,12 @@ describe('chat attachment ownership', () => {
       expect(h.inputProps?.pendingFiles).toHaveLength(0);
     }
   );
+
+  it('pins the greeting-only empty state just above the docked composer (MDF-020)', () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'JovieChat.tsx'),
+      'utf8'
+    );
+    expect(source).toContain("alignAbove='bottom'");
+  });
 });
