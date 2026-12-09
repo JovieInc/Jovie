@@ -76,7 +76,7 @@ jobs:
           repositories: Ops
           permission-contents: read
 
-      - name: Checkout private privacy lists (Origin-first)
+      - name: Checkout private privacy lists
         uses: ./.github/actions/checkout-ops-private
         with:
           path: ops-private

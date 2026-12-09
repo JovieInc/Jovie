@@ -939,7 +939,7 @@ jobs:
       # offensive-word and private-term lists live in JovieInc/Ops
       # jovie-private/privacy/, read with a contents:read Jovie Bot token.
       # Fork PRs get no secrets, so they run the public rules only.
-      - name: Mint shared-bot Ops fallback token
+      - name: Mint private privacy-list read token
         id: privacy-lists-token
         if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && secrets.CURSOR_ORIGIN_CI_TOKEN == '' && secrets.JOVIE_OPS_READ_PRIVATE_KEY == ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -949,7 +949,7 @@ jobs:
           owner: JovieInc
           repositories: Ops
           permission-contents: read
-      - name: Checkout private privacy lists (Origin-first)
+      - name: Checkout private privacy lists
         if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
         uses: ./.github/actions/checkout-ops-private
         with:

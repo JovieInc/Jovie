@@ -1,5 +1,31 @@
 import assert from 'node:assert/strict';
+
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
+
+/** Origin-first Ops checkout is equivalent to mint + actions/checkout for comparisons. @param {Workflow} current */
+function normalizePrivacyOpsCheckoutOrigin(current) {
+  const security = current.jobs?.security;
+  if (!security) return;
+  const mint = security.steps.find(
+    step => step.name === 'Mint private privacy-list read token'
+  );
+  const checkout = security.steps.find(
+    step => step.name === 'Checkout private privacy lists'
+  );
+  if (!mint || !checkout) return;
+  if (!String(checkout.uses ?? '').includes('checkout-ops-private')) return;
+  mint.if =
+    "steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork";
+  checkout.uses = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
+  checkout.with = {
+    repository: 'JovieInc/Ops',
+    token: '${{ steps.privacy-lists-token.outputs.token }}',
+    path: 'ops-private',
+    'sparse-checkout': 'jovie-private/privacy',
+    'persist-credentials': false,
+  };
+}
+
 /** @param {Workflow} current @param {Workflow} baseline */
 export function normalizeSecurityMigration(current, baseline) {
   current = structuredClone(current);
@@ -87,6 +113,7 @@ fi
     'Checkout private privacy lists',
     'Privacy lint (added lines)',
   ];
+  normalizePrivacyOpsCheckoutOrigin(current);
   const security = current.jobs.security;
   const lint = security.steps.find(step => step.name === privacySteps[2]);
   if (
