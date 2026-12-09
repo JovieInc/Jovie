@@ -301,7 +301,7 @@ describe('SidebarThreadsSection', () => {
 
     expect(sectionHeader).toHaveClass(
       'h-(--app-shell-sidebar-row-height)',
-      'ps-(--app-shell-sidebar-label-inset)',
+      'ps-(--app-shell-sidebar-inset)',
       'pe-(--app-shell-sidebar-inset)'
     );
     expect(sectionHeader).not.toHaveClass('px-2.5', 'pb-0.5', 'pt-2');
