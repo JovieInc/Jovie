@@ -8,6 +8,7 @@ import type {
   WorkVersionView,
 } from '@/lib/library/version-stacks';
 import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { LibraryFileVersions } from './LibraryFileVersions';
 
 const WORK_ID = '7f3c2a10-4b6e-4d2a-9c1e-5a8b0d3f6e21';
@@ -153,6 +154,16 @@ describe('LibraryFileVersions', () => {
     const bare = render(<LibraryFileVersions workRef={WORK_REF} />);
     expect(bare.container).toBeEmptyDOMElement();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the version history and Add Version row axe-clean', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(MASTER_STACK));
+    const { client, container } = renderWithClient(
+      <LibraryFileVersions workRef={WORK_REF} />
+    );
+    await settled(client);
+    expect(await screen.findByTestId('library-file-versions')).toBeVisible();
+    await expectNoA11yViolations(container);
   });
 
   it('renders versions newest first with stems under their mix', async () => {

@@ -1,7 +1,7 @@
 'use client';
 
 // @coverage-via apps/web/components/features/library/StatefulAssetSlot.test.tsx
-import { Button } from '@jovie/ui';
+import { Button, HostDrawnInput, PlainButton } from '@jovie/ui';
 import {
   ArrowLeft,
   ChevronRight,
@@ -277,11 +277,12 @@ export function LibraryFilesPanel({
   };
 
   const attachInput = (
-    <input
+    <HostDrawnInput
       ref={inputRef}
       type='file'
       multiple
-      hidden
+      visuallyHidden
+      tabIndex={-1}
       aria-label='Attach File'
       data-testid='library-attach-file-input'
       onChange={event => {
@@ -306,8 +307,7 @@ export function LibraryFilesPanel({
   );
 
   const backButton = (
-    <button
-      type='button'
+    <PlainButton
       onClick={() => setFocusedId(null)}
       tabIndex={disabledTabIndex}
       className={cn(
@@ -318,7 +318,7 @@ export function LibraryFilesPanel({
     >
       <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
       Back to files
-    </button>
+    </PlainButton>
   );
 
   if (focusedKind) {
@@ -428,8 +428,7 @@ export function LibraryFilesPanel({
                 key={file.id}
                 className='group flex items-center gap-1 rounded-md transition-colors duration-subtle hover:bg-surface-1'
               >
-                <button
-                  type='button'
+                <PlainButton
                   onClick={() => setFocusedId(file.id)}
                   disabled={disabled}
                   tabIndex={disabledTabIndex}
@@ -465,7 +464,7 @@ export function LibraryFilesPanel({
                     className='h-3.5 w-3.5 shrink-0 text-quaternary-token'
                     aria-hidden='true'
                   />
-                </button>
+                </PlainButton>
                 {file.kind === 'audio' ? audioPreviewAction : null}
                 <LibraryFileViewerAction
                   asset={asset}
@@ -488,8 +487,7 @@ export function LibraryFilesPanel({
               </span>
             </div>
           ) : null}
-          <button
-            type='button'
+          <PlainButton
             onClick={openPicker}
             disabled={disabled}
             tabIndex={disabledTabIndex}
@@ -511,7 +509,7 @@ export function LibraryFilesPanel({
               Drop or paste
             </span>
             <kbd className='shrink-0 text-2xs text-tertiary-token'>⌘U</kbd>
-          </button>
+          </PlainButton>
         </div>
       </InspectorSection>
       <LibraryFileVersions

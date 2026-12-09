@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   WorkRef,
@@ -7,6 +8,7 @@ import type {
   WorkVersionView,
 } from '@/lib/library/version-stacks';
 import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { LibraryAddVersion } from './LibraryAddVersion';
 
 const { uploadPresignedLazy } = vi.hoisted(() => ({
@@ -280,5 +282,47 @@ describe('LibraryAddVersion', () => {
     expect(screen.getByTestId('library-add-version-file')).toHaveTextContent(
       'dropped.wav'
     );
+  });
+});
+
+describe('LibraryAddVersion certificate', () => {
+  it('keeps the row and the stem form axe-clean', async () => {
+    const { container } = render(
+      <LibraryAddVersion
+        workRef={WORK_REF}
+        view={STACK}
+        queryClient={new QueryClient()}
+      />
+    );
+    await expectNoA11yViolations(container);
+
+    chooseFile(audioFile('drums.wav'));
+    fireEvent.change(screen.getByTestId('library-add-version-role'), {
+      target: { value: 'stem' },
+    });
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps the typed stem name and focus across a re-render and Escape', async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const props = { workRef: WORK_REF, view: STACK, queryClient: client };
+    const { rerender } = render(<LibraryAddVersion {...props} />);
+    chooseFile(audioFile('drums.wav'));
+    fireEvent.change(screen.getByTestId('library-add-version-role'), {
+      target: { value: 'stem' },
+    });
+
+    const stem = screen.getByTestId('library-add-version-stem-label');
+    await user.click(stem);
+    await user.type(stem, 'Drums');
+    expect(stem).toHaveValue('Drums');
+    expect(stem).toHaveFocus();
+
+    rerender(<LibraryAddVersion {...props} />);
+    expect(stem).toHaveValue('Drums');
+    expect(stem).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(stem).toHaveValue('Drums');
   });
 });
