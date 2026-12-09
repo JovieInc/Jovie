@@ -11,8 +11,7 @@ import {
 /**
  * The one boundary every public provider read crosses: bounded timeout, abort
  * propagation, egress budget, coalescing, TTL replay, and a classification
- * that keeps an outage out of "no such track". Only a positive answer or a
- * verified absence is ever replayed.
+ * that keeps an outage out of "no such track".
  */
 
 export const DEFAULT_PROVIDER_TIMEOUT_MS = 8_000;
@@ -106,7 +105,7 @@ function readThroughCache<T>(
   return signal ? raceAbort(shared, signal) : shared;
 }
 
-/** Cache and coalesce a non-fetch provider read (the Spotify client owns fetch). */
+/** Cache and coalesce a non-fetch read; the Spotify client owns its own fetch. */
 export function readThroughProviderCache<T>(options: {
   readonly key: string;
   readonly signal?: AbortSignal;

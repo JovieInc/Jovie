@@ -329,17 +329,24 @@ export async function deezerAlbumsByUpc(
   return [];
 }
 
-/** The one release a query names, or every release it cannot tell apart. */
-function deezerNameMatches(
-  payload: unknown,
+export async function deezerSearchAlbums(
   artist: string,
-  title: string
-): Record<string, unknown>[] {
-  const data = Array.isArray(record(payload)?.data)
+  title: string,
+  signal?: AbortSignal,
+  health?: ProviderHealth
+): Promise<CatalogAlbum[]> {
+  const payload = providerValue(
+    await deezerJson(
+      `https://api.deezer.com/search/album?q=${encodeURIComponent(`artist:${quoted(artist)} album:${quoted(title)}`)}&limit=10`,
+      signal,
+      health
+    )
+  );
+  const rows = Array.isArray(record(payload)?.data)
     ? (record(payload)?.data as unknown[])
     : [];
   const seen = new Set<number>();
-  return data.flatMap(entry => {
+  const matches = rows.flatMap(entry => {
     const item = record(entry);
     const id = item?.id;
     const albumTitle = text(item?.title);
@@ -359,66 +366,36 @@ function deezerNameMatches(
     seen.add(id);
     return [item];
   });
-}
-
-export async function deezerSearchAlbums(
-  artist: string,
-  title: string,
-  signal?: AbortSignal,
-  health?: ProviderHealth
-): Promise<CatalogAlbum[]> {
-  const payload = providerValue(
-    await deezerJson(
-      `https://api.deezer.com/search/album?q=${encodeURIComponent(`artist:${quoted(artist)} album:${quoted(title)}`)}&limit=10`,
-      signal,
-      health
-    )
-  );
-  const matches = deezerNameMatches(payload, artist, title);
   if (matches.length === 0) return [];
 
-  // Ambitious search rows name the release but never carry its UPC, so
-  // disambiguating several same-title releases used to cost one `/album/{id}`
-  // read each (up to 5 extra calls per resolve). Only a single unambiguous
-  // match is worth that read; more than one is already a choice for the
-  // caller, so it abstains from a UPC claim instead of buying one per row.
-  if (matches.length > 1) {
-    return matches.flatMap(item => {
-      const album = deezerAlbumFrom(
-        item,
-        null,
-        'exact_name',
-        PROVENANCE_CONFIDENCE.exact_name
-      );
-      return album &&
-        matchArtistCredits(artist, album.artist, album.artists) !== null
-        ? [album]
-        : [];
-    });
-  }
-
-  const [only] = matches;
-  const detail = record(
-    providerValue(
-      await deezerJson(
-        `https://api.deezer.com/album/${only?.id}`,
-        signal,
-        health
-      )
-    )
-  );
-  const reported = text(detail?.upc);
-  const album =
-    detail && reported && detail.type === 'album'
-      ? deezerAlbumFrom(
-          detail,
-          reported,
-          'exact_name',
-          PROVENANCE_CONFIDENCE.exact_name
+  // Search rows name the release but never carry its UPC, so disambiguating
+  // same-title releases used to cost one `/album/{id}` read each (up to five).
+  // Only a single unambiguous match is worth that read; more than one is
+  // already a choice for the caller, so it abstains from a UPC claim instead.
+  const detail =
+    matches.length === 1
+      ? record(
+          providerValue(
+            await deezerJson(
+              `https://api.deezer.com/album/${matches[0]?.id}`,
+              signal,
+              health
+            )
+          )
         )
       : null;
-  return album &&
-    matchArtistCredits(artist, album.artist, album.artists) !== null
-    ? [album]
-    : [];
+  const albums = (detail ? [detail] : matches).flatMap(item => {
+    const reported = text(item.upc);
+    const album = deezerAlbumFrom(
+      item,
+      detail ? reported : null,
+      'exact_name',
+      PROVENANCE_CONFIDENCE.exact_name
+    );
+    return album &&
+      matchArtistCredits(artist, album.artist, album.artists) !== null
+      ? [album]
+      : [];
+  });
+  return detail && !text(detail.upc) ? [] : albums;
 }

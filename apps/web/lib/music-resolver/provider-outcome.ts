@@ -1,21 +1,17 @@
 import 'server-only';
 
 /**
- * Why a provider leg produced no data. A rate limit, an outage and a genuine
+ * Per-provider state for one resolution. A rate limit, an outage and a genuine
  * absence are three answers; collapsing them into `null` lets a rate-limit
- * storm look like "no such track".
+ * storm look like "no such track". `skipped` means no leg was issued.
  */
-export type ProviderFailureStatus =
-  | 'rate_limited'
-  | 'upstream_error'
-  | 'timeout'
-  | 'aborted';
-
-/** Per-provider state for one resolution; `skipped` means no leg was issued. */
 export type ProviderStatus =
   | 'ok'
   | 'not_found'
-  | ProviderFailureStatus
+  | 'rate_limited'
+  | 'upstream_error'
+  | 'timeout'
+  | 'aborted'
   | 'skipped';
 
 export type ProviderOutcome<T> =
