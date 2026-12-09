@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPilotReviewCase } from '@/lib/ovie/review-inbox/pilot-fixture';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReviewInboxPilotWorkbench } from './ReviewInboxPilotWorkbench';
 
 function Wrapper({ children }: { children: React.ReactNode }) {
@@ -84,5 +85,13 @@ describe('ReviewInboxPilotWorkbench', () => {
         ],
       });
     });
+  });
+
+  it('has no a11y violations on the loaded pilot', async () => {
+    const { container } = render(<ReviewInboxPilotWorkbench />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByTestId('review-inbox-pilot-workbench');
+    await expectNoA11yViolations(container);
   });
 });

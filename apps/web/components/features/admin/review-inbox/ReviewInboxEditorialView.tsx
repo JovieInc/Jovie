@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import type { ReviewInboxPilotCase } from '@/lib/ovie/review-inbox/contract';
 
 interface ReviewInboxEditorialViewProps {
@@ -68,22 +69,24 @@ export function ReviewInboxEditorialView({
         </p>
       ) : (
         <div className='flex flex-wrap gap-2'>
-          <button
+          <Button
             type='button'
+            size='sm'
+            variant='primary'
             disabled={busy || !canRequest}
-            className='rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary disabled:opacity-40'
             onClick={onRequestChanges}
           >
-            Request changes
-          </button>
-          <button
+            Request Changes
+          </Button>
+          <Button
             type='button'
+            size='sm'
+            variant='tertiary'
             disabled={busy || !canAccept}
-            className='rounded-lg border border-subtle px-3 py-2 text-sm disabled:opacity-40'
             onClick={onAcceptV2}
           >
-            Accept v2
-          </button>
+            Accept V2
+          </Button>
         </div>
       )}
     </article>
