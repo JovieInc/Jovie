@@ -39,6 +39,7 @@ export function classifyFailure(run, jobs) {
     /failed in the merge queue/i.test(message)
   );
   const exact = retry ?? test ?? hold ?? errors[0];
+  const failedJob = exact?.job ?? jobs[0];
   const cause = retry
     ? 'transient-infrastructure'
     : hold
@@ -52,7 +53,8 @@ export function classifyFailure(run, jobs) {
             : 'controller-failure';
   return {
     cause,
-    jobId: exact?.job.id,
+    jobId: failedJob?.id,
+    gate: failedJob?.name,
     test: test?.message.match(testPattern)?.[0],
     detail:
       exact?.message ??
@@ -75,6 +77,37 @@ export function planDrift({ commits, ageSeconds, generations, failure, run }) {
       ? 'rerun-job'
       : 'file-repair';
   return { state: 'production-stale', action, alert: ageSeconds >= 7200 };
+}
+
+export function blockerReceipt({ run, failure, owner, repository }) {
+  const stage = run?.workflow ?? 'unknown-stage';
+  const configGeneration = run?.configGeneration ?? 'unknown';
+  const gate =
+    [failure?.gate, failure?.test?.split(':')[0]].filter(Boolean).join(' / ') ||
+    'unknown-gate';
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([stage, configGeneration, gate]))
+    .digest('hex')
+    .slice(0, 16);
+  return {
+    fingerprint,
+    stage,
+    configGeneration,
+    gate,
+    cause: failure?.cause ?? 'unknown-cause',
+    owner: owner ?? 'Gem (release operations)',
+    evidence: {
+      runId: run?.id ?? null,
+      attempt: run?.run_attempt ?? null,
+      generation: run?.generation ?? null,
+      jobId: failure?.jobId ?? null,
+      at: run?.updated_at ?? null,
+      detail:
+        repository && failure?.jobId
+          ? `https://github.com/${repository}/actions/runs/${run.id}/job/${failure.jobId}`
+          : (failure?.detail ?? 'Failure evidence unavailable'),
+    },
+  };
 }
 
 function readRun(run, workflow, repository) {
@@ -160,12 +193,10 @@ export async function observeDrift({
     production_lag_minutes:
       lag.ageSeconds === null ? null : lag.ageSeconds / 60,
   }));
-  if (mainLag.commits === 0)
-    return { metrics, plan: planDrift({ commits: 0 }) };
   if (mainLag.commits === null)
     throw new Error('Production drift: main lineage unavailable');
 
-  const unshipped = new Set(mainLag.range.map(commit => commit.sha));
+  const unshipped = new Set(mainLag.range?.map(commit => commit.sha));
   const ledgers = await Promise.all(
     workflows.map(async workflow => {
       const data = await api(
@@ -176,11 +207,20 @@ export async function observeDrift({
         .filter(Boolean);
     })
   );
-  const candidates = ledgers
-    .flat()
+  const runs = ledgers.flat();
+  const liveProductionRun = runs
     .filter(
       run =>
-        unshipped.has(run.generation) && terminalFailure.test(run.conclusion)
+        run.generation === liveSha &&
+        run.workflow === production &&
+        run.conclusion !== 'skipped'
+    )
+    .sort((a, b) => b.id - a.id)[0];
+  const candidates = runs
+    .filter(
+      run =>
+        (unshipped.has(run.generation) || run.id === liveProductionRun?.id) &&
+        terminalFailure.test(run.conclusion)
     )
     .sort((a, b) => a.id - b.id);
   const generations = new Set(candidates.map(run => run.generation)).size;
@@ -190,7 +230,9 @@ export async function observeDrift({
     generations,
   };
   const threshold = planDrift(signals);
-  if (threshold.action === 'observe') {
+  if (!candidates.length && threshold.state === 'current')
+    return { metrics, plan: threshold };
+  if (threshold.action === 'observe' && !candidates.length) {
     if (mainLag.ageSeconds === null) {
       return {
         metrics,
@@ -246,6 +288,7 @@ export async function observeDrift({
       };
   const plan = planDrift({ ...signals, run, failure });
   let firstBad = run;
+  let firstFailure = failure;
   if (plan.action === 'file-repair' && failure.test) {
     for (const candidate of candidates) {
       if (
@@ -255,8 +298,14 @@ export async function observeDrift({
         continue;
       const prior =
         candidate.id === run.id ? failure : await readFailure(candidate);
-      if (prior.test?.split(':')[0] === failure.test.split(':')[0]) {
+      if (
+        prior.test?.split(':')[0] === failure.test.split(':')[0] &&
+        prior.gate === failure.gate &&
+        prior.cause === failure.cause &&
+        candidate.configGeneration === run.configGeneration
+      ) {
         firstBad = candidate;
+        firstFailure = prior;
         break;
       }
     }
@@ -268,6 +317,18 @@ export async function observeDrift({
   const firstBadPr = pulls.find(
     pr => pr.merge_commit_sha === firstBad.generation && pr.base?.ref === 'main'
   )?.html_url;
+  const owner = pulls.find(
+    pr =>
+      pr.merge_commit_sha === firstBad?.generation && pr.base?.ref === 'main'
+  )?.user?.login;
+  const blocker = firstFailure.jobId
+    ? blockerReceipt({
+        run: firstBad,
+        failure: firstFailure,
+        owner,
+        repository,
+      })
+    : null;
   return {
     metrics,
     plan,
@@ -278,10 +339,8 @@ export async function observeDrift({
       generation: run.generation,
     },
     failure,
-    repairFingerprint: createHash('sha256')
-      .update(failure.test?.split(':')[0] ?? failure.cause)
-      .digest('hex')
-      .slice(0, 16),
+    repairFingerprint: blocker?.fingerprint,
+    blocker,
     firstBadPr,
     firstBadSha: firstBad?.generation,
   };
@@ -321,7 +380,13 @@ async function runCli() {
       throw new Error(`Build identity unavailable: ${response.reason}`);
     return response.body?.commitSha;
   };
-  const receipt = await observeDrift({ api, build, repository, token });
+  const receipt = await observeDrift({ api, build, repository, token }).catch(
+    () => ({
+      metrics: [],
+      plan: { state: 'unknown', action: 'observe' },
+      unknownReason: 'release-evidence-unavailable',
+    })
+  );
   const { plan, failure } = receipt;
   // Annotations are untrusted. Write to a receipt rather than interpreting
   // their contents as GitHub workflow commands or shell input.
@@ -340,7 +405,7 @@ async function runCli() {
   if (env.GITHUB_OUTPUT)
     await appendFile(
       env.GITHUB_OUTPUT,
-      `stale=${plan.state === 'production-stale'}\nalert=${Boolean(plan.alert)}\n`
+      `stale=${plan.state === 'production-stale'}\nalert=${Boolean(plan.alert)}\nhas_blocker=${Boolean(receipt.blocker)}\n`
     );
   if (env.RUNNER_TEMP)
     await writeFile(
