@@ -19,6 +19,7 @@ import {
   sourceReadTests,
   WEB_SOURCE_READ_GUARD_INPUTS,
 } from '../web-source-read-tests.mjs';
+import { commitMutationFixture } from './fixtures/mutation-git-receipt.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -31,7 +32,6 @@ test('working-tree preflight and committed PR scope dispatch the Storybook contr
       Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
     ),
     HOME: root,
-    EMAIL: 'fixture@example.invalid',
     CI_BASE_REF: 'base',
     GITHUB_BASE_REF: 'main',
     GITHUB_EVENT_NAME: 'pull_request',
@@ -59,9 +59,7 @@ test('working-tree preflight and committed PR scope dispatch the Storybook contr
       join(root, workflow),
       'run: guard-playwright-artifacts.mjs --run --\n'
     );
-    run('git', ['init', '-q']);
-    run('git', ['add', '.']);
-    run('git', ['commit', '-qm', 'scanner inline']);
+    commitMutationFixture(root, env);
     run('git', ['branch', 'base']);
     run('git', ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
     writeFileSync(
@@ -73,7 +71,7 @@ test('working-tree preflight and committed PR scope dispatch the Storybook contr
       /tests\/unit\/ci\/storybook-artifact-contract\.test\.ts/
     );
     assert.doesNotMatch(list(), /storybook-artifact-contract/);
-    run('git', ['commit', '-qam', 'extract command']);
+    commitMutationFixture(root, env);
     assert.match(
       list(),
       /tests\/unit\/ci\/storybook-artifact-contract\.test\.ts/
