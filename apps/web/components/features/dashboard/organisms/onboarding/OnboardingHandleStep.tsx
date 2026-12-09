@@ -1,14 +1,15 @@
 'use client';
 
 import {
+  Button,
   CompositeField,
   HostDrawnInput,
   Spinner as LoadingSpinner,
+  PlainButton,
 } from '@jovie/ui';
 import { ArrowRight, Check } from 'lucide-react';
-import React from 'react';
+import type { FormEvent, RefObject } from 'react';
 import { AUTH_SURFACE } from '@/lib/auth/constants';
-import { cn } from '@/lib/utils';
 
 interface HandleValidationState {
   readonly available: boolean;
@@ -30,9 +31,9 @@ interface OnboardingHandleStepProps {
   readonly isSubmitting: boolean;
   readonly isTransitioning: boolean;
   readonly ctaDisabledReason: string | null;
-  readonly inputRef: React.RefObject<HTMLInputElement | null>;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
   readonly onHandleChange: (value: string) => void;
-  readonly onSubmit: (e?: React.FormEvent) => void;
+  readonly onSubmit: (e?: FormEvent) => void;
   readonly onSuggestionClick?: (value: string) => void;
   readonly isPendingSubmit?: boolean;
   readonly autoSubmitClaimed?: boolean;
@@ -85,7 +86,16 @@ export function OnboardingHandleStep({
     isSubmitting || (isPendingSubmit && handleValidation.checking);
   const hasError = Boolean(stateError || handleValidation.error);
 
-  const canSubmit = !ctaDisabledReason && !isTransitioning && !isLoading;
+  // The CTA never greys out on field validity: an empty or unclaimed handle is
+  // caught on submit, so the button stays live and the reason is announced.
+  const isBusy = isTransitioning || isLoading;
+  const handleFormSubmit = (event: FormEvent) => {
+    if (ctaDisabledReason) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
 
   return (
     <div className='mx-auto flex w-full max-w-2xl flex-col gap-6'>
@@ -100,7 +110,7 @@ export function OnboardingHandleStep({
         ) : null}
       </div>
 
-      <form onSubmit={onSubmit} className='space-y-4'>
+      <form onSubmit={handleFormSubmit} className='space-y-4'>
         <fieldset disabled={!isHydrated} className='min-w-0 space-y-4'>
           {/* Inline input with claim button. CompositeField owns the focus
               ring so it wraps the prefix, the input and the button as one
@@ -136,26 +146,24 @@ export function OnboardingHandleStep({
                 className='min-w-0 flex-1'
               />
             </div>
-            <button
+            <Button
               data-testid='onboarding-handle-submit'
               aria-label='Continue'
               type='submit'
-              disabled={!canSubmit}
+              variant='primary'
+              size='icon-lg'
+              disabled={isBusy}
               aria-describedby={
                 ctaDisabledReason ? disabledReasonId : undefined
               }
-              className={cn(
-                'focus-ring-themed inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,opacity] duration-subtle',
-                'border border-(--linear-btn-primary-border) bg-btn-primary text-btn-primary-foreground shadow-button-inset hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover',
-                'disabled:cursor-not-allowed disabled:opacity-40'
-              )}
+              className='shrink-0'
             >
               <SubmitButtonIcon
                 isLoading={isLoading}
                 checking={handleValidation.checking}
                 autoSubmitClaimed={autoSubmitClaimed}
               />
-            </button>
+            </Button>
           </CompositeField>
 
           {/* Validation feedback + suggestions — tight under input */}
@@ -183,9 +191,8 @@ export function OnboardingHandleStep({
               <div className='flex flex-wrap items-center gap-2'>
                 <span className='text-xs text-tertiary-token'>Try:</span>
                 {handleValidation.suggestions.map(suggestion => (
-                  <button
+                  <PlainButton
                     key={suggestion}
-                    type='button'
                     onClick={() =>
                       onSuggestionClick
                         ? onSuggestionClick(suggestion)
@@ -194,7 +201,7 @@ export function OnboardingHandleStep({
                     className={AUTH_SURFACE.pillOption}
                   >
                     jov.ie/{suggestion}
-                  </button>
+                  </PlainButton>
                 ))}
               </div>
             )}
