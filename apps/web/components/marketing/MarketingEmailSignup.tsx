@@ -36,17 +36,31 @@ export function MarketingEmailSignup() {
   );
 }
 
+const PRODUCT_UPDATES_COPY = {
+  idleHeading: 'Get product updates',
+  buttonLabel: 'Subscribe',
+  consent: 'Unsubscribe anytime.',
+  successHeading: 'Check your email',
+  successDescription:
+    'Confirm your subscription to receive Jovie product updates.',
+  subscribedHeading: 'Product updates',
+  subscribedDescription: 'This email already receives Jovie product updates.',
+} as const;
+
 export function MarketingEmailSignupSection({
   source,
 }: {
   readonly source: string;
 }) {
   return (
-    <div className='mx-auto w-full max-w-2xl px-6 py-12'>
+    <div className='public-container border-t border-subtle py-8'>
       <ChangelogEmailSignup
         source={source}
+        copy={PRODUCT_UPDATES_COPY}
         marketingSection
+        marketingStrip
         deferSecurityCheck
+        align='start'
       />
     </div>
   );
