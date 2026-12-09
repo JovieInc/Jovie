@@ -71,16 +71,23 @@ afterEach(() => {
 });
 
 describe('OnboardingHandleOnlyForm', () => {
-  it('keeps Continue disabled until a handle is entered', async () => {
+  it('keeps Continue live and announces the reason until a handle is entered', async () => {
+    const user = userEvent.setup();
     const { container } = renderForm();
 
     expect(
       screen.getByRole('heading', { name: 'Choose your handle' })
     ).toBeInTheDocument();
     expect(handleInput()).toHaveValue('');
-    expect(continueButton()).toBeDisabled();
+    expect(continueButton()).toBeEnabled();
     expect(screen.getByText('Enter a handle to continue')).toBeInTheDocument();
+    expect(continueButton()).toHaveAttribute(
+      'aria-describedby',
+      'handle-step-disabled-reason'
+    );
+    await user.click(continueButton());
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
@@ -92,9 +99,12 @@ describe('OnboardingHandleOnlyForm', () => {
 
     await user.type(handleInput(), 'SashaWaves');
 
-    await waitFor(() => expect(continueButton()).toBeEnabled(), {
-      timeout: 3000,
-    });
+    // The CTA stays live, so wait on the announced reason clearing instead.
+    await waitFor(
+      () => expect(continueButton()).not.toHaveAttribute('aria-describedby'),
+      { timeout: 3000 }
+    );
+    expect(continueButton()).toBeEnabled();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/handle/check?handle=sashawaves',
       expect.anything()
@@ -124,9 +134,12 @@ describe('OnboardingHandleOnlyForm', () => {
     const { container } = renderForm();
 
     await user.type(handleInput(), 'sashawaves');
-    await waitFor(() => expect(continueButton()).toBeEnabled(), {
-      timeout: 3000,
-    });
+    // The CTA stays live, so wait on the announced reason clearing instead.
+    await waitFor(
+      () => expect(continueButton()).not.toHaveAttribute('aria-describedby'),
+      { timeout: 3000 }
+    );
+    expect(continueButton()).toBeEnabled();
     await user.click(continueButton());
 
     await waitFor(() => expect(complete).toHaveBeenCalled());
@@ -153,11 +166,13 @@ describe('OnboardingHandleOnlyForm', () => {
         )
       ).length
     ).toBeGreaterThan(0);
-    expect(continueButton()).toBeDisabled();
+    expect(continueButton()).toBeEnabled();
+    await user.click(continueButton());
+    expect(complete).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
-  it('keeps Continue disabled when the availability check cannot reach the server', async () => {
+  it('keeps Continue live and reports when the availability check cannot reach the server', async () => {
     const user = userEvent.setup();
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     const { container } = renderForm();
@@ -167,10 +182,21 @@ describe('OnboardingHandleOnlyForm', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled(), {
       timeout: 3000,
     });
-    expect(continueButton()).toBeDisabled();
+    await waitFor(
+      () =>
+        expect(
+          document.getElementById('handle-step-disabled-reason')?.textContent
+        ).toMatch(/Unable to check handle right now/),
+      { timeout: 10000 }
+    );
+    expect(continueButton()).toBeEnabled();
+    expect(continueButton()).toHaveAttribute(
+      'aria-describedby',
+      'handle-step-disabled-reason'
+    );
     expect(complete).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
-  });
+  }, 20000);
 
   it('starts from a seeded handle the server already vouched for', async () => {
     const { container } = renderForm({
@@ -179,9 +205,12 @@ describe('OnboardingHandleOnlyForm', () => {
     });
 
     expect(handleInput()).toHaveValue('seededhandle');
-    await waitFor(() => expect(continueButton()).toBeEnabled(), {
-      timeout: 3000,
-    });
+    // The CTA stays live, so wait on the announced reason clearing instead.
+    await waitFor(
+      () => expect(continueButton()).not.toHaveAttribute('aria-describedby'),
+      { timeout: 3000 }
+    );
+    expect(continueButton()).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 

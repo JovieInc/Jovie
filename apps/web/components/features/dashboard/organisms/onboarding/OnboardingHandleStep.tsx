@@ -16,7 +16,7 @@ interface HandleValidationState {
   readonly checking: boolean;
   readonly error: string | null;
   readonly clientValid: boolean;
-  readonly suggestions: string[];
+  readonly suggestions: readonly string[];
 }
 
 interface OnboardingHandleStepProps {
