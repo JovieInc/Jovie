@@ -573,7 +573,11 @@ export async function main({
     )
   );
 
-  const bodyInfo = loadBodyForPreflight(args, cwd, ghClient);
+  const bodyInfo = loadBodyForPreflight(
+    { pr: args.pr, bodyFile: args.bodyFile, title: args.title },
+    cwd,
+    ghClient
+  );
   writeGithubPullRequestEvent(childEnv, bodyInfo);
 
   /** @type {{id:string,name:string,run:()=>Promise<any>,phase:number}[]} */

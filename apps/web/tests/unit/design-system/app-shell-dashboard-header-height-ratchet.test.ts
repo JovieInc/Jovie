@@ -33,7 +33,7 @@ describe('DashboardHeader shell height ratchet', () => {
 
   it('keeps task workspace headers on the same token (no fork)', () => {
     const tasksBar = source(
-      'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
+      'components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx'
     );
     expect(tasksBar).toContain('h-(--app-shell-header-height)');
     expect(tasksBar).toContain('min-h-(--app-shell-header-height)');
