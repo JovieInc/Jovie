@@ -34,10 +34,12 @@ jobs:
             /packages/api-client/
           sparse-checkout-cone-mode: false
       - name: Observe latest-green train versus staging FIFO
-        continue-on-error: true
         timeout-minutes: 1
         env: {GH_TOKEN: "${{ github.token }}", FIFO_SHA: "${{ github.event.workflow_run.head_sha }}"}
-        run: node .github/scripts/release-train-selector.mjs staging
+        run: |
+          if ! node .github/scripts/release-train-selector.mjs staging; then
+            echo "::notice::Staging train observation unavailable; FIFO unchanged."
+          fi
       - name: Fetch sealed product-lane release receipt
         env: {EXPECTED_SHA: "${{ github.event.workflow_run.head_sha }}", REPOSITORY: "${{ github.repository }}", SOURCE_CI_RUN_ID: "${{ github.event.workflow_run.id }}", SOURCE_CI_RUN_ATTEMPT: "${{ github.event.workflow_run.run_attempt }}", GH_TOKEN: "${{ github.token }}"}
         run: |
@@ -139,6 +141,10 @@ jobs:
           sparse-checkout: |
             .github/scripts/staging-lane-carryover.mjs
             .github/scripts/staging-identity-read.sh
+            .github/scripts/release-train-selector.mjs
+            .github/scripts/release-train-evidence.mjs
+            .github/scripts/staging-release-source.mjs
+            /packages/api-client/
             scripts/lib/production-lane-range.mjs
             scripts/lib/exact-github-listing.mjs
             scripts/lib/product-lane-classifier.mjs

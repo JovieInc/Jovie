@@ -1,4 +1,5 @@
-// api-budget: github-actions-token 192/hr - six staging/production observations per hour in the audit window, at most 32 report-priority reads each.
+// api-budget: github-actions-token 96/hr - three staging observations per hour in the audit window, at most 32 report-priority reads each.
+// api-budget: github-app-core 96/hr - corresponding production observations on the existing read-only installation.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -136,7 +137,7 @@ function run() {
         '--priority',
         'report',
         '--credential',
-        'actions-github-token',
+        lane === 'staging' ? 'actions-github-token' : 'jovie-bot-read',
         '--once',
         '--',
         'api',

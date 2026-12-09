@@ -87,8 +87,14 @@ for (const lane of ['staging', 'production']) {
     const observer = workflow
       .split(`- name: Observe latest-green train versus ${lane} FIFO`)[1]
       .split(/\n {0,6}\S/)[0];
-    assert.match(observer, /continue-on-error: true/);
-    assert.match(observer, /GH_TOKEN: "\$\{\{ github\.token \}\}"/);
+    assert.match(observer, /observation unavailable; FIFO unchanged/);
+    assert.ok(
+      observer.includes(
+        lane === 'staging'
+          ? '${{ github.token }}'
+          : '${{ steps.read-token.outputs.token }}'
+      )
+    );
     assert.doesNotMatch(observer, /\bid:|\boutputs:/);
     assert.match(
       workflow,

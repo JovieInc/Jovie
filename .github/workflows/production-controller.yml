@@ -64,10 +64,12 @@ jobs:
         env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}"}
         run: node .github/scripts/staging-release-source.mjs
       - name: Observe latest-green train versus production FIFO
-        continue-on-error: true
         timeout-minutes: 1
-        env: {GH_TOKEN: "${{ github.token }}", FIFO_SHA: "${{ fromJSON(steps.source.outputs.ci).head_sha }}"}
-        run: node .github/scripts/release-train-selector.mjs production
+        env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}", FIFO_SHA: "${{ fromJSON(steps.source.outputs.ci).head_sha }}"}
+        run: |
+          if ! node .github/scripts/release-train-selector.mjs production; then
+            echo "::notice::Production train observation unavailable; FIFO unchanged."
+          fi
   # Event-driven supersession, with no wait: main itself is the
   # release-lineage event log. This generation proceeds the moment its exact
   # SHA is current. A newer generation still validating in the merge queue
