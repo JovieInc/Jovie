@@ -592,6 +592,33 @@ describe('POST /api/stripe/checkout', () => {
     );
   });
 
+  it('keeps onboarding checkout return URLs on the canonical origin', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_hostile',
+      url: 'https://checkout.stripe.com/pay',
+    });
+    const response = await POST(
+      new NextRequest('https://jov.ie/api/stripe/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: 'jv_claim_flow=1',
+        },
+        body: JSON.stringify({
+          priceId: 'price_123',
+          source: 'onboarding',
+          humanConfirmed: true,
+          returnTo: 'https://evil.example/steal',
+        }),
+      })
+    );
+    expect(response.status).toBe(200);
+    const [call] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
+    expect(new URL(call.successUrl).origin).toBe('https://jov.ie');
+    expect(new URL(call.cancelUrl).origin).toBe('https://jov.ie');
+  });
+
   it('retries transient Stripe errors and preserves idempotency key', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
 
