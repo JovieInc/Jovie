@@ -1,0 +1,95 @@
+{
+  "schema": "jovie-github-app-token-budget-ratchet/v1",
+  "workflows": {
+    "auto-merge-base-guard.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "ci.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "deepsec-native.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "dependabot-auto-merge.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "dependabot-pin-sync.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "desktop-release.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "doc-gardening-agent.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "fleet-gate-refresh.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "hermes-cli-worker.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "main-red-eject.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "merge-group-dead-run-sweep.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "merge-queue-green-enroll.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "node-runtime-freshness.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "pen-draft-accept.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "pr-remediation-swarm.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "privacy-audit.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "production-controller.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "production-release.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "remediation-sweep.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "safe-pr-remediation.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "screenshots.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "security-advisory-loop.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "shipping-origin.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "shipping-slo.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "source-validation.yml": {
+      "bot-mint-unbudgeted": 0
+    },
+    "summer-pr-no-stall.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "surface-recertify.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "test-flakiness-report.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "unstack-merged-parent.yml": {
+      "bot-mint-unbudgeted": 1
+    },
+    "visual-regression.yml": {
+      "bot-mint-unbudgeted": 1
+    }
+  }
+}
