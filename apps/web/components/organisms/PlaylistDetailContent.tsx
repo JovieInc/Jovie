@@ -67,7 +67,7 @@ export function PlaylistDetailContent({
           </div>
         )}
 
-        <h1 className='mt-6 text-center text-2xl font-[510] leading-[1.2] tracking-[-0.48px] text-primary-token'>
+        <h1 className='mt-6 text-balance text-center text-2xl font-[510] leading-[1.2] tracking-[-0.48px] text-primary-token'>
           {playlist.title}
         </h1>
         <p className='mt-1 text-app font-[450] text-secondary-token'>
@@ -119,7 +119,7 @@ export function PlaylistDetailContent({
           <ol className='divide-y divide-subtle'>
             {tracks.map(track => (
               <li key={track.id} className='flex items-center gap-3 py-3'>
-                <span className='hidden w-6 text-right text-app font-[450] text-quaternary-token md:block'>
+                <span className='hidden w-6 text-right text-app font-[450] text-tertiary-token md:block'>
                   {track.position}
                 </span>
 
@@ -146,7 +146,7 @@ export function PlaylistDetailContent({
                     href={`https://open.spotify.com/track/${track.spotifyTrackId}`}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='flex-shrink-0 p-2 text-quaternary-token hover:text-brand-spotify'
+                    className='flex-shrink-0 p-2 text-tertiary-token hover:text-brand-spotify'
                     aria-label={`Play ${track.trackName} on Spotify`}
                   >
                     <span className='sr-only'>

@@ -344,8 +344,10 @@ function ArtistSearchDialogBody({
                 name='Search'
                 className='mx-auto h-8 w-8 text-tertiary-token/50 mb-2'
               />
-              <p className='text-sm text-secondary-token'>No artists found</p>
-              <p className='text-xs text-tertiary-token mt-1'>
+              <p className='text-sm text-pretty text-secondary-token'>
+                No artists found
+              </p>
+              <p className='mt-1 text-pretty text-xs text-tertiary-token'>
                 Try a different name or paste a link below
               </p>
             </div>
