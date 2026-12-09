@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ComponentType } from 'react';
 import { expect, within } from 'storybook/test';
 import type { WorkVersionStackView } from '@/lib/library/version-stacks';
 import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
@@ -11,7 +12,7 @@ import { LibraryFileVersions } from './LibraryFileVersions';
 
 const KEY = workVersionsQueryKey(LIBRARY_WORK_FIXTURE_WORK_REF);
 
-function frame(Story: () => unknown) {
+function frame(Story: ComponentType) {
   return (
     <div className='w-80 bg-base p-4 text-primary-token'>
       <Story />

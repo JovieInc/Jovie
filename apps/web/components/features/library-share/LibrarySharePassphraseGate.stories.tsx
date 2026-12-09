@@ -9,7 +9,7 @@ const meta = {
   args: {
     title: 'Private drop',
     artistName: 'Avery Stone',
-    onUnlock: async () => true,
+    onUnlock: (async () => true) as (passphrase: string) => Promise<boolean>,
   },
 } satisfies Meta<typeof LibrarySharePassphraseGate>;
 
