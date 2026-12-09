@@ -142,7 +142,7 @@
         "check": "scripts/design-frontend-skill-check.mjs#FS-005",
         "evidence": [
           "scripts/design-frontend-skill-check.mjs",
-          "scripts/lib/design-rules/marketing-css.mjs",
+          "apps/web/scripts/audit-marketing-css.mjs",
           "scripts/design-frontend-skill-check.test.mjs"
         ],
         "wiredIn": [
@@ -1462,7 +1462,7 @@
         "status": "shadow",
         "check": "scripts/design-frontend-skill-check.mjs --marketing-css",
         "evidence": [
-          "scripts/lib/design-rules/marketing-css.mjs",
+          "apps/web/scripts/audit-marketing-css.mjs",
           "scripts/design-frontend-skill-check.test.mjs"
         ],
         "coverageNote": "Source-only: hard 1px horizontal borders on the shared footer and baseband selectors and their fade token. Other section lines, Pen and the final rendered falloff remain judgment calls."

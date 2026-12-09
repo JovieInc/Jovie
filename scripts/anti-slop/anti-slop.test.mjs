@@ -22,12 +22,15 @@ import {
 import { runMatchers, runValidate } from './run.mjs';
 
 test('re-audit watches registered check implementations after landing, never on PRs', () => {
-  const workflow = parseYaml(
-    readFileSync(
-      join(REPO_ROOT, '.github/workflows/taste-guardrail-reaudit.yml'),
-      'utf8'
-    )
-  );
+  const workflow =
+    /** @type {{on: {push: {branches: string[], paths: string[]}}, permissions: Record<string, string>}} */ (
+      parseYaml(
+        readFileSync(
+          join(REPO_ROOT, '.github/workflows/taste-guardrail-reaudit.yml'),
+          'utf8'
+        )
+      )
+    );
   assert.deepEqual(Object.keys(workflow.on), ['push']);
   assert.deepEqual(workflow.on.push.branches, ['main']);
   assert.deepEqual(workflow.permissions, { contents: 'read' });

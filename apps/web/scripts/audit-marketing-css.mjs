@@ -1,16 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import postcss from 'postcss';
 import {
   MARKETING_SOURCE_ROOTS,
   REPO_ROOT,
   relPath,
   walkFiles,
-} from '../../invariants/art-direction/paths.mjs';
+} from '../../../scripts/invariants/art-direction/paths.mjs';
 
-const require = createRequire(
-  new URL('../../../apps/web/package.json', import.meta.url)
-);
-const { list, parse } = require('postcss');
+const { list, parse } = postcss;
 const CSS_ROOTS = [
   ...MARKETING_SOURCE_ROOTS,
   'apps/web/components/site',
@@ -37,7 +34,9 @@ function fontSize(declaration) {
   const prop = declaration.prop.toLowerCase();
   if (prop === 'font-size') return declaredSize(declaration.value);
   if (prop !== 'font') return null;
-  for (const part of list.space(list.split(declaration.value, ['/'])[0])) {
+  for (const part of list.space(
+    list.split(declaration.value, ['/'], false)[0]
+  )) {
     const size = declaredSize(part);
     if (size !== null) return size;
   }

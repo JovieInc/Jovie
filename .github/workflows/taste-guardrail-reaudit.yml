@@ -37,7 +37,7 @@ on:
       - 'docs/design-system/CERTIFICATION_OPERATING_LOOP.md'
       - 'scripts/anti-slop/**'
       - 'scripts/design-frontend-skill-check*.mjs'
-      - 'scripts/lib/design-rules/**'
+      - 'apps/web/scripts/audit-marketing-css.mjs'
       - 'scripts/lib/outcome-residual-policy.mjs'
       - 'scripts/invariants/**'
       - 'scripts/output-quality/**'

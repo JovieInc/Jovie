@@ -342,7 +342,7 @@ function parseArgs(argv) {
 
 /**
  * @param {string[]} argv
- * @returns {number}
+ * @returns {Promise<number>}
  */
 export async function main(argv) {
   const args = parseArgs(argv);
@@ -350,7 +350,7 @@ export async function main(argv) {
     let result;
     try {
       const { auditMarketingCss } = await import(
-        './lib/design-rules/marketing-css.mjs'
+        '../apps/web/scripts/audit-marketing-css.mjs'
       );
       result = auditMarketingCss(process.cwd());
     } catch (error) {
