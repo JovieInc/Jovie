@@ -19,6 +19,12 @@ const PAC = readFileSync(
   join(WEB_ROOT, 'components/features/profile/pac/ProfilePacCard.tsx'),
   'utf8'
 );
+// The pill's tone-to-token mapping lives with the extracted atom; the PAC card
+// still owns which tone and shape its listen slot asks for.
+const PILL = readFileSync(
+  join(WEB_ROOT, 'components/features/profile/pac/pac-primary-pill.tsx'),
+  'utf8'
+);
 
 describe('public profile Liquid Glass navigation', () => {
   it('renders one floating navigation material with no nested glass', () => {
@@ -120,7 +126,7 @@ describe('public profile Liquid Glass navigation', () => {
     expect(PAC).toMatch(
       /<PrimaryPill\s+shape=\{pillShape\}\s+tone='glass'\s+href=\{listenHref\}\s+onClick=\{handlePlayClick\}/
     );
-    expect(PAC).toContain("? 'profile-glass-pill'");
+    expect(PILL).toContain("? 'profile-glass-pill'");
     const pill =
       CSS.match(/:where\(\.profile-glass-pill\) \{[^}]*\}/)?.[0] ?? '';
     expect(pill).toContain('var(--profile-dock-lens-bg)');
