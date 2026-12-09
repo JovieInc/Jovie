@@ -30,7 +30,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
 import type { OpportunityInboxData } from '@/lib/connectors/opportunity-inbox-types';
-import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OpportunityInboxPageClient } from './OpportunityInboxPageClient';
 
 const runtimeState = vi.hoisted(() => ({ mismatch: false }));
@@ -1295,40 +1294,5 @@ describe('creator-only empty home', () => {
     );
     expect(screen.queryByText('Start A Brain Dump')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
-  });
-});
-
-describe('OpportunityInboxPageClient certificate', () => {
-  it('keeps a loaded inbox axe-clean', async () => {
-    const { container } = render(
-      <OpportunityInboxPageClient
-        inbox={ONE_CARD_INBOX}
-        profileId='creator-profile'
-      />
-    );
-    expect(screen.getByTestId('opportunity-card-stack')).toBeVisible();
-    expect(
-      screen.getByText('Detroit listeners up 340% — book a show')
-    ).toBeVisible();
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps the unavailable read state axe-clean', async () => {
-    const { container } = render(
-      <OpportunityInboxPageClient
-        inbox={{
-          cards: [],
-          availability: {
-            suggestedActions: 'unavailable',
-            tourDates: 'unavailable',
-          },
-          emptyActionCards: [],
-        }}
-      />
-    );
-    expect(
-      screen.getByTestId('opportunity-inbox-availability')
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
   });
 });

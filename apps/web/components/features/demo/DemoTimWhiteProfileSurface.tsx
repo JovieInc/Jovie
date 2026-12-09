@@ -35,6 +35,7 @@ import {
 } from '@/features/profile/StaticArtistPage';
 import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import type { UserLocation } from '@/hooks/useUserLocation';
+import { DESIGN_TOKENS } from '@/lib/design/generated/design-tokens';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import {
   buildProfileAccentCssVars,
@@ -252,7 +253,7 @@ function getDemoProfileFixture(params: {
       theme: {
         profileAccent: {
           version: 1,
-          primaryHex: '#6ee7b7',
+          primaryHex: DESIGN_TOKENS.accent.dark.green,
           sourceUrl: '/images/hero/tim-profile.avif',
         },
       },
@@ -298,7 +299,7 @@ function getDemoProfileFixture(params: {
       theme: {
         profileAccent: {
           version: 1,
-          primaryHex: '#9ca3af',
+          primaryHex: DESIGN_TOKENS.accent.dark.gray,
           sourceUrl: '',
         },
       },
@@ -376,16 +377,16 @@ function DemoShowcaseShell({
   return (
     <DemoClientProviders>
       <div data-testid={testId}>
-        <div className='min-h-screen bg-surface-0 px-5 py-8 text-white dark:text-white sm:px-6 lg:px-8'>
+        <div className='min-h-screen bg-surface-0 px-5 py-8 text-on-media dark:text-on-media sm:px-6 lg:px-8'>
           <div className='mx-auto max-w-300'>
             <div className='max-w-[42rem]'>
-              <p className='text-2xs font-semibold tracking-[0.14em] text-white/42 dark:text-white/42'>
+              <p className='text-2xs font-semibold tracking-[0.14em] text-on-media/42 dark:text-on-media/42'>
                 Tim White Showcase
               </p>
-              <h1 className='mt-3 text-[clamp(2rem,4vw,3.2rem)] font-[630] tracking-[-0.06em] text-white dark:text-white'>
+              <h1 className='mt-3 text-[clamp(2rem,4vw,3.2rem)] font-[630] tracking-[-0.06em] text-on-media dark:text-on-media'>
                 {title}
               </h1>
-              <p className='mt-3 max-w-[38rem] text-sm leading-[1.7] text-white/62 dark:text-white/62'>
+              <p className='mt-3 max-w-[38rem] text-sm leading-[1.7] text-on-media/62 dark:text-on-media/62'>
                 {subtitle}
               </p>
             </div>
@@ -407,18 +408,18 @@ function ShowcaseBoardCard({
   children: React.ReactNode;
 }>) {
   return (
-    <article className='rounded-3xl border border-white/8 bg-white/[0.03] p-4 shadow-[0_28px_84px_rgba(0,0,0,0.32)]'>
+    <article className='rounded-3xl border border-on-media/8 bg-on-media/[0.03] p-4 shadow-[0_28px_84px_rgba(0,0,0,0.32)]'>
       <div className='mb-4'>
-        <h2 className='text-lg font-[620] tracking-[-0.04em] text-white dark:text-white'>
+        <h2 className='text-lg font-[620] tracking-[-0.04em] text-on-media dark:text-on-media'>
           {title}
         </h2>
         {description ? (
-          <p className='mt-1 text-xs leading-[1.55] text-white/56 dark:text-white/56'>
+          <p className='mt-1 text-xs leading-[1.55] text-on-media/56 dark:text-on-media/56'>
             {description}
           </p>
         ) : null}
       </div>
-      <div className='rounded-3xl border border-white/8 bg-surface-1 p-3'>
+      <div className='rounded-3xl border border-on-media/8 bg-surface-1 p-3'>
         {children}
       </div>
     </article>
@@ -630,7 +631,7 @@ function DrawerPhonePreview({
         <div className='flex items-center justify-center'>
           <HomePhoneFrame className='homepage-showcase-phone-frame [--homepage-phone-frame-width:24rem]'>
             <div
-              className='homepage-showcase-surface relative h-full w-full bg-black/96'
+              className='homepage-showcase-surface relative h-full w-full bg-ink-on-media/96'
               style={profileAccentStyle}
             >
               <ProfileCompactSurface
@@ -721,21 +722,21 @@ export function DemoTimWhiteProfileSurface() {
         <div data-testid='demo-showcase-tim-white-profile'>
           <div className='flex min-h-screen items-center justify-center bg-surface-0 px-5 py-10'>
             <div
-              className='w-full max-w-90 rounded-3xl border border-white/8 bg-surface-1 p-4 shadow-[0_32px_100px_rgba(0,0,0,0.46)]'
+              className='w-full max-w-90 rounded-3xl border border-on-media/8 bg-surface-1 p-4 shadow-[0_32px_100px_rgba(0,0,0,0.46)]'
               data-testid='demo-press-assets-capture'
             >
-              <div className='rounded-3xl border border-white/8 bg-white/[0.04] p-4'>
+              <div className='rounded-3xl border border-on-media/8 bg-on-media/[0.04] p-4'>
                 <div className='flex items-start justify-between gap-3'>
                   <div>
-                    <p className='text-xs font-semibold text-white/50 dark:text-white/50'>
+                    <p className='text-xs font-semibold text-on-media/50 dark:text-on-media/50'>
                       About
                     </p>
-                    <h2 className='mt-1 text-xl font-semibold tracking-[-0.03em] text-white dark:text-white'>
+                    <h2 className='mt-1 text-xl font-semibold tracking-[-0.03em] text-on-media dark:text-on-media'>
                       Share Press Photos
                     </h2>
                   </div>
-                  <div className='rounded-2xl border border-white/8 bg-surface-0 p-2 shadow-[0_12px_40px_rgba(0,0,0,0.35)]'>
-                    <div className='rounded-xl bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white dark:text-white'>
+                  <div className='rounded-2xl border border-on-media/8 bg-surface-0 p-2 shadow-[0_12px_40px_rgba(0,0,0,0.35)]'>
+                    <div className='rounded-xl bg-on-media/[0.04] px-3 py-2 text-xs font-semibold text-on-media dark:text-on-media'>
                       Download press photos
                     </div>
                   </div>
@@ -745,7 +746,7 @@ export function DemoTimWhiteProfileSurface() {
                   {DEMO_PRESS_PHOTOS.slice(0, 2).map(photo => (
                     <div
                       key={photo.id}
-                      className='overflow-hidden rounded-2xl bg-white/[0.04]'
+                      className='overflow-hidden rounded-2xl bg-on-media/[0.04]'
                     >
                       <div className='relative aspect-[4/5]'>
                         <Image

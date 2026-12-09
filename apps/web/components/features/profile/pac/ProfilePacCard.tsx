@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/components/organisms/entity-card/EntityCard.test.tsx
 
+import { Input, PlainButton } from '@jovie/ui';
 import {
   Bell,
   HandHeart,
@@ -162,6 +163,12 @@ interface ProfilePacCardProps {
   readonly presentation?: 'rail' | 'featured';
   /** Rotating background accent for the featured presentation. */
   readonly accent?: ProfileCardAccentAssignment;
+  /**
+   * Seed the visitor state instead of resolving cold. A surface restores a
+   * capture session it already knows about (for example after a navigation
+   * back to the profile) so the first paint matches the visitor's real tier.
+   */
+  readonly initialState?: PacStateKind;
 }
 
 interface CaptureCopy {
@@ -195,6 +202,21 @@ function getCaptureCopy(
  * the solid primary pill. Geometry, hit area and behaviour are identical.
  */
 type PrimaryPillTone = 'solid' | 'glass';
+
+const S0_KINDS = new Set<PacStateKind>(['idle', 'playing']);
+const S1_KINDS = new Set<PacStateKind>([
+  'prompt',
+  'submitting',
+  'error',
+  'success',
+  'dismissed',
+]);
+
+function stageForKind(kind: PacStateKind): PacStage {
+  if (S0_KINDS.has(kind)) return 's0';
+  if (S1_KINDS.has(kind)) return 's1';
+  return 's2';
+}
 
 /**
  * `card` is the featured mode-card CTA (Pen D14lo6): a full-width neutral
@@ -232,7 +254,7 @@ function PrimaryPill({
   const className = isCard
     ? CARD_PILL_HIT_CLASS_NAME
     : cn(
-        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-[590] leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60',
+        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-[590] leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60',
         tone === 'glass'
           ? 'profile-glass-pill'
           : 'bg-btn-primary text-btn-primary-foreground shadow-sm'
@@ -273,7 +295,7 @@ function PrimaryPill({
   }
 
   return (
-    <button
+    <PlainButton
       type={type}
       onClick={onClick}
       disabled={disabled}
@@ -281,7 +303,7 @@ function PrimaryPill({
       aria-label={ariaLabel}
     >
       {content}
-    </button>
+    </PlainButton>
   );
 }
 
@@ -320,6 +342,7 @@ export function ProfilePacCard({
   artPriority = false,
   presentation = 'rail',
   accent = FEATURED_FALLBACK_ACCENT,
+  initialState,
 }: Readonly<ProfilePacCardProps>) {
   const isFeatured = presentation === 'featured';
   const pillShape = isFeatured ? 'card' : 'compact';
@@ -364,7 +387,17 @@ export function ProfilePacCard({
   // suppression) so hydration is markup-stable. Context changes re-resolve
   // through the RESOLVE event below.
   const [state, setState] = useState<PacState>(() =>
-    resolveInitialPacState({ ...ctx, tier: 'cold', captureSuppressed: false })
+    initialState
+      ? {
+          kind: initialState,
+          stage: stageForKind(initialState),
+          degraded: false,
+        }
+      : resolveInitialPacState({
+          ...ctx,
+          tier: 'cold',
+          captureSuppressed: false,
+        })
   );
   // Keep latest visitor context for reducer transitions without rebinding
   // every callback; write in an effect so we never mutate refs during render.
@@ -725,16 +758,15 @@ export function ProfilePacCard({
       // keep a quiet 44px WCAG touch target.
       const isIconDismiss = assignment.dismissAffordance === 'icon';
       contextAside = (
-        <button
-          type='button'
+        <PlainButton
           onClick={handleDismiss}
           aria-label={isIconDismiss ? 'Dismiss' : undefined}
           data-testid='pac-capture-dismiss'
           data-affordance={isIconDismiss ? 'icon' : 'text'}
           className={cn(
-            'shrink-0 text-white/50 transition-colors duration-subtle hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+            'shrink-0 text-on-media/50 transition-colors duration-subtle hover:text-on-media/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70',
             isIconDismiss
-              ? '-mr-1.5 -mt-1.5 flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-white/10'
+              ? '-mr-1.5 -mt-1.5 flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-on-media/10'
               : 'flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-xs font-medium'
           )}
         >
@@ -743,7 +775,7 @@ export function ProfilePacCard({
           ) : (
             'Not now'
           )}
-        </button>
+        </PlainButton>
       );
       subjectTitle = copy.title;
       subjectMeta = copy.body;
@@ -755,7 +787,7 @@ export function ProfilePacCard({
             isFeatured ? 'flex-col' : 'items-center'
           )}
         >
-          <input
+          <Input
             ref={emailRef}
             type='email'
             inputMode='email'
@@ -770,7 +802,8 @@ export function ProfilePacCard({
             disabled={state.kind === 'submitting'}
             aria-label={`Email address for ${artist.name} updates`}
             aria-invalid={Boolean(fieldError) || state.kind === 'error'}
-            className='h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 text-sm text-white dark:text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60'
+            variant={fieldError || state.kind === 'error' ? 'error' : 'default'}
+            className='min-w-0 flex-1'
           />
           <PrimaryPill
             shape={pillShape}
@@ -787,7 +820,7 @@ export function ProfilePacCard({
       );
       status =
         fieldError || state.kind === 'error' ? (
-          <span className='block text-xs text-white/80'>
+          <span className='block text-xs text-on-media/80'>
             {fieldError ??
               "That didn't go through — check your email and try again."}
           </span>
