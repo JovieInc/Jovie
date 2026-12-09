@@ -144,7 +144,14 @@ export function LibraryAddVersion({
 
   if (!file) {
     return (
-      <div className='mt-1 space-y-1' data-testid='library-add-version'>
+      <div
+        className={cn(
+          'mt-1 space-y-1 rounded-md px-2',
+          dragging && 'bg-surface-1'
+        )}
+        data-testid='library-add-version'
+        data-drop-active={dragging ? 'true' : 'false'}
+      >
         {fileInput}
         <Button
           variant='link'
