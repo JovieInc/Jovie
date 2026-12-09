@@ -1149,6 +1149,7 @@ jobs:
       - name: Run changed-behavior coverage ratchet
         if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true' && steps.coverage_plan.outputs.selection != 'not-selected'
         env:
+          JOVIE_SOURCE_COVERAGE_CAP: 'true'
           SELECTION: ${{ steps.coverage_plan.outputs.selection }}
           BASE_SHA: ${{ steps.coverage_plan.outputs.base }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
