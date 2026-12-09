@@ -194,6 +194,9 @@ export function selectSourceReadTests(changed, options = {}) {
   return tests.filter(test => {
     if (changed.includes(test)) return true;
     const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'))];
+    if (test === 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts') {
+      keys.push('scripts/ci/storybook-surface-matrix.mjs');
+    }
     return changed.some(file => keys.some(key => keyMatches(key, file)));
   });
 }

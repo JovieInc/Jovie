@@ -1153,6 +1153,11 @@ export async function applyMergeGroupFailure(
   if (
     !failedSteps?.includes?.(WORKFLOW_LOAD_STEP) &&
     classification !== 'deterministic-source' &&
+    !(
+      classification === 'retryable-product' &&
+      current?.mergeQueueEntry?.position === 1 &&
+      aheadGroup?.baseOnMain === true
+    ) &&
     coveredByLaterEntry(current, sourceHeadSha, groupHeadSha)
   ) {
     return {

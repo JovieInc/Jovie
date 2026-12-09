@@ -1797,6 +1797,65 @@ describe('terminal failure hold application', () => {
     expect(disableAutoMerge).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [1, true, 'Run unit tests', true],
+    [2, true, 'Run unit tests', false],
+    [1, false, 'Run unit tests', false],
+    [1, true, 'Set up job', false],
+  ])(
+    'HEADGREEN: position %i, main base %s, step %s: exact-source hold %s',
+    async (position, baseOnMain, step, held) => {
+      const queued = {
+        id: 'PR_42',
+        state: 'OPEN',
+        headRefOid: SOURCE,
+        isInMergeQueue: true,
+        mergeQueueEntry: {
+          position,
+          headCommit: { oid: GROUP },
+          mergeQueue: { entries: { totalCount: 57 } },
+        },
+      };
+      const writeStatus = vi.fn();
+      const result = await applyMergeGroupFailure(
+        { ...failureInput, failedSteps: [step], aheadGroup: { baseOnMain } },
+        {
+          writeStatus,
+          readPullRequest: vi
+            .fn()
+            .mockResolvedValueOnce(queued)
+            .mockResolvedValue({
+              ...queued,
+              isInMergeQueue: false,
+              mergeQueueEntry: null,
+              autoMergeRequest: null,
+            }),
+          dequeuePullRequest: vi.fn(),
+          disableAutoMerge: vi.fn(),
+        }
+      );
+      expect(result.statusWritten).toBe(held);
+      if (held) {
+        expect(writeStatus.mock.calls[0][0].sha).toBe(SOURCE);
+        expect(result.retryDisposition).toBe('blocked-until-new-source-head');
+        const scope = { repository: REPOSITORY, prNumber: 42, headSha: SOURCE };
+        const status = failureReceiptStatus(JSON.stringify(result), scope);
+        expect(
+          revisionFailureDisposition({
+            repository: REPOSITORY,
+            statuses: [status],
+          }).action
+        ).toBe('block');
+        expect(
+          failureReceiptStatus(JSON.stringify(result), {
+            ...scope,
+            headSha: NEW_SOURCE,
+          })
+        ).toBeNull();
+      }
+    }
+  );
+
   it('only treats a live queued exact source as superseded', () => {
     const queued = {
       state: 'OPEN',

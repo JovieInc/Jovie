@@ -306,3 +306,14 @@ test('never selects browser-launching tests, even for a workflow they read', () 
     )
   );
 });
+
+test('selects the browser-free Storybook artifact contract on producer changes', () => {
+  const test = 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts';
+  for (const path of [
+    '.github/workflows/ci.yml',
+    'scripts/ci/storybook-surface-matrix.mjs',
+  ]) {
+    assert.ok(pathSelectsWebSourceReadGuard(path));
+    assert.ok(selectSourceReadTests([path], { root: ROOT }).includes(test));
+  }
+});
