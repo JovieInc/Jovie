@@ -1050,7 +1050,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-build-layout');
     expect(aggregate).toContain('ci-build-ovie');
     expect(aggregate).toContain('ci-typecheck-ovie');
-    // Wave 1: Storybook + MG Lighthouse off MG PR Ready fan-in.
+    // Wave 1: Storybook off MG PR Ready fan-in; dashboard Lighthouse is main-only (JOV-17045).
     expect(aggregate).not.toContain('ci-storybook-surfaces');
     expect(aggregate).not.toContain('ci-lighthouse-dashboard-pr');
     expect(aggregate).not.toContain('ci-lighthouse-onboarding-pr');
@@ -3376,7 +3376,7 @@ ${selectedGateScript}`,
     expect(sizeGuard).toContain("MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}");
     expect(sizeGuard).not.toContain('members were size-checked as source PRs');
     const sourceSizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'size');
-    expect(sourceSizeGuard).toContain("github.event_name == 'pull_request'");
+    expect(sourceSizeGuard).toContain('name: skill-pack-review-gate');
     expect(sourceSizeGuard).toContain('name: Check out exact PR head');
     expect(sourceSizeGuard).toContain(
       'ref: ${{ github.event.pull_request.head.sha }}'

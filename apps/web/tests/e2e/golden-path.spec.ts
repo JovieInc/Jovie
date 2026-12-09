@@ -490,8 +490,8 @@ async function recordOperatorApproval(
   await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
 }
 
-/** Visible email-OTP sign-in; seeds invitation only when closed-signup kill switch is on. */
-async function createFreshUserOnce(page: import('@playwright/test').Page) {
+/** Complete the inline email sign-up with a stale homepage handle in the URL. */
+async function createFreshUserOnce(page: Page, lockedHandle: string) {
   const email = freshGoldenPathEmail();
   GOLDEN_PATH_RUN_EMAILS.add(email);
   const sql = neon(process.env.DATABASE_URL!);
@@ -512,7 +512,7 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
   }
   const preparedAuth = await prepareGoldenPathEmailOtp(page, {
     email,
-    entryPath: `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`,
+    entryPath: `/start?handle=entry-${lockedHandle}`,
     recovery: {
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
@@ -533,11 +533,14 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
   // preserves the real session cookie and lets the first /start mount perform
   // the one authoritative claim without racing the start-route auth gate.
   try {
-    const automaticStartNavigationPromise = page.waitForURL(
-      url => url.pathname === '/start',
-      { waitUntil: 'domcontentloaded', timeout: 30_000 }
-    );
-    void automaticStartNavigationPromise.catch(() => undefined);
+    // The server-restored card shows the locked handle even with a stale entry URL.
+    await expect(
+      page.getByRole('heading', {
+        name: new RegExp(`^(Claim|Reserve) @${lockedHandle}$`),
+      })
+    ).toBeVisible();
+
+    // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
       response =>
         response.request().method() === 'POST' &&
@@ -546,9 +549,12 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
     );
     void claimResponsePromise.catch(() => undefined);
     const { betterAuthUserId } = await preparedAuth.submit();
-    await automaticStartNavigationPromise;
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await expect(page).toHaveURL(
+      url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
+      { timeout: 30_000 }
+    );
     const claimPayload = (await claimResponse.json()) as {
       claimed?: number;
       conversationId?: string;
@@ -780,12 +786,12 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   return conversationId;
 }
 
-async function createFreshUser(page: import('@playwright/test').Page) {
+async function createFreshUser(page: Page, lockedHandle: string) {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= 6; attempt++) {
     try {
-      return await createFreshUserOnce(page);
+      return await createFreshUserOnce(page, lockedHandle);
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
@@ -989,8 +995,10 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     ).toHaveLength(0);
 
     await exerciseGoogleProviderRecovery(page);
-    const { email, betterAuthUserId, claimPayload } =
-      await createFreshUser(page);
+    const { email, betterAuthUserId, claimPayload } = await createFreshUser(
+      page,
+      uniqueHandle
+    );
 
     // Keep → auth already persisted a terminal proposeNextStep before signup.
     // With operator approval recorded before the claim response, the mount
@@ -999,6 +1007,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       claimed: 1,
       conversationId,
       readyForCheckout: true,
+      profile: { handle: uniqueHandle },
     });
     expect(claimPayload.profile?.profileId).toBeTruthy();
 

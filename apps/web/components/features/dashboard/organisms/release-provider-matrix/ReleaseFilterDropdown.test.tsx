@@ -49,7 +49,7 @@ describe('ReleaseFilterDropdown', () => {
       const [filters, setFilters] = useState<ReleaseFilters>({
         releaseTypes: ['album'],
         popularity: ['low'],
-        labels: ['Republic'],
+        labels: ['شركة التسجيلات المستقلة Independent Recording Company'],
       });
       return (
         <TooltipProvider>
@@ -67,12 +67,15 @@ describe('ReleaseFilterDropdown', () => {
         name: `Clear ${group} filter`,
       });
       clear.focus();
-      await user.keyboard('{Enter}');
+      await user.keyboard(group === 'Label' ? ' ' : '{Enter}');
       expect(clear).not.toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /^Filter Releases/ })
       ).toHaveFocus();
     }
+    expect(
+      screen.getByRole('button', { name: 'Filter Releases' })
+    ).toHaveFocus();
   });
 
   it('keeps the closed trigger axe-clean', async () => {

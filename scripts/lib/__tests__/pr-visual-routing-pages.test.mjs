@@ -139,7 +139,7 @@ test('release state banners capture the signed-in releases page', () => {
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
   const expected = {
     shouldReview: true,
-    routes: ['/app/dashboard/releases'],
+    routes: ['/app/library?view=releases'],
     reason: 'ui-change',
     review_status: 'advisory',
   };
@@ -148,6 +148,23 @@ test('release state banners capture the signed-in releases page', () => {
     expected
   );
   assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
+});
+
+test('release alias retirement captures the live Library matrix', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
+      'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx',
+      'apps/web/app/app/(shell)/releases/loading.tsx',
+      'apps/web/lib/routing/legacy-release-redirects.js',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/library?view=releases'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
 });
 
 test('the shared toolbar search captures the real Work toolbar', () => {
@@ -263,6 +280,18 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     {
       shouldReview: true,
       routes: ['/app/chat', '/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test-helpers.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
@@ -412,5 +441,28 @@ test('homepage artboard revisions are non-rendering and neighboring UI still fai
   });
   assert.deepEqual(routeChangedFiles([contract, preview]).missingCoverage, [
     { file: preview, reason: 'unsupported-surface' },
+  ]);
+});
+
+const policyFiles = [
+  'apps/web/lib/render-rights/publish-policy.ts',
+  'apps/web/lib/render-rights/publish-policy.test.ts',
+];
+
+test('the render rights policy does not produce a visual surface', () => {
+  assert.deepEqual(routeChangedFiles(policyFiles), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('an unknown UI file beside the render rights policy still fails closed', () => {
+  const file = 'apps/web/lib/render-rights/ReleasePreview.tsx';
+  const routing = routeChangedFiles([...policyFiles, file]);
+  assert.equal(routing.shouldReview, true);
+  assert.deepEqual(routing.missingCoverage, [
+    { file, reason: 'unsupported-surface' },
   ]);
 });

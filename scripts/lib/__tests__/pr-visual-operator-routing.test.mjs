@@ -2,6 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 describe('operator surface and brand routing', () => {
+  it('captures the Growth Board and populated leaderboard for the Growth change', () => {
+    const growth = 'apps/web/app/app/(shell)/admin/growth';
+    const plan = routeChangedFiles([
+      `${growth}/page.tsx`,
+      `${growth}/OfferLeaderboard.tsx`,
+    ]);
+
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=admin-growth-board--desktop&viewMode=story',
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
+  it('captures the leaderboard when its catalog story changes by itself', () => {
+    const plan = routeChangedFiles([
+      'apps/web/components/features/admin/leads/OfferLeaderboard.stories.tsx',
+    ]);
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('does not read "ops" inside "Desktop" as an operator surface', () => {
     expect(
       routeChangedFiles([
@@ -64,6 +88,37 @@ describe('operator surface and brand routing', () => {
       routeChangedFiles([neighbor])
     );
   });
+
+  it.each([
+    [
+      'features',
+      'FeatureFlagsRetirement',
+      'admin-feature-flags-retirement--retired',
+    ],
+    [
+      'product',
+      'ProductEvidenceContent',
+      'admin-product-evidence-content--observed',
+    ],
+  ])(
+    'routes the %s page and its shared content to the same story',
+    (route, component, story) => {
+      expect(
+        routeChangedFiles([
+          `apps/web/app/app/(shell)/admin/${route}/page.tsx`,
+          `apps/web/components/features/admin/${component}.tsx`,
+          `apps/web/components/features/admin/${component}.stories.tsx`,
+          'apps/web/app/api/admin/feature-flags/route.ts',
+          'apps/web/app/api/admin/feature-flags/rollback/route.ts',
+        ])
+      ).toEqual({
+        shouldReview: true,
+        routes: [`/iframe.html?id=${story}&viewMode=story`],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      });
+    }
+  );
 
   it('captures the public /brand page', () => {
     expect(routeChangedFiles(['apps/web/app/brand/page.tsx'])).toEqual({

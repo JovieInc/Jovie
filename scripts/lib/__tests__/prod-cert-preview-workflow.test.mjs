@@ -100,7 +100,7 @@ describe('independent same-build Preview certification', () => {
     expect(walk.env.EXPECTED_VERCEL_ENVIRONMENT).toBe('preview');
     expect(walk.env.STRIPE_TEST_ACCOUNT_ID).toBe('acct_1T1DV0ASl9B9udHv');
     expect(walk.env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY).toBe(
-      'price_1USkjzASl9B9udHvEYkZLYZp'
+      '${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}'
     );
     expect(walk.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
     expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBeUndefined();

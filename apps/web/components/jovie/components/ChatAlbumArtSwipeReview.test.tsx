@@ -132,6 +132,9 @@ describe('ChatAlbumArtSwipeReview', () => {
 
   it('a rightward drag past the threshold accepts the candidate', () => {
     const props = renderReview();
+    expect(screen.getByTestId('album-art-swipe-region')).toHaveAttribute(
+      'data-shell-swipe-exclude'
+    );
     drag(10, 200);
     expect(props.onAccept).toHaveBeenCalledWith(CANDIDATES[0]);
   });

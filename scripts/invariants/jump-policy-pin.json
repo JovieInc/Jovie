@@ -1,7 +1,12 @@
 {
-  "schema": "jovie-jump-policy-pin/v2",
+  "schema": "jovie-jump-policy-pin/v3",
   "MARKETING_LABEL": "priority:marketing",
-  "jumpTrueSites": 0,
-  "priorityDequeueSites": 0,
-  "enqueueInputSha256": "10d144c417701d5b566b01543036f05ee014a0b8c2abd902c648cc08fd23249b"
+  "COMPOUNDING_LABEL": "compounding",
+  "MAX_JUMPED": 2,
+  "JUMP_BATCH_S": 3600,
+  "ANTI_STARVATION_PRODUCT_HEAD_S": 900,
+  "jumpTrueSites": 1,
+  "priorityDequeueSites": 1,
+  "enqueueInputSha256": "10d144c417701d5b566b01543036f05ee014a0b8c2abd902c648cc08fd23249b",
+  "enqueueJumpInputSha256": "5b453378d73dace6337d13e7c5a0f2dbbabea3930caa94d16d984a8dc58db806"
 }

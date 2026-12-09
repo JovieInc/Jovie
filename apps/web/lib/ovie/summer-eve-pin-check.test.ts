@@ -90,6 +90,10 @@ describe('checkSummerEvePin', () => {
     ]);
     expect(ok.calls.join('\n')).not.toContain('stale-pin');
     expect(ok.calls.join('\n')).not.toContain('legacy-ignored');
+    expect(new Headers(ok.inits[0]?.headers).get('user-agent')).toBe(
+      'JovieCI/1.0 (summer-eve-pin)'
+    );
+    expect(new Headers(ok.inits[1]?.headers).has('user-agent')).toBe(false);
     expect(new Headers(ok.inits[1]?.headers).get('authorization')).toBe(
       `Bearer ${TOKEN}`
     );

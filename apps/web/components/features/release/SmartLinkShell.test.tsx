@@ -49,7 +49,7 @@ describe('SmartLinkShell', () => {
     expect(square).toHaveClass('aspect-square');
   });
 
-  it('scopes full-card scrolling to smart links while shared public panels retain their height cap', () => {
+  it('centers the smart-link panel at every breakpoint and scopes full-card scrolling to smart links', () => {
     render(
       <>
         <SmartLinkShell artworkUrl={null} showMenuButton={false}>
@@ -65,6 +65,7 @@ describe('SmartLinkShell', () => {
     const otherContent = screen.getByText('Other public content');
     expect(service.closest('.profile-viewport')).toHaveClass('overflow-y-auto');
     expect(service.closest('main')?.firstElementChild).toHaveClass(
+      'mx-auto',
       'md:max-h-none'
     );
     expect(otherContent.closest('.profile-viewport')).not.toHaveClass(

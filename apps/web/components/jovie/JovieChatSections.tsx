@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import type { Virtualizer } from '@tanstack/react-virtual';
+import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
@@ -235,10 +235,15 @@ interface ChatThreadMessage {
   readonly turnId?: string;
 }
 
+interface ChatThreadVirtualizer {
+  readonly getVirtualItems: () => VirtualItem[];
+  readonly measureElement: (node: HTMLDivElement | null) => void;
+}
+
 interface ChatThreadMessagesProps {
   readonly messages: readonly ChatThreadMessage[];
   readonly shouldVirtualizeMessages: boolean;
-  readonly virtualizer: Virtualizer<HTMLDivElement, Element>;
+  readonly virtualizer: ChatThreadVirtualizer;
   readonly virtualizedMessageViewportHeight: number | string;
   readonly virtualizedMinHeight: number;
   readonly messageViewportPaddingBottom: string | undefined;
