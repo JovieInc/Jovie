@@ -162,7 +162,12 @@ function inspectGateFile(file, config) {
     for (const name of removedNeeds(file, config.prReadyJob)) add('pr-ready-check-removed', name);
   }
   if (file.path === config.sourceValidationPath) {
-    for (const name of removedNames(stepNames(file.before), stepNames(file.after))) {
+    const beforeSteps = stepNames(file.before);
+    const afterSteps = stepNames(file.after);
+    const renamed = config.sourceValidationStepRenames ?? {};
+    for (const name of removedNames(beforeSteps, afterSteps)) {
+      const replacement = renamed[name];
+      if (replacement && afterSteps.includes(replacement)) continue;
       add('source-validation-check-removed', name);
     }
   }
