@@ -25,7 +25,7 @@ export function OpportunityInboxEmptyState({
     return (
       <EmptyState
         heading='Your Inbox Is Clear'
-        action={{ href: APP_ROUTES.CHAT, label: 'Start A Chat' }}
+        action={{ href: APP_ROUTES.CHAT, label: 'Start Chat' }}
         testId='opportunity-inbox-empty-state'
       />
     );
@@ -57,18 +57,18 @@ export function OpportunityInboxEmptyState({
   return (
     <section
       aria-labelledby='home-setup-heading'
-      className='w-full max-w-xl space-y-8'
+      className='w-full space-y-8'
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='incomplete'
     >
       <header className='space-y-2'>
-        <h1
+        <h2
           id='home-setup-heading'
           className='text-balance text-lg font-semibold text-primary-token'
         >
           Make Jovie Yours
-        </h1>
+        </h2>
         <p className='text-pretty text-sm text-secondary-token'>
           Bring your profile, music, and plans together so Jovie can help with
           your next release.
@@ -140,15 +140,14 @@ export function OpportunityInboxEmptyState({
           </p>
         </div>
         <Button asChild variant='primary'>
-          <Link href={APP_ROUTES.CHAT}>Start A Chat</Link>
+          <Link href={APP_ROUTES.CHAT}>Start Chat</Link>
         </Button>
       </section>
-      <Link
-        href={`${APP_ROUTES.DASHBOARD}?view=done`}
-        className='focus-ring-themed inline-flex min-h-12 items-center rounded-md text-app text-secondary-token hover:text-primary-token'
-      >
-        View Completed Work
-      </Link>
+      <Button asChild variant='link' size='sm'>
+        <Link href={`${APP_ROUTES.DASHBOARD}?view=done`}>
+          View Completed Work
+        </Link>
+      </Button>
     </section>
   );
 }

@@ -12,6 +12,17 @@ const trackDetailRoute =
 
 export const interactionStoryRoutes = [
   [
+    'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
+    '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
+  ],
+  ...[
+    'ReleaseTableSubheader.tsx',
+    'ReleaseTableSubheader.states.stories.tsx',
+  ].map(file => [
+    `apps/web/components/features/dashboard/organisms/release-provider-matrix/${file}`,
+    '/iframe.html?id=dashboard-releasetable-releasetablesubheader-states--long-content-many-releases&viewMode=story',
+  ]),
+  [
     'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
     '/iframe.html?id=features-opportunityinbox-opportunityinboxtourdaterow--pending&viewMode=story',
   ],

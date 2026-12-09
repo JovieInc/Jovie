@@ -3,9 +3,12 @@
   "version": "26.12.1",
   "private": true,
   "scripts": {
-    "build": "rm -rf dist .cache/tsbuildinfo && tsc -p tsconfig.build.json && node scripts/copy-static.mjs",
-    "dev": "tsc -p tsconfig.build.json --watch",
-    "test": "node scripts/vitest-wrapper.mjs",
+    "build": "pnpm run typecheck && pnpm run test:artifact",
+    "dev": "node scripts/build.mjs --watch",
+    "lint": "biome lint src scripts",
+    "test": "pnpm run test:artifact && node scripts/vitest-wrapper.mjs",
+    "test:artifact": "node scripts/build.mjs && node scripts/check-artifact.mjs",
+    "test:smoke": "pnpm run test:artifact && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   }
 }

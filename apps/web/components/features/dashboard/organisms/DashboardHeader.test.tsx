@@ -77,13 +77,17 @@ describe('DashboardHeader', () => {
     expect(screen.queryByText('Jovie')).not.toBeInTheDocument();
   });
 
-  it('uses the single unified header-height token (founder lock 2026-09-25)', () => {
+  it('uses the single unified header-height token on every breakpoint (founder lock 2026-09-25)', () => {
     const source = readFileSync(
       resolve(__dirname, './DashboardHeader.tsx'),
       'utf8'
     );
-    expect(source).toContain('sm:h-(--app-shell-header-height)');
+    expect(source).toContain('h-(--app-shell-header-height)');
+    expect(source).toContain('min-h-(--app-shell-header-height)');
+    expect(source).not.toContain('sm:h-(--app-shell-header-height)');
     expect(source).not.toContain('sm:h-(--app-shell-header-height-compact)');
+    expect(source).not.toContain('pb-2 pt-3');
+    expect(source).not.toContain('max-sm:[&_button]:h-8');
   });
 
   it('exposes the header box past the controls reservation as an Electron drag region', () => {
