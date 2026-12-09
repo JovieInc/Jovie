@@ -25,6 +25,10 @@ vi.mock('@/components/molecules/drawer', () => ({
   ),
 }));
 
+vi.mock('@/lib/queries/usePricingOptionsQuery', () => ({
+  usePricingOptionsQuery: () => ({ data: { priceLock: null } }),
+}));
+
 vi.mock('@/components/atoms/Icon', () => ({
   Icon: ({
     name,
@@ -57,6 +61,7 @@ vi.mock('@/lib/queries/usePlanGate', async () => {
     ...actual,
     usePlanGate: () => ({
       nudgeState: mockNudgeState.value,
+      plan: 'free',
     }),
   };
 });
@@ -89,14 +94,12 @@ describe('SmartLinkGateBanner', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('renders trial-aware unreleased copy referencing trial expiry', () => {
+  it('does not show a locked feature paywall to an active trial', () => {
     setNudgeState('trial_late');
     render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
 
-    expect(
-      screen.getByText('2 upcoming releases after your trial')
-    ).toBeInTheDocument();
-    expect(screen.getByText('Lock in Artist Presence')).toBeInTheDocument();
+    expect(screen.queryByText(/upcoming release/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('shared-upgrade')).not.toBeInTheDocument();
   });
 
   it('renders reclaim copy for recently_lapsed users', () => {

@@ -107,12 +107,6 @@ const ReleasesEmptyState = lazy(() =>
   }))
 );
 
-const _SmartLinkGateBanner = lazy(() =>
-  import('./SmartLinkGateBanner').then(m => ({
-    default: m.SmartLinkGateBanner,
-  }))
-);
-
 const _ReleasePlanWizard = lazy(() =>
   import('./ReleasePlanWizard').then(m => ({
     default: m.ReleasePlanWizard,
@@ -1051,6 +1045,9 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
           releasedCount={releasedCount}
           canAccessFutureReleases={canAccessFutureReleases}
           unreleasedCount={unreleasedCount}
+          upcomingReleaseTitle={
+            rows.find(row => lockReasons.get(row.id) === 'scheduled')?.title
+          }
         />
 
         {/* Table — fills edge-to-edge within the app shell */}

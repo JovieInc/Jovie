@@ -29,8 +29,15 @@ vi.mock('@/lib/queries/usePlanGate', async () => {
   const actual = await vi.importActual<
     typeof import('@/lib/queries/usePlanGate')
   >('@/lib/queries/usePlanGate');
-  return { ...actual, usePlanGate: () => ({ nudgeState: 'never_trialed' }) };
+  return {
+    ...actual,
+    usePlanGate: () => ({ nudgeState: 'never_trialed', plan: 'free' }),
+  };
 });
+
+vi.mock('@/lib/queries/usePricingOptionsQuery', () => ({
+  usePricingOptionsQuery: () => ({ data: { priceLock: null } }),
+}));
 
 vi.mock('./ReleasePlanWizard', () => ({
   ReleasePlanWizard: ({
@@ -237,6 +244,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
       releasedCount: 104,
       canAccessFutureReleases: false,
       unreleasedCount: 2,
+      upcomingReleaseTitle: 'Skyline Dreams',
     };
 
     it('shows the soft-cap notice and the pre-release upgrade prompt on a free plan', async () => {
@@ -244,12 +252,13 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
 
       expect(
         await screen.findByRole('complementary', {
-          name: 'Smart link limit notice',
+          name: 'Smart Link Limit Notice',
         })
       ).toHaveTextContent('You have 104 smart links');
       expect(
-        screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
+        screen.getByRole('complementary', { name: 'Smart Link Upgrade Prompt' })
       ).toHaveTextContent('You have 2 upcoming releases');
+      expect(screen.getByText('Skyline Dreams')).toBeVisible();
       await expectNoA11yViolations(container);
     });
 

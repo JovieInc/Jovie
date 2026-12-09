@@ -74,9 +74,6 @@
   "apps/web/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed.tsx": {
     "trial_claim": 1
   },
-  "apps/web/components/features/dashboard/organisms/release-provider-matrix/SmartLinkGateBanner.tsx": {
-    "trial_claim": 1
-  },
   "apps/web/components/features/home/PipelineBottleneckBanner.tsx": {
     "billing_claim": 1
   },

@@ -1016,6 +1016,9 @@ export function ShellReleasesView({
             canAccessFutureReleases={canAccessFutureReleases}
             releasedCount={releasedCount}
             unreleasedCount={unreleasedCount}
+            upcomingReleaseTitle={
+              rows.find(row => lockReasons.get(row.id) === 'scheduled')?.title
+            }
             onAppleMusicMatchStatusChange={handleMatchStatusChange}
           />
 
