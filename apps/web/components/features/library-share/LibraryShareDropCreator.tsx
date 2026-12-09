@@ -1,6 +1,13 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import {
+  Button,
+  Checkbox,
+  HostDrawnInput,
+  HostDrawnSelect,
+  HostDrawnTextarea,
+  PlainButton,
+} from '@jovie/ui';
 import { Check, Copy, ExternalLink, Share2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
@@ -175,7 +182,7 @@ export function LibraryShareDropCreator({
   if (createdShare) {
     return (
       <div
-        className='rounded-2xl border border-subtle bg-surface-0 p-4'
+        className='rounded-2xl bg-surface-1 p-4'
         data-testid='library-share-created-panel'
       >
         <p className='text-sm font-semibold text-primary-token'>
@@ -250,8 +257,7 @@ export function LibraryShareDropCreator({
   if (!open) {
     if (isControlled) return null;
     return (
-      <button
-        type='button'
+      <PlainButton
         onClick={() => {
           setSelectedIds(defaultSelectedIds);
           setOpen(true);
@@ -261,7 +267,7 @@ export function LibraryShareDropCreator({
       >
         <Share2 className='h-3.5 w-3.5' strokeWidth={2.25} />
         Share drop
-      </button>
+      </PlainButton>
     );
   }
 
@@ -288,47 +294,60 @@ export function LibraryShareDropCreator({
             <div className='max-h-40 space-y-1 overflow-y-auto rounded-xl border border-subtle bg-surface-1 p-2'>
               {candidates.map(candidate => {
                 const checked = selectedIds.includes(candidate.id);
+                const checkboxId = `library-share-asset-checkbox-${candidate.id}`;
                 return (
-                  <label
+                  <div
                     key={candidate.id}
-                    className='flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-primary-token transition-colors hover:bg-surface-0'
+                    className='flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-primary-token transition-colors hover:bg-surface-0'
                   >
-                    <input
-                      type='checkbox'
+                    <Checkbox
+                      id={checkboxId}
                       checked={checked}
-                      onChange={() => toggleAsset(candidate.id)}
+                      onCheckedChange={() => toggleAsset(candidate.id)}
+                      aria-label={candidate.title}
                       data-testid={`library-share-asset-${candidate.id}`}
                     />
-                    <span className='min-w-0 truncate'>{candidate.title}</span>
-                  </label>
+                    <label
+                      htmlFor={checkboxId}
+                      className='min-w-0 truncate cursor-pointer'
+                    >
+                      {candidate.title}
+                    </label>
+                  </div>
                 );
               })}
             </div>
           </fieldset>
         ) : null}
-        <label className='block text-xs font-medium text-secondary-token'>
+        <label
+          htmlFor='library-share-title'
+          className='block text-xs font-medium text-secondary-token'
+        >
           Title
-          <input
+          <HostDrawnInput
+            id='library-share-title'
             value={title}
             onChange={event => setTitle(event.target.value)}
             className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
           />
         </label>
-        <label className='flex items-center gap-2 text-xs text-secondary-token'>
-          <input
-            type='checkbox'
+        <div className='flex items-center gap-2 text-xs text-secondary-token'>
+          <Checkbox
+            id='library-share-comment-toggle'
             checked={includeComment}
-            onChange={event => setIncludeComment(event.target.checked)}
+            onCheckedChange={setIncludeComment}
+            aria-label='Include Comment'
             data-testid='library-share-comment-toggle'
             aria-controls='library-share-comment-input'
           />
-          Include Comment
-        </label>
+          <span>Include Comment</span>
+        </div>
         {/*
           Always reserve the comment field height so toggling does not shift
           the Create/Cancel row (layout-shift rule).
         */}
         <label
+          htmlFor='library-share-comment-input'
           className={
             includeComment
               ? 'block text-xs font-medium text-secondary-token'
@@ -336,7 +355,7 @@ export function LibraryShareDropCreator({
           }
         >
           Comment
-          <textarea
+          <HostDrawnTextarea
             id='library-share-comment-input'
             value={message}
             onChange={event => setMessage(event.target.value)}
@@ -347,9 +366,13 @@ export function LibraryShareDropCreator({
             data-testid='library-share-comment-input'
           />
         </label>
-        <label className='block text-xs font-medium text-secondary-token'>
+        <label
+          htmlFor='library-share-layout-select'
+          className='block text-xs font-medium text-secondary-token'
+        >
           Layout
-          <select
+          <HostDrawnSelect
+            id='library-share-layout-select'
             value={layout}
             onChange={event =>
               setLayout(event.target.value as 'grid' | 'list' | 'reel')
@@ -360,20 +383,25 @@ export function LibraryShareDropCreator({
             <option value='grid'>Grid</option>
             <option value='list'>List</option>
             <option value='reel'>Reel</option>
-          </select>
+          </HostDrawnSelect>
         </label>
-        <label className='flex items-center gap-2 text-xs text-secondary-token'>
-          <input
-            type='checkbox'
+        <div className='flex items-center gap-2 text-xs text-secondary-token'>
+          <Checkbox
+            id='library-share-downloads-toggle'
             checked={downloadsEnabled}
-            onChange={event => setDownloadsEnabled(event.target.checked)}
+            onCheckedChange={setDownloadsEnabled}
+            aria-label='Allow Downloads'
             data-testid='library-share-downloads-toggle'
           />
-          Allow Downloads
-        </label>
-        <label className='block text-xs font-medium text-secondary-token'>
+          <span>Allow Downloads</span>
+        </div>
+        <label
+          htmlFor='library-share-expiry-select'
+          className='block text-xs font-medium text-secondary-token'
+        >
           Expires
-          <select
+          <HostDrawnSelect
+            id='library-share-expiry-select'
             value={expiryPreset}
             onChange={event =>
               setExpiryPreset(event.target.value as LibraryShareExpiryPreset)
@@ -385,11 +413,15 @@ export function LibraryShareDropCreator({
             <option value='7d'>7 days</option>
             <option value='30d'>30 days</option>
             <option value='90d'>90 days</option>
-          </select>
+          </HostDrawnSelect>
         </label>
-        <label className='block text-xs font-medium text-secondary-token'>
+        <label
+          htmlFor='library-share-passphrase-input'
+          className='block text-xs font-medium text-secondary-token'
+        >
           Passphrase (optional)
-          <input
+          <HostDrawnInput
+            id='library-share-passphrase-input'
             type='password'
             value={passphrase}
             onChange={event => setPassphrase(event.target.value)}
@@ -407,25 +439,23 @@ export function LibraryShareDropCreator({
         </label>
       </div>
       <div className='mt-4 flex items-center gap-2'>
-        <button
-          type='button'
+        <Button
+          variant='primary'
           disabled={loading || title.trim().length === 0 || selectedCount === 0}
           onClick={() => {
             handleCreate().catch(() => {});
           }}
-          className='rounded-xl border border-(--linear-btn-primary-border) bg-btn-primary px-4 py-2 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:opacity-50'
           data-testid='library-share-create-submit'
         >
           {loading ? 'Creating…' : 'Create link'}
-        </button>
-        <button
-          type='button'
+        </Button>
+        <Button
+          variant='secondary'
           onClick={() => setOpen(false)}
-          className='rounded-xl border border-subtle px-4 py-2 text-sm text-secondary-token'
           data-testid='library-share-create-cancel'
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
