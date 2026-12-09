@@ -335,7 +335,7 @@ export function LibraryShareDropCreator({
           <Checkbox
             id='library-share-comment-toggle'
             checked={includeComment}
-            onCheckedChange={setIncludeComment}
+            onCheckedChange={checked => setIncludeComment(checked === true)}
             aria-label='Include Comment'
             data-testid='library-share-comment-toggle'
             aria-controls='library-share-comment-input'
@@ -389,7 +389,7 @@ export function LibraryShareDropCreator({
           <Checkbox
             id='library-share-downloads-toggle'
             checked={downloadsEnabled}
-            onCheckedChange={setDownloadsEnabled}
+            onCheckedChange={checked => setDownloadsEnabled(checked === true)}
             aria-label='Allow Downloads'
             data-testid='library-share-downloads-toggle'
           />
