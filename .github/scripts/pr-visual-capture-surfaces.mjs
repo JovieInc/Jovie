@@ -406,14 +406,6 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
       routes.add(TASKS_CAPTURE_ROUTE);
-      // Product B/C change this shared fixture together with their real UI.
-      if (
-        file ===
-        'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts'
-      ) {
-        routes.add(RECORDING_TASK_CAPTURE_ROUTE);
-        routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
-      }
       continue;
     }
     if (routeSharedViewCapture(file, routes)) continue;

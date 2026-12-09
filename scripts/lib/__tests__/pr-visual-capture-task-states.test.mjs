@@ -346,6 +346,7 @@ test('empty PNGs and another task or recording state cannot satisfy required evi
 test('combined recording and Agent UI stays within the existing twelve-capture limit', () => {
   const routed = routeChangedFiles([
     'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
+    'apps/web/components/features/dashboard/tasks/task-presentation.ts',
     'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
     'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
     'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',

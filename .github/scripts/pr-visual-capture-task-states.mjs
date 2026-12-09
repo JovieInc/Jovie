@@ -5,7 +5,8 @@ import {
 
 const visible = locator => locator.filter({ visible: true }).first();
 // Existing reserved Tasks fixture; no recording or external-agent row is needed.
-const TASK_TITLE = "Approve single artwork for 'Neon Skyline'";
+export const TASKS_CAPTURE_FIXTURE_TITLE =
+  "Approve single artwork for 'Neon Skyline'";
 const STUDIO_TITLE = 'Task recording preview';
 
 async function preparePopulatedTasks(page, timeout) {
@@ -15,7 +16,7 @@ async function preparePopulatedTasks(page, timeout) {
     )
   );
   await workspace.waitFor({ state: 'visible', timeout });
-  const has = page.getByText(TASK_TITLE, { exact: true });
+  const has = page.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true });
   const row = visible(
     workspace
       .getByRole('row')
@@ -26,12 +27,12 @@ async function preparePopulatedTasks(page, timeout) {
   await row.click({ timeout });
   const title = visible(page.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
-  if ((await title.inputValue()) !== TASK_TITLE)
+  if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)
     throw new Error('Selected task detail did not match its populated row');
   await title.scrollIntoViewIfNeeded();
   return {
     state: 'tasks-populated-detail',
-    selectedTask: TASK_TITLE,
+    selectedTask: TASKS_CAPTURE_FIXTURE_TITLE,
     presentationOnly: true,
   };
 }
@@ -128,7 +129,7 @@ export function hasTaskStateCapture(route, observed) {
   if (route === TASKS_CAPTURE_ROUTE)
     return (
       observed?.state === 'tasks-populated-detail' &&
-      observed.selectedTask === TASK_TITLE &&
+      observed.selectedTask === TASKS_CAPTURE_FIXTURE_TITLE &&
       observed.presentationOnly === true
     );
   if (route === RECORDING_HOST_CAPTURE_ROUTE)

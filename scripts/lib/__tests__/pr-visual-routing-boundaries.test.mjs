@@ -368,12 +368,6 @@ test('external-assignee routing keeps the task and release renderers distinct', 
     ]).routes,
     [externalRoute, releaseAssigneeRoute]
   );
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
-    ]).routes,
-    ['/app/tasks', externalRoute, '/app/tasks?capture=recording-prepared']
-  );
   assert.equal(
     routeChangedFiles([
       'apps/web/lib/tasks/agent-execution.server.ts',
@@ -385,6 +379,20 @@ test('external-assignee routing keeps the task and release renderers distinct', 
     routeChangedFiles(['apps/web/lib/tasks/agent-execution-presentation.ts'])
       .review_status,
     'unavailable'
+  );
+});
+
+test('the shared Tasks fixture covers the populated route without admitting unsupported launch scenarios', () => {
+  const fixture =
+    'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts';
+  assert.deepEqual(routeChangedFiles([fixture]).routes, ['/app/tasks']);
+  assert.deepEqual(
+    routeChangedFiles([
+      fixture,
+      'apps/web/components/features/dashboard/tasks/task-presentation.ts',
+      'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
+    ]).routes,
+    ['/app/tasks', externalRoute, '/app/tasks?capture=recording-prepared']
   );
 });
 
