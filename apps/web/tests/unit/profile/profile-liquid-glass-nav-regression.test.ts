@@ -15,14 +15,17 @@ const SURFACE = readFileSync(
   'utf8'
 );
 const CSS = readFileSync(join(WEB_ROOT, 'styles/design-system.css'), 'utf8');
+const REPO_ROOT = join(WEB_ROOT, '..', '..');
+
 const PAC = readFileSync(
   join(WEB_ROOT, 'components/features/profile/pac/ProfilePacCard.tsx'),
   'utf8'
 );
 // The pill's tone-to-token mapping lives with the extracted atom; the PAC card
 // still owns which tone and shape its listen slot asks for.
+// The pill's faces live in its canonical atom since the 2026-12 extraction.
 const PILL = readFileSync(
-  join(WEB_ROOT, 'components/features/profile/pac/pac-primary-pill.tsx'),
+  join(REPO_ROOT, 'packages/ui/atoms/profile-pill.tsx'),
   'utf8'
 );
 
