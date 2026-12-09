@@ -240,6 +240,7 @@ jobs:
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
             scripts/lib/compounding-queue-jump.mjs
+            scripts/lib/pr-preparation-safety.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
