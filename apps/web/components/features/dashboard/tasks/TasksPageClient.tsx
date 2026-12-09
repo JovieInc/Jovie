@@ -612,6 +612,7 @@ function TaskDocumentPanel({
   onRetrySave,
   onResolveConflict,
   onClose,
+  backButtonRef,
   onOpenRelease,
   onUpdateStatus,
   onUpdatePriority,
@@ -631,6 +632,7 @@ function TaskDocumentPanel({
   onRetrySave: () => void;
   onResolveConflict: () => void;
   onClose: () => void;
+  backButtonRef?: React.Ref<HTMLButtonElement>;
   onOpenRelease: (task: TaskView) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
   onUpdatePriority: (taskId: string, priority: TaskPriority) => void;
@@ -851,6 +853,7 @@ function TaskDocumentPanel({
               ) : null}
               {isDesktopLayout ? null : (
                 <button
+                  ref={backButtonRef}
                   type='button'
                   onClick={onClose}
                   aria-label='Back To Task List'
@@ -1079,7 +1082,7 @@ function MobileTaskSection({
   tasks: ReadonlyArray<TaskView>;
   selectedTaskId: string | null;
   artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
+  onOpenTask: (task: TaskView, opener: HTMLButtonElement) => void;
   onOpenRelease: (task: TaskView) => void;
   showAssignee: boolean;
 }>) {
@@ -1120,7 +1123,7 @@ function MobileTaskListItem({
 }: Readonly<{
   task: TaskView;
   artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
+  onOpenTask: (task: TaskView, opener: HTMLButtonElement) => void;
   onOpenRelease: (task: TaskView) => void;
   isSelected: boolean;
   showAssignee: boolean;
@@ -1134,7 +1137,7 @@ function MobileTaskListItem({
 
   return (
     <ShellListRowButton
-      onClick={() => onOpenTask(task)}
+      onClick={event => onOpenTask(task, event.currentTarget)}
       data-testid='mobile-task-row'
       isSelected={isSelected}
       className='flex w-full items-start gap-3 px-3 py-2.5 text-left'
@@ -1363,6 +1366,8 @@ export function TasksPageClient() {
     null
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const mobileTaskOpenerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileTaskBackButtonRef = useRef<HTMLButtonElement>(null);
   const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(
     null
   );
@@ -1386,7 +1391,7 @@ export function TasksPageClient() {
     [deferredPills]
   );
   const {
-    viewMode,
+    viewMode: preferredViewMode,
     setViewMode,
     isHydrated: isViewModeHydrated,
   } = useViewMode({
@@ -1394,7 +1399,8 @@ export function TasksPageClient() {
     defaultMode: 'list',
     availableModes: TASK_VIEW_MODES,
   });
-  const isBoardMode = isDesktopTaskLayout && viewMode === 'board';
+  const viewMode = isDesktopTaskLayout ? preferredViewMode : 'list';
+  const isBoardMode = viewMode === 'board';
   const profileId = selectedProfile?.id;
 
   useIsomorphicLayoutEffect(() => {
@@ -1572,6 +1578,20 @@ export function TasksPageClient() {
   const showTaskDocumentPane =
     !shouldPrioritizeRightPanel &&
     ((isDesktopTaskLayout && viewMode !== 'board') || Boolean(selectedTask));
+  useIsomorphicLayoutEffect(() => {
+    const opener = mobileTaskOpenerRef.current;
+    if (!opener) return;
+    if (isDesktopTaskLayout) {
+      mobileTaskOpenerRef.current = null;
+    } else if (showTaskDocumentPane) {
+      mobileTaskBackButtonRef.current?.focus();
+    } else if (!selectedTaskId) {
+      mobileTaskOpenerRef.current = null;
+      if (opener.isConnected && document.activeElement === document.body) {
+        opener.focus({ preventScroll: true });
+      }
+    }
+  }, [isDesktopTaskLayout, selectedTaskId, showTaskDocumentPane]);
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
@@ -1739,7 +1759,7 @@ export function TasksPageClient() {
   }, []);
 
   const openTaskDocument = useCallback(
-    (task: TaskView) => {
+    (task: TaskView, mobileOpener?: HTMLButtonElement) => {
       if (
         selectedTaskEditorId &&
         task.id !== selectedTaskEditorId &&
@@ -1753,6 +1773,7 @@ export function TasksPageClient() {
       if (!canShowTaskDocumentAlongsideReleaseSidebar) {
         setSelectedReleaseId(null);
       }
+      if (mobileOpener) mobileTaskOpenerRef.current = mobileOpener;
       setSelectedTaskId(task.id);
     },
     [
@@ -2347,6 +2368,7 @@ export function TasksPageClient() {
             onClearFilters={clearFilters}
             onCreateTask={() => setHeaderMode('create')}
             viewMode={viewMode}
+            showBoardOptions={isDesktopTaskLayout}
             onViewModeChange={setViewMode}
             showCancelledColumn={showCancelledColumn}
             onShowCancelledColumnChange={setShowCancelledColumn}
@@ -2482,6 +2504,7 @@ export function TasksPageClient() {
                       setEditorSaveStatus('idle');
                     }}
                     onClose={closeTaskDocument}
+                    backButtonRef={mobileTaskBackButtonRef}
                     onOpenRelease={openReleaseSidebar}
                     onUpdateStatus={(taskId, status) =>
                       updateTaskField(taskId, { status })
