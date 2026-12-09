@@ -430,6 +430,38 @@
       "linearIssue": "JOV-8847"
     },
     {
+      "path": "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2ClaimSection.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2CroppedShot.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2Headline.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2SectionShell.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
+      "path": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
+      "linearIssue": "JOV-17142"
+    },
+    {
       "path": "apps/web/components/jovie/components/artist-provider.tsx",
       "linearIssue": "JOV-8847"
     },
