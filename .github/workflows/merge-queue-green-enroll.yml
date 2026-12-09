@@ -487,7 +487,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft baseRefName headRefOid mergeStateStatus
+                      id number state isDraft baseRefName headRefName headRefOid mergeStateStatus
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }

@@ -258,7 +258,14 @@ Green Enroll appends entries through native admission. Ordinary product PRs stay
 FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
 `jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
 `MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
-head, main-red revert exempt from the cap). Green Enroll warns and saves a
+head, main-red revert exempt from the cap). Company-guards pin bumps
+(`compounding/ci-pin-*`, `chore(ci): bump company guards pin`) sort ahead of
+other compounding PRs, may jump even when the hourly compounding cap is full, and
+the lanes backstop dispatches Green Enroll with `compounding_jump` after five
+minutes if they stay CLEAN and unqueued. While a green in-flight bump exists,
+pull_request pin drift may defer on non-bump heads
+(`scripts/company-guards/pin-drift-inflight-grace.mjs`); merge_group still
+requires the landed pin. Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
