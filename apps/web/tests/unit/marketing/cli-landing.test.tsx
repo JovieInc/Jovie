@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import CliPage from '@/app/(marketing)/cli/page';
 import {
@@ -72,7 +72,7 @@ describe('CLI landing page', () => {
     expect(pageText).toContain('Give Jovie to an agent');
 
     for (const item of CLI_DOCUMENTED_COMMANDS) {
-      expect(screen.getAllByText(item.command).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(item.command)).toHaveLength(1);
       expect(screen.getByText(item.request)).toBeVisible();
     }
 
@@ -174,7 +174,7 @@ describe('CLI landing page', () => {
     const packageRoot = resolve(process.cwd(), '../../packages/jovie-cli');
     const read = (file: string) =>
       readFileSync(resolve(packageRoot, 'src', file), 'utf8');
-    const cliSource = `${read('cli.ts')}\n${read('commands.ts')}`;
+    const cliSource = `${read('cli.ts')}\n${read('commands.ts')}\n${read('cli-usage.ts')}`;
     const clientSource = read('client.ts');
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       const words = item.command
@@ -216,15 +216,12 @@ describe('CLI landing page', () => {
     expect(nodeFaq?.answer).toContain('published package engines field');
   });
 
-  it('keeps every scrollable command block reachable by keyboard', () => {
+  it('lists each documented command exactly once in CLI Reference', () => {
     render(<CliLandingPage />);
-    const blocks = document.querySelectorAll('article pre');
-    expect(blocks.length).toBeGreaterThan(0);
-    for (const block of blocks) {
-      const scroller = block.closest('section');
-      expect(scroller).toHaveAttribute('tabindex', '0');
-      expect(scroller?.getAttribute('aria-label')).toMatch(/ command$/);
-      expect(scroller?.className).toContain('overflow-x-auto');
+    const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    for (const item of CLI_DOCUMENTED_COMMANDS) {
+      expect(within(reference).getAllByText(item.command)).toHaveLength(1);
     }
+    expect(screen.queryByRole('article')).toBeNull();
   });
 });
