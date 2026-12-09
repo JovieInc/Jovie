@@ -391,9 +391,7 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(job?.needs).toBeUndefined();
     const gate = parsedCi.jobs['ci-golden-path']?.if ?? '';
     expect(gate).toContain("github.event_name == 'workflow_dispatch'");
-    expect(gate).toContain(
-      "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    );
+    expect(gate).not.toContain("github.event_name == 'push'");
     expect(gate).not.toContain('neon-db');
     expect(gate).not.toContain("'merge_group'");
     const report = ci.slice(ci.indexOf('  ci-golden-path-report:'));

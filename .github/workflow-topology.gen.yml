@@ -712,7 +712,6 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - push
       - workflow_dispatch
     terminalReceipt: job:ci-golden-path-report
     jobCount: 2
@@ -1070,7 +1069,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - push
+      - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report
     jobCount: 4
@@ -2015,6 +2014,7 @@ nodes:
       - Component Certificate
     triggeringStateTransition:
       - push
+      - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-scheduled-failure
     jobCount: 6

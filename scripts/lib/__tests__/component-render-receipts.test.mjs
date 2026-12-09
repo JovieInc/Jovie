@@ -119,13 +119,15 @@ describe('render input refresh eligibility', () => {
           .replace(/\u0002/g, '.*') +
         '$'
     );
-  const eligible = path =>
+  const pushEligible = path =>
     workflow.on.push.paths.reduce((match, pattern) => {
       const excluded = pattern.startsWith('!');
       return glob(excluded ? pattern.slice(1) : pattern).test(path)
         ? !excluded
         : match;
     }, false);
+  const eligible = path =>
+    storyEvidenceEligibility([path]).render || pushEligible(path);
   it.each([
     ['apps/web/components/Widget.tsx', 'apps/web/lib/Widget.tsx', true],
     ['apps/web/lib/palette.ts', 'apps/web/tests/palette.ts', false],
