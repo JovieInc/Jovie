@@ -85,6 +85,55 @@ exit "$CHILD_EXIT"
   }
 }
 
+const STORYBOOK_SURFACE_MATRIX_SOURCE = readFileSync(
+  join(repoRoot, 'scripts/ci/storybook-surface-matrix.mjs'),
+  'utf8'
+);
+const SOURCE_VALIDATION_WORKFLOW = readFileSync(
+  join(repoRoot, '.github/workflows/source-validation.yml'),
+  'utf8'
+);
+
+describe('shared Storybook surface matrix runner', () => {
+  it('runs extension, ingest, and Worker checks from the matrix script', () => {
+    for (const check of [
+      '@jovie/extension typecheck',
+      '@jovie/extension test',
+      '@jovie/extension build',
+      '@jovie/observability-ingest typecheck',
+      '@jovie/observability-ingest test',
+    ]) {
+      expect(STORYBOOK_SURFACE_MATRIX_SOURCE).toContain(
+        `pnpm --filter ${check}`
+      );
+    }
+  });
+
+  it('invokes the matrix runner from MQ CI and PR source validation', () => {
+    expect(
+      readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8')
+    ).toContain('node scripts/ci/storybook-surface-matrix.mjs');
+    expect(SOURCE_VALIDATION_WORKFLOW).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
+    );
+  });
+
+  it('runs certification before geometry Playwright inside the matrix runner', () => {
+    const certification = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
+      'component-merge-group-storybook-cert.mjs'
+    );
+    const geometry = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
+      'pnpm exec playwright test',
+      certification
+    );
+    expect(STORYBOOK_SURFACE_MATRIX_SOURCE).not.toContain(
+      'component-merge-group-storybook-cert.mjs" || true'
+    );
+    expect(certification).toBeGreaterThanOrEqual(0);
+    expect(geometry).toBeGreaterThan(certification);
+  });
+});
+
 describe('combined-head Storybook certification deduplication', () => {
   it('keeps exactly the pre-shard browser spec union', () => {
     expect(matrixStep.run).toContain(
