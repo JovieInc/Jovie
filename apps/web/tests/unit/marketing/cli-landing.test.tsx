@@ -174,7 +174,7 @@ describe('CLI landing page', () => {
     const packageRoot = resolve(process.cwd(), '../../packages/jovie-cli');
     const read = (file: string) =>
       readFileSync(resolve(packageRoot, 'src', file), 'utf8');
-    const cliSource = `${read('cli.ts')}\n${read('commands.ts')}`;
+    const cliSource = `${read('cli.ts')}\n${read('commands.ts')}\n${read('cli-usage.ts')}`;
     const clientSource = read('client.ts');
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       const words = item.command

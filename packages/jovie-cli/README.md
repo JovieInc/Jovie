@@ -94,6 +94,21 @@ jovie music resolve "Take Me Over" --kind track --artist "Tim White" --json
 jovie music resolve 123456789012 --kind album --json
 ```
 
+### Batch mode
+
+`link` and `music resolve` read many inputs and print one JSON line per input,
+in input order:
+
+```sh
+jovie link --batch < inputs.txt          # one input per line on stdin
+jovie music resolve --input inputs.txt   # or a file; - means stdin
+```
+
+Each line is `{"index":0,"input":"USRC17607839","ok":true,"result":{...}}`, or
+`"ok":false` with the `--json` error object. Identical inputs share one request,
+at most 3 run at once (`--concurrency 1-8`), and a 429 pauses the whole batch
+for its `Retry-After`. Exit code is `0` when every line succeeded, else `1`.
+
 `creator lookup` is read-only and never creates or changes a Jovie profile.
 When a public Jovie profile already holds that channel (matched by channel
 identity, not a username guess), the response is
