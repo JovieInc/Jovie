@@ -235,6 +235,7 @@ describe('SettingsProfileSection behaviour', () => {
     );
     const highlights = screen.getByLabelText('Career highlights');
     expect(highlights.tagName).toBe('TEXTAREA');
+    expect(highlights).toHaveAttribute('rows', '4');
     await user.type(highlights, 'Radio play');
     expect(screen.getByText('10/2000')).toBeInTheDocument();
     await expectNoA11yViolations(container);
