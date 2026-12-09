@@ -126,7 +126,6 @@
       ".github/workflows/ovie-summer-canary.yml": 1,
       ".github/workflows/postdeploy-probes.yml": 1,
       ".github/workflows/pr-conflict-handler.yml": 2,
-      ".github/workflows/pr-remediation-swarm.yml": 3,
       ".github/workflows/pr-size-guard-label-override.yml": 1,
       ".github/workflows/pr-size-guard.yml": 2,
       ".github/workflows/production-continuity.yml": 1,
