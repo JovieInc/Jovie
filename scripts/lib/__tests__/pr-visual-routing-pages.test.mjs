@@ -185,9 +185,10 @@ test('the shared toolbar search captures the real Work toolbar', () => {
 test('people-table consumers require their actual loaded and loading presentations', () => {
   const root = 'apps/web/components/features/dashboard/organisms/';
   for (const [file, routes] of [
+    ['contacts-table/ContactsTable.tsx', ['/app/contacts']],
     [
-      'contacts-table/ContactsTable.tsx',
-      ['/app/contacts', '/demo/audience?capture=contacts-loading'],
+      'contacts-table/ContactsTable.stories.tsx',
+      ['/demo/audience?capture=contacts-loading'],
     ],
     [
       'contacts-table/ContactsTableSkeleton.tsx',
