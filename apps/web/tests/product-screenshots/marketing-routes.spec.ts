@@ -23,7 +23,7 @@ import { resolveScreenshotSourceGitSha } from './source-provenance';
 
 const MOBILE_CODE_EXAMPLES: Readonly<Record<string, RegExp>> = {
   '/developers': /RateLimit-Policy: "public-artist"/,
-  '/cli': /import \{ fetchArtist \}/,
+  '/cli': /npx -y @jovie\/cli link USRC17607839/,
 };
 
 const sourceGitSha = resolveScreenshotSourceGitSha();

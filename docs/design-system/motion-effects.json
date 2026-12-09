@@ -129,6 +129,21 @@
         "fpsCap": null,
         "pausesOffscreen": false
       }
+    },
+    {
+      "id": "cli-link-demo",
+      "summary": "Click-to-play terminal recording for jovie link on /cli; poster is the static fallback.",
+      "files": ["apps/web/components/marketing/CliLinkDemoPlayer.tsx"],
+      "fallback": "poster",
+      "reducedMotion": {
+        "marker": "prefers-reduced-motion",
+        "requiredIn": ["apps/web/components/marketing/CliLinkDemoPlayer.tsx"]
+      },
+      "budget": {
+        "gzipBytes": 2048,
+        "fpsCap": null,
+        "pausesOffscreen": false
+      }
     }
   ]
 }
