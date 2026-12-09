@@ -48,11 +48,6 @@
       "reason": "the canonical fleet-gate receipt lives on the gem host; reads env files under $HOME/.config"
     },
     {
-      "workflow": "hermes-cli-worker.yml",
-      "job": "*",
-      "reason": "runs the Hermes CLI installed on the gem host"
-    },
-    {
       "workflow": "lane-fix-relay.yml",
       "job": "wake-red",
       "reason": "a red check writes the lane host wake file so fix-now starts without waiting for the lanes timer"

@@ -12,10 +12,9 @@ judge as the metric once it exists; until then this is the closest signal to
 ## How it runs
 
 1. The `homepage-buyer-pair` workflow (GitHub registration disabled manually;
-   source deleted 2026-12-09 by D5, see git history at
-   `.github/workflows/homepage-buyer-pair.yml`) ran on a push to `main` that
-   touches homepage source, or on dispatch. Restoring it means restoring that
-   file and re-enabling the registration.
+   its source was deleted 2026-12-09 by D5, recoverable from git history) ran on
+   a push to `main` that touches homepage source, or on dispatch. Restoring it
+   means restoring the deleted file and re-enabling the registration.
 2. It builds the merged homepage with mock env (the same env CI's homepage
    visual compare uses), serves it on localhost, and
    `scripts/buyer-eval/homepage-capture.mjs` takes a desktop and a phone
