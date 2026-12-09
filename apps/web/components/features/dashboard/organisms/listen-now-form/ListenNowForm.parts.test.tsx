@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AdditionalLinkRow, PrimaryDspRow } from './ListenNowForm.parts';
@@ -77,5 +78,37 @@ describe('AdditionalLinkRow', () => {
     await user.click(screen.getByRole('button', { name: 'Remove SoundCloud' }));
     expect(onRemove).toHaveBeenCalled();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('ListenNowForm parts input retention', () => {
+  it('keeps the typed DSP URL through a parent re-render, blur and Escape', async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [value, setValue] = React.useState('');
+      return (
+        <PrimaryDspRow
+          platformId='spotify'
+          icon='spotify'
+          label='Spotify'
+          value={value}
+          placeholder='paste'
+          onChange={setValue}
+          onBlur={vi.fn()}
+        />
+      );
+    }
+
+    const { rerender } = render(<Harness />);
+    const input = screen.getByLabelText('Spotify URL');
+    await user.type(input, 'https://open.spotify.com/artist/mina');
+    expect(input).toHaveValue('https://open.spotify.com/artist/mina');
+    expect(input).toHaveFocus();
+
+    rerender(<Harness />);
+    expect(input).toHaveValue('https://open.spotify.com/artist/mina');
+    expect(input).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(input).toHaveValue('https://open.spotify.com/artist/mina');
   });
 });
