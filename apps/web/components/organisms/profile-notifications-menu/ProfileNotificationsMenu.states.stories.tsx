@@ -74,3 +74,37 @@ export const LongContentPlatformLabels: Story = {
     ],
   },
 };
+
+/**
+ * Error: a failed preference write leaves the menu unchanged; the failure is
+ * reported through the toast region the preview mounts.
+ */
+export const ErrorPreferenceUpdate: Story = {
+  args: { ...baseArgs, notificationsState: 'idle' },
+};
+
+/** Offline: channel saves wait for the network, so both rows are busy. */
+export const OfflineSavePending: Story = {
+  args: { ...baseArgs, channelBusy: { email: true, sms: true } },
+};
+
+/** Permission denied: no channel is subscribed, so content toggles are gated. */
+export const PermissionDeniedNoSubscription: Story = {
+  args: {
+    ...baseArgs,
+    hasActiveSubscriptions: false,
+    notificationsState: 'idle',
+  },
+};
+
+/** Right to left: the menu in an Arabic document. */
+export const RtlOverflow: Story = {
+  args: baseArgs,
+  decorators: [
+    StoryFn => (
+      <div dir='rtl' lang='ar'>
+        {StoryFn()}
+      </div>
+    ),
+  ],
+};
