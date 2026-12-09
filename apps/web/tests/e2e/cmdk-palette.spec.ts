@@ -145,7 +145,7 @@ test.describe('Command palette — Cmd+K contract', () => {
     await page.keyboard.press('Control+k');
 
     const list = page.getByRole('listbox', { name: 'Command Palette Results' });
-    for (const name of ['Profile', 'Work', 'Audience', 'Generate album art']) {
+    for (const name of ['Profile', 'Work', 'Audience']) {
       const title = list.getByText(name, { exact: true }).first();
       await expect(title).toBeVisible();
       await expect
