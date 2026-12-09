@@ -8,7 +8,7 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import { claims, requireClaim } from '@/lib/billing/offer/claims';
+import { claim, claims, requireClaim } from '@/lib/billing/offer/claims';
 import {
   ARTIST_VISIBILITY_OFFER,
   PLAN_PRICES,
@@ -239,6 +239,17 @@ export function getPublicPriceClaim(plan: PublicOfferPlan): PublicPriceClaim {
     ctaHref: getPlanCtaHref(plan),
     selfService: false,
   };
+}
+
+/**
+ * The homepage's one offer line, under the hero actions and the claim close.
+ * The homepage serves word-of-mouth visitors whose offer is matched to them
+ * elsewhere (Tim, 2026-12-06), so it only answers "what's the catch": the
+ * free plan and no card. Prices live on /pricing.
+ */
+export function getHomepageOfferLine(): string {
+  const free = getPublicPriceClaim('free');
+  return [`${free.badge}.`, claim('signup.no_card')].filter(Boolean).join(' ');
 }
 
 export function getPublicPriceClaims(): readonly PublicPriceClaim[] {

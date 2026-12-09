@@ -3,6 +3,7 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { getHomepageOfferLine } from '@/lib/billing/offer-truth';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
@@ -59,7 +60,7 @@ async function gotoHomepage(page: PlaywrightPage) {
 
 // Editorial homepage (Tim, 2026-11-03): the music-line hero, the profile and
 // releases chapters, then the claim-your-profile close into /start (Tim,
-// 2026-11-12: "Switch it"). No prices.
+// 2026-11-12: "Switch it"). No prices; the offer line says free and no card.
 test.describe('Homepage', () => {
   test.beforeEach(async ({ page }) => {
     await interceptAnalytics(page);
@@ -88,7 +89,7 @@ test.describe('Homepage', () => {
     await expect(page.getByPlaceholder('Search your name')).toHaveCount(0);
   });
 
-  test('sends every claim action to /start and shows no prices', async ({
+  test('sends every claim action to /start, says free and no card, shows no prices', async ({
     page,
   }) => {
     await expect(
@@ -104,6 +105,12 @@ test.describe('Homepage', () => {
       expect(href).toBe(getClaimProfileIntent().href);
     }
     await expect(page.locator('#homepage-claim-handle')).toHaveCount(0);
+    const offers = page.getByTestId('homepage-offer-line');
+    await expect(offers).toHaveCount(2);
+    for (const offer of await offers.all()) {
+      await expect(offer).toBeVisible();
+      await expect(offer).toHaveText(getHomepageOfferLine());
+    }
     await expect(page.locator('main')).not.toContainText(/\$\d/);
   });
 

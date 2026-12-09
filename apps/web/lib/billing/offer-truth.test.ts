@@ -9,6 +9,7 @@ import {
   formatPublicPriceDisplay,
   formatUsdAmount,
   getContactSalesHref,
+  getHomepageOfferLine,
   getMaxOfferBadge,
   getMaxOfferStatus,
   getPaidPlanPriceUsd,
@@ -167,5 +168,14 @@ describe('Artist Visibility offer contract', () => {
     });
     expect(getPlanCtaHref('max')).toBe(getContactSalesHref());
     expect(hasPublicAnnualOffer()).toBe(false);
+  });
+});
+
+describe('homepage offer line', () => {
+  it('states the free plan and no card, with no price', () => {
+    const line = getHomepageOfferLine();
+    expect(line).toBe('Free forever. No credit card needed.');
+    expect(line.startsWith(getPublicPriceClaim('free').badge)).toBe(true);
+    expect(line).not.toMatch(/\$\s?\d|\/mo\b|\d+-day/);
   });
 });
