@@ -18,7 +18,8 @@ const { load } = createRequire(import.meta.url)('js-yaml');
 const root = resolve(import.meta.dirname, '../../..');
 const WIRED = [
   ['lane-fix-relay.yml', ['rerun-unacquired', 'relay']],
-  ['fleet-rules-evidence.yml', ['evidence', 'rerun']],
+  ['fleet-rules-evidence.yml', ['evidence']],
+  ['fleet-rules-ready-rerun.yml', ['rerun-ready', 'recover']],
 ];
 
 function stepsOf(file, job) {
