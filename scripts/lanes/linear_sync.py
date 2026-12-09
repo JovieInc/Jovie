@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from atomic_state import atomic_write_text
+from linear_sync_relations import ensure_blocked_by, mirror_blocked_by_fields, RELATIONS_GRAPHQL
 
 TEAMS = ("JOV", "LYB")
 SYNC_PAGES = 20   # incremental pages per team per tick (1000 rows); the wall budget below ends it sooner
@@ -52,7 +53,7 @@ def require_owner(state: Path, issue_id: str, target: str, owner: str | None) ->
     if target in STARTED and not owner and claim_status(state, issue_id) != "active":
         raise StartedWithoutOwner(f"{target} for {issue_id} without a live owner")
 ROW = ("id identifier title description priority createdAt updatedAt state{name type} parent{id} "
-       "labels(first:25){pageInfo{hasNextPage} nodes{name}}")
+       "labels(first:25){pageInfo{hasNextPage} nodes{name}} " + RELATIONS_GRAPHQL)
 # Newest change first: an Urgent or just-updated issue reaches the mirror in the first page, not the last.
 SYNC_QUERY = ('query($team:String!,$since:DateTimeOrDuration!,$after:String){issues(first:50,after:$after,orderBy:updatedAt,'
               'filter:{team:{key:{eq:$team}},updatedAt:{gte:$since}}){pageInfo{hasNextPage endCursor} nodes{'
@@ -130,6 +131,7 @@ def normalize(node) -> dict | None:
             "createdAt": node["createdAt"], "updatedAt": node["updatedAt"],
             "state": state["name"], "stateType": state.get("type") or "",
             "parentId": (node.get("parent") or {}).get("id"), "labels": names,
+            **mirror_blocked_by_fields(node),
             # A truncated label list could hide a hold or sensitive label: never dispatchable.
             "labelsComplete": (labels.get("pageInfo") or {}).get("hasNextPage") is False
                               and len(names) == len(labels["nodes"])}
@@ -434,7 +436,12 @@ def _deliver_create(state: Path, linear, entry: dict) -> str:
     parent = (linear.gql(CHILDREN_QUERY, {"id": entry["issueId"]}) or {}).get("issue")
     if not isinstance(parent, dict):
         return "remote-missing"
-    if any(node.get("title") == payload["title"] for node in (parent.get("children") or {}).get("nodes") or []):
+    existing = next((node for node in (parent.get("children") or {}).get("nodes") or []
+                     if node.get("title") == payload["title"]), None)
+    if existing and isinstance(existing.get("id"), str):
+        blocked = payload.get("blockedBy") or []
+        if isinstance(blocked, list) and blocked:
+            ensure_blocked_by(linear, existing["id"], [str(item) for item in blocked])
         return "already"
     team = parent["team"]
     backlog = next((n["id"] for n in team["states"]["nodes"] if n["name"] == "Backlog"), None)
@@ -455,6 +462,11 @@ def _deliver_create(state: Path, linear, entry: dict) -> str:
         "labelIds": label_ids}}) or {}).get("issueCreate") or {}
     if result.get("success") is not True:
         raise RuntimeError("create not confirmed")
+    child = result.get("issue") or {}
+    child_id = child.get("id")
+    blocked = payload.get("blockedBy") or []
+    if isinstance(child_id, str) and isinstance(blocked, list):
+        ensure_blocked_by(linear, child_id, [str(item) for item in blocked])
     return "created"
 
 
@@ -527,61 +539,6 @@ def tick(state: Path, linear, admit, transient=(), teams=TEAMS) -> dict:
     return report
 
 
-def _read_loose(path: Path) -> dict:
-    try:
-        data = json.loads(path.read_text())
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def status(state: Path, now: float | None = None) -> dict:
-    """Mirror age and outbox depth for lanes-status, the HUD and the doctor."""
-    now = time.time() if now is None else now
-    mirrors = {}
-    for team in TEAMS:
-        data = _read(mirror_path(state, team), MIRROR)
-        synced = data.get("syncedAt")
-        mirrors[team] = {"rows": len(data.get("issues") or {}), "todo": len(todo(state, team)),
-                         "ageS": round(now - synced) if type(synced) in (int, float) else None,
-                         "filling": bool((data.get("resume") or {}).get("fill")) or not data.get("cursor")}
-    outbox = _read(_outbox_path(state), OUTBOX)
-    entries = outbox.get("entries") or []
-    oldest = min((entry.get("enqueuedAt") or now for entry in entries), default=None)
-    claims = _claims(state)
-    backlog = {}
-    for team in TEAMS:
-        row = _read_loose(Path(state) / "refill" / f"{team}.json")
-        if row:
-            backlog[team] = {key: row.get(key) for key in ("todo", "target", "backlog", "ready", "readyAgeDaysP50",
-                                                           "readyAgeDaysP95", "deficitSince", "alarm", "at")}
-    return {"mirror": mirrors, "backlog": backlog,
-            "outbox": {"depth": len(entries), "oldestAgeS": round(now - oldest) if oldest else None,
-                       "dead": len(outbox.get("dead") or [])},
-            "claims": {"active": sum(1 for row in claims.values() if row.get("status") == "active"),
-                       "superseded": sum(1 for row in claims.values() if row.get("status") == "superseded")}}
-
-
-def alerts(view: dict) -> dict[str, str]:
-    """Doctor alerts keyed for stable conditions. Observability only: never a dispatch gate."""
-    found = {}
-    for team, row in (view.get("mirror") or {}).items():
-        if row.get("ageS") is not None and row["ageS"] > STALE_ALERT_S:
-            found[f"linear-mirror-stale:{team}"] = (f"Linear mirror {team} last synced {row['ageS'] // 3600}h ago; "
-                                                    "dispatch continues from it")
-    for team, row in (view.get("backlog") or {}).items():
-        if row.get("alarm"):
-            found[f"backlog-ready-idle:{team}"] = (f"{team}: {row.get('ready')} agent-ready in Backlog while Todo is "
-                                                   f"{row.get('todo')} of {row.get('target')} since the deficit opened")
-    outbox = view.get("outbox") or {}
-    if (outbox.get("oldestAgeS") or 0) > OUTBOX_ALERT_S:
-        found["linear-outbox-stale"] = (f"Linear outbox: {outbox['depth']} writes waiting, "
-                                        f"oldest {outbox['oldestAgeS'] // 60}m")
-    if outbox.get("dead"):
-        found["linear-outbox-dead"] = f"Linear outbox: {outbox['dead']} writes dead-lettered after {DEAD_AFTER} attempts"
-    return found
-
-
 class Outboxed:
     """The Linear client with lane writes routed through the outbox. Reads pass through."""
 
@@ -607,3 +564,13 @@ class Outboxed:
 
     def label(self, issue_id: str, name: str) -> None:
         enqueue(self._state, "label", issue_id, body=name)
+
+
+def status(state: Path, now: float | None = None) -> dict:
+    from linear_sync_status import status as mirror_status
+    return mirror_status(state, now)
+
+
+def alerts(view: dict) -> dict[str, str]:
+    from linear_sync_status import alerts as mirror_alerts
+    return mirror_alerts(view)

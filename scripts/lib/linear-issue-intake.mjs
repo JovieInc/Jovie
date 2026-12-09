@@ -322,6 +322,8 @@ export async function findLinearLabelId({
   return { ok: true, id };
 }
 
+export { ensureIssueBlockedByRelations } from './linear-issue-relations.mjs';
+
 // Dedup by fingerprint in the title or the remediation:<fingerprint> label.
 export async function upsertLinearIssueByTitleFingerprint({
   fingerprint,
@@ -344,6 +346,7 @@ export async function upsertLinearIssueByTitleFingerprint({
   reopenTerminal = undefined,
   preserveOpenState = false,
   labelKey = null,
+  blockedByIdentifiers = [],
   apiKey = process.env.LINEAR_API_KEY,
   fetchImpl = fetch,
 }) {
@@ -538,10 +541,23 @@ export async function upsertLinearIssueByTitleFingerprint({
         body: created.raw,
       };
     }
+    const issueId = created.data.issueCreate.issue?.id ?? null;
+    if (issueId && blockedByIdentifiers?.length) {
+      const { ensureIssueBlockedByRelations } = await import(
+        './linear-issue-relations.mjs'
+      );
+      const relations = await ensureIssueBlockedByRelations({
+        issueId,
+        blockedByIdentifiers,
+        apiKey,
+        fetchImpl,
+      });
+      if (!relations.ok) return relations;
+    }
     return {
       ok: true,
       action: 'created',
-      id: created.data.issueCreate.issue?.id ?? null,
+      id: issueId,
       identifier: created.data.issueCreate.issue?.identifier ?? null,
       url: created.data.issueCreate.issue?.url ?? null,
     };

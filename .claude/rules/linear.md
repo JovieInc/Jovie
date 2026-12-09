@@ -46,9 +46,13 @@ check refuses the request or is unavailable. Confirm the team is enrolled in the
 ## Issue Gating
 
 <!-- EVENT 2026-10-29: agent-ready retired -->
+Triage defect (JOV-17145): a Todo or Backlog issue that says it waits in prose (`starts after`,
+`wait until`, `starts when`, `once … merges`) without a matching Linear **blockedBy** relation must be
+split or related before it is treated as healthy intake. See [issue-filing-slices](../../docs/agents/issue-filing-slices.md).
+
 `agent-ready` is retired as an admission requirement, like `tim-hold` before it. Backlog admission
 computes readiness from what matters: a spec of at least 200 characters with acceptance criteria (or a
-Done section), no machine hold label or hold text, no open blocker, no red-line or sensitive text. A missing
+Done section), no machine hold label or hold text, no open **blockedBy** blocker, no red-line or sensitive text. A missing
 spec is drafted by Summer (Proposed spec section). Summer's rank, priority, the per-tick admission cap and
 WIP limits are unchanged. The label is still accepted and some intake still writes it; nothing may require
 it. Do not add it by hand to make an issue admissible, and do not write new code that reads it as a gate.

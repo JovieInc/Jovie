@@ -42,7 +42,7 @@ import fleet_ledger  # noqa: E402  (claim ledger view, ready-work recorder)
 import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
-import linear_sync, urgent_sla, work_lane  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure)
+import blocked_by_hygiene, linear_sync, linear_sync_status, urgent_sla, work_lane  # noqa: E402
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
@@ -650,7 +650,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
             {"inventoryBytes": getattr(lane, "REPAIR_INVENTORY_MAX_BYTES", 16 * 1024 * 1024)},
             fetch_remote=not os.environ.get("LANES_SELFTEST")),
         "linearError": linear_error, "linearSkipped": linear_skipped, "githubRemaining": github,
-        "linearSync": {**linear_sync.status(state, now), "urgentSla": urgent_sla.view(state)},
+        "linearSync": {**linear_sync_status.status(state, now), "urgentSla": urgent_sla.view(state)},
         # Per-lane queue age, throughput and blocked count (Tim 2026-11-22): a stuck lane shows up here.
         "laneMetrics": work_lane.view(state),
         "publicFeed": read_json(state / "public-feed-sizes.json", {}),
@@ -1290,7 +1290,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
                 continue
             alerts[f"pr-inventory-unavailable:{name}"] = (
                 f"{name} new-issue PR budget unknown: {budget.get('error') or 'incomplete read'}; new claims deferred")
-    alerts.update({**linear_sync.alerts(obs.get("linearSync") or {}), **urgent_sla.alerts(obs.get("linearSync") or {}),
+    alerts.update({**linear_sync_status.alerts(obs.get("linearSync") or {}), **urgent_sla.alerts(obs.get("linearSync") or {}),
                    **work_lane.alerts(obs.get("laneMetrics") or {})})
     gaps = alert_issue_gaps(dict(alerts), ((previous or {}).get("issues") or {}), time.time())
     if gaps:
@@ -2646,6 +2646,7 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
         return doctor_sweep_hold.note(linear, lane.HOST, host.state, time.time(), text,
                                       doctor_sweep_hold.names(obs.get("sweepSecretHeld")))
     result = reconcile(alerts, previous, tracker, obs["now"], conditions, sweep_delivery=sweep_delivery)
+    blocked_by_hygiene.attach_doctor_result(host, tracker, result)
     try:  # incident stage events (detected, filed, cleared); a lost row only drops a sample
         stage_events.journal_incidents(host.state, previous, result, lane.HOST, obs["now"])
     except Exception:  # noqa: BLE001

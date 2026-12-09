@@ -16,7 +16,7 @@ BAR = """An issue is AGENT-READY only if ALL hold:
 1. Scope: one reviewable PR (small/medium). Not an epic, program, research spike, or multi-PR roadmap.
 2. Acceptance: there are concrete, checkable outcomes a CI test, typecheck, script or repo diff can prove.
 3. No human gate: it does not need Tim's taste/product/pricing/medical-claims decision, real credentials or secrets, device/runtime/production observation, outbound messages to real people, or an external account action.
-4. No unresolved blocker: it does not wait on another open issue, an approval, or an external event.
+4. No unresolved blocker: any wait on another issue uses a Linear blockedBy relation (prose alone is a defect); no approval or external event gate.
 5. Safe to start from the text alone: no missing information an engineer would have to ask a human for.
 Be conservative: when unsure, answer not_ready and name exactly what is missing."""
 

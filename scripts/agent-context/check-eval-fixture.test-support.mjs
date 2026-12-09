@@ -59,6 +59,10 @@ export function checkEvalFixture(t) {
     mkdirSync(dirname(resolve(dir, shard)), { recursive: true });
     writeFileSync(resolve(dir, shard), readFileSync(resolve(root, shard)));
   }
+  for (const linked of ['docs/agents/issue-filing-slices.md']) {
+    mkdirSync(dirname(resolve(dir, linked)), { recursive: true });
+    writeFileSync(resolve(dir, linked), readFileSync(resolve(root, linked)));
+  }
   return dir;
 }
 

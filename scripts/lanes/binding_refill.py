@@ -49,9 +49,7 @@ ALARM_AFTER_S = 900      # ready Backlog work with Todo below target for this lo
 GROOM_KEEP = 25
 MIN_DESCRIPTION = 200
 ACCEPTANCE = re.compile(r"(?i)acceptance|accept\b|\bverif(?:y|ication)\b|required outcome|definition of done|\bdone bar\b|(?:^|\n)#+[ \t]*done\b")
-# "Blocked by LYB-12", "Sequencing: after LYB-138", "depends on LYB-9": an open referenced issue blocks.
-BLOCKER = re.compile(r"(?i)(?:blocked by|depends on|waits? (?:on|for)|sequencing[:*\s]*(?:\w+\s+)?after|gate:?\s*blocked by)"
-                     r"[^\n]{0,80}?\b([A-Z]{2,5}-\d+)\b")
+import issue_filing_slices as issue_filing_slices  # noqa: E402
 HOLD_TEXT = re.compile(r"(?i)after (?:the )?1\.\d\.\d (?:submission|submit)|backlog until|tim(?:'s)? (?:call|decision)")
 SEATS_FILE = "autoscale.json"
 
@@ -89,9 +87,8 @@ def skip_reason(row: dict, open_ids: set[str], excluded: frozenset[str], red_lin
         return "no-acceptance-criteria"
     if HOLD_TEXT.search(description):
         return "held-by-text"
-    for match in BLOCKER.finditer(description):
-        if match.group(1) != row.get("identifier") and match.group(1) in open_ids:
-            return f"blocked-by:{match.group(1)}"
+    for ident in issue_filing_slices.open_blocked_by(row, open_ids):
+        return f"blocked-by:{ident}"
     if red_line(row):
         return "sensitive-text"
     return None
