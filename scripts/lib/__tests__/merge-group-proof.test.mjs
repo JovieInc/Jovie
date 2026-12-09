@@ -17,13 +17,13 @@ const job = (name, conclusion = 'success') => ({
 });
 
 // Merge-group run 46237738967 (bb57c3f2): PR Ready passed, so the queue
-// merged it, but Lighthouse (dashboard gate) and Storybook Surface Matrix
-// failed, the run concluded failure, and main reran the whole suite.
+// merged it, but Storybook Surface Matrix failed, the run concluded failure,
+// and main reran the whole suite. Lighthouse (dashboard gate) is post-merge
+// on main (JOV-17045), not a merge-group job.
 const queueJobs = (...extra) => [
   job('PR Ready'),
   job(mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_FULL)),
   job('Unit Tests'),
-  job('Lighthouse (dashboard gate)', 'failure'),
   job('Storybook Surface Matrix (combined) (1)', 'failure'),
   ...extra,
 ];
@@ -49,7 +49,6 @@ describe('merge-group proof with advisory jobs', () => {
   it('accepts an exact queue run whose only red jobs are advisory', () => {
     expect(proves(queueJobs())).toBe(true);
     expect(advisoryQueueFailures(queueJobs())).toEqual([
-      'Lighthouse (dashboard gate)',
       'Storybook Surface Matrix (combined) (1)',
     ]);
   });
@@ -66,9 +65,9 @@ describe('merge-group proof with advisory jobs', () => {
     ).toBe(true);
   });
 
-  it('replays pending Lighthouse on queue 46834054276 without hiding required red', () => {
+  it('replays pending Storybook on queue 46834054276 without hiding required red', () => {
     const jobs = queueJobs().map(entry =>
-      entry.name === 'Lighthouse (dashboard gate)'
+      entry.name === 'Storybook Surface Matrix (combined) (1)'
         ? { ...entry, status: 'in_progress', conclusion: null }
         : entry
     );
@@ -79,10 +78,21 @@ describe('merge-group proof with advisory jobs', () => {
     };
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(true);
     expect(advisoryQueueFailures(jobs)).toContain(
-      'Lighthouse (dashboard gate)'
+      'Storybook Surface Matrix (combined) (1)'
     );
     jobs.push(job('Build + Layout (combined)', 'failure'));
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(false);
+  });
+
+  it('treats a historical Lighthouse dashboard failure as required, not advisory', () => {
+    expect(
+      proves(queueJobs(job('Lighthouse (dashboard gate)', 'failure')))
+    ).toBe(false);
+    expect(
+      advisoryQueueFailures(
+        queueJobs(job('Lighthouse (dashboard gate)', 'failure'))
+      )
+    ).toEqual(['Storybook Surface Matrix (combined) (1)']);
   });
 
   it('rejects a missing matrix shard and a non-main queue ref', () => {
@@ -160,10 +170,7 @@ describe('merge-group proof with advisory jobs', () => {
       queueProven: true,
       proofRunId: RUN_ID,
       proofRunAttempt: 1,
-      advisoryFailures: [
-        'Lighthouse (dashboard gate)',
-        'Storybook Surface Matrix (combined) (1)',
-      ],
+      advisoryFailures: ['Storybook Surface Matrix (combined) (1)'],
       currentMainSha: SHA,
       disposition: 'proven',
     });
