@@ -15,6 +15,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 const mocks = vi.hoisted(() => ({
   nudgeState: 'never_trialed' as NudgeState,
   isError: false,
+  isLoading: false,
   priceLock: null as PriceLockView | null,
   onUpgrade: vi.fn(),
 }));
@@ -45,8 +46,9 @@ vi.mock('@/lib/queries/usePlanGate', async () => {
     ...actual,
     usePlanGate: () => ({
       nudgeState: mocks.nudgeState,
-      plan: 'free',
+      plan: mocks.isLoading ? null : 'free',
       isError: mocks.isError,
+      isLoading: mocks.isLoading,
     }),
   };
 });
@@ -60,6 +62,7 @@ import { SmartLinkGateBanner } from './SmartLinkGateBanner';
 afterEach(() => {
   globalThis.sessionStorage.clear();
   mocks.isError = false;
+  mocks.isLoading = false;
   mocks.priceLock = null;
 });
 
@@ -130,6 +133,16 @@ describe('SmartLinkGateBanner certificate', () => {
     render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
 
     expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('reserves the upcoming release notice while billing is being verified', () => {
+    mocks.nudgeState = 'never_trialed';
+    mocks.isLoading = true;
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
+    expect(
+      screen.getByRole('status', { name: 'Checking Subscription Availability' })
+    ).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('button')).toBeNull();
   });
 

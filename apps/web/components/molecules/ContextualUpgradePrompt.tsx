@@ -49,6 +49,7 @@ function ContextualOffer({
   readonly availability: Extract<Availability, { reason: 'upgrade_needed' }>;
   readonly children: ReactNode;
 }) {
+  const planName = OFFER.plans.pro.displayName;
   const { data } = usePricingOptionsQuery();
   const lock = data?.priceLock;
   const priceCopy = lock?.month
@@ -60,14 +61,14 @@ function ContextualOffer({
 
   return (
     <>
-      <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
-        <span>
+      <p className='mt-0.5 text-pretty text-2xs leading-snug text-secondary-token tabular-nums'>
+        <span className='tabular-nums'>
           {priceCopy ?? 'Review your subscription price before paying.'}
         </span>
         {priceCopy && <> {claim('billing.renewal')}</>}
       </p>
       {usage && (
-        <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
+        <p className='mt-0.5 text-pretty text-2xs leading-snug text-secondary-token tabular-nums'>
           {usage}
         </p>
       )}
@@ -78,8 +79,7 @@ function ContextualOffer({
           className='w-fit'
           context={{ capability, reason: availability.reason }}
         >
-          {availability.buttonLabel ??
-            `Upgrade to ${OFFER.plans.pro.displayName}`}
+          {availability.buttonLabel ?? `Upgrade to ${planName}`}
         </UpgradeButton>
         {children}
       </div>
@@ -152,15 +152,15 @@ export function ContextualUpgradePrompt({
       <div className='flex items-start gap-3 px-4 py-3'>
         {icon}
         <div className='min-w-0 flex-1'>
-          <p className='text-app font-caption text-primary-token'>
+          <p className='text-pretty text-app font-caption text-primary-token tabular-nums'>
             {'preview' in work ? work.preview : work.empty}
           </p>
-          <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
+          <p className='mt-0.5 text-pretty text-2xs leading-snug text-secondary-token'>
             {availability.reason === 'upgrade_needed'
               ? availability.benefit
               : availability.detail}
           </p>
-          <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
+          <p className='mt-0.5 text-pretty text-2xs leading-snug text-secondary-token'>
             {continuation.detail}
           </p>
           {availability.reason === 'upgrade_needed' ? (

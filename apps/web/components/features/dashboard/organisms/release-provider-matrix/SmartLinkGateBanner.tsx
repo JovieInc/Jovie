@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingSkeleton } from '@jovie/ui';
 import { Icon } from '@/components/atoms/Icon';
 import { ContextualUpgradePrompt } from '@/components/molecules/ContextualUpgradePrompt';
 import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
@@ -55,8 +56,7 @@ function UnreleasedSmartLinkPrompt({
   } = usePlanGate();
 
   if (
-    plan !== 'free' ||
-    isLoading ||
+    (plan !== null && plan !== 'free') ||
     isError ||
     isPro ||
     canAccessFutureReleases ||
@@ -66,10 +66,20 @@ function UnreleasedSmartLinkPrompt({
     return null;
   }
 
+  if (isLoading) {
+    return (
+      <LoadingSkeleton
+        height='h-56 sm:h-40'
+        label='Checking Subscription Availability'
+      />
+    );
+  }
+
   if (
-    nudgeState !== 'never_trialed' &&
-    nudgeState !== 'recently_lapsed' &&
-    nudgeState !== 'stale_lapsed'
+    plan !== 'free' ||
+    (nudgeState !== 'never_trialed' &&
+      nudgeState !== 'recently_lapsed' &&
+      nudgeState !== 'stale_lapsed')
   ) {
     return null;
   }
@@ -128,10 +138,10 @@ export function SmartLinkGateBanner(props: SmartLinkGateBannerProps) {
       <div className='flex items-start gap-3 px-4 py-3'>
         <SmartLinkGateIcon />
         <div className='min-w-0 flex-1'>
-          <p className='text-app font-caption text-primary-token'>
+          <p className='text-pretty text-app font-caption text-primary-token tabular-nums'>
             You have {props.releasedCount} smart links
           </p>
-          <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
+          <p className='mt-0.5 text-pretty text-2xs leading-snug text-secondary-token tabular-nums'>
             Need more than {props.softCap}? Request a higher limit.
           </p>
           <DrawerButton asChild tone='ghost' size='sm' className='mt-1.5 w-fit'>

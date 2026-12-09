@@ -20,13 +20,41 @@ const freeBilling: BillingStatusData = {
   trialNotificationsSent: 0,
 };
 
-function BillingStoryShell({ children }: { readonly children: ReactNode }) {
+type BillingState = 'ready' | 'loading' | 'error' | 'offline';
+
+function BillingStoryShell({
+  children,
+  billingState,
+}: {
+  readonly children: ReactNode;
+  readonly billingState: BillingState;
+}) {
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, staleTime: Infinity },
+      queries: { retry: false, retryOnMount: false, staleTime: Infinity },
     },
   });
-  queryClient.setQueryData(queryKeys.billing.status(), freeBilling);
+  const queryKey = queryKeys.billing.status();
+  if (billingState === 'ready') {
+    queryClient.setQueryData(queryKey, freeBilling);
+  } else if (billingState === 'loading') {
+    void queryClient.prefetchQuery({
+      queryKey,
+      queryFn: () => new Promise<BillingStatusData>(() => {}),
+    });
+  } else {
+    queryClient
+      .getQueryCache()
+      .build<BillingStatusData, Error>(queryClient, { queryKey })
+      .setState({
+        status: 'error',
+        error:
+          billingState === 'offline'
+            ? new TypeError('Failed to fetch billing status')
+            : new Error('Billing status is unavailable'),
+        fetchStatus: 'idle',
+      });
+  }
   queryClient.setQueryData<PricingOptionsResponse>(
     queryKeys.billing.pricingOptions(),
     {
@@ -50,8 +78,8 @@ function BillingStoryShell({ children }: { readonly children: ReactNode }) {
   );
 }
 
-const withFreeBilling: Decorator = Story => (
-  <BillingStoryShell>
+const withBilling: Decorator = (Story, { parameters }) => (
+  <BillingStoryShell billingState={parameters.billingState ?? 'ready'}>
     <Story />
   </BillingStoryShell>
 );
@@ -66,12 +94,52 @@ const meta = {
   title: 'Dashboard/Organisms/ReleaseProviderMatrix/SmartLinkGateBanner States',
   component: SmartLinkGateBanner,
   parameters: { layout: 'padded' },
-  decorators: [withFreeBilling],
+  decorators: [withBilling],
   args: { mode: 'unreleased', unreleasedCount: 3 },
 } satisfies Meta<typeof SmartLinkGateBanner>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const expectNoUpgrade: NonNullable<Story['play']> = async ({
+  canvasElement,
+}) => {
+  await expect(
+    within(canvasElement).queryByRole('complementary')
+  ).not.toBeInTheDocument();
+};
+
+export const LoadingBillingStatus: Story = {
+  parameters: { billingState: 'loading' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('status', { name: 'Checking Subscription Availability' })
+    ).toBeVisible();
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
+  },
+};
+
+export const ErrorBillingStatus: Story = {
+  parameters: { billingState: 'error' },
+  play: expectNoUpgrade,
+};
+
+export const OfflineBillingStatus: Story = {
+  parameters: { billingState: 'offline' },
+  play: expectNoUpgrade,
+};
+
+export const PartialUpcomingReleaseDetails: Story = {
+  args: { mode: 'unreleased', unreleasedCount: 1 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('You have 1 upcoming release')).toBeVisible();
+    await expect(
+      canvas.queryByText(/untitled|unknown/i)
+    ).not.toBeInTheDocument();
+  },
+};
 
 /** Long content: seven-digit counts wrap inside the narrow banner. */
 export const LongContentLargeCounts: Story = {

@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import * as React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HeaderActionsProvider,
   useOptionalHeaderActions,
@@ -575,18 +575,25 @@ describe('ReleaseProviderMatrix', () => {
   });
 
   describe('conditional rendering', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
     it('passes the upcoming release, not an already released title, to the smart link upgrade prompt', async () => {
       mockUsePlanGate.mockReturnValue({
         ...mockUsePlanGate(),
         isPro: false,
         canAccessFutureReleases: false,
       });
-      const releaseDate = new Date(Date.now() + 7 * 86_400_000).toISOString();
+      vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
       renderWithProviders(
         <ReleaseProviderMatrix
           releases={[
-            makeRelease('released'),
-            { ...makeRelease('upcoming'), releaseDate },
+            { ...makeRelease('released'), status: 'released' },
+            {
+              ...makeRelease('upcoming'),
+              status: 'scheduled',
+              releaseDate: '2026-12-16',
+            },
           ]}
           providerConfig={providerConfig}
           primaryProviders={primaryProviders}

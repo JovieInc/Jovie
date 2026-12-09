@@ -80,6 +80,22 @@ export const LongContentImportArtistName: Story = {
   },
 };
 
+export const PartialImportProgress: Story = {
+  render: () => (
+    <ReleaseImportProgressNotice
+      visible
+      artistName={null}
+      importedCount={3}
+      totalCount={0}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('3 imported')).toBeVisible();
+    await expect(canvas.queryByText(/of 0 imported/i)).not.toBeInTheDocument();
+  },
+};
+
 /** Right-to-left: the connected empty state inside an RTL document. */
 export const RtlConnectedEmpty: Story = {
   args: { canCreateManualReleases: false },
