@@ -8,7 +8,7 @@ const meta = {
     layout: 'centered',
   },
   args: {
-    label: 'Drops in 4 days',
+    label: 'Launches in 4 days',
     tone: 'soon',
   },
 } satisfies Meta<typeof DropDateChip>;

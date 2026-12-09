@@ -26,7 +26,7 @@ describe('DropDateChip', () => {
 
   it('lights up in the accent tone when tone is soon', () => {
     const { container } = render(
-      <DropDateChip label='Drops in 4 days' tone='soon' />
+      <DropDateChip label='Launches in 4 days' tone='soon' />
     );
     expect((container.firstElementChild as HTMLElement).className).toContain(
       'bg-accent/10'
@@ -50,7 +50,7 @@ describe('DropDateChip', () => {
 describe('DropDateChip accent-text token', () => {
   it('tints the soon calendar icon with accent-text and no cyan palette class', () => {
     const { container } = render(
-      <DropDateChip label='Drops in 4 days' tone='soon' />
+      <DropDateChip label='Launches in 4 days' tone='soon' />
     );
     const icon = container.querySelector('svg');
     expect(icon).toHaveClass('text-accent-text/80');

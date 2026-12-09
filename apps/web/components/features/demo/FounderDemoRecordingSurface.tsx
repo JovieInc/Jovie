@@ -30,13 +30,13 @@ You have a relevant song with them: **The Deep End**.
 
 Jovie connects that to your trance fan segment, recent Jovie Link activity, and the June Prime Day commerce window.`;
 
-const CAMPAIGN_RESPONSE = `Recommended move: run a 72-hour **The Deep End Weekend Drop**.
+const CAMPAIGN_RESPONSE = `Recommended move: run a 72-hour The Deep End Weekend Launch.
 
-Best option: **The Deep End Festival Tee**.
+Best option: The Deep End Festival Tee.
 
-Revenue path: **263 orders x $38 = $9,994**.`;
+Revenue path: 263 orders x $38 = $9,994.`;
 
-const MONITORING_RESPONSE = `I updated the Jovie Link, drafted the fan notification, created content tasks, scheduled the drop, and turned monitoring on.
+const MONITORING_RESPONSE = `I updated the Jovie Link, drafted the fan notification, created content tasks, scheduled the launch, and turned monitoring on.
 
 I'll watch clicks, purchases, replies, and fan activity after launch, then recommend the next move.`;
 
@@ -218,8 +218,8 @@ function ApprovalStatus({
       </span>
       <span>
         {activeScene === 'approval-execution'
-          ? 'Jovie is creating the weekend drop'
-          : 'Weekend drop scheduled and monitoring is on'}
+          ? 'Jovie is creating the weekend launch'
+          : 'Weekend launch scheduled and monitoring is on'}
       </span>
     </div>
   );
@@ -262,7 +262,7 @@ function RecordingChatPanel({
       <ThreadView
         thread={{
           id: 'the-deep-end-weekend-drop',
-          title: 'The Deep End Weekend Drop',
+          title: 'The Deep End Weekend Launch',
           status:
             elapsedSeconds >= 76 || elapsedSeconds < 16
               ? 'complete'
@@ -305,11 +305,11 @@ function RecordingChatPanel({
           <div className='rounded-lg bg-surface-1 p-3 text-app'>
             <div className='mb-3 text-secondary-token'>
               Approve this and I will create the campaign, update your Jovie
-              Link, draft the fan notification, schedule the drop, and monitor
+              Link, draft the fan notification, schedule the launch, and monitor
               performance.
             </div>
             <Button variant='primary' size='sm' className='w-full'>
-              Approve Drop
+              Approve Launch
             </Button>
           </div>
         ) : null}

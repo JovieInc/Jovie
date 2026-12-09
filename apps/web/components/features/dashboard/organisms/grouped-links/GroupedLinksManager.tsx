@@ -223,7 +223,7 @@ function GroupedLinksManagerInner<T extends DetectedLink = DetectedLink>({
   const voiceInputEnabled =
     publicEnv.NEXT_PUBLIC_FEATURE_VOICE_INPUT === 'true';
 
-  // Hint state for drag-and-drop validation messages
+  // Hint state for link reorder validation messages
   const [hint, setHint] = useState<string | null>(null);
 
   // Shared input section component

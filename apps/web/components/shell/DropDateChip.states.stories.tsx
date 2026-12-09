@@ -7,7 +7,7 @@ const meta = {
   title: 'Shell/DropDateChip/States',
   component: DropDateChip,
   parameters: { layout: 'centered' },
-  args: { label: 'Drops in 4 days', tone: 'soon' },
+  args: { label: 'Launches in 4 days', tone: 'soon' },
 } satisfies Meta<typeof DropDateChip>;
 
 export default meta;

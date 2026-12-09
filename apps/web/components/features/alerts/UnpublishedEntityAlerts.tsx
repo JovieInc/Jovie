@@ -88,7 +88,7 @@ export function UnpublishedEntityAlerts({
               — <span className='text-primary-token'>{entityTitle}</span>
             </>
           ) : null}
-          . Want alerts the moment it drops?
+          . Want alerts the moment it launches?
         </p>
       </div>
       <AlertGrowthLanding artist={artist} exitHref={profileHref} />

@@ -37,7 +37,7 @@ export const LongContentPage: Story = {
           (lineId, index) => (
             <p key={lineId}>
               Release plan line {index + 1}: pitch playlists, schedule the fan
-              SMS and update every service link before the drop.
+              SMS and update every service link before launch day.
             </p>
           )
         )}

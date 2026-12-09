@@ -301,7 +301,7 @@ export function LibraryFilesPanel({
       data-testid='library-attach-drop-overlay'
       data-active={isDragging ? 'true' : 'false'}
     >
-      Drop to attach
+      Upload to attach
     </div>
   );
 
@@ -370,7 +370,7 @@ export function LibraryFilesPanel({
               previewSrc={artworkUrl}
               accept={IMAGE_ACCEPT}
               disabled={disabled || !releaseId}
-              acquireLabel='Drop artwork'
+              acquireLabel='Upload artwork'
               acquireHint='JPEG, PNG, WebP, or AVIF.'
               onFile={releaseId ? handleArtworkFile : undefined}
             />
@@ -508,7 +508,7 @@ export function LibraryFilesPanel({
               Attach File
             </span>
             <span className='shrink-0 text-2xs text-quaternary-token'>
-              Drop or paste
+              Upload or paste
             </span>
             <kbd className='shrink-0 text-2xs text-tertiary-token'>⌘U</kbd>
           </button>

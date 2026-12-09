@@ -107,7 +107,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
     assignment: profilePacAssignment,
     enabled: renderMode !== 'preview',
   });
-  // Re-evaluate visibility at the release boundary so the card's "Drops in"
+  // Re-evaluate visibility at the release boundary so the card's "Launches in"
   // chrome transitions to "Out Now" when the release drops, even if the
   // page was served from a stale ISR cache.
   const now = useReleaseAwareNow(latestRelease?.releaseDate);

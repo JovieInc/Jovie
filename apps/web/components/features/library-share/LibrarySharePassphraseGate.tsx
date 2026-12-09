@@ -69,7 +69,7 @@ export function LibrarySharePassphraseGate({
           disabled={loading || passphrase.length === 0}
           className='w-full rounded-xl border border-(--linear-btn-primary-border) bg-btn-primary px-4 py-3 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:opacity-50'
         >
-          {loading ? 'Unlocking…' : 'Unlock drop'}
+          {loading ? 'Unlocking…' : 'Unlock pack'}
         </button>
       </form>
     </div>

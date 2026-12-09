@@ -274,7 +274,7 @@ export function ReleaseAudioAssetPanel({
 
       setSnippet(body.snippet);
       onSnippetSaved?.(body.snippet);
-      toast.success('Snippet saved for promo drops');
+      toast.success('Snippet saved for promo use');
     },
     [localPreviewUrl, onSnippetSaved, releaseId]
   );

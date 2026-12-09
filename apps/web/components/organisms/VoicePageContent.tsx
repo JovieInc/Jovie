@@ -19,7 +19,7 @@ export const VOICE_PAGE_STEPS = [
   },
   {
     title: 'Use it everywhere',
-    desc: 'Generate voice replies, radio drops, and promo audio directly from your Jovie dashboard or API.',
+    desc: 'Generate voice replies, radio IDs, and promo audio directly from your Jovie dashboard or API.',
   },
 ] as const;
 
@@ -38,8 +38,8 @@ export function VoicePageContent() {
         body={
           <>
             Paste a clip. We train a model that sounds exactly like you.
-            Generate promos, replies, and drops that your audience swears are
-            live. Full consent. Full control. Runs in your Jovie flows.
+            Generate promos and replies that your audience swears are live. Full
+            consent. Full control. Runs in your Jovie flows.
           </>
         }
         media={<VoiceDemoVisual />}
@@ -117,7 +117,7 @@ export function VoicePageContent() {
                 <li>Explicit opt-in recorded before any training run.</li>
                 <li>
                   Models stay private to your account until you publish a voice
-                  drop.
+                  clip.
                 </li>
                 <li>Delete or re-train anytime. No lock-in.</li>
                 <li>
