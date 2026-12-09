@@ -132,8 +132,8 @@ it('keeps pure CI measurement dependencies outside product source', () => {
       'scripts/lib/__tests__/golden-path-source-scope.test.mjs',
       'scripts/lib/golden-path-source-scope.mjs',
       'scripts/lib/merge-queue-guard.mjs',
+      'scripts/lib/shipping-slo-build-report.mjs',
       'scripts/preflight-changed.mjs',
-      'scripts/shipping-slo-report.mjs',
     ].sort()
   );
 });

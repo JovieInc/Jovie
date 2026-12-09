@@ -7,6 +7,7 @@ import {
   addLinearIssueComment,
   reopenLinearIssue,
 } from './lib/linear-issue-intake.mjs';
+import { evaluateSnapshotTrust } from './lib/shipping-slo-freshness.mjs';
 import {
   buildRankedFindingBody,
   pickRankedSloIntake,
@@ -297,6 +298,7 @@ export async function deliverReport(
     fetchImpl?: typeof fetch,
   }} */ ({})
 ) {
+  const measurementTrust = evaluateSnapshotTrust(report);
   const ranked = rankSloIntakeCandidates(report);
   const receipt = {
     schema: 'jovie-shipping-slo-delivery/v1',
@@ -305,6 +307,7 @@ export async function deliverReport(
     mode: 'ranked-one',
     runUrl,
     status: 'succeeded',
+    measurementTrust,
     ranked: ranked.map(row => ({
       metric: row.metric,
       severity: row.severity,
@@ -312,6 +315,11 @@ export async function deliverReport(
     })),
     findings: [],
   };
+  if (!measurementTrust.trustworthy) {
+    receipt.status = 'skipped';
+    receipt.skipReason = measurementTrust.reason;
+    return receipt;
+  }
   if (!ranked.length) return receipt;
 
   let openMetrics = [];

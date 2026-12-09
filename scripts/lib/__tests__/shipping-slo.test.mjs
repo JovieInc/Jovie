@@ -500,6 +500,7 @@ describe('shipping SLO intake delivery', () => {
     failure: null,
   });
   const report = (metric = 'lead_time.devin.p95') => ({
+    generatedAt: '2026-12-08T12:00:00.000Z',
     evaluation: {
       regressions: [
         { key: metric, baseline: 100, observed: 130, changeFraction: 0.3 },
