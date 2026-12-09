@@ -150,9 +150,10 @@ export function SettingsNavigation({
         variant='ghost'
         size={state === 'closed' && !isMobile ? 'icon-sm' : 'sm'}
         aria-label={signingOut ? 'Signing Out…' : 'Sign Out'}
-        className={
+        className={cn(
+          'mt-2',
           state === 'closed' && !isMobile ? 'justify-center' : 'justify-start'
-        }
+        )}
         disabled={signingOut}
         onClick={() => {
           setSigningOut(true);

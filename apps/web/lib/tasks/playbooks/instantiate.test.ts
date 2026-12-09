@@ -41,6 +41,31 @@ describe('buildPlaybookStepRows', () => {
     });
   });
 
+  it('adds a manual face approval review to the release checklist', () => {
+    const rows = buildPlaybookStepRows({
+      template: PLAYBOOK_TEMPLATES['music-release'],
+      creatorProfileId: 'profile-1',
+      targetDate: new Date('2026-11-01T00:00:00.000Z'),
+      firstTaskNumber: 1,
+      startPosition: 0,
+      releaseId: 'release-1',
+    });
+    const review = rows.find(
+      row => row.title === 'Review face approvals for release visuals'
+    );
+
+    expect(review).toMatchObject({
+      assigneeKind: 'human',
+      releaseId: 'release-1',
+      agentType: null,
+      status: 'todo',
+      dueAt: new Date('2026-10-11T00:00:00.000Z'),
+      metadata: {
+        explainerText: expect.stringContaining('pending or missing'),
+      },
+    });
+  });
+
   it('keeps the release plan metadata shape that re-anchoring relies on', () => {
     const rows = buildPlaybookStepRows({
       template: PLAYBOOK_TEMPLATES['music-release'],

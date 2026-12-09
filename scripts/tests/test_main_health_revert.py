@@ -90,7 +90,18 @@ class OpenRevertTest(unittest.TestCase):
         self.assertIn("title=revert(main-red): new tier copy (#24100)", writes[0])
         self.assertEqual(writes[1], ["api", "-X", "POST", "repos/JovieInc/Jovie/issues/25050/labels",
                                      "-f", "labels[]=compounding", "-f", "labels[]=main-red-revert"])
-        self.assertEqual(writes[2], ["workflow", "run", "merge-queue-green-enroll.yml", "-f", "pr_number=25050"])
+        self.assertEqual(
+            writes[2],
+            [
+                "workflow",
+                "run",
+                "merge-queue-green-enroll.yml",
+                "-f",
+                "pr_number=25050",
+                "-f",
+                "compounding_jump=true",
+            ],
+        )
         # Named when the red run finished (10:05Z), opened 10:09Z: inside 15 minutes.
         self.assertEqual(result["revert"]["sla"], {"withinSla": True, "lateS": 0, "opened": True})
 
@@ -140,7 +151,18 @@ class OpenRevertTest(unittest.TestCase):
         writes = fake.writes()
         self.assertFalse(any(w[:4] == ["api", "-X", "POST", "repos/JovieInc/Jovie/pulls"] for w in writes))
         self.assertEqual(writes[0][:4], ["api", "-X", "POST", "repos/JovieInc/Jovie/issues/25050/labels"])
-        self.assertEqual(writes[1], ["workflow", "run", "merge-queue-green-enroll.yml", "-f", "pr_number=25050"])
+        self.assertEqual(
+            writes[1],
+            [
+                "workflow",
+                "run",
+                "merge-queue-green-enroll.yml",
+                "-f",
+                "pr_number=25050",
+                "-f",
+                "compounding_jump=true",
+            ],
+        )
         self.assertEqual(result["revert"]["pr"], 25050)
 
 

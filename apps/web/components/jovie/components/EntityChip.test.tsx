@@ -80,6 +80,26 @@ describe('EntityChip', () => {
     expect(accent).not.toContain('geist');
   });
 
+  it('uses a kind glyph when an unavailable reference has a thumbnail', () => {
+    fastRender(
+      <EntityChip
+        data={{
+          kind: 'release',
+          id: 'rel_missing',
+          label: 'Unavailable reference',
+          thumbnail: 'https://example.com/artwork.jpg',
+        }}
+        state='unavailable'
+        variant='transcript'
+      />
+    );
+
+    expect(screen.getByTestId('entity-chip-kind-icon')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('entity-chip-thumbnail')
+    ).not.toBeInTheDocument();
+  });
+
   it('renders thumbnail when provided', () => {
     fastRender(
       <EntityChip
