@@ -939,7 +939,7 @@ function TaskTitleEditor({
   return (
     <div
       ref={containerRef}
-      className='relative min-w-0 text-[1.75rem] font-semibold leading-[1.15] text-primary-token'
+      className='relative min-w-0 text-[1.75rem] font-semibold leading-[1.15] text-primary-token focus-within:bg-[color-mix(in_oklab,var(--linear-border-focus)_16%,transparent)]'
     >
       <HostDrawnTextarea
         ref={textareaRef}
@@ -952,6 +952,7 @@ function TaskTitleEditor({
         style={{
           height: measuredHeight,
           overflowY: isAtMaxHeight ? 'auto' : 'hidden',
+          boxShadow: 'none',
         }}
       />
       <div

@@ -1114,7 +1114,9 @@ describe('TasksPageClient', () => {
     const titleEditor = screen.getByLabelText('Task Title');
     expect(titleEditor.tagName).toBe('TEXTAREA');
     expect(titleEditor).toHaveValue(mockTaskTwo.title);
-    expect(titleEditor.className).toContain('focus-visible:bg-');
+    // The host-drawn field paints nothing of its own: the host owns the
+    // focus surface, and the control only cancels the host shell's shadow.
+    expect(titleEditor.parentElement?.className).toContain('focus-within:bg-');
     expect(titleEditor).toHaveStyle({ boxShadow: 'none' });
 
     const descriptionEditor = screen.getByLabelText('Task Description');
