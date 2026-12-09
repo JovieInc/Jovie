@@ -152,11 +152,10 @@ describe('parseJsonBody', () => {
   });
 
   it('rejects multipart bodies with 415', async () => {
-    const form = new FormData();
-    form.append('url', 'https://example.com');
     const request = new Request('https://example.com/api', {
       method: 'POST',
-      body: form,
+      body: '------boundary\r\nContent-Disposition: form-data; name="url"\r\n\r\nhttps://example.com\r\n------boundary--\r\n',
+      headers: { 'Content-Type': 'multipart/form-data; boundary=----boundary' },
     });
 
     const result = await parseJsonBody(request, { route: 'POST /test' });
