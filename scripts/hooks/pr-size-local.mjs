@@ -65,9 +65,10 @@ export function readOpenPr(cwd, run = spawnSync) {
 
 /**
  * PR metadata from the Actions event payload. A `pull_request` checkout is a
- * detached merge ref, so `gh pr view` cannot map it to a PR and the hook would
- * count against main with no labels — exactly the case where an opt-out label
- * decides the verdict. The payload carries the labels and base for that event.
+ * detached merge ref, so the GitHub CLI cannot map it to a PR and the hook
+ * would count against main with no labels — exactly the case where an opt-out
+ * label decides the verdict. The payload carries the labels and base for that
+ * event.
  */
 export function readEventPr(env = process.env) {
   const path = env.GITHUB_EVENT_PATH;
