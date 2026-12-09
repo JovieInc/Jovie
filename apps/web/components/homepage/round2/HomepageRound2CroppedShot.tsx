@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.test.tsx
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.certificate.test.tsx
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import type { HomepageRound2ImageCrop } from '@/data/homepageRound2Media';
 import { round2MarketingImage } from '@/data/homepageRound2Media';

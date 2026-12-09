@@ -1,3 +1,5 @@
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.test.tsx
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.certificate.test.tsx
 import type { ReactNode } from 'react';
 import { MarketingContainer } from '@/components/marketing/MarketingContainer';
 import { cn } from '@/lib/utils';

@@ -1,3 +1,5 @@
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.test.tsx
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.certificate.test.tsx
 import type { ReactNode } from 'react';
 import { HOMEPAGE_ROUND2_HEADLINE_BREAKS } from '@/data/homepageRound2Copy';
 

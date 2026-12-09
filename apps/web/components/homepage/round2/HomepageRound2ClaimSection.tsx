@@ -1,3 +1,5 @@
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.test.tsx
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.certificate.test.tsx
 import { Button, Input } from '@jovie/ui';
 import { HOMEPAGE_ROUND2_COPY } from '@/data/homepageRound2Copy';
 import {
