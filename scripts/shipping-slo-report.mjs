@@ -81,6 +81,7 @@ import {
   buildStageSummary,
   compactStageTimings,
   computeStageTimings,
+  summerPickupShare,
   validateStageManifest,
 } from './lib/stage-events.mjs';
 
@@ -572,18 +573,17 @@ export function buildReport(
     from7d: countMergedBetween(sinceMs, nowMs) / (7 * 24),
   };
 
-  const stageTimings =
+  const stageEvents =
     raw.stages && stageManifest
-      ? computeStageTimings(
-          deriveStageEvents(raw.stages, stageManifest),
-          stageManifest,
-          {
-            now: nowMs,
-            sources: raw.stages.sources ?? {},
-            external: raw.stages.external ?? {},
-          }
-        )
+      ? deriveStageEvents(raw.stages, stageManifest)
       : null;
+  const stageTimings = stageEvents
+    ? computeStageTimings(stageEvents, stageManifest, {
+        now: nowMs,
+        sources: raw.stages.sources ?? {},
+        external: raw.stages.external ?? {},
+      })
+    : null;
   if (stageTimings) {
     // Stage derivation joins each merge to the production generation whose
     // head is at or after its merge commit across the full window; the legacy
@@ -617,6 +617,16 @@ export function buildReport(
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
   gistSlo.manualQueueJumps = manualJumps;
+  // Human-free pickup share (JOV-16952), next to mergesPerDay. Null (unknown)
+  // until the summer-pickup feed has served entities in the window; the org
+  // denominator is the merged+served PR count the collector already verified.
+  if (stageEvents) {
+    const pickup = summerPickupShare(stageEvents, {
+      shippedOrg: metrics.productionLag?.verified,
+      nowMs,
+    });
+    if (pickup) gistSlo.throughput.summerPickupShare = pickup;
+  }
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
   if (stageTimings) gistSlo.stages = buildStageSummary(stageTimings);

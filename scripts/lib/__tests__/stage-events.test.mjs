@@ -12,6 +12,7 @@ import {
   parseStageEventFeed,
   regressionFlag,
   STAGE_EVENT_SCHEMA,
+  summerPickupShare,
   validateStageEvent,
   validateStageManifest,
 } from '../stage-events.mjs';
@@ -417,5 +418,110 @@ describe('red-to-green dwell per red head, split writer vs repair', () => {
     raw.prs[0].timelineTruncated = true;
     expect(split(raw, 'remediation-writer')).toEqual([]);
     expect(split(raw, 'remediation-repair')).toEqual([]);
+  });
+});
+
+describe('summerPickupShare', () => {
+  const now = Date.parse('2026-12-07T22:00:00Z');
+  const pickup = (entityId, stage, exitedAt = '2026-12-06T00:00:00Z') => ({
+    schema: STAGE_EVENT_SCHEMA,
+    entityType: 'summer-pickup',
+    entityId,
+    stage,
+    enteredAt: exitedAt,
+    exitedAt,
+    actor: 'summer-ordinary-fleet',
+    outcome:
+      stage === 'served'
+        ? 'completed'
+        : stage === 'human-gate'
+          ? 'failed'
+          : 'advanced',
+    sourceReceipt: 'summer-company/ordinary-work/x.json',
+  });
+
+  it('divides served pickup entities by the org shipped+served count', () => {
+    const events = [
+      pickup('JOV-1@aaaa', 'admitted'),
+      pickup('JOV-1@aaaa', 'served'),
+      pickup('JOV-2@bbbb', 'admitted'),
+      pickup('JOV-2@bbbb', 'served'),
+      { ...event({ entityType: 'shipping' }) },
+    ];
+    expect(summerPickupShare(events, { shippedOrg: 20, nowMs: now })).toEqual({
+      share: 0.1,
+      pickedUp: 2,
+      shipped: 20,
+    });
+  });
+
+  it('does not count an entity whose chain carries a human-gate row', () => {
+    const events = [
+      pickup('JOV-1@aaaa', 'admitted'),
+      pickup('JOV-1@aaaa', 'human-gate'),
+      pickup('JOV-1@aaaa', 'served'),
+    ];
+    expect(summerPickupShare(events, { shippedOrg: 10, nowMs: now })).toEqual({
+      share: 0,
+      pickedUp: 0,
+      shipped: 10,
+    });
+  });
+
+  it('reads a window with no served pickup entities as unknown, never zero', () => {
+    expect(summerPickupShare([], { shippedOrg: 20, nowMs: now })).toBeNull();
+    expect(
+      summerPickupShare([pickup('JOV-1@aaaa', 'admitted')], {
+        shippedOrg: 20,
+        nowMs: now,
+      })
+    ).toBeNull();
+    // Stale rows fall outside the trailing 7d window.
+    expect(
+      summerPickupShare(
+        [pickup('JOV-1@aaaa', 'served', '2026-11-01T00:00:00Z')],
+        {
+          shippedOrg: 20,
+          nowMs: now,
+        }
+      )
+    ).toBeNull();
+  });
+
+  it('is unknown while the org shipped+served count is unavailable', () => {
+    const events = [pickup('JOV-1@aaaa', 'served')];
+    expect(
+      summerPickupShare(events, { shippedOrg: null, nowMs: now })
+    ).toBeNull();
+    expect(summerPickupShare(events, { shippedOrg: 0, nowMs: now })).toBeNull();
+  });
+
+  it('ignores non-pickup entities and keeps the 7d window bound inclusive', () => {
+    const boundary = new Date(now - 7 * 86_400_000).toISOString();
+    const events = [
+      {
+        ...event({
+          entityType: 'summer-turn',
+          entityId: 'a:b',
+          stage: 'outcome',
+        }),
+      },
+      pickup('JOV-1@aaaa', 'served', boundary), // exactly at the window start: in (inclusive lower bound, like the throughput windows)
+      pickup(
+        'JOV-2@bbbb',
+        'served',
+        new Date(now - 7 * 86_400_000 + 1).toISOString()
+      ),
+      pickup(
+        'JOV-3@cccc',
+        'served',
+        new Date(now - 7 * 86_400_000 - 1).toISOString()
+      ), // 1ms before: out
+    ];
+    expect(summerPickupShare(events, { shippedOrg: 4, nowMs: now })).toEqual({
+      share: 0.5,
+      pickedUp: 2,
+      shipped: 4,
+    });
   });
 });
