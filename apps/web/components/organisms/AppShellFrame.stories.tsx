@@ -2,6 +2,7 @@ import '../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Music } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
 import SettingsLayout from '@/app/app/(shell)/settings/layout';
@@ -33,6 +34,12 @@ const meta: Meta<typeof AppShellFrame> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Desktop elevation matrix sets `data-desktop-runtime=electron`, which mounts
+ * `DesktopTitlebar` and inbox navigation from `DashboardDataContext`. */
+function withDashboardShell(children: ReactNode) {
+  return <DashboardStoryProviders>{children}</DashboardStoryProviders>;
+}
 
 export const Default: Story = {};
 
@@ -112,8 +119,8 @@ export const HeaderAlignment: Story = {
   parameters: {
     nextjs: { navigation: { pathname: APP_ROUTES.CHAT } },
   },
-  render: () => (
-    <DashboardStoryProviders>
+  render: () =>
+    withDashboardShell(
       <SidebarProvider>
         <AppShellFrame
           sidebar={
@@ -133,32 +140,30 @@ export const HeaderAlignment: Story = {
           main={<div className='p-4'>Main content</div>}
         />
       </SidebarProvider>
-    </DashboardStoryProviders>
-  ),
+    ),
 };
 
 export const RouteOwnedHeader: Story = {
   parameters: {
     nextjs: { navigation: { pathname: APP_ROUTES.LIBRARY } },
   },
-  render: () => (
-    <DashboardStoryProviders>
+  render: () =>
+    withDashboardShell(
       <SidebarProvider>
         <AppShellFrame
           sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
           main={<Button type='button'>Route header action</Button>}
         />
       </SidebarProvider>
-    </DashboardStoryProviders>
-  ),
+    ),
 };
 
 export const SettingsHeaderAlignment: Story = {
   parameters: {
     nextjs: { navigation: { pathname: APP_ROUTES.SETTINGS_ACCOUNT } },
   },
-  render: () => (
-    <DashboardStoryProviders>
+  render: () =>
+    withDashboardShell(
       <SidebarProvider>
         <AppShellFrame
           sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
@@ -176,8 +181,7 @@ export const SettingsHeaderAlignment: Story = {
           }
         />
       </SidebarProvider>
-    </DashboardStoryProviders>
-  ),
+    ),
 };
 
 function InspectorFixture({

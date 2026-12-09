@@ -6,6 +6,7 @@ import {
   GUARD_ROLE,
   MQ_PARITY_TOOLS,
   PREPARE_MERGED,
+  SOURCE_CONTRACT_ROLE,
 } from './source-validation-migration-constants.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 /** One immutable live base is an owned migration; require its full resolver
@@ -168,13 +169,16 @@ test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       step.name ===
       'Bind merged guard proof to base ${{ needs.source-base.outputs.sha }}'
     ) {
+      if (step.if?.includes(GUARD_ROLE)) {
+        step.if = step.if.replace(GUARD_ROLE, SOURCE_CONTRACT_ROLE);
+      }
       assert.equal(
         step.env.TRUSTED_BASE,
         '${{ needs.source-base.outputs.sha }}'
       );
       assert.equal(
         step.if,
-        `${GUARD_ROLE} && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))`
+        `${SOURCE_CONTRACT_ROLE} && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))`
       );
       step.name = BASE_PROOF;
       step.env.TRUSTED_BASE = '${{ github.event.pull_request.base.sha }}';

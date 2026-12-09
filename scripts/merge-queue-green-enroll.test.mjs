@@ -599,6 +599,7 @@ test('the BLOCKED follow-up uses the job token, not the Jovie Bot app token', ()
   );
   const token = enroll.steps.find(item => item.id === 'app-token');
   assert.equal(token.with['permission-actions'], undefined);
+  assert.equal(token.with['permission-merge-queues'], undefined);
   assert.equal(token.with['permission-workflows'], 'write');
   assert.equal(script.includes('actions.createWorkflowDispatch'), false);
   assert.equal(script.includes('blocked-recheck-exhausted'), true);
@@ -1119,6 +1120,20 @@ test('read failures abort without enqueue and a raced mutation does not stop the
   });
   assert.equal(result.mutations.length, 2);
   assert.equal(result.warnings.length, 2);
+});
+
+test('no create-github-app-token step requests merge-queue permission', () => {
+  for (const [jobId, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps ?? []) {
+      if (!String(step.uses ?? '').includes('create-github-app-token@'))
+        continue;
+      assert.equal(
+        step.with?.['permission-merge-queues'],
+        undefined,
+        `${jobId} app-token must not request permission-merge-queues (422 when installation lacks grant)`
+      );
+    }
+  }
 });
 
 test('failure-hold dequeue uses the CI lane app token without a merge-queue grant', () => {
