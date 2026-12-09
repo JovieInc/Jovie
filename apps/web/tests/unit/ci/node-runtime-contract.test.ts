@@ -69,10 +69,7 @@ describe('Node runtime contract', () => {
   });
 
   it('uses .nvmrc for reusable and standalone workflow setup', () => {
-    const setupFiles = [
-      '.github/actions/setup-node-pnpm/action.yml',
-      '.github/workflows/pr-conflict-handler.yml',
-    ];
+    const setupFiles = ['.github/actions/setup-node-pnpm/action.yml'];
 
     for (const setupFile of setupFiles) {
       const contents = read(setupFile);
@@ -82,10 +79,7 @@ describe('Node runtime contract', () => {
       );
     }
 
-    for (const workflowPath of [
-      '.github/workflows/fleet-gate-refresh.yml',
-      '.github/workflows/rolling-ci-dispatch.yml',
-    ]) {
+    for (const workflowPath of ['.github/workflows/fleet-gate-refresh.yml']) {
       const workflow = read(workflowPath);
       expect(workflow, workflowPath).toContain("node-version: '24'");
       expect(workflow, workflowPath).not.toContain("node-version: '22'");

@@ -6,7 +6,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from '../child-process.mjs';
 import {
@@ -36,6 +36,7 @@ import {
   requireSuccessfulMutationResults,
   summarizeChecks,
 } from '../pr-conflict-handler.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const HEAD = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
@@ -43,15 +44,8 @@ const OTHER_BASE_WITH_SAME_PREFIX = `${BASE.slice(0, 12)}${'c'.repeat(28)}`;
 const TRUSTED_APP_LOGIN = 'jovie-bot[bot]';
 const NOW = Date.parse('2026-08-30T18:00:00Z');
 const LIVE_BASE = 'd'.repeat(40);
-const WORKFLOW = readFileSync(
-  resolve(
-    import.meta.dirname,
-    '..',
-    '..',
-    '..',
-    '.github/workflows/pr-conflict-handler.yml'
-  ),
-  'utf8'
+const WORKFLOW = readRetiredWorkflow(
+  '.github/workflows/pr-conflict-handler.yml'
 );
 
 function workflowStep(name) {

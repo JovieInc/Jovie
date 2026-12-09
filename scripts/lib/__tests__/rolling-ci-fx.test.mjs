@@ -1,11 +1,5 @@
 import { createHash } from 'node:crypto';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -54,6 +48,7 @@ import {
   receiptMarker,
   resolveRemediationRoute,
 } from '../rolling-ci-handoff.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
@@ -745,12 +740,8 @@ describe('hosted rolling CI repair policy', () => {
   }, 45_000);
 
   it('keeps the write-free test job free of writer secrets', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/rolling-ci-dispatch.yml'
-      ),
-      'utf8'
+    const workflow = readRetiredWorkflow(
+      '.github/workflows/rolling-ci-dispatch.yml'
     );
     const testJob =
       workflow.split('\n  test:\n')[1]?.split('\n  commit:\n')[0] ?? '';

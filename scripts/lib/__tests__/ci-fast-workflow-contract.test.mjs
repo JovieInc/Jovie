@@ -2023,7 +2023,6 @@ describe('ci-fast bounded parallel workflow', () => {
         '.github/actions/setup-node-pnpm/**',
         '.github/runner-image/**',
         '.github/workflows/fleet-gate-refresh.yml',
-        '.github/workflows/rolling-ci-dispatch.yml',
         'apps/web/tests/unit/ci/node-runtime-policy.test.ts',
       ])
     );

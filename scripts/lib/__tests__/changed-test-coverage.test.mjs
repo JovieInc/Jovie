@@ -30,6 +30,7 @@ import {
 import { execFileSync, spawnSync } from '../child-process.mjs';
 import { NATIVE_QUEUE_POLICY } from '../merge-queue-guard.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const path = 'apps/web/lib/example.ts';
 
@@ -605,12 +606,8 @@ const rule = require('./no-hardcoded-theme-colors.js');`,
   });
 
   it('passes planned related tests to the hosted repair coverage run', () => {
-    const workflow = readFileSync(
-      new URL(
-        '../../../.github/workflows/rolling-ci-dispatch.yml',
-        import.meta.url
-      ),
-      'utf8'
+    const workflow = readRetiredWorkflow(
+      '.github/workflows/rolling-ci-dispatch.yml'
     );
     const coverageStep = workflow.slice(
       workflow.indexOf('.coveragePlan.coverageInclude | .[]')

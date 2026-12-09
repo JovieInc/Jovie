@@ -26,6 +26,7 @@ import {
   CONFLICT_FX_MAX_ATTEMPTS,
   CONFLICT_FX_STATUS_CONTEXT,
 } from '../pr-conflict-handler.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const REPO = 'JovieInc/Jovie';
 const HEAD = 'a'.repeat(40);
@@ -150,25 +151,11 @@ const SCRIPT = resolve(
   '..',
   'pr-conflict-handler.mjs'
 );
-const WORKFLOW = readFileSync(
-  resolve(
-    import.meta.dirname,
-    '..',
-    '..',
-    '..',
-    '.github/workflows/pr-conflict-handler.yml'
-  ),
-  'utf8'
+const WORKFLOW = readRetiredWorkflow(
+  '.github/workflows/pr-conflict-handler.yml'
 );
-const ROLLING_WORKFLOW = readFileSync(
-  resolve(
-    import.meta.dirname,
-    '..',
-    '..',
-    '..',
-    '.github/workflows/rolling-ci-dispatch.yml'
-  ),
-  'utf8'
+const ROLLING_WORKFLOW = readRetiredWorkflow(
+  '.github/workflows/rolling-ci-dispatch.yml'
 );
 const SELECTOR = readFileSync(
   resolve(import.meta.dirname, '..', '..', 'run-affected-tests.mjs'),

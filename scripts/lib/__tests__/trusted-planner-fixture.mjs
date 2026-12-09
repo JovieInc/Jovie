@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { buildVerificationEnv } from '../../run-affected-tests.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -70,9 +71,8 @@ export function trustedPlannerFixture(t, withProducer) {
   return { root, git, put, env, base: git('rev-parse', 'HEAD') };
 }
 export function workflowBootstrap() {
-  const workflow = readFileSync(
-    join(ROOT, '.github/workflows/pr-conflict-handler.yml'),
-    'utf8'
+  const workflow = readRetiredWorkflow(
+    '.github/workflows/pr-conflict-handler.yml'
   );
   const start = workflow.indexOf(
     '          # Bootstrap and every planner import'

@@ -19,6 +19,7 @@ import { buildAffectedTestPlan } from '../../run-affected-tests.mjs';
 import { ONBOARDING_TEST_PRODUCERS } from '../onboarding-test-producers.mjs';
 import { PRODUCT_SHOT_TEST_PRODUCERS } from '../product-shot-test-producers.mjs';
 import { MODULE_INIT_FILES } from '../trusted-test-planner-snapshot.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -137,10 +138,7 @@ test('core onboarding extraction preserves existing producer and actual dependen
 
 test('all rolling sparse bootstraps carry the real selector helper closure', async t => {
   const document = yamlLoad(
-    readFileSync(
-      join(ROOT, '.github/workflows/rolling-ci-dispatch.yml'),
-      'utf8'
-    )
+    readRetiredWorkflow('.github/workflows/rolling-ci-dispatch.yml')
   );
   assert.ok(
     document !== null &&

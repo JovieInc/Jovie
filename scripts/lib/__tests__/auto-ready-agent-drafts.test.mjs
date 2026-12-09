@@ -26,6 +26,7 @@ import {
   trustedFxRun,
   writerLogin,
 } from './auto-ready-fixtures.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const fleetScript = readFileSync(
@@ -40,9 +41,8 @@ const promotionScript = readFileSync(
   resolve(repoRoot, 'scripts/writer-owned-pr-promote.sh'),
   'utf8'
 );
-const fxWorkflow = readFileSync(
-  resolve(repoRoot, '.github/workflows/rolling-ci-dispatch.yml'),
-  'utf8'
+const fxWorkflow = readRetiredWorkflow(
+  '.github/workflows/rolling-ci-dispatch.yml'
 );
 function prState(overrides = {}) {
   return {
