@@ -51,7 +51,7 @@ describe('AudienceWorkspaceSwitch', () => {
     const user = userEvent.setup();
     render(<AudienceWorkspaceSwitch value='contacts' />);
     await user.click(screen.getByRole('tab', { name: 'Insights' }));
-    expect(pushedHrefs(nav.push)).toEqual([APP_ROUTES.INSIGHTS]);
+    expect(pushedHrefs(nav.push)).toEqual([APP_ROUTES.CONTACTS_INSIGHTS]);
   });
 
   it('opens Audience without leftover filters from Insights', async () => {

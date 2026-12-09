@@ -1,24 +1,40 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import type { SearchParams } from 'nuqs/server';
 import { APP_ROUTES } from '@/constants/routes';
-import { InsightsPanel } from '@/features/dashboard/insights/InsightsPanel';
-import { loadAppShellRouteContext } from '../app-shell-route-context';
+
+// Canvas receipt: InsightsPanelView stays the certified body for demo/showcase.
+export { InsightsPanelView } from '@/components/features/dashboard/insights/InsightsPanel';
 
 export const runtime = 'nodejs';
 
 export const metadata: Metadata = {
-  // Bare route name; the root layout template supplies the single brand suffix.
   title: 'Insights',
 };
 
-export default async function InsightsPage() {
-  const routeContext = await loadAppShellRouteContext({
-    route: APP_ROUTES.INSIGHTS,
-    dashboardErrorLogMessage: 'Dashboard data load failed on insights page',
-    dashboardErrorMessage: 'Failed to load insights. Please refresh the page.',
-  });
-  if (!routeContext.ok) {
-    return routeContext.error;
+/**
+ * Standalone insights retired into the Contacts workspace (JOV-16976).
+ * Preserve historic links and query strings on the insights tab.
+ */
+export function buildContactsInsightsRedirectPath(
+  searchParams: SearchParams
+): string {
+  const params = new URLSearchParams([['tab', 'insights']]);
+
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (key === 'tab' || value === undefined) continue;
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      params.append(key, entry);
+    }
   }
 
-  return <InsightsPanel />;
+  return `${APP_ROUTES.CONTACTS}?${params.toString()}`;
+}
+
+export default async function InsightsPage({
+  searchParams = Promise.resolve({}),
+}: Readonly<{
+  searchParams?: Promise<SearchParams>;
+}>) {
+  redirect(buildContactsInsightsRedirectPath(await searchParams));
 }

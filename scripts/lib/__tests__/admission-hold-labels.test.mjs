@@ -104,17 +104,21 @@ test('every enroll, dequeue, and auto-merge copy matches the canonical set', () 
   assert.doesNotMatch(enrollScript, /CLEARED stale lane-fix-red/);
   assert.doesNotMatch(enrollScript, /name: 'lane-fix-red'/);
   const relaySource = readFileSync('scripts/lanes/pr_events.py', 'utf8');
+  const staleEnrollLabels = readFileSync(
+    'scripts/lanes/stale_enroll_labels.py',
+    'utf8'
+  );
   assert.match(relaySource, /LANE_FIX_RED = PREFIX \+ "red"/);
-  assert.match(relaySource, /labels\/\{LANE_FIX_RED\}/);
+  assert.match(staleEnrollLabels, /issues\/\{number\}\/labels\/\{label\}/);
+  assert.match(staleEnrollLabels, /apiclient\.gh import default_run, run_gh/);
   const relayWorkflow = readWorkflow('lane-fix-relay.yml');
   assert.equal(relayWorkflow.jobs.relay.permissions.issues, 'write');
   assert.equal(relayWorkflow.jobs.relay.permissions['pull-requests'], 'write');
-  assert.match(
-    enroll.jobs.enroll.steps.find(s => s.uses?.includes('checkout')).with[
-      'sparse-checkout'
-    ],
-    /scripts\/lib\/admission-hold-labels\.json/
-  );
+  const enrollSparse = enroll.jobs.enroll.steps.find(s =>
+    s.uses?.includes('checkout')
+  ).with['sparse-checkout'];
+  assert.match(enrollSparse, /scripts\/lib\/admission-hold-labels\.json/);
+  assert.match(enrollSparse, /scripts\/lib\/pr-preparation-safety\.mjs/);
   const dequeue = enroll.jobs['dequeue-held'];
   const ifList = JSON.parse(dequeue.if.match(/fromJSON\('(\[[^\]]*\])'\)/)[1]);
   assert.deepEqual(sorted(ifList), sorted(ADMISSION_BLOCKING_LABELS));

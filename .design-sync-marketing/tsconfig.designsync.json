@@ -1,43 +1,34 @@
 {
   "extends": "../apps/web/tsconfig.json",
   "compilerOptions": {
-    "baseUrl": "../apps/web",
     "noEmit": false,
     "paths": {
-      "@/*": ["./*"],
-      "@/components/*": ["./components/*"],
-      "@/atoms/*": ["./components/atoms/*"],
-      "@/molecules/*": ["./components/molecules/*"],
-      "@/organisms/*": ["./components/organisms/*"],
-      "@/features/*": ["./components/features/*"],
-      "@/app/*": ["./app/*", "./app/app/*"],
-      "@/lib/*": ["./lib/*"],
-      "@/types/*": ["./types/*"],
-      "@jovie/auth-routing": ["../../packages/auth-routing"],
-      "@jovie/auth-routing/*": ["../../packages/auth-routing/*"],
-      "@jovie/ui": ["../../packages/ui"],
-      "@jovie/ui/*": ["../../packages/ui/*"],
-      "@jovie/extension-contracts": ["../../packages/extension-contracts"],
-      "@jovie/extension-contracts/*": ["../../packages/extension-contracts/*"],
+      "@/*": ["../apps/web/*"],
+      "@/components/*": ["../apps/web/components/*"],
+      "@/atoms/*": ["../apps/web/components/atoms/*"],
+      "@/molecules/*": ["../apps/web/components/molecules/*"],
+      "@/organisms/*": ["../apps/web/components/organisms/*"],
+      "@/features/*": ["../apps/web/components/features/*"],
+      "@/app/*": ["../apps/web/app/*", "../apps/web/app/app/*"],
+      "@/lib/*": ["../apps/web/lib/*"],
+      "@/types/*": ["../apps/web/types/*"],
+      "@jovie/auth-routing": ["../packages/auth-routing"],
+      "@jovie/auth-routing/*": ["../packages/auth-routing/*"],
+      "@jovie/ui": ["../packages/ui"],
+      "@jovie/ui/*": ["../packages/ui/*"],
+      "@jovie/extension-contracts": ["../packages/extension-contracts"],
+      "@jovie/extension-contracts/*": ["../packages/extension-contracts/*"],
 
-      "server-only": [".storybook/empty-module.js"],
-      "next/headers": [".storybook/empty-module.js"],
-      "next/cache": [".storybook/empty-module.js"],
-      "next/navigation": [".storybook/next-navigation-mock.js"],
-      "next/image": ["../../.design-sync-marketing/stubs/next-image.tsx"],
-      "next/link": ["../../.design-sync-marketing/stubs/next-link.tsx"],
-      "next/font/local": [
-        "../../.design-sync-marketing/stubs/next-font-local.js"
-      ],
-      "@sentry/react": [
-        "../../.design-sync-marketing/stubs/sentry-passthrough.tsx"
-      ],
-      "@sentry/browser": [
-        "../../.design-sync-marketing/stubs/sentry-passthrough.tsx"
-      ],
-      "@sentry/nextjs": [
-        "../../.design-sync-marketing/stubs/sentry-passthrough.tsx"
-      ]
+      "server-only": ["../apps/web/.storybook/empty-module.js"],
+      "next/headers": ["../apps/web/.storybook/empty-module.js"],
+      "next/cache": ["../apps/web/.storybook/empty-module.js"],
+      "next/navigation": ["../apps/web/.storybook/next-navigation-mock.js"],
+      "next/image": ["./stubs/next-image.tsx"],
+      "next/link": ["./stubs/next-link.tsx"],
+      "next/font/local": ["./stubs/next-font-local.js"],
+      "@sentry/react": ["./stubs/sentry-passthrough.tsx"],
+      "@sentry/browser": ["./stubs/sentry-passthrough.tsx"],
+      "@sentry/nextjs": ["./stubs/sentry-passthrough.tsx"]
     }
   }
 }
