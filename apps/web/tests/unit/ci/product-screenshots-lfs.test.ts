@@ -38,7 +38,17 @@ function expectCatalogPullBefore(path: string, buildStep: string) {
   const all = steps(path);
   const build = all.findIndex(step => step.name === buildStep);
   expect(build, `${path}: ${buildStep}`).toBeGreaterThan(0);
-  const pull = all[build - 1];
+  const configBoundary =
+    buildStep === 'Build and stage production deployment'
+      ? all[build - 1]
+      : null;
+  if (configBoundary) {
+    expect(configBoundary.uses).toBe(
+      './.github/actions/check-production-config'
+    );
+    expect(configBoundary.if).toContain("inputs.config_generation != ''");
+  }
+  const pull = all[build - (configBoundary ? 2 : 1)];
   expect(pull.uses).toBe('./.github/actions/lfs-pull');
   expect(pull.with?.include).toBe(SERVED_LFS);
   return pull;
