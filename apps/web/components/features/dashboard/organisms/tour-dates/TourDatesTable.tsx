@@ -91,7 +91,9 @@ const DateCell = memo(function DateCell({
         {formatShortDate(startDate)}
       </span>
       {startTime && (
-        <span className='shrink-0 text-app text-tertiary-token'>{startTime}</span>
+        <span className='shrink-0 text-app text-tertiary-token'>
+          {startTime}
+        </span>
       )}
     </div>
   );
