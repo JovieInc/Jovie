@@ -254,18 +254,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Successful root for every CI event, with one-shot proof only for push:main.
+  # One-shot proof only for push:main. Merge groups have no evidence to look
+  # up here: a neutral hosted job adds a runner pickup before Path Changes,
+  # CI Risk Classifier, and Secret Scan.
   # Queue-proven SHAs reuse their exact merge_group gate and skip every duplicate
   # fallback lane. Direct/admin main commits run the complete fallback contract
   # below. API errors fail main pushes. An installation rate-limit 403 holds
   # until x-ratelimit-reset inside this job, including a full 60-minute
   # primary window, then retries the jobs list and still requires exact
   # PR Ready proof. Past that cap the step stays green only as
-  # rate_limit_hold (queue_proven false), never as proof. Other
-  # events emit neutral defaults so a skipped ancestor cannot cascade through
-  # Path Changes into every source gate.
+  # rate_limit_hold (queue_proven false), never as proof. Manual runs retain
+  # the neutral result; merge-group consumers use explicit status conditions.
   main-queue-provenance:
     name: Main Queue Provenance
+    if: ${{ github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     # 75 minutes covers a full primary installation window (60 minutes) plus
     # checkout and the jobs-list retry. The Actions token lasts this hosted
@@ -649,7 +651,7 @@ jobs:
   ci-merge-group-admission:
     name: Merge Group Admission
     needs: [ci-path-changes]
-    if: ${{ needs.ci-path-changes.result == 'success' && github.event_name == 'merge_group' }}
+    if: ${{ !cancelled() && needs.ci-path-changes.result == 'success' && github.event_name == 'merge_group' }}
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
@@ -2907,7 +2909,7 @@ jobs:
   neon-db:
     name: Database Certification (isolated Neon)
     needs: [ci-path-changes]
-    if: ${{ needs.ci-path-changes.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true')) }}
+    if: ${{ !cancelled() && needs.ci-path-changes.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true')) }}
     runs-on: ubuntu-latest
     # 5m was warm-store-only: the admission probe needs @neondatabase/serverless
     # from the installed tree, and a cold pnpm install alone runs ~5m.
