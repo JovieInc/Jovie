@@ -29,9 +29,6 @@ export function SidebarOPresenceAccountFooter({
   return (
     <div
       ref={footerRef}
-      data-sidebar-o-presence=''
-      data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
-      data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
       data-sidebar-footer-row=''
       className='sidebar-identity-footer px-0'
     >

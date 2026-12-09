@@ -2,10 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import {
-  SIDEBAR_O_PRESENCE_TEST_ID,
-  SidebarOPresenceAccountFooter,
-} from './SidebarOPresenceAccountFooter';
+import { SidebarOPresenceAccountFooter } from './SidebarOPresenceAccountFooter';
 
 describe('SidebarOPresenceAccountFooter', () => {
   it('renders the O glyph row and account trigger on the shell seam', async () => {
@@ -34,10 +31,7 @@ describe('SidebarOPresenceAccountFooter', () => {
       />
     );
 
-    expect(screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)).toHaveAttribute(
-      'data-sidebar-footer-row',
-      ''
-    );
+    expect(document.querySelector('[data-sidebar-footer-row]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Open Chat' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

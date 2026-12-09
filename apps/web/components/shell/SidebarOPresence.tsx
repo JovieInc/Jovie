@@ -247,59 +247,71 @@ export function SidebarOPresence({
 
   if (account) {
     return (
-      <SidebarOPresenceAccountFooter
-        footerRef={footerRef}
-        href={href}
-        glyph={glyph}
-        visiblePlayer={
-          visiblePlayer ? (
-            <SidebarBottomNowPlaying
-              footer
-              track={{
-                trackTitle: visiblePlayer.title,
-                artistName: visiblePlayer.artist,
-                artworkUrl: visiblePlayer.artworkUrl,
-              }}
-              collapsed={collapsed}
-              isPlaying={visiblePlayer.isPlaying}
-              onPlay={visiblePlayer.onToggle}
-              onExpand={visiblePlayer.onExpand}
-              onDismiss={
-                visiblePlayer.onDismiss &&
-                (() => {
-                  const moveFocus = footerRef.current?.contains(
-                    document.activeElement
-                  );
-                  visiblePlayer.onDismiss?.();
-                  if (moveFocus)
-                    requestAnimationFrame(() => {
-                      footerRef.current
-                        ?.querySelector<HTMLElement>(
-                          '[data-sidebar-footer-trigger]'
-                        )
-                        ?.focus();
-                    });
-                })
-              }
-            />
-          ) : null
+      <div
+        data-sidebar-o-presence=''
+        data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
+        data-updating={revealed ? 'true' : undefined}
+        data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
+        data-state={
+          visiblePlayer ? (inert ? 'reserved' : 'visible') : undefined
         }
-        account={account({
-          label: revealed
-            ? 'Syncing…'
-            : showUpdate
-              ? painted?.label
-              : undefined,
-          update: showUpdate && painted ? painted : undefined,
-        })}
-        statusLabel={
-          revealed
-            ? 'Syncing'
-            : showUpdate && painted
-              ? `Updated: ${painted.label}`
-              : ''
-        }
-      />
+        aria-hidden={inert || undefined}
+        inert={inert || undefined}
+      >
+        <SidebarOPresenceAccountFooter
+          footerRef={footerRef}
+          href={href}
+          glyph={glyph}
+          visiblePlayer={
+            visiblePlayer ? (
+              <SidebarBottomNowPlaying
+                footer
+                track={{
+                  trackTitle: visiblePlayer.title,
+                  artistName: visiblePlayer.artist,
+                  artworkUrl: visiblePlayer.artworkUrl,
+                }}
+                collapsed={collapsed}
+                isPlaying={visiblePlayer.isPlaying}
+                onPlay={visiblePlayer.onToggle}
+                onExpand={visiblePlayer.onExpand}
+                onDismiss={
+                  visiblePlayer.onDismiss &&
+                  (() => {
+                    const moveFocus = footerRef.current?.contains(
+                      document.activeElement
+                    );
+                    visiblePlayer.onDismiss?.();
+                    if (moveFocus)
+                      requestAnimationFrame(() => {
+                        footerRef.current
+                          ?.querySelector<HTMLElement>(
+                            '[data-sidebar-footer-trigger]'
+                          )
+                          ?.focus();
+                      });
+                  })
+                }
+              />
+            ) : null
+          }
+          account={account({
+            label: revealed
+              ? 'Syncing…'
+              : showUpdate
+                ? painted?.label
+                : undefined,
+            update: showUpdate && painted ? painted : undefined,
+          })}
+          statusLabel={
+            revealed
+              ? 'Syncing'
+              : showUpdate && painted
+                ? `Updated: ${painted.label}`
+                : ''
+          }
+        />
+      </div>
     );
   }
 

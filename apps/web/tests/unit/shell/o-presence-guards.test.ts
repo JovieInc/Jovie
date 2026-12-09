@@ -48,6 +48,9 @@ const filesWith = (needle: string | RegExp, files = treeFiles) =>
     .map(rel)
     .sort();
 
+/** Opening `<SidebarOPresence` tag only (not `SidebarOPresenceAccountFooter`). */
+const SIDEBAR_O_PRESENCE_MOUNT = /<SidebarOPresence(?![A-Za-z0-9_])/;
+
 /** Every combination of the machine's eight boolean inputs (256). */
 const KEYS = Object.keys(IDLE_O_INPUTS) as (keyof OStateInputs)[];
 const ALL_INPUTS: OStateInputs[] = Array.from(
@@ -86,7 +89,7 @@ describe('O guard: one O at rest in the shell', () => {
     expect(filesWith("data-o-anchor='composer'")).toEqual([
       'components/jovie/components/ChatInputLeadingSlot.tsx',
     ]);
-    expect(filesWith('<SidebarOPresence')).toEqual([
+    expect(filesWith(SIDEBAR_O_PRESENCE_MOUNT)).toEqual([
       'components/organisms/SidebarDockBridge.tsx',
     ]);
     expect(filesWith('<ChatInputLeadingSlot')).toEqual([
