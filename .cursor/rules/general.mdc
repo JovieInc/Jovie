@@ -25,8 +25,8 @@ stale and caused failing PRs):
 - **Stack:** Next.js 16 + Neon PostgreSQL with Drizzle ORM. The app was
   MIGRATED OFF Supabase — do not write Supabase client code, RLS policies, or
   `auth.jwt()` SQL. See `.claude/rules/db.md`.
-- **Auth:** self-hosted Better Auth. Clerk is retired — never import `@clerk/*`
-  or add `CLERK_*` env vars. See `.claude/rules/auth.md`.
+- **Auth:** self-hosted Better Auth only. See `.claude/rules/auth.md` for
+  migration guards and banned legacy env vars.
 - **Required checks:** PR Ready, Migration Guard, Fork PR Gate, PR Size Guard,
   Company guards (`.github/BRANCH_PROTECTION.md`). Report exact check failures — never ignore them.
 - **Design system:** `DESIGN.md` (Noir Ion) + `.claude/rules/ui.md`.
