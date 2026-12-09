@@ -130,6 +130,27 @@ async function paintOf(page: Page, selector: string): Promise<Paint> {
   };
 }
 
+/**
+ * Wait for the element's own transition/animation lifecycle to finish, then
+ * for two frame boundaries. Sampling before this would read the pre-transition
+ * value (an opacity of 1 that has not yet settled), which is exactly the false
+ * green this proof must not produce.
+ */
+async function settleTransitions(page: Page, selector: string) {
+  await page.evaluate(async sel => {
+    const el = document.querySelector(sel);
+    if (!el) throw new Error(`missing ${sel}`);
+    const animations =
+      typeof el.getAnimations === 'function'
+        ? el.getAnimations({ subtree: true })
+        : [];
+    await Promise.all(animations.map(a => a.finished.catch(() => undefined)));
+    await new Promise<void>(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+  }, selector);
+}
+
 async function openStory(page: Page, theme: 'light' | 'dark') {
   await page.setViewportSize({ width: 900, height: 1200 });
   await page.addInitScript(value => {
@@ -208,6 +229,10 @@ for (const theme of ['light', 'dark'] as const) {
         { timeout: 5_000 }
       )
       .toBe(true);
+
+    // Sample only after the hover state has settled, never on the first
+    // pre-transition read.
+    await settleTransitions(page, CTA);
     const after = await paintOf(page, CTA);
 
     // Shipped truth, measured: no whole-control fade in either state, and no

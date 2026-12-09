@@ -49,6 +49,12 @@ type ThemeExpectation = {
   readonly alpha: number;
 };
 
+/** Two frame boundaries so nothing is sampled mid-transition. */
+const settle = () =>
+  new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  );
+
 async function assertPaintedPill(
   canvasElement: HTMLElement,
   { theme, alpha }: ThemeExpectation
@@ -96,8 +102,11 @@ async function assertPaintedPill(
   );
 
   // Hover is asserted with real browser input in the Playwright spec; here the
-  // resting paint is measured in a real browser for both themes.
-  expect(pill.opacity).toBe('1');
+  // resting paint is measured in a real browser for both themes, after the
+  // paint has settled.
+  await settle();
+  const settled = paintOf(cta);
+  expect(settled.opacity).toBe('1');
 
   // The action is a genuine link, not a scripted button.
   expect(cta.getAttribute('href')).toBe(SPOTIFY_URL);
