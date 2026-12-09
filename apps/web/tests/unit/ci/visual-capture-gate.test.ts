@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseShippingCockpitProjection } from '@/lib/ovie/shipping-state/client';
+import { adminSnapshotOptions } from '../../e2e/utils/admin-snapshot-privacy';
 import { freshShippingProjection } from '../../e2e/utils/admin-visual-shipping-fixture';
 import { findErrorCopy } from '../../e2e/utils/visual-capture-copy';
 
@@ -80,6 +81,38 @@ describe('visual capture gate', () => {
     expect(findErrorCopy(help, allow)).toBeNull();
     expect(findErrorCopy(`${help} Preview unavailable`, allow)).toContain(
       'Preview unavailable'
+    );
+  });
+
+  it('masks contact details in every desktop and mobile admin capture', () => {
+    const source = readFileSync(
+      resolve(e2eDirectory, 'admin-visual-regression.spec.ts'),
+      'utf8'
+    );
+    const calls = source.match(/\.toHaveScreenshot\([\s\S]*?\);/g) ?? [];
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    for (const call of calls) {
+      expect(call).toContain('adminSnapshotOptions(locator)');
+    }
+  });
+
+  it('masks fallback addresses, links and form fields while keeping other text visible', () => {
+    const getByText = vi.fn().mockReturnValue('text mask');
+    const locator = vi.fn().mockReturnValue('field mask');
+    const { mask } = adminSnapshotOptions({ getByText, locator });
+    expect(mask).toEqual(['text mask', 'field mask']);
+    const [pattern] = getByText.mock.calls[0];
+    expect('Contact <artist+one@example.com>').toMatch(pattern);
+    expect('artist@label.example').toMatch(pattern);
+    expect('Artist name').not.toMatch(pattern);
+    expect('@artist').not.toMatch(pattern);
+    const [selector] = locator.mock.calls[0];
+    const container = document.createElement('div');
+    container.innerHTML =
+      '<a href="MAILTO:artist@example.org">Message</a>' +
+      '<a href="tel:2025550101">Call</a><input type="email"><input type="tel"><input type="search">';
+    expect(Array.from(container.querySelectorAll(selector))).toEqual(
+      Array.from(container.children).slice(0, 4)
     );
   });
 
