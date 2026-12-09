@@ -20,6 +20,8 @@ import {
   type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import { createProviderHealth, providerValue } from './provider-outcome';
+import { createProviderReader } from './provider-read';
 import { verifyArtistUrl } from './verified-artist';
 import { verifyCatalogUrl } from './verified-catalog';
 
@@ -188,24 +190,6 @@ function linksFromRelations(
   });
 }
 
-async function readPublicJson(
-  url: string,
-  signal?: AbortSignal
-): Promise<unknown | null> {
-  try {
-    const response = await fetch(url, {
-      signal: signal
-        ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), signal])
-        : AbortSignal.timeout(TIMEOUT_MS),
-      headers: { accept: 'application/json' },
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
 function appleTrack(row: Record<string, unknown>): CatalogTrack | null {
   const title = text(row.trackName);
   const artist = text(row.artistName);
@@ -261,22 +245,19 @@ function rows(payload: unknown): Record<string, unknown>[] {
     : [];
 }
 
-async function readAppleLookup(
-  params: string,
-  signal?: AbortSignal
-): Promise<Record<string, unknown>[]> {
-  const payload = await readPublicJson(
-    `https://itunes.apple.com/lookup?${params}`,
-    signal
-  );
-  return rows(payload);
-}
-
 export function createDefaultInHouseSources(
   signal?: AbortSignal
 ): InHouseSources {
-  const readJson = (url: string) => readPublicJson(url, signal);
-  const appleLookup = (params: string) => readAppleLookup(params, signal);
+  const health = createProviderHealth();
+  const readJson = createProviderReader({
+    health,
+    signal,
+    timeoutMs: TIMEOUT_MS,
+  });
+  const appleLookup = async (params: string) =>
+    rows(
+      providerValue(await readJson(`https://itunes.apple.com/lookup?${params}`))
+    );
   const albumsByUpc = async (
     upc: string,
     territory = 'US'
@@ -288,8 +269,8 @@ export function createDefaultInHouseSources(
       import('@/lib/dsp-enrichment/providers/musicbrainz').then(module =>
         module.lookupMusicBrainzReleaseByBarcode(upc).catch(() => null)
       ),
-      spotifyAlbumsByUpc(upc, signal),
-      deezerAlbumsByUpc(upc, signal),
+      spotifyAlbumsByUpc(upc, signal, health),
+      deezerAlbumsByUpc(upc, signal, health),
     ]);
     const apple = appleRows.flatMap(row => {
       const album = appleAlbum(row);
@@ -316,17 +297,25 @@ export function createDefaultInHouseSources(
     ];
   };
   return {
+    health,
     async trackByIsrc(isrc, territory) {
       const {
-        lookupAppleMusicByIsrc,
-        lookupDeezerByIsrc,
-        lookupSpotifyByIsrc,
+        lookupAppleMusicByIsrcOutcome,
+        lookupDeezerByIsrcOutcome,
+        lookupSpotifyByIsrcOutcome,
       } = await import('@/lib/discography/provider-links');
-      const [apple, deezer, spotify] = await Promise.all([
-        lookupAppleMusicByIsrc(isrc, { storefront: territory.toLowerCase() }),
-        lookupDeezerByIsrc(isrc),
-        lookupSpotifyByIsrc(isrc, { market: territory }),
+      const [appleOutcome, deezerOutcome, spotifyOutcome] = await Promise.all([
+        lookupAppleMusicByIsrcOutcome(isrc, {
+          storefront: territory.toLowerCase(),
+          signal,
+          health,
+        }),
+        lookupDeezerByIsrcOutcome(isrc, { signal, health }),
+        lookupSpotifyByIsrcOutcome(isrc, { market: territory }),
       ]);
+      const apple = providerValue(appleOutcome);
+      const deezer = providerValue(deezerOutcome);
+      const spotify = providerValue(spotifyOutcome);
       // Rows without their own names take Apple's, then Deezer's, so an ISRC
       // keeps its identity when Apple has no row. Deezer reports readable for
       // the server's country; an unplayable track is no link (JOV-16519).
@@ -378,7 +367,7 @@ export function createDefaultInHouseSources(
     },
     async searchTracks(artist, title, territory = 'US') {
       const term = `${artist} ${title}`;
-      const [applePayload, deezerPayload] = await Promise.all([
+      const [applePayload, deezerPayloadOutcome] = await Promise.all([
         readJson(
           `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=8&country=${territory.toLowerCase()}`
         ),
@@ -386,7 +375,7 @@ export function createDefaultInHouseSources(
           `https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=8`
         ),
       ]);
-      const apple = rows(applePayload).flatMap(row => {
+      const apple = rows(providerValue(applePayload)).flatMap(row => {
         const track = appleTrack({ ...row });
         return track
           ? [
@@ -398,6 +387,7 @@ export function createDefaultInHouseSources(
             ]
           : [];
       });
+      const deezerPayload = providerValue(deezerPayloadOutcome);
       const deezerRows =
         deezerPayload && typeof deezerPayload === 'object'
           ? (deezerPayload as { data?: unknown }).data
@@ -444,10 +434,10 @@ export function createDefaultInHouseSources(
         readJson(
           `https://itunes.apple.com/search?term=${encodeURIComponent(`${artist} ${title}`)}&entity=album&limit=8&country=${territory.toLowerCase()}`
         ),
-        spotifySearchAlbums(artist, title, signal),
-        deezerSearchAlbums(artist, title, signal),
+        spotifySearchAlbums(artist, title, signal, health),
+        deezerSearchAlbums(artist, title, signal, health),
       ]);
-      const apple = rows(payload).flatMap(row => {
+      const apple = rows(providerValue(payload)).flatMap(row => {
         const album = appleAlbum(row);
         return album
           ? [
@@ -481,7 +471,7 @@ export function createDefaultInHouseSources(
       const applePayload = await readJson(
         `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=musicArtist&limit=5&country=us`
       );
-      for (const row of rows(applePayload)) {
+      for (const row of rows(providerValue(applePayload))) {
         const artistName = text(row.artistName);
         const href = httpsUrl(text(row.artistLinkUrl));
         if (!artistName || !href) continue;

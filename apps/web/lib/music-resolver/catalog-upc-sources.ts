@@ -2,6 +2,16 @@ import 'server-only';
 
 import { matchArtistCredits, sameCatalogName, sameUpc } from './catalog-names';
 import { type CatalogAlbum, PROVENANCE_CONFIDENCE } from './in-house-contracts';
+import {
+  classifyDeezerError,
+  type ProviderHealth,
+  type ProviderOutcome,
+  providerValue,
+} from './provider-outcome';
+import {
+  readGuardedProviderJson,
+  readThroughProviderCache,
+} from './provider-read';
 import { providerRecord as record } from './provider-response';
 
 /**
@@ -14,7 +24,8 @@ import { providerRecord as record } from './provider-response';
  * Every album these return was read back from the provider's own record and
  * carries the UPC that record reports. A search hit whose record does not
  * report the queried UPC is dropped, so a fuzzy provider match can never
- * become a link. Failures return nothing (abstain) rather than throw.
+ * become a link. Failures return nothing (abstain) rather than throw, and are
+ * recorded on the health ledger so absence is never invented.
  */
 
 const TIMEOUT_MS = 8_000;
@@ -69,34 +80,53 @@ function spotifyAlbumFrom(
 
 async function spotifyRequest(
   endpoint: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  health?: ProviderHealth
 ): Promise<unknown | null> {
-  try {
-    const { isSpotifyAvailable, spotifyClient } = await import(
-      '@/lib/spotify/client'
-    );
-    if (!isSpotifyAvailable()) return null;
-    const combined = signal
-      ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), signal])
-      : AbortSignal.timeout(TIMEOUT_MS);
-    return await spotifyClient.requestJson<unknown>(endpoint, {
-      signal: combined,
-    });
-  } catch {
-    return null;
-  }
+  const outcome = await readThroughProviderCache<unknown>({
+    key: `spotify:${endpoint}`,
+    signal,
+    load: async () => {
+      try {
+        const { isSpotifyAvailable, spotifyClient } = await import(
+          '@/lib/spotify/client'
+        );
+        if (!isSpotifyAvailable()) return { status: 'skipped' };
+        const combined = signal
+          ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), signal])
+          : AbortSignal.timeout(TIMEOUT_MS);
+        return {
+          status: 'ok',
+          value: await spotifyClient.requestJson<unknown>(endpoint, {
+            signal: combined,
+          }),
+        };
+      } catch (error) {
+        if (signal?.aborted) return { status: 'aborted' };
+        const status = (error as { status?: unknown } | null)?.status;
+        return {
+          status: 'upstream_error',
+          httpStatus: typeof status === 'number' ? status : null,
+        };
+      }
+    },
+  });
+  health?.record('spotify', outcome);
+  return providerValue(outcome);
 }
 
 /** Full album records, keyed by id, so external_ids.upc can be checked. */
 async function spotifyAlbumRecords(
   ids: readonly string[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  health?: ProviderHealth
 ): Promise<Record<string, unknown>[]> {
   const unique = [...new Set(ids)].slice(0, MAX_VERIFIED);
   if (unique.length === 0) return [];
   const payload = await spotifyRequest(
     `/albums?ids=${unique.join(',')}`,
-    signal
+    signal,
+    health
   );
   const albums = record(payload)?.albums;
   return Array.isArray(albums)
@@ -119,21 +149,25 @@ function searchedAlbumIds(payload: unknown): string[] {
 
 export async function spotifyAlbumsByUpc(
   upc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  health?: ProviderHealth
 ): Promise<CatalogAlbum[]> {
   for (const variant of upcVariants(upc)) {
     const ids = searchedAlbumIds(
       await spotifyRequest(
         `/search?q=${encodeURIComponent(`upc:${variant}`)}&type=album&limit=10`,
-        signal
+        signal,
+        health
       )
     );
     if (ids.length === 0) continue;
-    const verified = (await spotifyAlbumRecords(ids, signal)).flatMap(item => {
-      const reported = text(record(item.external_ids)?.upc);
-      const album = spotifyAlbumFrom(item, reported);
-      return album && sameUpc(reported, upc) ? [album] : [];
-    });
+    const verified = (await spotifyAlbumRecords(ids, signal, health)).flatMap(
+      item => {
+        const reported = text(record(item.external_ids)?.upc);
+        const album = spotifyAlbumFrom(item, reported);
+        return album && sameUpc(reported, upc) ? [album] : [];
+      }
+    );
     // Two distinct Spotify albums for one UPC is ambiguous: abstain.
     const distinct = new Set(verified.map(album => album.url));
     if (distinct.size === 1) return verified.slice(0, 1);
@@ -149,7 +183,8 @@ function quoted(value: string): string {
 export async function spotifySearchAlbums(
   artist: string,
   title: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  health?: ProviderHealth
 ): Promise<CatalogAlbum[]> {
   const queries = [
     `album:${quoted(title)} artist:${quoted(artist)}`,
@@ -160,7 +195,8 @@ export async function spotifySearchAlbums(
   for (const q of queries) {
     const payload = await spotifyRequest(
       `/search?q=${encodeURIComponent(q)}&type=album&limit=10`,
-      signal
+      signal,
+      health
     );
     const items = record(record(payload)?.albums)?.items;
     candidates = Array.isArray(items)
@@ -186,7 +222,7 @@ export async function spotifySearchAlbums(
     });
     if (ids.length > 0) break;
   }
-  const records = await spotifyAlbumRecords(ids, signal);
+  const records = await spotifyAlbumRecords(ids, signal, health);
   const withUpc = records.flatMap(item => {
     const reported = text(record(item.external_ids)?.upc);
     const album = reported ? spotifyAlbumFrom(item, reported) : null;
@@ -225,22 +261,18 @@ export async function spotifySearchAlbums(
 
 async function deezerJson(
   url: string,
-  signal?: AbortSignal
-): Promise<Record<string, unknown> | null> {
-  try {
-    const response = await fetch(url, {
-      signal: signal
-        ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), signal])
-        : AbortSignal.timeout(TIMEOUT_MS),
-      headers: { accept: 'application/json' },
-      redirect: 'error',
-    });
-    if (!response.ok) return null;
-    const payload = record(await response.json());
-    return payload && !('error' in payload) ? payload : null;
-  } catch {
-    return null;
-  }
+  signal?: AbortSignal,
+  health?: ProviderHealth
+): Promise<ProviderOutcome<unknown>> {
+  return readGuardedProviderJson({
+    provider: 'deezer',
+    url,
+    signal,
+    timeoutMs: TIMEOUT_MS,
+    redirect: 'error',
+    health,
+    classify: classifyDeezerError,
+  });
 }
 
 function deezerAlbumFrom(
@@ -271,18 +303,23 @@ function deezerAlbumFrom(
 
 export async function deezerAlbumsByUpc(
   upc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  health?: ProviderHealth
 ): Promise<CatalogAlbum[]> {
   for (const variant of upcVariants(upc)) {
-    const item = await deezerJson(
-      `https://api.deezer.com/album/upc:${encodeURIComponent(variant)}`,
-      signal
+    const item = providerValue(
+      await deezerJson(
+        `https://api.deezer.com/album/upc:${encodeURIComponent(variant)}`,
+        signal,
+        health
+      )
     );
-    if (!item || item.type !== 'album') continue;
-    const reported = text(item.upc);
+    const row = record(item);
+    if (!row || row.type !== 'album') continue;
+    const reported = text(row.upc);
     if (!sameUpc(reported, upc)) continue;
     const album = deezerAlbumFrom(
-      item,
+      row,
       reported,
       'upc_exact',
       PROVENANCE_CONFIDENCE.upc_exact
@@ -292,48 +329,96 @@ export async function deezerAlbumsByUpc(
   return [];
 }
 
-export async function deezerSearchAlbums(
+/** The one release a query names, or every release it cannot tell apart. */
+function deezerNameMatches(
+  payload: unknown,
   artist: string,
-  title: string,
-  signal?: AbortSignal
-): Promise<CatalogAlbum[]> {
-  const payload = await deezerJson(
-    `https://api.deezer.com/search/album?q=${encodeURIComponent(`artist:${quoted(artist)} album:${quoted(title)}`)}&limit=10`,
-    signal
-  );
-  const data = Array.isArray(payload?.data) ? payload.data : [];
-  const ids = data.flatMap(entry => {
+  title: string
+): Record<string, unknown>[] {
+  const data = Array.isArray(record(payload)?.data)
+    ? (record(payload)?.data as unknown[])
+    : [];
+  const seen = new Set<number>();
+  return data.flatMap(entry => {
     const item = record(entry);
     const id = item?.id;
     const albumTitle = text(item?.title);
     const lead = text(record(item?.artist)?.name);
-    return typeof id === 'number' &&
-      albumTitle &&
-      lead &&
-      sameCatalogName(albumTitle, title) &&
-      matchArtistCredits(artist, lead) !== null
-      ? [id]
-      : [];
+    if (
+      !item ||
+      typeof id !== 'number' ||
+      !Number.isSafeInteger(id) ||
+      seen.has(id) ||
+      !albumTitle ||
+      !lead ||
+      !sameCatalogName(albumTitle, title) ||
+      matchArtistCredits(artist, lead) === null
+    ) {
+      return [];
+    }
+    seen.add(id);
+    return [item];
   });
-  const records = await Promise.all(
-    [...new Set(ids)]
-      .slice(0, MAX_VERIFIED)
-      .map(id => deezerJson(`https://api.deezer.com/album/${id}`, signal))
+}
+
+export async function deezerSearchAlbums(
+  artist: string,
+  title: string,
+  signal?: AbortSignal,
+  health?: ProviderHealth
+): Promise<CatalogAlbum[]> {
+  const payload = providerValue(
+    await deezerJson(
+      `https://api.deezer.com/search/album?q=${encodeURIComponent(`artist:${quoted(artist)} album:${quoted(title)}`)}&limit=10`,
+      signal,
+      health
+    )
   );
-  return records.flatMap(item => {
-    const reported = text(item?.upc);
-    const album =
-      item && reported && item.type === 'album'
-        ? deezerAlbumFrom(
-            item,
-            reported,
-            'exact_name',
-            PROVENANCE_CONFIDENCE.exact_name
-          )
-        : null;
-    return album &&
-      matchArtistCredits(artist, album.artist, album.artists) !== null
-      ? [album]
-      : [];
-  });
+  const matches = deezerNameMatches(payload, artist, title);
+  if (matches.length === 0) return [];
+
+  // Ambitious search rows name the release but never carry its UPC, so
+  // disambiguating several same-title releases used to cost one `/album/{id}`
+  // read each (up to 5 extra calls per resolve). Only a single unambiguous
+  // match is worth that read; more than one is already a choice for the
+  // caller, so it abstains from a UPC claim instead of buying one per row.
+  if (matches.length > 1) {
+    return matches.flatMap(item => {
+      const album = deezerAlbumFrom(
+        item,
+        null,
+        'exact_name',
+        PROVENANCE_CONFIDENCE.exact_name
+      );
+      return album &&
+        matchArtistCredits(artist, album.artist, album.artists) !== null
+        ? [album]
+        : [];
+    });
+  }
+
+  const [only] = matches;
+  const detail = record(
+    providerValue(
+      await deezerJson(
+        `https://api.deezer.com/album/${only?.id}`,
+        signal,
+        health
+      )
+    )
+  );
+  const reported = text(detail?.upc);
+  const album =
+    detail && reported && detail.type === 'album'
+      ? deezerAlbumFrom(
+          detail,
+          reported,
+          'exact_name',
+          PROVENANCE_CONFIDENCE.exact_name
+        )
+      : null;
+  return album &&
+    matchArtistCredits(artist, album.artist, album.artists) !== null
+    ? [album]
+    : [];
 }

@@ -5,14 +5,12 @@ import {
   type ArtistCandidate,
   type CatalogAlbum,
   type CatalogTrack,
-  type InHouseEntityKind,
   type InHouseQuery,
   type InHouseResolution,
   type InHouseSources,
-  type ResolutionCandidate,
-  type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import { empty, finish, withProviderStatus } from './resolution-result';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
 export type {
@@ -43,79 +41,6 @@ export { PROVENANCE_CONFIDENCE } from './in-house-contracts';
 
 function territoryOf(query: { readonly territory?: string }): string {
   return query.territory ?? 'US';
-}
-
-function empty(
-  kind: InHouseEntityKind,
-  status: InHouseResolution['status'],
-  candidateCount = 0
-): InHouseResolution {
-  return {
-    status,
-    kind,
-    title: null,
-    artist: null,
-    isrc: null,
-    upc: null,
-    mbid: null,
-    links: [],
-    candidates: [],
-    confidence: 0,
-    provenance: {},
-    candidateCount,
-  };
-}
-
-function finish(
-  kind: InHouseEntityKind,
-  status: InHouseResolution['status'],
-  entity: {
-    readonly title: string | null;
-    readonly artist: string | null;
-    readonly isrc: string | null;
-    readonly upc: string | null;
-    readonly mbid: string | null;
-    readonly artistMetadata?: ResolvedArtistMetadata;
-  },
-  links: readonly ResolvedDspLink[],
-  candidates: readonly ResolutionCandidate[] = []
-): InHouseResolution {
-  const byProvider = new Map<string, ResolvedDspLink>();
-  for (const link of links) {
-    const current = byProvider.get(link.provider);
-    if (!current || link.confidence > current.confidence) {
-      byProvider.set(link.provider, link);
-    }
-  }
-  const unique = [...byProvider.values()].sort((a, b) =>
-    a.provider.localeCompare(b.provider)
-  );
-  const confidence = unique.reduce(
-    (max, link) => Math.max(max, link.confidence),
-    0
-  );
-  return {
-    status:
-      unique.length === 0 &&
-      status === 'resolved' &&
-      !(kind === 'artist' && entity.mbid)
-        ? 'no_match'
-        : status,
-    kind,
-    title: entity.title,
-    artist: entity.artist,
-    isrc: entity.isrc,
-    upc: entity.upc,
-    mbid: entity.mbid,
-    links: unique,
-    candidates,
-    confidence,
-    provenance: Object.fromEntries(
-      unique.map(link => [link.provider, link.provenance])
-    ),
-    candidateCount: Math.max(candidates.length, unique.length),
-    ...(entity.artistMetadata ? { artistMetadata: entity.artistMetadata } : {}),
-  };
 }
 
 function linkFromCatalog(item: {
@@ -551,9 +476,13 @@ export async function resolveInHouse(
   const kind = query.kind;
   try {
     const active = sources ?? (await loadDefaultSources());
-    if (query.kind === 'track') return await resolveTrack(query, active);
-    if (query.kind === 'album') return await resolveAlbum(query, active);
-    return await resolveArtist(query, active);
+    const resolution =
+      query.kind === 'track'
+        ? await resolveTrack(query, active)
+        : query.kind === 'album'
+          ? await resolveAlbum(query, active)
+          : await resolveArtist(query, active);
+    return withProviderStatus(resolution, active.health);
   } catch {
     return empty(kind, 'upstream_error');
   }

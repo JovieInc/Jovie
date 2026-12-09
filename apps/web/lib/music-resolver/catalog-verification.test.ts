@@ -7,11 +7,17 @@ vi.mock('@/lib/spotify/client', () => ({
   isSpotifyAvailable: mocks.available,
   spotifyClient: { requestJson: mocks.spotify },
 }));
-vi.mock('@/lib/discography/provider-links', () => ({
-  lookupAppleMusicByIsrc: vi.fn(async () => null),
-  lookupDeezerByIsrc: vi.fn(async () => null),
-  lookupSpotifyByIsrc: vi.fn(async () => null),
-}));
+vi.mock('@/lib/discography/provider-links', () => {
+  const absent = async () => ({ status: 'not_found' });
+  return {
+    lookupAppleMusicByIsrc: vi.fn(async () => null),
+    lookupDeezerByIsrc: vi.fn(async () => null),
+    lookupSpotifyByIsrc: vi.fn(async () => null),
+    lookupAppleMusicByIsrcOutcome: absent,
+    lookupDeezerByIsrcOutcome: absent,
+    lookupSpotifyByIsrcOutcome: absent,
+  };
+});
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
   lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
 }));

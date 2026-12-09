@@ -36,6 +36,7 @@ import {
   type TrackDescriptor,
 } from '@/lib/discography/provider-links';
 import { resetMusicfetchDormantForTests } from '@/lib/music-resolver/musicfetch-gate';
+import { resetProviderCachesForTests } from '@/lib/music-resolver/provider-read';
 
 const baseTrack: TrackDescriptor = {
   title: 'Blinding Lights',
@@ -62,6 +63,7 @@ describe('resolveProviderLinks — MusicFetch integration', () => {
       ok: true,
       json: async () => ({ resultCount: 0, results: [] }),
     } as unknown as Response);
+    resetProviderCachesForTests();
   });
 
   it('includes all providers from MusicFetch when available', async () => {
