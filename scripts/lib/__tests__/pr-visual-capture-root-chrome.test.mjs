@@ -15,6 +15,7 @@ const ROOT_CHROME = [
 for (const [file, routes] of [
   ['apps/web/app/layout.tsx', ROOT_CHROME],
   ['apps/web/lib/demo-recording.ts', [...ROOT_CHROME, CLAIM_CAPTURE_ROUTE]],
+  ['apps/web/lib/content-records/site-chrome.defaults.ts', ROOT_CHROME],
   ['apps/web/app/claim/page.tsx', [CLAIM_CAPTURE_ROUTE]],
 ]) {
   test(`routes ${file} to the surfaces its root chrome paints`, () => {

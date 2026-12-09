@@ -20,7 +20,7 @@ async function rejectWithKeyboard(page: Page) {
   const undo = page
     .locator('[data-sonner-toast]')
     .getByRole('button', { name: 'Undo', exact: true });
-  await expect(undo).toBeVisible();
+  await expect(undo).toBeInViewport({ ratio: 1 });
   await tabTo(page, undo);
   await page.keyboard.press('Enter');
 }
@@ -58,10 +58,16 @@ for (const viewport of [
   });
 }
 
-test('failed toast Undo keeps the rejected row available for keyboard retry', async ({
+test('failed toast Undo permits keyboard retry with long RTL content at 320 CSS px', async ({
   page,
 }) => {
+  // Match the available CSS width of a 640px window at 200% zoom.
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(`${story}--restore-failure&viewMode=story`);
+  await page
+    .locator('html')
+    .evaluate(element => element.setAttribute('dir', 'rtl'));
+  await expect(page.getByText(/أمسية موسيقية/)).toBeVisible();
   await rejectWithKeyboard(page);
   await expect(
     page.getByText('Fixture restore failed', { exact: true })
@@ -70,10 +76,14 @@ test('failed toast Undo keeps the rejected row available for keyboard retry', as
   await expect(rejected).toBeVisible();
   await tabTo(page, rejected.locator('summary'));
   await page.keyboard.press('Enter');
-  await tabTo(
-    page,
-    rejected.getByRole('button', { name: 'Undo', exact: true })
-  );
+  const retry = rejected.getByRole('button', { name: 'Undo', exact: true });
+  await tabTo(page, retry);
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true);
   await page.keyboard.press('Enter');
   await expect(rejected).toHaveCount(0);
   await expect(page.getByTestId('tour-date-row-date-1')).toHaveCount(1);
