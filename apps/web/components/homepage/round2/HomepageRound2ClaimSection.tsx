@@ -7,7 +7,7 @@ import {
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
 import { HomepageRound2Headline } from './HomepageRound2Headline';
-import { HomepageRound2SectionShell } from './HomepageRound2SectionShell';
+import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
 
 const copy = HOMEPAGE_ROUND2_COPY.claim;
 
@@ -16,7 +16,7 @@ export function HomepageRound2ClaimSection() {
   const intent = getClaimProfileIntent();
 
   return (
-    <HomepageRound2SectionShell
+    <HomepageRound2SectionFrame
       align='center'
       rhythm='claim'
       anchorId={copy.id}
@@ -61,6 +61,6 @@ export function HomepageRound2ClaimSection() {
           </div>
         </form>
       </div>
-    </HomepageRound2SectionShell>
+    </HomepageRound2SectionFrame>
   );
 }

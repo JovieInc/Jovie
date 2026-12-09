@@ -4,7 +4,7 @@ import { HOMEPAGE_ROUND2_COPY } from '@/data/homepageRound2Copy';
 import { HOMEPAGE_ROUND2_EVERY_ASSET } from '@/data/homepageRound2Media';
 import { HomepageRound2CroppedShot } from './HomepageRound2CroppedShot';
 import { HomepageRound2Headline } from './HomepageRound2Headline';
-import { HomepageRound2SectionShell } from './HomepageRound2SectionShell';
+import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
 
 const copy = HOMEPAGE_ROUND2_COPY.everyAsset;
 const media = HOMEPAGE_ROUND2_EVERY_ASSET;
@@ -12,7 +12,7 @@ const media = HOMEPAGE_ROUND2_EVERY_ASSET;
 export function HomepageRound2EveryAssetSection() {
   const headingId = `homepage-round2-${copy.id}-heading`;
   return (
-    <HomepageRound2SectionShell anchorId={copy.id}>
+    <HomepageRound2SectionFrame anchorId={copy.id}>
       <div className='homepage-r2-section__copy'>
         <HomepageRound2Headline id={headingId} text={copy.headline} />
         <p className='homepage-r2-section__body'>{copy.body}</p>
@@ -29,6 +29,6 @@ export function HomepageRound2EveryAssetSection() {
           sizes='(max-width: 767px) 160vw, min(79.5rem, 100vw)'
         />
       </div>
-    </HomepageRound2SectionShell>
+    </HomepageRound2SectionFrame>
   );
 }

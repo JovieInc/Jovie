@@ -8,7 +8,7 @@ import { HomepageRound2CroppedShot } from './HomepageRound2CroppedShot';
 import { HomepageRound2EveryAssetSection } from './HomepageRound2EveryAssetSection';
 import { HomepageRound2EveryReleaseSection } from './HomepageRound2EveryReleaseSection';
 import { HomepageRound2Headline } from './HomepageRound2Headline';
-import { HomepageRound2SectionShell } from './HomepageRound2SectionShell';
+import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
 import { HomepageRound2Sections } from './HomepageRound2Sections';
 import { HomepageRound2YourProfileSection } from './HomepageRound2YourProfileSection';
 
@@ -54,9 +54,9 @@ describe('HomepageRound2Sections', () => {
     );
     unmountHeadline();
     const { unmount: unmountShell } = render(
-      <HomepageRound2SectionShell anchorId='shell-preview'>
+      <HomepageRound2SectionFrame anchorId='shell-preview'>
         <p>Shell preview</p>
-      </HomepageRound2SectionShell>
+      </HomepageRound2SectionFrame>
     );
     unmountShell();
     const { unmount: unmountShot } = render(

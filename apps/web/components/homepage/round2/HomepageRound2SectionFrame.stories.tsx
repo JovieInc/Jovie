@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { HomepageRound2Headline } from './HomepageRound2Headline';
-import { HomepageRound2SectionShell } from './HomepageRound2SectionShell';
+import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
 
 const meta = {
-  title: 'Marketing/HomepageRound2/SectionShell',
-  component: HomepageRound2SectionShell,
-} satisfies Meta<typeof HomepageRound2SectionShell>;
+  title: 'Marketing/HomepageRound2/SectionFrame',
+  component: HomepageRound2SectionFrame,
+} satisfies Meta<typeof HomepageRound2SectionFrame>;
 
 export default meta;
 

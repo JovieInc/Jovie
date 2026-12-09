@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const OWNER = 'apps/web/components/homepage/round2';
 
-export function HomepageRound2SectionShell({
+export function HomepageRound2SectionFrame({
   anchorId,
   align = 'start',
   rhythm = 'product',
@@ -25,7 +25,7 @@ export function HomepageRound2SectionShell({
       className={cn('homepage-r2-section', className)}
       data-testid={`homepage-round2-section-${anchorId}`}
       data-homepage-testid={`homepage-round2-${anchorId}`}
-      data-marketing-owner={`${OWNER}/HomepageRound2SectionShell.tsx`}
+      data-marketing-owner={`${OWNER}/HomepageRound2SectionFrame.tsx`}
       data-marketing-variant='one-picture'
       data-accent='ion'
       data-align={align}
