@@ -204,7 +204,7 @@ test('a completed evidence run re-triggers PR Ready for its PR', () => {
     ),
     'utf8'
   );
-  assert.match(hop, /workflows: \[Fleet Rules Evidence\]/);
+  assert.match(hop, /workflows: \[Fleet Rules Evidence, Source Validation\]/);
   assert.match(hop, /rerun-ready:/);
   assert.match(hop, /workflow_run\.event == 'pull_request_target'/);
   assert.match(

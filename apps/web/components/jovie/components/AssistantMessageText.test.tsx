@@ -1,6 +1,13 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
+// AssistantMessageText prewarms ChatMarkdown on idle; block that so teardown
+// does not race a dynamic import after the jsdom environment is gone.
+vi.hoisted(() => {
+  vi.stubGlobal('requestIdleCallback', () => 0);
+});
+
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
 import { AssistantMessageText } from './AssistantMessageText';

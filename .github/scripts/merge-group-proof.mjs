@@ -7,7 +7,7 @@
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 
 const ADVISORY_QUEUE_JOBS = [
-  /^Lighthouse \(dashboard gate\)$/,
+  // Lighthouse (dashboard gate) runs post-merge on main (JOV-17045), not here.
   /^Storybook Surface Matrix \(combined\)(?: \(.+\))?$/,
 ];
 

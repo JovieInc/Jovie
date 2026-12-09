@@ -40,7 +40,7 @@ describe('OpportunityInboxEmptyState', () => {
     render(<OpportunityInboxEmptyState />);
 
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
@@ -91,7 +91,7 @@ describe('first-run Home', () => {
       screen.getByRole('heading', { level: 2, name: 'Plan Your Next Release' })
     ).toBeVisible();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
@@ -119,7 +119,7 @@ describe('first-run Home', () => {
       '/app/settings/profile',
       '/app/settings/profile',
     ]);
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );

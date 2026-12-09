@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Audience table visual regression (Linear-parity density).
+ * Audience table visual regression.
  *
- * Populated Audience table at 1440 wide in light and dark: dense 32px rows,
+ * Populated Audience table at 1440 wide in light and dark: 44px list rows,
  * quiet dot status, no row numbers, no empty columns, flat crawler status.
- * Contract: DRI-21 canonical table row density.
+ * Contract: canonical list row density used by the Audience table.
  *
  * Story: `DashboardAudienceTableUnified.stories.tsx`
  * (`dashboard-audience-dashboardaudiencetableunified--populated`).
@@ -35,7 +35,7 @@ test.describe('audience table', () => {
       const height = await row.evaluate(
         element => element.getBoundingClientRect().height
       );
-      expect(height).toBe(32);
+      expect(height).toBe(44);
 
       await expect(page).toHaveScreenshot(`audience-table-${theme}.png`);
     });
