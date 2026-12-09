@@ -35,6 +35,7 @@ import {
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
+import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -119,9 +120,8 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
 
 const UNIT_TEST_FILE =
-  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
+  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
-// Exact owners of each captured presentation.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
@@ -222,6 +222,7 @@ const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
+  ...WAITLIST_CAPTURE_ROUTES,
   [
     new Set(['apps/web/lib/featureFlags.ts']),
     ['/artist-profiles', '/solutions/artists'],

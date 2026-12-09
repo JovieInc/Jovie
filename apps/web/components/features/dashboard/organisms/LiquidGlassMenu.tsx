@@ -93,6 +93,25 @@ function formatBadge(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
 
+function Badge({
+  count,
+  size = 'md',
+}: Readonly<{ count: number; size?: 'sm' | 'md' }>) {
+  if (count <= 0) return null;
+  const sizeClasses =
+    size === 'sm' ? 'min-w-4 h-4 px-1 text-3xs' : 'min-w-6 h-5 px-2 text-xs';
+  return (
+    <span
+      className={cn(
+        'flex items-center justify-center font-caption rounded-full bg-accent text-on-accent',
+        sizeClasses
+      )}
+    >
+      {formatBadge(count)}
+    </span>
+  );
+}
+
 function useCloseOnEscapeOrOutside(
   ref: React.RefObject<HTMLElement | null>,
   isOpen: boolean,
@@ -164,30 +183,6 @@ function GlassBlur({
       style={intense ? GLASS_LAYER_STYLES.blur : GLASS_LAYER_STYLES.blurLight}
       aria-hidden='true'
     />
-  );
-}
-
-function Badge({
-  count,
-  size = 'md',
-}: {
-  readonly count: number;
-  readonly size?: 'sm' | 'md';
-}) {
-  if (count <= 0) return null;
-
-  const sizeClasses =
-    size === 'sm' ? 'min-w-4 h-4 px-1 text-3xs' : 'min-w-6 h-5 px-2 text-xs';
-
-  return (
-    <span
-      className={cn(
-        'flex items-center justify-center font-caption rounded-full bg-accent text-on-accent',
-        sizeClasses
-      )}
-    >
-      {formatBadge(count)}
-    </span>
   );
 }
 
@@ -485,13 +480,20 @@ export function LiquidGlassMenu({
                     : 'text-tertiary-token hover:text-secondary-token'
                 )}
               >
-                <div className='relative'>
+                <div className='relative pb-1.5'>
                   <Icon className='h-5 w-5' aria-hidden='true' />
                   {item.badge !== undefined && item.badge > 0 && (
                     <span className='absolute -top-1 -right-2'>
                       <Badge count={item.badge} size='sm' />
                     </span>
                   )}
+                  {active ? (
+                    <span
+                      aria-hidden
+                      data-testid='mobile-tab-active-indicator'
+                      className='absolute bottom-0 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-primary-token'
+                    />
+                  ) : null}
                 </div>
                 <span
                   className={cn(
@@ -501,10 +503,6 @@ export function LiquidGlassMenu({
                 >
                   {item.label}
                 </span>
-                {/* Active indicator dot */}
-                {active && (
-                  <div className='absolute -bottom-0.5 w-1 h-1 rounded-full bg-primary-token' />
-                )}
               </Link>
             );
           })}
