@@ -133,6 +133,7 @@ jobs:
           if [[ "$EVENT" == repository_dispatch || "$WAKE_NAME" == "Main Health" ]]; then
             # Match the attribution planner's cheap gate. If a full page still
             # has fewer than eight decided runs, let the planner paginate.
+            # shellcheck disable=SC2016 # $count is a jq variable.
             red=$(node packages/api-client/cli.ts gh --priority poll -- api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?event=merge_group&status=completed&per_page=100" \
               --jq '.workflow_runs | length as $count | [.[] | .conclusion | select(. != "cancelled" and . != "skipped")][0:8] | ($count == 100 and length < 8) or (.[0:2] == ["failure","failure"]) or (map(select(. == "failure")) | length >= 3)') || emit true group-read-failed
             [[ "$red" == true ]] && emit true red-groups
