@@ -19,9 +19,9 @@ const sidepanelAccessPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   'sidepanel-access.ts'
 );
-const staticCopyPath = resolve(
+const buildScriptPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../scripts/copy-static.mjs'
+  '../scripts/build.mjs'
 );
 const sidepanelHtmlPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -35,7 +35,7 @@ const styles = readFileSync(stylesPath, 'utf8');
 const tokens = readFileSync(tokensPath, 'utf8');
 const sidepanel = readFileSync(sidepanelPath, 'utf8');
 const sidepanelAccess = readFileSync(sidepanelAccessPath, 'utf8');
-const staticCopy = readFileSync(staticCopyPath, 'utf8');
+const buildScript = readFileSync(buildScriptPath, 'utf8');
 const sidepanelHtml = readFileSync(sidepanelHtmlPath, 'utf8');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
   host_permissions?: string[];
@@ -105,8 +105,8 @@ describe('extension sidepanel System B styles', () => {
     expect(sidepanelHtml.indexOf('./system-b-tokens.css')).toBeLessThan(
       sidepanelHtml.indexOf('./styles.css')
     );
-    expect(staticCopy).toContain(
-      "['src/system-b-tokens.css', 'system-b-tokens.css']"
+    expect(buildScript).toContain(
+      "{ in: 'src/system-b-tokens.css', out: 'system-b-tokens' }"
     );
   });
 
