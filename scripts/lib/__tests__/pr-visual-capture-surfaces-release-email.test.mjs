@@ -73,3 +73,32 @@ describe('Today email visual routing', () => {
     });
   });
 });
+
+describe('claim invite and recovery email visual routing', () => {
+  const emailFiles = [
+    'apps/web/lib/email/templates/claim-invite-followup.ts',
+    'apps/web/lib/email/templates/claim-invite.ts',
+    'apps/web/lib/recovery/ledger.ts',
+    'apps/web/lib/recovery/registry.ts',
+    'apps/web/lib/recovery/runner.ts',
+    'apps/web/lib/recovery/server.ts',
+  ];
+
+  it('uses functional evidence for email templates and recovery approvals', () => {
+    expect(routeChangedFiles(emailFiles)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('still requires evidence for a neighboring browser component', () => {
+    const file = 'apps/web/lib/recovery/RecoveryPreview.tsx';
+    expect(routeChangedFiles([...emailFiles, file])).toMatchObject({
+      shouldReview: true,
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});

@@ -116,13 +116,26 @@ struct PhotoSwipeLedgerTests {
         kCGImagePropertyGPSLongitude: 96, kCGImagePropertyGPSLongitudeRef: "W",
       ],
     ] as CFDictionary)
-    #expect(CGImageDestinationFinalize(destination))
+    try #require(CGImageDestinationFinalize(destination))
+
+    let fixtureSource = try #require(CGImageSourceCreateWithData(fixture as Data as CFData, nil))
+    let fixtureProperties = try #require(CGImageSourceCopyPropertiesAtIndex(fixtureSource, 0, nil) as? [String: Any])
+    let fixtureExif = try #require(fixtureProperties[kCGImagePropertyExifDictionary as String] as? [String: Any])
+    try #require(fixtureExif[kCGImagePropertyExifDateTimeOriginal as String] as? String == "2026:12:05 09:00:00")
+    try #require(fixtureProperties[kCGImagePropertyGPSDictionary as String] != nil)
 
     let original = try #require(UIImage(data: fixture as Data))
     let bytes = try #require(PhotoDeckRenderer.exportJPEG(original))
     let source = try #require(CGImageSourceCreateWithData(bytes as CFData, nil))
     let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
-    #expect(properties[kCGImagePropertyExifDictionary as String] == nil)
+    let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] ?? [:]
+    // ImageIO can write these fields from the encoded pixels.
+    let pixelExifKeys: Set<String> = [
+      kCGImagePropertyExifColorSpace as String,
+      kCGImagePropertyExifPixelXDimension as String,
+      kCGImagePropertyExifPixelYDimension as String,
+    ]
+    #expect(Set(exif.keys).isSubset(of: pixelExifKeys))
     #expect(properties[kCGImagePropertyGPSDictionary as String] == nil)
   }
 

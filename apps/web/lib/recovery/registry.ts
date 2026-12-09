@@ -16,7 +16,7 @@ export interface KnownBadFlowFix {
   readonly id: string;
   readonly issue: string;
   readonly step: RecoveryStep;
-  /** Template class: approving one template approves its later sends. */
+  /** Template class used for recovery reporting. */
   readonly templateClass: 'step-fixed';
   /** Sentence fragments, written for the person: what happened, what changed. */
   readonly whatBroke: string;

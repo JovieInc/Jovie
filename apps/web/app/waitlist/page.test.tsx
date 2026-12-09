@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APP_ROUTES } from '@/constants/routes';
 
 const mocks = vi.hoisted(() => ({
   identity: vi.fn(),
@@ -59,13 +58,11 @@ describe('waitlist receipt reload', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('hands anonymous visitors to /start when public signup is open', async () => {
+  it('hands anonymous visitors to the Pro claim entry when public signup is open', async () => {
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow(
-      `redirect:${APP_ROUTES.START}`
-    );
+    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -104,14 +101,12 @@ describe('waitlist receipt reload', () => {
     expect(receipt.props.proCheckoutPriceId).toBeUndefined();
   });
 
-  it('smoke runtime: hands an anonymous visitor to /start with signup open (prod parity)', async () => {
+  it('smoke runtime: hands an anonymous visitor to the Pro claim entry with signup open (prod parity)', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow(
-      `redirect:${APP_ROUTES.START}`
-    );
+    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -125,13 +120,12 @@ describe('waitlist receipt reload', () => {
     expect(result.props.children.props.signupClosed).toBe(true);
   });
 
-  it('smoke runtime: a synthetic actor the DB-less gate cannot resolve keeps the landing', async () => {
+  it('smoke runtime: open signup redirects without auth or a database', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
-    mocks.resolve.mockRejectedValue(new Error('noop database'));
+    mocks.resolve.mockClear();
     mocks.signupClosed.mockReturnValue(false);
 
-    const result = await WaitlistPage();
-
-    expect(result.props.children.props.signupClosed).toBe(false);
+    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    expect(mocks.resolve).not.toHaveBeenCalled();
   });
 });

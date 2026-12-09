@@ -81,6 +81,11 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testLibraryPhotos',
     attachment: 'pr-visual-library-photos',
   },
+  'ios-vlog-collaboration': {
+    files: ['AppShell/VlogCollaborationSheet.swift'],
+    test: 'VlogCollaborationUITests/testVlogCollaborationOpensWithInviteAndJoinActions',
+    attachment: 'pr-visual-vlog-collaboration',
+  },
   'ios-shell': {
     files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
     test: 'PRVisualUITests/testShell',
