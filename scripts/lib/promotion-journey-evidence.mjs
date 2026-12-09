@@ -257,6 +257,7 @@ export function createRecoveryOverride({
 export function evaluatePromotion({
   range,
   evidence = [],
+  unreadableEvidence = 0,
   now = new Date(),
   override = null,
   commissioning = undefined,
@@ -339,6 +340,10 @@ export function evaluatePromotion({
   const reasons = Object.entries(perJourney).flatMap(([j, rs]) =>
     rs.map(x => `${j}: ${x}`)
   );
+  if (unreadableEvidence > 0)
+    reasons.push(
+      `unreadable journey evidence artifacts: ${unreadableEvidence}`
+    );
   if (reasons.length === 0)
     return { ...base, decision: 'pass', required: true, reasons, perJourney };
   if (qualificationIsUncommissioned(commissioning))
@@ -349,7 +354,7 @@ export function evaluatePromotion({
       reasons,
       perJourney,
     };
-  if (override) {
+  if (override && unreadableEvidence === 0) {
     const problems = validateOverride(override, candidateSha, nowMs);
     if (problems.length === 0) {
       return {
