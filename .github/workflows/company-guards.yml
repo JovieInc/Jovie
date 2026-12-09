@@ -73,7 +73,7 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
-      # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
+      # github-token-budget: 6 calls/run - pin drift history, bump PR health, optional ci dispatch
       - name: Run guards
         id: guards
         env:
@@ -100,8 +100,10 @@ jobs:
 
           echo "drift_status=$drift_status" >> "$GITHUB_OUTPUT"
           exit "$guards_status"
-      # The merge queue treats guard regressions and drift failures differently.
+      # Pin age warns; bump dispatch runs from JovieInc/ci (pin-bump + pin-drift-alert). Fail only on stale red bump bots.
       - name: Pin drift
         env:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
-        run: exit "${DRIFT_STATUS:?missing pin drift result}"
+          CI_PIN: ${{ steps.pin.outputs.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/company-guards/pin-drift-gate.mjs

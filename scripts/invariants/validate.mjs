@@ -26,6 +26,7 @@ import {
   readQualityContractRegistry,
   validateQualityRatchet,
 } from './quality-ratchet.mjs';
+import { validateSharedCiPinPolicy } from './shared-ci-pin.mjs';
 import { validateSonarRepairContract } from './sonar-repair-contract.mjs';
 import {
   readWritingSurfacesRegistry,
@@ -132,6 +133,7 @@ const doneSprintErrors = await validateDoneSprintInvariants({
   mode: 'source',
 });
 const gateIntegrityErrors = validateGateIntegrityPolicy(registry);
+const sharedCiPinErrors = validateSharedCiPinPolicy(registry);
 const assuranceErrors = validateAssuranceMatrixPolicy(registry);
 const deliveryModelErrors = validateDeliveryModelPolicy(registry);
 const sonarRepairErrors = validateSonarRepairContract(registry);
@@ -153,6 +155,7 @@ const errors = [
   ...iosScrollErrors.map(error => `ios-web-no-scroll-jank: ${error}`),
   ...doneSprintErrors.map(error => `done-sprint: ${error}`),
   ...gateIntegrityErrors.map(error => `gate-integrity: ${error}`),
+  ...sharedCiPinErrors.map(error => `shared-ci-pin: ${error}`),
   ...assuranceErrors.map(error => `assurance-matrix: ${error}`),
   ...deliveryModelErrors.map(error => `delivery-model: ${error}`),
   ...sonarRepairErrors.map(error => `sonar-repair: ${error}`),
