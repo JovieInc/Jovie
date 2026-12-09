@@ -40,7 +40,7 @@ on:
       - 'docs/design-system/CERTIFICATION_V2_DOGFOOD.md'
       - 'scripts/anti-slop/**'
       - 'scripts/design-frontend-skill-check*.mjs'
-      - 'apps/web/scripts/audit-marketing-css.mjs'
+      - 'apps/web/scripts/audit-marketing-css*.mjs'
       - 'scripts/lib/outcome-residual-policy.mjs'
       - 'scripts/invariants/**'
       - 'scripts/output-quality/**'

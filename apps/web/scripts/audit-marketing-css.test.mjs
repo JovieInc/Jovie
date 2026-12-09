@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditMarketingCss,
   checkMarketingCss,
-} from '../../../scripts/audit-marketing-css.mjs';
+} from './audit-marketing-css.mjs';
 
 const file = 'apps/web/components/site/MarketingFooter.css';
 
