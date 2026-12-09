@@ -291,6 +291,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Muse listing readiness + trust-surface-visual receipt emitter: JSON
   // adapters over route-DOM artifacts; no route renders them. Unit suites
