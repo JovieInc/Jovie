@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -11,6 +12,10 @@ const SCRIPT = resolve(
 
 describe('JOV-INV-049 typecheck instantiation guard', () => {
   it('passes on the current validation schemas', () => {
-    execFileSync(process.execPath, [SCRIPT], { cwd: ROOT, stdio: 'pipe' });
+    const output = execFileSync(process.execPath, [SCRIPT], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    assert.match(output, /JOV-INV-049 ok/);
   });
 });
