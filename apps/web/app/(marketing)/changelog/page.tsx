@@ -72,6 +72,10 @@ export default async function ChangelogPage() {
         <CustomerChangelogArchive
           months={months}
           tombstones={projection.tombstones}
+          technicalReleases={snapshot.releases.map(({ version, date }) => ({
+            version,
+            date,
+          }))}
         />
       </MarketingContainer>
     </div>

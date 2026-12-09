@@ -206,9 +206,17 @@ describe('public changelog page', () => {
     expect(footerCtaProps).toEqual([]);
   });
 
-  it('keeps raw engineering version history off the artist changelog archive', async () => {
-    render(await ChangelogPage());
+  it('keeps engineering release links inside the collapsed archive disclosure', async () => {
+    const { container } = render(await ChangelogPage());
 
-    expect(screen.queryByText('Engineering history')).not.toBeInTheDocument();
+    const details = container.querySelector('details.changelog-archive');
+    expect(details).not.toBeNull();
+    expect(details?.hasAttribute('open')).toBe(false);
+    expect(
+      screen.getByRole('navigation', {
+        name: 'Technical Release Log',
+        hidden: true,
+      })
+    ).toBeInTheDocument();
   });
 });
