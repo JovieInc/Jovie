@@ -26,15 +26,15 @@ export function CurrentPlanCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.05, ease: LINEAR_EASE }}
     >
-      <ContentSurfaceCard className='relative overflow-hidden p-0'>
+      <ContentSurfaceCard className='relative overflow-hidden'>
         <div className='flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between'>
           <div className='flex items-start gap-3.5'>
             <div
               className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white dark:text-white',
+                'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg',
                 isPro
-                  ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
-                  : 'bg-gradient-to-br from-amber-400 to-orange-500'
+                  ? 'bg-accent-subtle text-accent-token'
+                  : 'bg-surface-2 text-tertiary-token'
               )}
             >
               {isPro ? (
