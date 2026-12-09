@@ -20,7 +20,6 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
     "paths": {
       "@/*": ["../web/*"],
       "@/features/*": ["../web/components/features/*"],
