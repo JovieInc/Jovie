@@ -72,13 +72,23 @@ vi.mock('@/lib/flags/client', () => ({
     flag === 'ALBUM_ART_GENERATION' && testState.albumArtFlag,
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/releases/actions', () => ({
-  revertReleaseArtwork: vi.fn(),
-  connectAppleMusicArtist: vi.fn(() =>
-    Promise.resolve({ success: true, message: 'ok' })
-  ),
-  deleteRelease: vi.fn(() => Promise.resolve({ success: true })),
-}));
+vi.mock(
+  '@/app/app/(shell)/dashboard/releases/actions',
+  async importOriginal => {
+    const actual =
+      await importOriginal<
+        typeof import('@/app/app/(shell)/dashboard/releases/actions')
+      >();
+    return {
+      ...actual,
+      revertReleaseArtwork: vi.fn(),
+      connectAppleMusicArtist: vi.fn(() =>
+        Promise.resolve({ success: true, message: 'ok' })
+      ),
+      deleteRelease: vi.fn(() => Promise.resolve({ success: true })),
+    };
+  }
+);
 
 vi.mock('@/app/app/(shell)/dashboard/releases/catalog-task-actions', () => ({
   instantiateReleaseTasksFromCatalog: vi.fn(() => Promise.resolve()),
@@ -1153,6 +1163,9 @@ describe('ShellReleasesView certificate', () => {
       fakeRelease({ id: '2', title: 'Bravo' }),
     ]);
     expect(screen.getByText('Alpha')).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByText('Alpha'));
+    expect(screen.getByTestId('shell-releases-view')).toBeInTheDocument();
     // The stand-in action menu wraps each row in its own div, which breaks
     // list structure that the real Radix trigger never changes.
     await expectNoA11yViolations(container, {

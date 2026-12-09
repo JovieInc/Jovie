@@ -1,5 +1,5 @@
 'use client';
-// @coverage-via ./ShellReleasesView.test.tsx
+// @coverage-via apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.test.tsx
 
 import { PlainButton } from '@jovie/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
