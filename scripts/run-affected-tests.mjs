@@ -3287,6 +3287,7 @@ export function buildControlTestCommands() {
         'exec',
         'vitest',
         'run',
+        '--config=vitest.config.ci-contracts.mts',
         ...CI_CONTROL_WEB_TESTS.map(file => file.replace(/^apps\/web\//, '')),
         '--maxWorkers',
         '1',
@@ -3308,7 +3309,6 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Concurrency 6: overlap peeled heavies with native + admission (JOV-16231).
 export const CONTROL_TEST_CONCURRENCY = 6;
 
 export async function runControlTestCommands(
