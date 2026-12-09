@@ -85,7 +85,7 @@ function composerAttachmentActions(
       action: {
         id: 'attach-files',
         label: 'Attach Files',
-        description: 'Drop or browse',
+        description: 'Upload or browse',
         icon: Paperclip,
         onSelect: onSelectAttach,
       },
@@ -711,7 +711,7 @@ describe('CmdKPalette', () => {
 
     fireEvent.change(
       screen.getByRole('combobox', { name: 'Command Palette Search' }),
-      { target: { value: 'Drop or browse' } }
+      { target: { value: 'Upload or browse' } }
     );
 
     fireEvent.mouseDown(screen.getByRole('option', { name: /Attach Files/ }));

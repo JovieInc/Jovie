@@ -1,5 +1,7 @@
 'use client';
 
+// @coverage-via apps/web/tests/components/features/release/ReleaseAudioAssetPanel.test.tsx
+
 import { Button, ProgressBar } from '@jovie/ui';
 import { uploadPresigned } from '@vercel/blob/client';
 import { FileAudio2, Upload } from 'lucide-react';

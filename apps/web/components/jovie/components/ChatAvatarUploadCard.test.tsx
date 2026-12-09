@@ -75,7 +75,7 @@ describe('ChatAvatarUploadCard', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: /Drop your photo here or click to upload/i,
+        name: /Upload your photo here or click to choose one/i,
       })
     );
     expect(clickSpy).toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe('ChatAvatarUploadCard', () => {
 
     expect(
       screen.getByRole('button', {
-        name: /Drop your photo here or click to upload/i,
+        name: /Upload your photo here or click to choose one/i,
       })
     ).toBeDisabled();
   });

@@ -65,7 +65,7 @@ describe('dropDateMeta', () => {
   it('falls back to localised absolute date past a month', () => {
     const out = dropDateMeta('2026-07-01T12:00:00Z', NOW);
     expect(out.tone).toBe('future');
-    expect(out.label).toMatch(/^Drops Jul/);
+    expect(out.label).toMatch(/^Launches Jul/);
   });
 
   it('returns empty label with future tone for invalid date input', () => {

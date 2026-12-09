@@ -40,7 +40,9 @@ describe('DropDateChip', () => {
     ).not.toContain('bg-accent/10');
     past.unmount();
 
-    const future = render(<DropDateChip label='Drops Jun 20' tone='future' />);
+    const future = render(
+      <DropDateChip label='Launches Jun 20' tone='future' />
+    );
     expect(
       (future.container.firstElementChild as HTMLElement).className
     ).not.toContain('bg-accent/10');

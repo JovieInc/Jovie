@@ -43,7 +43,7 @@ export function LibrarySharePassphraseGate({
         {title}
       </h1>
       <p className='mt-2 text-sm text-secondary-token'>
-        Shared by {artistName}. Enter the passphrase to view this drop.
+        Shared by {artistName}. Enter the passphrase to view this pack.
       </p>
       <form className='mt-8 w-full space-y-3' onSubmit={handleSubmit}>
         <label className='sr-only' htmlFor='library-share-passphrase'>

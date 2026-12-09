@@ -28,6 +28,10 @@ describe('AlertsSettingsView', () => {
       />
     );
 
+    expect(
+      screen.getByText('Launches, restocks, and low-stock updates.')
+    ).toBeInTheDocument();
+
     const merchSwitch = screen.getByRole('switch', { name: 'Merch' });
     expect(merchSwitch).toHaveAttribute('aria-checked', 'false');
     merchSwitch.click();

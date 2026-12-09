@@ -333,6 +333,17 @@ describe('ReleaseAudioAssetPanel', () => {
       expect(screen.queryByTestId('audio-preview-retry')).toBeNull();
     }
   );
+
+  it('celebrates saved snippets with launch-not-drop copy (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(
+        __dirname,
+        '../../../../components/features/release/ReleaseAudioAssetPanel.tsx'
+      ),
+      'utf8'
+    );
+    expect(source).toContain('Snippet saved for promo use');
+  });
 });
 
 describe('AudioWaveformEditor play glyph', () => {

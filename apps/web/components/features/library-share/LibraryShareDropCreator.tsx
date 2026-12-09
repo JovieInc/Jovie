@@ -1,5 +1,7 @@
 'use client';
 
+// @coverage-via apps/web/tests/unit/library-share/LibraryShareDropCreator.test.tsx
+
 import { Button } from '@jovie/ui';
 import { Check, Copy, ExternalLink, Share2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
