@@ -9,14 +9,6 @@ interface ArtistProfileOutcomesCarouselProps {
   readonly outcomes: ArtistProfileLandingCopy['outcomes'];
 }
 
-const OUTCOME_RESULTS = {
-  'straight-to-listen': 'Listen Comes First',
-  'local-dates-first': 'Nearby Show Leads',
-  'support-without-friction': 'Support Stays Simple',
-  'capture-the-fan': 'Listener opts in',
-  'one-link-everywhere': 'One Link Stays',
-} as const;
-
 export function ArtistProfileOutcomesCarousel({
   outcomes,
 }: Readonly<ArtistProfileOutcomesCarouselProps>) {
@@ -49,23 +41,17 @@ export function ArtistProfileOutcomesCarousel({
           className='ap-outcomes__ledger mt-10 border-t border-subtle'
           aria-label='Audience Outcomes'
         >
-          {ledgerRows.map((outcome, index) => (
+          {ledgerRows.map(outcome => (
             <li
               key={outcome.id}
               data-testid='artist-profile-outcome-card'
               className='ap-outcomes__row grid border-b border-subtle py-5 sm:py-6'
             >
-              <span className='ap-outcomes__index font-mono text-3xs text-tertiary-token'>
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <h3 className='ap-outcomes__title text-xl font-semibold text-primary-token sm:text-2xl'>
                 {outcome.title}
               </h3>
               <p className='ap-outcomes__description text-app leading-relaxed text-secondary-token'>
                 {outcome.description}
-              </p>
-              <p className='ap-outcomes__result font-mono text-xs font-semibold text-primary-token'>
-                {OUTCOME_RESULTS[outcome.id]}
               </p>
             </li>
           ))}
