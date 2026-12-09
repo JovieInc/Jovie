@@ -127,8 +127,8 @@ import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskBoard } from './TaskBoard';
 import {
-  type MobileTaskScope,
-  MobileTaskScopeTabs,
+  getAssigneeFilterForTaskSubview,
+  getTaskSubviewForAssigneeFilter,
   type TaskSubviewId,
   type TaskSubviewOption,
   TaskWorkspaceHeaderBar,
@@ -180,6 +180,7 @@ const NOOP_TASK_ASSIGNEE_UPDATE = (
 const TASK_WORKSPACE_PANE_CLASSNAME = 'min-h-0 overflow-hidden';
 const TASK_VIEW_MODES: Array<'board' | 'list'> = ['board', 'list'];
 
+type MobileTaskScope = 'all' | 'open' | 'done';
 type TaskEditorSaveStatus =
   | 'idle'
   | 'dirty'
@@ -188,33 +189,11 @@ type TaskEditorSaveStatus =
   | 'conflict'
   | 'error';
 
-function getTaskSubviewForAssigneeFilter(
-  assigneeFilter: TaskAssigneeKind | 'all'
-): TaskSubviewId {
-  if (assigneeFilter === 'human') {
-    return 'mine';
-  }
-
-  if (assigneeFilter === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function getAssigneeFilterForTaskSubview(
-  subview: TaskSubviewId
-): TaskAssigneeKind | 'all' {
-  if (subview === 'mine') {
-    return 'human';
-  }
-
-  if (subview === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
+const MOBILE_TASK_SCOPE_OPTIONS = [
+  ['all', 'All'],
+  ['open', 'Open'],
+  ['done', 'Closed'],
+] as const satisfies ReadonlyArray<readonly [MobileTaskScope, string]>;
 
 function isTaskClosed(task: Readonly<TaskView>): boolean {
   return task.status === 'done' || task.status === 'cancelled';
@@ -1020,6 +999,46 @@ function TaskErrorState({
         className='min-h-60 max-w-md'
         action={{ label: 'Retry', onClick: onRetry, variant: 'secondary' }}
       />
+    </div>
+  );
+}
+
+function MobileTaskScopeTabs({
+  scope,
+  counts,
+  onChange,
+}: Readonly<{
+  scope: MobileTaskScope;
+  counts: Readonly<Record<MobileTaskScope, number>>;
+  onChange: (scope: MobileTaskScope) => void;
+}>) {
+  return (
+    <div className='px-3 pb-1 pt-2'>
+      <div className='inline-flex rounded-full bg-surface-1 p-1'>
+        {MOBILE_TASK_SCOPE_OPTIONS.map(([value, label]) => {
+          const isActive = scope === value;
+
+          return (
+            <button
+              key={value}
+              type='button'
+              onClick={() => onChange(value)}
+              aria-pressed={isActive}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-2xs font-semibold transition-[background-color,color] duration-subtle',
+                isActive
+                  ? 'bg-[color-mix(in_oklab,var(--app-shell-content-surface)_96%,transparent)] text-primary-token shadow-[0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_72%,transparent)]'
+                  : 'text-secondary-token hover:text-primary-token'
+              )}
+            >
+              <span>{label}</span>
+              <span className='text-3xs text-tertiary-token'>
+                {counts[value]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
