@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '@/lib/utils/logger';
 import {
   mockCaptureCriticalError,
+  mockConstructVerifiedStripeEvent,
   mockDbInsert,
   mockDbSelect,
   mockDbUpdate,
   mockEnv,
-  mockLoggerWarn,
   mockMarkNeedsReconciliation,
   mockProcessTipCompleted,
 } from './stripe-tips.test-setup.spec';
@@ -21,10 +22,10 @@ function makeRequest(body = '{}') {
 describe('POST /api/webhooks/stripe-tips', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.resetModules();
     mockEnv.STRIPE_WEBHOOK_SECRET_TIPS = 'whsec_tips';
     mockCaptureCriticalError.mockResolvedValue(undefined);
     mockMarkNeedsReconciliation.mockResolvedValue(undefined);
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
   });
 
   it('returns 500 for a missing tip webhook secret so Stripe keeps retrying', async () => {
@@ -58,8 +59,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('returns 400 when Stripe rejects the tip webhook signature', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockImplementation(() => {
+    mockConstructVerifiedStripeEvent.mockImplementation(() => {
       throw new Error('invalid signature');
     });
 
@@ -75,8 +75,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('calls processTipCompleted on successful checkout with tipper email', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -106,8 +105,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('resolves creator profile by handle when profile_id metadata is absent', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -152,8 +150,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
     };
     mockDbSelect.mockReturnValue(chainable);
 
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -194,8 +191,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('acknowledges unattributable checkout sessions only after capturing them for reconciliation', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -232,8 +228,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
 
   it('returns 500 so Stripe retries when an unattributable tip cannot be captured', async () => {
     mockMarkNeedsReconciliation.mockRejectedValue(new Error('db down'));
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -255,8 +250,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('skips processTipCompleted when tipper email is null', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -282,8 +276,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
       new Error('DB connection timeout')
     );
 
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -316,8 +309,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
     };
     mockDbInsert.mockReturnValue(chainable);
 
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -340,8 +332,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('marks matching tips refunded when Stripe sends charge.refunded', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'charge.refunded',
       data: {
         object: {
@@ -366,8 +357,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
   });
 
   it('does not mutate tips when a refunded charge lacks a payment intent', async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
+    mockConstructVerifiedStripeEvent.mockReturnValue({
       type: 'charge.refunded',
       data: {
         object: {
@@ -382,7 +372,7 @@ describe('POST /api/webhooks/stripe-tips', () => {
 
     expect(response.status).toBe(200);
     expect(mockDbUpdate).not.toHaveBeenCalled();
-    expect(mockLoggerWarn).toHaveBeenCalledWith(
+    expect(logger.warn).toHaveBeenCalledWith(
       'Charge refunded but no payment_intent ID',
       { charge_id: 'ch_missing_pi' }
     );
