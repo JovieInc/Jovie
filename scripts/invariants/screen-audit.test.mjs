@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { load as yamlLoad } from 'js-yaml';
+import { verifyCheckoutAudit } from './__tests__/screen-checkout-proof-checks.mjs';
 import {
   auditScreens,
   changedScreenManifest,
@@ -23,7 +24,6 @@ import {
   screenProducer,
   specificJudgeFindings,
 } from './screen-audit.mjs';
-import { SCREEN_REGISTRY } from './screen-registry.mjs';
 
 const registry = [
   {
@@ -530,42 +530,8 @@ fi
     }
   });
 
-  it('binds web.onboarding-checkout to a proof route that can go green (JOV-8068)', () => {
-    assert.deepEqual(screenProducer('web.onboarding-checkout'), {
-      kind: 'proof-route',
-      route: '/onboarding/checkout',
-    });
-    const checkout = SCREEN_REGISTRY.find(
-      screen => screen.id === 'web.onboarding-checkout'
-    );
-    assert.deepEqual(checkout.viewports, ['desktop', 'mobile', 'mobile-large']);
-    const passingProof = {
-      screenId: 'web.onboarding-checkout',
-      viewports: checkout.viewports.map(id => ({
-        id,
-        rendered: true,
-        axe: { violations: 0 },
-        overflow: { maxHorizontalPx: 0 },
-        cls: { value: 0 },
-        interaction: { passed: true },
-        contrast: { passed: true },
-        runtime: {},
-      })),
-    };
-    const ledger = auditScreens({
-      registry: [checkout],
-      proofs: new Map([['web.onboarding-checkout', passingProof]]),
-      headSha: 'c5cf1c76aa2b7be30d283a46de914c5b23de0140',
-    });
-    assert.equal(ledger.schema, 'screen-audit/v1');
-    assert.equal(ledger.screens[0].verdict, 'green');
-    assert.equal(ledger.screens[0].producer, 'proof-route');
-    assert.deepEqual(
-      proofMeasurementFindings(
-        { ...passingProof, viewports: passingProof.viewports.slice(0, 2) },
-        checkout.viewports
-      ),
-      ['viewport mobile-large: unmeasured']
-    );
-  });
+  it(
+    'binds web.onboarding-checkout to a proof route that can go green (JOV-8068)',
+    verifyCheckoutAudit
+  );
 });

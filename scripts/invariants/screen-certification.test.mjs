@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { spawnSync } from '../lib/child-process.mjs';
 import { withRecordedTransportFailure } from './__tests__/fixtures/screen-proof-transport-fixture.mjs';
+import { verifyCheckoutProducer } from './__tests__/screen-checkout-proof-checks.mjs';
 import {
   readProductReferenceOwner,
   screenNeedsProductReferences,
@@ -1345,74 +1346,10 @@ if (p.endsWith('/zip')) {
     }
   });
 
-  it('captures web.onboarding-checkout through the test-auth session', () => {
-    const workflow = readFileSync(
-      join(ROOT, '.github/workflows/screenshots.yml'),
-      'utf8'
-    );
-    const publicSpec = readFileSync(
-      join(
-        ROOT,
-        'apps/web/tests/product-screenshots/public-screens-proof.spec.ts'
-      ),
-      'utf8'
-    );
-    const checkoutSpec = readFileSync(
-      join(
-        ROOT,
-        'apps/web/tests/product-screenshots/onboarding-checkout-screen-proof.spec.ts'
-      ),
-      'utf8'
-    );
-    assert.equal(
-      SCREEN_PROOF_ROUTES['web.onboarding-checkout'],
-      '/onboarding/checkout'
-    );
-    assert.doesNotMatch(publicSpec, /web\.onboarding-checkout/);
-    assert.match(checkoutSpec, /\/api\/dev\/test-auth\/enter/);
-    assert.match(
-      checkoutSpec,
-      /expect\(finalUrl\.pathname\)\.toBe\(proofRoute\)/
-    );
-    assert.match(checkoutSpec, /expect\(finalUrl\.search\)\.toBe\(''\)/);
-    assert.match(checkoutSpec, /expect\(finalUrl\.hash\)\.toBe\(''\)/);
-    assert.match(
-      workflow,
-      /tests\/product-screenshots\/onboarding-checkout-screen-proof\.spec\.ts/
-    );
-    for (const viewport of gated().find(
-      screen => screen.id === 'web.onboarding-checkout'
-    ).viewports) {
-      assert.ok(
-        workflow.includes(
-          `screen-browser-proof-onboarding-checkout/screenshots/${viewport}.png`
-        ),
-        `workflow must upload the checkout ${viewport} capture`
-      );
-    }
-    // The status assertion names the route. Runs 38885464809 and 38887532509
-    // both failed this line with 404 and no path.
-    assert.match(
-      publicSpec,
-      /expect\(\s*response\?\.status\(\),\s*`\$\{screen\.screenId\} \$\{screen\.route\}`\s*\)\.toBe\(\s*200\s*\)/
-    );
-    // Checkout starts another Playwright process. It must not run until the
-    // public-screen proofs are uploaded: the default output directory is
-    // test-results/, and emptying it deletes those bundles.
-    const checkoutCapture = workflow.indexOf(
-      'Capture onboarding checkout screen proof'
-    );
-    const marketingUpload = workflow.indexOf(
-      'Upload marketing-solutions screen proof'
-    );
-    const aboutUpload = workflow.indexOf(
-      'Upload public-profile-about screen proof'
-    );
-    assert.ok(marketingUpload > 0);
-    assert.ok(aboutUpload > 0);
-    assert.ok(checkoutCapture > marketingUpload);
-    assert.ok(checkoutCapture > aboutUpload);
-  });
+  it(
+    'captures web.onboarding-checkout through the test-auth session',
+    verifyCheckoutProducer
+  );
 
   it('keeps the /artists producer identity synchronized with the trusted resolver (JOV-7125)', () => {
     const workflow = readFileSync(
