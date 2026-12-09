@@ -277,6 +277,8 @@ describe('workflow wiring', () => {
 });
 
 const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
+const OLD_CLI_SHA256 =
+  '27ec52f425c2685d5f50d1fbaa74d5ca3f5b40eba620a7aab605e8c41716feee';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
 // sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
 const CURRENT_CLI_SHA256 =
@@ -438,18 +440,11 @@ function resolveBase(script, cwd) {
 }
 
 describe('trusted gate tooling grades older and current candidates', () => {
-  const shown = spawnSync(
-    'git',
-    ['show', `${OLD_CANDIDATE}:scripts/promotion-gate-ci.mjs`],
-    { maxBuffer: 256 * 1024 * 1024, cwd: root, encoding: 'utf8' }
-  );
-
-  it.skipIf(shown.status !== 0)(
-    'keeps the e806124 CLI fixture identical to that commit',
-    () => {
-      expect(shown.stdout).toBe(OLD_CLI);
-    }
-  );
+  it('keeps the e806124 CLI fixture identical to that commit', () => {
+    expect(createHash('sha256').update(OLD_CLI).digest('hex')).toBe(
+      OLD_CLI_SHA256
+    );
+  });
 
   it('keeps the frozen e806124 CLI outside scripts typecheck', () => {
     const tsconfig = readFileSync(join(root, 'scripts/tsconfig.json'), 'utf8');
