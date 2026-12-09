@@ -14,6 +14,7 @@
     "apps/web/components/features/dev/NoirIonSpecimen.tsx": {
       "empty": "The specimen maps four module constants declared in the same file (SURFACES, TEXT_ROLES, ACCENTS, ROW_STATES) and takes no data props, so no collection can be empty; the detector matched .map( over those literals.",
       "error": "It renders a fixed palette reference: the word error appears only as a colour-role name ('Danger / error (flare aliases red)') and as the Error row of the state table. There is no request, handler or failure path to draw, and Default renders that row.",
+      "partial": "Both optional props are presentational and nothing in this file consumes a partially loaded model or query: longTokenNames?: boolean only decides whether a swatch label appends its CSS token name, and dir?: 'ltr' | 'rtl' only sets the render direction. The component's only import is Button from @jovie/ui and every list it maps is a module constant declared in the same file, with no hook, query, fetch or loader. NoirIonSpecimen.test.tsx pins the contract: expectTypeOf asserts the prop type is exactly these two optional keys, the default render is LTR without token names, and both controls switch independently. The detector matched optionalProps >= 2 && textual.",
       "permission-denied": "Nothing is gated: the detector matched the role field of each surface swatch ('App page', 'Sidebar / chrome'), which names a layout role, not an account role. The disabled control in the Links \u00b7 Disabled row is a palette sample, not an entitlement."
     }
   }

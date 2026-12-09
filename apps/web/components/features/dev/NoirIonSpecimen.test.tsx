@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { expectNoA11yViolations } from '../../../tests/utils/a11y';
-import { NoirIonSpecimen } from './NoirIonSpecimen';
+import { NoirIonSpecimen, type NoirIonSpecimenProps } from './NoirIonSpecimen';
 
 describe('NoirIonSpecimen', () => {
   it('renders the dark palette specimen with bounded table headers', () => {
@@ -128,5 +128,33 @@ describe('NoirIonSpecimen interaction and a11y', () => {
       await expectNoA11yViolations(container);
       unmount();
     }
+  });
+});
+
+describe('NoirIonSpecimen prop contract', () => {
+  it('takes exactly two optional presentational props and no data model', () => {
+    expectTypeOf<NoirIonSpecimenProps>().toEqualTypeOf<{
+      longTokenNames?: boolean;
+      dir?: 'ltr' | 'rtl';
+    }>();
+  });
+
+  it('defaults to the left-to-right palette without token names', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    expect(screen.getByTestId('noir-ion-specimen')).toHaveAttribute(
+      'dir',
+      'ltr'
+    );
+    expect(container.textContent).toContain('Canvas');
+    expect(container.textContent).not.toContain('--noir-ion-canvas');
+  });
+
+  it('switches both controls independently', () => {
+    render(<NoirIonSpecimen longTokenNames dir='rtl' />);
+    expect(screen.getByTestId('noir-ion-specimen')).toHaveAttribute(
+      'dir',
+      'rtl'
+    );
+    expect(screen.getByText('Canvas --noir-ion-canvas')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ReactNode, useEffect } from 'react';
-import { NoirIonSpecimen } from './NoirIonSpecimen';
+import { NoirIonSpecimen, type NoirIonSpecimenProps } from './NoirIonSpecimen';
 
 /**
  * Noir Ion anchors are declared under `:root.dark`. Storybook must put
@@ -21,6 +21,7 @@ function DarkRootDecorator({ children }: { readonly children: ReactNode }) {
 const meta = {
   title: 'Design System/Noir Ion Specimen',
   component: NoirIonSpecimen,
+  args: { longTokenNames: false, dir: 'ltr' as const },
   parameters: {
     layout: 'fullscreen',
     backgrounds: { default: 'dark' },
@@ -32,10 +33,10 @@ const meta = {
       </DarkRootDecorator>
     ),
   ],
-} satisfies Meta<typeof NoirIonSpecimen>;
+} satisfies Meta<NoirIonSpecimenProps>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<NoirIonSpecimenProps>;
 
 /** Full elevation, accent, table/selection, and primary-action reference. */
 export const Default: Story = {};

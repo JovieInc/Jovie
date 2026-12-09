@@ -6,7 +6,7 @@
   "components": {
     "apps/web/components/features/dev/NoirIonSpecimen.tsx": {
       "libraryVersion": 1,
-      "sourceHash": "9e428daaa5a54268594fdaad47ede23a56256c2f1538a69e712a090604937ce7",
+      "sourceHash": "99ea4e8ea8b4c44c8d7bc4a01f29a75417983f15466933ce2418cde27bbf3c2c",
       "reference": "Radix Colors / Radix Themes colour docs; Vercel Geist colour page; Linear design-token reference pages",
       "checked": "palette completeness, token naming on the swatch, single border per swatch card, logical table alignment under RTL, primary and disabled controls using the shipped atoms, axe-clean render",
       "gaps": [
