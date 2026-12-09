@@ -324,8 +324,8 @@ test('queue parity policy maps ci-fast typecheck and remaining shards to the sou
     policy.exemptions.some(e => e.job === 'ci.yml#ci-fast-remaining-shards'),
     false
   );
-  const remainingFanIn = policy.exemptions.find(
-    e => e.job === 'ci.yml#ci-fast-remaining'
+  assert.equal(
+    policy.exemptions.some(e => e.job === 'ci.yml#ci-fast-remaining'),
+    false
   );
-  assert.equal(remainingFanIn?.kind, 'combined-head');
 });
