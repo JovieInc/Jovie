@@ -676,6 +676,17 @@ jobs:
     steps:
       # JOV-17039: one billed job for supersede, admission, lockfile preflight,
       # and report-only security on merge_group (PR Ready stays separate).
+      - name: Reset workspace git state (self-hosted)
+        if: runner.environment != 'github-hosted'
+        shell: bash
+        run: |
+          # Fixed runners reuse one workspace; clear stale sparse state before the first full checkout.
+          if [[ -d .git ]]; then
+            git sparse-checkout disable 2>/dev/null || true
+            git config --local --unset-all core.sparseCheckout 2>/dev/null || true
+            git config --local --unset-all core.sparseCheckoutCone 2>/dev/null || true
+            rm -f .git/info/sparse-checkout
+          fi
       - name: Generate Jovie Bot read token
         id: supersede-token
         continue-on-error: true
@@ -824,6 +835,16 @@ jobs:
             echo 'source_head_sha='
             echo 'current_queue_state=LEGACY_EXACT_REF_BOOTSTRAP'
           } >> "$GITHUB_OUTPUT"
+      - name: Reset workspace git state before merge head checkout (self-hosted)
+        if: runner.environment != 'github-hosted'
+        shell: bash
+        run: |
+          if [[ -d .git ]]; then
+            git sparse-checkout disable 2>/dev/null || true
+            git config --local --unset-all core.sparseCheckout 2>/dev/null || true
+            git config --local --unset-all core.sparseCheckoutCone 2>/dev/null || true
+            rm -f .git/info/sparse-checkout
+          fi
       - name: Clear sparse checkout for the next job on this workspace
         if: always() && runner.environment != 'github-hosted'
         shell: bash
