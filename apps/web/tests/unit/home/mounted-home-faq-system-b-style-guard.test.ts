@@ -69,7 +69,10 @@ describe('mounted homepage FAQ System B source contract', () => {
   it('emits a focus-only shadow and border transition on the actual FAQ trigger', async () => {
     render(
       createElement(ClientFaqAccordion, {
-        items: [{ question: 'What is Jovie?', answer: 'An artist platform.' }],
+        items: [
+          { question: 'What is Jovie?', answer: 'An artist platform.' },
+          { question: 'Who is it for?', answer: 'Artists and teams.' },
+        ],
       })
     );
     const trigger = screen.getByRole('button', { name: 'What is Jovie?' });

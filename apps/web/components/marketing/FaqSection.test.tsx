@@ -104,12 +104,18 @@ describe('FaqSection certificate', () => {
       <div dir='rtl' lang='ar'>
         <FaqSection
           heading='الأسئلة الشائعة'
-          items={[{ question: 'هل يمكنني البدء؟', answer: 'نعم.' }]}
+          items={[
+            { question: 'هل يمكنني البدء؟', answer: 'نعم.' },
+            { question: 'هل هو سريع؟', answer: 'نعم.' },
+          ]}
         />
       </div>
     );
     expect(
       screen.getByRole('button', { name: 'هل يمكنني البدء؟' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'هل هو سريع؟' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(rtl.container);
   });

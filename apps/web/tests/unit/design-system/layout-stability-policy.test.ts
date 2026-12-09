@@ -60,4 +60,19 @@ describe('layout stability policy', () => {
     expect(faqAccordion).not.toContain('grid-rows-[1fr]');
     expect(marketingRegistry).toContain('bounded disclosure boundary');
   });
+
+  it('requires two or more items before marketing accordions expand', () => {
+    const featureAccordion = readFileSync(
+      join(WEB_ROOT, 'components/marketing/FeatureAccordion.tsx'),
+      'utf8'
+    );
+    const numberedSection = readFileSync(
+      join(WEB_ROOT, 'components/marketing/NumberedSection.tsx'),
+      'utf8'
+    );
+    expect(featureAccordion).toMatch(/items\.length\s*<\s*2/);
+    expect(numberedSection).toMatch(/subItems\.length\s*>=\s*2/);
+    expect(numberedSection).toMatch(/subItems\?\.length\s*===\s*1/);
+    expect(faqAccordion).toMatch(/items\.length\s*===\s*1/);
+  });
 });
