@@ -317,6 +317,16 @@ export {
   PopoverContent,
   PopoverTrigger,
 } from './atoms/popover';
+export type {
+  ProfilePillProps,
+  ProfilePillShape,
+  ProfilePillTone,
+} from './atoms/profile-pill';
+export {
+  ProfilePill,
+  profilePillCardFaceClassName,
+  profilePillClassName,
+} from './atoms/profile-pill';
 // Progress
 export type { ProgressBarProps } from './atoms/progress';
 export { ProgressBar } from './atoms/progress';
