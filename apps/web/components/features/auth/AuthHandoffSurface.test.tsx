@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AuthHandoffSurface } from './AuthHandoffSurface';
 
 describe('AuthHandoffSurface', () => {
@@ -48,5 +49,17 @@ describe('AuthHandoffSurface', () => {
     expect(status).toHaveTextContent(
       'Close this window and start sign-in again.'
     );
+  });
+
+  it('has no a11y violations as a standalone handoff page', async () => {
+    const { container } = render(
+      <AuthHandoffSurface
+        heading='Return to Jovie'
+        description='Authentication is complete.'
+      >
+        <a href='jovie://auth-return'>Return to Jovie</a>
+      </AuthHandoffSurface>
+    );
+    await expectNoA11yViolations(container);
   });
 });
