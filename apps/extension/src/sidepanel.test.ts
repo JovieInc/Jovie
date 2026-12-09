@@ -207,12 +207,12 @@ describe('side panel binding and recovery', () => {
     await vi.waitFor(() =>
       expect(document.body.textContent).toContain('Second page')
     );
-    first.resolve(Response.json(summary('Stale title')));
-    await first.promise;
-    await vi.waitFor(() =>
-      expect(document.querySelector('.rail-title')?.textContent).toBe(
-        'Second page'
-      )
+    const stale = Response.json(summary('Stale title'));
+    const decode = vi.spyOn(stale, 'json');
+    first.resolve(stale);
+    await vi.waitFor(() => expect(decode).toHaveBeenCalledOnce());
+    expect(document.querySelector('.rail-title')?.textContent).toBe(
+      'Second page'
     );
     expect(document.body.textContent).not.toContain('Stale title');
   });
