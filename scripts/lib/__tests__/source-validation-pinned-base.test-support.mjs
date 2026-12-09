@@ -3,6 +3,7 @@ import {
   BASE_PROOF,
   DISK_READ_GUARD,
   FETCH_HEAD,
+  GUARD_ROLE,
   MQ_PARITY_TOOLS,
   PREPARE_MERGED,
   SOURCE_CONTRACT_ROLE,
@@ -154,6 +155,9 @@ test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       step.name ===
       'Bind merged guard proof to base ${{ needs.source-base.outputs.sha }}'
     ) {
+      if (step.if?.includes(GUARD_ROLE)) {
+        step.if = step.if.replace(GUARD_ROLE, SOURCE_CONTRACT_ROLE);
+      }
       assert.equal(
         step.env.TRUSTED_BASE,
         '${{ needs.source-base.outputs.sha }}'

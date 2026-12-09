@@ -24,6 +24,7 @@ import {
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
+  SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -287,6 +288,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
+    SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   ]);
   const strip = job => ({
     ...job,
@@ -331,7 +333,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
-              name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
+              name === SETUP_PLAYWRIGHT_AFTER_UNITS ||
+              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
@@ -341,11 +344,27 @@ export function assertOriginalJobsRetained(current, baseline) {
         kept.length,
         added.length
       );
+      const playwrightWarmMovedToContracts =
+        name === SETUP_PLAYWRIGHT_AFTER_UNITS &&
+        id === 'unit' &&
+        kept.length === 1 &&
+        added.length === 0 &&
+        (actual.steps ?? []).some(
+          step => step.name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS
+        );
       assert.ok(
-        kept.length === added.length || firstLanding || intentionalRemoval,
+        kept.length === added.length ||
+          firstLanding ||
+          intentionalRemoval ||
+          playwrightWarmMovedToContracts,
         `${id}: ${name}`
       );
-      if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
+      if (
+        !kept.length ||
+        name === PRODUCT_SCREENSHOTS ||
+        intentionalRemoval ||
+        playwrightWarmMovedToContracts
+      )
         continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {

@@ -123,6 +123,8 @@ bash -c "$command"
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);
+  /** @type {boolean} */
+  let unitUsesSplitSourceLanes = false;
   normalizeContractParallelism(
     result,
     options.requireContractParallelism === true
@@ -215,6 +217,21 @@ export function normalizeParallelMigration(workflow, options = {}) {
   );
 
   const unit = result.jobs.unit;
+  const matrix = unit.strategy?.matrix;
+  if (matrix?.role && matrix.shard && Array.isArray(matrix.role)) {
+    const parityInclude = (matrix.include ?? []).filter(
+      row => row.role === 'parity'
+    );
+    const guardInclude = matrix.role.flatMap(role =>
+      matrix.shard.map(shard => ({ role, shard }))
+    );
+    unit.strategy = {
+      'fail-fast': unit.strategy['fail-fast'],
+      matrix: {
+        include: [...guardInclude, ...parityInclude],
+      },
+    };
+  }
   if (
     !unit.strategy?.matrix?.include?.some(
       row => row.role === 'guard-unit' || row.role === 'source-contracts'
@@ -227,18 +244,29 @@ export function normalizeParallelMigration(workflow, options = {}) {
   normalizeAffTipPackSetup(unit, {
     requireAffTipPack: Boolean(options.requireAffTipPack),
   });
+  const splitSourceLanes =
+    unit.strategy?.matrix?.include?.some(
+      row => row.role === 'source-contracts'
+    ) ||
+    (Array.isArray(unit.strategy?.matrix?.role) &&
+      unit.strategy.matrix.role.includes('source-contracts'));
+  if (options.requireSplitSourceLanes) assert.equal(splitSourceLanes, true);
+  unitUsesSplitSourceLanes = splitSourceLanes;
+  const guardRows = Array.from({ length: 8 }, (_, index) => ({
+    shard: `${index + 1}/8`,
+    role: /** @type {const} */ ('guard-unit'),
+  }));
   assert.deepEqual(unit.strategy, {
     'fail-fast': true,
     matrix: {
       include: [
-        ...Array.from({ length: 8 }, (_, index) => ({
-          shard: `${index + 1}/8`,
-          role: 'guard-unit',
-        })),
-        ...Array.from({ length: 8 }, (_, index) => ({
-          shard: `${index + 1}/8`,
-          role: 'source-contracts',
-        })),
+        ...guardRows,
+        ...(splitSourceLanes
+          ? Array.from({ length: 8 }, (_, index) => ({
+              shard: `${index + 1}/8`,
+              role: 'source-contracts',
+            }))
+          : []),
         ...['typecheck', 'remaining'].flatMap(group =>
           ['1/3', '2/3', '3/3'].map(shard => ({
             shard: `${group}-${shard}`,
@@ -251,6 +279,9 @@ export function normalizeParallelMigration(workflow, options = {}) {
       ],
     },
   });
+  if (unitUsesSplitSourceLanes) {
+    unit.name = 'Affected Unit Tests (${{ matrix.shard }})';
+  }
   result.jobs.unit = {
     ...unit,
     strategy: {
@@ -333,8 +364,12 @@ export function normalizeParallelMigration(workflow, options = {}) {
       }
     }
     if (guardSteps.has(step.name)) {
-      assert.ok(step.if?.includes(SOURCE_CONTRACT_ROLE), step.name);
-      step.if = step.if.replace(SOURCE_CONTRACT_ROLE, oldGuard);
+      if (step.if?.includes(SOURCE_CONTRACT_ROLE)) {
+        step.if = step.if.replace(SOURCE_CONTRACT_ROLE, oldGuard);
+      } else {
+        assert.ok(step.if?.includes(GUARD_ROLE), step.name);
+        step.if = step.if.replace(GUARD_ROLE, oldGuard);
+      }
     } else if (
       [UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name)
     ) {
@@ -427,7 +462,13 @@ export function normalizeParallelMigration(workflow, options = {}) {
       );
       step.env.REQUIRE_LIVE_BASE =
         "${{ github.job == 'unit' && contains(toJSON(matrix), '\"4/4\"') }}";
-      const proof = String.raw`[.jobs[] | select(.name | test("^Affected Source Contracts \\([1-8]/8\\)$"))] as $guards
+      const proof = unitUsesSplitSourceLanes
+        ? String.raw`[.jobs[] | select(.name | test("^Affected Source Contracts \\([1-8]/8\\)$"))] as $guards
+      | ($guards | length == 8)
+      and ([$guards[].name] | unique | length == 8)
+      and all($guards[]; .conclusion == "success"
+        and ([.steps[]? | select(.name == $marker and .conclusion == "success")] | length == 1))`
+        : String.raw`[.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
       | ($guards | length == 8)
       and ([$guards[].name] | unique | length == 8)
       and all($guards[]; .conclusion == "success"
