@@ -1,4 +1,5 @@
 name: Automation Liveness
+# github-token-budget: 8 calls/run - synthetic heartbeat, prior alert artifact, automation receipts, release lag, and catchup dispatches on hosted jobs (budget sentinel may use optional CI App token).
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # necessary-trust-boundary: A hosted dead-man reads every registered automation's run receipt (GitHub runs, the public lanes status gist, Summer and production health) outside the hosts that run those loops, so a silent host cannot hide its own silence; it only files or resolves fingerprinted Linear issues.
@@ -80,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -138,7 +139,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
@@ -253,7 +254,6 @@ jobs:
       # Release-lag dead-man: a green Production Controller run proves nothing because Coalesce can
       # skip the release as superseded. Alerts, naming the blocking step, when production has not
       # advanced in 3h while main has.
-      # github-token-budget: 8 calls/run - release lag names the blocking controller step (3, only when production lags); the outcome sweep reads up to 5 run-list pages
       - name: Production release lag
         if: ${{ always() }}
         env:
@@ -341,7 +341,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -371,7 +371,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)

@@ -97,9 +97,9 @@ jobs:
       - name: Checkout main policy code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # pull_request events otherwise checkout the triggering merge ref,
-          # which may not contain the current fleet scripts or tests.
-          ref: main
+          # Default-branch SHA at queue time (workflow_run wakes stay on main policy);
+          # avoids floating ref: main branch resolution on checkout.
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Verify GitHub CLI
@@ -162,7 +162,7 @@ jobs:
       - name: Checkout main policy code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Verify GitHub CLI

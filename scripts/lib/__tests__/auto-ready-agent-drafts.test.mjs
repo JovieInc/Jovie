@@ -419,7 +419,7 @@ describe('Auto-Ready App-token workflow', () => {
       'GH_TOKEN: ${{ steps.app-token.outputs.token }}'
     );
     expect(workflow).not.toContain('secrets.GITHUB_TOKEN');
-    expect(workflow).toContain('ref: main');
+    expect(workflow).toContain('ref: ${{ github.sha }}');
     expect(workflow).toContain('persist-credentials: false');
   });
 
