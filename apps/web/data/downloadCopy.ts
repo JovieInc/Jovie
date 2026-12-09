@@ -47,20 +47,8 @@ export const DOWNLOAD_COPY = {
   ],
   installEyebrow: 'Install details',
   installTitle: 'Quiet After You Install.',
-  installCards: [
-    {
-      title: 'Signed',
-      body: 'Developer ID signed and notarized before release.',
-    },
-    {
-      title: 'Updating',
-      body: 'New builds install automatically after you quit.',
-    },
-    {
-      title: 'Connected',
-      body: 'Same account, profile, QR, and workspace data.',
-    },
-  ],
+  installLead:
+    'Each build is Developer ID signed and notarized, updates after you quit, and opens into the same Jovie account you use on the web.',
   requirementLabels: [
     'Operating System',
     'Architecture',

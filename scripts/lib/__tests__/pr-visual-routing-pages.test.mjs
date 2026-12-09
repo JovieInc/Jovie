@@ -48,6 +48,36 @@ test('public metadata cache paths preserve the release OG capture route', () => 
   );
 });
 
+test('extension JSON routes and helpers are non-rendering, but adjacent web surfaces are not', () => {
+  const backend = [
+    'apps/web/app/api/extension/action-log/route.ts',
+    'apps/web/app/api/extension/actions/fill-preview/route.ts',
+    'apps/web/app/api/extension/session/status/route.ts',
+    'apps/web/lib/extensions/http.ts',
+    'apps/web/lib/extensions/page-url.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(backend), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  for (const file of [
+    'apps/web/app/api/extension/another/route.ts',
+    'apps/web/app/extension/page.tsx',
+    'apps/web/lib/extensions/Preview.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...backend, file]), {
+      shouldReview: true,
+      routes: [],
+      reason: 'ui-change',
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  }
+});
+
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
   const homepage = 'apps/web/data/homepageEditorialCopy.ts';
@@ -280,7 +310,7 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat', '/app/contacts'],
+      routes: ['/app/chat', '/app/contacts', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
@@ -292,7 +322,7 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
