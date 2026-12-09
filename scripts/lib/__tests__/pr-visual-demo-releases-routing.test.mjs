@@ -19,6 +19,7 @@ describe('demo Work list surface route', () => {
 
 it.each([
   'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  'apps/web/components/features/demo/SettingsDemoHarness.tsx',
   'apps/web/components/features/dashboard/organisms/shopify/ShopifyStoreCard.tsx',
 ])('reviews the earnings showcase for %s', file => {
   const result = routeChangedFiles([file]);

@@ -40,6 +40,7 @@ import {
   DEMO_INSIGHTS,
   DEMO_PROFILE_SOCIAL_LINKS,
 } from './demo-surface-fixtures';
+import { DEMO_DASHBOARD_DATA } from './mock-dashboard-data';
 import {
   DEMO_RELEASE_SIDEBAR_FIXTURES,
   DEMO_RELEASE_VIEW_MODELS,
@@ -216,9 +217,10 @@ export function DemoShowcaseSurface({
       );
     case 'earnings':
       return (
-        // The shell already supplies a demo profile. Passing it again mounts
-        // the account preview rail, which reads private dashboard endpoints.
-        <SettingsDemoHarness earningsData={DEMO_EARNINGS_RESPONSE}>
+        <SettingsDemoHarness
+          dashboardData={DEMO_DASHBOARD_DATA}
+          earningsData={DEMO_EARNINGS_RESPONSE}
+        >
           <div data-testid='demo-showcase-earnings'>
             <DashboardPay />
           </div>
