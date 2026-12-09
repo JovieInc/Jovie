@@ -255,6 +255,16 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('vlog collaboration changes require a capture of the invitation sheet', () => {
+  const routing = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/VlogCollaborationSheet.swift',
+  ]);
+  assert.equal(routing.shouldReview, true);
+  assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
+  assert.deepEqual(routing.routes, []);
+  assert.equal(routing.missingCoverage, undefined);
+});
+
 test('Calendar changes select the native screenshot without a browser route', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift',

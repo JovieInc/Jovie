@@ -41,6 +41,7 @@
 		52C5CBF9C24E4C502FA64955 /* MobileMeResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EC2367922F1F00AB0AF1164 /* MobileMeResponse.swift */; };
 		5E40E80F8AFF20CF3CE9A09B /* IntentNavigationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F157EB66EC5E06F7EE8974 /* IntentNavigationStore.swift */; };
 		5F4F3551CC9F4C09A2520AEB /* AppShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2C97BF3A0B42C58A62529F /* AppShellView.swift */; };
+		AD16826A0CF94B9992E61B42 /* VlogCollaborationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD16826A0CF94B9992E61B43 /* VlogCollaborationSheet.swift */; };
 		61A81E78D0B448B6A68F45AD /* MobileAuthReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EBA07D5CBE04B0BBF053706 /* MobileAuthReturn.swift */; };
 		6853DA69F7459FE14462F48F /* Jovie-logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 969C5D08D3E71A2D9824375A /* Jovie-logo.png */; };
 		6E62396A29D88F275920CA48 /* JovieTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03E6B0F83EC74031D75DCFB /* JovieTheme.swift */; };
@@ -129,6 +130,7 @@
 		ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */; };
 		34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */; };
 		B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611EE527D20DC6F6872CBF33 /* JovieUITests.swift */; };
+		AD16826A0CF94B9992E61B44 /* VlogCollaborationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */; };
 		A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */; };
 		A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C045720000000000000001 /* DogfoodExplorationUITests.swift */; };
 		BD6A822847064E6F3E3E5228 /* QRCodeRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448ADF9C21BB11784C6AD119 /* QRCodeRendererTests.swift */; };
@@ -225,6 +227,7 @@
 		44B3D151E21A49C2876932A8 /* NativeSessionTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeSessionTokenStore.swift; sourceTree = "<group>"; };
 		47976CA8BC5B309FDB2B6215 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C2C97BF3A0B42C58A62529F /* AppShellView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellView.swift; sourceTree = "<group>"; };
+		AD16826A0CF94B9992E61B43 /* VlogCollaborationSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VlogCollaborationSheet.swift; sourceTree = "<group>"; };
 		4C8753F36E077F69D925EE26 /* APIClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIClientTests.swift; sourceTree = "<group>"; };
 		535ED5D3D849F7B0F9DBB0E9 /* Jovie.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Jovie.entitlements; sourceTree = "<group>"; };
 		A0E57D1A0000000000000001 /* JovieDistribution.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = JovieDistribution.entitlements; sourceTree = "<group>"; };
@@ -233,6 +236,7 @@
 		5615484B29C6B6E26EE5E92B /* IntentNavigationStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentNavigationStoreTests.swift; sourceTree = "<group>"; };
 		F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PRVisualUITests.swift; sourceTree = "<group>"; };
 		611EE527D20DC6F6872CBF33 /* JovieUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieUITests.swift; sourceTree = "<group>"; };
+		AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VlogCollaborationUITests.swift; sourceTree = "<group>"; };
 		A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryAccessibilityUITests.swift; sourceTree = "<group>"; };
 		A0C045720000000000000001 /* DogfoodExplorationUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DogfoodExplorationUITests.swift; sourceTree = "<group>"; };
 		6FDEFEB6D7C1D0251FDA1E61 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -410,6 +414,7 @@
 			children = (
 				F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */,
 				611EE527D20DC6F6872CBF33 /* JovieUITests.swift */,
+				AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */,
 				A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */,
 				A0C045720000000000000001 /* DogfoodExplorationUITests.swift */,
 			);
@@ -558,6 +563,7 @@
 				A0J0V36330000000000000001 /* AppShellLeftDrawer.swift */,
 				A0J0V3632A00000000000001 /* AppShellTabBar.swift */,
 				4C2C97BF3A0B42C58A62529F /* AppShellView.swift */,
+				AD16826A0CF94B9992E61B43 /* VlogCollaborationSheet.swift */,
 				A0FV1384501 /* FirstValueLandingPolicy.swift */,
 				A0PI1385807 /* AppShellChatUnderlayChrome.swift */,
 				A0J0V3632A00000000000005 /* EntityContextSheet.swift */,
@@ -1054,6 +1060,7 @@
 				A0J0V3632A0000000000000C /* CalendarSurfaceView.swift in Sources */,
 				A0J0V3632A0000000000000E /* InboxSurfaceView.swift in Sources */,
 				5F4F3551CC9F4C09A2520AEB /* AppShellView.swift in Sources */,
+				AD16826A0CF94B9992E61B42 /* VlogCollaborationSheet.swift in Sources */,
 				F95545618F95E792DCBCA7DF /* AuthScreen.swift in Sources */,
 				A0671400A0671400A0671402 /* BiometricLockView.swift in Sources */,
 				CCA8CB157DC140048C2D28B9 /* MobileAuthCoordinator.swift in Sources */,
@@ -1085,6 +1092,7 @@
 			files = (
 				34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */,
 				B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */,
+				AD16826A0CF94B9992E61B44 /* VlogCollaborationUITests.swift in Sources */,
 				A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */,
 				A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */,
 			);

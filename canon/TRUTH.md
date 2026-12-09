@@ -15,13 +15,15 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 
 ## What Jovie is
 
-- **Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.**
+- **Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full. The test is whether that work keeps moving “as soon as I walk away,” in Tim’s words.**
   - "as soon as I walk away" — 2026-12-05, founder call (project memory)
   - (paraphrase) Jovie solves the creator's bandwidth problem; creators keep doing the real thing (music, modelling, acting, founding) while Jovie builds a content universe around them and keeps every channel full — 2026-12-05, founder call (project memory)
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
 - **Jovie is an always-on marketing department for creators: done-for-you content, not tools to fiddle with.**
   - (paraphrase) turn an artist's existing catalog into always-on growth loops, an AI go-to-market department for creators, with done-for-you content rather than tools to fiddle with — 2026-11-28, founder chat (project memory)
   - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Jovie turns an artist's existing catalog into always-on growth loops.**
+  - (paraphrase) turn an artist's existing catalog into always-on growth loops — 2026-11-28, founder chat (project memory)
 - **The consumer promise is outcome-first: Jovie has your back. AI is the mechanism, never the headline.**
   - "Jovie has your back." — 2026-08-17, canon/POSITIONING.md (founder-locked)
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
@@ -34,8 +36,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **AI replaces the busywork around the artist, never the artist. Their taste stays the bottleneck.**
   - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
   - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
-- **Premium, not consumer: built for detail-obsessed designers and tech-savvy DJs.**
+- **Premium sets the taste and quality bar for the Jovie experience across creative disciplines, including music, modeling, acting, and founding.**
   - "premium not consumer" — 2026-11-28, founder chat (project memory)
+  - (paraphrase) Jovie solves the creator's bandwidth problem; creators keep doing the real thing (music, modelling, acting, founding) while Jovie builds a content universe around them and keeps every channel full — 2026-12-05, founder call (project memory)
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
 
 ## What we will do
@@ -44,6 +47,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - (paraphrase) favour asymmetric-upside bets when effort is similar; default to his creative vision for Jovie when no signal contradicts — 2026-12-05, founder call (project memory)
 - **Do the most complete thing, but ship it in the fastest slices first.**
   - "do the most complete thing but ship it in the fastest slices first" — 2026-11-22, founder chat (project memory)
+- **Feature decisions default to delivering the creator’s requested outcome with opinionated defaults and minimal configuration.**
+  - "Opinions: outcomes over knobs" — 2026-09-26, canon/PRODUCT.md (Opinions section)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
 - **Draft first: Jovie builds the thing and shows it ready to accept, in one rich-card system, rather than asking the creator to start from blank.**
   - (paraphrase) playlist = draft-first: build it, show carousel card, one rich-card system for chat suggestions — 2026-12-05, founder call (project memory)
   - detail: [docs/product/creative-workspace.md](../docs/product/creative-workspace.md)
@@ -114,6 +120,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "reshoot, don't grade" — 2026-12-05, founder call (project memory)
   - "don't block creative, but obviously you can't ship" — 2026-12-05, founder call (project memory)
   - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Keep motion smooth and subtle across Jovie.**
+  - "smooth suble always" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
 
 ## How we never look
 
@@ -157,6 +166,10 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "one source of truth... shipping them everywhere" — 2026-12-05, founder chat (project memory)
   - "can't be allowed to drift" — 2026-12-05, founder chat (project memory)
   - detail: [canon/SOURCES_OF_TRUTH.md](../canon/SOURCES_OF_TRUTH.md)
+- **Count only plausibly Jovie-attributable artist revenue lift. Link each counted revenue event to a completed, artist-approved Jovie automation within the attribution window. Label proxy inputs and reserve causal claims for holdout evidence. Track the count of overclaimed lift reports as drift. Repair each overclaim by correcting the source metric or claim and republishing the affected reports.**
+  - "plausibly Jovie-attributable" — 2026-06-30, docs/product/revenue-lift-metrics-system.md:48 (source publication date, Jovie PR #12505)
+  - "can't be allowed to drift" — 2026-12-05, founder chat (project memory), recorded in operate.one-source
+  - detail: [docs/product/revenue-lift-metrics-system.md](../docs/product/revenue-lift-metrics-system.md)
 - **Pre-MVP, the unfinished complete Golden Path reports failures without freezing production; its accepted production baseline commissions the release guarantee. Independent correctness and security checks keep blocking.**
   - (paraphrase) Golden Path gates deploys — 2026-11-28, founder chat (project memory)
   - (paraphrase) the problem is golden path is blocking a broken production. because its premvp. so there never was a working flow — 2026-12-06, founder release-policy chat (JOV-7192); supersedes the blanket 2026-11-28 deploy rule
@@ -190,6 +203,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Don't build complicated systems we own when there's no moat; use a maintained library or Linear.**
   - "do not build complicated systems that we own ourselves when theres no maot." — 2026-11-11, canon/FLEET.md EVENT
   - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **Never use legacy Codex cloud environments. Run Codex cloud work in the published environment.**
+  - "dont use legacy." — 2026-11-11, canon/FLEET.md:170
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
 - **No status dumps to Tim: what's needed first, then second, then and only then why.**
   - "then and only then" — 2026-11-28, founder chat (project memory)
 
@@ -207,7 +223,7 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "Jovie's almost like an autonomous like fucking record label, entertainment industry, and media company" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "i don't literally want to start an accelerator" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "there i s no current decion on income share. this should be pressure tested and id consult the yc ahent as well" — 2026-12-06, Tim on the timeline, Dec 5 8:19 PM PT
-- **Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.**
+- **Success test: “you can command $10,000 a month even if you stop using Jovie”**
   - "you can command $10,000 a month even if you stop using Jovie" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **Interface disappears: you talk to Jovie in full-duplex voice or images anywhere at home, it pulls up a review surface on any nearby screen, and everything runs through binary review decisions until well-defined constraints mean you do nothing.**
   - "the perfect interface is I can talk to Jovie over full duplex voice or images" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)

@@ -133,6 +133,8 @@ Machine enforcement: [`JOV-INV-012`](./invariants.jsonl).
 
 ## Opinions: outcomes over knobs
 
+See [what we will do](./TRUTH.md#what-we-will-do) for the canonical decision rule.
+
 Founder intent (Tim White, 2026-09-26): get the ask, deliver the outcome.
 
 These rules are enforceable. A proposal, issue, or PR that breaks one is rejected or reclassified, not debated.

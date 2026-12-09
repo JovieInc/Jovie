@@ -20,15 +20,10 @@ describe('root layout scripts', () => {
     expect(layoutSource).not.toContain('beforeInteractive');
   });
 
-  it('loads GA consent init as a same-origin script instead of CSP-blocked inline code', () => {
-    const gaConsentTag = layoutSource.match(
-      /<script(?=[^>]*id='ga-consent-init')(?=[^>]*src='\/ga-consent-init\.js')[^>]*\/>/
-    )?.[0];
-
-    expect(gaConsentTag).toBeDefined();
-    expect(layoutSource).not.toContain('buildGoogleConsentInitScript');
-    expect(layoutSource).not.toContain('dangerouslySetInnerHTML');
-    expect(layoutSource).not.toContain('buildGoogleAnalyticsConfigScript');
+  it('keeps advertising trackers and GA consent bootstrap out of the shared layout', () => {
+    expect(layoutSource).not.toContain('GoogleAnalytics');
+    expect(layoutSource).not.toContain('InstantlyPixel');
+    expect(layoutSource).not.toContain('ga-consent-init');
   });
 
   it('binds generated font variables on html where inherited typography tokens resolve', () => {

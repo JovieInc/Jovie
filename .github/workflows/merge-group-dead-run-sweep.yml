@@ -32,7 +32,7 @@ jobs:
   sweep:
     name: Cancel dead merge-group runs
     if: github.repository == 'JovieInc/Jovie'
-    runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read

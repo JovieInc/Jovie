@@ -186,6 +186,7 @@ struct AppShellView<
   @State private var teleprompterProposal: MobileChatVideoProposalPayload?
   @State private var libraryHome: LibraryHome = .catalog
   @State private var selectedLibraryAsset: LibraryAsset?
+  @State private var isShowingVlogCollaboration = false
   @State private var videoPlaybackAsset: LibraryAsset?
   @State private var publicProfileBrowserItem: PublicProfileBrowserDestination?
   @State private var isShowingProfileQR = false
@@ -483,6 +484,9 @@ struct AppShellView<
         onDismiss: { entityContext = nil }
       )
     }
+    .sheet(isPresented: $isShowingVlogCollaboration) {
+      VlogCollaborationSheet()
+    }
     .sheet(item: $videoPlaybackAsset) { asset in
       if let url = asset.localVideoURL {
         VideoPlayer(player: AVPlayer(url: url))
@@ -580,7 +584,7 @@ struct AppShellView<
       && !isShowingSettings && !isShowingDrawer && !isShowingRightRail
       && !isRailGestureActive && drawerDragOffset == 0 && railDragOffset == 0
       && !isKeyboardVisible && chatDraft.isEmpty && !isShowingTalkOverlay
-      && teleprompterProposal == nil && entityContext == nil
+      && teleprompterProposal == nil && entityContext == nil && !isShowingVlogCollaboration
       && videoPlaybackAsset == nil && publicProfileBrowserItem == nil && !isShowingProfileQR
   }
 
@@ -1199,13 +1203,7 @@ struct AppShellView<
       // vlog, Talk, and Settings live in a single Actions overflow menu.
       Menu {
         if chatEnabled {
-          Button(action: openQuickVlogMode) {
-            Label("Vlog Mode", systemImage: "video")
-          }
-          .accessibilityLabel("Open Vlog Mode")
-          .accessibilityHint("Start a private on-device vlog in Prompt Mode")
-          .accessibilityIdentifier("shell-vlog-open")
-
+          VlogShellActions(record: openQuickVlogMode) { isShowingVlogCollaboration = true }
           Button(action: openTalkOverlay) {
             Label("Talk", systemImage: "mic.fill")
           }

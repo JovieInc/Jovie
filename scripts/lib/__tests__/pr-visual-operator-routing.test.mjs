@@ -2,6 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 describe('operator surface and brand routing', () => {
+  it('captures the Growth Board and populated leaderboard for the Growth change', () => {
+    const growth = 'apps/web/app/app/(shell)/admin/growth';
+    const plan = routeChangedFiles([
+      `${growth}/page.tsx`,
+      `${growth}/OfferLeaderboard.tsx`,
+    ]);
+
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=admin-growth-board--desktop&viewMode=story',
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
+  it('captures the leaderboard when its catalog story changes by itself', () => {
+    const plan = routeChangedFiles([
+      'apps/web/components/features/admin/leads/OfferLeaderboard.stories.tsx',
+    ]);
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=admin-growth-offer-leaderboard--populated&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('does not read "ops" inside "Desktop" as an operator surface', () => {
     expect(
       routeChangedFiles([

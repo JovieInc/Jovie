@@ -10,7 +10,7 @@ describe('OpportunityInboxEmptyState certificate', () => {
     const { container } = render(<OpportunityInboxEmptyState />);
 
     expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       APP_ROUTES.CHAT
     );
@@ -58,7 +58,7 @@ describe('OpportunityInboxEmptyState certificate', () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
     await user.tab();
     expect(
       screen.getByRole('link', { name: 'View Completed Work' })

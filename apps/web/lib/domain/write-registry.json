@@ -51,7 +51,8 @@
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
         "updateOwnedReleaseMetadata",
-        "updateOwnedReleaseGeneratedPitches"
+        "updateOwnedReleaseGeneratedPitches",
+        "mergeOwnedArtworkMetadata"
       ],
       "tables": ["discogReleases"]
     },

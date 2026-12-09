@@ -1,6 +1,7 @@
 'use client';
 
-import { Ghost, User } from 'lucide-react';
+import { StackableBadgeGroup } from '@jovie/ui';
+import { Bot, Ghost, User } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { getFallbackName } from '@/lib/utils/audience';
@@ -101,9 +102,13 @@ export const AudienceUserCell = React.memo(function AudienceUserCell({
         {primaryLabel}
       </span>
       {isBot ? (
-        <span className='shrink-0 rounded-full bg-warning-subtle px-2 py-0.5 text-2xs font-caption text-warning-text'>
-          Bot
-        </span>
+        <StackableBadgeGroup
+          items={[
+            { id: 'bot', label: 'Bot', icon: <Bot className='size-3' /> },
+          ]}
+          width='auto'
+          className='shrink-0'
+        />
       ) : null}
       {showTypeDot && !isAnonymous && (
         <span

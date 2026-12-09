@@ -176,7 +176,6 @@ export function ShareableLinkRow({
           className='shrink-0'
         >
           <Copy className={cn(isCopied && 'text-success')} />
-          <span className='sr-only'>{isCopied ? 'Copied' : 'Copy'}</span>
         </IconButton>
         {showOpen ? (
           <IconButton
@@ -188,7 +187,6 @@ export function ShareableLinkRow({
             className='shrink-0'
           >
             <ExternalLink />
-            <span className='sr-only'>Open</span>
           </IconButton>
         ) : null}
       </span>

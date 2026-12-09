@@ -311,20 +311,8 @@ enum AppRouteManifest {
       gate: "chatEnabled; offline/chat-disabled surfaces an unavailable message",
       test: "AppShellIntentNavigationTests voice capture cases"
     ),
-    AppRouteEntry(
-      id: "overlay.teleprompter",
-      title: "Vlog Mode",
-      classification: .gated,
-      presentation: .overlay,
-      source: "Jovie/Features/Teleprompter/TeleprompterOverlayView.swift",
-      userTask: "Record a scripted vlog take",
-      stateOwner: "AppShellView.teleprompterProposal",
-      entry: "Actions ▸ Vlog Mode or a chat video proposal",
-      exit: "Close → shell; Save → surface.library",
-      gate: "chatEnabled",
-      issue: "JOV-5075",
-      test: "-ui-testing-teleprompter fixture"
-    ),
+    vlogCaptureRoute,
+    vlogCollaborationRoute,
     AppRouteEntry(
       id: "sheet.entityContext",
       classification: .shipped,
