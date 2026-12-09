@@ -280,11 +280,14 @@ const INTERNAL_WORDS = [
 
 const DEV_AUDIENCE_HINT =
   'belongs on the developer changelog (set "audience": "developers"), not the artist changelog';
+/** @type {[RegExp, string][]} */
 const ARTIST_ONLY_TECHNICAL_WORDS = [
   [/\bAPIs?\b/, DEV_AUDIENCE_HINT],
   [/\bendpoints?\b/i, DEV_AUDIENCE_HINT],
   [/\bwebhooks?\b/i, DEV_AUDIENCE_HINT],
-  ...DEVELOPER_AUDIENCE_PATTERNS.map(pattern => [pattern, DEV_AUDIENCE_HINT]),
+  ...DEVELOPER_AUDIENCE_PATTERNS.map(
+    pattern => /** @type {[RegExp, string]} */ ([pattern, DEV_AUDIENCE_HINT])
+  ),
 ];
 
 /** @type {[RegExp, string][]} */
@@ -382,6 +385,7 @@ const STOPWORDS = new Set(
 );
 
 function contentStems(text) {
+  /** @type {string[]} */
   const words =
     String(text)
       .toLowerCase()

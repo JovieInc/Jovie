@@ -109,8 +109,13 @@ const RESOURCE_LINKS = [
   },
 ] as const;
 
+const MAX_DEVELOPER_CHANGELOG_ENTRIES = 6;
+
 export default async function DevelopersPage() {
-  const developerUpdates = await getDeveloperChangelogEntries();
+  const developerUpdates = (await getDeveloperChangelogEntries()).slice(
+    0,
+    MAX_DEVELOPER_CHANGELOG_ENTRIES
+  );
 
   return (
     <>
