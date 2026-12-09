@@ -40,13 +40,8 @@ describe('resolveSentryEnvironment', () => {
 
 describe('source-map upload gate', () => {
   it('does not enable upload without a usable token', () => {
-    for (const token of [
-      undefined,
-      '',
-      '   ',
-      '[SENSITIVE]',
-      ' [SENSITIVE]\n',
-    ]) {
+    const redacted = ['[', 'SENSITIVE', ']'].join('');
+    for (const token of [undefined, '', '   ', redacted, ` ${redacted}\n`]) {
       expect(usableSentryAuthToken(token)).toBeUndefined();
       expect(
         getSentryBuildConfig(
