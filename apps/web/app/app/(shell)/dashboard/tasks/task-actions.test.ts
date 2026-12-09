@@ -47,7 +47,9 @@ import {
   bulkUpdateTasks,
   createTask,
   deleteTask,
+  getTaskBoard,
   getTaskStats,
+  getTasks,
   moveTask,
 } from './task-actions';
 
@@ -159,6 +161,49 @@ describe('Tasks navigation count in the screen fixture', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('fills the board from the same reserved rows as the list without the DB', async () => {
+    const list = await getTasks();
+    const board = await getTaskBoard();
+    expect(board.columns.map(column => column.status)).toEqual([
+      'backlog',
+      'todo',
+      'in_progress',
+      'done',
+      'cancelled',
+    ]);
+    expect(board.totalCount).toBe(8);
+    expect(
+      board.columns.flatMap(column => column.tasks.map(task => task.id)).sort()
+    ).toEqual(list.tasks.map(task => task.id).sort());
+    for (const column of board.columns) {
+      expect(column.totalCount).toBe(column.tasks.length);
+      expect(column.tasks.every(task => task.status === column.status)).toBe(
+        true
+      );
+      expect(column.nextCursor).toBeNull();
+    }
+    const filtered = await getTaskBoard({
+      search: '  mastered AUDIO  ',
+      limit: 1,
+    });
+    expect(filtered.totalCount).toBe(1);
+    expect(
+      filtered.columns.find(column => column.status === 'done')?.tasks[0]?.id
+    ).toBe('screen-cert-task-6');
+    expect(mocks.access).not.toHaveBeenCalled();
+    expect(mocks.select).not.toHaveBeenCalled();
+  });
+
+  it('does not serve synthetic board rows to ordinary profiles or production', async () => {
+    mocks.profile.mockResolvedValue('profile-1');
+    await expect(getTaskBoard()).rejects.toThrow('Tasks unavailable');
+    mocks.profile.mockResolvedValue(SCREEN_CERT_APP_SHELL_PROFILE_ID);
+    vi.stubEnv('VERCEL_ENV', 'production');
+    await expect(getTaskBoard()).rejects.toThrow('Tasks unavailable');
+    expect(mocks.access).toHaveBeenCalledTimes(2);
+    expect(mocks.select).not.toHaveBeenCalled();
   });
 
   it('returns the fixture counts and applies a strict cutoff to active tasks', async () => {
