@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import { routeChangedFiles } from '../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { reviewImage } from '../../apps/web/lib/agent-os/visual-defects/review-image.ts';
 import { reviewCaptures } from './check.mjs';
 import { expandTargets, selectScreens } from './plan.mjs';
@@ -40,6 +41,17 @@ const image = async target => ({
   path: target.path,
 });
 const model = 'openai/gpt-6-luna';
+
+test('the required PR visual router treats the checklist as non-rendering without hiding UI changes', () => {
+  const checklist = 'apps/web/lib/agent-os/visual-defects/checklist.ts';
+  assert.equal(routeChangedFiles([checklist]).reason, 'no-ui-change');
+  const plan = routeChangedFiles([
+    checklist,
+    'apps/web/app/(marketing)/values/page.tsx',
+  ]);
+  assert.deepEqual(plan.routes, ['/values']);
+  assert.equal(plan.missingCoverage, undefined);
+});
 
 test('selects exact App Router routes and colocated Storybook states without guessing unrelated pages', () => {
   const page = 'apps/web/app/(marketing)/customers/page.tsx';
