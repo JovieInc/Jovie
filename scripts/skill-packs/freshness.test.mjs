@@ -489,6 +489,51 @@ test('a scoped resolution only demands upstream lines inside the scope', async t
   assert.equal(result.ref, HEAD);
 });
 
+test('gstack refreshes tracked prose without merging tool-specific and Jovie-owned sections', async t => {
+  const file = 'review/checklist.md';
+  const localSpecialist = 'review/specialists/red-team.md';
+  const manifest = JSON.parse(
+    readFileSync(new URL('./packs.json', import.meta.url))
+  );
+  const { scope } = manifest.packs.find(pack => pack.name === 'gstack');
+  const root = fixtureRoot(
+    t,
+    { ...pack, localPaths: ['.claude/skills/demo'], scope },
+    {
+      [`.claude/skills/demo/${file}`]:
+        '## Review\n#### Timing-Dependent Tests\nUse an injected clock.\n\n#### Data Safety\nCheck deletes.\n',
+      [`.claude/skills/demo/${localSpecialist}`]:
+        'Jovie still uses this checklist.\n',
+      'scripts/skill-governance-guard.mjs': '// no pinned literals here\n',
+    }
+  );
+  const receipt = await runFreshness({
+    root,
+    apply: true,
+    resolveHead: () => HEAD,
+    readTrees: () => ({
+      [BASE]: tree({
+        [file]:
+          '## Review\n#### Gate Integrity\nUse upstream gate tool.\n\n#### Timing-Dependent Tests\nUse upstream timing tool.\n\n#### Data Safety\nCheck deletes.\n',
+        [localSpecialist]: 'Jovie still uses this checklist.\n',
+      }),
+      [HEAD]: tree({
+        [file]:
+          '## Review\n#### Gate Integrity\nUse new upstream gate tool.\n\n#### Timing-Dependent Tests\nUse new upstream timing tool.\n\n#### Data Safety\nCheck deletes and updates.\n',
+      }),
+    }),
+  });
+  assert.equal(receipt.packs[0].status, 'bumped');
+  assert.equal(
+    readFileSync(join(root, `.claude/skills/demo/${file}`), 'utf8'),
+    '## Review\n#### Timing-Dependent Tests\nUse an injected clock.\n\n#### Data Safety\nCheck deletes and updates.\n'
+  );
+  assert.equal(
+    readFileSync(join(root, `.claude/skills/demo/${localSpecialist}`), 'utf8'),
+    'Jovie still uses this checklist.\n'
+  );
+});
+
 test('formatManifest writes packs.json exactly as the repo formatter does', () => {
   const text = readFileSync(new URL('./packs.json', import.meta.url), 'utf8');
   assert.equal(formatManifest(JSON.parse(text)), text);

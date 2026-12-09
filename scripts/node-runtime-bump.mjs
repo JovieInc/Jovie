@@ -33,6 +33,8 @@ export const PIN_FILES = [
   'apps/should-i-make/package.json',
   'apps/web/package.json',
   'packages/jovie-cli/package.json',
+  'packages/jovie-cli/README.md',
+  'packages/jovie-cli/claude-plugin/README.md',
   'packages/jovie-cli/npm-aliases/jovie/package.json',
   'packages/jovie-cli/npm-aliases/jovie-cli/package.json',
   'packages/jovie-cli/npm-aliases/jovie-mcp/package.json',
@@ -83,8 +85,6 @@ function recordHashes(hashes, before, after) {
   if (ruleBefore && ruleAfter)
     hashes.ruleBody.set(sha256(ruleBefore[1]), sha256(ruleAfter[1]));
 }
-const DOCKER_IMAGE = /node:(\d+\.\d+\.\d+)-bookworm@sha256:[0-9a-f]{64}/g;
-
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 const parse = version => {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
@@ -135,42 +135,11 @@ async function nodeTarballSha(version) {
   return line.split(/\s+/)[0];
 }
 
-async function dockerAmd64Digest(version) {
-  const { token } = /** @type {{ token: string }} */ (
-    await (
-      await fetchText(
-        'https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/node:pull'
-      )
-    ).json()
-  );
-  /** @type {{ manifests?: { digest: string, platform?: { os?: string, architecture?: string } }[] }} */
-  const index = await (
-    await fetchText(
-      `https://registry-1.docker.io/v2/library/node/manifests/${version}-bookworm`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept:
-            'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json',
-        },
-      }
-    )
-  ).json();
-  const amd64 = index.manifests?.find(
-    entry =>
-      entry.platform?.os === 'linux' && entry.platform?.architecture === 'amd64'
-  );
-  if (!amd64)
-    throw new Error(`node:${version}-bookworm has no linux/amd64 image`);
-  return amd64.digest;
-}
-
 /**
  * @typedef {{ version: string }} Release
  * @typedef {{
  *   index?: () => Promise<Release[]>,
  *   tarballSha?: (version: string) => Promise<string>,
- *   dockerDigest?: (version: string) => Promise<string>,
  * }} Lookups
  * @param {{ root?: string, to?: string, latest?: boolean, lookups?: Lookups }} options
  */
@@ -195,9 +164,8 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
   if (!newer(target, from)) return { from, to: from, changed: [] };
 
   const tarballSha = await (lookups.tarballSha ?? nodeTarballSha)(target);
-  const dockerDigest = await (lookups.dockerDigest ?? dockerAmd64Digest)(
-    target
-  );
+  if (!/^[0-9a-f]{64}$/.test(tarballSha))
+    throw new Error(`invalid linux-x64 tarball checksum for ${target}`);
   const files = PIN_FILES.filter(file => existsSync(resolve(root, file)));
   const oldTarballSha = /^ARG NODE_LINUX_X64_SHA256=([0-9a-f]{64})$/m.exec(
     readFileSync(resolve(root, '.github/runner-image/Dockerfile'), 'utf8')
@@ -209,9 +177,6 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
     const before = readFileSync(path, 'utf8');
     let after = replaceVersion(before, from, target);
     if (oldTarballSha) after = after.replaceAll(oldTarballSha, tarballSha);
-    after = after.replace(DOCKER_IMAGE, (match, version) =>
-      version === target ? `node:${target}-bookworm@${dockerDigest}` : match
-    );
     if (after === before) continue;
     writeFileSync(path, after);
     recordHashes(hashes, before, after);

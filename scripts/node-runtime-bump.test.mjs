@@ -16,10 +16,8 @@ import { bump, latestInMajor, replaceVersion } from './node-runtime-bump.mjs';
 const sha = text => createHash('sha256').update(text).digest('hex');
 const OLD_TAR = 'a'.repeat(64);
 const NEW_TAR = 'b'.repeat(64);
-const DIGEST = `sha256:${'c'.repeat(64)}`;
 const lookups = {
   tarballSha: async () => NEW_TAR,
-  dockerDigest: async () => DIGEST,
   index: async () => [
     { version: 'v26.13.0' },
     { version: 'v24.23.1' },
@@ -45,7 +43,7 @@ function fixture() {
     ),
     'package.json': '{"engines":{"node":">=24.22.2 <25"}}\n',
     '.github/runner-image/Dockerfile': `ARG NODE_VERSION=24.22.2\nARG NODE_LINUX_X64_SHA256=${OLD_TAR}\n`,
-    '.github/workflows/pr-conflict-handler.yml': `image: 'node:24.22.2-bookworm@sha256:${'d'.repeat(64)}'\n`,
+    '.github/workflows/pr-conflict-handler.yml': `image: 'node@sha256:${'d'.repeat(64)}'\nNODE_VERSION: '24.22.2'\nNODE_LINUX_X64_SHA256: '${OLD_TAR}'\n`,
     'apps/web/tests/unit/ci/runner-setup-action.test.ts': `expect(x).toMatch(/v24\\.22\\.2/);\nexpect(y).toContain('${OLD_TAR}');\n`,
     '.claude/rules/environment.md': rule,
     'scripts/agent-context/rule-scopes.json': `{"bodySha256":"${sha('Use Node 24.22.2.\n')}"}\n`,
@@ -106,7 +104,7 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
   );
   assert.equal(
     read(root, '.github/workflows/pr-conflict-handler.yml'),
-    `image: 'node:24.23.1-bookworm@${DIGEST}'\n`
+    `image: 'node@sha256:${'d'.repeat(64)}'\nNODE_VERSION: '24.23.1'\nNODE_LINUX_X64_SHA256: '${NEW_TAR}'\n`
   );
   const contract = read(
     root,
@@ -126,6 +124,22 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
     read(root, 'docs/operations/evidence/run.jsonl'),
     '{"node":"24.22.2"}\n'
   );
+});
+
+test('a security release can bump without a matching Docker Hub runtime tag', async () => {
+  const root = fixture();
+  const { to, changed } = await bump({
+    root,
+    latest: true,
+    lookups: {
+      ...lookups,
+      dockerDigest: async () => {
+        throw new Error('Docker Hub manifest: HTTP 404');
+      },
+    },
+  });
+  assert.equal(to, '24.23.1');
+  assert.ok(changed.includes('.github/workflows/pr-conflict-handler.yml'));
 });
 
 test('an up-to-date pin changes nothing', async () => {
@@ -161,7 +175,7 @@ test('freshness workflow refreshes a conflicted generated PR in place', t => {
     join(root, 'node'),
     `#!/bin/bash
 case "$*" in
-  *'&state=all'*) echo 27391 ;;
+  *'&state=all'*) printf '27391\\topen\\n' ;;
   *'pulls/27391'*) echo "${head}" ;;
   *) echo "Unexpected GitHub call: $*" >&2; exit 1 ;;
 esac
@@ -205,4 +219,53 @@ esac
     readFileSync(pushLog, 'utf8').trim(),
     `push --force-with-lease=refs/heads/automation/node-24.23.0:${head} origin automation/node-24.23.0`
   );
+});
+
+test('freshness workflow checks main after a closed upgrade, without reopening it', t => {
+  const root = mkdtempSync(join(tmpdir(), 'node-pr-closed-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const publish = readFileSync(
+    new URL('../.github/workflows/node-runtime-freshness.yml', import.meta.url),
+    'utf8'
+  )
+    .split('      - name: Open or repair the pin PR')[1]
+    .split('  skill-packs:')[0]
+    .split('        run: |\n')[1];
+  writeFileSync(
+    join(root, 'node'),
+    `#!/bin/bash
+case "$*" in
+  *'&state=all'*'@tsv'*) printf '27391\\tclosed\\n' ;;
+  *'&state=all'*) echo 27391 ;;
+  *'pulls/27391'*) ;;
+  *'contents/.nvmrc?ref=main'*) echo "$MAIN_PIN" ;;
+  *) echo "Unexpected GitHub call: $*" >&2; exit 2 ;;
+esac
+`,
+    { mode: 0o755 }
+  );
+  writeFileSync(join(root, 'git'), '#!/bin/bash\nexit 2\n', { mode: 0o755 });
+  const run = pin =>
+    spawnSync('bash', ['-c', publish], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${root}:${process.env.PATH}`,
+        GH_TOKEN: 'fixture',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_REPOSITORY: 'JovieInc/Jovie',
+        GITHUB_REPOSITORY_OWNER: 'JovieInc',
+        TO: '24.23.0',
+        MAIN_PIN: pin,
+      },
+    });
+  const stale = run('24.22.3');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /closed.*main still pins Node 24\.22\.3/);
+  const applied = run('24.23.0');
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.match(applied.stdout, /main already pins Node 24\.23\.0/);
+  const superseded = run('24.24.0');
+  assert.equal(superseded.status, 0, superseded.stderr);
+  assert.match(superseded.stdout, /main already pins Node 24\.24\.0/);
 });
