@@ -11,6 +11,20 @@ const AGENTS = [
 ];
 
 describe('AgentRoomComposer', () => {
+  it('starts a reply with its recipient selected and an empty draft', () => {
+    const action = vi.fn(async () => ({ status: 'idle' as const }));
+    render(
+      <AgentRoomComposer
+        agents={AGENTS}
+        action={action}
+        initialAgentId='chloe'
+      />
+    );
+    expect(screen.getByRole('combobox', { name: 'To' })).toHaveValue('chloe');
+    expect(screen.getByLabelText('Message')).toHaveValue('');
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it('sends the chosen agent and text, then shows the result', async () => {
     const action = vi.fn(
       async (

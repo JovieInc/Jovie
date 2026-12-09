@@ -72,6 +72,24 @@ describe('getChatMarkdownStreamdownConfig', () => {
     );
   });
 
+  it('blocks unsafe protocols from image sources (JOV-16947)', () => {
+    const config = getChatMarkdownStreamdownConfig(false);
+
+    expect(
+      config.urlTransform?.('javascript:alert(1)', 'src', {} as never)
+    ).toBe('');
+    expect(
+      config.urlTransform?.(
+        'data:text/html;base64,PHNjcmlwdD4=',
+        'src',
+        {} as never
+      )
+    ).toBe('');
+    expect(
+      config.urlTransform?.('https://placehold.co/960x540', 'src', {} as never)
+    ).toBe('https://placehold.co/960x540');
+  });
+
   it('allows GFM table elements so comparison tables are not silently stripped', () => {
     const config = getChatMarkdownStreamdownConfig(false);
     const tableElements = [

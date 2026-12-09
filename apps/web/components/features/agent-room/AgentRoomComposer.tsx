@@ -18,6 +18,7 @@ export interface AgentRoomComposerProps {
     formData: FormData
   ) => Promise<AgentRoomComposerState>;
   readonly maxChars?: number;
+  readonly initialAgentId?: string;
 }
 
 const IDLE: AgentRoomComposerState = { status: 'idle' };
@@ -27,11 +28,12 @@ export function AgentRoomComposer({
   agents,
   action,
   maxChars = 2_000,
+  initialAgentId = '',
 }: Readonly<AgentRoomComposerProps>) {
   // Submit through onSubmit, not the form's action prop: a form action resets
   // the form when it settles, so a failed send would wipe the unsent message.
   // The fields are controlled, and the message clears only once it is sent.
-  const [agentId, setAgentId] = useState('');
+  const [agentId, setAgentId] = useState(initialAgentId);
   const [text, setText] = useState('');
   const [state, formAction, pending] = useActionState(
     async (previous: AgentRoomComposerState, formData: FormData) => {

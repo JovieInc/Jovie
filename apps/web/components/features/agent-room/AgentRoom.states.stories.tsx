@@ -1,8 +1,13 @@
 import '@/app/globals.css';
 import type { AgentRoomEvent } from '@jovie/agent-transport-contracts/agent-room';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { AgentRoom } from './AgentRoom';
-import { FLEET_ROOM_FIXTURE_EVENTS, fleetRoomFixtureView } from './fixtures';
+import {
+  FLEET_ROOM_FIXTURE_EVENTS,
+  fleetRoomFixtureView,
+  PROOF_EVENT,
+} from './fixtures';
 
 /**
  * State coverage for the agent room. The canonical stories (fleet room, empty
@@ -66,4 +71,30 @@ export const RtlDocument: Story = {
       </div>
     ),
   ],
+};
+
+/** Loading: the projected view is not read yet; the room renders its scaffold. */
+export const LoadingRoster: Story = {
+  args: { view: fleetRoomFixtureView([]) },
+};
+
+/** Offline: the room renders the last projected events; it owns no polling. */
+export const OfflineStaleFeed: Story = {
+  args: { view: fleetRoomFixtureView() },
+};
+
+/** JOV-16947: a message body with an embeddable image, opened in the detail rail. */
+export const MessageDetailWithImage: Story = {
+  args: {
+    view: fleetRoomFixtureView([FLEET_ROOM_FIXTURE_EVENTS[0], PROOF_EVENT]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId(`room-row-${PROOF_EVENT.id}`));
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Open image: Signed route receipt proof sheet',
+      })
+    ).toBeVisible();
+  },
 };

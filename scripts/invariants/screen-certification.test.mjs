@@ -4187,17 +4187,16 @@ if (p.endsWith('/zip')) {
   it('registers marketing and neutral render fixture sources for certification', () => {
     const id = 'web.marketing-renders';
     const source = 'apps/web/app/(marketing)/renders/';
-    const neutralSource =
-      'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx';
-    const founderFunnelSource =
-      'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx';
+    const fixtureSources = ['[surface]', 'fleet-room', 'founder-funnel'].map(
+      surface => `apps/web/app/(dynamic)/renders/surfaces/${surface}/page.tsx`
+    );
     const screen = SCREEN_REGISTRY.find(entry => entry.id === id);
 
     assert.deepEqual(screen, {
       id,
       platform: 'web',
       owner: 'marketing-renders',
-      sources: [source, neutralSource, founderFunnelSource],
+      sources: [source, ...fixtureSources],
       viewports: ['desktop', 'mobile'],
     });
 
@@ -4205,8 +4204,7 @@ if (p.endsWith('/zip')) {
       changedFiles: [
         { path: `${source}page.tsx`, status: 'M' },
         { path: `${source}[state]/page.tsx`, status: 'M' },
-        { path: neutralSource, status: 'M' },
-        { path: founderFunnelSource, status: 'A' },
+        ...fixtureSources.map(path => ({ path, status: 'M' })),
       ],
       headSha: HEAD,
     });

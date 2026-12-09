@@ -17,23 +17,24 @@ vi.mock('@/components/features/admin/layout/AdminPage', () => ({
     testId: string;
   }) => <section data-testid={testId}>{children}</section>,
 }));
-vi.mock('@/components/features/agent-room/AgentRoom', () => ({
-  AgentRoom: ({
+vi.mock('@/app/app/(shell)/admin/room/RoomClient', () => ({
+  RoomClient: ({
     unavailableReason,
     composer,
   }: {
     unavailableReason: string | null;
-    composer?: ReactNode;
+    composer?: { agents: readonly { id: string; threadRef: string }[] } | null;
   }) => (
     <div data-testid='room-probe'>
       {unavailableReason ?? 'ok'}
-      {composer}
+      {composer ? (
+        <span data-testid='composer-probe'>
+          {composer.agents
+            .map(agent => `${agent.id}:${agent.threadRef}`)
+            .join(' ')}
+        </span>
+      ) : null}
     </div>
-  ),
-}));
-vi.mock('@/components/features/agent-room/AgentRoomComposer', () => ({
-  AgentRoomComposer: ({ agents }: { agents: readonly { id: string }[] }) => (
-    <form data-testid='composer-probe'>{agents.length}</form>
   ),
 }));
 vi.mock('@/lib/ovie/fleet-room-send.server', () => ({
@@ -101,6 +102,14 @@ describe('AdminRoomPage', () => {
     unmount();
     mocks.canSend.mockReturnValue(true);
     render(await AdminRoomPage());
-    expect(screen.getByTestId('composer-probe')).toBeInTheDocument();
+    expect(screen.getByTestId('composer-probe')).toHaveTextContent(
+      'elsa:JOV-12296'
+    );
+    expect(screen.getByTestId('composer-probe')).toHaveTextContent(
+      'chloe:JOV-7998'
+    );
+    expect(screen.getByTestId('composer-probe')).not.toHaveTextContent(
+      'codex:'
+    );
   });
 });

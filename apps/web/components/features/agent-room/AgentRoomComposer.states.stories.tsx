@@ -130,3 +130,20 @@ export const RtlComposer: Story = {
     ],
   },
 };
+
+export const PartialReplyDraft: Story = {
+  args: {
+    agents: [{ id: 'chloe', name: 'Chloe' }],
+    initialAgentId: 'chloe',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: /^To/ })).toHaveValue(
+      'chloe'
+    );
+    await userEvent.type(
+      canvas.getByLabelText('Message'),
+      'Could you share your latest update?'
+    );
+  },
+};

@@ -10,6 +10,7 @@ import {
 } from './pr-visual-app-fixture-files.mjs';
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
+import { FLEET_ROOM_EXACT_CAPTURE_PAIR } from './pr-visual-capture-fleet-room.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -282,6 +283,7 @@ const EXACT_CAPTURE_ROUTES = [
     CONTACTS_CAPTURE_ROUTE,
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
+  FLEET_ROOM_EXACT_CAPTURE_PAIR,
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [CHAT_TOOL_RESULT_CAPTURE_FILES, CHAT_TOOL_RESULT_CAPTURE_ROUTE],
   [
@@ -495,6 +497,3 @@ export function routeChangedFiles(files) {
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };
 }
-
-export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
-export { prepareLinksCapture } from './pr-visual-links-capture.mjs';

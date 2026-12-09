@@ -7,6 +7,10 @@ import {
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
 import {
+  FLEET_ROOM_CAPTURE_ROUTE,
+  prepareFleetRoomCapture,
+} from './pr-visual-capture-fleet-room.mjs';
+import {
   hasOnboardingCaptureState,
   prepareOnboardingCapture,
 } from './pr-visual-capture-onboarding.mjs';
@@ -123,6 +127,8 @@ export async function prepareLaunchCapture(
       presentationOnly: true,
     };
   }
+  if (route === FLEET_ROOM_CAPTURE_ROUTE)
+    return prepareFleetRoomCapture(page, timeout);
   if (route === ACCOUNT_CAPTURE_ROUTE) return prepareAccount(page, timeout);
   if (route === TASKS_CAPTURE_ROUTE || route === RECORDING_HOST_CAPTURE_ROUTE)
     return prepareTaskStateCapture(page, route, timeout);
@@ -138,6 +144,11 @@ export async function prepareLaunchCapture(
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === FLEET_ROOM_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'fleet-room-reply-draft' &&
+      observed.presentationOnly === true
+    );
   if (route === DEMO_RELEASES_CAPTURE_ROUTE)
     return (
       observed?.state === 'releases-populated' &&

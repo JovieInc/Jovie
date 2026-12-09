@@ -29,6 +29,19 @@ describe('linearCommentToRoomEvent', () => {
     });
   });
 
+  it('keeps message paragraphs for detail while dropping hidden receipts', () => {
+    const event = linearCommentToRoomEvent(OVIE_FLEET_ROSTER, {
+      id: 'long',
+      body: '[Elsa → fleet] First paragraph.\n\nSecond paragraph.<!-- receipt -->',
+      createdAt: '2026-11-11T20:06:34.730Z',
+      userId: null,
+      issue,
+    });
+
+    expect(event?.body).toBe('First paragraph.\n\nSecond paragraph.');
+    expect(event?.excerpt).toBe('First paragraph. Second paragraph.');
+  });
+
   it('attributes an installed agent app by its account and flags its failures', () => {
     const event = linearCommentToRoomEvent(OVIE_FLEET_ROSTER, {
       id: 'f79d0e91',
