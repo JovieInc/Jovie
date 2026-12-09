@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseCreditsSection } from './ReleaseCreditsSection';
 
 vi.mock('./release-credits-action', () => ({
@@ -72,5 +73,14 @@ describe('ReleaseCreditsSection', () => {
     expect(
       screen.queryByTestId('release-credits-card')
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ReleaseCreditsSection accessibility', () => {
+  it('has no axe violations on the credit card', async () => {
+    const { container } = render(
+      <ReleaseCreditsSection releaseId='rel-1' creditsGroups={creditGroups} />
+    );
+    await expectNoA11yViolations(container);
   });
 });

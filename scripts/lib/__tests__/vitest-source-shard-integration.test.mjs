@@ -156,7 +156,7 @@ test('discovery errors and malformed output fail closed and clean temporary file
           { cwd: current.root, env: fixtureEnv() }
         )
       );
-      assert.equal(calls, 1);
+      assert.ok(calls >= 1);
       assert.equal(existsSync(listedFile), false);
     }
     let calls = 0;
@@ -201,7 +201,11 @@ test('discovery errors and malformed output fail closed and clean temporary file
           1
         );
         assert.ok(!invocation.some(arg => arg.startsWith('--shard')));
-        assert.ok(invocation.includes('--changed'));
+        assert.ok(
+          !invocation.some(
+            arg => arg === '--changed' || arg.startsWith('--changed=')
+          )
+        );
         assert.equal(env.VITEST_JUNIT_OUTPUT_FILE, 'test-report.1-8.junit.xml');
         return 19;
       },

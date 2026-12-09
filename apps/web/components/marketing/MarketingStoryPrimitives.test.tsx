@@ -23,6 +23,23 @@ describe('MarketingStoryPrimitives', () => {
     }
   );
 
+  it('omits outcome filler cards when reactivation outputs are empty (JOV-17136)', () => {
+    const { capture, reactivation } = ARTIST_PROFILE_COPY;
+    const { container } = render(
+      <ArtistProfileReactivationVisual
+        notification={capture.notification}
+        reactivation={{ ...reactivation, outputs: [] }}
+      />
+    );
+
+    expect(container.querySelectorAll('article')).toHaveLength(
+      reactivation.workflow.rows.length
+    );
+    expect(
+      screen.queryByText(reactivation.outputs[0].title)
+    ).not.toBeInTheDocument();
+  });
+
   it('rounds notification, workflow, and outcome cards without dropping reactivation steps', () => {
     const { capture, reactivation } = ARTIST_PROFILE_COPY;
     const { container } = render(
