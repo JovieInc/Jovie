@@ -74,6 +74,13 @@ describe('AlertGrowthLanding', () => {
     expect(screen.getByTestId('alerts-landing-error')).toHaveTextContent(
       'Please enter a valid US phone number.'
     );
+    const phone = screen.getByLabelText('Mobile number');
+    const error = screen.getByRole('alert');
+    expect(phone).toHaveFocus();
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    expect(phone.getAttribute('aria-describedby')?.split(' ')).toContain(
+      error.id
+    );
     expect(mutateAsync).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
