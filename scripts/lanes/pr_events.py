@@ -449,7 +449,7 @@ def stale_fix_labels(pr: dict, labels: set) -> list[str]:
 
 
 HEAD_CHECKS_QUERY = """query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){
-pullRequest(number:$number){commits(last:1){nodes{commit{committedDate statusCheckRollup{contexts(first:100){nodes{__typename
+pullRequest(number:$number){commits(last:1){nodes{commit{oid committedDate statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename
 ... on CheckRun{name conclusion startedAt completedAt} ... on StatusContext{context state createdAt}}}}}}}}}}"""
 RED_CHECK_STATES, NON_REQUIRED_CHECKS = red_repair.RED_CHECK_STATES, red_repair.NON_REQUIRED_CHECKS
 
@@ -478,7 +478,7 @@ def head_red(number: int, sh=run) -> bool | None:
     return None if failing is None else bool(failing)
 
 
-def head_settled_green(number: int, sh=run) -> bool:
+def head_settled_green(number: int, expected_head: str, sh=run) -> bool:
     """True only when every required check on this head passed and at least one succeeded.
 
     Pending, failed, cancelled, or unreadable is not green. The next check
@@ -486,8 +486,15 @@ def head_settled_green(number: int, sh=run) -> bool:
     """
     read = read_head_rollup(number, sh)
     try:
-        commits = json.loads(read.stdout)["data"]["repository"]["pullRequest"]["commits"]["nodes"]
-        nodes = ((commits[0]["commit"].get("statusCheckRollup") or {}).get("contexts") or {})["nodes"]
+        response = json.loads(read.stdout)
+        if not isinstance(response, dict) or response.get("errors"):
+            return False
+        commits = response["data"]["repository"]["pullRequest"]["commits"]["nodes"]
+        commit = commits[0]["commit"]
+        contexts = (commit.get("statusCheckRollup") or {})["contexts"]
+        if commit["oid"] != expected_head or contexts["pageInfo"]["hasNextPage"] is not False:
+            return False
+        nodes = contexts["nodes"]
     except (ValueError, KeyError, IndexError, TypeError):
         return False
     if read.returncode or not isinstance(nodes, list) or not nodes:
@@ -552,9 +559,9 @@ def clear_stale_queue_poison(number: int, pr: dict, now: float, sh=run) -> bool:
 
 
 def bot_hold_outlived(applier: str | None, labeled_at: str | None, sha: str | None, sh=run) -> bool:
-    """A bot's lane-fix-red applied before this head first existed, with no failure-hold receipt on it."""
+    """A trusted bot's lane-fix-red applied before this head's first observed check suite."""
     first = head_first_seen(sha, sh) if applier in FAILURE_HOLD_WRITERS and labeled_at else None
-    return bool(first and labeled_at < first and _hold_receipt_logins(sha, FAILURE_HOLD_CONTEXT, sh) == set())
+    return bool(first and labeled_at < first)
 
 
 def wake_green_enroll(number: int, sh=run) -> bool:
