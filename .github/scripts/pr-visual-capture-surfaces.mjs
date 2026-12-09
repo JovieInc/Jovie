@@ -14,6 +14,7 @@ import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
+import { catalogScanCaptureRoute } from './pr-visual-catalog-scan-capture.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
@@ -218,7 +219,6 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/app/globals.css',
   'apps/web/lib/brand/tokens.ts',
 ]);
-
 const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 /** @type {Array<[Set<string>, string | string[]]>} */
 const EXACT_CAPTURE_ROUTES = [
@@ -361,9 +361,10 @@ export function routeChangedFiles(files) {
       for (const screen of fileNativeScreens) nativeScreens.add(screen);
       continue;
     }
-    const story = resolveStoryCaptureRoute(file, changed);
-    if (story) {
-      routes.add(story);
+    const routedSurface =
+      resolveStoryCaptureRoute(file, changed) ?? catalogScanCaptureRoute(file);
+    if (routedSurface) {
+      routes.add(routedSurface);
       if (FACE_APPROVALS_CAPTURE_FILES.has(file))
         routes.add(FACE_APPROVALS_CAPTURE_ROUTE);
       continue;
@@ -492,6 +493,5 @@ export function routeChangedFiles(files) {
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };
 }
-
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
 export { prepareLinksCapture } from './pr-visual-links-capture.mjs';

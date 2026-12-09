@@ -275,3 +275,20 @@ test('the retired editor accepts a streamed miss but still requires a visible bo
     /boundary missing/
   );
 });
+
+test('captures the authenticated page and the completed scan story', () => {
+  const path = 'apps/web/app/app/(shell)/dashboard/catalog-scan/';
+  const routing = routeChangedFiles(
+    [
+      'page.tsx',
+      'actions.ts',
+      'CatalogScanForm.tsx',
+      'CatalogScanForm.stories.tsx',
+    ].map(file => path + file)
+  );
+  assert.deepEqual(routing.routes, [
+    '/app/dashboard/catalog-scan',
+    '/iframe.html?id=app-catalog-scan--provider-results&viewMode=story',
+  ]);
+  assert.equal(routing.missingCoverage, undefined);
+});

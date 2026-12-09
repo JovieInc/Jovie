@@ -110,6 +110,7 @@ web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlu
 web.out-link|web|wrapped-link-interstitial|apps/web/app/out/[id]/page.tsx,apps/web/app/out/[id]/loading.tsx|desktop,mobile
 web.report|web|abuse-report-intake|apps/web/app/report/page.tsx|desktop,mobile
 web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/library/LibraryPageClient.tsx,apps/web/app/app/(shell)/releases/loading.tsx|desktop,mobile
+web.dashboard-catalog-scan|web|dashboard-catalog-scan|apps/web/app/app/(shell)/dashboard/catalog-scan/|desktop,mobile
 web.dashboard-release-plan|web|dashboard-release-plan|apps/web/app/app/(shell)/dashboard/release-plan/page.tsx|desktop,mobile
 web.dashboard-presence|web|dashboard-presence|apps/web/app/app/(shell)/dashboard/presence/page.tsx,apps/web/app/app/(shell)/dashboard/presence/loading.tsx|desktop,mobile
 web.dashboard-contacts|web|dashboard-contacts|apps/web/app/app/(shell)/dashboard/contacts/|desktop,mobile

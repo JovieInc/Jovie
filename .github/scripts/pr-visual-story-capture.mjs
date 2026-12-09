@@ -153,6 +153,10 @@ const stories = [
 // Stories outside components/features, keyed by repository path.
 const pageStories = [
   [
+    'apps/web/app/app/(shell)/dashboard/catalog-scan/CatalogScanForm.stories.tsx',
+    'app-catalog-scan--provider-results',
+  ],
+  [
     'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
     'molecules-filters-tablefilterdropdown--keyboard-focus',
   ],
@@ -350,7 +354,6 @@ storyRoutes.set(
   'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
   '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
 );
-
 const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
 const documentsStory =
   '/iframe.html?id=app-library-release-document-attachment';

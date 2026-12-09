@@ -54,6 +54,7 @@ describe('Storybook next-themes resolution', () => {
         files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
       },
       '../app/claim/ClaimArtistSearch.stories.tsx',
+      '../app/app/[(]shell[)]/dashboard/catalog-scan/CatalogScanForm.stories.tsx',
       '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
     ]);
   });
