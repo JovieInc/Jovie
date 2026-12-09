@@ -8,6 +8,12 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     chromatic: { viewports: [390, 1440] },
+    docs: {
+      description: {
+        component:
+          'Static /download marketing surface (JOV-17136: no icon-headed install filler cards).',
+      },
+    },
   },
   decorators: [
     Story => (

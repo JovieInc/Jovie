@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockWithSessionContext = vi.hoisted(() => vi.fn());
-const mockParseJsonBody = vi.hoisted(() => vi.fn());
+const mockCaptureError = vi.hoisted(() => vi.fn());
 const mockDbInsert = vi.hoisted(() => vi.fn());
 const mockReturning = vi.hoisted(() => vi.fn());
 
@@ -9,8 +9,8 @@ vi.mock('@/lib/auth/session', () => ({
   withSessionContext: mockWithSessionContext,
 }));
 
-vi.mock('@/lib/http/parse-json', () => ({
-  parseJsonBody: mockParseJsonBody,
+vi.mock('@/lib/error-tracking', () => ({
+  captureError: mockCaptureError,
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -25,15 +25,27 @@ vi.mock('@/lib/db/schema/chat', () => ({
   },
 }));
 
+const auditRequest = (pageUrl: string) =>
+  new Request('https://jov.ie/api/extension/action-log', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'insert',
+      entityId: 'release_1',
+      entityKind: 'release',
+      fieldId: 'release-title',
+      pageUrl,
+      pageTitle: 'DistroKid',
+      result: 'succeeded',
+      userId: 'request-user',
+      creatorProfileId: 'request-profile',
+    }),
+  });
+
 describe('POST /api/extension/action-log', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-
-    mockParseJsonBody.mockImplementation(async request => ({
-      ok: true,
-      data: await request.json(),
-    }));
 
     mockWithSessionContext.mockImplementation(async operation =>
       operation({
@@ -52,21 +64,10 @@ describe('POST /api/extension/action-log', () => {
 
   it('keeps the legacy action payload working', async () => {
     const { POST } = await import('@/app/api/extension/action-log/route');
-    const response = await POST(
-      new Request('http://localhost/api/extension/action-log', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'insert',
-          entityId: 'release_1',
-          entityKind: 'release',
-          fieldId: 'release-title',
-          pageUrl: 'https://distrokid.com/new',
-          pageTitle: 'DistroKid',
-          result: 'succeeded',
-        }),
-      })
-    );
+    const tab = new URL('https://distrokid.com/new?key=hidden#draft');
+    tab.username = 'fixture-user';
+    tab.password = 'fixture-password';
+    const response = await POST(auditRequest(tab.href));
     const json = await response.json();
 
     expect(response.status).toBe(200);
@@ -81,7 +82,10 @@ describe('POST /api/extension/action-log', () => {
       expect.objectContaining({
         action: 'extension_insert_succeeded',
         field: 'release-title',
+        userId: 'user_1',
+        creatorProfileId: 'profile_1',
         metadata: expect.objectContaining({
+          pageUrl: 'https://distrokid.com/new',
           workflowId: null,
           operation: 'insert',
           appliedCount: null,
@@ -89,6 +93,50 @@ describe('POST /api/extension/action-log', () => {
         }),
       })
     );
+  });
+
+  it.each(['javascript:alert(1)', 'chrome://settings', 'not a URL'])(
+    'rejects the invalid URL %s without writing to the audit log',
+    async pageUrl => {
+      const { POST } = await import('@/app/api/extension/action-log/route');
+      const response = await POST(auditRequest(pageUrl));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'Invalid page URL' });
+      expect(mockDbInsert).not.toHaveBeenCalled();
+    }
+  );
+
+  it('returns 401 when signed out without writing to the audit log', async () => {
+    mockWithSessionContext.mockRejectedValueOnce(new Error('Unauthorized'));
+    const { POST } = await import('@/app/api/extension/action-log/route');
+    const response = await POST(auditRequest('https://distrokid.com/new'));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Unauthorized' });
+    expect(mockDbInsert).not.toHaveBeenCalled();
+  });
+
+  it('returns non-cacheable JSON and does not log malformed body content', async () => {
+    const { POST } = await import('@/app/api/extension/action-log/route');
+    const origin = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+    const response = await POST(
+      new Request('https://jov.ie/api/extension/action-log', {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: 'https://example.com/new?key=hidden',
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('vary')).toBe('Origin');
+    expect(response.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(await response.json()).toEqual({
+      error: 'Invalid JSON in request body',
+    });
+    expect(mockCaptureError.mock.calls[0]?.[1]?.message).toBe('Invalid JSON');
+    expect(mockDbInsert).not.toHaveBeenCalled();
   });
 
   it('persists workflow-aware action log metadata', async () => {
