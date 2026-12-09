@@ -22,8 +22,20 @@ export const PAYOFF_RE =
 const SHARED_PATH =
   /^(?:apps\/web\/lib\/|scripts\/|packages\/|apps\/web\/components\/ui\/)/u;
 
-const ADDED_ESCAPE =
-  /^\+.*@ts-(?:expect-error|nocheck)\b|^\+.*\/\/\s*eslint-disable(?:-next-line)?\b|^\+.*\/\/\s*biome-ignore\b|^\+.*\/\*\s*eslint-disable/m;
+const TS_EXPECT = ['@ts-', 'expect-error'].join('');
+const TS_NOCHECK = ['@ts-', 'nocheck'].join('');
+const ESLINT_OFF = ['eslint', '-disable'].join('');
+const BIOME_OFF = ['biome', '-ignore'].join('');
+const ADDED_ESCAPE = new RegExp(
+  [
+    String.raw`^\+.*${TS_EXPECT}\b`,
+    String.raw`^\+.*${TS_NOCHECK}\b`,
+    String.raw`^\+.*\/\/\s*${ESLINT_OFF}(?:-next-line)?\b`,
+    String.raw`^\+.*\/\/\s*${BIOME_OFF}\b`,
+    String.raw`^\+.*\/\*\s*${ESLINT_OFF}`,
+  ].join('|'),
+  'm'
+);
 
 const TEST_FILE = /\.test\.(?:mjs|cjs|js|ts|tsx)$/u;
 

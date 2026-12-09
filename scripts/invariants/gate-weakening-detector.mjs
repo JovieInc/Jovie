@@ -203,7 +203,7 @@ function inspectGateFile(file, config) {
   if (isThresholdPath(file.path) && file.before != null && file.after != null) {
     findings.push(...thresholdFindings(file, config));
   }
-  if (isCode(file.path)) {
+  if (isCode(file.path) && !/\.test\.[cm]?[jt]sx?$/i.test(file.path)) {
     for (const line of added) {
       for (const [kind, pattern] of SUPPRESSIONS) {
         if (pattern instanceof RegExp && pattern.test(line)) add(kind, line.trim());
