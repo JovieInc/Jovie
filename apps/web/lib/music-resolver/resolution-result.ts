@@ -7,12 +7,6 @@ import type {
 } from './in-house-contracts';
 import type { ProviderHealth } from './provider-outcome';
 
-/**
- * `finish` collapses links to one per provider; `withHonestStatus` is the
- * honesty gate, because `no_match` is a claim earned only when every provider
- * answered.
- */
-
 export function empty(
   kind: InHouseEntityKind,
   status: InHouseResolution['status'],
@@ -90,6 +84,10 @@ export function finish(
  * A resolution with no evidence says `no_match`, which is a claim about the
  * world. If any provider leg failed, we never earned that claim: report
  * `upstream_error` so a caller retries instead of trusting a false absence.
+ */
+/**
+ * `no_match` is a claim about the world, earned only when every provider
+ * answered; one failed leg makes the honest answer `upstream_error`.
  */
 export function withHonestStatus(
   resolution: InHouseResolution,

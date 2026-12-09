@@ -24,8 +24,7 @@ import { providerRecord as record } from './provider-response';
  * Every album these return was read back from the provider's own record and
  * carries the UPC that record reports. A search hit whose record does not
  * report the queried UPC is dropped, so a fuzzy provider match can never
- * become a link. Failures return nothing (abstain) rather than throw, and are
- * recorded on the health ledger so absence is never invented.
+ * become a link. Failures return nothing (abstain) rather than throw.
  */
 
 const TIMEOUT_MS = 8_000;
