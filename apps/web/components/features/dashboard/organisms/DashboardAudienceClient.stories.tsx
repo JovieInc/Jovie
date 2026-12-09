@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { parseAsArrayOf, parseAsString } from 'nuqs';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { type ComponentProps, useState } from 'react';
 import {
   withDashboardProviders,
   withNuqsTestingAdapter,
@@ -6,7 +9,10 @@ import {
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
 import type { AudienceMember } from '@/types';
 import { DashboardAudienceClient } from './DashboardAudienceClient';
-import { DEFAULT_AUDIENCE_FILTERS } from './dashboard-audience-table/types';
+import {
+  type AudienceSegment,
+  DEFAULT_AUDIENCE_FILTERS,
+} from './dashboard-audience-table/types';
 
 /**
  * DashboardAudienceClient's infinite-scroll query passes `initialRows`
@@ -86,6 +92,39 @@ export const Members: Story = {
     view: 'all',
     sort: 'lastSeen',
   },
+};
+
+function KeyboardSegmentsFixture(
+  args: ComponentProps<typeof DashboardAudienceClient>
+) {
+  const [filters, setFilters] = useState(args.filters);
+  const fixtureSegments: readonly AudienceSegment[] = [
+    'highIntent',
+    'returning',
+  ];
+
+  return (
+    <NuqsTestingAdapter
+      hasMemory
+      onUrlUpdate={({ searchParams }) => {
+        const values = parseAsArrayOf(parseAsString).parse(
+          searchParams.get('segments') ?? ''
+        );
+        setFilters({
+          segments: fixtureSegments.filter(segment =>
+            values?.includes(segment)
+          ),
+        });
+      }}
+    >
+      <DashboardAudienceClient {...args} filters={filters} />
+    </NuqsTestingAdapter>
+  );
+}
+
+export const KeyboardSegments: Story = {
+  args: Members.args,
+  render: args => <KeyboardSegmentsFixture {...args} />,
 };
 
 export const Subscribers: Story = {

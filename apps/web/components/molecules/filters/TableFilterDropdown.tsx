@@ -3,7 +3,6 @@
 import {
   Button,
   IconButton,
-  PlainButton,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -146,8 +145,10 @@ function TableFilterCategoryButton<T extends string>({
   onOpen: () => void;
 }>) {
   return (
-    <PlainButton
+    <Button
       ref={buttonRef}
+      variant='ghost'
+      size='sm'
       className={cn(TOOLBAR_MENU_ITEM_CLASS, 'w-full')}
       onClick={onOpen}
     >
@@ -170,7 +171,7 @@ function TableFilterCategoryButton<T extends string>({
           </span>
         }
       />
-    </PlainButton>
+    </Button>
   );
 }
 
@@ -315,7 +316,9 @@ export function TableFilterDropdown<T extends string = string>({
               ))
             )}
             {hasAnyFilter && onClearAll ? (
-              <PlainButton
+              <Button
+                variant='ghost'
+                size='sm'
                 className={cn(TOOLBAR_MENU_ITEM_CLASS, 'w-full')}
                 onClick={() => {
                   onClearAll();
@@ -328,7 +331,7 @@ export function TableFilterDropdown<T extends string = string>({
                   }
                   label='Clear All Filters'
                 />
-              </PlainButton>
+              </Button>
             ) : null}
           </div>
         )}
