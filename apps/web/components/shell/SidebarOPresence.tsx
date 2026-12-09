@@ -238,18 +238,30 @@ export function SidebarOPresence({
 
   if (account) {
     return (
-      <SidebarOPresencePenAccount
-        footerRef={footerRef}
-        href={href}
-        glyph={glyph}
-        visiblePlayer={visiblePlayer}
-        collapsed={collapsed}
-        inert={inert}
-        revealed={revealed}
-        showUpdate={showUpdate}
-        painted={painted}
-        account={account}
-      />
+      <div
+        data-sidebar-o-presence=''
+        data-testid={SIDEBAR_O_PRESENCE_TEST_ID}
+        data-updating={revealed ? 'true' : undefined}
+        data-shell-audio-surface={visiblePlayer ? 'sidebar-compact' : undefined}
+        data-state={
+          visiblePlayer ? (inert ? 'reserved' : 'visible') : undefined
+        }
+        aria-hidden={inert || undefined}
+        inert={inert || undefined}
+      >
+        <SidebarOPresencePenAccount
+          footerRef={footerRef}
+          href={href}
+          glyph={glyph}
+          visiblePlayer={visiblePlayer}
+          collapsed={collapsed}
+          inert={inert}
+          revealed={revealed}
+          showUpdate={showUpdate}
+          painted={painted}
+          account={account}
+        />
+      </div>
     );
   }
 

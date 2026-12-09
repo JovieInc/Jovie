@@ -2,11 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
-import { SIDEBAR_O_PRESENCE_TEST_ID } from './SidebarOPresenceAccountFooter';
 import { SidebarOPresencePenAccount } from './SidebarOPresencePenAccount';
 
 describe('SidebarOPresencePenAccount', () => {
-  it('wraps the footer account rail with the single sidebar O presence root', () => {
+  it('renders the footer account rail seam rows', () => {
     render(
       <SidebarOPresencePenAccount
         footerRef={createRef()}
@@ -26,10 +25,7 @@ describe('SidebarOPresencePenAccount', () => {
       />
     );
 
-    expect(screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)).toHaveAttribute(
-      'data-sidebar-o-presence',
-      ''
-    );
+    expect(document.querySelector('[data-sidebar-footer-row]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Open Chat' })).toBeInTheDocument();
   });
 });
