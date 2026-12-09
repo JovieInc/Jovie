@@ -4,7 +4,6 @@ import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import { OvChatClient } from './chat/OvChatClient';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Home',
   description: 'What matters across the company loop, with the composer.',
