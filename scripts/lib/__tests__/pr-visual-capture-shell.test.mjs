@@ -6,6 +6,7 @@ import {
   waitForAuthenticatedShell,
 } from '../../../.github/scripts/pr-visual-capture-shell.mjs';
 import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { SETUP_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-setup-capture.mjs';
 
 // Minimal locator adapter over the actual shell DOM shapes. Visibility follows
 // ancestors; aria-hidden affects role lookup, not a painted DOM locator.
@@ -25,6 +26,9 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
   add('mobile-link', 'tabs', 'a', { href: '/app' });
   add('greeting', 'frame', 'h2', {
     'data-testid': 'chat-empty-state-greeting-text',
+  });
+  add('setup-canvas', 'frame', 'div', {
+    'data-testid': 'setup-shell-canvas',
   });
   add('error', 'page', 'div', { 'data-testid': 'dashboard-error' }, false);
   add(
@@ -313,6 +317,24 @@ test('final validation cannot reuse readiness after navigation disappears', asyn
   await waitForAuthenticatedShell(fixture.page, '/app/tasks');
   fixture.elements.get('mobile-link').shown = false;
   await assert.rejects(assertAuthenticatedShell(fixture.page, '/app/tasks'));
+});
+
+test('setup mode proves header and canvas without primary navigation', async () => {
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    fixture.elements.get('desktop').shown = false;
+    fixture.elements.get('mobile').shown = false;
+    await waitForAuthenticatedShell(fixture.page, SETUP_CAPTURE_ROUTE);
+    await assertAuthenticatedShell(fixture.page, SETUP_CAPTURE_ROUTE);
+    assert.deepEqual(fixture.waits, [
+      { ids: ['header'], timeout: 30_000 },
+      { ids: ['setup-canvas'], timeout: 30_000 },
+    ]);
+    fixture.elements.get('setup-canvas').shown = false;
+    await assert.rejects(
+      assertAuthenticatedShell(fixture.page, SETUP_CAPTURE_ROUTE)
+    );
+  }
 });
 
 test('public capture does not require an authenticated shell', async () => {
