@@ -264,16 +264,16 @@ test('unit fetch and affected scope retain the resolved snapshot after base move
 
 test('every worker, guard receipt and reuse decision share the resolver output', () => {
   assert.equal(unit.needs, 'source-base');
-  assert.deepEqual(unit.strategy.matrix.shard, [
-    '1/8',
-    '2/8',
-    '3/8',
-    '4/8',
-    '5/8',
-    '6/8',
-    '7/8',
-    '8/8',
-  ]);
+  assert.equal(
+    unit.strategy.matrix.include.filter(row => row.role === 'guard-unit')
+      .length,
+    8
+  );
+  assert.equal(
+    unit.strategy.matrix.include.filter(row => row.role === 'source-contracts')
+      .length,
+    8
+  );
   for (const name of [
     'Prepare merged source guard generation',
     'Validate disk-read source contracts from trusted base',
@@ -310,12 +310,13 @@ test('only unit and parity metadata reuse references the required live-base depe
   const unitReuse = unit.steps.find(step => step.id === 'reuse');
   assert.deepEqual(unitReuse, sharedReuse);
   assert.deepEqual(unit.env, { SOURCE_REUSE_BASE_SHA: sourceBase });
-  const workers = [
-    ...unit.strategy.matrix.shard.map(shard => ({ shard, role: 'guard-unit' })),
-    ...unit.strategy.matrix.include,
-  ];
+  const workers = unit.strategy.matrix.include;
   assert.equal(
     workers.filter(worker => worker.role === 'guard-unit').length,
+    8
+  );
+  assert.equal(
+    workers.filter(worker => worker.role === 'source-contracts').length,
     8
   );
   assert.equal(workers.filter(worker => worker.role === 'parity').length, 7);
