@@ -764,6 +764,27 @@ jobs:
           if selected control-contracts; then
             pnpm ci:control:test
           fi
+      - name: Guard script tests against ambient GitHub inputs
+        if: (matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if [[ -f scripts/ci-test-hermeticity.mjs ]]; then
+            node scripts/ci-test-hermeticity.mjs --base "$SOURCE_EVENT_BASE"
+            node --test scripts/ci-test-hermeticity.test.mjs
+          else
+            guard_dir="$(mktemp -d "$PWD/.ci-hermeticity.XXXXXX")"
+            trap 'rm -rf -- "$guard_dir"' EXIT
+            for file in ci-test-hermeticity.mjs ci-test-hermeticity.py; do
+              git show "origin/$BASE_REF:scripts/$file" > "$guard_dir/$file"
+            done
+            node "$guard_dir/ci-test-hermeticity.mjs" --base "$SOURCE_EVENT_BASE"
+          fi
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.

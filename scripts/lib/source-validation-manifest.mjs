@@ -33,6 +33,14 @@ const WORKFLOWS = /^\.github\/(?:workflows|actions)\//;
 /** @type {readonly Guard[]} */
 export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   {
+    id: 'ci-test-hermeticity',
+    name: 'hermetic script-test inputs (+ guard fixtures)',
+    command:
+      'node scripts/ci-test-hermeticity.mjs --base "origin/{base}" && node --test scripts/ci-test-hermeticity.test.mjs',
+    when: /^(?:scripts\/|\.github\/(?:scripts\/|workflows\/source-validation\.yml$))/,
+    covers: ['ci-test-hermeticity.mjs', 'scripts/ci-test-hermeticity.test.mjs'],
+  },
+  {
     id: 'web-eslint',
     name: 'changed web ESLint (including hook dependencies)',
     command:

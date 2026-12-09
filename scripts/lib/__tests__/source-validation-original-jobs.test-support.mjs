@@ -195,9 +195,11 @@ export function assertOriginalJobsRetained(current, baseline) {
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
+  const hermeticity = 'Guard script tests against ambient GitHub inputs';
   const deterministicSteps = new Set([
     linear,
     extension,
+    hermeticity,
     BRAND_STEP,
     'Run deterministic brand safety scan',
     'Set up Python for brand safety',
@@ -206,6 +208,22 @@ export function assertOriginalJobsRetained(current, baseline) {
     'Agent first-attempt invariants (advisory)',
   ]);
   assertReferencePackStep(current.jobs.deterministic);
+  const hermeticityStep = current.jobs.deterministic.steps?.find(
+    step => step.name === hermeticity
+  );
+  assert.equal(
+    hermeticityStep?.if,
+    "(matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')"
+  );
+  assert.notEqual(hermeticityStep?.['continue-on-error'], true);
+  assert.equal(
+    hermeticityStep?.env?.SOURCE_EVENT_BASE,
+    '${{ github.event.pull_request.base.sha }}'
+  );
+  assert.match(
+    hermeticityStep?.run ?? '',
+    /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
