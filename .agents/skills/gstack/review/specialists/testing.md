@@ -72,7 +72,7 @@ the missing path.
 ### Security Enforcement Tests Missing
 - Auth/authz checks in controllers with no test for the "unauthorized" case
 - Rate limiting logic with no test proving it actually blocks
-- Input sanitization with no test for malformed or untrusted input
+- Input sanitization with no test for malicious input
 - CSRF/CORS configuration with no integration test
 
 ### Coverage Gaps

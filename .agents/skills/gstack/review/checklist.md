@@ -49,7 +49,7 @@ Be terse. For each issue: one line describing the problem, one line with the fix
 #### SQL & Data Safety
 - String interpolation in SQL (even if values are `.to_i`/`.to_f` — use parameterized queries (Rails: sanitize_sql_array/Arel; Node: prepared statements; Python: parameterized queries))
 - TOCTOU races: check-then-set patterns that should be atomic `WHERE` + `update_all`
-- Skipping model validations via direct DB writes (Rails: update_column; Django: QuerySet.update(); Prisma: raw queries)
+- Bypassing model validations for direct DB writes (Rails: update_column; Django: QuerySet.update(); Prisma: raw queries)
 - N+1 queries: Missing eager loading (Rails: .includes(); SQLAlchemy: joinedload(); Prisma: include) for associations used in loops/views
 
 #### Race Conditions & Concurrency
@@ -151,8 +151,8 @@ A finding here must name its concrete consequence (a script the CI runners canno
 A finding is a defect class, not a line. Before rating any finding from either pass or a specialist:
 
 - **Siblings.** Grep the same pattern at every other ingress, command and call site (routes, CLI subcommands, workers, webhooks, cron, hooks); Read each match. Rate severity on the worst sibling and list the siblings under the finding as one decision.
-- **Forced-CRITICAL.** Data loss, a trust-boundary violation (auth, tenancy, sandbox, signature, redaction or consent skipped) and uncapped spend (a paid call, retry or loop with no cap) are CRITICAL on sight. No lane, specialist, dedup step or saved decision downgrades them; a prior Skip does not apply.
-- **A new cache in front of a guarded or metered call.** Name every policy check a hit skips (auth, quota, consent, rate limit, freshness); a hit that skips one is a trust-boundary violation.
+- **Forced-CRITICAL.** Data loss, a trust-boundary bypass (auth, tenancy, sandbox, signature, redaction or consent skipped) and uncapped spend (a paid call, retry or loop with no cap) are CRITICAL on sight. No lane, specialist, dedup step or saved decision downgrades them; a prior Skip does not apply.
+- **A new cache in front of a guarded or metered call.** Name every policy check a hit skips (auth, quota, consent, rate limit, freshness); a hit that skips one is a trust-boundary bypass.
 - **Imports moved from static to dynamic.** List the top-level side effects no longer loaded (registrations, schema setup, env validation, route tables) and who reads each registry; a reader that now sees an empty registry is the finding.
 - **A changed function with parity claims.** Find modules that claim parity with it (docstrings, parity tests, mirrored helpers, a bash twin of a TS module) and flag each one left unchanged.
 - **Pool queries inside a caller's transaction.** A query awaited on a pool connection inside a caller's transaction on a hot read path holds two connections and reads state the transaction cannot see; flag it.
@@ -171,7 +171,7 @@ CRITICAL (highest severity):      INFORMATIONAL (main agent):      SPECIALIST (p
 └─ Enum & Value Completeness      ├─ Completeness Gaps             ├─ Data Migration specialist
                                    ├─ Time Window Safety            ├─ API Contract specialist
                                    ├─ Type Coercion at Boundaries   ├─ Simplification (advisory)
-                                   ├─ View/Frontend                 └─ Cross-Cutting Audit (conditional)
+                                   ├─ View/Frontend                 └─ Red Team (conditional)
                                    ├─ Distribution & CI/CD Pipeline
                                    └─ Repo Conventions & Platform Fit
 
@@ -180,7 +180,7 @@ presentation order and classification of AUTO-FIX vs ASK — critical
 findings lean toward ASK (they're riskier), informational findings
 lean toward AUTO-FIX (they're more mechanical).
 
-Forced-CRITICAL (Sideways sweep): data loss, trust-boundary violation, uncapped
+Forced-CRITICAL (Sideways sweep): data loss, trust-boundary bypass, uncapped
 spend. Any category, any lane; never downgraded.
 ```
 

@@ -122,43 +122,7 @@ export function inScope(scope) {
 
 export function scopeTree(tree, scope) {
   const keep = inScope(scope);
-  const scoped = new Map();
-  for (const [rel, entry] of tree) {
-    if (!keep(rel)) continue;
-    const excluded = scope?.excludeSections?.[rel];
-    if (
-      !Array.isArray(excluded) ||
-      !excluded.length ||
-      entry.mode !== '100644' ||
-      isBinary(entry.data)
-    ) {
-      scoped.set(rel, entry);
-      continue;
-    }
-    let skipLevel = 0;
-    let fence = '';
-    const lines = entry.data.toString('utf8').split('\n');
-    const retained = lines.filter(line => {
-      const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-      if (marker) {
-        if (!fence) fence = marker[1];
-        else if (marker[1].startsWith(fence) && !marker[2].trim()) fence = '';
-        return skipLevel === 0;
-      }
-      const heading = !fence && /^(#{1,6})[ \t]+\S/.exec(line);
-      if (heading) {
-        const level = heading[1].length;
-        if (skipLevel && level <= skipLevel) skipLevel = 0;
-        if (!skipLevel && excluded.includes(line.trimEnd())) skipLevel = level;
-      }
-      return skipLevel === 0;
-    });
-    scoped.set(rel, {
-      ...entry,
-      data: Buffer.from(retained.join('\n')),
-    });
-  }
-  return scoped;
+  return new Map([...tree].filter(([rel]) => keep(rel)));
 }
 
 /**
