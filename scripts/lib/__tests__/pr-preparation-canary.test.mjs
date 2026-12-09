@@ -90,7 +90,12 @@ function plan(overrides = {}) {
 
 function greenChecks() {
   const names = ['PR Ready', 'Migration Guard', 'Fork PR Gate'];
-  return [...names, 'PR Size Guard', 'Company guards'].map(name => ({
+  return [
+    ...names,
+    'PR Size Guard',
+    'check-vercel-function-size',
+    'Company guards',
+  ].map(name => ({
     __typename: 'CheckRun',
     name,
     status: 'COMPLETED',
