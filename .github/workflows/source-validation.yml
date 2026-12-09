@@ -1469,6 +1469,16 @@ jobs:
         id: quarantine
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         run: node .github/scripts/quarantine-ledger.mjs emit-github-output
+      - name: Restore V8 node compile cache
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
+        id: node-compile-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}
+          restore-keys: |
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:
@@ -1487,6 +1497,12 @@ jobs:
             --retry=${{ steps.quarantine.outputs.unit_default_retries }} \
             --changed "$BASE_SHA" --passWithNoTests \
             --shard="$UNIT_RUNNER" ${{ steps.quarantine.outputs.unit_excludes }}
+      - name: Save V8 node compile cache
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true' && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: ${{ steps.node-compile-cache.outputs.cache-primary-key }}
       # Retried-then-passed tests (scripts/lib/vitest-retry-reporter.mjs) for
       # the Test Flakiness Report, which reads recent Source Validation runs.
       # vitest.config.fast.mts derives test-report.<shard>.flaky.json from --shard.

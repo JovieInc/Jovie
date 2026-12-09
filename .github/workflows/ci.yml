@@ -5674,6 +5674,25 @@ jobs:
         id: quarantine
         run: node .github/scripts/quarantine-ledger.mjs emit-github-output
 
+      # Runner temp was wiping NODE_COMPILE_CACHE every job; restore/save keeps
+      # V8 bytecode warm across runs. Keys pin Node + lockfile; V8 still
+      # recompiles when source bytes change. Per-job save keys avoid parallel
+      # shard races; restore-keys reuse any recent shard entry (JOV-17126).
+      - name: Restore V8 node compile cache
+        if: steps.check_changes.outputs.run_full_ci == 'true'
+        id: node-compile-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}
+          restore-keys: |
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Record V8 node compile cache restore
+        if: steps.check_changes.outputs.run_full_ci == 'true' && steps.node-compile-cache.outcome == 'success'
+        run: |
+          echo "::notice title=V8 compile cache::cache-hit=${{ steps.node-compile-cache.outputs.cache-hit }}"
+
       - name: Run unit tests
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
@@ -5785,6 +5804,13 @@ jobs:
           NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard == 'packages/ui'
         run: pnpm turbo test --filter=@jovie/ui
+
+      - name: Save V8 node compile cache
+        if: steps.check_changes.outputs.run_full_ci == 'true' && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: ${{ steps.node-compile-cache.outputs.cache-primary-key }}
 
       - name: Preserve completed unit-shard diagnosis
         # Successful retries are evidence too; cancellation cannot certify a
