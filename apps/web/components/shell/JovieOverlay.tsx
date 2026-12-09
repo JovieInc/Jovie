@@ -43,7 +43,7 @@ export function JovieOverlay({
           caller via setListening(false). */}
       <div
         aria-hidden='true'
-        className='fixed inset-0 z-40 bg-ink-on-media pointer-events-none'
+        className='fixed inset-0 z-40 bg-black dark:bg-black pointer-events-none'
         style={{
           opacity: listening ? 0.55 : 0,
           backdropFilter: listening ? 'blur(2px)' : 'blur(0)',
@@ -134,7 +134,7 @@ function DictationWaveform({ active }: { active: boolean }) {
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: deterministic 32-bar list with stable indices — index is the canonical identity
               key={i}
-              className='block w-1 rounded-full bg-accent/85'
+              className='block w-1 rounded-full bg-cyan-300/85'
               style={{
                 height: baseHeight,
                 transformOrigin: 'center',

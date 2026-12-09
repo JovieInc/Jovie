@@ -8,9 +8,9 @@ const meta = {
   component: InlineEditRow,
   decorators: [
     Story => (
-      <div className='w-72'>
+      <dl className='m-0 w-72'>
         <Story />
-      </div>
+      </dl>
     ),
   ],
   args: {
@@ -58,9 +58,9 @@ export const LongContentValue: Story = {
 export const RtlArabicFrame: Story = {
   render: args => (
     <div dir='rtl' lang='ar'>
-      <div className='w-72'>
+      <dl className='m-0 w-72'>
         <InlineEditRow {...args} />
-      </div>
+      </dl>
     </div>
   ),
 };

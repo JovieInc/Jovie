@@ -42,12 +42,12 @@ export function ShellLoader({
     <div
       aria-hidden='true'
       className={cn(
-        'fixed inset-0 z-[60] pointer-events-none grid place-items-center bg-page',
+        'fixed inset-0 z-[60] pointer-events-none grid place-items-center',
         className
       )}
       style={{
-        opacity: isReveal ? 0 : 1,
-        transition: `opacity var(--ds-motion-cinematic-duration) ${EASE_CINEMATIC}`,
+        backgroundColor: isReveal ? 'rgba(6,7,10,0)' : 'rgba(6,7,10,1)',
+        transition: `background-color var(--ds-motion-cinematic-duration) ${EASE_CINEMATIC}`,
       }}
     >
       <div

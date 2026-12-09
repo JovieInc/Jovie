@@ -1,6 +1,5 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
 import { AudioLines } from 'lucide-react';
 import { PlayIcon } from '@/components/atoms/PlayIcon';
 
@@ -40,7 +39,7 @@ export function ThreadAudioCard({
           {artist} · {duration}
         </p>
       </div>
-      <PlainButton
+      <button
         type='button'
         onClick={onPlay}
         disabled={!onPlay}
@@ -48,7 +47,7 @@ export function ThreadAudioCard({
         aria-label='Play In Global Player'
       >
         <PlayIcon size={12} strokeWidth={2.5} fill='currentColor' />
-      </PlainButton>
+      </button>
     </div>
   );
 }

@@ -35,8 +35,7 @@ describe('InlineEditRow', () => {
     render(
       <InlineEditRow label='Title' value='X' onCommit={() => undefined} />
     );
-    const row = screen.getByText('X').parentElement!;
-    fireEvent.click(row);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Title' }));
     expect(
       screen.getByRole('textbox', { name: 'Edit Title' })
     ).toBeInTheDocument();
@@ -45,7 +44,7 @@ describe('InlineEditRow', () => {
   it('commits on Enter and fires onCommit with the new value', () => {
     const onCommit = vi.fn();
     render(<InlineEditRow label='Title' value='Old' onCommit={onCommit} />);
-    fireEvent.click(screen.getByText('Old').parentElement!);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Title' }));
     const input = screen.getByRole('textbox', {
       name: 'Edit Title',
     }) as HTMLInputElement;
@@ -57,7 +56,7 @@ describe('InlineEditRow', () => {
   it('cancels on Escape without firing onCommit', () => {
     const onCommit = vi.fn();
     render(<InlineEditRow label='Title' value='Old' onCommit={onCommit} />);
-    fireEvent.click(screen.getByText('Old').parentElement!);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Title' }));
     const input = screen.getByRole('textbox', {
       name: 'Edit Title',
     }) as HTMLInputElement;
@@ -72,7 +71,7 @@ describe('InlineEditRow', () => {
     const user = userEvent.setup();
     const saveTitle = vi.fn();
     render(
-      <div className='flex flex-col'>
+      <dl className='m-0 flex flex-col'>
         <InlineEditRow
           label='Title'
           value='Old'
@@ -80,11 +79,11 @@ describe('InlineEditRow', () => {
           sourceLabel='From file tags'
         />
         <InlineEditRow label='Genre' value='House' onCommit={vi.fn()} />
-      </div>
+      </dl>
     );
 
     await user.tab();
-    expect(screen.getByTitle('From file tags')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Edit Title' })).toHaveFocus();
     await user.keyboard('{Enter}');
     const input = screen.getByRole('textbox', { name: 'Edit Title' });
     await user.clear(input);
@@ -92,13 +91,13 @@ describe('InlineEditRow', () => {
     await user.tab();
 
     expect(saveTitle).toHaveBeenCalledExactlyOnceWith('New');
-    expect(screen.getByText('House').parentElement).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Edit Genre' })).toHaveFocus();
   });
 
   it('skips onCommit when the value is unchanged', () => {
     const onCommit = vi.fn();
     render(<InlineEditRow label='Title' value='Same' onCommit={onCommit} />);
-    fireEvent.click(screen.getByText('Same').parentElement!);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Title' }));
     const input = screen.getByRole('textbox', {
       name: 'Edit Title',
     }) as HTMLInputElement;
@@ -134,16 +133,16 @@ describe('InlineEditRow', () => {
 describe('InlineEditRow accessibility', () => {
   it('has no axe violations for editable and read-only rows', async () => {
     const editable = render(
-      <div className='flex w-72 flex-col'>
+      <dl className='m-0 flex w-72 flex-col'>
         <InlineEditRow label='BPM' value='124' onCommit={vi.fn()} />
-      </div>
+      </dl>
     );
     await expectNoA11yViolations(editable.container);
     editable.unmount();
     const readOnly = render(
-      <div className='flex w-72 flex-col'>
+      <dl className='m-0 flex w-72 flex-col'>
         <InlineEditRow label='ISRC' value='' />
-      </div>
+      </dl>
     );
     await expectNoA11yViolations(readOnly.container);
   });

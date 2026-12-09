@@ -5835,7 +5835,7 @@ function DrawerDetailsTab({ release }: { release: Release }) {
       <p className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold mb-2'>
         Metadata
       </p>
-      <div className='flex flex-col -mx-2'>
+      <dl className='flex flex-col -mx-2'>
         {rows.map(row => (
           <InlineEditRow
             key={row.label}
@@ -5844,7 +5844,7 @@ function DrawerDetailsTab({ release }: { release: Release }) {
             onCommit={row.readOnly ? undefined : () => undefined}
           />
         ))}
-      </div>
+      </dl>
     </div>
   );
 }

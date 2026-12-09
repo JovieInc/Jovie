@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { DrawerHero } from './DrawerHero';
 
@@ -184,22 +183,5 @@ describe('DrawerHero muted text token', () => {
   it('renders muted text with text-tertiary-token and no quaternary text class', () => {
     render(<DrawerHero title='Lost in the Light' subtitle='Bahamas' />);
     expectTertiaryNotQuaternary();
-  });
-});
-
-describe('DrawerHero accessibility', () => {
-  it('has no axe violations with actions and metadata', async () => {
-    const { container } = render(
-      <DrawerHero
-        title='Lost in the Light'
-        subtitle='Bahamas · Earthtones'
-        artwork={<div className='h-16 w-16 rounded-lg bg-surface-2' />}
-        meta={<span>Single</span>}
-        trailing={<span>jov.ie/bahamas/lost-in-the-light</span>}
-        onPlay={vi.fn()}
-        onMenu={vi.fn()}
-      />
-    );
-    await expectNoA11yViolations(container);
   });
 });

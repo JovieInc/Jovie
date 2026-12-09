@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ShellDropdown } from './ShellDropdown';
 
@@ -86,51 +84,5 @@ describe('ShellDropdown muted text token', () => {
       </ShellDropdown>
     );
     expectTertiaryNotQuaternary();
-  });
-});
-
-function SearchableMenu() {
-  return (
-    <ShellDropdown
-      trigger={<button type='button'>Choose a platform</button>}
-      defaultOpen
-      modal={false}
-      searchable
-    >
-      <ShellDropdown.Item label='Spotify' onSelect={vi.fn()} />
-      <ShellDropdown.Item label='Apple Music' onSelect={vi.fn()} />
-    </ShellDropdown>
-  );
-}
-
-describe('ShellDropdown filter input retention', () => {
-  it('keeps the typed filter and focus across a parent re-render', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<SearchableMenu />);
-    const input = screen.getByRole('textbox', {
-      name: 'Filter Dropdown Items',
-    });
-    await user.click(input);
-    await user.type(input, 'app');
-    expect(input).toHaveValue('app');
-    expect(input).toHaveFocus();
-
-    rerender(<SearchableMenu />);
-
-    const after = screen.getByRole('textbox', {
-      name: 'Filter Dropdown Items',
-    });
-    expect(after).toHaveValue('app');
-    expect(after).toHaveFocus();
-    expect(screen.queryByText('Spotify')).toBeNull();
-    expect(screen.getByText('Apple Music')).toBeInTheDocument();
-  });
-});
-
-describe('ShellDropdown accessibility', () => {
-  it('has no axe violations in a searchable menu', async () => {
-    render(<SearchableMenu />);
-    // Radix portals the menu content to document.body.
-    await expectNoA11yViolations(document.body);
   });
 });

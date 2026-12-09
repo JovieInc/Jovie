@@ -1,6 +1,6 @@
 'use client';
 
-import { CompositeField, HostDrawnInput, IconButton } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import { Pencil } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -33,6 +33,12 @@ export interface InlineEditRowProps {
   readonly sourceLabel?: string;
   readonly hideLabel?: boolean;
 }
+
+// 28px control row: the same canonical height the shell's header search field
+// uses (h-7/min-h-7). The value cell stretches to this height so the row's one
+// control clears the 24px WCAG target on both axes at every density.
+const ROW_CLASS =
+  'flex h-7 min-h-7 items-center gap-3 px-2 rounded-lg transition-colors duration-subtle ease-subtle';
 
 const TONE_CLASS: Record<InlineEditRowValueTone, string> = {
   default: '',
@@ -79,7 +85,7 @@ export function InlineEditRow({
 }: InlineEditRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const rowRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const readOnly = !onCommit;
@@ -147,79 +153,72 @@ export function InlineEditRow({
         surface='field'
         className={className}
       >
-        <div className='flex min-w-0 flex-1 items-center gap-3 px-2'>
-          <span className={labelClass}>{label}</span>
-          <div className={valueClass}>
-            <HostDrawnInput
-              ref={inputRef}
-              value={draft}
-              onChange={e => setDraft(e.target.value)}
-              onBlur={commit}
-              onKeyDown={onInputKey}
-              aria-label={`Edit ${label}`}
-              className='w-full'
-            />
-          </div>
+        <dt className={labelClass}>{label}</dt>
+        <dd className={cn(valueClass, 'm-0 flex min-h-6 items-center gap-2')}>
+          <HostDrawnInput
+            ref={inputRef}
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={onInputKey}
+            aria-label={`Edit ${label}`}
+            className='w-full self-stretch'
+          />
           <Pencil
             aria-hidden='true'
             className='size-3 shrink-0 text-quaternary-token'
           />
-        </div>
+        </dd>
       </CompositeField>
     );
   }
 
-  return (
-    // The pencil is a sibling of the pressable row, not a child: a button
-    // nested inside the row's role='button' is invalid and confusing to
-    // screen readers. The row stays the single keyboard control; the pencil
-    // is the pointer affordance that sits over its trailing edge.
-    <div className='group group/row relative'>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: role is conditionally 'button' — static analysis can't resolve the ternary */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same — handlers route to enterEdit only when non-readOnly */}
-      <div
-        ref={rowRef}
-        className={cn(
-          'flex items-center gap-3 h-app-control-sm px-2 rounded-lg transition-colors duration-subtle ease-subtle',
-          readOnly
-            ? 'hover:bg-transparent'
-            : 'cursor-pointer pe-8 hover:bg-surface-1/40',
-          className
-        )}
-        onClick={readOnly ? undefined : enterEdit}
-        onDoubleClick={readOnly ? undefined : enterEdit}
-        onKeyDown={
-          readOnly
-            ? undefined
-            : e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  enterEdit();
-                }
-              }
-        }
-        role={readOnly ? undefined : 'button'}
-        tabIndex={readOnly ? undefined : 0}
-        title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
-      >
-        <span className={labelClass}>{label}</span>
-        <span className={valueClass}>{value || '—'}</span>
-        {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
-      </div>
-      {!readOnly && (
-        <IconButton
-          type='button'
-          size='xs'
-          variant='ghost'
-          fade='parent'
-          tabIndex={-1}
-          onClick={enterEdit}
-          aria-label={`Edit ${label}`}
-          className='absolute end-2 top-1/2 -translate-y-1/2'
+  const rowContent = (
+    <>
+      <dt className={labelClass}>{label}</dt>
+      <dd className='relative m-0 flex min-h-full min-w-0 flex-1 items-center self-stretch'>
+        <span
+          className={cn(valueClass, readOnly && 'pe-0', !readOnly && 'pe-7')}
         >
-          <Pencil strokeWidth={2.25} />
-        </IconButton>
+          {value || '—'}
+        </span>
+        {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
+        {!readOnly && (
+          <PlainButton
+            ref={rowRef}
+            type='button'
+            onClick={enterEdit}
+            onDoubleClick={enterEdit}
+            aria-label={`Edit ${label}`}
+            className='absolute inset-0 flex w-full cursor-pointer items-center justify-end rounded-md pe-0.5 text-tertiary-token transition-colors duration-subtle ease-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55'
+          >
+            <Pencil
+              aria-hidden='true'
+              className='size-3.5 opacity-0 transition-opacity duration-subtle ease-subtle group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
+              strokeWidth={2.25}
+            />
+          </PlainButton>
+        )}
+      </dd>
+    </>
+  );
+
+  return (
+    // One row per definition list item. The term and description stay the
+    // structural elements a <dl> owns (a div child of <dl> may hold the pair);
+    // the whole value cell is a single native button when the row edits, so
+    // there is no nested or overlapping control and no role juggling.
+    <div
+      className={cn(
+        ROW_CLASS,
+        readOnly
+          ? 'hover:bg-transparent'
+          : 'cursor-pointer hover:bg-surface-1/40',
+        className
       )}
+      title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
+    >
+      {rowContent}
     </div>
   );
 }

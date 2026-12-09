@@ -1,12 +1,7 @@
 'use client';
 
 // @coverage-via apps/web/tests/unit/components/table/ViewModeSlider.test.tsx
-import {
-  HostDrawnInput,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@jovie/ui';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@jovie/ui';
 import type { LucideIcon } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -56,22 +51,29 @@ const INDICATOR_CLASS =
 // overlap and steal clicks from the neighboring option. 28px already clears
 // the WCAG 2.5.8 24px minimum target size.
 const OPTION_CLASS =
-  'relative z-10 grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:text-secondary-token';
+  'relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:text-secondary-token';
 
 const OPTION_ACTIVE_CLASS = 'text-primary-token';
+
+// The real radio input is sized to cover the option exactly (not sr-only)
+// so its own :focus-visible ring paints where the icon is, without needing
+// a "has, focus-visible descendant" style arbitrary variant on the label.
+const OPTION_INPUT_CLASS = cn(
+  'absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-(--app-shell-content-surface)'
+);
 
 /**
  * Single sliding segmented control for switching between mutually exclusive,
  * icon-only view modes (e.g. grid/list/table). Renders one native radio
- * group — a `<fieldset>`/`<legend>` of host-drawn radio controls
- * (`HostDrawnInput type='radio'`), following the label-wrapped-control
- * shape of the canonical `MerchPricingPresetPicker` — with a shared
- * elevated indicator that slides
+ * group — a `<fieldset>`/`<legend>` of `<input type="radio">` options,
+ * following the `<label>`-wrapped-`<input>` shape of the canonical
+ * `MerchPricingPresetPicker` — with a shared elevated indicator that slides
  * under the active icon, so this is one control instead of N separate
  * toggle buttons. Native radio inputs give real radio-group semantics for
- * free (no synthetic ARIA role needed). Like that picker, the control is
- * visually hidden and the icon paints the ring from `peer-focus-visible`,
- * so focus follows the option's own circle.
+ * free (no synthetic ARIA role needed). Unlike that picker's `sr-only`
+ * input, this input is sized to exactly cover its icon so its own
+ * `:focus-visible` ring paints in place, visibly, with no `has-[]` variant.
  *
  * - Icons only; the accessible name and tooltip come from `option.label`.
  * - Arrow keys move both focus and selection; Home/End jump to the
@@ -177,9 +179,7 @@ export function ViewModeSlider<T extends string = string>({
                 data-testid={testId ? `${testId}-${option.value}` : undefined}
                 className={cn(OPTION_CLASS, selected && OPTION_ACTIVE_CLASS)}
               >
-                <HostDrawnInput
-                  visuallyHidden
-                  className='peer'
+                <input
                   type='radio'
                   name={groupName}
                   value={option.value}
@@ -191,14 +191,9 @@ export function ViewModeSlider<T extends string = string>({
                   }}
                   onChange={() => onChange(option.value)}
                   onKeyDown={event => handleKeyDown(event, index)}
+                  className={OPTION_INPUT_CLASS}
                 />
-                <Icon
-                  className={cn(
-                    PAGE_TOOLBAR_ICON_CLASS,
-                    'rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-(--app-shell-content-surface)'
-                  )}
-                  aria-hidden='true'
-                />
+                <Icon className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
               </label>
             </TooltipTrigger>
             <TooltipContent side='bottom'>{option.label}</TooltipContent>

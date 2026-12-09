@@ -2488,7 +2488,7 @@
   border-color: var(--system-b-app-shell-border);
 }
 
-:where(.system-b-shell-dropdown-filter-shell > input) {
+:where(.system-b-shell-dropdown-filter-input) {
   min-width: 0;
   flex: 1;
   border: 0;
@@ -2498,7 +2498,7 @@
   outline: none;
 }
 
-:where(.system-b-shell-dropdown-filter-shell > input::placeholder) {
+:where(.system-b-shell-dropdown-filter-input::placeholder) {
   color: var(--color-text-tertiary-token);
 }
 
