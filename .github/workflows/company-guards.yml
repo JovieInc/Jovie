@@ -73,6 +73,14 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
+      # Two PRs can each stay under the ceiling and still merge over it: main
+      # was at 497 lines when a 488 -> 492 branch landed, so the queue tree
+      # carried 501. The pinned guard is diff-scoped against the base per file
+      # and cannot see the combination, so the repo-owned mirror checks the
+      # merged tree (base + head) here instead of after the next push to main.
+      - name: Combined tree size budgets
+        if: env.SIZE_BASE_SHA != ''
+        run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --combined-only
       # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
       - name: Run guards
         id: guards
