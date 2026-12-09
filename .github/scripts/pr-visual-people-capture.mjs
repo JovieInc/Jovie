@@ -176,7 +176,9 @@ export async function preparePeopleCapture(
         : route === contactsLoading
           ? 'contacts-table'
           : 'contacts-table-loading';
-  const root = page.getByTestId(target).filter({ visible: true }).first();
+  // The auth shell can keep a CSS-hidden route tree mounted; scope to the
+  // visible fixture so capture does not latch onto a chrome-only shell.
+  const root = page.locator(`[data-testid="${target}"]:visible`).first();
   await root.waitFor({ state: 'visible', timeout });
   if (viewport === 'mobile' && [audience, audienceLoading].includes(route)) {
     const toolbar = await measureAudienceToolbar(page, timeout);
@@ -195,7 +197,16 @@ export async function preparePeopleCapture(
       toolbar,
     };
   }
-  const table = root.getByRole('table').filter({ visible: true }).first();
+  if (route === contactsLoading) {
+    await page
+      .locator('[data-testid="contacts-toolbar-count-skeleton"]:visible')
+      .first()
+      .waitFor({ state: 'visible', timeout });
+  }
+  const table = page
+    .locator(`[data-testid="${target}"]:visible table:visible`)
+    .first();
+  await table.waitFor({ state: 'visible', timeout });
   const geometry = await measurePrimaryPeopleRows(table, timeout);
   return { state: STATES.get(route), ...geometry };
 }
