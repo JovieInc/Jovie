@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { ReleaseFaceApprovalsProps } from './ReleaseFaceApprovals';
 import { ReleaseFaceApprovals } from './ReleaseFaceApprovals';
 
 describe('ReleaseFaceApprovals', () => {
@@ -83,6 +84,17 @@ describe('ReleaseFaceApprovals', () => {
   });
 });
 
+const makeSave = () =>
+  vi.fn<ReleaseFaceApprovalsProps['save']>(async ({ revision }) => ({
+    ok: true,
+    revision,
+  }));
+
+const a11ySave: ReleaseFaceApprovalsProps['save'] = async ({ revision }) => ({
+  ok: true,
+  revision,
+});
+
 describe('ReleaseFaceApprovals certificate', () => {
   it('keeps the roster axe-clean', async () => {
     const { container } = render(
@@ -92,7 +104,7 @@ describe('ReleaseFaceApprovals certificate', () => {
           unapproved: ['Crowd member at 0:38'],
         }}
         initialRevision={1}
-        save={vi.fn(async ({ revision }) => ({ ok: true, revision }))}
+        save={a11ySave}
       />
     );
     await expectNoA11yViolations(container);
@@ -100,7 +112,7 @@ describe('ReleaseFaceApprovals certificate', () => {
 
   it('keeps typed labels and focus across a re-render and Escape', async () => {
     const user = userEvent.setup();
-    const save = vi.fn(async ({ revision }) => ({ ok: true, revision }));
+    const save = makeSave();
     const props = {
       initialFaces: { approved: ['Vocalist at 0:12'], unapproved: [] },
       initialRevision: 1,

@@ -94,7 +94,7 @@ function makeRelease(id: string): ReleaseViewModel {
     status: 'released',
     isExplicit: false,
     totalTracks: 1,
-    artworkUrl: null,
+    artworkUrl: '/art.jpg',
     releaseDate: '2026-01-01',
     providers: [
       {

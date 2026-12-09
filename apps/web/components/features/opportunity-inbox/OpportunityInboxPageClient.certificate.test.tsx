@@ -158,8 +158,8 @@ describe('OpportunityInboxPageClient certificate', () => {
         inbox={{
           cards: [],
           availability: {
-            suggestedActions: 'unavailable',
-            tourDates: 'unavailable',
+            suggestedActions: 'unknown',
+            tourDates: 'unknown',
           },
           emptyActionCards: [],
         }}
