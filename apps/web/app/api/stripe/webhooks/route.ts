@@ -22,29 +22,33 @@
  * - Handlers are registered in lib/stripe/webhooks/registry.ts
  */
 
-import { createHash } from 'node:crypto';
 import * as Sentry from '@sentry/nextjs';
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
-import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
-import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { stripe } from '@/lib/stripe/client';
+import { stripeTimestampToDate } from '@/lib/stripe/webhooks';
 import {
-  getStripeObjectId,
-  stripeTimestampToDate,
-} from '@/lib/stripe/webhooks';
+  beginStripeWebhookLedger,
+  buildStripeSignatureFailureContext,
+  constructVerifiedStripeEvent,
+  finalizeStripeWebhookEventRecord,
+  markStripeEventReplayProcessed,
+  readBoundedStripeWebhookBody,
+  releaseStripeWebhookLease,
+  runStripeWebhookHandler,
+  StripeWebhookBodyTooLargeError,
+  shortCircuitStripeEventReplayIfSeen,
+  stripeWebhookErrorResponse,
+  stripeWebhookReceivedResponse,
+} from '@/lib/stripe/webhooks/ingress';
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
   isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
   markStripeEventTestModeOrphan,
-  reconciledAtOnSuccess,
-  reconciledStatusOnSuccess,
   TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
@@ -52,116 +56,8 @@ import { logger } from '@/lib/utils/logger';
 // Force Node.js runtime for Stripe SDK compatibility
 export const runtime = 'nodejs';
 
+const ROUTE = '/api/stripe/webhooks';
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
-const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60 * 1000;
-
-/**
- * Build attribution context for a signature verification failure.
- *
- * Verification failed, so nothing in the payload can be trusted — the event
- * ID parsed from the raw body is diagnostic-only and must never drive
- * processing. Endpoint mode and a truncated secret fingerprint let us
- * attribute secret/deploy skew bursts (JOV-5851, JOV-1617) in Sentry without
- * logging the secret itself.
- */
-function buildSignatureFailureContext(
-  body: string,
-  signatureHeader: string,
-  webhookSecret: string
-): Record<string, unknown> {
-  let unverifiedEventId: string | undefined;
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (
-      parsed !== null &&
-      typeof parsed === 'object' &&
-      typeof (parsed as { id?: unknown }).id === 'string'
-    ) {
-      unverifiedEventId = (parsed as { id: string }).id;
-    }
-  } catch {
-    // Body was not JSON — nothing to attribute.
-  }
-
-  const signatureTimestamp = /(?:^|,)t=(\d+)/.exec(signatureHeader)?.[1];
-  const signatureSchemeCount = (signatureHeader.match(/(?:^|,)v\d+=/g) ?? [])
-    .length;
-
-  const secretKey = env.STRIPE_SECRET_KEY?.trim();
-  const endpointMode = secretKey?.startsWith('sk_live_')
-    ? 'live'
-    : secretKey?.startsWith('sk_test_')
-      ? 'test'
-      : 'unknown';
-
-  return {
-    route: '/api/stripe/webhooks',
-    error_class: 'stripe_signature_verification_failed',
-    unverifiedEventId,
-    endpointMode,
-    signatureTimestamp,
-    signatureSchemeCount,
-    webhookSecretFingerprint: createHash('sha256')
-      .update(webhookSecret)
-      .digest('hex')
-      .slice(0, 12),
-  };
-}
-
-/**
- * Staging-only second signer for the Golden Path checkout canary (JOV-16080).
- *
- * The post-deploy canary walk signs its own test-mode `checkout.session.completed`
- * and posts it to staging. Real Stripe deliveries keep using
- * STRIPE_WEBHOOK_SECRET; the canary signer lives in
- * STRIPE_CANARY_WEBHOOK_SECRET so neither has to be copied by hand between
- * GitHub and Vercel (Sensitive Vercel values cannot be read back).
- *
- * It is honoured only when all of these hold:
- * - the deployment is not production (VERCEL_ENV !== 'production'),
- * - the app's Stripe key is a test-mode key,
- * - the verified event itself says livemode === false.
- * Anything else falls back to the primary secret's verdict, unchanged.
- */
-function canaryWebhookSecret(primarySecret: string): string | null {
-  if (env.VERCEL_ENV === 'production') return null;
-  const secretKey = env.STRIPE_SECRET_KEY?.trim() ?? '';
-  if (!secretKey.startsWith('sk_test_') && !secretKey.startsWith('rk_test_')) {
-    return null;
-  }
-  const canarySecret = env.STRIPE_CANARY_WEBHOOK_SECRET?.trim();
-  if (!canarySecret || canarySecret === primarySecret) return null;
-  return canarySecret;
-}
-
-function constructVerifiedEvent(
-  body: string,
-  signature: string,
-  webhookSecret: string
-): Stripe.Event {
-  try {
-    return stripe.webhooks.constructEvent(body, signature, webhookSecret);
-  } catch (primaryError) {
-    const canarySecret = canaryWebhookSecret(webhookSecret);
-    if (!canarySecret) throw primaryError;
-    let canaryEvent: Stripe.Event;
-    try {
-      canaryEvent = stripe.webhooks.constructEvent(
-        body,
-        signature,
-        canarySecret
-      );
-    } catch {
-      throw primaryError;
-    }
-    if (canaryEvent.livemode !== false) throw primaryError;
-    logger.info('[Stripe Webhook] Verified with the staging canary signer', {
-      eventId: canaryEvent.id,
-      type: canaryEvent.type,
-    });
-    return canaryEvent;
-  }
-}
 
 export async function POST(request: NextRequest) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
@@ -180,16 +76,22 @@ export async function POST(request: NextRequest) {
     await captureCriticalError(
       'STRIPE_WEBHOOK_SECRET is not configured — production webhooks are broken',
       new Error('Missing STRIPE_WEBHOOK_SECRET environment variable'),
-      { route: '/api/stripe/webhooks' }
+      { route: ROUTE }
     );
-    return NextResponse.json(
-      { error: 'Webhook not configured' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
+    return stripeWebhookErrorResponse('Webhook not configured', 500);
   }
 
   try {
-    const body = await request.text();
+    let body: string;
+    try {
+      body = await readBoundedStripeWebhookBody(request);
+    } catch (error) {
+      if (error instanceof StripeWebhookBodyTooLargeError) {
+        return stripeWebhookErrorResponse('Payload too large', 413);
+      }
+      throw error;
+    }
+
     const signature = request.headers.get('stripe-signature');
 
     if (!signature) {
@@ -197,16 +99,13 @@ export async function POST(request: NextRequest) {
       // Reject them, but do not page Sentry. Stripe always sends
       // `stripe-signature`. Invalid signatures below remain critical.
       logger.warn('[Stripe Webhook] Missing stripe-signature header');
-      return NextResponse.json(
-        { error: 'Missing signature' },
-        { status: 400, headers: NO_STORE_HEADERS }
-      );
+      return stripeWebhookErrorResponse('Missing signature', 400);
     }
 
     // Verify webhook signature
     let event: Stripe.Event;
     try {
-      event = constructVerifiedEvent(body, signature, webhookSecret);
+      event = constructVerifiedStripeEvent(body, signature, webhookSecret);
     } catch (error) {
       captureRevenueSpineFailure({
         stage: 'webhook',
@@ -216,151 +115,48 @@ export async function POST(request: NextRequest) {
       await captureCriticalError(
         'Invalid Stripe webhook signature',
         error,
-        buildSignatureFailureContext(body, signature, webhookSecret)
+        buildStripeSignatureFailureContext(
+          body,
+          signature,
+          webhookSecret,
+          ROUTE
+        )
       );
-      return NextResponse.json(
-        { error: 'Invalid signature' },
-        { status: 400, headers: NO_STORE_HEADERS }
-      );
+      return stripeWebhookErrorResponse('Invalid signature', 400);
     }
 
+    const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+      event.id
+    );
+    if (replayShortCircuit) {
+      return replayShortCircuit;
+    }
+
+    const ledger = await beginStripeWebhookLedger(event);
+    if (ledger.status === 'already_processed') {
+      await markStripeEventReplayProcessed(event.id);
+      return stripeWebhookReceivedResponse();
+    }
+    if (ledger.status === 'processing_in_flight') {
+      return stripeWebhookErrorResponse('Webhook processing in progress', 503, {
+        'Retry-After': '5',
+      });
+    }
+
+    const { webhookRecordId, leaseStartedAt } = ledger;
+    const claimedLeaseStartedAt = leaseStartedAt;
     const stripeCreatedAt = stripeTimestampToDate(event.created);
 
-    // Durable webhook processing lease with idempotency via unique constraint:
-    // 1. Insert-or-skip webhook record (unique on stripe_event_id)
-    // 2. Check if already processed
-    // 3. Atomically claim an unprocessed or expired lease
-    // 4. Process the event
-    // 5. Mark as processed
-    // If the claim fails, the unprocessed record remains and Stripe's retry
-    // will re-attempt without requiring a transaction.
-    let leaseClaimed = false;
-    let leaseStartedAt: Date | null = null;
-    let webhookRecordId: string | null = null;
+    const leaseClaimed = true;
     try {
-      // Attempt insert; unique constraint on stripeEventId handles duplicates
-      const [insertedRecord] = await withSystemIngestionSession(tx =>
-        tx
-          .insert(stripeWebhookEvents)
-          .values({
-            stripeEventId: event.id,
-            type: event.type,
-            stripeObjectId: getStripeObjectId(event),
-            stripeCreatedAt,
-            payload: event as unknown as Record<string, unknown>,
-          })
-          .onConflictDoNothing()
-          .returning({ id: stripeWebhookEvents.id })
+      await runStripeWebhookHandler(ROUTE, () =>
+        processStripeWebhookEvent(event, stripeCreatedAt)
       );
 
-      if (insertedRecord) {
-        // New event — use the newly inserted record
-        webhookRecordId = insertedRecord.id;
-      } else {
-        // Conflict: event already exists — check if already processed
-        const [existingEvent] = await withSystemIngestionSession(tx =>
-          tx
-            .select({
-              id: stripeWebhookEvents.id,
-              processedAt: stripeWebhookEvents.processedAt,
-            })
-            .from(stripeWebhookEvents)
-            .where(eq(stripeWebhookEvents.stripeEventId, event.id))
-            .limit(1)
-        );
-
-        if (!existingEvent) {
-          throw new Error(
-            'Webhook record disappeared after conflict — possible data race'
-          );
-        }
-
-        if (existingEvent.processedAt) {
-          // Already processed — skip (idempotent)
-          return NextResponse.json(
-            { received: true },
-            { headers: NO_STORE_HEADERS }
-          );
-        }
-
-        // Exists but unprocessed (previous failure) — retry processing
-        webhookRecordId = existingEvent.id;
-      }
-
-      // A unique insert prevents duplicate records, but it does not prevent
-      // two requests from both reading the same unprocessed record. Claiming
-      // with a compare-and-set lease closes that race without requiring a
-      // transaction, which the Neon HTTP driver does not support.
-      if (!webhookRecordId) {
-        throw new Error('Webhook record ID was not resolved');
-      }
-      const claimedWebhookRecordId = webhookRecordId;
-      const leaseCutoff = new Date(Date.now() - WEBHOOK_PROCESSING_LEASE_MS);
-      leaseStartedAt = new Date();
-      const claimedLeaseStartedAt = leaseStartedAt;
-      const [claimedRecord] = await withSystemIngestionSession(tx =>
-        tx
-          .update(stripeWebhookEvents)
-          .set({ processingStartedAt: claimedLeaseStartedAt })
-          .where(
-            and(
-              eq(stripeWebhookEvents.id, claimedWebhookRecordId),
-              isNull(stripeWebhookEvents.processedAt),
-              or(
-                isNull(stripeWebhookEvents.processingStartedAt),
-                lt(stripeWebhookEvents.processingStartedAt, leaseCutoff)
-              )
-            )
-          )
-          .returning({ id: stripeWebhookEvents.id })
-      );
-
-      if (!claimedRecord) {
-        // Another request owns the active lease, but it has not durably
-        // completed yet. A 2xx here could make Stripe stop retrying before the
-        // owner fails, so keep this delivery retryable until processed_at exists.
-        return NextResponse.json(
-          { error: 'Webhook processing in progress' },
-          {
-            status: 503,
-            headers: { ...NO_STORE_HEADERS, 'Retry-After': '5' },
-          }
-        );
-      }
-      leaseClaimed = true;
-
-      // Process the event (handlers throw on failure)
-      await processStripeWebhookEvent(event, stripeCreatedAt);
-
-      // Mark event as processed (and reconciled, if it was flagged earlier)
-      const processedAt = new Date();
-      const [processedRecord] = await withSystemIngestionSession(tx =>
-        tx
-          .update(stripeWebhookEvents)
-          .set({
-            processedAt,
-            processingStartedAt: null,
-            reconciliationStatus: reconciledStatusOnSuccess,
-            reconciledAt: reconciledAtOnSuccess(processedAt),
-          })
-          .where(
-            and(
-              eq(stripeWebhookEvents.id, claimedWebhookRecordId),
-              eq(
-                stripeWebhookEvents.processingStartedAt,
-                claimedLeaseStartedAt
-              ),
-              isNull(stripeWebhookEvents.processedAt)
-            )
-          )
-          .returning({ id: stripeWebhookEvents.id })
-      );
-
-      if (!processedRecord) {
-        throw new Error(
-          'Webhook processing lease ownership was lost before completion'
-        );
-      }
+      await finalizeStripeWebhookEventRecord({
+        webhookRecordId,
+        leaseStartedAt: claimedLeaseStartedAt,
+      });
     } catch (processingError) {
       // A verified event that cannot be applied yet (unmapped price) may be
       // acknowledged only once it is durably marked for reconciliation. If
@@ -381,27 +177,27 @@ export async function POST(request: NextRequest) {
               webhookRecordId,
               stripeEventId: event.id,
               eventType: event.type,
-              route: '/api/stripe/webhooks',
+              route: ROUTE,
               error: processingError,
               leaseStartedAt,
             });
-            return NextResponse.json(
-              { received: true, disposition: TEST_MODE_ORPHAN },
-              { headers: NO_STORE_HEADERS }
-            );
+            await markStripeEventReplayProcessed(event.id);
+            return stripeWebhookReceivedResponse({
+              disposition: TEST_MODE_ORPHAN,
+            });
           }
           await markStripeEventNeedsReconciliation({
             webhookRecordId,
             stripeEventId: event.id,
             eventType: event.type,
-            route: '/api/stripe/webhooks',
+            route: ROUTE,
             error: processingError,
             leaseStartedAt,
           });
-          return NextResponse.json(
-            { received: true, reconciliation: 'needs_reconciliation' },
-            { headers: NO_STORE_HEADERS }
-          );
+          await markStripeEventReplayProcessed(event.id);
+          return stripeWebhookReceivedResponse({
+            reconciliation: 'needs_reconciliation',
+          });
         } catch (captureError) {
           logger.warn('Stripe webhook reconciliation capture failed', {
             eventId: event.id,
@@ -416,25 +212,12 @@ export async function POST(request: NextRequest) {
       });
       // Release the lease on handled failures so Stripe retries immediately;
       // an abrupt process exit still self-heals when the lease expires.
-      if (leaseClaimed && leaseStartedAt && webhookRecordId) {
-        const failedLeaseStartedAt = leaseStartedAt;
-        const failedWebhookRecordId = webhookRecordId;
+      if (leaseClaimed) {
         try {
-          await withSystemIngestionSession(tx =>
-            tx
-              .update(stripeWebhookEvents)
-              .set({ processingStartedAt: null })
-              .where(
-                and(
-                  eq(stripeWebhookEvents.id, failedWebhookRecordId),
-                  eq(
-                    stripeWebhookEvents.processingStartedAt,
-                    failedLeaseStartedAt
-                  ),
-                  isNull(stripeWebhookEvents.processedAt)
-                )
-              )
-          );
+          await releaseStripeWebhookLease({
+            webhookRecordId,
+            leaseStartedAt,
+          });
         } catch (leaseReleaseError) {
           logger.warn('Stripe webhook lease release failed', {
             eventId: event.id,
@@ -446,7 +229,7 @@ export async function POST(request: NextRequest) {
         'Stripe webhook processing failed',
         processingError,
         {
-          route: '/api/stripe/webhooks',
+          route: ROUTE,
           eventId: event.id,
           eventType: event.type,
         }
@@ -457,7 +240,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
+    await markStripeEventReplayProcessed(event.id);
+    return stripeWebhookReceivedResponse();
   } catch (error) {
     captureRevenueSpineFailure({
       stage: 'webhook',
@@ -465,12 +249,9 @@ export async function POST(request: NextRequest) {
       error,
     });
     await captureCriticalError('Stripe webhook processing failed', error, {
-      route: '/api/stripe/webhooks',
+      route: ROUTE,
     });
-    return NextResponse.json(
-      { error: 'Webhook processing failed' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
+    return stripeWebhookErrorResponse('Webhook processing failed', 500);
   }
 }
 
