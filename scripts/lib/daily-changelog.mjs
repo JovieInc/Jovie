@@ -143,7 +143,7 @@ export function validateDailySource(source) {
     return fail('malformed', id);
   }
   if (
-    linear.audience !== 'public' ||
+    !['public', 'artists', 'developers'].includes(linear.audience) ||
     linear.visibility !== 'public' ||
     linear.releaseWorthy !== true
   ) {
@@ -470,6 +470,9 @@ export function evaluateDailyWindow({
     lateArrival: (Array.isArray(draft.sourceIds) ? draft.sourceIds : []).some(
       id => eligibleById.get(id)?.lateArrival === true
     ),
+    ...(draft.audience && draft.audience !== 'artists'
+      ? { audience: draft.audience }
+      : {}),
     ...(draft.action !== undefined ? { action: draft.action } : {}),
   }));
   stories.sort((a, b) => a.id.localeCompare(b.id));
@@ -599,16 +602,17 @@ export function insertDailyDigest(markdown, block, windowKey) {
     const next = [...lines.slice(0, existing), ...lines.slice(end)];
     return insertDailyDigest(next.join('\n'), block, windowKey);
   }
-  const unreleasedIndex = lines.findIndex(line =>
-    /^##\s*\[Unreleased\]\s*$/.test(line)
-  );
-  const firstHeading = lines.findIndex(line => /^## /.test(line));
-  const insertAt =
-    unreleasedIndex !== -1
-      ? unreleasedIndex
-      : firstHeading !== -1
-        ? firstHeading
-        : lines.length;
+  // Keep daily digests in strict newest-date-first order above [Unreleased]
+  // and older releases so newer days never append below older ones.
+  let insertAt = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!/^## /.test(line)) continue;
+    const dailyMatch = /^##\s*\[(\d{4}-\d{2}-\d{2})\]\s*$/.exec(line);
+    if (dailyMatch && dailyMatch[1] > windowKey) continue;
+    insertAt = i;
+    break;
+  }
   const next = [...lines];
   next.splice(insertAt, 0, block.trimEnd(), '');
   return next.join('\n');

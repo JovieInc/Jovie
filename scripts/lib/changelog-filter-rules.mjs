@@ -178,6 +178,32 @@ function hasVendorLeak(entry) {
  * @param {string} entry - The entry text (without the leading "- ")
  * @returns {boolean} true if the entry should be hidden from public changelog
  */
+/** Normalize legacy "public" markers/receipts to the artist audience. */
+export function normalizeChangelogAudience(value) {
+  if (value === 'artists' || value === 'public') return 'artists';
+  if (value === 'developers') return 'developers';
+  return null;
+}
+
+/**
+ * Public technical / API / CLI / agent-tool patterns that belong on developer
+ * surfaces (/developers, CHANGELOG.md), never on the artist-facing /changelog.
+ * Exported for the cross-language parity test.
+ */
+export const DEVELOPER_AUDIENCE_PATTERNS = [
+  /\b(?:OpenAPI|MCP|SDK|CLI|GraphQL|REST API|JSON Schema|JSON-LD)\b/,
+  /\bpublic API(?:\s+contract)?\b/i,
+  /\b(?:AI )?agents? can discover\b/i,
+  /\bagent tools?\b/i,
+  /\bpublic tool list\b/i,
+  /\bstable platform IDs?\b/i,
+  /\bHTTP\s+(?:GET|POST|PUT|PATCH|DELETE|header|status|429|503)\b/i,
+];
+
+export function isDeveloperOnlyCopy(entry) {
+  return DEVELOPER_AUDIENCE_PATTERNS.some(pattern => pattern.test(entry));
+}
+
 export function isInternalEntry(entry) {
   if (hasVendorLeak(entry)) return true;
   for (const pattern of INTERNAL_PATTERNS) {
@@ -188,7 +214,7 @@ export function isInternalEntry(entry) {
   return false;
 }
 
-/** A customer outcome must not publish test, agent, or source-maintenance copy. */
+/** A public changelog outcome must not publish test, agent, or source-maintenance copy. */
 export function isCustomerCopy(entry) {
   return (
     !isInternalEntry(entry) &&
@@ -196,6 +222,11 @@ export function isCustomerCopy(entry) {
       entry
     )
   );
+}
+
+/** Artist-facing copy must also keep developer/API/agent-tool details out. */
+export function isArtistCopy(entry) {
+  return isCustomerCopy(entry) && !isDeveloperOnlyCopy(entry);
 }
 
 // ---------------------------------------------------------------------------
@@ -257,23 +288,45 @@ export function splitHeadline(text) {
  * @type {[RegExp, string][]}
  */
 const INTERNAL_WORDS = [
-  [/\bPRs?\b/, 'drop the pull request; say what changed for the customer'],
+  [/\bPRs?\b/, 'drop the pull request; say what changed for the reader'],
   [/\bdeploy(?:s|ed|ment|ments|ing)?\b/i, 'say "now" or "today", not a deploy'],
   [/\bCI\b/, 'leave the build pipeline out'],
   [/\b(?:feature )?flags?\b/i, 'say who has it: availability carries rollout'],
-  [/\bAPIs?\b/, 'name what the customer or their tools can do'],
-  [/\bendpoints?\b/i, 'name what the customer or their tools can do'],
   [/\bregress(?:ion|ions|ed)\b/i, 'describe how it works now'],
   [/\bstaging\b/i, 'leave environments out'],
   [/\bJOV-\d+\b/, 'leave issue ids out'],
   [
-    /\b(?:refactor(?:ed|ing)?|cron|webhooks?|backend|frontend|middleware)\b/i,
+    /\b(?:refactor(?:ed|ing)?|cron|backend|frontend|middleware)\b/i,
     'describe the outcome, not the implementation',
   ],
   [
     /\b(?:Redis|Sentry|Vercel|Neon|Postgres|Cloudflare|Turnstile|Doppler|Statsig|Upstash|Inngest|Supabase|PostHog|Clerk|Datadog)\b/,
     'leave the vendor out; it is an implementation detail',
   ],
+];
+
+/**
+ * Technical / API / developer vocabulary allowed for audience "developers"
+ * (/developers), but rejected on the artist-facing /changelog.
+ * @type {[RegExp, string][]}
+ */
+const ARTIST_ONLY_TECHNICAL_WORDS = [
+  [
+    /\bAPIs?\b/,
+    'belongs on the developer changelog (set "audience": "developers"), or describe what an artist can do',
+  ],
+  [
+    /\bendpoints?\b/i,
+    'belongs on the developer changelog (set "audience": "developers"), or describe what an artist can do',
+  ],
+  [
+    /\bwebhooks?\b/i,
+    'belongs on the developer changelog (set "audience": "developers"), not the artist changelog',
+  ],
+  ...DEVELOPER_AUDIENCE_PATTERNS.map(pattern => [
+    pattern,
+    'belongs on the developer changelog (set "audience": "developers"), not the artist changelog',
+  ]),
 ];
 
 /**
@@ -298,8 +351,9 @@ const UNFLATTERING_PHRASES = [
  * Lint the `text` of a release-worthy marker. Returns fix-it lines; empty
  * when the copy is publishable.
  */
-export function lintCustomerNoteCopy(text) {
+export function lintCustomerNoteCopy(text, { audience = 'artists' } = {}) {
   const value = String(text ?? '');
+  const resolvedAudience = normalizeChangelogAudience(audience) ?? 'artists';
   const problems = [];
   const split = splitHeadline(value);
   if (!split) {
@@ -320,6 +374,12 @@ export function lintCustomerNoteCopy(text) {
     const match = pattern.exec(value);
     if (match) problems.push(`internal word "${match[0]}": ${fix}.`);
   }
+  if (resolvedAudience === 'artists') {
+    for (const [pattern, fix] of ARTIST_ONLY_TECHNICAL_WORDS) {
+      const match = pattern.exec(value);
+      if (match) problems.push(`developer term "${match[0]}": ${fix}.`);
+    }
+  }
   for (const [pattern, fix] of UNFLATTERING_PHRASES) {
     const match = pattern.exec(value);
     if (match) problems.push(`unflattering phrasing "${match[0]}": ${fix}.`);
@@ -339,10 +399,11 @@ export function isCopyLintApplicable(createdAt) {
 export function customerNoteCopyProblems(note, createdAt) {
   if (note?.releaseWorthy !== true || !isCopyLintApplicable(createdAt))
     return [];
-  const problems = lintCustomerNoteCopy(note.text);
+  const audience = normalizeChangelogAudience(note.audience) ?? 'artists';
+  const problems = lintCustomerNoteCopy(note.text, { audience });
   if (!isWritingLintApplicable(createdAt)) return problems;
   // v2 repeats some v1 checks on the rendered split; report each phrase once.
-  for (const problem of lintCustomerNoteWriting(note.text)) {
+  for (const problem of lintCustomerNoteWriting(note.text, { audience })) {
     const phrase = /"([^"]+)"/.exec(problem)?.[1];
     const repeated = phrase
       ? problems.some(seen => seen.includes(phrase))
@@ -415,9 +476,14 @@ const WRITING_PATTERNS = [
  * Every v2 writing problem for one rendered entry; empty when it passes.
  * `lead` may be empty when the whole sentence is the headline.
  */
-export function changelogWritingProblems({ headline, lead }) {
+export function changelogWritingProblems({
+  headline,
+  lead,
+  audience = 'artists',
+}) {
   const head = String(headline ?? '').trim();
   const body = String(lead ?? '').trim();
+  const resolvedAudience = normalizeChangelogAudience(audience) ?? 'artists';
   const problems = [];
   for (const problem of headlineProblems(head))
     problems.push(`headline ${problem}`);
@@ -449,6 +515,12 @@ export function changelogWritingProblems({ headline, lead }) {
     const match = pattern.exec(text);
     if (match) problems.push(`internal word "${match[0]}": ${fix}`);
   }
+  if (resolvedAudience === 'artists') {
+    for (const [pattern, fix] of ARTIST_ONLY_TECHNICAL_WORDS) {
+      const match = pattern.exec(text);
+      if (match) problems.push(`developer term "${match[0]}": ${fix}`);
+    }
+  }
   for (const [pattern, fix] of UNFLATTERING_PHRASES) {
     const match = pattern.exec(text);
     if (match) problems.push(`unflattering phrasing "${match[0]}": ${fix}`);
@@ -459,12 +531,13 @@ export function changelogWritingProblems({ headline, lead }) {
 }
 
 /** v2 problems for a marker's `text`, split the way the page renders it. */
-export function lintCustomerNoteWriting(text) {
+export function lintCustomerNoteWriting(text, { audience = 'artists' } = {}) {
   const split = splitHeadline(text);
   return split
     ? changelogWritingProblems({
         headline: split.headline,
         lead: split.explanation,
+        audience,
       })
     : [];
 }

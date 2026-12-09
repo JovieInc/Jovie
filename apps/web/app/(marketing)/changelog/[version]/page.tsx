@@ -8,6 +8,7 @@ import {
   Check,
   ChevronRight,
   FileCode2,
+  LifeBuoy,
   ListChecks,
   Rss,
   Terminal,
@@ -104,12 +105,14 @@ function formatShipDate(iso: string): string {
   }
 }
 
-const RESOURCE_LINKS: readonly {
+type ResourceLink = {
   readonly icon: LucideIcon;
   readonly label: string;
   readonly href: string;
   readonly sub: string;
-}[] = [
+};
+
+const TECHNICAL_RESOURCE_LINKS: readonly ResourceLink[] = [
   {
     icon: Rss,
     label: 'RSS Feed',
@@ -137,24 +140,72 @@ const RESOURCE_LINKS: readonly {
   },
 ];
 
+const ARTIST_RESOURCE_LINKS: readonly ResourceLink[] = [
+  {
+    icon: ListChecks,
+    // ui-casing-allow: sentence-case navigation link
+    label: 'All updates',
+    href: APP_ROUTES.CHANGELOG,
+    sub: '/changelog',
+  },
+  {
+    icon: Rss,
+    label: 'RSS Feed',
+    href: `${APP_ROUTES.CHANGELOG}/feed.xml`,
+    sub: '/changelog/feed.xml',
+  },
+  {
+    icon: LifeBuoy,
+    label: 'Support',
+    href: APP_ROUTES.SUPPORT,
+    sub: 'Help Center and contact',
+  },
+  {
+    icon: Terminal,
+    // ui-casing-allow: sentence-case link to developer changelog
+    label: 'Developer updates',
+    href: `${APP_ROUTES.DEVELOPERS}#developer-changelog`,
+    sub: 'API and tool changes',
+  },
+];
+
+function sortReleasesNewestFirst<T extends { readonly date: string }>(
+  items: readonly T[]
+): T[] {
+  return [...items].sort((left, right) => {
+    if (left.date && right.date && left.date !== right.date) {
+      return right.date.localeCompare(left.date);
+    }
+    if (left.date && !right.date) return -1;
+    if (!left.date && right.date) return 1;
+    return 0;
+  });
+}
+
 export default async function ChangelogReleasePage({
   params,
 }: ChangelogReleasePageProps) {
   const { version } = await params;
-  const releases = await getChangelogReleases();
+  const releases = sortReleasesNewestFirst(await getChangelogReleases());
   const releaseIndex = releases.findIndex(
     candidate => candidate.version === version
   );
   const source = releaseIndex === -1 ? undefined : releases[releaseIndex];
   if (!source) notFound();
-  // Same headlines and withdrawals as /changelog.
-  const release = applyCustomerChangelogEditorialToRelease(source);
+  const isDailyArtistPost = source.kind === 'daily';
+  // Same headlines, withdrawals, and artist-audience boundary as /changelog.
+  const release = applyCustomerChangelogEditorialToRelease(source, {
+    audience: isDailyArtistPost ? 'artists' : 'all',
+  });
 
   const isLatest = releaseIndex === 0;
   const olderRelease = releases[releaseIndex + 1];
   const newerRelease =
     releaseIndex > 0 ? releases[releaseIndex - 1] : undefined;
   const hasRemovals = release.sections.removed.length > 0;
+  const resourceLinks = isDailyArtistPost
+    ? ARTIST_RESOURCE_LINKS
+    : TECHNICAL_RESOURCE_LINKS;
   const updateCount = Object.values(release.sections).reduce(
     (total, entries) => total + entries.length,
     0
@@ -221,7 +272,7 @@ export default async function ChangelogReleasePage({
                   Current
                 </span>
               )}
-              {!hasRemovals && (
+              {!isDailyArtistPost && !hasRemovals && (
                 <span className='rounded-full border border-strong px-3 py-1 font-mono text-app font-medium tracking-wide text-secondary-token'>
                   No breaking changes
                 </span>
@@ -270,7 +321,7 @@ export default async function ChangelogReleasePage({
             Resources for this release
           </h2>
           <ul className='mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4'>
-            {RESOURCE_LINKS.map(resource => (
+            {resourceLinks.map(resource => (
               <li key={resource.href}>
                 <Link
                   href={resource.href}
@@ -315,8 +366,8 @@ export default async function ChangelogReleasePage({
                   href={`/changelog/${encodeURIComponent(olderRelease.version)}`}
                   className='mt-2 inline-block font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
                 >
-                  {/* ui-casing-allow: semantic version string */}v
-                  {olderRelease.version}
+                  {/* ui-casing-allow: semantic version or date-key string */}
+                  {changelogVersionLabel(olderRelease.version)}
                 </Link>
                 {olderRelease.date && (
                   <p className='mt-2 text-xs text-quaternary-token'>
@@ -342,8 +393,8 @@ export default async function ChangelogReleasePage({
                   href={`/changelog/${encodeURIComponent(newerRelease.version)}`}
                   className='mt-2 inline-block font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
                 >
-                  {/* ui-casing-allow: semantic version string */}v
-                  {newerRelease.version}
+                  {/* ui-casing-allow: semantic version or date-key string */}
+                  {changelogVersionLabel(newerRelease.version)}
                 </Link>
                 {newerRelease.date && (
                   <p className='mt-2 text-xs text-quaternary-token'>

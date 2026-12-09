@@ -111,6 +111,29 @@ describe('DevelopersPage', () => {
       '/llms.txt'
     );
   });
+
+  it('renders developer-audience changelog updates on /developers instead of /changelog', () => {
+    render(<DevelopersPage />);
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'API and tool updates' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Public tools listed for AI agents',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'More profile fields for agent tools',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'product changelog' })
+    ).toHaveAttribute('href', '/changelog');
+  });
 });
 
 describe('developer guide contract vs llms guidance (JOV-6265)', () => {

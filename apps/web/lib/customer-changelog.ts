@@ -9,7 +9,11 @@
 
 import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
-import { isCustomerCopy } from './changelog-filter-rules';
+import {
+  type ChangelogAudience,
+  isCustomerCopy,
+  isDeveloperOnlyCopy,
+} from './changelog-filter-rules';
 import {
   type ChangelogRelease,
   type ChangelogSection,
@@ -92,6 +96,7 @@ export const CustomerChangelogEntrySchema = /* @__PURE__ */ (() =>
     date: z.string(),
     summary: z.string(),
     category: z.enum(CUSTOMER_CHANGELOG_CATEGORIES),
+    audience: z.enum(['artists', 'developers']).default('artists'),
     capabilities: z.array(z.string()),
     surfaces: z.array(z.string()),
     availability: z.enum(CUSTOMER_CHANGELOG_AVAILABILITY),
@@ -302,16 +307,29 @@ function assertUniqueCustomerPermalinks(
   }
 }
 
+const defaultProjectionCache = new WeakMap<
+  readonly ChangelogRelease[],
+  Partial<Record<ChangelogAudience | 'all', CustomerChangelogProjection>>
+>();
+
 export function projectCustomerChangelogArchive(
   releases: readonly ChangelogRelease[],
   options: CustomerChangelogProjectionOptions = {}
 ): CustomerChangelogProjection {
+  const useDefaultEditorial = options.editorial === undefined;
+  const targetAudience = options.audience ?? 'artists';
+  if (useDefaultEditorial) {
+    const cached = defaultProjectionCache.get(releases)?.[targetAudience];
+    if (cached) return cached;
+  }
   const editorial = options.editorial ?? resolveCustomerChangelogEditorial();
   const entries: CustomerChangelogEntry[] = [];
   const tombstones: CustomerChangelogTombstone[] = [];
 
   for (const release of releases) {
     const publications = release.customerOutcomes ?? [];
+    if (publications.length === 0) continue;
+
     const queues = new Map<
       string,
       NonNullable<ChangelogRelease['customerOutcomes']>
@@ -336,6 +354,15 @@ export function projectCustomerChangelogArchive(
         const edit = editorial[publication.entryId];
         // Withdrawn: left unprojected so its fragments become a tombstone.
         if (edit?.hide) continue;
+
+        const entryAudience: ChangelogAudience =
+          edit?.audience ??
+          publication.audience ??
+          (isDeveloperOnlyCopy(bullet) ? 'developers' : 'artists');
+        if (targetAudience !== 'all' && entryAudience !== targetAudience) {
+          continue;
+        }
+
         projected.add(publication.entryId);
         const { title: rawTitle, explanation: rawExplanation } =
           resolveEntryCopy(bullet, edit);
@@ -352,40 +379,37 @@ export function projectCustomerChangelogArchive(
         const summary = explanation || title;
         const haystack = `${title} ${explanation}`;
 
-        entries.push(
-          CustomerChangelogEntrySchema.parse({
-            id: publication.entryId,
-            title,
-            slug: publication.slug,
-            aliases: publication.aliases,
-            date: release.date,
-            summary,
-            category: SECTION_CATEGORY[section],
-            capabilities: inferCapabilities(haystack),
-            surfaces: inferSurfaces(haystack),
-            availability: publication.availability,
-            prerequisites: publication.prerequisites,
-            action: publication.action ?? null,
-            media: edit?.media ?? null,
-            technicalVersion: release.version,
-            explanation,
-            supporting: publication.supporting ?? [],
-            technical,
-            prominence: SECTION_PROMINENCE[section],
-          })
-        );
+        entries.push({
+          id: publication.entryId,
+          title,
+          slug: publication.slug,
+          aliases: [...publication.aliases],
+          date: release.date,
+          summary,
+          category: SECTION_CATEGORY[section],
+          audience: entryAudience,
+          capabilities: inferCapabilities(haystack),
+          surfaces: inferSurfaces(haystack),
+          availability: publication.availability,
+          prerequisites: [...publication.prerequisites],
+          action: publication.action ?? null,
+          media: edit?.media ?? null,
+          technicalVersion: release.version,
+          explanation,
+          supporting: [...(publication.supporting ?? [])],
+          technical,
+          prominence: SECTION_PROMINENCE[section],
+        });
       }
     }
 
     for (const publication of publications) {
       if (projected.has(publication.entryId)) continue;
-      tombstones.push(
-        CustomerChangelogTombstoneSchema.parse({
-          id: publication.entryId,
-          slug: publication.slug,
-          aliases: publication.aliases,
-        })
-      );
+      tombstones.push({
+        id: publication.entryId,
+        slug: publication.slug,
+        aliases: [...publication.aliases],
+      });
     }
   }
 
@@ -393,7 +417,24 @@ export function projectCustomerChangelogArchive(
   // Newest first regardless of where a post sits in CHANGELOG.md. Array.sort is
   // stable, so same-day entries keep their published order.
   entries.sort(compareCustomerChangelogNewestFirst);
-  return { entries, tombstones };
+  const projection: CustomerChangelogProjection = { entries, tombstones };
+  if (useDefaultEditorial) {
+    const bucket = defaultProjectionCache.get(releases) ?? {};
+    bucket[targetAudience] = projection;
+    defaultProjectionCache.set(releases, bucket);
+  }
+  return projection;
+}
+
+/** Public API, CLI, MCP, and agent-tool updates for developer surfaces (/developers). */
+export function projectDeveloperChangelog(
+  releases: readonly ChangelogRelease[],
+  options: Omit<CustomerChangelogProjectionOptions, 'audience'> = {}
+): readonly CustomerChangelogEntry[] {
+  return projectCustomerChangelogArchive(releases, {
+    ...options,
+    audience: 'developers',
+  }).entries;
 }
 
 function normalizeCustomerFragment(fragment: string): string {

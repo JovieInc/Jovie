@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { isCustomerCopy } from './changelog-filter-rules.mjs';
+import {
+  isCustomerCopy,
+  normalizeChangelogAudience,
+} from './changelog-filter-rules.mjs';
 import {
   DAILY_MAX_BULLETS,
   DAILY_SOURCE_SCHEMA,
@@ -216,8 +219,9 @@ export function readCustomerNote(body) {
         note.availability.prerequisites.length === 0))
   )
     return { reason: 'failed-validation' };
+  const normalizedAudience = normalizeChangelogAudience(note?.audience);
   if (
-    note?.audience !== 'public' ||
+    !normalizedAudience ||
     note?.visibility !== 'public' ||
     note?.releaseWorthy !== true ||
     !/^JOV-\d+$/.test(note?.issueId ?? '') ||
@@ -506,6 +510,7 @@ export function planDailyPublication({
         ...(published ?? customerStoryIdentity(note.outcomeKey)),
         section: note.section,
         summary: note.text,
+        audience: normalizeChangelogAudience(note.audience) ?? 'artists',
         availability: note.availability,
         bullets: (note.details ?? []).map(text => ({
           text,

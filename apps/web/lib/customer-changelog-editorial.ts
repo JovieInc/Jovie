@@ -70,6 +70,7 @@ export const CustomerChangelogEditorialEntrySchema = /* @__PURE__ */ (() =>
         .regex(/^[\p{Lu}\p{N}]/u, 'lead starts with a capital')
         .regex(/^[^\r\n<>]+$/, 'lead is one plain line')
         .optional(),
+      audience: z.enum(['artists', 'developers']).optional(),
       hide: z.literal(true).optional(),
       /** Why an entry was withdrawn. A maintainer note; never rendered. */
       reason: z.string().min(1).max(200).optional(),
@@ -97,6 +98,7 @@ export const CustomerChangelogEditorialEntrySchema = /* @__PURE__ */ (() =>
           ? Boolean(entry.reason) &&
             !entry.headline &&
             !entry.lead &&
+            !entry.audience &&
             !entry.media
           : !entry.reason,
       { message: 'a hidden entry carries a reason and nothing else' }
