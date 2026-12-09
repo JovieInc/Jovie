@@ -102,3 +102,15 @@ describe('claim invite and recovery email visual routing', () => {
     });
   });
 });
+
+it.each([
+  'apps/web/lib/billing/offer-truth.ts',
+  'apps/web/lib/billing/offer/claims.ts',
+])('captures both public offer surfaces for %s', file => {
+  expect(routeChangedFiles([file])).toEqual({
+    shouldReview: true,
+    routes: ['/', '/pricing'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+});
