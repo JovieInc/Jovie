@@ -1983,6 +1983,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:audit
     jobCount: 1
+  - name: Unit shard durations refresh
+    path: .github/workflows/unit-shard-durations-refresh.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - schedule
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Unstack Merged Parent
     path: .github/workflows/unstack-merged-parent.yml
     active: true

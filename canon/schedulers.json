@@ -52,6 +52,7 @@
     "github:jovie:cost-anomaly-gate",
     "github:jovie:sentry-autofix-recurrence",
     "github:jovie:ci-duration-ratchet",
+    "github:jovie:unit-shard-durations-refresh",
     "github:jovie:shipping-slo",
     "github:jovie:merge-queue-ruleset-verify",
     "github:jovie:m2-revenue-path-canary",
