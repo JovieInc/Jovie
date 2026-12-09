@@ -251,6 +251,7 @@ test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => 
     'unit',
     'a11y',
     'visual',
+    'storybook-surfaces',
     'source-base',
   ]);
   const run = job.steps.find(
