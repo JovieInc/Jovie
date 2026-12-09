@@ -1,26 +1,4 @@
-/**
- * Stripe Webhooks Handler
- * Handles subscription events and updates user billing status
- * Webhooks are the source of truth for billing status
- *
- * Hardened with:
- * - Event ordering via stripeCreatedAt to skip stale events
- * - Optimistic locking to prevent concurrent overwrites
- * - Audit logging for all state changes
- * - Expanded payment failure handling
- *
- * Security Notes:
- * - Stripe customer IDs and subscription IDs are considered PII and are NOT logged
- * - Only internal user IDs, event IDs, event types, and price IDs are safe to log
- * - All errors are sent to error tracking with sanitized context
- *
- * Architecture:
- * - This route handles signature verification and idempotency
- * - Idempotency relies on the unique constraint on stripe_event_id (not transactions)
- * - Neon HTTP driver does not support transactions; operations are sequential
- * - Event processing is delegated to domain-specific handlers via getHandler()
- * - Handlers are registered in lib/stripe/webhooks/registry.ts
- */
+/** Billing Stripe webhooks: ingress hardening + handler dispatch. */
 
 import * as Sentry from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';

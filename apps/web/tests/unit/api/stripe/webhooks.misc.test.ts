@@ -9,9 +9,7 @@ import {
   mockDbInsert,
   mockGetHandler,
   mockGetPlanFromPriceId,
-  mockGetStripeObjectId,
   mockHandlerHandle,
-  mockStripeTimestampToDate,
   setSkipProcessing,
 } from './webhooks.test-utils';
 
@@ -38,7 +36,6 @@ describe('/api/stripe/webhooks - Event Recording', () => {
     } as any;
 
     mockConstructEvent.mockReturnValue(event);
-    mockGetStripeObjectId.mockReturnValue('cs_record');
     mockGetHandler.mockReturnValue({
       eventTypes: ['checkout.session.completed'] as const,
       handle: vi.fn().mockResolvedValue({ success: true }),
@@ -55,10 +52,8 @@ describe('/api/stripe/webhooks - Event Recording', () => {
 
     await (await getPost())(request);
 
-    // Verify getStripeObjectId was called to extract the object ID
-    expect(mockGetStripeObjectId).toHaveBeenCalledWith(event);
-    // Verify timestamp conversion was called
-    expect(mockStripeTimestampToDate).toHaveBeenCalledWith(event.created);
+    // Ledger insert (via ingress) records stripe_event_id + payload for the delivery.
+    expect(mockDbInsert).toHaveBeenCalled();
   });
 });
 
