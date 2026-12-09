@@ -13,6 +13,8 @@
  */
 
 import { computePercentile } from './ci-duration-ratchet.mjs';
+import { classifyStageCoverage } from './shipping-slo-freshness.mjs';
+import { ARTIFACT_SPEC_PATTERN } from './stage-artifact-reader.mjs';
 
 export const STAGE_EVENT_SCHEMA = 'jovie-stage-event/v1';
 export const STAGE_MANIFEST_SCHEMA = 'jovie-stage-manifest/v1';
@@ -29,7 +31,9 @@ export const STAGE_STATUSES = Object.freeze([
   'pushed',
   'spec',
   'gap',
+  'retired',
 ]);
+export const SOURCE_SCOPES = Object.freeze(['remote', 'local']);
 export const WINDOWS = Object.freeze({
   '24h': 86_400_000,
   '7d': 7 * 86_400_000,
@@ -51,6 +55,21 @@ export function validateStageManifest(manifest) {
   if (manifest.eventSchema !== STAGE_EVENT_SCHEMA)
     errors.push(`eventSchema must be ${STAGE_EVENT_SCHEMA}`);
   const sources = manifest.sources ?? {};
+  for (const [id, src] of Object.entries(sources)) {
+    if (src?.scope !== undefined && !SOURCE_SCOPES.includes(src.scope))
+      errors.push(`sources.${id}: scope must be one of ${SOURCE_SCOPES}`);
+    if (src?.artifact !== undefined && src?.artifact !== null) {
+      if (
+        typeof src.artifact !== 'string' ||
+        !ARTIFACT_SPEC_PATTERN.test(src.artifact) ||
+        src.artifact.split('/').some(seg => !seg || seg === '.' || seg === '..')
+      ) {
+        errors.push(
+          `sources.${id}: artifact must be a strict <name>/<file> path (no prose or traversal)`
+        );
+      }
+    }
+  }
   for (const [type, entity] of Object.entries(manifest.entities ?? {})) {
     const ids = (entity?.stages ?? []).map(stage => stage?.id);
     if (ids.length < 2) errors.push(`${type}: needs at least two stages`);
@@ -63,8 +82,26 @@ export function validateStageManifest(manifest) {
       if (!STAGE_STATUSES.includes(stage?.status))
         errors.push(`${where}: status must be one of ${STAGE_STATUSES}`);
       if (!stage?.producer) errors.push(`${where}: producer is required`);
-      if (stage?.status !== 'gap' && !sources[stage?.source])
+      if (
+        stage?.status !== 'gap' &&
+        stage?.status !== 'retired' &&
+        !sources[stage?.source]
+      )
         errors.push(`${where}: source "${stage?.source}" is not registered`);
+      if (stage?.status === 'pushed') {
+        const src = sources[stage?.source];
+        if (
+          src &&
+          src.kind !== 'derived' &&
+          !src.url &&
+          !src.artifact &&
+          src.scope !== 'local'
+        ) {
+          errors.push(
+            `${where}: pushed source "${stage?.source}" has no url/artifact and must declare scope: "local"`
+          );
+        }
+      }
       if (['spec', 'gap'].includes(stage?.status) && !stage?.owner)
         errors.push(`${where}: ${stage.status} stages name an owner`);
     }
@@ -346,17 +383,26 @@ export function computeStageTimings(
       const ext = external[type]?.stages?.[stage.id];
       const terminal = stage.id === entity.stages.at(-1).id;
       const samples = dwell[key] ?? [];
+      const sourceFailed = sources[stage.source]?.ok === false;
       // A terminal stage has no dwell; report arrivals so coverage is visible.
       const windows =
         ext?.windows ??
         (terminal
           ? arrivals(events, type, stage.id, nowMs)
           : windowStats(samples, nowMs));
-      const regression = ext
+      const rawRegression = ext
         ? (ext.regression ?? null)
         : terminal
           ? null
           : regressionFlag(samples, nowMs, rule);
+      const regression =
+        sourceFailed && rawRegression
+          ? {
+              ...rawRegression,
+              regressed: false,
+              suppressedBySourceFailure: true,
+            }
+          : rawRegression;
       if (Object.values(windows).some(w => w.n > 0)) stagesWithData += 1;
       if (regression?.regressed) regressions.push(`${key}.p95`);
       stages[stage.id] = {
@@ -372,9 +418,22 @@ export function computeStageTimings(
       const key = `${type}:${from}->${to}`;
       const ext = external[type]?.endToEnd?.[`${from}->${to}`];
       const samples = e2e[key] ?? [];
-      const regression = ext
+      const fromStage = entity.stages.find(s => s.id === from);
+      const toStage = entity.stages.find(s => s.id === to);
+      const sourceFailed =
+        sources[fromStage?.source]?.ok === false ||
+        sources[toStage?.source]?.ok === false;
+      const rawRegression = ext
         ? (ext.regression ?? null)
         : regressionFlag(samples, nowMs, rule);
+      const regression =
+        sourceFailed && rawRegression
+          ? {
+              ...rawRegression,
+              regressed: false,
+              suppressedBySourceFailure: true,
+            }
+          : rawRegression;
       if (regression?.regressed) regressions.push(`${key}.p95`);
       endToEnd[`${from}->${to}`] = {
         ...(ext?.windows ?? windowStats(samples, nowMs)),
@@ -383,7 +442,7 @@ export function computeStageTimings(
     }
     entities[type] = { stages, endToEnd };
   }
-  return {
+  const baseTimings = {
     schema: STAGE_TIMINGS_SCHEMA,
     generatedAt: new Date(nowMs).toISOString(),
     unit: 'seconds',
@@ -397,78 +456,13 @@ export function computeStageTimings(
     },
     sources,
   };
-}
-
-/** Compact block embedded in shipping-slo-latest.json (and the lanes gist). */
-export function buildStageSummary(timings) {
-  const stage7d = [];
-  for (const [type, entity] of Object.entries(timings.entities))
-    for (const [id, row] of Object.entries(entity.stages))
-      if (row['7d']?.n && !row.terminal)
-        stage7d.push({
-          stage: `${type}:${id}`,
-          p50: row['7d'].p50,
-          p95: row['7d'].p95,
-          n: row['7d'].n,
-        });
-  const endToEnd = {};
-  for (const [type, entity] of Object.entries(timings.entities))
-    for (const [pair, row] of Object.entries(entity.endToEnd))
-      endToEnd[`${type}:${pair}`] = {
-        p50: row['7d']?.p50 ?? null,
-        p95: row['7d']?.p95 ?? null,
-        n: row['7d']?.n ?? 0,
-      };
+  const classified = classifyStageCoverage(baseTimings, manifest);
   return {
-    schema: 'jovie-stage-summary/v1',
-    at: timings.generatedAt,
-    coverage: timings.coverage,
-    regressions: timings.regressions,
-    slowestP95_7d: stage7d.sort((a, b) => b.p95 - a.p95).slice(0, 5),
-    endToEnd7d: endToEnd,
+    ...baseTimings,
+    coverage: classified.coverage,
+    collection: classified.collection,
   };
 }
 
-const packWindow = (w, terminal) => [
-  w?.n ?? 0,
-  w?.p50 ?? null,
-  w?.p95 ?? null,
-  ...(terminal ? [w?.failed ?? null, w?.failRate ?? null] : []),
-];
-const packRegression = r =>
-  r
-    ? [
-        Boolean(r.regressed),
-        r.ratio === null ? null : Math.round(r.ratio * 100) / 100,
-        r.recentP95,
-        r.baselineP95,
-        r.recentN,
-        r.baselineN,
-      ]
-    : null;
-export function compactStageTimings(timings) {
-  const packRows = rows => {
-    const out = {};
-    for (const [id, { source: _source, ...row }] of Object.entries(rows)) {
-      for (const w of timings.windows)
-        row[w] = packWindow(row[w], row.terminal);
-      out[id] = { ...row, regression: packRegression(row.regression) };
-    }
-    return out;
-  };
-  const entities = {};
-  for (const [type, entity] of Object.entries(timings.entities))
-    entities[type] = {
-      stages: packRows(entity.stages),
-      endToEnd: packRows(entity.endToEnd),
-    };
-  return {
-    ...timings,
-    schema: 'jovie-stage-timings-compact/v1',
-    windowFormat: ['n', 'p50', 'p95'],
-    terminalWindowFormat: ['n', 'p50', 'p95', 'failed', 'failRate'],
-    regressionFormat:
-      'regressed ratio recentP95 baselineP95 recentN baselineN'.split(' '),
-    entities,
-  };
-}
+export { buildStageSummary } from './stage-summary-block.mjs';
+export { compactStageTimings } from './stage-timings-compact.mjs';
