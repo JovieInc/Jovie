@@ -48,6 +48,7 @@ describe('ProfileNotificationsMenu', () => {
       name: 'Preferred streaming platform',
     });
     expect(dialog).toContainElement(platform);
+    expect(platform).toHaveAttribute('data-slot', 'native-select');
     expect(platform.closest('[role="menu"]')).toBeNull();
     expect(screen.getByText('How You Get Notified')).toBeInTheDocument();
     expect(screen.getByText('Listening Preference')).toBeInTheDocument();
