@@ -159,6 +159,7 @@ CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
 LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+              "scripts/tests/test_repair_status_terminal.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
               "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
@@ -7946,10 +7947,13 @@ def end_abandoned_attempt(host: Host, opened: dict, error: BaseException) -> dic
     """
     if not opened:
         return None
+    canceled = isinstance(error, RunStopped)
     try:
         return execution_attempt.finish(
-            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"], "failed_unknown",
-            {"failureClass": "harness_crash", "failureFingerprint": execution_attempt.digest([type(error).__name__]),
+            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"],
+            "canceled" if canceled else "failed_unknown",
+            {"failureClass": "repair_canceled" if canceled else "harness_crash",
+             "failureFingerprint": execution_attempt.digest([type(error).__name__]),
              "evidenceDigest": execution_attempt.digest(f"{type(error).__name__}:{error}"[:300]),
              "costs": {}, "dependencies": []}, coordination=opened["coordination"])
     except Exception:
@@ -8088,6 +8092,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     if preserved:
         worktree, prior = preserved
         receipt.update(worktree=str(worktree), resumedFrom=prior["runId"])
+    execution_failed = False
     with open(runs / f"{run_id}.log", "w") as log:
         try:
             unreadable = [0]  # consecutive unavailable reads while the agent runs
@@ -8257,11 +8262,13 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except RecoveryHandoff as error:
             receipt.update(verdict="recovery-handoff", reasons=[str(error)], recovery=error.evidence)
         except subprocess.TimeoutExpired:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=["timeout"])
         except WorktreeUnavailable as error:
             # Usually the PR merged or closed between listing and this run: nothing to fix.
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
             if checkout_capacity.enabled():
@@ -8289,13 +8296,21 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     # Preserve the existing bounded recovery envelope and repeated-failure fingerprint.
     target_unavailable = (receipt.get("verdict") == "reconcile-unavailable"
                           and receipt.get("cancellation", {}).get("reason") == "target-state-unavailable")
+    if pushed:
+        result, failure_class = "succeeded", None
+    elif receipt.get("verdict") in ("cancelled", "revoked"):
+        result, failure_class = "canceled", "repair_canceled"
+    elif execution_failed:
+        result, failure_class = "failed_known", "repair_execution_failed"
+    else:
+        result, failure_class = "failed_known", "target_state_unavailable" if target_unavailable else "repair_incomplete"
     evidence = {"before": pr["headRefOid"], "after": receipt.get("headAfter")}
     if target_unavailable:
         evidence["targetObservation"] = {key: receipt["cancellation"].get(key)
                                        for key in ("reason", "stage", "observedState")}
     receipt["execution"] = execution_attempt.finish(
-        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], "succeeded" if pushed else "failed_known",
-        {"failureClass": None if pushed else "target_state_unavailable" if target_unavailable else "repair_incomplete",
+        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], result,
+        {"failureClass": failure_class,
          "failureFingerprint": None if pushed else execution_attempt.digest(receipt.get("reasons", ["no-head-change"])),
          "evidenceDigest": execution_attempt.digest(evidence),
          "costs": {"apiCalls": 1}, "mutationsPerformed": ["source_push"] if pushed else [],
@@ -9711,10 +9726,6 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
             linear_optional(sweep_lane_prs, host, name, linear)
         if local and not (red or adopt or labeled):
             publish_exhausted_repairs(host, name, candidates)
-            try:
-                sweep_execution_statuses(host)
-            except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-                pass  # Retried on the next idle pass; it never blocks new work.
         budget = None if red or adopt or labeled or maintenance_only else read_new_issue_budget(name, host.base_slots(name, spec.get("slots", 1)))
         blocked = budget is not None and not budget["allowed"]
         in_flight = None if red or adopt or blocked or labeled or maintenance_only else in_flight_issues()
@@ -10058,7 +10069,13 @@ def run_doctor(host: Host) -> int:
     try:
         if not lock.held:
             return 0
-        doctor.run(host, sys.modules[__name__], codex_lane_module())
+        try:
+            doctor.run(host, sys.modules[__name__], codex_lane_module())
+        finally:
+            try:
+                sweep_execution_statuses(host)
+            except Exception as error:
+                print(f"execution status sweep failed: {type(error).__name__}", file=sys.stderr)
         return 0
     finally:
         lock.release()
