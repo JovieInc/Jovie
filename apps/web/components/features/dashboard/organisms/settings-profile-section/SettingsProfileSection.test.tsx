@@ -206,10 +206,25 @@ describe('SettingsProfileSection behaviour', () => {
       await user.keyboard('{Enter}');
       expect(saveProfileMock).not.toHaveBeenCalled();
       expect(flushSaveMock).not.toHaveBeenCalled();
-      expect(toastErrorMock).toHaveBeenCalledWith(`${label} is required`);
-      expect(
-        screen.getByRole('button', { name: new RegExp(`^Edit ${label}:`) })
-      ).toHaveTextContent(originalText ?? '');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        `${label} is required`
+      );
+      const draft = screen.getByRole('textbox', { name: `Edit ${label}` });
+      expect(draft).toHaveValue('');
+      expect(draft).toHaveAccessibleDescription(
+        new RegExp(`${label} is required`)
+      );
+      expect(draft).toHaveFocus();
+      await user.click(
+        screen.getByRole('button', { name: `Discard draft for ${label}` })
+      );
+      const restored = screen.getByRole('button', {
+        name: new RegExp(`^Edit ${label}:`),
+      });
+      expect(restored).toHaveTextContent(originalText ?? '');
+      expect(restored).toHaveFocus();
+      expect(saveProfileMock).not.toHaveBeenCalled();
+      expect(flushSaveMock).not.toHaveBeenCalled();
     }
   );
 

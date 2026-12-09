@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { DrawerEditableTextField } from './DrawerEditableTextField';
 
 function DrawerDecorator(Story: () => ReactNode) {
@@ -39,7 +39,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Error: saving rejects, so the field reports the failure with a toast. */
+/** Error: saving rejects while the field retains its draft and retry action. */
 export const ErrorSaveRejected: Story = {
   args: { onSave: fn(rejectSave) },
 };
@@ -68,4 +68,35 @@ export const LongContentUrl: Story = {
 export const RtlValue: Story = {
   args: { label: 'الاسم المعروض', value: 'نوفا' },
   decorators: [RtlDrawerDecorator],
+};
+
+/** A rejected edit remains available beside its retry action. */
+export const RejectedDraftRecovery: Story = {
+  args: { onSave: fn(rejectSave) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: /^Edit Display name:/ })
+    );
+    const input = canvas.getByRole('textbox', { name: 'Edit Display name' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'My retained draft{Enter}');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Display name could not be saved'
+    );
+    await expect(canvas.getByRole('textbox')).toHaveValue('My retained draft');
+    await expect(
+      canvas.getByRole('button', { name: 'Retry saving Display name' })
+    ).toBeVisible();
+    await userEvent.tab();
+    const retry = canvas.getByRole('button', {
+      name: 'Retry saving Display name',
+    });
+    await expect(retry).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Display name could not be saved'
+    );
+    await expect(retry).toHaveFocus();
+  },
 };

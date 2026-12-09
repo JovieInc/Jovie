@@ -21,8 +21,25 @@ export interface AudioUploadResult {
   readonly prompt: string;
 }
 
+export interface FileConfirmationRetry {
+  readonly blobPathname: string;
+  readonly fileName: string;
+  readonly fileMimeType: string;
+  readonly previewUrl?: string;
+}
+
+class ConfirmationError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean
+  ) {
+    super(message);
+  }
+}
+
 type UploadFilePatch = Partial<Omit<AudioUploadResult, 'fileName'>> & {
   readonly status: MediaLifecycleState;
+  readonly confirmationRetry?: FileConfirmationRetry;
   readonly progress?: number;
   readonly blobUrl?: string;
   readonly mediaType?: string;
@@ -55,12 +72,61 @@ async function confirmChatFileUpload(
     readonly error?: string;
   };
   if (!response.ok || !body.blobUrl) {
-    throw new Error(body.error ?? 'File verification failed');
+    throw new ConfirmationError(
+      body.error ?? 'File verification failed',
+      response.status === 429 || response.status >= 500
+    );
   }
   return {
     blobUrl: body.blobUrl,
     contentType: body.contentType ?? fileMimeType,
   };
+}
+
+/** Retry verification of the same uploaded blob; never upload or create another asset. */
+export async function resumeFileConfirmation(
+  id: string,
+  retry: FileConfirmationRetry,
+  update: UploadFileUpdater,
+  signal: AbortSignal
+): Promise<void> {
+  update(id, {
+    status: 'processing',
+    confirmationRetry: undefined,
+    error: undefined,
+  });
+  try {
+    const confirmed = await confirmChatFileUpload(
+      retry.blobPathname,
+      retry.fileName,
+      retry.fileMimeType,
+      signal
+    );
+    update(id, {
+      status: 'ready',
+      progress: 100,
+      blobUrl: confirmed.blobUrl,
+      mediaType: confirmed.contentType,
+      previewUrl: retry.previewUrl,
+      confirmationRetry: undefined,
+    });
+  } catch (error) {
+    if (signal.aborted) {
+      if (retry.previewUrl?.startsWith('blob:'))
+        URL.revokeObjectURL(retry.previewUrl);
+      return;
+    }
+    const retryable =
+      error instanceof TypeError ||
+      (error instanceof ConfirmationError && error.retryable);
+    update(id, {
+      status: 'failed',
+      error:
+        error instanceof Error ? error.message : 'File verification failed',
+      previewUrl: retry.previewUrl,
+      confirmationRetry: retryable ? retry : undefined,
+    });
+  }
 }
 
 export async function uploadImageAttachment(
@@ -102,20 +168,17 @@ export async function uploadImageAttachment(
         contentType: uploadMime,
       }
     );
-    updateFile(id, { status: 'processing' });
-    const confirmed = await confirmChatFileUpload(
-      blob.pathname,
-      processedFile.name,
-      uploadMime,
+    await resumeFileConfirmation(
+      id,
+      {
+        blobPathname: blob.pathname,
+        fileName: processedFile.name,
+        fileMimeType: uploadMime,
+        previewUrl,
+      },
+      updateFile,
       signal
     );
-    updateFile(id, {
-      status: 'ready',
-      progress: 100,
-      blobUrl: confirmed.blobUrl,
-      previewUrl,
-      mediaType: confirmed.contentType,
-    });
   } catch (err) {
     if (previewUrl?.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
@@ -229,19 +292,16 @@ export async function uploadGenericAttachment(
         contentType: uploadMime,
       }
     );
-    updateFile(id, { status: 'processing' });
-    const confirmed = await confirmChatFileUpload(
-      blob.pathname,
-      file.name,
-      uploadMime,
+    await resumeFileConfirmation(
+      id,
+      {
+        blobPathname: blob.pathname,
+        fileName: file.name,
+        fileMimeType: uploadMime,
+      },
+      updateFile,
       signal
     );
-    updateFile(id, {
-      status: 'ready',
-      progress: 100,
-      blobUrl: confirmed.blobUrl,
-      mediaType: confirmed.contentType,
-    });
   } catch (err) {
     updateFile(id, {
       status: 'failed',

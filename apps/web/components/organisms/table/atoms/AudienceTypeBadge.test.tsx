@@ -13,6 +13,9 @@ describe('AudienceTypeBadge', () => {
   ] as const)('labels the %s type and stays axe-clean', async (type, label) => {
     const { container } = render(<AudienceTypeBadge type={type} />);
 
+    const chip = screen.getByRole('group', { name: label });
+    expect(chip).toHaveAttribute('data-muted', 'true');
+    expect(chip.querySelector('svg')).toBeInTheDocument();
     expect(screen.getByText(label)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

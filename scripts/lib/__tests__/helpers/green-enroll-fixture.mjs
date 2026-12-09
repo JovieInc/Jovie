@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const { load } = createRequire(import.meta.url)('js-yaml');
+export const workflow = load(
+  readFileSync('.github/workflows/merge-queue-green-enroll.yml', 'utf8')
+);
+export const script = workflow.jobs.enroll.steps.find(step => step.with?.script)
+  .with.script;
+const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+const run = new AsyncFunction(
+  'github',
+  'context',
+  'core',
+  'process',
+  'require',
+  script
+);
+
+export const sha = 'a'.repeat(40);
+export const mainSha = 'c'.repeat(40);
+const requiredContexts = [
+  'PR Ready',
+  'Migration Guard',
+  'Fork PR Gate',
+  'PR Size Guard',
+  'Company guards',
+];
+export const sourceRules = [
+  {
+    type: 'required_status_checks',
+    parameters: {
+      required_status_checks: requiredContexts.map(context =>
+        context === 'Fork PR Gate'
+          ? { context }
+          : { context, integration_id: 15368 }
+      ),
+    },
+  },
+];
+export const greenSourceChecks = [
+  ...requiredContexts
+    .filter(name => name !== 'Fork PR Gate')
+    .map((name, index) => ({
+      __typename: 'CheckRun',
+      databaseId: index + 1,
+      name,
+      status: 'COMPLETED',
+      conclusion: 'SUCCESS',
+      startedAt: '2026-11-14T03:37:00Z',
+      completedAt: '2026-11-14T03:48:00Z',
+      checkSuite: { app: { databaseId: 15368 } },
+    })),
+  {
+    __typename: 'StatusContext',
+    id: 'ForkGate',
+    context: 'Fork PR Gate',
+    state: 'SUCCESS',
+    createdAt: '2026-11-14T03:37:00Z',
+    updatedAt: '2026-11-14T03:37:00Z',
+  },
+];
+const optionalCancellation = {
+  ...greenSourceChecks[0],
+  databaseId: 10,
+  name: 'Fleet Rules Evidence',
+  conclusion: 'CANCELLED',
+};
+export const candidate = number => ({
+  number,
+  draft: false,
+  head: { sha, repo: { full_name: 'JovieInc/Jovie' } },
+  labels: [],
+});
+export const current = number => ({
+  id: `PR_${number}`,
+  number,
+  state: 'OPEN',
+  baseRefName: 'main',
+  headRefOid: sha,
+  isDraft: false,
+  isInMergeQueue: false,
+  isCrossRepository: false,
+  mergeStateStatus: 'CLEAN',
+  mergeable: 'MERGEABLE',
+  labels: { pageInfo: { hasNextPage: false }, nodes: [] },
+  commits: { nodes: [{ commit: { committedDate: '2026-10-02T12:00:00Z' } }] },
+  timelineItems: { nodes: [] },
+});
+
+export async function fixture(
+  /** @type {any} */ {
+    roster = [candidate(1)],
+    overrides = {},
+    dry = false,
+    failRead = false,
+    failMutation = false,
+    statuses = [],
+    mutationError = undefined,
+    failureReceipt = '',
+    admissionRecoveryReceipt = '',
+    currentMainSha = mainSha,
+    eventName = 'workflow_dispatch',
+    payload = {},
+    associatedPages,
+    beforeStatusResponse,
+    labelRemovalError,
+    afterStatusWrite,
+    readCurrentSnapshot,
+    effectSink,
+    env = {},
+    queueEntries = [],
+    files = [{ filename: 'apps/web/page.tsx' }],
+    requiredRules = sourceRules,
+    readSourceEvidence = () => ({
+      oid: sha,
+      statusCheckRollup: {
+        state: 'FAILURE',
+        contexts: {
+          nodes: [...greenSourceChecks, optionalCancellation],
+          totalCount: greenSourceChecks.length + 1,
+          pageInfo: { hasNextPage: false },
+        },
+      },
+    }),
+  } = {}
+) {
+  const mutations = [];
+  const reads = [];
+  const warnings = [];
+  const notices = [];
+  const statusWrites = [];
+  const inventories = [];
+  const gets = [];
+  const mainReads = [];
+  const labelRemovals = [];
+  const effects = {
+    labelRemovals,
+    mainReads,
+    reads,
+    mutations,
+    warnings,
+    notices,
+    statusWrites,
+    inventories,
+    gets,
+  };
+  if (effectSink) Object.assign(effectSink, effects);
+  const github = {
+    constructor: function () {
+      return github;
+    },
+    rest: {
+      git: {
+        getRef: async params => {
+          mainReads.push(params.ref);
+          assert.deepEqual(params, {
+            owner: 'JovieInc',
+            repo: 'Jovie',
+            ref: 'heads/main',
+          });
+          return { data: { object: { sha: currentMainSha } } };
+        },
+      },
+      pulls: {
+        list: Symbol('pulls.list'),
+        listFiles: Symbol('pulls.listFiles'),
+        get: async params => {
+          gets.push(params.pull_number);
+          return {
+            data: {
+              ...candidate(params.pull_number),
+              state: 'open',
+              base: { ref: 'main' },
+            },
+          };
+        },
+      },
+      issues: {
+        removeLabel: async params => {
+          labelRemovals.push(params);
+          if (labelRemovalError) throw labelRemovalError;
+          return {};
+        },
+      },
+      repos: {
+        listPullRequestsAssociatedWithCommit: Symbol('associated'),
+        listCommitStatusesForRef: Symbol('statuses.list'),
+        createCommitStatus: async receipt => {
+          statusWrites.push(receipt);
+          if (afterStatusWrite) await afterStatusWrite(receipt);
+          return statusWrites.length;
+        },
+      },
+    },
+    paginate: async (endpoint, params) => {
+      if (endpoint === 'GET /repos/{owner}/{repo}/rules/branches/{branch}') {
+        assert.equal(params.branch, 'main');
+        return requiredRules;
+      }
+      if (endpoint === github.rest.pulls.listFiles) return files;
+      if (endpoint === github.rest.repos.listCommitStatusesForRef) {
+        if (beforeStatusResponse) await beforeStatusResponse();
+        return statuses;
+      }
+      inventories.push(endpoint);
+      if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
+        assert.deepEqual(params, {
+          owner: 'JovieInc',
+          repo: 'Jovie',
+          commit_sha: sha,
+          per_page: 100,
+        });
+        return associatedPages === undefined ? roster : associatedPages;
+      }
+      assert.equal(endpoint, github.rest.pulls.list);
+      assert.deepEqual(params, {
+        owner: 'JovieInc',
+        repo: 'Jovie',
+        state: 'open',
+        base: 'main',
+        per_page: 100,
+      });
+      return roster;
+    },
+    graphql: async (query, params) => {
+      if (query.includes('query BlockedSourceChecks(')) {
+        assert.equal(params.headSha, sha);
+        return {
+          repository: {
+            ref: { branchProtectionRule: null },
+            object: await readSourceEvidence(),
+          },
+        };
+      }
+      if (query.includes('mergeQueue(branch')) {
+        return {
+          repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+        };
+      }
+      if (query.includes('dequeuePullRequest')) {
+        mutations.push({ ...params, dequeue: true });
+        return { dequeuePullRequest: { clientMutationId: null } };
+      }
+      if (query.includes('enqueuePullRequest')) {
+        mutations.push(
+          query.includes('jump: true') ? { ...params, jump: true } : params
+        );
+        if (mutationError) throw mutationError;
+        if (failMutation) throw new Error('head changed');
+        return { enqueuePullRequest: { mergeQueueEntry: { position: 1 } } };
+      }
+      assert.ok(query.includes('pullRequest(number: $number)'));
+      assert.ok(!query.includes('pullRequests('));
+      assert.ok(query.includes('labels(first: 100)'));
+      reads.push(params.number);
+      if (failRead) throw new Error('Resource limits for this query exceeded');
+      const snapshot = readCurrentSnapshot
+        ? await readCurrentSnapshot(params.number, reads.length)
+        : { ...current(params.number), ...overrides[params.number] };
+      return { repository: { pullRequest: structuredClone(snapshot) } };
+    },
+  };
+  await run(
+    github,
+    { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },
+    {
+      info() {},
+      notice: message => notices.push(message),
+      warning: message => warnings.push(message),
+    },
+    {
+      env: {
+        DRY_RUN: String(dry),
+        GITHUB_WORKSPACE: process.cwd(),
+        FAILURE_HOLD_RECEIPT: failureReceipt,
+        ADMISSION_RECOVERY_RECEIPT: admissionRecoveryReceipt,
+        MERGE_STATE_RETRY_MS: '0',
+        ...env,
+      },
+    },
+    createRequire(import.meta.url)
+  );
+  return effects;
+}

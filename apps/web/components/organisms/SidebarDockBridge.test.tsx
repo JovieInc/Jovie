@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UserButtonProps } from '@/components/organisms/user-button/types';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   installDesktopUpdateBridge,
@@ -24,6 +25,14 @@ const mocks = vi.hoisted(() => ({
     isPlaying: true,
   },
 }));
+vi.mock('@/components/organisms/user-button', () => ({
+  UserButton: ({ canSwitchWorkspaces }: UserButtonProps) => (
+    <button type='button' data-can-switch-workspaces={canSwitchWorkspaces}>
+      Open user menu
+    </button>
+  ),
+}));
+
 vi.mock('./release-sidebar/useTrackAudioSnapshot', () => ({
   selectNowPlaying: () => ({}),
   useTrackAudioSnapshot: () => mocks.track,
@@ -78,6 +87,21 @@ beforeEach(() => {
   mocks.track.activeTrackId = null;
   mocks.track.trackTitle = null;
 });
+
+it.each([true, false])(
+  'mounts one footer account with workspace access in either rail (Pen: %s)',
+  penRail => {
+    render(
+      <SidebarDockBridge {...props} penRail={penRail} canSwitchWorkspaces />
+    );
+    const account = screen.getByRole('button', { name: 'Open user menu' });
+    expect(account).toHaveAttribute('data-can-switch-workspaces', 'true');
+    if (!penRail)
+      expect(
+        screen.getByRole('button', { name: 'Open Composer' })
+      ).toBeVisible();
+  }
+);
 
 it('queues the newest release behind the updater while preserving audio actions', async () => {
   const { bridge, emit } = installDesktopUpdateBridge({

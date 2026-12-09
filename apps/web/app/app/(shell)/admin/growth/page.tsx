@@ -17,7 +17,10 @@ import { LeadTable } from '@/components/features/admin/leads/LeadTable';
 import { PmfMetricsPanel } from '@/components/features/admin/leads/PmfMetricsPanel';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { buildAdminGrowthHref } from '@/constants/admin-navigation';
-import { getArtistOfferFunnelReport } from '@/lib/acquisition/artist-offer-funnel.server';
+import {
+  getArtistOfferFunnelReport,
+  getOfferLeaderboard,
+} from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCanonicalContactMetrics } from '@/lib/admin/contacts';
 import {
   getFounderFunnelData,
@@ -29,6 +32,7 @@ import { getPmfMetrics } from '@/lib/admin/pmf-metrics';
 import { loadCompanyGrowthBoard } from '@/lib/growth/company-board.server';
 import { adminGrowthSearchParams } from '@/lib/nuqs';
 import { GrowthFounderFunnel } from './GrowthFounderFunnel';
+import { OfferLeaderboard } from './OfferLeaderboard';
 
 interface AdminGrowthPageProps {
   readonly searchParams: Promise<SearchParams>;
@@ -80,7 +84,7 @@ export default async function AdminGrowthPage({
   const drilldownStage = isFounderFunnelDrilldownStage(params.funnelStage)
     ? params.funnelStage
     : null;
-  const [counts, funnel, lifecycleMetrics, drilldown, goldenPath, pmf] =
+  const [counts, funnel, lifecycleMetrics, drilldown, goldenPath, pmf, offers] =
     await Promise.all([
       getLeadFunnelCounts(),
       getFounderFunnelData(params.funnelRange),
@@ -93,6 +97,7 @@ export default async function AdminGrowthPage({
         .then(report => report.goldenPath ?? null)
         .catch(() => null),
       getPmfMetrics(),
+      getOfferLeaderboard().catch(() => null),
     ]);
 
   return (
@@ -114,6 +119,7 @@ export default async function AdminGrowthPage({
       ) : null}
       <GoldenPathFunnelPanel report={goldenPath} />
       <PmfMetricsPanel metrics={pmf} />
+      <OfferLeaderboard offers={offers} />
       <CanonicalLifecycleFunnel metrics={lifecycleMetrics} />
       <ContentSurfaceCard surface='details'>
         <div className='p-3'>

@@ -35,6 +35,7 @@
         "apps/web/app/app/(shell)/admin/chat/page.tsx",
         "apps/web/app/app/(shell)/admin/costs/page.tsx",
         "apps/web/app/app/(shell)/admin/creators/page.tsx",
+        "apps/web/app/app/(shell)/admin/design-review/page.tsx",
         "apps/web/app/app/(shell)/admin/feature-registry/page.tsx",
         "apps/web/app/app/(shell)/admin/features/page.tsx",
         "apps/web/app/app/(shell)/admin/feedback/page.tsx",
@@ -553,8 +554,6 @@
         "apps/web/app/app/(shell)/dashboard/profile/page.tsx",
         "apps/web/app/app/(shell)/dashboard/release-plan/page.tsx",
         "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx",
-        "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx",
-        "apps/web/app/app/(shell)/dashboard/releases/page.tsx",
         "apps/web/app/app/(shell)/dashboard/tasks/page.tsx",
         "apps/web/app/app/(shell)/dashboard/tipping/page.tsx",
         "apps/web/app/app/(shell)/dashboard/tour-dates/page.tsx",
@@ -747,7 +746,6 @@
       "apps/web/app/exp/component-checker/page.tsx",
       "apps/web/app/exp/dev-overlay/page.tsx",
       "apps/web/app/exp/library-v1/page.tsx",
-      "apps/web/app/exp/page-builder/page.tsx",
       "apps/web/app/exp/right-rail-shotgun/page.tsx",
       "apps/web/app/exp/shell-v1/page.tsx",
       "apps/web/app/sandbox/page.tsx",
@@ -935,6 +933,13 @@
       "to": "holdout",
       "at": "2026-12-06T21:29:00Z",
       "evidence": "JOV-16861 registers the Swift Mac sign-in handback under the existing auth surface. Browser recovery and protocol handback have separate checks."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/admin/design-review/page.tsx",
+      "from": null,
+      "to": "migrating",
+      "at": "2026-12-07T23:59:00Z",
+      "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
     }
   ]
 }

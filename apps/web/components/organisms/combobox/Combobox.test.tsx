@@ -1,36 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Combobox } from './Combobox';
 
-vi.mock('@headlessui/react', () => ({
-  Combobox: ({
-    children,
-  }: {
-    children: ReactNode | ((state: { open: boolean }) => ReactNode);
-  }) => (
-    <div>
-      {typeof children === 'function' ? children({ open: false }) : children}
-    </div>
-  ),
-  ComboboxInput: ({
-    displayValue: _displayValue,
-    ...props
-  }: Record<string, unknown>) => <input {...props} />,
-  ComboboxButton: ({ children, ...props }: { children: ReactNode }) => (
-    <button type='button' {...props}>
-      {children}
-    </button>
-  ),
-  ComboboxOptions: ({
-    children,
-    static: isOpen,
-    ...props
-  }: {
-    children: ReactNode;
-    static?: boolean;
-  }) => (isOpen ? <div {...props}>{children}</div> : null),
-}));
+vi.unmock('@headlessui/react');
 
 const options = [
   { id: 'one', name: 'First Artist' },
@@ -77,5 +50,42 @@ describe('Combobox', () => {
       'data-size',
       'sm'
     );
+  });
+
+  it('does not select retained results while a new search is loading', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Combobox
+        options={options}
+        value={null}
+        onChange={onChange}
+        onInputChange={vi.fn()}
+        isLoading
+      />
+    );
+
+    await user.type(screen.getByRole('combobox'), 'First');
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('does not select an active result removed by an async response', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const props = {
+      value: null,
+      onChange,
+      onInputChange: vi.fn(),
+    };
+    const view = render(<Combobox {...props} options={options} />);
+
+    await user.type(screen.getByRole('combobox'), 'First');
+    await user.keyboard('{ArrowDown}');
+    view.rerender(<Combobox {...props} options={[options[1]]} />);
+    await user.keyboard('{Enter}');
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

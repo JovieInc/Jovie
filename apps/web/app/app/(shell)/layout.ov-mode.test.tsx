@@ -98,7 +98,7 @@ vi.mock('@/lib/flags/server', () => ({
 vi.mock('./chat/ChatLoadingState', () => ({
   default: () => <div data-testid='chat-route-skeleton' />,
 }));
-vi.mock('./dashboard/releases/loading', () => ({
+vi.mock('./releases/loading', () => ({
   ReleaseTableSkeleton: () => null,
 }));
 vi.mock('./library/LibraryLoadingState', () => ({

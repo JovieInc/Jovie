@@ -81,3 +81,14 @@ export const RtlDocument: Story = {
   },
   decorators: [RtlFrame],
 };
+
+export const PartialTags: Story = {
+  args: {
+    track: {
+      ...track,
+      profileId: 'profile-1',
+      recordingId: 'recording-1',
+      tags: { bpm: { value: 124, source: 'measured' } },
+    },
+  },
+};

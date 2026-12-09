@@ -27,9 +27,6 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('@/app/[username]/[slug]/PreferredDspRedirect', () => ({
   PreferredDspRedirect: () => null,
 }));
-vi.mock('@/app/[username]/[slug]/PreserveSearchRedirect', () => ({
-  PreserveSearchRedirect: () => null,
-}));
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: hoisted.ReleaseLandingPage,
 }));
@@ -65,6 +62,9 @@ vi.mock('@/lib/entity/queries', () => ({
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('notFound');
+  },
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
   },
   permanentRedirect: (path: string) => {
     throw new Error(`permanentRedirect:${path}`);
@@ -297,6 +297,30 @@ describe('superseded base slug route resolution', () => {
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
+  it.each([
+    [{}, '/tim/album/song'],
+    [
+      { dsp: 'spotify', tag: ['a b', 'x&y'], empty: '' },
+      '/tim/album/song?dsp=spotify&tag=a+b&tag=x%26y&empty=',
+    ],
+  ])(
+    'redirects a short track URL on the server with query %j',
+    async (query, location) => {
+      hoisted.getContentBySlug.mockResolvedValue({
+        type: 'track',
+        releaseSlug: 'album',
+        slug: 'song',
+      });
+      const { default: Page } = await import('./page');
+      await expect(
+        Page({
+          params: Promise.resolve({ username: 'tim', slug: 'song' }),
+          searchParams: Promise.resolve(query),
+        })
+      ).rejects.toThrow(`redirect:${location}`);
+    }
+  );
+
   it('308s /tim/take-me-over to /tim/take-me-over-2 when the resolver finds the single published sibling', async () => {
     hoisted.findRedirectByOldSlug.mockResolvedValue({
       type: 'release',
@@ -319,9 +343,9 @@ describe('superseded base slug route resolution', () => {
       currentSlug: 'take-me-over-with-tim-white',
     });
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/take-me-over-with-tim-white' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/take-me-over-with-tim-white'
+    );
   });
 
   it('advertises the release canonical for the redirect page', async () => {
@@ -351,9 +375,9 @@ describe('superseded base slug route resolution', () => {
     hoisted.getContentBySlug.mockResolvedValue(trackFallback);
     hoisted.findRedirectByOldSlug.mockResolvedValue(alias);
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/all-this-noise-ep/take-me-over' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/all-this-noise-ep/take-me-over'
+    );
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {

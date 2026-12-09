@@ -63,8 +63,9 @@ jobs:
       - name: Run doc-gardening agent
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$DRY_RUN" = "true" ]; then
             node scripts/doc-gardening-agent.mjs --dry-run
           else
             node scripts/doc-gardening-agent.mjs

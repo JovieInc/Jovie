@@ -50,7 +50,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       .toBe(reducedMotion === 'reduce');
     await expect(page.locator('[data-sidebar="footer"]')).toHaveCount(1);
     await expect(page.locator('[data-sidebar-dock]')).toHaveCount(0);
-    const account = page.getByRole('button', { name: 'Tim White account' });
+    const account = page.getByRole('button', { name: /Open user menu/ });
     await expect(account).toHaveCount(1);
     const toggle = controls(page, 'left');
     await expect(toggle).toHaveCount(1);

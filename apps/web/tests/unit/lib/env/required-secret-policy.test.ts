@@ -157,36 +157,41 @@ describe('shared canonical configuration constraints', () => {
     ).toBe(true);
   });
 
-  it('keeps a missing auth secret critical during deployed cold starts', async () => {
-    const { RUNTIME_VALIDATION_RULES } = await import(
-      '@/lib/env-validation-rules'
-    );
-    const secretRule = RUNTIME_VALIDATION_RULES.find(
-      rule => rule.name === 'checkBetterAuthSecret'
-    );
-    expect(secretRule).toBeDefined();
-    vi.stubEnv('VERCEL_ENV', 'preview');
-    vi.spyOn(process, 'uptime').mockReturnValue(1);
-    const server: Record<string, string | undefined> = {
-      ...environment(),
-      BETTER_AUTH_SECRET: undefined,
-    };
-    const result = secretRule!({
-      server: server as Parameters<NonNullable<typeof secretRule>>[0]['server'],
-      vercelEnv: 'preview',
-    });
-    expect(result).toEqual({
-      type: 'critical',
-      message: 'BETTER_AUTH_SECRET is required for authentication',
-    });
-    server.BETTER_AUTH_SECRET = 'a'.repeat(31);
-    expect(
-      secretRule!({
+  it.each(['production', 'preview'] as const)(
+    'keeps a missing auth secret critical during a %s cold start',
+    async vercelEnv => {
+      const { RUNTIME_VALIDATION_RULES } = await import(
+        '@/lib/env-validation-rules'
+      );
+      const secretRule = RUNTIME_VALIDATION_RULES.find(
+        rule => rule.name === 'checkBetterAuthSecret'
+      );
+      expect(secretRule).toBeDefined();
+      vi.stubEnv('VERCEL_ENV', vercelEnv);
+      vi.spyOn(process, 'uptime').mockReturnValue(1);
+      const server: Record<string, string | undefined> = {
+        ...environment(),
+        BETTER_AUTH_SECRET: undefined,
+      };
+      const result = secretRule!({
         server: server as Parameters<
           NonNullable<typeof secretRule>
         >[0]['server'],
-        vercelEnv: 'preview',
-      })?.type
-    ).toBe('critical');
-  });
+        vercelEnv,
+      });
+      expect(result).toEqual({
+        type: 'critical',
+        message: 'BETTER_AUTH_SECRET is required for authentication',
+      });
+      server.BETTER_AUTH_SECRET = 'a'.repeat(31);
+      expect(
+        secretRule!({
+          server: server as Parameters<
+            NonNullable<typeof secretRule>
+          >[0]['server'],
+          vercelEnv,
+        })?.type
+      ).toBe('critical');
+    }
+  );
 });

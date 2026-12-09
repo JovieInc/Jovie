@@ -29,7 +29,7 @@
   "freshnessMarkers": [
     {
       "id": "scoped-rules-count",
-      "files": ["AGENTS.md"],
+      "files": ["docs/agents/project-context.md"],
       "computer": "scoped-rules-count"
     },
     {
@@ -382,7 +382,7 @@
       "sources": [
         {
           "path": "canon/OPERATING_SYSTEM.md",
-          "sha256": "e1dedea7e4b52c17bb40332a642bfdd074f0e16ac282978f06be9b9325f24a89"
+          "sha256": "22f0d27de33686ac6181f95bdd5e2f47e2cec2b1f242e0889c0e98012d5bffb0"
         },
         {
           "path": "scripts/backlog-orchestrator/private-task.mjs",
@@ -440,7 +440,7 @@
     "canon/OPERATING_SYSTEM.md": {
       "owner": "@itstimwhite",
       "claim": "The constitution is founder-owned repository policy; ownership comes from CODEOWNERS, not an inferred external authority.",
-      "documentSha256": "e1dedea7e4b52c17bb40332a642bfdd074f0e16ac282978f06be9b9325f24a89",
+      "documentSha256": "22f0d27de33686ac6181f95bdd5e2f47e2cec2b1f242e0889c0e98012d5bffb0",
       "sources": [
         {
           "path": ".github/CODEOWNERS",
@@ -455,7 +455,7 @@
       "sources": [
         {
           "path": "canon/OPERATING_SYSTEM.md",
-          "sha256": "e1dedea7e4b52c17bb40332a642bfdd074f0e16ac282978f06be9b9325f24a89"
+          "sha256": "22f0d27de33686ac6181f95bdd5e2f47e2cec2b1f242e0889c0e98012d5bffb0"
         }
       ]
     },

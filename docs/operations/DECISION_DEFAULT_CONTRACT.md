@@ -4,9 +4,15 @@ Status: Active
 Owner: Summer (control loop `summerCardDefaults`)
 Decision: `EVENT:` in [`canon/FLEET.md`](../../canon/FLEET.md#taste-never-blocks-default-plus-deadline), 2026-10-20
 
-No founder ask waits forever. Every taste or decision ask carries a recommended
-default and a deadline. At the deadline the default is recorded as the decision,
-Summer acts on it, and Tim can still give post-ship feedback.
+Every Ovie ask must carry a recommended default and a deadline. At the deadline
+Summer records and applies the default, and Tim can still give post-ship feedback.
+
+Customer- and stranger-facing outbound is the sole exception to the rule
+against human holds. Tim’s explicit yes in Ovie releases the proposed send or
+publication. If the ask expires without his yes, Ovie records no action and the
+send or publication is dropped. Drafting, implementation, landing, and unrelated
+work continue while the decision is pending. See the
+[approval scope in Ownership](../../canon/OWNERSHIP.md#scope-the-yes-gate-to-customer--and-stranger-facing-outbound-only).
 
 ## Where asks reach Tim
 

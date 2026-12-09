@@ -24,6 +24,7 @@ from pathlib import Path
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
+import checkout_capacity  # noqa: E402
 
 EPIC_LABEL = "type:epic"
 HOLD_LABEL = "hold"
@@ -218,12 +219,14 @@ def run_epic(lane, host, name: str, spec: dict, linear, issue, repo: Path) -> di
             receipt.update(verdict="epic-awaiting-validation")
         else:
             receipt.update(_decompose(lane, host, name, spec, linear, issue, repo, detail, run_id, worktree))
-    except lane.DiskAdmissionError as error:
+    except (lane.DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
         receipt.update(verdict="disk-held", reasons=[str(error)])
     except Exception as error:  # a broken run still leaves a receipt and frees the epic
         receipt.update(verdict="failed", reasons=[f"epic-error:{type(error).__name__}:{error}"[:300]])
     finally:
-        if worktree.exists():
+        if checkout_capacity.enabled():
+            lane.finalize_gem_checkout(repo, worktree, receipt)
+        elif worktree.exists():
             lane.sh(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
     receipt["endedAt"] = lane.now_iso()
     append_json_object(runs / "ledger.jsonl", receipt)
@@ -235,6 +238,7 @@ def _decompose(lane, host, name, spec, linear, issue, repo, detail, run_id, work
     log_path = runs / f"{run_id}.log"
     with open(log_path, "w") as log:
         lane.require_disk(host, "epic-checkout")
+        checkout_capacity.reserve(repo, worktree)
         lane.sh(["git", "fetch", "-q", "origin", "main"], cwd=repo, log=log)
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if lane.sh(["git", "worktree", "add", "-q", "--detach", str(worktree), "origin/main"],

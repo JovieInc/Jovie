@@ -31,12 +31,10 @@ export const INPUT_ROUTE_DIRS = [
   'mobile-auth-return',
   '[username]/alerts',
 ];
-// Every file that mounts a tracker component, with why it is allowed. Shrink
-// only: a new mount fails until it is justified here and in
+// Existing exceptions from canon/privacy/tracker-registry.json. Removing a
+// mount is safe; adding one elsewhere requires a policy decision.
 
 const KNOWN_MOUNTS = {
-  'apps/web/app/layout.tsx':
-    'GoogleAnalytics is inactive (no measurement ID). InstantlyPixel is route-allowlisted and returns null. Activating GA needs an input-route exclusion first.',
   'apps/web/app/[username]/page.tsx':
     'Meta pixel on public artist profiles (registry: meta).',
   'apps/web/app/(marketing)/blog/[slug]/page.tsx':
@@ -48,19 +46,47 @@ function walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) out.push(...walk(p));
-    else if (/\.(tsx|ts)$/.test(name)) out.push(p);
+    else if (/\.[jt]sx?$/.test(name) && !/\.(?:test|spec)\./.test(name))
+      out.push(p);
   }
   return out;
 }
 
 const mountRe = new RegExp(`<(${TRACKER_COMPONENTS.join('|')})\\b`);
 
+const trackerImportRe = new RegExp(
+  `['"][^'"\\n]*/(?:${TRACKER_COMPONENTS.join('|')})(?:\\.[jt]sx?)?['"]`
+);
+const trackingScriptRe =
+  /\/ga-consent-init\.js|googletagmanager\.com\/gtag\/js|connect\.facebook\.net\/[^\s'"]*fbevents\.js|r2\.leadsy\.ai\/tag\.js/i;
+
 export function mounts(text) {
-  return mountRe.test(text);
+  return (
+    mountRe.test(text) ||
+    trackerImportRe.test(text) ||
+    trackingScriptRe.test(text)
+  );
 }
 
-test('mount detector sees a tracker element and ignores prose', () => {
+test('tracker detector sees mounts, aliased imports, and direct script URLs', () => {
   assert.equal(mounts('return <MetaPixel pixelIds={ids} />'), true);
+  assert.equal(
+    mounts(
+      "import { MetaPixel as Pixel } from '@/features/tracking/MetaPixel';"
+    ),
+    true
+  );
+  assert.equal(mounts('<script src="/ga-consent-init.js" />'), true);
+  assert.equal(
+    mounts('<script src="https://connect.facebook.net/en_US/fbevents.js" />'),
+    true
+  );
+  assert.equal(
+    mounts(
+      '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" />'
+    ),
+    false
+  );
   assert.equal(mounts('// MetaPixel used to live here'), false);
 });
 
@@ -84,10 +110,13 @@ test('no tracker component on input routes', () => {
   );
 });
 
-test('every app route that mounts a tracker is justified (shrink-only)', () => {
+test('trackers are absent from the shared layout and every unapproved route', () => {
   const found = walk(APP)
     .filter(f => mounts(readFileSync(f, 'utf8')))
     .map(f => relative(ROOT, f))
     .sort();
-  assert.deepEqual(found, Object.keys(KNOWN_MOUNTS).sort());
+  assert.deepEqual(
+    found.filter(file => !Object.hasOwn(KNOWN_MOUNTS, file)),
+    []
+  );
 });

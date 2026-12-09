@@ -7,18 +7,27 @@
  * head never left draft. Summer owns reclaim; Cursor Projects are not the
  * watchdog (see docs/operations/SUMMER_NO_STALL.md).
  *
- * Pure classification is default. `--apply` empty-bumps a bounded set of
- * admission-deadlock heads so queue-breaker can release and green-enroll can
- * reconsider (designed reclaim: new head). Never pushes main.
+ * Pure classification is default. `--apply` deterministically reclaims bounded
+ * admission-deadlock (empty bump), ready-unenrolled (green-enroll dispatch),
+ * and draft-green-stale (auto-ready dispatch). Never pushes main.
  */
 
 import { spawnSync } from 'node:child_process';
-
+import { APPLY_CLASSES, applyActionableRow } from './pr-no-stall-apply.mjs';
 import {
   IncompleteOpenPrInventoryError,
   readOpenPrInventory,
   reportIncompleteOpenPrInventory,
 } from './pr-no-stall-list.mjs';
+import { isSafeBranchName } from './pr-no-stall-safety.mjs';
+
+export {
+  APPLY_CLASSES,
+  applyActionableRow,
+  dispatchAutoReadyGreenDraft,
+  dispatchGreenEnroll,
+  emptyHeadBump,
+} from './pr-no-stall-apply.mjs';
 
 export const SCHEMA = 'jovie-summer-pr-no-stall/v1';
 export const DEFAULT_IDLE_HOURS = 6;
@@ -28,8 +37,7 @@ export const DEFAULT_APPLY_LIMIT = 5;
 export const AGENT_BRANCH_RE =
   /^(cursor|codex|claude|linear|codegen-bot|glm|ha|evr|flash|hyperagent|grok|chloe|lola)\//i;
 
-/** Strict git ref segment allowlist — no shell metacharacters. */
-export const SAFE_BRANCH_RE = /^[A-Za-z0-9._/-]+$/;
+export { isSafeBranchName, SAFE_BRANCH_RE } from './pr-no-stall-safety.mjs';
 
 export const STOP_LABELS = new Set([
   'hold',
@@ -72,20 +80,6 @@ export function ageHours(updatedAt, nowMs = Date.now()) {
   const ms = Date.parse(String(updatedAt));
   if (!Number.isFinite(ms)) return null;
   return (nowMs - ms) / 3_600_000;
-}
-
-/**
- * @param {string | null | undefined} branch
- */
-export function isSafeBranchName(branch) {
-  const value = String(branch ?? '');
-  return (
-    value.length > 0 &&
-    value.length <= 255 &&
-    SAFE_BRANCH_RE.test(value) &&
-    value !== 'main' &&
-    !value.startsWith('gh-readonly-queue/')
-  );
 }
 
 /**
@@ -157,6 +151,8 @@ export function isCrossRepositoryPr(
  *   mergeable?: string | null,
  *   mergeStateStatus?: string | null,
  *   headRefName?: string,
+ *   headRefOid?: string,
+ *   headSha?: string,
  *   updatedAt?: string,
  *   url?: string,
  *   labels?: unknown,
@@ -190,6 +186,7 @@ export function classifyOpenPr(pr, opts = {}) {
     ageHours: age,
     agentBranch: AGENT_BRANCH_RE.test(branch) || /(^|\/)jov-\d+/i.test(branch),
     checksGreen,
+    headSha: String(pr.headRefOid ?? pr.headSha ?? '').toLowerCase(),
   };
 
   if (isCrossRepositoryPr(pr, opts.repository)) {
@@ -342,53 +339,6 @@ export function parseArgs(args) {
  */
 
 /**
- * @param {RunSync} run
- * @param {string[]} gitArgs
- */
-function git(run, gitArgs) {
-  return run('git', gitArgs, { encoding: 'utf8', env: process.env });
-}
-
-/**
- * Empty-bump a branch tip (new head). Never touches main. No shell.
- * @param {{ number: number, branch: string }} target
- * @param {{ run?: RunSync, repo?: string }} [deps]
- */
-export function emptyHeadBump(target, deps = {}) {
-  const run = deps.run ?? spawnSync;
-  const repo = deps.repo ?? process.env.GITHUB_REPOSITORY ?? 'JovieInc/Jovie';
-  const branch = target.branch;
-  if (!isSafeBranchName(branch)) {
-    return { ok: false, reason: 'refused-unsafe-or-protected-ref', branch };
-  }
-  const local = `tmp-summer-no-stall-${target.number}`;
-  const message = [
-    `chore(ci): Summer no-stall head bump (#${target.number})`,
-    '',
-    'Reclaim admission-deadlock: new head so queue-breaker can release lane-fix-red and green-enroll can reconsider.',
-  ].join('\n');
-
-  const steps = [
-    ['fetch', 'origin', branch],
-    ['checkout', '-B', local, `origin/${branch}`],
-    ['commit', '--allow-empty', '-m', message],
-    ['push', 'origin', `HEAD:refs/heads/${branch}`],
-  ];
-  for (const args of steps) {
-    const done = git(run, args);
-    if (done.status !== 0) {
-      return {
-        ok: false,
-        reason: (done.stderr || done.stdout || 'git-failed').slice(0, 400),
-        branch,
-        number: target.number,
-      };
-    }
-  }
-  return { ok: true, number: target.number, branch, repo };
-}
-
-/**
  * @param {string[]} argv
  * @param {{ run?: RunSync, listPrs?: () => unknown[], nowMs?: number, sleep?: (ms: number) => void }} [deps]
  */
@@ -433,21 +383,12 @@ export function main(argv = process.argv.slice(2), deps = {}) {
 
   const applied = [];
   if (args.apply) {
-    const deadlocks = inventory.actionable
-      .filter(
-        row =>
-          row.class === 'admission-deadlock' &&
-          row.branch &&
-          isSafeBranchName(row.branch)
-      )
+    const run = deps.run ?? spawnSync;
+    const toApply = inventory.actionable
+      .filter(row => APPLY_CLASSES.has(row.class))
       .slice(0, args.limit);
-    for (const row of deadlocks) {
-      applied.push(
-        emptyHeadBump(
-          { number: /** @type {number} */ (row.number), branch: row.branch },
-          { run: deps.run }
-        )
-      );
+    for (const row of toApply) {
+      applied.push(applyActionableRow(row, run));
     }
   }
 
@@ -471,12 +412,12 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     }
     for (const row of applied) {
       process.stdout.write(
-        `  apply #${row.number ?? '?'} ok=${row.ok} ${row.reason ?? row.branch}\n`
+        `  apply #${row.number ?? '?'} ok=${row.ok} ${row.reason ?? ('branch' in row ? row.branch : '')}\n`
       );
     }
   }
   // Inventory exits 0 so CI can read deadlocks=N and run Apply. Apply fails
-  // the process when any empty-head bump returns ok:false (do not mask).
+  // the process when any empty-head bump or enroll dispatch returns ok:false.
   if (args.apply && applied.some(row => row.ok !== true)) return 1;
   return 0;
 }

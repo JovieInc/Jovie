@@ -41,5 +41,23 @@
         "dataLoss": false
       }
     ]
-  }
+  },
+  "upstreamFeeds": [
+    {
+      "repo": "yc-software/qm",
+      "events": ["release.published", "pull_request.merged"],
+      "capability": "agent worker custody and durable dispatch",
+      "excludeTagsStartingWith": ["desktop-", "pi-ai-"]
+    },
+    {
+      "repo": "NousResearch/hermes-agent",
+      "events": ["release.published"],
+      "capability": "agent task continuity and operator experience"
+    },
+    {
+      "repo": "openclaw/openclaw",
+      "events": ["release.published"],
+      "capability": "handoff and recovery of agent work"
+    }
+  ]
 }

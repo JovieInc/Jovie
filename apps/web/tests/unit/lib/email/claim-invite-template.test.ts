@@ -15,64 +15,25 @@ const baseData: ClaimInviteTemplateData = {
   recipientEmail: 'tom@example.com',
 };
 
-describe('claim invite founder copy', () => {
-  it('uses the softer founder-led subject line', () => {
-    expect(getClaimInviteSubject(baseData)).toBe('I made you a Jovie profile');
-  });
+describe('claim invite copy', () => {
+  it('identifies Jovie as the sender in both formats', () => {
+    const { subject, text, html } = getClaimInviteEmail(baseData);
 
-  it('uses founder voice in plain text copy', () => {
-    const text = getClaimInviteText(baseData);
-
+    expect(subject).toBe('Your Jovie profile is ready');
+    expect(getClaimInviteSubject(baseData)).toBe(subject);
     expect(text.startsWith('Tom!\n\n')).toBe(true);
-    expect(text).toContain(
-      "What up. It's Tim White, artist and founder of Jovie."
-    );
-    expect(text).toContain(
-      'I got sick of sending fans to a generic Linktree page and losing people there'
-    );
-    expect(text).toContain("Saw you're on Linktree");
-    expect(text).toContain('https://jov.ie/tomriver');
+    expect(html).toContain('Tom!');
+    for (const body of [text, html]) {
+      expect(body).toContain('We created a free Jovie profile for you');
+      expect(body).toContain('The Jovie team');
+      expect(body).not.toMatch(/\bTim\b|\bfounder\b/iu);
+    }
     expect(text).toContain(
       'Claim it here: https://jov.ie/claim/claim-token-123'
     );
-    expect(text).toContain('No pressure to use it');
-    expect(text).toContain('Even if you hate it');
-    expect(text).toContain("I'm still shaping this with artists");
-    expect(text).toContain(
-      "P.S. If you claim it and message me, I'll get your profile verified."
-    );
-    expect(text).toContain('\nTim\n\n---');
-  });
-
-  it('uses founder voice in html copy', () => {
-    const html = getClaimInviteHtml(baseData);
-
-    expect(html).toContain('Tom!');
-    expect(html).toContain(
-      "What up. It's Tim White, artist and founder of Jovie."
-    );
-    expect(html).toContain(
-      'I got sick of sending fans to a generic Linktree page and losing people there'
-    );
-    expect(html).toContain("Saw you're on Linktree");
-    expect(html).toContain(
-      "Saw you're on Linktree, so I went ahead and made you a free Jovie profile."
-    );
-    expect(html).toContain('No pressure to use it');
-    expect(html).toContain('Even if you hate it');
-    expect(html).toContain("I'm still shaping this with artists");
-    expect(html).toContain(
-      "P.S. If you claim it and message me, I'll get your profile verified."
-    );
-    expect(html).toContain('https://jov.ie/tomriver');
+    expect(text).toContain('https://jov.ie/tomriver');
     expect(html).toContain('href="https://jov.ie/claim/claim-token-123"');
     expect(html).toContain('href="https://jov.ie/tomriver"');
-  });
-
-  it('returns the updated subject in the full email payload', () => {
-    const email = getClaimInviteEmail(baseData);
-
-    expect(email.subject).toBe('I made you a Jovie profile');
   });
 
   it('only personalizes with a safe first name', () => {

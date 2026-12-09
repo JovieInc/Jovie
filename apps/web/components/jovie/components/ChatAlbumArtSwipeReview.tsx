@@ -193,6 +193,7 @@ export function ChatAlbumArtSwipeReview({
         onPointerCancel={handlePointerCancel}
         className='relative m-0 mx-auto w-full max-w-xs touch-pan-y select-none border-0 p-0'
         data-testid='album-art-swipe-region'
+        data-shell-swipe-exclude=''
       >
         <legend className='sr-only'>
           Swipe review for {releaseTitle} album art. Left arrow rejects, right

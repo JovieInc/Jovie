@@ -1,0 +1,57 @@
+{
+  "schema": "jovie-first-attempt-invariants/v1",
+  "rules": [
+    {
+      "id": "monitor-linear-fingerprint",
+      "summary": "Monitor and remediation scripts dedupe Linear intake via title fingerprint upsert.",
+      "fileGlobs": [
+        "scripts/**/*monitor*.mjs",
+        "scripts/**/*-intake.mjs",
+        "scripts/automation-liveness.mjs"
+      ],
+      "fileExcludeGlobs": [
+        "scripts/**/*.test.mjs",
+        "scripts/**/__tests__/**",
+        "scripts/lib/linear-issue-intake.mjs",
+        "scripts/backlog-orchestrator/**"
+      ],
+      "forbiddenLinePatterns": [
+        {
+          "id": "graphql-issue-create",
+          "regex": "issueCreate\\s*\\(",
+          "message": "Do not open a new Linear issue per failure event in monitor code.",
+          "correction": "Use upsertLinearIssueByTitleFingerprint or closeLinearIssueByFingerprint from scripts/lib/linear-issue-intake.mjs so repeated reds update one fingerprinted issue."
+        },
+        {
+          "id": "linear-create-issue-call",
+          "regex": "\\bcreateIssue\\s*\\(",
+          "message": "Do not call createIssue directly from monitor or intake scripts.",
+          "correction": "Route filing through upsertLinearIssueByTitleFingerprint (one issue per fingerprint, not per event)."
+        }
+      ]
+    },
+    {
+      "id": "smart-link-l-path",
+      "summary": "Jovie link generators expose public URLs under /l/{code}.",
+      "fileGlobs": [
+        "apps/web/app/api/links/**",
+        "apps/web/lib/smart-link-mvp/**"
+      ],
+      "fileExcludeGlobs": ["**/*.test.ts", "**/*.test.tsx"],
+      "forbiddenLinePatterns": [
+        {
+          "id": "wrong-public-link-prefix",
+          "regex": "[`'\"]/link[s]?/",
+          "message": "Public Jovie short links must use /l/{code}, not /link or /links.",
+          "correction": "Follow apps/web/lib/smart-link-mvp/create-link.ts: new URL(`/l/${code}`, origin) for pageUrl and shortUrl."
+        }
+      ],
+      "requiredWhenAnyAddedLineMatches": {
+        "trigger": "\\b(?:shortUrl|pageUrl|claimUrl)\\b",
+        "mustMatch": "/l/",
+        "message": "Added link URL fields must build paths with /l/.",
+        "correction": "Use `/l/${code}` (and `/l/${code}/claim` for claim URLs) when composing public link URLs."
+      }
+    }
+  ]
+}

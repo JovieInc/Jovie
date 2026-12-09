@@ -364,7 +364,11 @@ class CadenceClocksTest(unittest.TestCase):
         for c in clock.CLOCKS:
             with self.subTest(workflow=c.workflow):
                 text = (ROOT / ".github/workflows" / c.workflow).read_text()
-                self.assertIn(f"  repository_dispatch:\n    types: [{c.event_type}]\n", text)
+                dispatch = re.search(
+                    r"^  repository_dispatch:\n    types: \[([^\]\n]+)\]$", text, re.MULTILINE
+                )
+                self.assertIsNotNone(dispatch, "workflow must declare repository_dispatch types")
+                self.assertIn(c.event_type, [event.strip() for event in dispatch.group(1).split(",")])
                 self.assertEqual(text.count("repository_dispatch:"), 1)
                 if not c.github_cron:
                     self.assertNotIn("  schedule:\n", text, "github_cron=False means no backstop cron")

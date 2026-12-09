@@ -15,7 +15,6 @@ import {
   Plug,
   Settings,
   ShieldCheck,
-  SquarePen,
   User,
   UserCircle,
   Users,
@@ -25,6 +24,12 @@ import type { SettingsAdmission } from '@/components/features/settings/settings-
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
 
+import {
+  resolveShellSidebarCanonicalNavigation,
+  resolveShellSidebarFollowUpNavigation,
+  resolveShellSidebarPrimaryNavigation,
+  shellSidebarChatNavItem,
+} from '@/lib/app-shell/sidebar-ia';
 import { CUSTOMER_NAV_CAPACITY, partitionCustomerNavigation } from './capacity';
 import type { NavItem } from './types';
 
@@ -52,16 +57,7 @@ export const homeNavItem: NavItem = {
  */
 export const inboxNavItem: NavItem = homeNavItem;
 
-export const chatNavItem: NavItem = {
-  name: 'New Chat',
-  href: APP_ROUTES.CHAT,
-  id: 'chat',
-  icon: SquarePen,
-  iconName: 'SquarePen',
-  tone: 'primary',
-  tier: 'core',
-  description: 'Start a new conversation',
-};
+export const chatNavItem: NavItem = shellSidebarChatNavItem('customer');
 
 export const libraryNavItem: NavItem = {
   name: PRODUCT_ONTOLOGY.work.label,
@@ -147,31 +143,22 @@ export const artistNavigation = [] as const satisfies readonly NavItem[];
  * into the single shared More menu after the documented cap. An entity type
  * graduates only with an explicit product decision and a substantial workflow.
  */
-export const primaryNavigation = [
-  homeNavItem,
-  presenceNavItem,
-  libraryNavItem,
-  audienceNavItem,
-] as const satisfies readonly NavItem[];
+export const primaryNavigation =
+  resolveShellSidebarPrimaryNavigation('customer');
 
 /**
  * Places-only sidebar: follow-up destinations sit under their own label,
  * below the four places. (Home is the inbox; there is no separate Inbox route.)
  */
-export const followUpNavigation = [
-  tasksNavItem,
-] as const satisfies readonly NavItem[];
+export const followUpNavigation =
+  resolveShellSidebarFollowUpNavigation('customer');
 
 /**
  * Desktop sidebar order (places only): Home, Work, Audience, Profile. Mobile
  * keeps `primaryNavigation` order.
  */
-export const canonicalSidebarNavigation = [
-  homeNavItem,
-  libraryNavItem,
-  audienceNavItem,
-  presenceNavItem,
-] as const satisfies readonly NavItem[];
+export const canonicalSidebarNavigation =
+  resolveShellSidebarCanonicalNavigation('customer');
 
 export const settingsNavItem: NavItem = {
   name: 'Settings',
