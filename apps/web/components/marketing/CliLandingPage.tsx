@@ -7,13 +7,29 @@ import {
 } from '@/components/marketing';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  CLI_HEADLINE,
+  CLI_LINK_COMMAND,
+  CLI_PRIMARY_CTA_LABEL,
+  CLI_SUBTITLE,
+} from '@/data/cliLandingCopy';
+import { CliCopyCommandButton } from './CliCopyCommandButton';
+import { CliLinkDemoPlayer } from './CliLinkDemoPlayer';
 
-export const CLI_HEADLINE = 'Jovie, for your agents.';
-export const CLI_SUBTITLE =
-  'Give any creator a Jovie profile from their Spotify link, then read public profile data. One package: CLI, MCP server, and agent skill. No account or API key.';
-export const CLI_PRIMARY_CTA_LABEL = 'Install the CLI';
+export {
+  CLI_HEADLINE,
+  CLI_LINK_COMMAND,
+  CLI_LINK_DEMO_INPUT,
+  CLI_PRIMARY_CTA_LABEL,
+  CLI_SUBTITLE,
+} from '@/data/cliLandingCopy';
 
 export const CLI_DOCUMENTED_COMMANDS = [
+  {
+    command: 'jovie link',
+    request:
+      'post /api/links with a catalog code or provider link (returns shortUrl and claimUrl)',
+  },
   {
     command: 'jovie profile create <spotify-artist-url>',
     request: 'POST /api/agents/profiles',
@@ -92,6 +108,11 @@ const profile = await fetchArtist('tim');`,
 
 const CLI_JOBS = [
   {
+    title: 'Make a smart link',
+    command: CLI_LINK_COMMAND,
+    body: 'Run with npx or after a global install. The CLI prints the short link and a claim URL.',
+  },
+  {
     title: 'Give a creator a profile',
     command: 'jovie profile create <spotify-artist-url>',
     body: 'Create a Jovie profile from a Spotify artist link. You get the profile URL and a claim link the creator opens to take ownership.',
@@ -141,11 +162,20 @@ export function CliLandingPage() {
           testId: 'cli-hero-developers',
         }}
         logos={false}
-        align='center'
+        align='left'
+        media={<CliLinkDemoPlayer />}
         testId='marketing-section-hero'
-        sectionVariant='centered-none'
+        sectionVariant='split-screenshot-right'
         sectionOwner='apps/web/components/marketing/CliLandingPage.tsx'
       />
+      <MarketingContainer width='page' className='pb-4'>
+        <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
+          <pre className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'>
+            <code>{CLI_LINK_COMMAND}</code>
+          </pre>
+          <CliCopyCommandButton command={CLI_LINK_COMMAND} />
+        </div>
+      </MarketingContainer>
 
       <section
         data-testid='marketing-section-content-prose'

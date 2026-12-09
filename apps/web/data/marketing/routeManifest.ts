@@ -1310,7 +1310,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/CliLandingPage.tsx',
         'hero',
-        'centered-none'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/CliLandingPage.tsx',
@@ -1333,7 +1333,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-5472 CLI landing page',
       notes:
-        'Canonical /cli uses MarketingHero centered-none, one article-body prose block, FAQPage schema via FaqSection, and MarketingFooterCta.',
+        'Canonical /cli uses MarketingHero split-screenshot-right with the jovie link terminal demo, one article-body prose block, FAQPage schema via FaqSection, and MarketingFooterCta.',
     },
     status: 'active',
     specVersion: '1.0.0',

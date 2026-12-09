@@ -7,6 +7,7 @@ import {
   CLI_DOCUMENTED_COMMANDS,
   CLI_FAQ_ITEMS,
   CLI_HEADLINE,
+  CLI_LINK_COMMAND,
   CLI_PRIMARY_CTA_LABEL,
   CLI_SUBTITLE,
   CliLandingPage,
@@ -43,8 +44,11 @@ describe('CLI landing page', () => {
     expect(screen.getByText(CLI_SUBTITLE)).toBeVisible();
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',
-      'centered-none'
+      'split-screenshot-right'
     );
+    expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
+    expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     expect(
       screen.getByTestId('marketing-section-content-prose')
     ).toHaveAttribute('data-marketing-variant', 'article-body');
@@ -64,6 +68,7 @@ describe('CLI landing page', () => {
     expect(pageText).toContain('No API key');
     expect(pageText).toContain('MCP server');
     expect(pageText).toContain('JSON output');
+    expect(pageText).toContain('Make a smart link');
     expect(pageText).toContain('Give a creator a profile');
     expect(pageText).toContain('Plug Jovie into an agent');
     expect(pageText).toContain('Get a profile');
@@ -120,7 +125,9 @@ describe('CLI landing page', () => {
     const route = readWebSource('app/(marketing)/cli/page.tsx');
 
     expect(source).toContain('MarketingHero');
-    expect(source).toContain("align='center'");
+    expect(source).toContain("align='left'");
+    expect(source).toContain('CliLinkDemoPlayer');
+    expect(source).toContain('CliCopyCommandButton');
     expect(source).toContain('logos={false}');
     expect(source).toContain("width='prose'");
     expect(source).toContain('FaqSection');
@@ -157,7 +164,7 @@ describe('CLI landing page', () => {
           : section.proposalId
       )
     ).toEqual([
-      'hero/centered-none',
+      'hero/split-screenshot-right',
       'content-prose/article-body',
       'faq/structured-data-list',
       'cta/final-single-claim',
@@ -176,6 +183,7 @@ describe('CLI landing page', () => {
       readFileSync(resolve(packageRoot, 'src', file), 'utf8');
     const cliSource = `${read('cli.ts')}\n${read('commands.ts')}`;
     const clientSource = read('client.ts');
+    const linkSource = read('link.ts');
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       const words = item.command
         .replace(/^jovie /, '')
@@ -187,8 +195,11 @@ describe('CLI landing page', () => {
           : `path: [${words.map(word => `'${word}'`).join(', ')}]`
       );
       const route = item.request.match(/^(?:GET|POST) (\S+)/)?.[1];
+      const apiSource = item.command.startsWith('jovie link')
+        ? linkSource
+        : clientSource;
       for (const part of route?.split(/\{\w+\}/) ?? []) {
-        expect(clientSource).toContain(part);
+        expect(apiSource).toContain(part);
       }
     }
     expect(cliSource).toContain('--base-url');
