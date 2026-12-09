@@ -213,7 +213,6 @@ export function LibraryShareDropCreator({
               copyShareUrl(createdShare.url).catch(() => {});
             }}
             aria-label='Copy Share Link'
-            className='h-7 shrink-0 gap-1 rounded-lg px-2 text-xs font-medium normal-case'
             data-testid='library-share-copy-button'
           >
             {copied ? (
@@ -245,7 +244,6 @@ export function LibraryShareDropCreator({
             setOpen(false);
             setSelectedIds(defaultSelectedIds);
           }}
-          className='mt-3 p-0 text-xs font-medium text-secondary-token normal-case hover:text-primary-token'
           data-testid='library-share-done-button'
         >
           Done
@@ -328,7 +326,7 @@ export function LibraryShareDropCreator({
             id='library-share-title'
             value={title}
             onChange={event => setTitle(event.target.value)}
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
+            className='mt-1 w-full'
           />
         </label>
         <div className='flex items-center gap-2 text-xs text-secondary-token'>
@@ -361,7 +359,7 @@ export function LibraryShareDropCreator({
             onChange={event => setMessage(event.target.value)}
             rows={3}
             disabled={!includeComment}
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token disabled:cursor-not-allowed'
+            className='mt-1 w-full'
             placeholder='Optional note for press or label review'
             data-testid='library-share-comment-input'
           />
@@ -377,7 +375,7 @@ export function LibraryShareDropCreator({
             onChange={event =>
               setLayout(event.target.value as 'grid' | 'list' | 'reel')
             }
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
+            className='mt-1 w-full'
             data-testid='library-share-layout-select'
           >
             <option value='grid'>Grid</option>
@@ -406,7 +404,7 @@ export function LibraryShareDropCreator({
             onChange={event =>
               setExpiryPreset(event.target.value as LibraryShareExpiryPreset)
             }
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
+            className='mt-1 w-full'
             data-testid='library-share-expiry-select'
           >
             <option value='never'>Never</option>
@@ -425,7 +423,7 @@ export function LibraryShareDropCreator({
             type='password'
             value={passphrase}
             onChange={event => setPassphrase(event.target.value)}
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
+            className='mt-1 w-full'
             placeholder='Optional passphrase'
             data-testid='library-share-passphrase-input'
             aria-describedby='library-share-passphrase-help'
