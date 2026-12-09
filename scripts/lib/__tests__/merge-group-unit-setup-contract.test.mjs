@@ -58,6 +58,7 @@ describe('merge-group unit shard setup', () => {
       'git cat-file -e "${MERGE_GROUP_BASE}^{commit}"'
     );
     const playwright = getStepBlock(units, 'Setup Playwright warm path');
+    expect(playwright).toContain("matrix.shard != 'packages/ui'");
     expect(playwright).toContain("github.event_name != 'merge_group'");
     const setup = getStepBlock(units, 'Setup Node.js and pnpm');
     expect(setup).toContain(
