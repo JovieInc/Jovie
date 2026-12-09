@@ -465,7 +465,7 @@ export function LeadTable({
         enableFiltering
         globalFilterFn={leadFilterFn}
         getRowId={row => row.id}
-        rowMode='dense'
+        rowMode='compact'
         skeletonRows={SKELETON_ROW_COUNT.TABLE}
         hasNextPage={hasNextPage}
         isFetchingNextPage={isFetchingNextPage}

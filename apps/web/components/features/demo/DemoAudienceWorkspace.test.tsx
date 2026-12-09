@@ -185,9 +185,9 @@ describe('DemoAudienceWorkspace certificate', () => {
       ).not.toBeInTheDocument();
       expect(screen.getByRole('table')).toHaveAttribute(
         'data-table-row-mode',
-        'list'
+        mode === 'contacts-loading' ? 'list' : 'compact'
       );
-      expect(screen.getByRole('table')).toHaveStyle('--table-row-height: 44px');
+      expect(screen.getByRole('table')).toHaveStyle('--table-row-height: 40px');
       if (mode === 'contacts-loading') {
         expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
           'Loading contacts'

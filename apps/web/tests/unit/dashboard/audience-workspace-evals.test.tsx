@@ -27,10 +27,12 @@ describe('Audience workspace evals on the Contacts page', () => {
     expect(
       screen.getByRole('tablist', { name: 'Audience Workspace' })
     ).toBeVisible();
-    // Primary 44px rows retain the people-row face skeleton (JOV-14412).
-    const table = document.querySelector('table[data-table-row-mode="list"]');
+    // Primary 40px rows retain the people-row face skeleton (JOV-14412).
+    const table = document.querySelector(
+      'table[data-table-row-mode="compact"]'
+    );
     expect(table).not.toBeNull();
-    expect(table?.querySelector('tbody tr')).toHaveStyle({ height: '44px' });
+    expect(table?.querySelector('tbody tr')).toHaveStyle({ height: '40px' });
     expect(
       document.querySelector('.system-b-table-skeleton-person-face')
     ).not.toBeNull();

@@ -192,7 +192,7 @@ describe('ShellReleaseRow title priority', () => {
 });
 
 describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
-  it('renders 44px rows, with art in one fixed square slot', async () => {
+  it('renders 40px rows, with art in one fixed square slot', async () => {
     const { SHELL_RELEASE_ART_SLOT_PX, SHELL_RELEASE_ROW_HEIGHT_PX } =
       await import('./shell-release-row-tokens');
     render(
@@ -205,11 +205,11 @@ describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
-    // The list mode owns the 44px row. The art retains its 32px slot.
+    // The canonical mode owns the 40px row. The art retains its 32px slot.
     expect(SHELL_RELEASE_ROW_HEIGHT_PX).toBe(11 * 4);
     expect(SHELL_RELEASE_ART_SLOT_PX).toBe(8 * 4);
     expect(row).toHaveClass('system-b-table-row-height');
-    expect(row).toHaveStyle('--table-row-height: 44px');
+    expect(row).toHaveStyle('--table-row-height: 40px');
     expect(row.className).not.toMatch(/(^|\s)h-8(\s|$)/);
 
     const slot = row.querySelector<HTMLElement>(

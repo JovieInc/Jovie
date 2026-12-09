@@ -86,12 +86,12 @@ const DateCell = memo(function DateCell({
   startTime: string | null;
 }) {
   return (
-    <div className='flex flex-col'>
-      <span className='font-caption text-primary-token'>
+    <div className='flex min-w-0 items-baseline gap-2'>
+      <span className='min-w-0 truncate font-caption text-primary-token'>
         {formatShortDate(startDate)}
       </span>
       {startTime && (
-        <span className='text-app text-tertiary-token'>{startTime}</span>
+        <span className='shrink-0 text-app text-tertiary-token'>{startTime}</span>
       )}
     </div>
   );
@@ -370,7 +370,7 @@ export function TourDatesTable({
       }
       enableVirtualization={tourDates.length >= 20}
       // Dense 32px only (DRI-21); stacked date/time truncates in-cell.
-      rowMode='dense'
+      rowMode='compact'
       className='text-app'
       caption='Tour dates'
       emptyState={

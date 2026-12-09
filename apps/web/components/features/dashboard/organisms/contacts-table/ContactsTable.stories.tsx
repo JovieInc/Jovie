@@ -60,7 +60,7 @@ export const Loading: Story = {
     const rows = canvasElement.querySelectorAll('tbody tr');
     await expect(rows).toHaveLength(20);
     for (const row of rows) {
-      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(40, 0);
     }
   },
 };
