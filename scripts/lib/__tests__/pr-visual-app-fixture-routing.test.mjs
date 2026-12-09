@@ -289,6 +289,7 @@ describe('app render fixture routing', () => {
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
         '/renders/surfaces/referral-link',
+        '/renders/surfaces/release-face-approvals',
         '/renders/surfaces/settings-connectors',
       ]);
     }

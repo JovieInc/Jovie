@@ -84,6 +84,8 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Internal system diagnostics retained for direct admin access outside founder navigation',
   '/app/ov/agent-runs/[id]':
     'Dynamic operator debug route reached from an agent run action',
+  '/app/releases/[releaseId]/faces':
+    'Artwork face review reached from the release row action menu',
   '/app/releases/[releaseId]/tasks':
     'Canonical dynamic workflow route reached from release actions',
   '/app/dashboard/releases/[releaseId]/downloads':

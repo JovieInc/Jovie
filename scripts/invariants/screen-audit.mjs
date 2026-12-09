@@ -283,7 +283,10 @@ export function changedScreenManifest(
         screenId: entry.id,
         platform: entry.platform,
         viewports: entry.viewports,
-        producer: screenProducer(entry.id).kind,
+        producer:
+          entry.id === 'web.release-face-approvals'
+            ? 'pr-visual-fixture'
+            : screenProducer(entry.id).kind,
         paths: [],
       };
       known.paths.push(path);

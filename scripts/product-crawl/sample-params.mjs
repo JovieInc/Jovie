@@ -14,6 +14,11 @@ import { ADMIN_BOUNCE, isAdminRoute } from './redirect-aliases.mjs';
 
 const WEB = 'apps/web';
 
+const releaseIdSample = {
+  signedIn: true,
+  missing: 'signed-in /app/releases shows no release for the crawl account',
+};
+
 // Every dynamic page route the crawl can sample, and what the receipt says
 // when it finds none. signedIn: the value is read from a signed-in page;
 // from: that page (SIGNED_IN_DISCOVERY), so a bounce off it is named.
@@ -85,24 +90,12 @@ export const SAMPLE_SOURCES = Object.freeze({
     missing:
       'signed-in /app/chats and /app/chat link no conversation for the crawl account',
   },
-  '/app/releases/[releaseId]/tasks': {
-    signedIn: true,
-    missing: 'signed-in /app/releases shows no release for the crawl account',
-  },
-  '/app/dashboard/releases/[releaseId]/tasks': {
-    signedIn: true,
-    missing: 'signed-in /app/releases shows no release for the crawl account',
-  },
-  '/app/dashboard/releases/[releaseId]/downloads': {
-    signedIn: true,
-    missing: 'signed-in /app/releases shows no release for the crawl account',
-  },
-  // lyrics-data.ts resolves the id as a recording, a legacy track, then a
-  // release, so a release id from /app/releases is a real lyrics target.
-  '/app/lyrics/[trackId]': {
-    signedIn: true,
-    missing: 'signed-in /app/releases shows no release for the crawl account',
-  },
+  '/app/releases/[releaseId]/faces': releaseIdSample,
+  '/app/releases/[releaseId]/tasks': releaseIdSample,
+  '/app/dashboard/releases/[releaseId]/tasks': releaseIdSample,
+  '/app/dashboard/releases/[releaseId]/downloads': releaseIdSample,
+  // The lyrics loader falls back to a release ID.
+  '/app/lyrics/[trackId]': releaseIdSample,
   '/app/admin/agent-runs/[id]': {
     signedIn: true,
     from: '/app/admin/agent-runs',
@@ -356,6 +349,7 @@ export function playlistTags(page) {
 }
 
 const RELEASE_ID_TARGETS = [
+  id => `/app/releases/${id}/faces`,
   id => `/app/releases/${id}/tasks`,
   id => `/app/dashboard/releases/${id}/tasks`,
   id => `/app/dashboard/releases/${id}/downloads`,

@@ -43,12 +43,13 @@ const { mockUseDspMatchesQuery, mockUsePlanGate, navigationState, testState } =
     })),
     navigationState: {
       searchParams: new URLSearchParams(),
+      push: vi.fn(),
     },
   }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
-    push: vi.fn(),
+    push: navigationState.push,
     replace: vi.fn(),
     refresh: vi.fn(),
     back: vi.fn(),
@@ -451,6 +452,24 @@ beforeEach(() => {
 });
 
 describe('ShellReleasesView', () => {
+  it('opens face approvals for the selected release from its action menu', async () => {
+    testState.realActionMenu = true;
+    const user = userEvent.setup();
+    renderShell([fakeRelease({ id: 'r1', title: 'Lost in the Light' })], {
+      spotifyConnected: true,
+    });
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Release actions for Lost in the Light',
+      })
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Face Approvals' }));
+
+    expect(navigationState.push).toHaveBeenLastCalledWith(
+      '/app/releases/r1/faces'
+    );
+  });
+
   it('preserves an open row menu and focus when import completion starts eligibility loading', async () => {
     testState.realActionMenu = true;
     const user = userEvent.setup();

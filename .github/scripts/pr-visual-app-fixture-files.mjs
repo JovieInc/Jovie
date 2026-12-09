@@ -39,6 +39,17 @@ export const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
 // The fixture composes the route's section, loaded row and reserved row.
+export const RELEASE_FACE_APPROVALS_CAPTURE_ROUTE =
+  '/renders/surfaces/release-face-approvals';
+export const RELEASE_FACE_APPROVALS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewForm.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.stories.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/FaceReviewPanel.tsx',
+  'apps/web/app/app/(shell)/releases/[releaseId]/faces/page.tsx',
+  'apps/web/lib/releases/face-review.server.ts',
+  'apps/web/lib/releases/face-review.ts',
+  'apps/web/lib/screen-cert/ReleaseFaceApprovalsRenderFixture.tsx',
+]);
 export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx',
   'apps/web/app/app/(shell)/settings/referral/ReferralLinkRow.tsx',
@@ -68,3 +79,16 @@ export const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/release-tasks/types.ts',
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
+
+export const APP_FIXTURE_SHARED_ROUTES = [
+  '/renders/surfaces/chat-tool-result',
+  '/renders/surfaces/home-survey',
+  '/renders/surfaces/library-catalog',
+  '/renders/surfaces/library-documents',
+  '/renders/surfaces/library-work',
+  '/renders/surfaces/metadata-agent',
+  '/renders/surfaces/presence-connections',
+  '/renders/surfaces/referral-link',
+  RELEASE_FACE_APPROVALS_CAPTURE_ROUTE,
+  '/renders/surfaces/settings-connectors',
+];
