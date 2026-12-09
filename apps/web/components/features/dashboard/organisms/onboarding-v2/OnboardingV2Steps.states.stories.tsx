@@ -31,6 +31,14 @@ const artists: SpotifyArtistResult[] = [
   },
 ];
 
+// `submit` is a nested slice of the step context, so a connecting state has to
+// be layered on rather than passed as a flat override.
+function withConnecting(
+  ctx: ReturnType<typeof createStepContext>
+): ReturnType<typeof createStepContext> {
+  return { ...ctx, submit: { ...ctx.submit, isConnecting: true } };
+}
+
 const meta = {
   title: 'Features/Dashboard/Onboarding/OnboardingV2Steps/States',
   component: OnboardingV2StepContent,
@@ -45,10 +53,7 @@ type Story = StoryObj<typeof meta>;
 /** Loading: the Spotify import is running in the background. */
 export const LoadingImport: Story = {
   args: {
-    ctx: createStepContext({
-      currentStep: 'artist-confirm',
-      isConnecting: true,
-    }),
+    ctx: withConnecting(createStepContext({ currentStep: 'artist-confirm' })),
   },
 };
 
