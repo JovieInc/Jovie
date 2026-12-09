@@ -315,6 +315,12 @@ describe('ProfileMobileNotificationsFlow interaction', () => {
         resendCooldownEnd={0}
         isResending={false}
         isCountryOpen={false}
+        contentPrefs={{
+          newMusic: true,
+          tourDates: true,
+          merch: false,
+          general: true,
+        }}
         onClose={vi.fn()}
         onBack={vi.fn()}
         onChannelChange={vi.fn()}

@@ -48,6 +48,7 @@ const release = {
   title: 'Never Say A Word',
   slug: 'never-say-a-word',
   artworkUrl: '/art.jpg',
+  previewUrl: '/preview.mp3',
 };
 
 function renderCard(
