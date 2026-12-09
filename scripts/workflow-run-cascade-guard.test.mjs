@@ -9,9 +9,11 @@ import {
   workflowRunHasRefFilter,
 } from './workflow-run-cascade-guard.mjs';
 
-test('workflowRunHasRefFilter accepts branch and path filters', () => {
+test('workflowRunHasRefFilter requires a non-empty branch filter', () => {
   assert.equal(workflowRunHasRefFilter({ workflows: ['CI'] }), false);
   assert.equal(workflowRunHasRefFilter({ branches: ['main'] }), true);
+  assert.equal(workflowRunHasRefFilter({ branches: [] }), false);
+  assert.equal(workflowRunHasRefFilter({ paths: ['src/**'] }), false);
   assert.equal(workflowRunHasRefFilter({ 'branches-ignore': ['main'] }), true);
 });
 

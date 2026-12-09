@@ -197,16 +197,16 @@ test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', (
   assert.ok(block, 'workflow_run subscription list exists');
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['Main Health', 'CI']
+    ['Main Health']
   );
-  assert.match(text, /branches: \[main, 'gh-readonly-queue\/\*\*'\]/);
+  assert.match(text, /branches: \[main\]/);
   assert.match(
     text,
     /repository_dispatch:\n    types: \[clock_main_red_eject\]/
   );
   assert.match(
     text,
-    /github\.event\.workflow_run\.event == 'merge_group' &&\s+github\.event\.workflow_run\.conclusion == 'failure'/
+    /"\$EVENT" == repository_dispatch \|\| "\$WAKE_NAME" == "Main Health"[^\n]*\n[^]*?event=merge_group[^]*?emit true red-groups/
   );
   assert.match(
     text,

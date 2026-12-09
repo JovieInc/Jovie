@@ -1,5 +1,5 @@
 name: Main Red Eject
-# github-token-budget: 6 calls/run - gate job reads the newest merge-group runs on a Main Health wake (one REST), open main-red reverts on a green Main Health wake (one REST), the queue head (one GraphQL) and its merge-group check runs (up to three pages); the eject job uses the app token and touches github.token only as the quota-exhausted failover and failure alert
+# github-token-budget: 6 calls/run - gate job reads the newest merge-group runs on Gem clock and Main Health wakes (one REST), open main-red reverts on a green Main Health wake (one REST), the queue head (one GraphQL) and its merge-group check runs (up to three pages); the eject job uses the app token and touches github.token only as the quota-exhausted failover and failure alert
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
@@ -20,13 +20,10 @@ name: Main Red Eject
 
 on:
   workflow_run:
-    workflows: ['Main Health', 'CI']
+    workflows: ['Main Health']
     types: [completed]
-    # Main Health only completes on main; merge-group CI only completes on
-    # gh-readonly-queue/** refs. Feature-branch and main push CI completions
-    # were all-skipped bookkeeping (~40k+ runs/mo, JOV-17168).
-    branches: [main, 'gh-readonly-queue/**']
-  # Queue-head dwell is time-based and can expire without a workflow completion.
+    branches: [main]
+  # Gem reconciles merge-group failures and queue-head dwell on its existing clock.
   repository_dispatch:
     types: [clock_main_red_eject]
   pull_request_target:
@@ -52,24 +49,16 @@ on:
 permissions: {}
 
 concurrency:
-  # Skipped CI wakes must not replace a pending recovery run in the shared group.
-  group: >-
-    ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' &&
-        (github.event.workflow_run.event != 'merge_group' || github.event.workflow_run.conclusion != 'failure') &&
-        format('main-red-eject-skipped-{0}', github.run_id) || 'main-red-eject' }}
+  group: main-red-eject
   cancel-in-progress: false
 
 env:
   MAIN_RED_EJECT_MODE: ${{ vars.MAIN_RED_EJECT_MODE || 'apply' }}
 
 jobs:
-  # Only merge-group failures and Main Health verdicts need immediate CI evidence.
-  # The lanes clock checks the queue head even when CI and Main Health are quiet.
-  # An empty queue is not a healthy main: on 2026-11-10 every group failed for 8 h, the
-  # entries were all ejected, and this gate logged "empty-queue" (job 130218635506). So a
-  # Main Health wake (every push, and the lanes doctor's hourly dispatch when nothing is
-  # pushed) also reads the three newest decided merge groups; all red runs the ejector's
-  # attribution even with nothing queued.
+  # Keep Main Health revert and cleanup immediate. The Gem clock also checks for
+  # repeated merge-group failures, even when the native queue already ejected
+  # every entry and no new commit has reached main.
   # The gate fails open: an API error runs the ejector.
   gate:
     name: Gate no-op wakes
@@ -78,10 +67,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
        github.event_name == 'repository_dispatch' ||
        (github.event_name == 'workflow_run' &&
-        ((github.event.workflow_run.name == 'Main Health' &&
-          contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
-         (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'merge_group' &&
-          github.event.workflow_run.conclusion == 'failure'))))
+        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -114,7 +100,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           WAKE_NAME: ${{ github.event.workflow_run.name }}
-          WAKE_EVENT: ${{ github.event.workflow_run.event }}
           WAKE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           MANUAL_COMMAND: ${{ inputs.command || 'plan' }}
           MANUAL_PR: ${{ inputs.pr }}
@@ -136,7 +121,7 @@ jobs:
             printf 'command=%s\n' "$MANUAL_COMMAND" >> "$GITHUB_OUTPUT"
             emit true dispatch
           fi
-          if [[ "$WAKE_CONCLUSION" == failure && ( "$WAKE_NAME" == "Main Health" || "$WAKE_EVENT" == merge_group ) ]]; then
+          if [[ "$WAKE_NAME" == "Main Health" && "$WAKE_CONCLUSION" == failure ]]; then
             emit true red-evidence
           fi
           if [[ "$WAKE_NAME" == "Main Health" && "$WAKE_CONCLUSION" == success ]]; then
@@ -145,9 +130,11 @@ jobs:
               --jq 'length') || emit true revert-read-failed
             [[ "$open" != 0 ]] && emit true open-main-red-revert
           fi
-          if [[ "$WAKE_NAME" == "Main Health" ]]; then
-            red=$(node packages/api-client/cli.ts gh --priority poll -- api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?event=merge_group&status=completed&per_page=20" \
-              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure" or .conclusion == "timed_out")][0:3] | length == 3 and all(.conclusion != "success")') || emit true group-read-failed
+          if [[ "$EVENT" == repository_dispatch || "$WAKE_NAME" == "Main Health" ]]; then
+            # Match the attribution planner's cheap gate. If a full page still
+            # has fewer than eight decided runs, let the planner paginate.
+            red=$(node packages/api-client/cli.ts gh --priority poll -- api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?event=merge_group&status=completed&per_page=100" \
+              --jq '.workflow_runs | length as $count | [.[] | .conclusion | select(. != "cancelled" and . != "skipped")][0:8] | ($count == 100 and length < 8) or (.[0:2] == ["failure","failure"]) or (map(select(. == "failure")) | length >= 3)') || emit true group-read-failed
             [[ "$red" == true ]] && emit true red-groups
           fi
           # shellcheck disable=SC2016
@@ -234,7 +221,7 @@ jobs:
         if: >-
           ${{ (success() || steps.revert-first.outcome == 'failure') && (needs.gate.outputs.command == 'plan' || needs.gate.outputs.command == 'apply' ||
           (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
-          (github.event.workflow_run.event == 'merge_group' || github.event.workflow_run.name == 'Main Health')) ||
+          github.event.workflow_run.name == 'Main Health') ||
           contains(fromJSON('["red-groups","group-read-failed"]'), needs.gate.outputs.reason)) }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

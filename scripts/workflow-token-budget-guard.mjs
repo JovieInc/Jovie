@@ -22,10 +22,6 @@ import {
   liveRegistryIds,
   loadAllowlist,
 } from './schedule-trigger-guard.mjs';
-import {
-  evaluateViolations as evaluateWorkflowRunViolations,
-  loadAllowlist as loadWorkflowRunAllowlist,
-} from './workflow-run-cascade-guard.mjs';
 
 export function main(argv = process.argv.slice(2), root = process.cwd()) {
   const { found, declared } = scanRepo(root);
@@ -71,20 +67,6 @@ export function main(argv = process.argv.slice(2), root = process.cwd()) {
         // success path was silent, indistinguishable from a skip).
         process.stdout.write(
           `schedule-trigger-guard: base ${base.slice(0, 10)}, ${added.size} changed file(s) with additions scanned, ok\n`
-        );
-      }
-      const workflowRunErrors = evaluateWorkflowRunViolations({
-        added,
-        allowlist: loadWorkflowRunAllowlist(root),
-        registryIds: liveRegistryIds(root),
-        root,
-      });
-      for (const error of workflowRunErrors)
-        process.stderr.write(`workflow-run-cascade-guard: ${error}\n`);
-      if (workflowRunErrors.length) scheduleFailed = true;
-      if (!scheduleFailed && workflowRunErrors.length === 0) {
-        process.stdout.write(
-          `workflow-run-cascade-guard: base ${base.slice(0, 10)}, ${added.size} changed file(s) with additions scanned, ok\n`
         );
       }
     }

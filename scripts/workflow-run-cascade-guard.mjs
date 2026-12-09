@@ -4,12 +4,12 @@
  *
  * Trigger hygiene (docs/ci/trigger-hygiene.md, JOV-17168): a `workflow_run`
  * consumer that listens on every ref multiplies hosted runs (~1 min minimum
- * each when any job boots). GitHub can filter at `on:` with branches,
- * branches-ignore, paths, or paths-ignore so non-matching completions never
+ * each when any job boots). GitHub can filter at `on:` with branches or
+ * branches-ignore so non-matching completions never
  * create a run.
  *
  * This guard fails when a PR ADDS an unscoped `workflow_run:` block to a
- * workflow file. Grandfathered listeners are listed in
+ * workflow file. Explicit exceptions are listed in
  * canon/workflow-run-filter-allowlist.json with a justification and a live
  * automation-registry id.
  */
@@ -28,19 +28,21 @@ import {
 export const ALLOWLIST_PATH = 'canon/workflow-run-filter-allowlist.json';
 export const ALLOWLIST_SCHEMA = 'jovie-workflow-run-filter-allowlist/v1';
 
-const FILTER_KEYS = ['branches', 'branches-ignore', 'paths', 'paths-ignore'];
+const FILTER_KEYS = ['branches', 'branches-ignore'];
 
 /** @param {unknown} config */
 export function workflowRunHasRefFilter(config) {
   if (!config || typeof config !== 'object') return false;
   return FILTER_KEYS.some(
-    key => config[key] !== undefined && config[key] !== null
+    key =>
+      Array.isArray(config[key]) &&
+      config[key].some(pattern => typeof pattern === 'string' && pattern.trim())
   );
 }
 
 /**
  * @param {string} text workflow YAML
- * @returns {string[]} event names that have workflow_run without ref/path filters
+ * @returns {string[]} event names that have workflow_run without branch filters
  */
 export function unfilteredWorkflowRunTriggers(text) {
   const triggers = workflowTriggers(text);
@@ -105,12 +107,12 @@ export function evaluateViolations({
   for (const [file, lines] of added) {
     if (!WORKFLOW_SCOPE.test(file)) continue;
     const codeLines = lines.filter(line => !isCommentLine(line));
-    const addsWorkflowRun = codeLines.some(line =>
-      /^\s*workflow_run:\s*$/.test(line)
-    );
     if (
-      !addsWorkflowRun &&
-      !codeLines.some(line => line.includes('workflow_run:'))
+      !codeLines.some(line =>
+        /^\s*['"]?workflow_run['"]?\s*:|^\s*-\s*['"]?workflow_run['"]?\s*(?:#.*)?$|^['"]?on['"]?\s*:.*\bworkflow_run\b/.test(
+          line
+        )
+      )
     ) {
       continue;
     }
@@ -121,13 +123,13 @@ export function evaluateViolations({
     if (unfiltered.length === 0) continue;
     if (allowlisted.has(file)) continue;
     errors.push(
-      `${file}: workflow_run listener lacks branches, branches-ignore, paths, or paths-ignore (JOV-17168 / docs/ci/trigger-hygiene.md). Narrow at on: or add ${ALLOWLIST_PATH} with a live registry id.`
+      `${file}: workflow_run listener lacks a non-empty branches or branches-ignore filter (JOV-17168 / docs/ci/trigger-hygiene.md). Narrow at on: or add ${ALLOWLIST_PATH} with a live registry id.`
     );
   }
   return errors;
 }
 
-export function main(argv = process.argv.slice(2), root = process.cwd()) {
+export function main(root = process.cwd()) {
   const base = diffBase(root);
   if (!base) {
     process.stdout.write(
