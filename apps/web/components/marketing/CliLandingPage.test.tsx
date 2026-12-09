@@ -35,7 +35,7 @@ describe('CliLandingPage certificate', () => {
       expect(screen.getAllByText(command)).toHaveLength(1);
     }
     expect(
-      screen.getByRole('region', { name: 'Make a smart link command' })
+      screen.getByRole('region', { name: 'Make A Smart Link Command' })
     ).toHaveAttribute('tabindex', '0');
     const reference = screen.getByRole('region', { name: 'CLI Reference' });
     expect(

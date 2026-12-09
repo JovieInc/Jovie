@@ -14,8 +14,7 @@ import {
   CLI_SUBTITLE,
 } from '@/data/cliLandingCopy';
 import { CLI_WORKFLOWS_INTRO } from '@/data/marketing/cliLandingCopy';
-import { CliCopyCommandButton } from './CliCopyCommandButton';
-import { CliLinkDemoPlayer } from './CliLinkDemoPlayer';
+import { CliCopyCommandButton, CliLinkDemoPlayer } from './CliLinkDemoPlayer';
 
 export {
   CLI_HEADLINE,
@@ -166,12 +165,17 @@ export function CliLandingPage() {
       />
       <MarketingContainer width='page' className='pb-4'>
         <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
-          <pre
-            className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
+          <section
+            className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            aria-label='Make A Smart Link Command'
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: long commands scroll sideways on narrow screens and need a keyboard entry point
+            tabIndex={0}
             data-testid='cli-hero-command'
           >
-            <code>{CLI_LINK_COMMAND}</code>
-          </pre>
+            <pre>
+              <code>{CLI_LINK_COMMAND}</code>
+            </pre>
+          </section>
           <CliCopyCommandButton command={CLI_LINK_COMMAND} />
         </div>
       </MarketingContainer>
