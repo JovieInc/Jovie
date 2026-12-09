@@ -53,6 +53,16 @@ describe('registered claims', () => {
     );
   });
 
+  it('says no card is needed to start unless the trial takes one', () => {
+    expect(claim('signup.no_card')).toBe('No credit card needed.');
+    expect(claim('signup.no_card', trialOff)).toBe('No credit card needed.');
+    const cardTrial = {
+      ...OFFER,
+      trial: { ...OFFER.trial, requiresCard: true },
+    } as unknown as Offer;
+    expect(claim('signup.no_card', cardTrial)).toBeNull();
+  });
+
   it('every rendered claim passes the forbidden-shape check', () => {
     for (const c of allClaims()) {
       expect(forbiddenShapeViolations(c.text), c.id).toEqual([]);
