@@ -211,6 +211,17 @@
     "bodySha256": "2dedaed2bfafbe141370cff2c47be86a15e1cc1bf40346c9e56a9f13f30f659e"
   },
   {
+    "file": ".claude/rules/serverless-bundle.md",
+    "paths": [
+      "apps/web/**",
+      "packages/**",
+      "**/vercel.json",
+      "**/next.config.*",
+      ".github/scripts/check-vercel-function-size.*"
+    ],
+    "bodySha256": "38726a3c1bca6e0fa2b4b10b55108d7926cb9b084634eecde6e635127f2a5621"
+  },
+  {
     "file": ".claude/rules/source-of-truth.md",
     "paths": [
       "canon/sources-of-truth.json",
