@@ -54,3 +54,19 @@ describe('ProfileMediaCard', () => {
     );
   });
 });
+
+describe('ProfileMediaCard action chrome', () => {
+  it('renders its action with the canonical Button contract', () => {
+    render(
+      <ProfileMediaCard
+        eyebrow='New release'
+        title='The Deep End'
+        imageAlt='The Deep End artwork'
+        action={{ label: 'Listen now', onClick: () => undefined, icon: 'Play' }}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: /Listen now/i });
+    expect(action).toHaveClass('relative', 'inline-flex', 'rounded-full');
+  });
+});

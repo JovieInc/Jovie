@@ -161,18 +161,23 @@ function main(argv) {
     catalog: loadCatalog({ root }),
     cases: loadCases({ root }),
   });
+  const method = 'TF-IDF description tripwire';
   if (argv.includes('--json')) {
-    process.stdout.write(`${JSON.stringify({ results, misses }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ method, results, misses }, null, 2)}\n`
+    );
+    process.exitCode = misses.length ? 1 : 0;
+    return;
   }
   const passed = results.reduce((sum, r) => sum + r.passed, 0);
   const total = results.reduce((sum, r) => sum + r.total, 0);
   if (misses.length === 0) {
     console.log(
-      `[skill-evals] routing clean: ${passed}/${total} prompts across ${results.length} skills`
+      `[skill-evals] ${method} clean: ${passed}/${total} prompts across ${results.length} skills`
     );
     return;
   }
-  console.error(`[skill-evals] routing misses (${passed}/${total} passed):`);
+  console.error(`[skill-evals] ${method} misses (${passed}/${total} passed):`);
   for (const line of misses) console.error(`  - ${line}`);
   console.error(
     '  Fix the skill description so it names what the prompt asks for, or move the prompt to the skill that should win.'

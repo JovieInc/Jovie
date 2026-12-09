@@ -2,6 +2,10 @@ import Link from 'next/link';
 import { MarketingContainer } from '@/components/marketing';
 import { APP_ROUTES } from '@/constants/routes';
 import type { Listing } from '@/lib/agent-distribution/listing';
+import {
+  MARKETPLACE_OFFERS,
+  MARKETPLACE_OFFERS_PATH,
+} from '@/lib/agent-distribution/offers';
 
 export interface AgentDocsTool {
   readonly name: string;
@@ -58,6 +62,26 @@ export function AgentConnectorDocs({
         </p>
 
         <div className='mt-16 space-y-16'>
+          <section aria-labelledby='marketplace-listings'>
+            <h2 id='marketplace-listings' className={H2}>
+              Marketplace Listings
+            </h2>
+            <p className={BODY}>
+              Listing packages are prepared. Availability in each marketplace
+              depends on the provider.
+            </p>
+            <ul className='mt-4 list-disc space-y-2 pl-5 text-base text-secondary-token'>
+              {MARKETPLACE_OFFERS.listings.map(({ platform }) => (
+                <li key={platform}>{platform}</li>
+              ))}
+            </ul>
+            <p className={BODY}>
+              <a href={MARKETPLACE_OFFERS_PATH} className='underline'>
+                Marketplace offer metadata (JSON)
+              </a>
+            </p>
+          </section>
+
           <section aria-labelledby='agent-docs-connect'>
             <h2 id='agent-docs-connect' className={H2}>
               {page.connectHeading}

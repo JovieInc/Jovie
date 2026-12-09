@@ -11,6 +11,9 @@ const attempts = planRuns({ maxRuns }).runs / 2;
 const passing = {
   schema: RECEIPT_SCHEMA,
   verdict: 'earns-its-place',
+  skill: 'fixture',
+  ranAt: '2026-12-01T00:00:00.000Z',
+  head: 'first',
   results: Array.from({ length: attempts }, () => ({
     with: { pass: true },
     without: { pass: false },
@@ -23,11 +26,29 @@ test('the workflow distinguishes execution, recovery, and incomplete runs', t =>
   const input = join(dir, 'receipts.json');
   const output = join(dir, 'output');
   const summary = join(dir, 'summary');
+  const priorHistory = join(dir, 'prior-history.json');
+  const history = join(dir, 'history.json');
   const cases = [
     { step: 'success', receipt: passing, outcome: 'executed', qualified: true },
     {
+      step: 'success',
+      receipt: {
+        ...passing,
+        ranAt: '2026-12-08T00:00:00.000Z',
+        head: 'second',
+        verdict: 'inconclusive',
+      },
+      outcome: 'executed',
+      qualified: false,
+    },
+    {
       step: 'failure',
-      receipt: { ...passing, verdict: 'no-lift' },
+      receipt: {
+        ...passing,
+        ranAt: '2026-12-15T00:00:00.000Z',
+        head: 'third',
+        verdict: 'no-lift',
+      },
       outcome: 'executed',
       qualified: false,
     },
@@ -49,6 +70,8 @@ test('the workflow distinguishes execution, recovery, and incomplete runs', t =>
         'verify',
         input,
         join(dir, 'outcome.json'),
+        priorHistory,
+        history,
       ],
       {
         encoding: 'utf8',
@@ -62,10 +85,28 @@ test('the workflow distinguishes execution, recovery, and incomplete runs', t =>
         },
       }
     );
-    assert.equal(child.status, qualified ? 0 : 1, child.stderr);
+    assert.equal(
+      child.status,
+      qualified || receipt.verdict === 'inconclusive' ? 0 : 1,
+      child.stderr
+    );
+    if (outcome === 'executed') {
+      const saved = readFileSync(history, 'utf8');
+      assert.equal(
+        JSON.parse(saved).skills.fixture.at(-1).verdict,
+        receipt.verdict
+      );
+      writeFileSync(priorHistory, saved);
+    }
     assert.equal(
       readFileSync(output, 'utf8'),
       `outcome=${outcome}\nremediation_qualified=${qualified}\n`
     );
   }
+  assert.deepEqual(
+    JSON.parse(readFileSync(history, 'utf8')).skills.fixture.map(
+      row => row.verdict
+    ),
+    ['earns-its-place', 'inconclusive', 'no-lift']
+  );
 });

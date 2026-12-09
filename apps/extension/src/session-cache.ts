@@ -2,7 +2,10 @@ import type { ExtensionSummaryResponse } from '@jovie/extension-contracts';
 
 const ACTIVE_SUBJECT_KEY = 'extensionActiveSubject';
 const LEGACY_FLAGS_CACHE_KEY = 'extensionFlagsCache';
-const SUMMARY_CACHE_PREFIX = 'extensionSummaryCache:';
+const LEGACY_PREFIX = 'extensionSummaryCache:';
+const SUMMARY_CACHE_PREFIX = 'extensionSummaryCache:v2:';
+const CACHE_TTL_MS = 5 * 60_000;
+const MAX_CACHE_ENTRIES = 50;
 
 export interface ExtensionStorageArea {
   get(
@@ -12,76 +15,88 @@ export interface ExtensionStorageArea {
   remove(keys: string | string[]): Promise<void>;
 }
 
+interface SummaryScope {
+  readonly origin: string;
+  readonly subject: string;
+  readonly tabUrl: string;
+}
+
 interface CachedSummary {
-  readonly version: 1;
+  readonly version: 2;
   readonly subject: string;
   readonly tabKey: string;
   readonly payload: ExtensionSummaryResponse;
   readonly cachedAt: number;
 }
 
-export function getSummaryCacheKey(subject: string, tabUrl: string | null) {
-  if (!subject || !tabUrl) return null;
+function originPrefix(origin: string) {
+  return `${SUMMARY_CACHE_PREFIX}${encodeURIComponent(origin)}:`;
+}
 
-  return `${SUMMARY_CACHE_PREFIX}${encodeURIComponent(subject)}:${encodeURIComponent(
+function getSummaryCacheKey({ origin, subject, tabUrl }: SummaryScope) {
+  return `${originPrefix(origin)}${encodeURIComponent(subject)}:${encodeURIComponent(
     tabUrl
   )}`;
 }
 
-export async function clearExtensionSessionCache(
-  storage: ExtensionStorageArea | undefined
-) {
-  if (!storage) return;
-
-  const values = await storage.get(null);
-  const accountBoundKeys = Object.keys(values).filter(
-    key =>
-      key === ACTIVE_SUBJECT_KEY ||
-      key === LEGACY_FLAGS_CACHE_KEY ||
-      key.startsWith(SUMMARY_CACHE_PREFIX)
+function isFresh(cachedAt: unknown): cachedAt is number {
+  const now = Date.now();
+  return (
+    typeof cachedAt === 'number' &&
+    cachedAt <= now &&
+    now - cachedAt < CACHE_TTL_MS
   );
+}
 
-  if (accountBoundKeys.length > 0) {
-    await storage.remove(accountBoundKeys);
-  }
+function updateCache(update: () => Promise<void>) {
+  return navigator.locks?.request(SUMMARY_CACHE_PREFIX, update) ?? update();
 }
 
 export async function activateExtensionSessionCache(
   storage: ExtensionStorageArea | undefined,
-  subject: string
+  origin: string,
+  subject: string | null
 ) {
   if (!storage) return;
 
-  const values = await storage.get(ACTIVE_SUBJECT_KEY);
-  const activeSubject = values[ACTIVE_SUBJECT_KEY];
-
-  if (activeSubject !== subject) {
-    await clearExtensionSessionCache(storage);
-  }
-
-  await storage.set({ [ACTIVE_SUBJECT_KEY]: subject });
+  await updateCache(async () => {
+    const values = await storage.get(null);
+    const originKey = originPrefix(origin);
+    const subjectKey =
+      subject === null ? null : `${originKey}${encodeURIComponent(subject)}:`;
+    const accountBoundKeys = Object.keys(values).filter(
+      key =>
+        key === ACTIVE_SUBJECT_KEY ||
+        key === LEGACY_FLAGS_CACHE_KEY ||
+        (key.startsWith(LEGACY_PREFIX) &&
+          !key.startsWith(SUMMARY_CACHE_PREFIX)) ||
+        (key.startsWith(originKey) &&
+          (!subjectKey || !key.startsWith(subjectKey)))
+    );
+    if (accountBoundKeys.length > 0) {
+      await storage.remove(accountBoundKeys);
+    }
+  });
 }
 
 export async function readCachedSummary(
   storage: ExtensionStorageArea | undefined,
-  subject: string,
-  tabUrl: string | null
+  scope: SummaryScope
 ) {
-  const cacheKey = getSummaryCacheKey(subject, tabUrl);
-  if (!storage || !cacheKey) return null;
-
+  if (!storage) return null;
+  const { subject } = scope;
+  const cacheKey = getSummaryCacheKey(scope);
   const values = await storage.get(cacheKey);
   const cached = values[cacheKey];
   if (!cached || typeof cached !== 'object') return null;
 
   const parsed = cached as Partial<CachedSummary>;
   if (
-    parsed.version !== 1 ||
+    parsed.version !== 2 ||
     parsed.subject !== subject ||
     parsed.tabKey !== cacheKey ||
-    !parsed.payload ||
-    typeof parsed.payload !== 'object' ||
-    parsed.payload.subject !== subject
+    parsed.payload?.subject !== subject ||
+    !isFresh(parsed.cachedAt)
   ) {
     return null;
   }
@@ -91,23 +106,43 @@ export async function readCachedSummary(
 
 export async function writeCachedSummary(
   storage: ExtensionStorageArea | undefined,
-  subject: string,
-  tabUrl: string | null,
+  scope: SummaryScope,
   payload: ExtensionSummaryResponse
 ) {
-  const cacheKey = getSummaryCacheKey(subject, tabUrl);
-  if (!storage || !cacheKey) return;
+  if (!storage) return;
+  const { subject } = scope;
+  const cacheKey = getSummaryCacheKey(scope);
   if (payload.subject !== subject) {
     throw new Error('Cannot cache a summary for a different subject.');
   }
 
   const value: CachedSummary = {
-    version: 1,
+    version: 2,
     subject,
     tabKey: cacheKey,
     payload,
     cachedAt: Date.now(),
   };
 
-  await storage.set({ [cacheKey]: value });
+  await updateCache(async () => {
+    const entries = Object.entries(await storage.get(null))
+      .filter(
+        ([key]) => key.startsWith(SUMMARY_CACHE_PREFIX) && key !== cacheKey
+      )
+      .map(([key, cached]) => ({
+        key,
+        cachedAt: (cached as CachedSummary | null)?.cachedAt ?? 0,
+      }));
+    const newest = entries
+      .reverse()
+      .filter(entry => isFresh(entry.cachedAt))
+      .sort((a, b) => b.cachedAt - a.cachedAt)
+      .slice(0, MAX_CACHE_ENTRIES - 1);
+    const keep = new Set(newest.map(entry => entry.key));
+    const evicted = entries
+      .filter(entry => !keep.has(entry.key))
+      .map(entry => entry.key);
+    if (evicted.length) await storage.remove(evicted);
+    await storage.set({ [cacheKey]: value });
+  });
 }
