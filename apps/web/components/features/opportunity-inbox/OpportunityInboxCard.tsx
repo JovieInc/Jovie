@@ -192,7 +192,6 @@ export function OpportunityInboxCard({
         </label>
         <HostDrawnTextarea
           id={commentFieldId}
-          className='system-b-opportunity-inbox-comment-input'
           rows={2}
           value={comment}
           disabled={isBusy}
