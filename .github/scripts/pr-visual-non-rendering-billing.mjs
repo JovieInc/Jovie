@@ -35,6 +35,10 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  'apps/web/app/api/webhooks/stripe-connect/route.ts',
+  'apps/web/app/api/webhooks/stripe-merch/route.ts',
+  'apps/web/app/api/webhooks/stripe-tips/route.ts',
+  'apps/web/lib/stripe/webhooks/ingress.ts',
   // Checkout creation and subscription cancellation return JSON; exact-origin
   // selection validates URLs. Their route and origin suites prove behavior,
   // with no rendered markup.
