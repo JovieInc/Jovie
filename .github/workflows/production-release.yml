@@ -1231,6 +1231,12 @@ jobs:
           if ! node .github/scripts/materialize-vercel-static.mjs; then
             fail_stage "Production static asset materialization failed." production_artifact_failed
           fi
+          # Vercel only reports an oversize function as `status ● Error` on
+          # the built deployment, after this job has spent a full build
+          # (JOV-7973). Fail here, before the deploy, on the artifact itself.
+          if ! node .github/scripts/check-vercel-function-size.mjs --require; then
+            fail_stage "A serverless function reached Vercel's 250 MB limit." function_size_exceeded
+          fi
           # Source maps are for Sentry upload only; never publish them.
           if find .vercel/output/static -name '*.map' -print -quit | grep -q .; then
             fail_stage "Source maps leaked into the public static output." production_artifact_failed
