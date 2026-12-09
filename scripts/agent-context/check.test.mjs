@@ -262,7 +262,9 @@ test('all scoped rule bodies survive and native paths route representative tasks
   assert.ok(
     !selected('apps/web/lib/db/schema/users.ts').includes('.claude/rules/ui.md')
   );
-  assert.deepEqual(selected('docs/README.md'), []);
+  assert.deepEqual(selected('docs/README.md'), [
+    '.claude/rules/engineering-standard.md',
+  ]);
 });
 
 test('live prompt exposes schemas but withholds expected answers', () => {
