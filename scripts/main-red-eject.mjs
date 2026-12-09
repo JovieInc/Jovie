@@ -42,6 +42,7 @@ import {
   readMarker,
   shouldFailOver,
   titles,
+  unmergeableObservation,
   verifyJump,
 } from './lib/main-red-eject.mjs';
 import {
@@ -307,7 +308,7 @@ function commandProbe(cmd) {
 async function queueEntries() {
   // headCommit = merge-group synthetic SHA (check-runs live here).
   // pullRequest.headRefOid = PR tip — eject-hold status + reconcile use this.
-  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{position state enqueuedAt headCommit{oid} pullRequest{number headRefOid labels(first:30){nodes{name}}}}}}}}`;
+  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{id position state enqueuedAt headCommit{oid} pullRequest{number headRefOid labels(first:30){nodes{name}}}}}}}}`;
   const [o, r] = REPO.split('/');
   const out = JSON.parse(
     await gh(
@@ -317,6 +318,7 @@ async function queueEntries() {
   );
   return (out.data.repository.mergeQueue?.entries.nodes ?? []).map(n => ({
     number: n.pullRequest.number,
+    queueEntryId: n.id,
     position: n.position,
     sha: n.headCommit?.oid ?? null,
     headRefOid: n.pullRequest.headRefOid ?? null,
@@ -703,26 +705,31 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
   // Only an UNMERGEABLE head needs the first-sighting comment read: skip the call otherwise.
   if (head.state !== 'UNMERGEABLE')
     return { stuck: false, metric, ...(await failingHead(head, doApply)) };
-  // First sighting is recorded on the PR (durable across runs); GitHub exposes no state-change time.
+  // GitHub exposes no state-change time. A PR comment carries the first
+  // sighting across runs, scoped to the queue entry and source commit.
+  const { queueEntryId, headRefOid } = head;
+  if (!queueEntryId || !headRefOid)
+    return { stuck: false, reason: 'missing-queue-head-identity' };
   const comments = await api(
     `repos/${REPO}/issues/${head.number}/comments?per_page=100`,
     'poll'
   );
-  const seenMark = comments
-    .map(c => readMarker(c.body))
-    .find(m => m?.unmergeableSince);
-  const firstSeen = seenMark
-    ? { [head.number]: seenMark.unmergeableSince }
-    : {};
+  const since = unmergeableObservation(comments, head, now);
+  const firstSeen = since ? { [head.number]: since } : {};
   const verdict = detectStuckHead(entries, firstSeen, now);
   if (verdict.observe && doApply) {
+    const observation = marker({
+      queueEntryId,
+      headRefOid,
+      unmergeableSince: new Date(now).toISOString(),
+    });
     await gh([
       'api',
       '-X',
       'POST',
       `repos/${REPO}/issues/${head.number}/comments`,
       '-f',
-      `body=${marker({ unmergeableSince: new Date(now).toISOString() })}\nQueue head is UNMERGEABLE; dequeuing if it stays so for 5 minutes.`,
+      `body=${observation}\nQueue head is UNMERGEABLE; dequeuing if it stays so for 5 minutes.`,
     ]);
     return { ...verdict, recorded: true };
   }
