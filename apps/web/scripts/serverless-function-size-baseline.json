@@ -1,0 +1,8 @@
+{
+  "schema": "jovie.serverless-function-size-baseline/v1",
+  "rule": "Shrink-only uncompressed serverless trace bytes per .next/server handler (.nft.json). Routes above 250 MiB stay grandfathered until a paydown PR lowers them; never raise counts.",
+  "hardLimitBytes": 262144000,
+  "functions": {
+    "app/api/chat/route.js": 306184192
+  }
+}
