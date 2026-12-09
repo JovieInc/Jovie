@@ -102,10 +102,10 @@ describe('visual capture gate', () => {
     const { mask } = adminSnapshotOptions({ getByText, locator });
     expect(mask).toEqual(['text mask', 'field mask']);
     const [pattern] = getByText.mock.calls[0];
-    expect('Contact <artist+one@example.com>').toMatch(pattern);
-    expect('artist@label.example').toMatch(pattern);
-    expect('Artist name').not.toMatch(pattern);
-    expect('@artist').not.toMatch(pattern);
+    expect(pattern.test('Contact <artist+one@example.com>')).toBe(true);
+    expect(pattern.test('artist@label.example')).toBe(true);
+    expect(pattern.test('Artist name')).toBe(false);
+    expect(pattern.test('@artist')).toBe(false);
     const [selector] = locator.mock.calls[0];
     const container = document.createElement('div');
     container.innerHTML =
