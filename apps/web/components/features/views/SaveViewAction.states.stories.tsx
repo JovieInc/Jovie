@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SaveViewAction } from './SaveViewAction';
 
@@ -42,9 +43,9 @@ type Story = StoryObj<typeof meta>;
 export const LoadingSaving: Story = {
   render: () => (
     <div className='space-y-2 text-right'>
-      <span className='inline-flex h-7 items-center rounded-full border border-btn-secondary bg-btn-secondary px-2.5 text-xs font-medium text-btn-secondary-foreground opacity-60'>
+      <Button type='button' variant='secondary' size='sm' disabled>
         Saving…
-      </span>
+      </Button>
       <p className='text-xs text-secondary-token'>
         Same button, pending state, disabled while the request runs.
       </p>
@@ -64,9 +65,9 @@ export const ErrorSaveFailed: Story = {
       <p role='alert' className='text-xs text-secondary-token'>
         Could not save this view. Try again.
       </p>
-      <span className='inline-flex h-7 items-center rounded-full border border-btn-secondary bg-btn-secondary px-2.5 text-xs font-medium text-btn-secondary-foreground'>
+      <Button type='button' variant='secondary' size='sm'>
         Save as dashboard
-      </span>
+      </Button>
     </div>
   ),
 };

@@ -1,9 +1,14 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { Bell, Check, Play, Share2, Ticket } from 'lucide-react';
+import { Ticket } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
+import {
+  HeroNotifyAction,
+  HeroPlayAction,
+  HeroShareAction,
+} from '@/components/features/profile/ProfileHeroChrome';
 import { SocialLink } from '@/components/molecules/SocialLink';
 import { BASE_URL } from '@/constants/app';
 import { PROFILE_HERO_COMPOSITION_CLASSNAME } from '@/lib/profile/composition';
@@ -166,38 +171,17 @@ export function ArtistHero({
                 artistName={artist.name}
               />
             ))}
-            <Button
-              type='button'
-              variant='frosted'
-              onClick={handleShare}
-              size='md'
-              className='shrink-0'
-              aria-label={
-                shareSuccess
-                  ? `Copied ${artist.name}'s profile link`
-                  : `Share ${artist.name}'s profile`
-              }
-            >
-              {shareSuccess ? (
-                <Check className='mr-2 h-4 w-4' aria-hidden='true' />
-              ) : (
-                <Share2 className='mr-2 h-4 w-4' aria-hidden='true' />
-              )}
-              <span className='sr-only md:not-sr-only md:inline'>
-                {shareSuccess ? 'Copied' : 'Share'}
-              </span>
-            </Button>
-            <Button
-              type='button'
-              variant='frosted'
-              onClick={onBellClick}
-              size='md'
-              className='shrink-0'
-              aria-label={`Notify — Manage alerts for ${artist.name}`}
-            >
-              <Bell className='mr-2 h-4 w-4' aria-hidden='true' />
-              <span className='sr-only md:not-sr-only md:inline'>Notify</span>
-            </Button>
+            <HeroShareAction
+              artistName={artist.name}
+              shareSuccess={shareSuccess}
+              onShare={() => {
+                handleShare().catch(() => {});
+              }}
+            />
+            <HeroNotifyAction
+              artistName={artist.name}
+              onBellClick={onBellClick}
+            />
           </div>
         </div>
 
@@ -219,17 +203,10 @@ export function ArtistHero({
               </h1>
             </div>
 
-            <Button
-              type='button'
-              variant='frosted'
-              size='md'
-              onClick={onPlayClick}
-              className='shrink-0'
-              aria-label={`Play — Listen to ${artist.name}`}
-            >
-              <Play className='mr-2 h-4 w-4 fill-current' aria-hidden='true' />
-              Play
-            </Button>
+            <HeroPlayAction
+              artistName={artist.name}
+              onPlayClick={onPlayClick}
+            />
           </div>
 
           <div className='flex flex-wrap items-center gap-3'>
