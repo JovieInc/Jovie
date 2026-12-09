@@ -125,6 +125,10 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-16647: pathname predicate for the no-profile redirect; returns a
   // boolean, no markup. ProfileCompletionRedirect carries the capture.
   'apps/web/app/app/(shell)/account-level-settings-routes.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
