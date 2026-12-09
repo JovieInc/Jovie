@@ -179,10 +179,20 @@ export function checkHeavyPushWorkflows(root = process.cwd()) {
       );
     }
 
-    if (rule.file === 'nightly-testing-agent.yml') {
+    if (rule.file === 'nightly-testing-agent.yml' && pushTriggersMain(text)) {
       errors.push(
         `${rule.file}: must not push to main (use clock_nightly_testing_agent)`
       );
+    }
+
+    if (rule.file === 'nightly-testing-agent.yml') {
+      if (
+        !/repository_dispatch:[\s\S]*clock_nightly_testing_agent/.test(trigger)
+      ) {
+        errors.push(
+          `${rule.file}: missing clock_nightly_testing_agent repository_dispatch`
+        );
+      }
     }
   }
 

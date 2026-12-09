@@ -1000,7 +1000,7 @@ def test_deep_lanes_are_event_driven_and_bounded() -> None:
     assert "max-parallel: 8" in full_matrix
     assert "needs: [context, deterministic, candidate-validation]" in nightly_agent
     assert "schedule:" not in nightly_agent
-    assert "push:" in nightly_agent
+    assert "clock_nightly_testing_agent" in nightly_agent
 
     nightly = (WORKFLOWS / "nightly-tests.yml").read_text(encoding="utf-8")
     screenshots = (WORKFLOWS / "screenshots.yml").read_text(encoding="utf-8")

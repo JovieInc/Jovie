@@ -11,6 +11,15 @@ import {
 
 const root = join(import.meta.dirname, '../..');
 
+test('nightly-testing-agent uses lanes clock not push', () => {
+  const text = readFileSync(
+    join(root, '.github/workflows/nightly-testing-agent.yml'),
+    'utf8'
+  );
+  assert.equal(pushTriggersMain(text), false);
+  assert.match(text, /clock_nightly_testing_agent/);
+});
+
 test('visual-a11y and golden-path satisfy heavy push invariants', () => {
   const errors = checkHeavyPushWorkflows(root).filter(
     e => !e.includes('codeql.yml') && !e.includes('next-build-cache-warm.yml')

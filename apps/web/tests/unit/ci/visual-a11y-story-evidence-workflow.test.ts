@@ -145,8 +145,9 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
       expect(job.env?.CI).toBe(true);
       expect(job.env?.JOVIE_STORYBOOK_MANUAL_AXE).toBe('1');
     }
-    expect(plan.needs).toEqual(['ci-visual-path-changes']);
+    expect(plan.needs).toEqual(['ci-visual-path-changes', 'storybook-a11y']);
     expect(plan.if).toContain('has_render_changes');
+    expect(plan.if).toContain('storybook-a11y.result');
     expect(plan['timeout-minutes']).toBe(10);
     expect(capture.needs).toEqual(['story-evidence-plan']);
     expect(capture.if).toContain("shards != '0'");
@@ -168,6 +169,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     expect(a11y['timeout-minutes']).toBe(10);
     expect(Object.keys(visualA11y.on).sort()).toEqual([
       'push',
+      'repository_dispatch',
       'workflow_dispatch',
     ]);
     expect(visualA11y.jobs['report-scheduled-failure']?.needs).toEqual(
