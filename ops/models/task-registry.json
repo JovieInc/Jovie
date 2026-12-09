@@ -500,5 +500,12 @@
       "evalRunner": "scripts/privacy/privacy-audit.mjs --eval --model",
       "screens": ["same-family-successor", "gateway-allowlisted"]
     }
-  ]
+  ],
+  "successorPolicy": {
+    "status": "draft-pending-tim-confirmation",
+    "policyPath": "apps/web/lib/ai/successor-policy.ts",
+    "routingConfigPath": "apps/web/lib/ai/routing.json",
+    "thresholdStatus": "PENDING TIM CONFIRMATION",
+    "trigger": "event-driven only; no cron; no polling"
+  }
 }
