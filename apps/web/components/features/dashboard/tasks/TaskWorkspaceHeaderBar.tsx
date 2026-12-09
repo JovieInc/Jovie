@@ -16,6 +16,7 @@ import {
   DisplayMenuDropdown,
   type ViewMode,
 } from '@/components/organisms/table/molecules/DisplayMenuDropdown';
+import type { TaskAssigneeKind } from '@/lib/tasks/types';
 import { cn } from '@/lib/utils';
 
 const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
@@ -33,6 +34,34 @@ const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
 );
 
 export type TaskSubviewId = 'all' | 'mine' | 'jovie';
+
+export function getTaskSubviewForAssigneeFilter(
+  assigneeFilter: TaskAssigneeKind | 'all'
+): TaskSubviewId {
+  if (assigneeFilter === 'human') {
+    return 'mine';
+  }
+
+  if (assigneeFilter === 'jovie') {
+    return 'jovie';
+  }
+
+  return 'all';
+}
+
+export function getAssigneeFilterForTaskSubview(
+  subview: TaskSubviewId
+): TaskAssigneeKind | 'all' {
+  if (subview === 'mine') {
+    return 'human';
+  }
+
+  if (subview === 'jovie') {
+    return 'jovie';
+  }
+
+  return 'all';
+}
 
 export interface TaskSubviewOption {
   readonly id: TaskSubviewId;
@@ -280,53 +309,5 @@ export function TaskSubviewTabs({
         ),
       }))}
     />
-  );
-}
-
-export type MobileTaskScope = 'all' | 'open' | 'done';
-
-const MOBILE_TASK_SCOPE_OPTIONS = [
-  ['all', 'All'],
-  ['open', 'Open'],
-  ['done', 'Closed'],
-] as const satisfies ReadonlyArray<readonly [MobileTaskScope, string]>;
-
-export function MobileTaskScopeTabs({
-  scope,
-  counts,
-  onChange,
-}: Readonly<{
-  scope: MobileTaskScope;
-  counts: Readonly<Record<MobileTaskScope, number>>;
-  onChange: (scope: MobileTaskScope) => void;
-}>) {
-  return (
-    <div className='px-3 pb-1 pt-2'>
-      <div className='inline-flex rounded-full bg-surface-1 p-1'>
-        {MOBILE_TASK_SCOPE_OPTIONS.map(([value, label]) => {
-          const isActive = scope === value;
-
-          return (
-            <button
-              key={value}
-              type='button'
-              onClick={() => onChange(value)}
-              aria-pressed={isActive}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-2xs font-semibold transition-[background-color,color] duration-subtle',
-                isActive
-                  ? 'bg-[color-mix(in_oklab,var(--app-shell-content-surface)_96%,transparent)] text-primary-token shadow-[0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_72%,transparent)]'
-                  : 'text-secondary-token hover:text-primary-token'
-              )}
-            >
-              <span>{label}</span>
-              <span className='text-3xs text-tertiary-token'>
-                {counts[value]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
