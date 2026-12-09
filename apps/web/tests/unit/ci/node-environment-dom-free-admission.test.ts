@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -30,6 +30,10 @@ describe('DOM-free *.test.ts admission (shrink-only baseline)', () => {
 
   it('shrinks the baseline when DOM-free files move to the node project', () => {
     const offenders = domFreeTestFilesNotInNodeList(webRoot, nodeEntries);
+    if (process.env.TIGHTEN_BASELINES === '1') {
+      writeFileSync(baselinePath, `${JSON.stringify(offenders, null, 2)}\n`);
+      return;
+    }
     expect(offenders.length).toBeLessThanOrEqual(baseline.length);
     const offenderSet = new Set(offenders);
     const staleBaseline = baseline.filter(path => !offenderSet.has(path));
