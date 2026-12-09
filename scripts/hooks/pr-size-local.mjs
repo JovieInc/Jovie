@@ -164,7 +164,8 @@ export function main({ cwd = process.cwd(), env = process.env } = {}) {
   if (!root) return 0;
   const branch = git(['branch', '--show-current'], root) ?? '';
   const pr = readOpenPr(root);
-  const baseName = pr?.base ?? env.JOVIE_PR_BASE ?? 'main';
+  const baseName =
+    pr?.base ?? env.JOVIE_PR_BASE ?? env.GITHUB_BASE_REF ?? 'main';
   const baseRef =
     git(
       ['rev-parse', '--verify', '--quiet', `origin/${baseName}^{commit}`],
