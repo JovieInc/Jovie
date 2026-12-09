@@ -57,7 +57,13 @@ async function readGuardsYamlAtRef(gh, owner, repo, ref) {
     'GET',
     `/repos/${owner}/${repo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`
   );
-  const text = Buffer.from(String(response.content ?? ''), 'base64').toString(
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(
+      `company-guards.yml lookup failed (HTTP ${response.status})`
+    );
+  }
+  const payload = response.json();
+  const text = Buffer.from(String(payload.content ?? ''), 'base64').toString(
     'utf8'
   );
   return readCiRefFromGuardsYaml(text);
