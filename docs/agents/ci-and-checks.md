@@ -12,6 +12,9 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 4. Work the given task, not receipts, freshness markers or self-checks.
 5. Report before/after, exact checks and gaps. Don't infer source, CI, queue,
    deploy or runtime from each other.
+6. CI memory/timeouts: web tests typecheck heap exhaustion must exit **75** with
+   `WEB_TEST_TYPECHECK_OOM` (`JOV-INV-042`); Vitest shard heap × `maxWorkers`
+   must fit the runner RAM envelope; SIGTERM/exit 143 is infrastructure (JOV-17043).
 
 ## Agent PR first-attempt invariants
 
