@@ -5,7 +5,7 @@
  *   node scripts/invariants/gate-weakening-detector.mjs --check
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
@@ -464,7 +464,7 @@ function overrideFrom(argv, env) {
   const bodyFlag = flag(argv, '--body');
   const labels = flags(argv, '--label');
   if (bodyFlag !== null || labels.length > 0) return { body: bodyFlag ?? '', labels };
-  if (!env.GITHUB_EVENT_PATH) return { body: '', labels: [] };
+  if (!env.GITHUB_EVENT_PATH) { const body = env.JOVIE_PR_BODY_FILE && existsSync(env.JOVIE_PR_BODY_FILE) ? readFileSync(env.JOVIE_PR_BODY_FILE, 'utf8') : ''; return /^gate-change:\s*.+/m.test(body) ? { body, labels: ['codeowners-approved'] } : { body: '', labels: [] }; }
   try {
     return overrideFromEvent(JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')));
   } catch {

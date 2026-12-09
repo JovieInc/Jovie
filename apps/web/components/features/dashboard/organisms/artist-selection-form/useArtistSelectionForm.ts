@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { useArtistSearchQuery } from '@/lib/queries';
 import type {
@@ -18,6 +18,7 @@ export function useArtistSelectionForm(): UseArtistSelectionFormReturn {
     null
   );
   const [pendingClaim, setPendingClaim] = useState<PendingClaim | null>(null);
+  const canAutoSelectClaim = useRef(true);
   const [state, setState] = useState<SelectionState>({
     loading: false,
     error: null,
@@ -28,11 +29,13 @@ export function useArtistSelectionForm(): UseArtistSelectionFormReturn {
     results: searchResults,
     state: searchState,
     error: searchError,
+    isPending: isSearchPending,
     search: searchArtists,
     clear: clearResults,
   } = useArtistSearchQuery();
 
-  const isLoading = searchState === 'loading';
+  const isLoading = isSearchPending || searchState === 'loading';
+  const canSelectResult = !isLoading && searchState === 'success';
 
   // Check for pending claim in sessionStorage
   useEffect(() => {
@@ -52,23 +55,26 @@ export function useArtistSelectionForm(): UseArtistSelectionFormReturn {
 
   const handleArtistSelect = useCallback(
     (option: ComboboxOption | null) => {
-      if (option) {
-        // Find the full artist data from results
-        const artist = searchResults.find(
-          (a: SearchResult) => a.id === option.id
-        );
-        if (artist) {
-          setSelectedArtist(artist);
-        }
-      } else {
+      if (option === null) {
+        canAutoSelectClaim.current = false;
         setSelectedArtist(null);
+        return;
+      }
+
+      if (!canSelectResult) return;
+
+      const artist = searchResults.find(result => result.id === option.id);
+      if (artist) {
+        canAutoSelectClaim.current = false;
+        setSelectedArtist(artist);
       }
     },
-    [searchResults]
+    [canSelectResult, searchResults]
   );
 
   const handleInputChange = useCallback(
     (value: string) => {
+      canAutoSelectClaim.current = false;
       if (value.trim()) {
         searchArtists(value);
       } else {
@@ -128,30 +134,34 @@ export function useArtistSelectionForm(): UseArtistSelectionFormReturn {
     }));
   }, []);
 
-  // Convert Spotify artists to Combobox options
   const options = useMemo(
     () =>
-      searchResults.map((artist: SearchResult) => ({
-        id: artist.id,
-        name: artist.name,
-        imageUrl: artist.imageUrl,
-      })),
-    [searchResults]
+      canSelectResult
+        ? searchResults.map(artist => ({
+            id: artist.id,
+            name: artist.name,
+            imageUrl: artist.imageUrl,
+          }))
+        : [],
+    [canSelectResult, searchResults]
   );
 
-  // Auto-select the pending claim artist if found in results
+  // The pending claim can preselect once, while the search is still untouched.
   useEffect(() => {
-    if (pendingClaim && searchResults.length > 0 && !selectedArtist) {
-      const matchingArtist = searchResults.find(
-        (artist: SearchResult) =>
-          artist.name.toLowerCase() === pendingClaim.artistName.toLowerCase() ||
-          artist.id === pendingClaim.spotifyId
-      );
-      if (matchingArtist) {
-        setSelectedArtist(matchingArtist);
-      }
+    if (!pendingClaim || !canAutoSelectClaim.current || !canSelectResult) {
+      return;
     }
-  }, [pendingClaim, searchResults, selectedArtist]);
+
+    const matchingArtist = searchResults.find(
+      artist =>
+        artist.name.toLowerCase() === pendingClaim.artistName.toLowerCase() ||
+        artist.id === pendingClaim.spotifyId
+    );
+    if (matchingArtist) {
+      canAutoSelectClaim.current = false;
+      setSelectedArtist(matchingArtist);
+    }
+  }, [canSelectResult, pendingClaim, searchResults]);
 
   return {
     selectedArtist,

@@ -639,9 +639,8 @@ nodes:
       - Fleet Rules Ready Re-run
     triggeringStateTransition:
       - pull_request_target
-      - workflow_run
-    terminalReceipt: job:rerun
-    jobCount: 2
+    terminalReceipt: job:evidence
+    jobCount: 1
   - name: Fleet Rules Ready Re-run
     path: .github/workflows/fleet-rules-ready-rerun.yml
     active: true
@@ -651,8 +650,8 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - workflow_run
-    terminalReceipt: job:rerun-ready
-    jobCount: 1
+    terminalReceipt: job:recover
+    jobCount: 2
   - name: Fork PR Gate
     path: .github/workflows/fork-pr-gate.yml
     active: true
@@ -1750,7 +1749,7 @@ nodes:
       - Auto-Ready Agent Drafts
       - Dependabot Pin Sync
       - Flake Ledger
-      - Fleet Rules Evidence
+      - Fleet Rules Ready Re-run
       - Lane Fix Relay
       - Merge Queue Green Enroll
       - Rendered UI Comment
@@ -2122,10 +2121,10 @@ edges:
   - from: CI
     to: Fleet Gate Refresh
     type: workflow_run
-  - from: Source Validation
-    to: Fleet Rules Evidence
-    type: workflow_run
   - from: Fleet Rules Evidence
+    to: Fleet Rules Ready Re-run
+    type: workflow_run
+  - from: Source Validation
     to: Fleet Rules Ready Re-run
     type: workflow_run
   - from: Golden Path Prod Autofix
