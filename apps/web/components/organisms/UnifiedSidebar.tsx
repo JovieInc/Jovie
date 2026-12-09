@@ -16,7 +16,6 @@ import {
   SidebarHeader,
   useSidebar,
 } from '@/components/organisms/sidebar';
-import { SidebarIdentityGroup } from '@/components/organisms/sidebar-identity-group';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
   SHELL_RAIL_ALLOCATION,
@@ -34,11 +33,10 @@ import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
-import { BRAND_WORDMARKS, type BrandVariant } from '@/lib/brand/tokens';
+import type { BrandVariant } from '@/lib/brand/tokens';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
-import { IdentitySwitcher } from './ProfileSwitcher';
 import { SidebarDockBridge } from './SidebarDockBridge';
 import './UnifiedSidebar.css';
 
@@ -66,11 +64,7 @@ function SidebarHeaderNav({
   headerOwnsCollapsedToggle,
   penRail,
   isRouteSidebar,
-  isOperatorSection,
-  canSwitchWorkspaces,
-  hasMultipleIdentities,
   isDemoRoute,
-  variant = 'jovie',
   routeBackHref = APP_ROUTES.DASHBOARD,
   routeBackLabel = 'Back to App',
   hidePenSidebarHeader = false,
@@ -78,11 +72,7 @@ function SidebarHeaderNav({
   headerOwnsCollapsedToggle: boolean;
   penRail: boolean;
   isRouteSidebar: boolean;
-  isOperatorSection: boolean;
-  canSwitchWorkspaces: boolean;
-  hasMultipleIdentities: boolean;
   isDemoRoute: boolean;
-  variant?: BrandVariant;
   routeBackHref?: string;
   routeBackLabel?: string;
   hidePenSidebarHeader?: boolean;
@@ -99,11 +89,6 @@ function SidebarHeaderNav({
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
       >
         {(() => {
-          if (
-            penRail &&
-            (isRouteSidebar || (!canSwitchWorkspaces && !hasMultipleIdentities))
-          )
-            return null;
           if (isRouteSidebar) {
             return (
               <div className='flex w-full items-center gap-2'>
@@ -141,31 +126,14 @@ function SidebarHeaderNav({
               </div>
             );
           }
-          if (hasMultipleIdentities && !isOperatorSection) {
-            return <IdentitySwitcher />;
-          }
-          // Clean header: text only. The one O in the sidebar docks in the
-          // footer (SidebarOPresence), so no skin draws a glyph up here and
-          // the icon rail keeps only the collapse control.
-          return (
-            <div className='flex h-7 w-full items-center'>
-              <span
-                className={cn(
-                  'truncate text-app tracking-tight text-sidebar-item-foreground [font-weight:var(--font-weight-nav)]',
-                  SHELL_RAIL_LABEL
-                )}
-              >
-                {BRAND_WORDMARKS[variant]}
-              </span>
-            </div>
-          );
+          // Workspace sidebars: titlebar row only (bell, collapse). Account
+          // and workspace switching live in the footer account row (JOV-17154).
+          return null;
         })()}
       </div>
       <SidebarHeaderActions
         penRail={penRail}
-        showActions={
-          (penRail || !isRouteSidebar) && !isOperatorSection && !isDemoRoute
-        }
+        showActions={!isRouteSidebar && !isDemoRoute}
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
         titlebarOwnsBell={hidePenSidebarHeader}
@@ -186,8 +154,6 @@ export function UnifiedSidebar({
   headerOwnsCollapsedToggle = false,
 }: UnifiedSidebarProps) {
   const {
-    identities,
-    isAdmin: canSwitchWorkspaces,
     user,
     profileCompletion,
     selectedProfile: dockProfile,
@@ -199,15 +165,12 @@ export function UnifiedSidebar({
   const isInSettings = section === 'settings';
   const isOperatorSection = section === 'admin' || section === 'ov';
   const isRouteSidebar = isInSettings || sidebarOverride !== null;
-  const hasMultipleIdentities = identities.length >= 2;
-  const penRail =
-    !isMobile && !isOperatorSection && !isDemoRoute && !sidebarOverride;
+  const penRail = !isMobile && !isDemoRoute && !sidebarOverride;
   const isDesktop = useIsElectronRuntime();
   const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
     isDesktop,
     penRail,
     isRouteSidebar,
-    isOperatorSection,
     isDemoRoute,
   });
 
@@ -256,29 +219,12 @@ export function UnifiedSidebar({
             headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
             penRail={penRail}
             isRouteSidebar={isRouteSidebar}
-            isOperatorSection={isOperatorSection}
-            canSwitchWorkspaces={canSwitchWorkspaces}
-            hasMultipleIdentities={hasMultipleIdentities}
             isDemoRoute={isDemoRoute}
-            variant={variant}
             routeBackHref={sidebarOverride?.backHref}
             routeBackLabel={sidebarOverride?.backLabel}
             hidePenSidebarHeader={hidePenSidebarHeader}
           />
         </SidebarHeader>
-        {!penRail && (
-          <div
-            data-sidebar-top-identity=''
-            className='shrink-0 border-b border-subtle [&_[data-slot=common-dropdown-trigger]]:min-h-8'
-          >
-            <SidebarIdentityGroup
-              calm={!isRouteSidebar}
-              profileHref={section === 'ov' ? undefined : profileHref}
-              showAccountMenu={!isInSettings}
-              label={section === 'ov' ? 'Account' : undefined}
-            />
-          </div>
-        )}
         {penRail && isInSettings ? (
           <div className='shrink-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0'>
             <Link
@@ -304,9 +250,7 @@ export function UnifiedSidebar({
               'flex min-h-0 flex-col pb-1',
               // Primary links keep their intrinsic height beside setup cards;
               // SidebarContent scrolls the combined content on short screens.
-              isOperatorSection || isRouteSidebar
-                ? 'flex-1'
-                : 'flex-auto shrink-0',
+              isRouteSidebar ? 'flex-1' : 'flex-auto shrink-0',
               penRail && 'pt-0'
             )}
           >
@@ -314,7 +258,7 @@ export function UnifiedSidebar({
               {section === 'ov' ? (
                 <DashboardNav
                   penRail={penRail}
-                  headerOwnsInbox={false}
+                  headerOwnsInbox={!isDemoRoute}
                   workspace='ov'
                   operatorLists={
                     <div
@@ -337,10 +281,7 @@ export function UnifiedSidebar({
               ) : sidebarOverride ? (
                 sidebarOverride.content
               ) : (
-                <DashboardNav
-                  penRail={penRail}
-                  headerOwnsInbox={!isDemoRoute && !isOperatorSection}
-                >
+                <DashboardNav penRail={penRail} headerOwnsInbox={!isDemoRoute}>
                   {isDemoRoute ? (
                     <HeaderSearchSurfaceFromContext className='w-full max-w-none sm:w-full lg:w-full' />
                   ) : null}

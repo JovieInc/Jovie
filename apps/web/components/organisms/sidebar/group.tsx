@@ -35,6 +35,7 @@ export const SidebarGroupLabel = React.forwardRef<
     <Comp
       ref={ref}
       data-sidebar='group-label'
+      data-seam=''
       className={cn(
         'flex h-(--app-shell-sidebar-row-height) shrink-0 items-center rounded-full text-xs font-caption tracking-normal text-sidebar-muted outline-none transition-[background-color,color,opacity,margin] duration-slow ease-interactive motion-reduce:transition-none focus-visible:bg-sidebar-accent focus-visible:ring-1 focus-visible:ring-ring/35 [&>svg]:size-(--app-shell-sidebar-icon-size) [&>svg]:shrink-0',
         SIDEBAR_ENTRY_LABEL_INSET_CLASS,
