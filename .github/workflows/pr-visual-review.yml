@@ -209,6 +209,12 @@ jobs:
           console.log(JSON.stringify(output));
           NODE
 
+      - name: Report eyes receipt (advisory)
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eyes/check.mjs --advisory --event "$GITHUB_EVENT_PATH" --base "refs/remotes/origin/$BASE_REF"
+
       - name: Upload routing record
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
