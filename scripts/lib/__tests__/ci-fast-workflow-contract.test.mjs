@@ -55,6 +55,7 @@ import {
 import { buildControlTestCommands } from '../../run-affected-tests.mjs';
 import { buildWebVitestFastArgs } from '../ci-web-vitest-fast-args.mjs';
 import { defineStorybookBrowserSelectionTests } from './ci-storybook-browser-selection.cases.mjs';
+import './ops-private-checkout-contract.cases.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 import { assertProfileClaimProof } from './profile-claim-proof.support.mjs';
 import '../workflow-contract-pack-filter.mjs';

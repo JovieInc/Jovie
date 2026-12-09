@@ -1,0 +1,6 @@
+{
+  "schema": "jovie-ops-private-checkout-ref/v1",
+  "repository": "JovieInc/Ops",
+  "ref": "ef9b9beaf09bbd843bd1b2dbeace609d832defde",
+  "bump": "Bump when jovie-private privacy lists, grants, or eval fixtures need a newer Ops commit. Set ref to main HEAD: gh api repos/JovieInc/Ops/commits/main --jq .sha. Update this file and every matching # ops-ref: line in .github/workflows/{source-validation,privacy-audit,remediation-sweep}.yml."
+}

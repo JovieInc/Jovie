@@ -106,5 +106,18 @@ fi
         );
     }
   }
+  const checkoutPrivacy = security.steps.find(
+    step => step.name === 'Checkout private privacy lists'
+  );
+  const baselineCheckoutPrivacy = baseline.jobs.security.steps.find(
+    step => step.name === 'Checkout private privacy lists'
+  );
+  if (
+    checkoutPrivacy?.with?.repository === 'JovieInc/Ops' &&
+    checkoutPrivacy.with.ref &&
+    !baselineCheckoutPrivacy?.with?.ref
+  ) {
+    delete checkoutPrivacy.with.ref;
+  }
   return current;
 }

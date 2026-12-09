@@ -23,6 +23,9 @@ name: Privacy Audit
 #
 # Credential: short-lived Vercel OIDC token (Token Pass credit), as in
 # agent-commit-review.yml. Cost cap per run: maxUsdPerRun in config.json.
+#
+# ops-ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
+# Bump with scripts/lib/ops-private-checkout-ref.json when private privacy data moves.
 
 on:
   push:
@@ -79,6 +82,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JovieInc/Ops
+          ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
           token: ${{ steps.lists-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private/privacy

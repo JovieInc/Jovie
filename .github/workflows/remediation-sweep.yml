@@ -9,6 +9,9 @@ name: Remediation Sweep
 # Summer receipts are stale only after a deadline. Vercel production ERROR
 # has no repository event, so the same daily read is the reconciliation.
 # Domain expiry is a calendar deadline too: jov.ie lapsed on 2025-11-23.
+#
+# ops-ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
+# Bump with scripts/lib/ops-private-checkout-ref.json when private grants data moves.
 
 on:
   schedule:
@@ -83,6 +86,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JovieInc/Ops
+          ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
           token: ${{ steps.github-read-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private
