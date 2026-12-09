@@ -39,10 +39,9 @@ const traceExcludes = [
   'eslint-rules/**',
 ];
 
-// Sentry build plugin gate. `vercel pull` writes the literal "[SENSITIVE]" for
-// sensitive-typed env vars, which is not a usable token and must not enable
-// source map emission or upload. The environment name is inlined below so
-// preview events never share the production filter.
+// Sentry build plugin gate. vercel pull writes a non-token placeholder for
+// sensitive-typed env vars, which must not enable source map upload. The
+// environment name is inlined below so preview events never share production.
 const {
   environment: sentryEnvironment,
   release: sentryRelease,

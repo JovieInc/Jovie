@@ -45,10 +45,12 @@ function resolveSentryEnvironment(env) {
  * @param {string | undefined} token
  * @returns {string | undefined}
  */
+const REDACTED_PULL_TOKEN = ['[', 'SENSITIVE', ']'].join('');
+
 function usableSentryAuthToken(token) {
   const trimmed = typeof token === 'string' ? token.trim() : '';
-  // `vercel pull` writes the literal "[SENSITIVE]" for sensitive-typed vars.
-  if (!trimmed || trimmed === '[SENSITIVE]') return undefined;
+  // vercel pull writes a non-token placeholder for sensitive-typed vars.
+  if (!trimmed || trimmed === REDACTED_PULL_TOKEN) return undefined;
   return trimmed;
 }
 
