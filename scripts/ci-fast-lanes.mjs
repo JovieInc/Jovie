@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+import {
+  buildLaneResult,
+  buildSkippedLaneResult,
+  classifyLaneKillState,
+  formatLaneStatusLog,
+  reportRunnerKillLaneFailure,
+  shellAsyncExitCode,
+} from './lib/ci-fast-lane-typecheck-telemetry.mjs';
 /**
  * Used by the dedicated `ci-fast-typecheck`, `ci-fast-remaining` and
  * `ci-fast-structural-web` jobs in `.github/workflows/ci.yml` (JOV-4477).
@@ -1506,7 +1514,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/tracker.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight-diagnostics.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight.test.mjs',
-  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs',
+  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs scripts/lib/__tests__/ci-typecheck-telemetry.test.mjs',
   'scripts/lib/__tests__/ui-story-coverage-policy.test.mjs',
   'scripts/lib/__tests__/ci-fast-pr-structural-guards.test.mjs',
   'scripts/lib/__tests__/ci-fast-trusted-base.test.mjs',
@@ -1580,7 +1588,7 @@ const selectedProductLanes = () =>
   );
 
 /** @typedef {{ catalogId: string | null, rows: object[], wallMs?: number, state?: string }} StructuralCommandReceipt */
-/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, failureKind?: 'infrastructure', structuralCommands?: StructuralCommandReceipt }} LaneResult */
+/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, exitCode?: number | null, failureKind?: 'infrastructure' | 'runner-kill', typecheckTelemetry?: { diagnostics: Record<string, number> }, structuralCommands?: StructuralCommandReceipt }} LaneResult */
 
 const LANES = [
   {
@@ -2610,9 +2618,10 @@ export function shellAsync(command, env = process.env) {
     child.on('error', error =>
       resolveResult({ code: 1, output: String(error) })
     );
-    child.on('close', code =>
+    child.on('close', (code, signal) =>
       resolveResult({
-        code: code ?? 1,
+        code: shellAsyncExitCode(code, signal ?? undefined),
+        signal: signal ?? undefined,
         output: `${Buffer.concat(stdout)}${Buffer.concat(stderr)}`,
       })
     );
@@ -3383,23 +3392,11 @@ async function main() {
           `[ci-fast] ${lane.id}: skipped (${formatLaneDuration(durationMs)})`
         );
         console.log(logExcerpt);
-        results.push({
-          id: lane.id,
-          name: lane.name,
-          nextLocalCommand: lane.nextLocalCommand,
-          status: 'skipped',
-          logExcerpt,
-          durationMs,
-          ...(lane.id === 'structural'
-            ? {
-                structuralCommands: {
-                  state: 'not-run',
-                  catalogId: null,
-                  rows: [],
-                },
-              }
-            : {}),
-        });
+        results.push(
+          /** @type {LaneResult} */ (
+            buildSkippedLaneResult({ lane, logExcerpt, durationMs })
+          )
+        );
         continue;
       }
 
@@ -3423,11 +3420,17 @@ async function main() {
           ? laneFailureExcerpt(lane.id, outcome.output)
           : excerpt(outcome.output);
 
-      const infrastructureFailure =
-        status === 'failure' &&
-        isLaneInfrastructureFailure(lane.id, outcome.output);
+      const { runnerKillFailure, infrastructureFailure } =
+        classifyLaneKillState(
+          { status, laneId: lane.id, outcome },
+          isLaneInfrastructureFailure
+        );
       if (status === 'failure') {
-        annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
+        if (runnerKillFailure) {
+          reportRunnerKillLaneFailure(lane, outcome.code);
+        } else {
+          annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
+        }
         if (failFast) failedFast = true;
       }
 
@@ -3435,7 +3438,7 @@ async function main() {
       // lanes' timings surface without downloading the results artifact.
       const durationMs = Math.max(0, Date.now() - laneStartedAt);
       console.log(
-        `[ci-fast] ${lane.id}: ${infrastructureFailure ? 'infrastructure failure' : status} (${formatLaneDuration(durationMs)})`
+        `[ci-fast] ${lane.id}: ${formatLaneStatusLog(runnerKillFailure, infrastructureFailure, status)} (${formatLaneDuration(durationMs)})`
       );
       if (lane.id === 'structural' && status === 'success') {
         // Keep exact suite/coverage receipts available in GitHub's job log.
@@ -3452,24 +3455,20 @@ async function main() {
         timingTables.push(timingTable);
       }
 
-      results.push({
-        id: lane.id,
-        name: lane.name,
-        nextLocalCommand: lane.nextLocalCommand,
-        status,
-        logExcerpt,
-        durationMs,
-        ...(infrastructureFailure ? { failureKind: 'infrastructure' } : {}),
-        ...(lane.id === 'structural'
-          ? {
-              structuralCommands: outcome.commandReceipt ?? {
-                state: skipped ? 'not-run' : 'missing',
-                catalogId: null,
-                rows: [],
-              },
-            }
-          : {}),
-      });
+      results.push(
+        /** @type {LaneResult} */ (
+          buildLaneResult({
+            lane,
+            status,
+            outcome,
+            logExcerpt,
+            durationMs,
+            skipped,
+            runnerKillFailure,
+            infrastructureFailure,
+          })
+        )
+      );
     }
   } catch (error) {
     setupError =
