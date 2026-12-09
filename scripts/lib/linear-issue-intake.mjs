@@ -322,8 +322,6 @@ export async function findLinearLabelId({
   return { ok: true, id };
 }
 
-export { ensureIssueBlockedByRelations } from './linear-issue-relations.mjs';
-
 // Dedup by fingerprint in the title or the remediation:<fingerprint> label.
 export async function upsertLinearIssueByTitleFingerprint({
   fingerprint,
