@@ -22,6 +22,7 @@ import {
   validateFxNativeState,
   validateFxRepairLineage,
 } from '../rolling-ci-fx-finish.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const NOW = Date.parse('2026-09-24T04:00:00Z');
 const parent = 'a'.repeat(40);
@@ -657,12 +658,8 @@ describe('verified FX native finisher', () => {
   });
 
   it('keeps the successful CI branch out of the FX model path', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/rolling-ci-dispatch.yml'
-      ),
-      'utf8'
+    const workflow = readRetiredWorkflow(
+      '.github/workflows/rolling-ci-dispatch.yml'
     );
     const plan = workflow.split('\n  plan:\n')[1].split('\n  prepare:\n')[0];
     const finish = workflow
@@ -689,12 +686,8 @@ describe('verified FX native finisher', () => {
   });
 
   it('imports the finisher from the workflow sparse checkout alone', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/rolling-ci-dispatch.yml'
-      ),
-      'utf8'
+    const workflow = readRetiredWorkflow(
+      '.github/workflows/rolling-ci-dispatch.yml'
     );
     const finish = workflow
       .split('\n  finish:\n')[1]

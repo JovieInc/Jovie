@@ -816,8 +816,6 @@ export const NODE_RUNTIME_CONTRACT_PATHS = Object.freeze([
   '.github/workflows/fleet-gate-refresh.yml',
   '.github/workflows/node-runtime-compatibility.yml',
   '.github/workflows/node-runtime-freshness.yml',
-  '.github/workflows/pr-conflict-handler.yml',
-  '.github/workflows/rolling-ci-dispatch.yml',
   'apps/web/tests/unit/ci/node-runtime-policy.test.ts',
   'apps/web/tests/unit/ci/node-runtime-contract.test.ts',
   'apps/web/tests/unit/ci/runner-setup-action.test.ts',

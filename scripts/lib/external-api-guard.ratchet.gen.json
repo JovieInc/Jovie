@@ -114,9 +114,6 @@
     ".github/workflows/cost-anomaly-gate.yml": {
       "provider-host": 3
     },
-    ".github/workflows/dependabot-auto-merge.yml": {
-      "gh-shell": 5
-    },
     ".github/workflows/deprecation-intake.yml": {
       "gh-shell": 4
     },
@@ -153,9 +150,6 @@
     ".github/workflows/node-runtime-compatibility.yml": {
       "gh-shell": 4
     },
-    ".github/workflows/pr-conflict-handler.yml": {
-      "gh-shell": 25
-    },
     ".github/workflows/pr-size-guard-label-override.yml": {
       "gh-shell": 1
     },
@@ -176,9 +170,6 @@
     },
     ".github/workflows/remediation-sweep.yml": {
       "gh-shell": 2
-    },
-    ".github/workflows/rolling-ci-dispatch.yml": {
-      "gh-shell": 9
     },
     ".github/workflows/runner-health-monitor.yml": {
       "gh-shell": 4

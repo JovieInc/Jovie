@@ -26,6 +26,7 @@ import {
   validateHostedGateAdmission,
   validateHostedRepairPath,
 } from '../rolling-ci-hosted-writer.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const head = 'a'.repeat(40);
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -383,8 +384,9 @@ describe('hosted rolling CI repair policy', () => {
     expect(() => assertCredentialFreeHostedAcceptance(credentials)).toThrow(
       'before writer credentials exist'
     );
-    const workflowPath = '.github/workflows/rolling-ci-dispatch.yml';
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readRetiredWorkflow(
+      '.github/workflows/rolling-ci-dispatch.yml'
+    );
     expect(workflow).toContain('hosted-acceptance');
     expect(workflow).toContain('hosted-commit');
   });

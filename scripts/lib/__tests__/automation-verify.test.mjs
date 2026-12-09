@@ -1372,7 +1372,6 @@ const DEPENDABOT_AUTO_MERGE_PYTHON_TESTS = [
   'scripts/tests/test_agent_workflow_hygiene.py',
 ];
 const DEPENDABOT_AUTO_MERGE_INPUTS = [
-  '.github/workflows/dependabot-auto-merge.yml',
   '.github/dependabot.yml',
   'scripts/dependabot-update-policy.mjs',
   'scripts/dependabot-workflow-run-adapter.mjs',
@@ -1546,7 +1545,6 @@ const SAFE_PR_REMEDIATION_LANE = [
 ];
 const ROLLING_CI_FX_CACHE_GC_LANE = [
   '.github/workflows/actions-cache-gc.yml',
-  '.github/workflows/rolling-ci-dispatch.yml',
   'docs/CRON_REGISTRY.md',
   'scripts/lib/actions-cache-gc.mjs',
   'scripts/lib/rolling-ci-dispatch.mjs',

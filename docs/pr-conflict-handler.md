@@ -1,6 +1,6 @@
 # PR conflict and freshness handler
 
-`scripts/pr-conflict-handler.mjs` and `.github/workflows/pr-conflict-handler.yml` implement the JOV-INV-021 closed loop for keeping open PRs fresh without passive human conflict holds or CI cancellation cascades.
+`scripts/pr-conflict-handler.mjs` implements the JOV-INV-021 closed loop; the GitHub workflow source was deleted 2026-12-09 (JOV-17120 D5) while the handler and contract tests stay for keeping open PRs fresh without passive human conflict holds or CI cancellation cascades.
 
 ## Design goals
 

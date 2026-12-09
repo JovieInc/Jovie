@@ -401,7 +401,6 @@ const SAFE_PR_REMEDIATION_SCRIPT_TESTS = [
 const SAFE_PR_REMEDIATION_NODE_TESTS = ['scripts/typecheck-scripts.mjs'];
 const ROLLING_CI_FX_CACHE_GC_PRIMARY_INPUTS = new Set([
   '.github/workflows/actions-cache-gc.yml',
-  '.github/workflows/rolling-ci-dispatch.yml',
   'scripts/lib/actions-cache-gc.mjs',
   'scripts/lib/rolling-ci-dispatch.mjs',
   'scripts/lib/rolling-ci-fx.mjs',
@@ -756,7 +755,6 @@ const MERGE_QUEUE_CONTROLLER_PYTHON_TESTS = [
   'scripts/tests/test_gh_retry.py',
 ];
 const DEPENDABOT_AUTO_MERGE_PRIMARY_INPUTS = new Set([
-  '.github/workflows/dependabot-auto-merge.yml',
   '.github/dependabot.yml',
   'scripts/dependabot-update-policy.mjs',
   'scripts/dependabot-workflow-run-adapter.mjs',

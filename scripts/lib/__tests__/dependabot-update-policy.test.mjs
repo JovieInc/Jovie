@@ -12,11 +12,11 @@ import {
 } from '../../dependabot-update-policy.mjs';
 import { registerCompatCheckTests } from './dependabot-compat-check.test-support.mjs';
 import './dependabot-lockfiles.suite.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
-const WORKFLOW = readFileSync(
-  resolve(REPO_ROOT, '.github/workflows/dependabot-auto-merge.yml'),
-  'utf8'
+const WORKFLOW = readRetiredWorkflow(
+  '.github/workflows/dependabot-auto-merge.yml'
 );
 const CONFIG = readFileSync(
   resolve(REPO_ROOT, '.github/dependabot.yml'),

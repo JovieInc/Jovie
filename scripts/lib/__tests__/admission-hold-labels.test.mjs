@@ -221,10 +221,7 @@ test('merge-queue-green-enroll is the only workflow that arms or enqueues PRs', 
     .map(chain => chain.join(' -> '));
   // Tolerated only while they exist (both disabled_manually in GitHub); deleting
   // them must not turn this red, and no other workflow may join them.
-  const dormant = [
-    '.github/workflows/agent-pipeline.yml',
-    '.github/workflows/rolling-ci-dispatch.yml',
-  ];
+  const dormant = ['.github/workflows/agent-pipeline.yml'];
   assert.deepEqual(
     writers.filter(chain => !dormant.some(name => chain.startsWith(name))),
     ['.github/workflows/merge-queue-green-enroll.yml']

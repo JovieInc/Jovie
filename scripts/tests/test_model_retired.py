@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -65,7 +66,17 @@ class SwarmModels(unittest.TestCase):
         self.assertIsNone(sw.list_price("@cf/unknown/model", CAPACITY))
 
     def test_workflow_default_names_no_model(self):
-        workflow = (ROOT / ".github/workflows/pr-remediation-swarm.yml").read_text()
+        workflow = subprocess.run(
+            [
+                "git",
+                "show",
+                "cd28c7ec95557e2df280120ca05008563e072940:.github/workflows/pr-remediation-swarm.yml",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
         self.assertIn("SWARM_MODELS: ${{ vars.SWARM_MODELS }}\n", workflow)
         self.assertNotIn(GLM_FLASH_TWIN, workflow)
 

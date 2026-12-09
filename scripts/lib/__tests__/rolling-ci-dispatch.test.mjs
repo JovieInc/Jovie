@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -22,19 +21,13 @@ import {
   TRUSTED_PRODUCER_EVENTS,
   TRUSTED_REPOSITORY,
 } from '../rolling-ci-dispatch.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 
 const head = 'a'.repeat(40);
 const nextHead = 'b'.repeat(40);
 const CLI = resolve(import.meta.dirname, '..', '..', 'rolling-ci-dispatch.mjs');
-const WORKFLOW = readFileSync(
-  resolve(
-    import.meta.dirname,
-    '..',
-    '..',
-    '..',
-    '.github/workflows/rolling-ci-dispatch.yml'
-  ),
-  'utf8'
+const WORKFLOW = readRetiredWorkflow(
+  '.github/workflows/rolling-ci-dispatch.yml'
 );
 
 function workflowShellGuard(startText) {

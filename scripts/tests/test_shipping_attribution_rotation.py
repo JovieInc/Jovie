@@ -95,8 +95,18 @@ def test_rotation_archives_old_objects_without_issue_metadata(tmp_path):
 
 
 def test_dependabot_origin_cli_runs_from_exact_sparse_checkout_manifest(tmp_path):
-    workflow = ROOT / ".github/workflows/dependabot-auto-merge.yml"
-    lines = workflow.read_text().splitlines()
+    workflow_text = subprocess.run(
+        [
+            "git",
+            "show",
+            "cd28c7ec95557e2df280120ca05008563e072940:.github/workflows/dependabot-auto-merge.yml",
+        ],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    lines = workflow_text.splitlines()
     start = next(i for i, line in enumerate(lines) if line.strip() == "sparse-checkout: |")
     indent = len(lines[start]) - len(lines[start].lstrip())
     patterns = []

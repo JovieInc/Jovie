@@ -22,6 +22,7 @@ import {
   snapshotTrustedTestPlanner,
   verifyTrustedTestPlanner,
 } from '../trusted-test-planner-snapshot.mjs';
+import { readRetiredWorkflow } from './retired-workflow-snapshot.mjs';
 import {
   trustedPlannerFixture,
   workflowBootstrap,
@@ -330,9 +331,8 @@ test('trusted snapshot verification rejects payload tampering', t => {
 });
 
 test('trusted engine/helper conflict paths are rejected by the actual workflow predicate', () => {
-  const workflow = readFileSync(
-    join(ROOT, '.github/workflows/pr-conflict-handler.yml'),
-    'utf8'
+  const workflow = readRetiredWorkflow(
+    '.github/workflows/pr-conflict-handler.yml'
   );
   const match = /elif jq -e '([\s\S]*?)'\s+<<<"\$conflict_files"/u.exec(
     workflow
@@ -405,9 +405,8 @@ test('pre-engine BASE is a structured machine rejection and never runs the candi
 });
 
 test('the trusted snapshot engine is present in every rolling sparse checkout and actual CI discovery', () => {
-  const workflow = readFileSync(
-    join(ROOT, '.github/workflows/rolling-ci-dispatch.yml'),
-    'utf8'
+  const workflow = readRetiredWorkflow(
+    '.github/workflows/rolling-ci-dispatch.yml'
   );
   const blocks = [
     ...workflow.matchAll(/sparse-checkout:\s*\|\n((?:[ ]{12}[^\n]*\n)+)/gu),
