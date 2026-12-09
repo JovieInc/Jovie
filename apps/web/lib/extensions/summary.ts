@@ -28,17 +28,10 @@ function classifyPage(url: URL): SupportedPage {
 }
 
 function getShellCopy(
-  status: ExtensionSummaryResponse['status'],
+  status: 'ready' | 'no_match',
   pageKind: ExtensionPageKind,
   displayName: string
 ): ExtensionShellCopy {
-  if (status === 'unsupported') {
-    return {
-      title: 'Open A Supported Form',
-      body: 'Open a distributor or publisher form to autofill release metadata from Jovie.',
-    };
-  }
-
   if (status === 'no_match') {
     return {
       title: 'No Releases Ready Yet',
@@ -147,19 +140,34 @@ function hasPlatformLink(
 
 export async function buildExtensionSummary(params: {
   subject: string;
-  pageUrl: string;
+  pageUrl: URL;
   pageTitle: string | null;
 }): Promise<ExtensionSummaryResponse> {
-  const url = new URL(params.pageUrl);
+  const url = params.pageUrl;
   const supportedPage = classifyPage(url);
-  const session = await getSessionContext({
+  const { profile } = await getSessionContext({
     clerkUserId: params.subject,
-    requireProfile: true,
+    requireProfile: false,
   });
-  const profile = session.profile;
 
-  if (!profile) {
-    throw new Error('Profile not found');
+  if (!profile || !supportedPage) {
+    return {
+      subject: params.subject,
+      status: 'unsupported',
+      context: buildContext(url, params.pageTitle, null),
+      shellCopy: profile
+        ? {
+            title: 'Open A Supported Form',
+            body: 'Open a distributor or publisher form to autofill release metadata from Jovie.',
+          }
+        : {
+            title: 'Finish setting up your profile',
+            body: 'Continue setup at jov.ie/start, then return here to autofill from Jovie.',
+          },
+      suggestion: null,
+      entities: [],
+      discoverySuggestions: [],
+    };
   }
 
   const displayName =
@@ -167,20 +175,7 @@ export async function buildExtensionSummary(params: {
     profile.username ??
     profile.usernameNormalized ??
     'Jovie';
-
   const context = buildContext(url, params.pageTitle, supportedPage);
-
-  if (!supportedPage) {
-    return {
-      subject: params.subject,
-      status: 'unsupported',
-      context,
-      shellCopy: getShellCopy('unsupported', 'unsupported', displayName),
-      suggestion: null,
-      entities: [],
-      discoverySuggestions: [],
-    };
-  }
 
   const [releases, upcomingTourDates, activeLinks] = await Promise.all([
     getReleasesForProfile(profile.id),

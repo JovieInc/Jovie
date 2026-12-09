@@ -77,6 +77,30 @@ describe('ChatEmptyStateComposerRegion', () => {
     ).toHaveAttribute('data-dock', 'bottom');
   });
 
+  it('pins intrinsically sized above content just above the docked composer (MDF-020)', () => {
+    render(
+      <ChatEmptyStateComposerRegion
+        stableDocked
+        fullBleed
+        alignAbove='composer'
+        above={<div>Welcome, Tim</div>}
+      >
+        <div>Composer</div>
+      </ChatEmptyStateComposerRegion>
+    );
+    const group = screen
+      .getByTestId('chat-empty-state-composer-region')
+      .querySelector('[data-empty-chat-suggestions]');
+    // `mt-auto` alone bottoms the group; `min-h-full` would make the group fill
+    // the canvas and leave the content stranded at its top instead.
+    expect(group).toHaveClass('mt-auto');
+    expect(group).not.toHaveClass('min-h-full');
+    expect(group).not.toHaveClass('my-auto');
+    expect(
+      screen.getByTestId('chat-empty-state-centered-composer')
+    ).toHaveAttribute('data-dock', 'bottom');
+  });
+
   it('renders Just ask and a role-neutral executable sample, with no brand logo', () => {
     const onSelectSample = vi.fn();
     render(

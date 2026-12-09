@@ -32,6 +32,61 @@ describe('<AlertGrowthLanding>', () => {
     searchParamsValue = new URLSearchParams();
   });
 
+  it.each([
+    ['sms', 'Mobile number', 'bad phone', /valid US phone number/i],
+    ['email', 'Email address', 'bad email', /valid email address/i],
+  ])(
+    'focuses and describes the invalid %s field without losing consent',
+    (channel, label, value, expected) => {
+      render(<AlertGrowthLanding artist={ARTIST} />);
+      if (channel === 'email')
+        fireEvent.click(screen.getByRole('button', { name: 'Email Me' }));
+
+      const input = screen.getByRole('textbox', { name: label });
+      const submit = screen.getByRole('button', { name: /Get alerts/i });
+      const consentId = input.getAttribute('aria-describedby');
+      expect(consentId && document.getElementById(consentId)).not.toBeNull();
+      fireEvent.change(input, { target: { value } });
+      submit.focus();
+      fireEvent.click(submit);
+
+      const error = screen.getByRole('alert');
+      expect(error).toHaveTextContent(expected);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAttribute(
+        'aria-describedby',
+        [consentId, error.id].join(' ')
+      );
+      expect(input).toHaveFocus();
+      expect(mutateAsync).not.toHaveBeenCalled();
+
+      fireEvent.change(input, {
+        target: {
+          value: channel === 'email' ? 'ok@example.com' : '5551234567',
+        },
+      });
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(input).toHaveAttribute('aria-describedby', consentId);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+  );
+
+  it('announces a service failure without blaming or focusing the field', async () => {
+    mutateAsync.mockRejectedValueOnce(new Error('Service unavailable'));
+    render(<AlertGrowthLanding artist={ARTIST} />);
+    const input = screen.getByRole('textbox', { name: 'Mobile number' });
+    const consentId = input.getAttribute('aria-describedby');
+    fireEvent.change(input, { target: { value: '5551234567' } });
+    fireEvent.click(screen.getByRole('button', { name: /Get alerts/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Service unavailable'
+    );
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(input).toHaveAttribute('aria-describedby', consentId);
+    expect(input).not.toHaveFocus();
+  });
+
   it('renders the artist name in the hero copy', () => {
     render(<AlertGrowthLanding artist={ARTIST} />);
     expect(screen.getByText(/Tim White/)).toBeDefined();
