@@ -1888,8 +1888,13 @@ jobs:
             echo "::error::Fleet rule evidence lookup was github-quota-deferred; not a verdict on this PR. It re-runs when the lookup can complete."
             exit 75
           fi
+          # A failed lookup is not an empty answer. Substituting an empty run list
+          # read as "missing" and hid the real cause (#28392, 2026-12-08: a
+          # completed passing run for the head existed, yet this step reported
+          # missing). Exit 75 keeps the check fail-closed and re-runnable.
           if [ "$rc" -ne 0 ]; then
-            runs='{"workflow_runs":[]}'
+            echo "::error::Fleet rule evidence lookup failed (client exit $rc); not a verdict on this PR. It re-runs when the lookup can complete."
+            exit 75
           fi
           # A run that carries an earlier head of this PR is stale: the bot moved the head while it ran, so
           # it failed closed and must not decide (#24903, a second newer than the current head's run).

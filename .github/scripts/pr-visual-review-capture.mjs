@@ -57,6 +57,7 @@ import {
   startCaptureStorybook,
   watchCaptureStory,
 } from './pr-visual-story-capture.mjs';
+import { assertWaitlistCapture } from './pr-visual-waitlist-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
@@ -329,6 +330,7 @@ try {
         result.assertion.expectedOutcome =
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
+      await assertWaitlistCapture(page, route, baseUrl, result.assertion);
       await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
       await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);

@@ -118,7 +118,9 @@ export const ReleaseTableSubheader = memo(function ReleaseTableSubheader({
 
   return (
     <PageToolbar
-      className={LINEAR_SURFACE.toolbar}
+      className={cn(LINEAR_SURFACE.toolbar, 'flex-wrap')}
+      startClassName='min-w-fit'
+      endClassName='min-w-0 max-w-full'
       start={
         onReleaseViewChange ? (
           <ReleaseViewButtons
@@ -129,7 +131,7 @@ export const ReleaseTableSubheader = memo(function ReleaseTableSubheader({
         ) : null
       }
       end={
-        <div className={PAGE_TOOLBAR_END_GROUP_CLASS}>
+        <div className={cn(PAGE_TOOLBAR_END_GROUP_CLASS, 'min-w-0 shrink')}>
           <Suspense
             fallback={
               <Button
