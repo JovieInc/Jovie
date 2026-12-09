@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReviewCanvasOverlay } from './ReviewCanvasOverlay';
 
 const stroke = {
@@ -54,5 +55,29 @@ describe('ReviewCanvasOverlay', () => {
     const [line] = screen.getAllByTestId('review-canvas-stroke');
     expect(line).toHaveAttribute('stroke-dasharray', '6 6');
     expect(line).toHaveAttribute('opacity', '0.5');
+  });
+
+  it('has no a11y violations over a saved stroke and pin', async () => {
+    const { container } = render(
+      <div className='relative'>
+        <ReviewCanvasOverlay
+          savedStrokes={[stroke]}
+          draftStrokes={[]}
+          activeStroke={null}
+          pins={[
+            {
+              id: 'p1',
+              x: 0.25,
+              y: 0.75,
+              note: 'Crop',
+              author: 'founder',
+              label: 1,
+            },
+          ]}
+          stale={false}
+        />
+      </div>
+    );
+    await expectNoA11yViolations(container);
   });
 });

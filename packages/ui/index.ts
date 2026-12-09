@@ -257,6 +257,9 @@ export {
   type IconButtonSize,
   type IconButtonVariant,
 } from './atoms/icon-button-contract';
+// IconButton
+export type { ImageAnnotationSurfaceProps } from './atoms/image-annotation-surface';
+export { ImageAnnotationSurface } from './atoms/image-annotation-surface';
 // Inline offline notice
 export type { InlineOfflineNoticeProps } from './atoms/inline-offline';
 export { InlineOfflineNotice } from './atoms/inline-offline';
@@ -306,7 +309,6 @@ export type {
   OtpDigitInputVariant,
 } from './atoms/otp-digit-input';
 export { OtpDigitInput } from './atoms/otp-digit-input';
-// IconButton
 export type { PlainButtonProps } from './atoms/plain-button';
 export { PlainButton, plainButtonFocusClassName } from './atoms/plain-button';
 // Popover

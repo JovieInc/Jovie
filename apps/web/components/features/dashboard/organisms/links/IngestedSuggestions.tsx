@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton } from '@jovie/ui';
+import { IconButton, PlainButton } from '@jovie/ui';
 import { Plus, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { PlatformPill } from '@/features/dashboard/atoms/PlatformPill';
@@ -236,8 +236,7 @@ export const IngestedSuggestions = React.memo(function IngestedSuggestions({
 
           return (
             <div key={key} className='relative'>
-              <button
-                type='button'
+              <PlainButton
                 aria-label={`Accept ${suggestion.platform.name} suggestion`}
                 className='rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
                 onClick={() => handleAccept(suggestion)}
@@ -252,7 +251,7 @@ export const IngestedSuggestions = React.memo(function IngestedSuggestions({
                   className='pr-10'
                   testId='ingested-suggestion-pill'
                 />
-              </button>
+              </PlainButton>
 
               <IconButton
                 size='sm'
