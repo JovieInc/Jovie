@@ -12,7 +12,9 @@ describe('NoirIonWorkspaceStatesSpecimen', () => {
     expect(
       screen.getByTestId('noir-ion-workspace-states-specimen')
     ).toBeInTheDocument();
-    expect(screen.getByTestId('noir-ion-specimen-table')).toBeInTheDocument();
+    const table = screen.getByTestId('noir-ion-specimen-table');
+    expect(table).toBeInTheDocument();
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(screen.getByRole('columnheader', { hidden: true })).toHaveClass(
       'whitespace-nowrap'
     );

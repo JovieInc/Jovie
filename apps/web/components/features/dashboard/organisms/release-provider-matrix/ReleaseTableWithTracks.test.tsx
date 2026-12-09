@@ -144,6 +144,7 @@ describe('ReleaseTableWithTracks certificate', () => {
     const { container, props } = renderTable();
 
     const table = await screen.findByRole('table');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(within(table).getByText('2025')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(3);
     expect(screen.getByTestId('release-row')).toHaveTextContent(
