@@ -70,19 +70,48 @@ export function materializeStatic(root) {
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
+        const catalogFile = resolve(
+          root,
+          'apps/web/screenshot-catalog/current',
+          basename(path)
+        );
+        const resolveExistingFile = candidate => {
+          try {
+            const resolved = realpathSync(candidate);
+            if (!lstatSync(resolved).isFile()) {
+              throw new Error('Static symlink target must be a file');
+            }
+            return resolved;
+          } catch (error) {
+            if (error.code === 'ENOENT') return null;
+            throw error;
+          }
+        };
         let target;
         if (publicStat?.isSymbolicLink()) {
           // The source export is authoritative even if its relocated relative
           // link happens to resolve to different bytes in the output namespace.
-          target = realpathSync(publicFile);
+          target =
+            resolveExistingFile(publicFile) ?? resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
+          const outputTarget = resolveExistingFile(path);
           if (
             readlinkSync(publicFile) !== readlinkSync(path) &&
-            realpathSync(path) !== target
+            outputTarget !== target
           ) {
             throw new Error('Static link does not match public export');
           }
         } else if (publicStat?.isFile()) {
-          target = realpathSync(publicFile);
+          target = resolveExistingFile(publicFile);
+          if (!target) {
+            throw new Error(
+              `Static file export is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
         } else {
           // Vercel relocates symlinks; blob:none CI may omit apps/web/public
           // paths until lfs-pull + checkout. Resolve through the link text,
@@ -94,17 +123,12 @@ export function materializeStatic(root) {
             'apps/web/public',
             dirname(relUnderStatic)
           );
-          const fromPublic = resolve(publicDir, linkText);
-          try {
-            target = realpathSync(fromPublic);
-          } catch (error) {
-            if (error.code !== 'ENOENT') throw error;
-            target = realpathSync(
-              resolve(
-                root,
-                'apps/web/screenshot-catalog/current',
-                basename(path)
-              )
+          target =
+            resolveExistingFile(resolve(publicDir, linkText)) ??
+            resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, path) || path}`
             );
           }
         }
