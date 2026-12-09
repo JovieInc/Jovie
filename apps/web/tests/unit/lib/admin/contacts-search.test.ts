@@ -23,4 +23,18 @@ describe('canonicalContactMatchesSearch', () => {
     expect(canonicalContactMatchesSearch(contact, 'profile')).toBe(false);
     expect(canonicalContactMatchesSearch(contact, 'missing-id')).toBe(false);
   });
+
+  it('matches resolved handle labels when displayName and email are missing', () => {
+    expect(
+      canonicalContactMatchesSearch(
+        {
+          ...contact,
+          displayName: null,
+          email: null,
+          handle: 'northernlights',
+        },
+        'northern'
+      )
+    ).toBe(true);
+  });
 });
