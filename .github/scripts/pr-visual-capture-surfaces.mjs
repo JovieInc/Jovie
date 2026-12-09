@@ -41,6 +41,7 @@ import {
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
 import {
+  DEMO_EARNINGS_CAPTURE_FILES,
   DEMO_RELEASES_CAPTURE_FILES,
   RELEASE_TABLE_CAPTURE_FILES,
   WORK_IA_NAV_CAPTURE_FILES,
@@ -232,9 +233,9 @@ const EXACT_CAPTURE_ROUTES = [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
+  [DEMO_EARNINGS_CAPTURE_FILES, '/demo/showcase/earnings'],
   [
-    // The demo Work list renders in the releases showcase surface (the same
-    // shell the hero capture route uses; /dev/hero-shell is development-only).
+    // The releases showcase serves the same shell as the development-only hero.
     DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],
